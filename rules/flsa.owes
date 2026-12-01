@@ -1,0 +1,110 @@
+public flsa "Fair Labor Standards Act: overtime, 29 U.S.C. 207 and 213, 29 CFR part 778"
+# Someone's reading, not adopted by anybody. Glosses paraphrase; they do not quote.
+# Not encoded: minimum wage (206), the special schedules in 207(b) to (q), the other
+# exclusions from the regular rate in 207(e), and every exemption in 213 but (a)(1).
+
+use "settlement.owes"
+
+# ---- what is attested
+
+fact employs(Employer, Worker) "the employment relation"
+    attested by Employer or Worker
+
+# A workweek is named by the date it starts.
+fact hours(Employer, Worker, Week) = H "hours worked in the workweek"
+    attested by Employer or Worker
+
+fact bonus(Employer, Worker, Week, Name) = Amount "a bonus for the workweek"
+    attested by Employer or Worker
+
+fact salary_for(Employer, Worker) = Hours "the hours a weekly salary is meant to compensate"
+    attested by Employer or Worker
+
+# ---- what has to be judged
+
+judgment exempt_capacity(Employer, Worker)
+    "Is {Worker} employed by {Employer} in a bona fide executive, administrative or professional capacity?"
+    answered by Employer
+    open to Worker
+    settled by court
+
+judgment discretionary(Employer, Worker, Name)
+    "Was the bonus {Name}, and its amount, at the sole discretion of {Employer} and not promised to {Worker}?"
+    answered by Employer
+    open to Worker
+    settled by court
+
+# ---- pay
+# What a contract is left to say.
+
+term straight(Employer, Worker, Week, Item) = Amount "straight-time pay for the week"
+term contract_premium(Employer, Worker, Week, Item) = Amount "premium pay the contract gives of itself"
+term payday(Employer, Worker, Week) = Day "the regular payday for the week"
+
+rule bonus "a bonus is part of the pay for the week"
+    straight(E, W, Week, Name) = A
+    when bonus(E, W, Week, Name) = A
+
+rule 207(e) "the regular rate includes all remuneration for employment"
+    remuneration(E, W, Week, Item) = A
+    when straight(E, W, Week, Item) = A
+
+rule 207(e)(3) "but not a discretionary bonus"
+    disapplies 207(e) for remuneration(E, W, Week, Name)
+    when bonus(E, W, Week, Name) = _
+         judged discretionary(E, W, Name)
+
+rule 778.109 "the regular rate is remuneration for the week divided by hours worked"
+    regular_rate(E, W, Week) = R / H
+    when employs(E, W)
+         hours(E, W, Week) = H
+         R = sum of remuneration(E, W, Week, _)
+         H > 0
+
+rule 778.113(a) "for a weekly salary, divided by the hours it is meant to compensate"
+    overrides 778.109
+    regular_rate(E, W, Week) = cents(R / Intended)
+    when employs(E, W)
+         salary_for(E, W) = Intended
+         hours(E, W, Week) = _
+         R = sum of remuneration(E, W, Week, _)
+
+# The regular rate is already paid for every hour as straight time, so what 207(a)(1) adds
+# is the half. A premium the contract gives counts toward it.
+rule 207(a)(1) "hours over 40 in a workweek are owed at 1.5 times the regular rate"
+    premium(E, W, Week) = max($0, cents((H - 40) * R / 2) - Credit)
+    when employs(E, W)
+         hours(E, W, Week) = H
+         H > 40
+         regular_rate(E, W, Week) = R
+         Credit = sum of contract_premium(E, W, Week, _)
+
+rule 213(a)(1) "unless the employee is exempt: executive, administrative, professional"
+    disapplies 207(a)(1) for premium(E, W, Week)
+    when employs(E, W)
+         hours(E, W, Week) = _
+         judged exempt_capacity(E, W)
+
+# ---- what is owed, and when
+
+rule earned-straight "what the contract pays is earned"
+    earned(E, W, Week, Item) = A
+    when straight(E, W, Week, Item) = A
+
+rule earned-premium "and the statutory premium is earned with it"
+    earned(E, W, Week, overtime) = A
+    when premium(E, W, Week) = A
+
+rule 778.106 "what is earned for a workweek is owed on the regular payday"
+    owes(E, W, wages, Week) = T  due Day
+    when employs(E, W)
+         payday(E, W, Week) = Day
+         T = sum of earned(E, W, Week, _)
+         T > 0
+
+# Brooklyn Savings Bank v. O'Neil, 324 U.S. 697 (1945). Cited from memory, and broader here
+# than the holding: it takes away the power over the whole week's wages, not just the premium.
+rule no-waiver "a worker cannot waive the overtime the Act gives"
+    disapplies settlement/power-to-release for may_release(W, E, wages, Week)
+    when premium(E, W, Week) = P
+         P > 0

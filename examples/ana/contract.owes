@@ -1,0 +1,15 @@
+contract ana_acme "Employment agreement of 5 January 2026" between acme, ana
+
+use "../../rules/flsa.owes"
+
+rule clause-1 "the wage is $30 an hour"
+    wage(acme, ana) = $30
+
+rule clause-2 "an hour worked is owed at the wage"
+    straight(acme, ana, Week, hours) = H * Rate
+    when hours(acme, ana, Week) = H
+         wage(acme, ana) = Rate
+
+rule clause-3 "paid weekly, on the second Friday after the week starts"
+    payday(acme, ana, Week) = Week + 11
+    when hours(acme, ana, Week) = _

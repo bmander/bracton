@@ -1,0 +1,42 @@
+public cfr541 "Who counts as exempt: 29 CFR part 541, the salary tests"
+# Not encoded: fee basis, highly compensated employees, the lower levels for the territories.
+
+use "flsa.owes"
+
+fact salary(Employer, Worker) = Amount "a fixed weekly salary"
+    attested by Employer or Worker
+
+fact licensed(Worker, Profession) "a licence to practise law or medicine, or work as a teacher"
+    attested by licensing_board
+
+# The 2024 increases were vacated by a court and are left out, as if never made. The dates
+# of these two levels are from memory; $684 was checked against the regulation.
+rule level-2004
+    salary_level(Week) = $455
+    from 2004-08-23 until 2019-12-31 at Week
+    when hours(_, _, Week) = _
+
+rule level-2020
+    salary_level(Week) = $684
+    from 2020-01-01 at Week
+    when hours(_, _, Week) = _
+
+rule 541.600(a)-basis "the exemption is only for employees paid on a salary basis"
+    disapplies flsa/213(a)(1) for premium(E, W, Week)
+    when employs(E, W)
+         hours(E, W, Week) = _
+         not salary(E, W) = _
+
+rule 541.600(a)-level "and only at the salary level or above"
+    disapplies flsa/213(a)(1) for premium(E, W, Week)
+    when salary(E, W) = S
+         hours(E, W, Week) = _
+         salary_level(Week) = L
+         S < L
+
+rule 541.600(e) "but those tests do not apply to lawyers, doctors and teachers"
+    disapplies 541.600(a)-basis for premium(E, W, Week)
+    disapplies 541.600(a)-level for premium(E, W, Week)
+    when employs(E, W)
+         licensed(W, _)
+         hours(E, W, Week) = _

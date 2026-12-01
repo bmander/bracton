@@ -1,0 +1,32 @@
+public settlement "How obligations are discharged"
+
+term owes(Debtor, Creditor, Kind, Period) = Amount "an obligation; its rule gives the due date"
+
+fact signed(Contract, Party) "the party agreed to the contract"
+    attested by Party
+
+fact paid(Debtor, Creditor, Kind, Period, Ref) = Amount "a payment was made"
+    attested by Debtor or Creditor
+
+fact released(Creditor, Debtor, Kind, Period, Ref) = Amount "the creditor gave up part or all"
+    attested by Creditor
+
+rule payment "a payment discharges what it pays"
+    discharged(D, C, Kind, Period, Ref) = A
+    when owes(D, C, Kind, Period) = _
+         paid(D, C, Kind, Period, Ref) = A
+
+# Who may release an obligation. Other rules take this power away in particular cases.
+rule power-to-release "a creditor may give up what it is owed"
+    may_release(C, D, Kind, Period)
+    when owes(D, C, Kind, Period) = _
+
+rule release "a release by one who has the power discharges what it releases"
+    discharged(D, C, Kind, Period, Ref) = A
+    when released(C, D, Kind, Period, Ref) = A
+         may_release(C, D, Kind, Period)
+
+rule outstanding "what is owed less what is discharged"
+    outstanding(D, C, Kind, Period) = Owed - Done
+    when owes(D, C, Kind, Period) = Owed
+         Done = sum of discharged(D, C, Kind, Period, _)

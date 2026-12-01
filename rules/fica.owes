@@ -1,0 +1,67 @@
+public fica "Social Security and Medicare taxes on wages, 26 U.S.C. 3101, 3102, 3111"
+# Not encoded: the additional Medicare tax, tips, income tax withholding, successor
+# employers, deposits falling due on a weekend or holiday.
+# Simplified: wages count as paid on the payday they are owed, and each week is taxed
+# separately and rounded to the cent.
+
+use "flsa.owes"
+
+fact monthly_depositor(Employer, Year) "had $50,000 or less of employment tax in the lookback period"
+    attested by Employer or irs
+
+rule base-2025 "contribution and benefit base"
+    wage_base(Day) = $176,100
+    from 2025-01-01 until 2025-12-31 at Day
+    when payday(_, _, _) = Day
+
+rule base-2026 "contribution and benefit base"
+    wage_base(Day) = $184,500
+    from 2026-01-01 until 2026-12-31 at Day
+    when payday(_, _, _) = Day
+
+rule 3121(a) "wages are all remuneration for employment"
+    wages(E, W, Day, Week) = T
+    when employs(E, W)
+         payday(E, W, Week) = Day
+         T = sum of earned(E, W, Week, _)
+         T > 0
+
+rule 3121(a)(1) "Social Security tax stops at the base for the year"
+    capped_wages(E, W, Week) = max($0, min(T, Base - Before))
+    when wages(E, W, Day, Week) = T
+         wage_base(Day) = Base
+         Before = sum of wages(E, W, D2, _) where year(D2) = year(Day) and D2 < Day
+
+rule 3101(a) "6.2 percent on the income of every individual"
+    employee_tax(E, W, Week, social_security) = cents(T * 6.2%)
+    when capped_wages(E, W, Week) = T
+
+rule 3101(b)(1) "1.45 percent on the income of every individual"
+    employee_tax(E, W, Week, medicare) = cents(T * 1.45%)
+    when wages(E, W, _, Week) = T
+
+rule 3111(a) "6.2 percent on every employer"
+    employer_tax(E, W, Week, social_security) = cents(T * 6.2%)
+    when capped_wages(E, W, Week) = T
+
+rule 3111(b) "1.45 percent on every employer"
+    employer_tax(E, W, Week, medicare) = cents(T * 1.45%)
+    when wages(E, W, _, Week) = T
+
+rule 3102 "the employer deducts the employee's tax from the wages, and is liable for it"
+    discharged(E, W, wages, Week, Tax) = A
+    when owes(E, W, wages, Week) = _
+         employee_tax(E, W, Week, Tax) = A
+
+rule 31.6302-1 "a month's taxes are deposited by the 15th of the next month"
+    liability(E, W, Week, DueDay) = Withheld + Own
+    when wages(E, W, Day, Week) = _
+         monthly_depositor(E, year(Day))
+         DueDay = next_month(Day, 15)
+         Withheld = sum of employee_tax(E, W, Week, _)
+         Own = sum of employer_tax(E, W, Week, _)
+
+rule deposit "for all its workers together"
+    owes(E, irs, employment_tax, DueDay) = T  due DueDay
+    when liability(E, _, _, DueDay) = _
+         T = sum of liability(E, _, _, DueDay)
