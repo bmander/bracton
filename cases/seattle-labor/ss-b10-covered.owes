@@ -1,0 +1,12 @@
+case ss_b10_covered "B10: overtime eligible, in Seattle, reports to a point of sale"
+
+use "../../rules/seattle-schedule.owes"
+
+# "STEP 3: Does employee report to work at a fixed, point of sale location? If yes, Employee is covered."
+# ours: employer size and kind
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, yan) on 2026-01-05 attested by store
+event at_point_of_sale(store, yan) on 2026-01-05 attested by store
+event seattle_share(store, yan) = 50% on 2026-01-05 attested by store
+expect schedule_covered(store, yan)

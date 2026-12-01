@@ -162,6 +162,7 @@ class Expect:
     kind: str                   # value | none | asks
     atom: Atom
     where: str
+    within: object = None       # for a source that states its answer roughly
 
 
 @dataclass
@@ -725,8 +726,11 @@ def parse_expect(block, source, program):
     elif t.accept("asks"):
         kind = "asks"
     atom = parse_valued_atom(t) if kind == "value" else parse_atom(t)
+    within = None
+    if kind == "value" and t.accept("within"):
+        within = ground_term(parse_factor(t), t.where)
     t.end()
-    program.expects.append(Expect(kind, ground(atom, t.where), t.where))
+    program.expects.append(Expect(kind, ground(atom, t.where), t.where, within))
 
 
 def ground_term(term, where):
@@ -841,6 +845,7 @@ def check(program: Program):
         check_parties(r)
 
     check_attack_cycles(program, by_label)
+    close_priorities(program, by_label)
     program.order = dependency_order(program)
 
     for what, table in ((program.events, program.facts), (program.answers, program.judgments),
@@ -944,6 +949,32 @@ def check_attack_cycles(program, by_label):
 
     for label in by_label:
         visit(label, [])
+
+
+def close_priorities(program, by_label):
+    """A result that replaces another also prevails over whatever that one would have replaced.
+
+    Only between rules that conclude something. A rule that merely disapplies another does not
+    inherit its targets: taking out an exception is meant to bring the general rule back."""
+    done = {}
+
+    def closed(label):
+        if label not in done:
+            done[label] = set()
+            for r in by_label[label]:
+                for t in r.targets:
+                    done[label].add(t)
+                    if r.head is not None and any(x.head is not None for x in by_label[t]):
+                        done[label] |= {u for u in closed(t)
+                                        if any(x.head is not None for x in by_label[u])}
+        return done[label]
+
+    for r in program.rules:
+        if r.head is not None and r.targets:
+            extra = set().union(*(closed(t) for t in r.targets
+                                  if any(x.head is not None for x in by_label[t])))
+            r.targets = tuple(dict.fromkeys((*r.targets, *sorted(
+                u for u in extra if any(x.head is not None for x in by_label[u])))))
 
 
 def dependency_order(program) -> list:

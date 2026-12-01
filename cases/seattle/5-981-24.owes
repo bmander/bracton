@@ -1,0 +1,18 @@
+case rule_5_981_24 "Director's Rule 5-981, example 24: temporary workers employed by the agency"
+
+use "../../rules/seattle-housing.owes"
+
+event business_location(b, office) = seattle on 2025-12-31 attested by b
+event business_location(agency, office) = seattle on 2025-12-31 attested by agency
+# the pay is ours
+event payment(b, agency, 2025, 4, contract_payment, contract_payment) = $2,500,000 on 2025-12-31 attested by b
+event duties_at(b, agency, 2025, office) = 100% on 2025-12-31 attested by b
+event entity(agency) on 2025-12-31 attested by agency
+event payment(agency, x, 2025, 4, salary, salary) = $1,100,000 on 2025-12-31 attested by agency
+event duties_at(agency, x, 2025, office) = 100% on 2025-12-31 attested by agency
+event payment(agency, y, 2025, 4, salary, salary) = $1,100,000 on 2025-12-31 attested by agency
+event duties_at(agency, y, 2025, office) = 100% on 2025-12-31 attested by agency
+
+expect no seattle_excess(b, agency, 2025, 4)
+expect seattle_excess(agency, x, 2025, 4) = $100,000
+expect seattle_excess(agency, y, 2025, 4) = $100,000

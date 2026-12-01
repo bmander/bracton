@@ -175,6 +175,13 @@ def _day(y, m, d):
         raise ValueProblem(f"no such day: {show(y)}-{show(m)}-{show(d)}") from None
 
 
+def _nearest(x, n):
+    """x rounded to the nearest multiple of n, halves up."""
+    if not isinstance(x, Fraction) or not isinstance(n, Fraction) or n <= 0:
+        raise ValueProblem(f"nearest() wants numbers, not {show(x)} and {show(n)}")
+    return round_half_up(x / n) * n
+
+
 FUNCTIONS = {
     "max": (2, _max),
     "min": (2, _min),
@@ -183,6 +190,7 @@ FUNCTIONS = {
     "year": (1, _year),
     "next_month": (2, _next_month),
     "day": (3, _day),
+    "nearest": (2, _nearest),
 }
 
 

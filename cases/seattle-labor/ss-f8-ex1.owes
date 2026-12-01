@@ -1,0 +1,21 @@
+case ss_f8_ex1 "F8 Example 1: the opening shift is at a holiday rate"
+
+use "../../rules/seattle-schedule.owes"
+
+# "her holiday pay rate (1.5 x $20 per hour = $30 per hour) and then her Right to Rest rate (1.5 x $30 per hour = $45 per hour)"
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle
+# $45 an hour for 2 hours, of which $60 is the scheduled holiday rate
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, pelin) on 2026-01-05 attested by store
+event at_point_of_sale(store, pelin) on 2026-01-05 attested by store
+event seattle_share(store, pelin) = 100% on 2026-01-05 attested by store
+event shift(store, pelin, first) = 2026-11-25 on 2026-11-25 attested by store
+event shift_rate(store, pelin, first) = $20 on 2026-11-25 attested by store
+event starts(store, pelin, first) = 14 on 2026-11-25 attested by store
+event ends(store, pelin, first) = 22 on 2026-11-25 attested by store
+event shift(store, pelin, second) = 2026-11-26 on 2026-11-26 attested by store
+event shift_rate(store, pelin, second) = $30 on 2026-11-26 attested by store
+event starts(store, pelin, second) = 6 on 2026-11-26 attested by store
+event ends(store, pelin, second) = 14 on 2026-11-26 attested by store
+expect rest_pay(store, pelin, second) = $30

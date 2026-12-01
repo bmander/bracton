@@ -1,0 +1,19 @@
+case ss_i18_mass_home "I18: a mass communication to send an employee home early"
+
+use "../../rules/seattle-schedule.owes"
+
+# "No. The exception applies only when an employer needs to add additional hours."
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate; two hours
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, ana) on 2026-01-05 attested by store
+event at_point_of_sale(store, ana) on 2026-01-05 attested by store
+event seattle_share(store, ana) = 100% on 2026-01-05 attested by store
+event shift(store, ana, s1) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, ana, s1) = $20 on 2026-03-02 attested by store
+event change(store, ana, s1, c1) = subtracted on 2026-03-02 attested by store
+event change_made(store, ana, s1, c1) = 2026-03-02 on 2026-03-02 attested by store
+event change_minutes(store, ana, s1, c1) = 120 on 2026-03-02 attested by store
+event change_reason(store, ana, s1, c1) = mass_communication on 2026-03-02 attested by store
+event documented(store, ana, s1, c1) on 2026-03-02 attested by store
+expect change_pay(store, ana, s1, c1) = $20

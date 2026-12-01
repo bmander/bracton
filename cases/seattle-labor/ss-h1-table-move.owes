@@ -1,0 +1,16 @@
+case ss_h1_table_move "H1 table: 6-10 becomes 10-2"
+
+use "../../rules/seattle-schedule.owes"
+
+# "Change of start/end time or day with no loss of hours ... Pay for change: 1 hour extra"
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, ana) on 2026-01-05 attested by store
+event at_point_of_sale(store, ana) on 2026-01-05 attested by store
+event seattle_share(store, ana) = 100% on 2026-01-05 attested by store
+event shift(store, ana, s1) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, ana, s1) = $20 on 2026-03-02 attested by store
+event change(store, ana, s1, c1) = moved on 2026-03-02 attested by store
+event change_made(store, ana, s1, c1) = 2026-03-02 on 2026-03-02 attested by store
+expect change_pay(store, ana, s1, c1) = $20

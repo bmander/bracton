@@ -1,0 +1,13 @@
+case psst_e9_next_year "E9: reinstated the following year, limited by carry over"
+
+use "../../rules/seattle-sick-time.owes"
+
+# "Yes. If the employee's reinstatement happens in the following year, employers are not required to reinstate more PSST than the carry over amount."
+# ours: tier 1, dates, 60 hours
+event ftes(shop, 2025) = 20 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 20 on 2026-01-05 attested by shop
+event started(shop, nora) = 2024-06-01 on 2024-06-01 attested by shop
+event separated(shop, nora) = 2025-11-01 on 2025-11-01 attested by shop
+event balance_at_separation(shop, nora) = 60 on 2025-11-01 attested by shop
+event rehired(shop, nora) = 2026-02-01 on 2026-02-01 attested by shop
+expect reinstated(shop, nora) = 40

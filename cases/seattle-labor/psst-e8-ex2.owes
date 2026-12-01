@@ -1,0 +1,13 @@
+case psst_e8_ex2 "E8 Example 2: Caprice, 20 hours, back after 11 months"
+
+use "../../rules/seattle-sick-time.owes"
+
+# "When Caprice returns to work, all of her previously accrued PSST hours are reinstated"
+# ours: tier 1, dates
+event ftes(shop, 2025) = 20 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 20 on 2026-01-05 attested by shop
+event started(shop, caprice) = 2024-06-01 on 2024-06-01 attested by shop
+event separated(shop, caprice) = 2025-06-15 on 2025-06-15 attested by shop
+event balance_at_separation(shop, caprice) = 20 on 2025-06-15 attested by shop
+event rehired(shop, caprice) = 2026-05-15 on 2026-05-15 attested by shop
+expect reinstated(shop, caprice) = 20

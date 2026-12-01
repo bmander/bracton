@@ -1,0 +1,11 @@
+case ss_b10_no_point_of_sale "B10: neither reports to nor works at a point of sale"
+
+use "../../rules/seattle-schedule.owes"
+
+# "STEP 4: Does employee work at a fixed, point of sale location at least 50% of the time? If no, Employee is not covered."
+# ours: employer size and kind
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, ned) on 2026-01-05 attested by store
+event seattle_share(store, ned) = 100% on 2026-01-05 attested by store
+expect no schedule_covered(store, ned)

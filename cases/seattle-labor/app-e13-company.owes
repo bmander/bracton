@@ -1,0 +1,19 @@
+case app_e13_company "E13: cancelled by the network company"
+
+use "../../rules/seattle-app-work.owes"
+
+# "When an offer is cancelled by a network company or customer, the app-based worker is owed the minimum per-minute and per-mile rate"
+# ours: minutes and miles
+event offer(app, cam, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, cam, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, cam, o1) on 2025-03-04 attested by app
+event segment(app, cam, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, cam, o1, 1) = 12 on 2025-03-04 attested by app
+event segment_miles(app, cam, o1, 1) = 4 on 2025-03-04 attested by app
+event segment_in(app, cam, o1, 1) = seattle on 2025-03-04 attested by app
+event outcome(app, cam, o1) = cancelled_by_company on 2025-03-04 attested by app
+event minutes_to_cancel(app, cam, o1) = 12 on 2025-03-04 attested by app
+expect payable(app, cam, o1)
+expect engaged_minutes(app, cam, o1) = 12
+expect engaged_miles(app, cam, o1) = 4
+expect offer_minimum(app, cam, o1) = $8.48

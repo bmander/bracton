@@ -1,0 +1,10 @@
+case psst_b4_tier3 "B4: tier 3, 2,080 hours"
+
+use "../../rules/seattle-sick-time.owes"
+
+# "would accrue 52 hours under statewide requirements and 69.34 hours of Seattle PSST"
+# ours: the number of full-time equivalents
+event ftes(shop, 2025) = 300 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 300 on 2026-01-05 attested by shop
+event hours_worked(shop, ana, 2026) = 2080 on 2026-12-31 attested by shop
+expect accrued(shop, ana, 2026) = 69.34 within 0.01

@@ -1,0 +1,10 @@
+case ss_c8_food_code "C8: hotel restaurant with a food service code"
+
+use "../../rules/seattle-schedule.owes"
+
+# "the restaurant is covered if it also satisfies the employee count and location requirements"
+# ours: 900 employees, 45 locations
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = full_service_food on 2026-01-05 attested by store
+event full_service_locations(store) = 45 on 2026-01-05 attested by store
+expect employer_covered(store)

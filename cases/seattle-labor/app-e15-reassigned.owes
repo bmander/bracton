@@ -1,0 +1,19 @@
+case app_e15_reassigned "E15: the company reassigns an offer in progress"
+
+use "../../rules/seattle-app-work.owes"
+
+# "Yes. Cancellation by a network company or customer means any action ... to revoke, retract, or otherwise remove an app-based worker's access to an offer"
+# ours: minutes and miles
+event offer(app, eli, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, eli, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, eli, o1) on 2025-03-04 attested by app
+event segment(app, eli, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, eli, o1, 1) = 10 on 2025-03-04 attested by app
+event segment_miles(app, eli, o1, 1) = 2 on 2025-03-04 attested by app
+event segment_in(app, eli, o1, 1) = seattle on 2025-03-04 attested by app
+event outcome(app, eli, o1) = cancelled_by_company on 2025-03-04 attested by app
+event minutes_to_cancel(app, eli, o1) = 10 on 2025-03-04 attested by app
+expect payable(app, eli, o1)
+expect engaged_minutes(app, eli, o1) = 10
+expect engaged_miles(app, eli, o1) = 2
+expect offer_minimum(app, eli, o1) = $6.04

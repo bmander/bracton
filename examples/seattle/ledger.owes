@@ -1,0 +1,35 @@
+ledger seattle_2026 "A software partnership in Seattle, 2026"
+
+use "../../rules/seattle-payroll.owes"
+use "../../rules/seattle-housing.owes"
+use "../../rules/seattle-bo.owes"
+
+event business_location(fern, pike_street) = seattle on 2026-01-01 attested by fern
+event business_location(fern, bellevue_office) = bellevue on 2026-01-01 attested by fern
+event reported_payroll(fern, 2025) = $11,200,000 on 2026-01-31 attested by fern
+
+# Mo is a partner: guaranteed payments and draws through the year, limited by net income.
+event payment(fern, mo, 2026, 1, guaranteed, guaranteed_payment) = $300,000 on 2026-03-31 attested by fern
+event payment(fern, mo, 2026, 2, draw_1, draw) = $600,000 on 2026-06-30 attested by fern
+event payment(fern, mo, 2026, 4, draw_2, draw) = $600,000 on 2026-12-31 attested by fern
+event net_income(fern, mo, 2026) = $900,000 on 2026-12-31 attested by fern
+event duties_at(fern, mo, 2026, pike_street) = 90% on 2026-12-31 attested by fern
+
+# Lu works from home in Seattle three days of five, and in the Bellevue office the others.
+event payment(fern, lu, 2026, 4, salary, salary) = $210,000 on 2026-12-31 attested by fern
+event duties_at(fern, lu, 2026, bellevue_office) = 40% on 2026-12-31 attested by fern
+event service_in(fern, lu, 2026, seattle) = 60% on 2026-12-31 attested by fern, lu
+event service_in(fern, lu, 2026, bellevue) = 40% on 2026-12-31 attested by fern, lu
+
+# Ed's pay is under the floor, unless a stipend counts.
+event payment(fern, ed, 2026, 4, salary, salary) = $190,000 on 2026-12-31 attested by fern
+event payment(fern, ed, 2026, 2, home_office, stipend) = $6,000 on 2026-06-30 attested by fern
+event duties_at(fern, ed, 2026, pike_street) = 100% on 2026-12-31 attested by fern
+
+# A silent partner, who says the payment is a return on money put in.
+event payment(fern, vic, 2026, 4, distribution, owner_payment) = $400,000 on 2026-12-31 attested by fern
+event duties_at(fern, vic, 2026, pike_street) = 100% on 2026-12-31 attested by vic
+
+event gross_income(fern, 2026, 4, service) = $9,000,000 on 2026-12-31 attested by fern
+event gross_income(fern, 2026, 4, retailing) = $1,000,000 on 2026-12-31 attested by fern
+event deductions(fern, 2026, 4, service) = $1,500,000 on 2026-12-31 attested by fern

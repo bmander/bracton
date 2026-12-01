@@ -1,0 +1,17 @@
+case app_e14_grace_company "E14: company cancels within the grace period"
+
+use "../../rules/seattle-app-work.owes"
+
+# "The offer is cancelled by the network company, the customer, or a third-party business"
+# ours: 2 minutes, no miles
+event offer(app, gil, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, gil, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, gil, o1) on 2025-03-04 attested by app
+event segment(app, gil, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, gil, o1, 1) = 2 on 2025-03-04 attested by app
+event segment_miles(app, gil, o1, 1) = 0 on 2025-03-04 attested by app
+event segment_in(app, gil, o1, 1) = seattle on 2025-03-04 attested by app
+event outcome(app, gil, o1) = cancelled_by_company on 2025-03-04 attested by app
+event minutes_to_cancel(app, gil, o1) = 2 on 2025-03-04 attested by app
+expect payable(app, gil, o1)
+expect offer_minimum(app, gil, o1) = $0.90

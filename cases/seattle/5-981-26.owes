@@ -1,0 +1,16 @@
+case rule_5_981_26 "Director's Rule 5-981, example 26: a bonus in December"
+
+use "../../rules/seattle-housing.owes"
+
+event business_location(qrs, office) = seattle on 2026-12-31 attested by qrs
+event duties_at(qrs, a, 2026, office) = 100% on 2026-12-31 attested by qrs
+event payment(qrs, a, 2026, 1, salary, salary) = $200,000 on 2026-12-31 attested by qrs
+event payment(qrs, a, 2026, 2, salary, salary) = $200,000 on 2026-12-31 attested by qrs
+event payment(qrs, a, 2026, 3, salary, salary) = $200,000 on 2026-12-31 attested by qrs
+event payment(qrs, a, 2026, 4, salary, salary) = $200,000 on 2026-12-31 attested by qrs
+event payment(qrs, a, 2026, 4, bonus, bonus) = $300,000 on 2026-12-31 attested by qrs
+
+expect no owes(qrs, seattle, social_housing_tax, 2026-04-30)
+expect no owes(qrs, seattle, social_housing_tax, 2026-07-31)
+expect no owes(qrs, seattle, social_housing_tax, 2026-10-31)
+expect owes(qrs, seattle, social_housing_tax, 2027-01-31) = $5,000

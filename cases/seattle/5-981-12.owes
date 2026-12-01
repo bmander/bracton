@@ -1,0 +1,16 @@
+case rule_5_981_12 "Director's Rule 5-981, example 12: 60 percent at a client in Kent"
+
+use "../../rules/seattle-housing.owes"
+
+event business_location(b, office) = seattle on 2025-12-31 attested by b
+event payment(b, k, 2025, 4, salary, salary) = $1,500,000 on 2025-12-31 attested by b
+event payment(b, l, 2025, 4, salary, salary) = $800,000 on 2025-12-31 attested by b
+event payment(b, m, 2025, 4, salary, salary) = $1,300,000 on 2025-12-31 attested by b
+event duties_at(b, k, 2025, office) = 100% on 2025-12-31 attested by b
+event duties_at(b, l, 2025, office) = 100% on 2025-12-31 attested by b
+event duties_at(b, m, 2025, office) = 40% on 2025-12-31 attested by b
+event service_in(b, m, 2025, kent) = 60% on 2025-12-31 attested by b
+event service_in(b, m, 2025, seattle) = 40% on 2025-12-31 attested by b
+
+expect seattle_excess(b, k, 2025, 4) = $500,000
+expect owes(b, seattle, social_housing_tax, 2026-01-31) = $25,000

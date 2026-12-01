@@ -1,0 +1,13 @@
+case psst_f3_tier1 "F3: carry over, tier1"
+
+use "../../rules/seattle-sick-time.owes"
+
+# "Tier 1 - Employees can carry over up to 40 hours of unused PSST hours."
+# ours: the hours, enough for an unused balance above the limit
+event ftes(shop, 2025) = 20 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 20 on 2026-01-05 attested by shop
+event hours_worked(shop, ana, 2026) = 2080 on 2026-12-31 attested by shop
+event brought_forward(shop, ana, 2026) = 10 on 2026-01-01 attested by shop
+event used(shop, ana, 2026) = 2 on 2026-12-31 attested by shop
+expect carry_cap(shop, 2026) = 40
+expect carries_over(shop, ana, 2026) = 40

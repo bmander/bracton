@@ -1,0 +1,12 @@
+case rule_5_980_29 "Director's Rule 5-980, example 29: 90 percent from alcohol"
+
+use "../../rules/seattle-payroll.owes"
+
+event business_location(l, office) = seattle on 2021-12-31 attested by l
+# one employee at $200,000 is ours
+event payment(l, w, 2021, 4, salary, salary) = $200,000 on 2021-12-31 attested by l
+event duties_at(l, w, 2021, office) = 100% on 2021-12-31 attested by l
+event supports(l, w, 2021) = both on 2021-12-31 attested by l
+event preempted_income(l, 2021) = 90% on 2021-12-31 attested by l
+
+expect payroll_expense(l, w, 2021) = $20,000

@@ -1,0 +1,11 @@
+case psst_c13_occasional_240 "C13: occasional worker with 240 hours"
+
+use "../../rules/seattle-sick-time.owes"
+
+# "covered once they have worked for a particular employer more than 240 hours in Seattle in one year"
+# ours: a tier 3 employer
+event ftes(shop, 2025) = 300 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 300 on 2026-01-05 attested by shop
+event hours_worked(shop, jamal, 2026) = 240 on 2026-12-31 attested by shop
+event occasional(shop, jamal, 2026) on 2026-12-31 attested by shop
+expect no accrued(shop, jamal, 2026)

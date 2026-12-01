@@ -1,0 +1,17 @@
+case ss_b9_home "B9: temporary worker scheduled 9 to 3, sent home at noon"
+
+use "../../rules/seattle-schedule.owes"
+
+# "1.5 hours of pay for the early dismissal"
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, tem) on 2026-01-05 attested by store
+event at_point_of_sale(store, tem) on 2026-01-05 attested by store
+event seattle_share(store, tem) = 100% on 2026-01-05 attested by store
+event shift(store, tem, wed) = 2026-03-04 on 2026-03-04 attested by store
+event shift_rate(store, tem, wed) = $20 on 2026-03-04 attested by store
+event change(store, tem, wed, c1) = subtracted on 2026-03-04 attested by store
+event change_made(store, tem, wed, c1) = 2026-03-04 on 2026-03-04 attested by store
+event change_minutes(store, tem, wed, c1) = 180 on 2026-03-04 attested by store
+expect change_pay(store, tem, wed, c1) = $30

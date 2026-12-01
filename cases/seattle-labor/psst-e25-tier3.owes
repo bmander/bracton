@@ -1,0 +1,11 @@
+case psst_e25_tier3 "E25: a new tier 3 employer has no exemption"
+
+use "../../rules/seattle-sick-time.owes"
+
+# "Only a partial exemption. New Tier 1 and Tier 2 employers have a two-year exemption"
+# ours: 300 full-time equivalents
+event ftes(shop, 2025) = 300 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 300 on 2026-01-05 attested by shop
+event new_employer(shop, 2025) on 2025-12-31 attested by shop
+event new_employer(shop, 2026) on 2026-12-31 attested by shop
+expect carry_cap(shop, 2026) = 72

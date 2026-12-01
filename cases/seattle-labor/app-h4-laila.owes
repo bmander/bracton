@@ -1,0 +1,21 @@
+case app_h4_laila "H4: water shut off while cleaning"
+
+use "../../rules/seattle-app-work.owes"
+
+# "In this situation, Laila can cancel the offer with cause."
+# ours: accepted the day before; one hour of cleaning as in the document
+event offer(app, laila, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, laila, o1) = 24 on 2025-03-04 attested by app
+event requires_seattle(app, laila, o1) on 2025-03-04 attested by app
+event segment(app, laila, o1, 1) = performance on 2025-03-04 attested by app
+event segment_minutes(app, laila, o1, 1) = 60 on 2025-03-04 attested by app
+event segment_miles(app, laila, o1, 1) = 0 on 2025-03-04 attested by app
+event segment_in(app, laila, o1, 1) = seattle on 2025-03-04 attested by app
+event outcome(app, laila, o1) = cancelled_by_worker on 2025-03-04 attested by app
+event minutes_to_cancel(app, laila, o1) = 60 on 2025-03-04 attested by app
+event cancel_reason(app, laila, o1) = unforeseen_obstacle on 2025-03-04 attested by laila
+answer with_cause(app, laila, o1) is yes on 2025-03-04 by reviewer for app because "the water was shut off until later in the day"
+expect payable(app, laila, o1)
+expect engaged_minutes(app, laila, o1) = 60
+expect engaged_miles(app, laila, o1) = 0
+expect offer_minimum(app, laila, o1) = $27

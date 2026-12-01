@@ -1,0 +1,15 @@
+case psst_e25_enrique "E25 Example 1: a new tier 2 employer"
+
+use "../../rules/seattle-sick-time.owes"
+
+# "During the first two years of operation, the employer is required to carry-over 40 hours ... But starting in 2020 ... up to 56 hours"
+# ours: 100 full-time equivalents every year
+event ftes(shop, 2017) = 100 on 2017-01-05 attested by shop
+event ftes(shop, 2018) = 100 on 2018-01-05 attested by shop
+event ftes(shop, 2019) = 100 on 2019-01-05 attested by shop
+event ftes(shop, 2020) = 100 on 2020-01-05 attested by shop
+event new_employer(shop, 2018) on 2018-12-31 attested by shop
+event new_employer(shop, 2019) on 2019-12-31 attested by shop
+expect carry_cap(shop, 2018) = 40
+expect carry_cap(shop, 2019) = 40
+expect carry_cap(shop, 2020) = 56

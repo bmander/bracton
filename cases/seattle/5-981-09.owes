@@ -1,0 +1,11 @@
+case rule_5_981_9 "Director's Rule 5-981, example 9: 320 hours, and 480 on leave"
+
+use "../../rules/seattle-housing.owes"
+
+event elects_hours(gamma, housing, 2025) on 2025-12-31 attested by gamma
+event payment(gamma, p, 2025, 4, salary, salary) = $1,600,000 on 2025-12-31 attested by gamma
+event hours_in_seattle(gamma, p, 2025) = 320 on 2025-12-31 attested by gamma
+event full_time(gamma, p, 2025) on 2025-12-31 attested by gamma
+event leave_hours(gamma, p, 2025) = 480 on 2025-12-31 attested by gamma
+
+expect in_seattle(gamma, p, 2025, housing) = 22% within 0.5%

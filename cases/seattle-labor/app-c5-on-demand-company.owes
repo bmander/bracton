@@ -1,0 +1,23 @@
+case app_c5_on_demand_company "C5: a later-starting offer of an on-demand company"
+
+use "../../rules/seattle-app-work.owes"
+
+# "All offers facilitated by on-demand network companies are treated as on-demand, which means each offer is paid starting from the offer acceptance."
+# ours: an offer to start within 5 hours; minutes and miles
+event offer(app, cleo, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, cleo, o1) = 5 on 2025-03-04 attested by app
+event on_demand_company(app) on 2025-03-04 attested by app
+event requires_seattle(app, cleo, o1) on 2025-03-04 attested by app
+event segment(app, cleo, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, cleo, o1, 1) = 15 on 2025-03-04 attested by app
+event segment_miles(app, cleo, o1, 1) = 4 on 2025-03-04 attested by app
+event segment_in(app, cleo, o1, 1) = seattle on 2025-03-04 attested by app
+event segment(app, cleo, o1, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, cleo, o1, 2) = 20 on 2025-03-04 attested by app
+event segment_miles(app, cleo, o1, 2) = 6 on 2025-03-04 attested by app
+event segment_in(app, cleo, o1, 2) = seattle on 2025-03-04 attested by app
+event outcome(app, cleo, o1) = completed on 2025-03-04 attested by app
+expect payable(app, cleo, o1)
+expect engaged_minutes(app, cleo, o1) = 35
+expect engaged_miles(app, cleo, o1) = 10
+expect offer_minimum(app, cleo, o1) = $23.45

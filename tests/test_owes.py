@@ -218,6 +218,28 @@ rule exception
         self.assertIsNone(self.p("event f(a) = 1 on 2026-01-01 attested by stranger\n"))
         self.assertIn("cannot attest", self.m.warnings[0])
 
+    def test_priority_is_transitive_but_disapplying_reinstates(self):
+        rules = """fact f(X) = V
+    attested by X
+fact g(X)
+    attested by X
+rule bottom
+    p(X) = 1
+    when f(X) = _
+rule middle
+    overrides bottom
+    p(X) = 2
+    when f(X) = _
+rule top
+    %s
+    when g(X)
+"""
+        events = self.EVENT + "event g(a) on 2026-01-01 attested by a\n"
+        replaced = self.model(rules % "overrides middle\n    p(X) = 3", events)
+        self.assertEqual(replaced.cell("p", sym("a")).winner.value, 3)
+        disapplied = self.model(rules % "disapplies middle for p(X)", events)
+        self.assertEqual(disapplied.cell("p", sym("a")).winner.value, 1)
+
     def test_conflict_is_reported_not_resolved(self):
         m = self.model(self.BASE + "rule rival\n    p(X) = 9\n    when f(X) = _\n",
                        self.EVENT + 'answer j(a) is no on 2026-01-02 by b for a because "x"\n')

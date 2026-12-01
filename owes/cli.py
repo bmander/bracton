@@ -11,7 +11,7 @@ from . import lang
 from .engine import Model, show_key
 from .proof import (BadProof, compare_models, decisions_in, describe_answer, describe_event,
                     facts_in, render, verify)
-from .values import UNKNOWN, Money, show
+from .values import UNKNOWN, Money, arith, compare, show
 
 
 def amount(v) -> str:
@@ -206,13 +206,15 @@ def run_case(path) -> list[str]:
         args = tuple(a.value for a in e.atom.args)
         what = show_key(e.atom.pred, args)
         if e.kind == "asks":
-            if not any((i.pred, i.args) == (e.atom.pred, args) for i in model.open_issues()):
+            if not any((i.pred, i.args) == (e.atom.pred, args) for i in model.all_issues()):
                 wrong.append(f"{what}: was not asked")
             continue
         cell = model.cell(e.atom.pred, args)
         if e.kind == "none":
             if cell and cell.holding:
-                wrong.append(f"{what}: expected nothing, derived {amount(cell.holding[0].value)}")
+                got = amount(cell.winner.value) if cell.winner else "undecided: " + "; ".join(
+                    sorted(i.text for i in cell.issues))
+                wrong.append(f"{what}: expected nothing, derived {got}")
             continue
         want = e.atom.value.value
         if not cell or not cell.holding:
@@ -220,7 +222,9 @@ def run_case(path) -> list[str]:
         elif cell.winner is None:
             wrong.append(f"{what}: settled at {show(want)}, but undecided: "
                          + "; ".join(sorted(i.text for i in cell.issues)))
-        elif cell.winner.value != want:
+        elif not (compare("=", cell.winner.value, want) or e.within is not None and compare(
+                "<=", max(arith("-", cell.winner.value, want), arith("-", want, cell.winner.value)),
+                e.within)):
             wrong.append(f"{what}: settled at {show(want)}, derived {show(cell.winner.value)}")
         else:
             try:

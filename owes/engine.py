@@ -131,6 +131,7 @@ class Model:
         self.warnings: list[str] = []
         self.asked: set[Issue] = set()      # every open judgment met, needed or not
         self.tables: dict[str, dict[tuple, Cell]] = {}
+        self._indexes: dict[tuple, dict] = {}
         self.answers = self._accept_answers()
         self.contested = self._accept_challenges()
         self._run()
@@ -269,7 +270,8 @@ class Model:
                         and isinstance(rule.head.value, Unencoded):
                     value = UNKNOWN
                     step.issues |= {Issue("gap", rule.key.pred, args,
-                                          f"not encoded: {rule.gloss or rule.label}")}
+                                          f"not encoded: {rule.gloss or rule.label}: "
+                                          + show_key(rule.key.pred, args))}
                 elif rule.head is not None and status != OUT:
                     value = self._eval(rule.head.value, step)
                     if rule.due is not None:
@@ -296,7 +298,17 @@ class Model:
             return
         lit = body[i]
         if isinstance(lit, Atom):
-            for inst, env in self._lookup(lit, step.env):
+            sure = set()
+            hits = list(self._lookup(lit, step.env))
+            if any(isinstance(a, Wild) for a in (*lit.args, lit.value)):
+                hits.sort(key=lambda hit: hit[0].final != IN)
+            for inst, env in hits:
+                # One witness is enough: the same bindings again would prove the same thing.
+                bindings = tuple(env.items())
+                if bindings in sure:
+                    continue
+                if inst.final == IN:
+                    sure.add(bindings)
                 nxt = step.copy()
                 nxt.env = env
                 nxt.premises.append(Read(inst))
@@ -361,8 +373,29 @@ class Model:
         text = "?" if value is UNKNOWN else show(value)
         return f"{expr.name} {text}" if isinstance(expr, Var) else text
 
+    def candidates(self, pred, patterns, env):
+        """The cells that could match: all of them, or fewer where a party, name or date is known."""
+        table = self.tables.get(pred, {})
+        known = {}
+        for i, p in enumerate(patterns):
+            v = p.value if isinstance(p, Lit) else env.get(p.name) if isinstance(p, Var) else None
+            if isinstance(v, (Symbol, date)):
+                known[i] = v
+        if not known or len(table) < 8:
+            return list(table.items())
+        where = (pred, tuple(known))
+        if where not in self._indexes:
+            index: dict[tuple, list] = {}
+            for args, cell in table.items():
+                key = tuple(args[i] for i in known)
+                # an argument not known yet might turn out to be anything
+                index.setdefault(None if UNKNOWN in key else key, []).append((args, cell))
+            self._indexes[where] = index
+        index = self._indexes[where]
+        return index.get(tuple(known.values()), []) + index.get(None, [])
+
     def _lookup(self, atom: Atom, env):
-        for args, cell in self.tables.get(atom.pred, {}).items():
+        for args, cell in self.candidates(atom.pred, atom.args, env):
             bound = dict(env)
             if not all(self._unify(p, a, bound) for p, a in zip(atom.args, args)):
                 continue
@@ -476,6 +509,11 @@ class Model:
     def obligations(self) -> list[tuple[tuple, Cell]]:
         out = [(k, c) for k, c in self.cells("owes").items() if c.holding]
         return sorted(out, key=lambda kc: tuple(show(a) for a in kc[0]))
+
+    def all_issues(self) -> set:
+        """What anything at all that is undecided turns on, whether or not it is owed."""
+        return set().union(*(c.issues for t in self.tables.values() for c in t.values()
+                             if c.undecided))
 
     def open_issues(self) -> list[Issue]:
         """What has to be answered before every obligation is settled."""

@@ -1,0 +1,11 @@
+case psst_e10_pto "E10: tier 3 with paid time off"
+
+use "../../rules/seattle-sick-time.owes"
+
+# "Tier 3 employers must permit employees to carry over up to 108 hours of unused PTO to the next year"
+# ours: 250 full-time equivalents
+event ftes(shop, 2025) = 250 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 250 on 2026-01-05 attested by shop
+event pto_policy(shop, 2025) on 2026-12-31 attested by shop
+event pto_policy(shop, 2026) on 2026-12-31 attested by shop
+expect carry_cap(shop, 2026) = 108

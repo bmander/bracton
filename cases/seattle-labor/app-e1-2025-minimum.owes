@@ -1,0 +1,18 @@
+case app_e1_2025_minimum "E1: the per-offer amount in 2025"
+
+use "../../rules/seattle-app-work.owes"
+
+# "In 2025, the minimum per-offer amount is $5.20."
+# ours: 5 minutes and 1 mile, which come to $3.02
+event offer(app, wei, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, wei, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, wei, o1) on 2025-03-04 attested by app
+event segment(app, wei, o1, 1) = performance on 2025-03-04 attested by app
+event segment_minutes(app, wei, o1, 1) = 5 on 2025-03-04 attested by app
+event segment_miles(app, wei, o1, 1) = 1 on 2025-03-04 attested by app
+event segment_in(app, wei, o1, 1) = seattle on 2025-03-04 attested by app
+event outcome(app, wei, o1) = completed on 2025-03-04 attested by app
+expect payable(app, wei, o1)
+expect engaged_minutes(app, wei, o1) = 5
+expect engaged_miles(app, wei, o1) = 1
+expect offer_minimum(app, wei, o1) = $5.20

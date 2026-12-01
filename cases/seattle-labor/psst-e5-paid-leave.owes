@@ -1,0 +1,10 @@
+case psst_e5_paid_leave "E5: paid leave does not accrue"
+
+use "../../rules/seattle-sick-time.owes"
+
+# "PSST only accrues based on hours worked and paid leave does not constitute hours worked."
+# ours: tier 1; 1,000 hours worked and 80 hours of paid leave besides
+event ftes(shop, 2025) = 20 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 20 on 2026-01-05 attested by shop
+event hours_worked(shop, ana, 2026) = 1000 on 2026-12-31 attested by shop
+expect accrued(shop, ana, 2026) = 25

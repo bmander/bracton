@@ -16,6 +16,7 @@ python3 -m owes cases     cases                           # settled cases
 python3 -m unittest                                       # tests
 python3 -m tests.test_withholding                         # every published withholding amount, under a minute
 python3 -m owes state     examples/ana/oregon.owes        # the same November, with Oregon's share
+python3 -m owes ask       examples/seattle/ledger.owes    # Seattle's taxes, and what they turn on
 python3 -m tests.test_oregon                              # Oregon's tables, three minutes
 ```
 
@@ -39,7 +40,7 @@ rule 213(a)(1) "unless the employee is exempt"
 
 | What legal text carries | Here |
 |---|---|
-| Exceptions, and exceptions to those | `disapplies` takes a rule out; `overrides` replaces its result |
+| Exceptions, and exceptions to those | `disapplies` takes a rule out, and its own exceptions bring it back; `overrides` replaces its result, and whatever that would have replaced |
 | Definitions other rules lean on | Any conclusion can be a premise; `term` leaves a word for a contract to fill in |
 | Dates in force | `from DATE until DATE at WHEN` |
 | Who may create an obligation | A contract can speak only of its parties, and only once they have all signed |
@@ -52,7 +53,8 @@ rule 213(a)(1) "unless the employee is exempt"
 
 A conclusion holds, does not hold, or is **undecided**: it turns on a judgment nobody has made, a
 fact the parties dispute, rules that conflict with neither prevailing, or law not yet encoded, such
-as the tax tables for another year. The engine does not
+as the tax tables for another year, a kind of payment no rule lists, or a place of work nobody
+recorded. The engine does not
 guess. It carries the open issue to what depends on it, and drops it where it cannot matter.
 
 Arithmetic is exact, and money is a type: money times money is an error.
@@ -65,9 +67,26 @@ Arithmetic is exact, and money is a type: money times money is an error.
 | `owes/engine.py` | Derivation |
 | `owes/proof.py` | Showing, checking and comparing proofs |
 | `owes/cli.py` | The views |
-| `rules/` | Discharge; federal overtime; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit |
-| `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, Oregon's examples, and the published tables as CSV |
-| `tools/` | Copies published tables out of their PDFs |
+| `rules/` | Discharge; federal overtime; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit; Seattle's payroll expense, social housing and B&O taxes; Seattle's minimum wage, sick time, scheduling and app-work laws |
+| `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, Oregon's and Seattle's examples, and the published tables as CSV |
+| `tools/` | Copies published tables out of their PDFs; writes Seattle's examples as cases |
+
+## Where the rules come from
+
+| File | Source | Read in full? |
+|---|---|---|
+| `seattle-schedule` | Ordinances 125135 and 125499; SHRR 120 | The sections used. The adopted draft, checked against the signed scan for 14.22.035 to .050 |
+| `seattle-sick-time` | Ordinance 125499; SHRR 70 | The sections used, 14.16.010 to .025 against the signed scan; the rest from the draft |
+| `seattle-wage` | Ordinances 124490 and 124960; SHRR 90 | The sections used, from the signed scans. Rates are from announcements |
+| `seattle-app-work` | Ordinance 126595; SHRR 240 | The sections used. Rates are from the City's memo and page |
+| `seattle-pay`, `-payroll`, `-housing`, `-bo` | Director's Rules 5-980, 5-981, 5-013; the City's rate pages and forms | The rules, yes. **Not** SMC 5.38, 5.37 or 5.45 |
+| `fit` | IRS Publication 15-T (2026) | Worksheet 1A, page 12 and pages 2 to 9. **Not** 26 U.S.C. 3402 or its regulations |
+| `oregon` | 150-206-436 (2026) | Yes. **Not** ORS 316 |
+| `flsa`, `cfr541`, `fica` | U.S.C. and CFR sections named in them | **Short excerpts and paraphrases only**, and some dates and one case from memory |
+| `withholding`, `settlement` | 26 CFR 31.6302-1 in excerpt; otherwise common sense | No |
+
+No code as now in force was read: the publisher of the Seattle Municipal Code refuses automated
+access, so these are ordinances as passed, and an amendment nobody found would be missed.
 
 ## How far it is checked
 
@@ -88,9 +107,10 @@ Arithmetic is exact, and money is a type: money times money is an error.
   predicted beforehand, with the federal form the tables were taken to assume, 2,104 of 3,996
   amounts agree (2,066 if single employees with 3 or more allowances are read from that column
   instead of married). Below $50,000 a year the formula starts "263 +" and the tables leave that out: a
-  difference of $263 a year, or about $22 a month. The formula's own example has it. Oregon's 2020
-  tables had it too, judging by their lowest rows; the 2023 ones do not, and those of 2024 and
-  2025 have it in some rows. Without it, 3,891 agree. Three smaller departures, found from the
+  difference of $263 a year, or about $22 a month. The formula's own example has it. Checked cell by
+  cell below $50,000, Oregon's tables for 2020 to 2022 all include it, those for 2023 and 2026 all
+  leave it out, and those for 2024 and 2025 leave it out only in the lowest tax row, but for one
+  daily amount each at its edge. (192 of 2025's amounts fit neither way.) Without it, 3,891 agree. Three smaller departures, found from the
   differences, bring it to 3,980: a federal base of $1,240 for married employees where the federal
   table has $2,480; the last row figured at its bottom; and 50 cents rounded down. Of the last 16,
   three are the cent that federal tax is rounded to, and 13 in the daily table, where the formula is
@@ -100,6 +120,31 @@ Arithmetic is exact, and money is a type: money times money is an error.
 - The formula also contradicts itself, with figures left over from 2025. The readings taken are at
   the head of `rules/oregon.owes`. Nothing tests the phase-outs or the 9.9 percent row but hand
   calculation, since the tables stop near $51,000.
+- **Seattle is the test of classification**, not of arithmetic. Director's Rules 5-980, 5-981 and
+  5-013 have 70 worked examples. The rules were written with those cut out, frozen, and then run:
+  56 of 69 came out (one cannot be expressed). Of the 13, four were a misreading of the contractor
+  exemption; three rest on things only an example says (leave shortens the year; hours go by the
+  quarter); two were a year whose thresholds were missing, and came out undecided; one was operative
+  text lost in cutting the examples out; and three were a share the City rounds. 68 of 69 agree now.
+  In the last, the City figures tax on 40 percent for 770 hours of 1,920, where another example of
+  the same rule uses 46.875 percent.
+- The translation of each example into facts was made by the writer of the rules, after reading its
+  answer. That is the weak point of this test, and the vocabulary was the writer's too.
+- The examples missed an error: the healthcare deduction's range was not adjusted for inflation
+  before 2024, which one of the City's forms says.
+- **Seattle's labor standards are the fairest test.** The rules were written from ordinances and
+  administrative rules, and frozen. Another agent, which had the vocabulary and the City's three
+  Q&As but not the rules, wrote 201 cases. 191 came out. Five of the ten were misreadings of the
+  law (coverage, cancelled offers, how long coverage lasts); two were a year with no wage, which
+  gave nothing where it should have been undecided; and in three the guidance and the ordinance part.
+  With those seven put right, 196 agree and five differ on purpose. The agent's notes on slips and
+  on what it could not express are in `cases/seattle-labor/`.
+- A first version, written from fact sheets and a chart where the ordinances were not to hand, got
+  190. The score hides the difference: reading the ordinances mended three of its errors, and made
+  two cases differ that had agreed with it because it too had followed the guidance. Four of its
+  errors the cases do not reach: pay for cancelled shifts and for shifts moved with lost hours, no
+  double pay for short rest, and hours offered under the access rule.
+- None of those cases tests the minimum wage, which has only hand calculation.
 - The cases from 29 CFR part 778 agree, but were known when the rules were written, so they are a
   regression test and not evidence. Social Security and Medicare have no settled case.
 - The salary-test chain, 207 < 213(a)(1) < 541.600(a) < 541.600(e), is tested on made-up facts.
@@ -126,7 +171,13 @@ The rules are a reading by a language model, from section texts that were looked
 - **A debtor can attest its own payment.** `audit` marks it as one-sided; nothing prevents it.
 - **A challenge does not suspend an answer.** The obligation stands and is marked contested.
 - **Contracts do not bind later parties**, name classes of people, or benefit third parties.
-- **Slow.** Every lookup scans. Fine for a payroll of a few, not for a ledger.
+- **Slow.** 11,000 employees take twenty seconds.
+- **Seattle:** annual figures but for the housing tax; no estimated installments, apportionment by
+  agreement, or multiple activities credit. A quarterly B&O filer takes the standard deduction
+  earliest quarter first and an annual filer highest rate first, as the text seems to say, and the
+  two can owe different tax on the same income.
+- **A missing fact is sometimes a gap and sometimes nothing.** Where somebody works is guarded so
+  that silence is undecided. Most facts are not: a deduction nobody recorded is no deduction.
 
 ## Where it differs from the document
 

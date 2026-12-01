@@ -1,0 +1,23 @@
+case app_h7_no_contact "H7: no-contact delivery, customer absent"
+
+use "../../rules/seattle-app-work.owes"
+
+# "an app-based worker could not cancel such an order with cause based solely on the fact that the customer was not present"
+# ours: minutes and miles
+event offer(app, hana, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, hana, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, hana, o1) on 2025-03-04 attested by app
+event segment(app, hana, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, hana, o1, 1) = 10 on 2025-03-04 attested by app
+event segment_miles(app, hana, o1, 1) = 3 on 2025-03-04 attested by app
+event segment_in(app, hana, o1, 1) = seattle on 2025-03-04 attested by app
+event segment(app, hana, o1, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, hana, o1, 2) = 15 on 2025-03-04 attested by app
+event segment_miles(app, hana, o1, 2) = 5 on 2025-03-04 attested by app
+event segment_in(app, hana, o1, 2) = seattle on 2025-03-04 attested by app
+event outcome(app, hana, o1) = cancelled_by_worker on 2025-03-04 attested by app
+event minutes_to_cancel(app, hana, o1) = 25 on 2025-03-04 attested by app
+event cancel_reason(app, hana, o1) = customer_absent on 2025-03-04 attested by hana
+answer with_cause(app, hana, o1) is no on 2025-03-04 by reviewer for app because "the delivery did not require the customer"
+expect no payable(app, hana, o1)
+expect no offer_minimum(app, hana, o1)

@@ -1,0 +1,12 @@
+case ss_b8c_stocker "B8c: stocker with no customer interaction, same footprint"
+
+use "../../rules/seattle-schedule.owes"
+
+# "Yes. If the employee works in the same footprint ... The lack of customer interaction does not negate coverage."
+# ours: employer size and kind
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, sam) on 2026-01-05 attested by store
+event at_point_of_sale(store, sam) on 2026-01-05 attested by store
+event seattle_share(store, sam) = 100% on 2026-01-05 attested by store
+expect schedule_covered(store, sam)

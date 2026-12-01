@@ -1,0 +1,17 @@
+case ss_h1_mahmoud_add "H1 Mahmoud: in two hours early"
+
+use "../../rules/seattle-schedule.owes"
+
+# "Mahmoud is owed one hour of additional compensation at his scheduled rate of pay"
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, mahmoud) on 2026-01-05 attested by store
+event at_point_of_sale(store, mahmoud) on 2026-01-05 attested by store
+event seattle_share(store, mahmoud) = 100% on 2026-01-05 attested by store
+event shift(store, mahmoud, s1) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, mahmoud, s1) = $20 on 2026-03-02 attested by store
+event change(store, mahmoud, s1, c1) = added on 2026-03-02 attested by store
+event change_made(store, mahmoud, s1, c1) = 2026-03-02 on 2026-03-02 attested by store
+event change_minutes(store, mahmoud, s1, c1) = 120 on 2026-03-02 attested by store
+expect change_pay(store, mahmoud, s1, c1) = $20

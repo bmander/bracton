@@ -1,0 +1,22 @@
+case app_e9_received_in_seattle "E9: on-demand offer received in Seattle, pickup and drop-off outside"
+
+use "../../rules/seattle-app-work.owes"
+
+# "Yes, for on-demand offers that require performance within two hours ... the minimum amount requirements begins when the app-based worker receives the offer in Seattle"
+# ours: minutes and miles. It begins in Seattle, so under D6 it requires performance there
+event offer(app, nia, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, nia, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, nia, o1) on 2025-03-04 attested by app
+event segment(app, nia, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, nia, o1, 1) = 12 on 2025-03-04 attested by app
+event segment_miles(app, nia, o1, 1) = 7 on 2025-03-04 attested by app
+event segment_in(app, nia, o1, 1) = seattle on 2025-03-04 attested by app
+event segment(app, nia, o1, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, nia, o1, 2) = 16 on 2025-03-04 attested by app
+event segment_miles(app, nia, o1, 2) = 6 on 2025-03-04 attested by app
+event segment_in(app, nia, o1, 2) = tukwila on 2025-03-04 attested by app
+event outcome(app, nia, o1) = completed on 2025-03-04 attested by app
+expect payable(app, nia, o1)
+expect engaged_minutes(app, nia, o1) = 28
+expect engaged_miles(app, nia, o1) = 13
+expect offer_minimum(app, nia, o1) = $22.61

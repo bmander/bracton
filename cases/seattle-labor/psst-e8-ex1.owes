@@ -1,0 +1,13 @@
+case psst_e8_ex1 "E8 Example 1: Aziz, seasonal"
+
+use "../../rules/seattle-sick-time.owes"
+
+# "Aziz will retain his previously accrued hours of PSST ... as long as the period between Aziz's departure and return to work is no longer than 12 months."
+# ours: tier 1, dates, 18 hours
+event ftes(shop, 2025) = 20 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 20 on 2026-01-05 attested by shop
+event started(shop, aziz) = 2025-05-01 on 2025-05-01 attested by shop
+event separated(shop, aziz) = 2025-09-30 on 2025-09-30 attested by shop
+event balance_at_separation(shop, aziz) = 18 on 2025-09-30 attested by shop
+event rehired(shop, aziz) = 2026-05-01 on 2026-05-01 attested by shop
+expect reinstated(shop, aziz) = 18

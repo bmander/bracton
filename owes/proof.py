@@ -166,6 +166,8 @@ def verify(model: Model, inst: Instance):
     looks in the model's tables, and so trusts them to be complete.
     """
     done: set[int] = set()
+    ledger = {(e.atom.pred, tuple(a.value for a in e.atom.args), e.atom.value.value)
+              for e in model.program.events}
 
     def step(inst: Instance):
         if id(inst) in done:
@@ -174,9 +176,7 @@ def verify(model: Model, inst: Instance):
         if inst.final != IN:
             raise BadProof(f"{inst} is not established")
         if inst.rule is None:
-            if not any(e.atom.pred == inst.pred and e.atom.value.value == inst.value
-                       and tuple(a.value for a in e.atom.args) == inst.args
-                       for e in model.program.events):
+            if (inst.pred, inst.args, inst.value) not in ledger:
                 raise BadProof(f"{inst}: no such event in the ledger")
             return
         rule, env, premises = inst.rule, inst.env, list(inst.premises)
@@ -243,7 +243,8 @@ def verify(model: Model, inst: Instance):
             elif isinstance(lit, Not):
                 take(Absent)
                 patterns = (*lit.atom.args, lit.atom.value)
-                for args, cell in model.cells(lit.atom.pred).items():
+                known = {n: v for n, v in env.items() if n in bound}
+                for args, cell in model.candidates(lit.atom.pred, lit.atom.args, known):
                     if any(agrees(patterns, (*args, i.value), local=True)
                            and meets(lit.where, patterns, (*args, i.value))
                            for i in cell.holding):

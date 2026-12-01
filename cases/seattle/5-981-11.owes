@@ -1,0 +1,15 @@
+case rule_5_981_11 "Director's Rule 5-981, example 11: all at the Seattle headquarters"
+
+use "../../rules/seattle-housing.owes"
+
+event business_location(a, office) = seattle on 2025-12-31 attested by a
+event payment(a, x, 2025, 4, salary, salary) = $1,600,000 on 2025-12-31 attested by a
+event duties_at(a, x, 2025, office) = 100% on 2025-12-31 attested by a
+event payment(a, y, 2025, 4, salary, salary) = $1,600,000 on 2025-12-31 attested by a
+event duties_at(a, y, 2025, office) = 100% on 2025-12-31 attested by a
+event payment(a, z, 2025, 4, salary, salary) = $1,600,000 on 2025-12-31 attested by a
+event duties_at(a, z, 2025, office) = 100% on 2025-12-31 attested by a
+
+expect in_seattle(a, x, 2025, housing) = 100%
+expect in_seattle(a, y, 2025, housing) = 100%
+expect in_seattle(a, z, 2025, housing) = 100%

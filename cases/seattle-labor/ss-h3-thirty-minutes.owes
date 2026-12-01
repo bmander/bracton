@@ -1,0 +1,18 @@
+case ss_h3_thirty_minutes "H3: thirty minutes past the scheduled end"
+
+use "../../rules/seattle-schedule.owes"
+
+# "the employer should pay an additional 30 minutes of compensation at the scheduled rate"
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate; an employer that pro-rates
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, ana) on 2026-01-05 attested by store
+event at_point_of_sale(store, ana) on 2026-01-05 attested by store
+event seattle_share(store, ana) = 100% on 2026-01-05 attested by store
+event prorates(store) on 2026-01-05 attested by store
+event shift(store, ana, s1) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, ana, s1) = $20 on 2026-03-02 attested by store
+event change(store, ana, s1, c1) = added on 2026-03-02 attested by store
+event change_made(store, ana, s1, c1) = 2026-03-02 on 2026-03-02 attested by store
+event change_minutes(store, ana, s1, c1) = 30 on 2026-03-02 attested by store
+expect change_pay(store, ana, s1, c1) = $10

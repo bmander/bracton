@@ -1,0 +1,154 @@
+public seattle_bo "Seattle business license (B&O) tax: SMC 5.45, Director's Rule 5-013"
+# Rates are from the City's table. Encoded from 2018.
+# Not encoded: the multiple activities credit, apportionment, the credits for cancer centers and
+# pediatric hospitals, how amounts are classified, and the license fee.
+# 5-013(4)(a) gives the deduction to those with "more than" the threshold and (3)(a) taxes those
+# "equal to or greater". At exactly $2 million the tax is nothing either way.
+# For a quarterly filer, (4)(c) takes the deduction from the earliest quarter and (4)(b) from the
+# highest rate. Taken: quarter first, and the highest rate within it. That can differ from the
+# highest rate over the whole year.
+
+use "settlement.owes"
+
+fact gross_income(Business, Year, Quarter, Class) = Amount
+    attested by Business
+fact deductions(Business, Year, Quarter, Class) = Amount "general deductions, SMC 5.45.100 but W"
+    attested by Business
+fact files_quarterly(Business, Year)
+    attested by Business or seattle
+
+table rates-2026 "2026-2032"
+    bo_rate(recent, Class) = Rate
+    row manufacturing      0.342%
+    row extracting         0.342%
+    row printing           0.342%
+    row publishing         0.342%
+    row wholesaling        0.342%
+    row retailing          0.342%
+    row tour_operators     0.342%
+    row service            0.658%
+    row transporting_freight 0.658%
+
+table rates-2018 "2018-2025"
+    bo_rate(earlier, Class) = Rate
+    row manufacturing      0.222%
+    row extracting         0.222%
+    row printing           0.222%
+    row publishing         0.222%
+    row wholesaling        0.222%
+    row retailing          0.222%
+    row tour_operators     0.222%
+    row service            0.427%
+    row transporting_freight 0.427%
+
+rule era-recent
+    era(Y) = recent
+    when gross_income(_, Y, _, _) = _
+         Y >= 2026
+         Y <= 2032
+
+rule era-earlier
+    era(Y) = earlier
+    when gross_income(_, Y, _, _) = _
+         Y >= 2018
+         Y <= 2025
+
+rule (3)(a)-threshold "$2 million from 2026, and $100,000 before"
+    threshold(Y) = $2,000,000
+    when era(Y) = recent
+rule (3)(c)-before
+    threshold(Y) = $100,000
+    when era(Y) = earlier
+
+rule (2)(d) "taxable revenue before the standard deduction: gross less general deductions"
+    taxable(B, Y, Q, Class) = max($0, G - D)
+    when gross_income(B, Y, Q, Class) = G
+         D = sum of deductions(B, Y, Q, Class)
+
+rule revenue
+    taxable_revenue(B, Y) = T
+    when gross_income(B, Y, _, _) = _
+         T = sum of taxable(B, Y, _, _)
+
+# An annual filer's year is one period; a quarterly filer's quarters are four, in order.
+rule period-annual
+    period(B, Y, Q) = 1
+    when gross_income(B, Y, Q, _) = _
+
+rule period-quarterly "(4)(c)"
+    overrides period-annual
+    period(B, Y, Q) = Q
+    when gross_income(B, Y, Q, _) = _
+         files_quarterly(B, Y)
+
+rule by-rate "taxable revenue in a period at a rate"
+    piece(B, Y, P, Rate, Q, Class) = A
+    when taxable(B, Y, Q, Class) = A
+         period(B, Y, Q) = P
+         era(Y) = Era
+         bo_rate(Era, Class) = Rate
+
+rule at-rate
+    at_rate(B, Y, P, Rate) = T
+    when piece(B, Y, P, Rate, _, _) = _
+         T = sum of piece(B, Y, P, Rate, _, _)
+
+rule ahead-earlier "revenue that takes the deduction first: earlier periods"
+    ahead(B, Y, P, Rate) = Earlier + Higher
+    when at_rate(B, Y, P, Rate) = _
+         Earlier = sum of at_rate(B, Y, P2, _) where P2 < P
+         Higher = sum of at_rate(B, Y, P, Rate2) where Rate2 > Rate
+
+rule (4)(b) "the standard deduction, up to $2 million, highest rate first"
+    standard_deduction(B, Y, P, Rate) = min(T, max($0, $2,000,000 - Ahead))
+    when at_rate(B, Y, P, Rate) = T
+         era(Y) = recent
+         ahead(B, Y, P, Rate) = Ahead
+
+rule line
+    bo_line(B, Y, P, Rate) = (T - S) * Rate
+    when at_rate(B, Y, P, Rate) = T
+         S = sum of standard_deduction(B, Y, P, Rate)
+
+rule class-unlisted "this class of business, or this year"
+    bo_tax(B, Y) = unencoded
+    when gross_income(B, Y, _, _) = _
+
+rule bo "the tax"
+    overrides class-unlisted
+    bo_tax(B, Y) = cents(T)
+    when taxable_revenue(B, Y) = _
+         era(Y) = _
+         all_classed(B, Y)
+         T = sum of bo_line(B, Y, _, _)
+
+rule classed "every class has a rate"
+    all_classed(B, Y)
+    when gross_income(B, Y, _, _) = _
+         era(Y) = _
+         not unclassed(B, Y)
+
+rule unclassed
+    unclassed(B, Y)
+    when gross_income(B, Y, _, Class) = _
+         era(Y) = Era
+         not bo_rate(Era, Class) = _
+
+rule (3)(a) "below the threshold, no tax"
+    disapplies bo for bo_tax(B, Y)
+    disapplies class-unlisted for bo_tax(B, Y)
+    when taxable_revenue(B, Y) = T
+         threshold(Y) = Threshold
+         T < Threshold
+
+rule owed "with an annual return, due April 30; a quarterly filer's last is January 31"
+    owes(B, seattle, business_license_tax, Y) = T  due day(Y + 1, 4, 30)
+    when bo_tax(B, Y) = T
+         T > 0
+         not files_quarterly(B, Y)
+
+rule owed-quarterly
+    owes(B, seattle, business_license_tax, Y) = T  due day(Y + 1, 1, 31)
+    when bo_tax(B, Y) = T
+         T > 0
+         files_quarterly(B, Y)

@@ -1,0 +1,94 @@
+public seattle_wage "Seattle minimum wage: SMC 14.19 (Ordinances 124490 and 124960, as signed), SHRR chapter 90"
+# From 2025, when 14.19.035 makes employers of every size owe the same and 14.19.040.C ends minimum
+# compensation, so that tips and medical benefits no longer count (14.19.010: neither is a wage).
+# Before that: not encoded.
+# The wage is due "for each hour worked during a pay period" (14.19.010): the period given is taken
+# to be one, and wages are compared over the whole of it.
+# Not encoded: special certificates for learners, apprentices and messengers.
+
+use "settlement.owes"
+
+fact seattle_hours(Employer, Worker, Period) = Hours "hours worked in Seattle in the period, named by its first day"
+    attested by Employer or Worker
+fact wages_for(Employer, Worker, Period) = Amount "wages for those hours, with commissions, piece rates and bonuses"
+    attested by Employer or Worker
+fact tips_for(Employer, Worker, Period) = Amount "tips from customers"
+    attested by Employer or Worker
+fact benefits_for(Employer, Worker, Period) = Amount "paid toward the employee's medical benefits"
+    attested by Employer or Worker
+fact service_charges_for(Employer, Worker, Period) = Amount "automatic service charges paid to the employee"
+    attested by Employer or Worker
+fact under_16(Worker, Period) "has not reached age sixteen"
+    attested by Worker
+fact mostly_outside(Employer, Worker, Period) "works for the employer outside Seattle for more than 50 percent of the year's hours"
+    attested by Employer or Worker
+fact regular_in_seattle(Employer, Worker, Period) "has a regular schedule of hours in Seattle"
+    attested by Employer or Worker
+fact two_week_hours(Employer, Worker, Period) = Hours "hours worked in Seattle in the two weeks"
+    attested by Employer or Worker
+fact wages_due(Employer, Worker, Period) = Day "the regular payday for the period"
+    attested by Employer or Worker
+
+table minimum "14.19.030, as announced by the Office of Labor Standards"
+    city_wage(Year) = Wage
+    row 2025 $20.76
+    row 2026 $21.30
+    row 2027 $22.14
+
+table state-minimum "RCW 49.46.020, as announced by the Department of Labor and Industries"
+    state_wage(Year) = Wage
+    row 2025 $16.66
+    row 2026 $17.13
+    row 2027 $17.73
+
+rule not-this-year "the minimum wage for this year"
+    wage_floor(W, Period) = unencoded
+    when seattle_hours(_, W, Period) = _
+         not city_wage(year(Period)) = _
+
+rule floor "14.19.030"
+    wage_floor(W, Period) = Wage
+    when seattle_hours(_, W, Period) = _
+         city_wage(year(Period)) = Wage
+
+rule 90-060 "not less than 85 percent of it for those under sixteen"
+    overrides floor
+    wage_floor(W, Period) = Wage * 85%
+    when seattle_hours(_, W, Period) = _
+         city_wage(year(Period)) = Wage
+         under_16(W, Period)
+
+rule 14.19.015.A "each hour worked within the City"
+    wage_covered(E, W, Period)
+    when seattle_hours(E, W, Period) = _
+
+rule 14.19.015.B "but for one based outside and here occasionally, only past two hours in two weeks"
+    disapplies 14.19.015.A for wage_covered(E, W, Period)
+    when mostly_outside(E, W, Period)
+         not regular_in_seattle(E, W, Period)
+         two_week_hours(E, W, Period) = H
+         H <= 2
+
+rule short "the wage for the hours, less what counts toward it"
+    wage_shortfall(E, W, Period) = max($0, cents(Floor * H) - Paid)
+    when wage_covered(E, W, Period)
+         seattle_hours(E, W, Period) = H
+         wage_floor(W, Period) = Floor
+         Paid = sum of wages_for(E, W, Period)
+
+# The part up to the state wage must be paid without them.
+rule 90-070 "service charges count only toward what is above the state minimum wage"
+    overrides short
+    wage_shortfall(E, W, Period) = max($0, max(cents(Floor * H) - Paid - Charges, cents(State * H) - Paid))
+    when wage_covered(E, W, Period)
+         seattle_hours(E, W, Period) = H
+         wage_floor(W, Period) = Floor
+         state_wage(year(Period)) = State
+         service_charges_for(E, W, Period) = Charges
+         Paid = sum of wages_for(E, W, Period)
+
+rule owed
+    owes(E, W, minimum_wage, Period) = A  due Day
+    when wage_shortfall(E, W, Period) = A
+         A > 0
+         wages_due(E, W, Period) = Day

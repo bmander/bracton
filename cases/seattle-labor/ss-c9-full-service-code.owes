@@ -1,0 +1,10 @@
+case ss_c9_full_service_code "C9: code 722511 is a full service restaurant, so locations count"
+
+use "../../rules/seattle-schedule.owes"
+
+# "OLS will treat the business as a full-service restaurant if the business license lists a NAICS associated with full-service restaurant"
+# ours: 900 employees, 12 locations
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = full_service_food on 2026-01-05 attested by store
+event full_service_locations(store) = 12 on 2026-01-05 attested by store
+expect no employer_covered(store)

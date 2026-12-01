@@ -1,0 +1,8 @@
+case rule_5_980_1 "Director's Rule 5-980, example 1: 401(k) contributions count"
+
+use "../../rules/seattle-payroll.owes"
+
+event payment(able, x, 2021, 4, salary, salary) = $166,250 on 2021-12-31 attested by able
+event payment(able, x, 2021, 4, employee_deferral, employee_deferral) = $8,750 on 2021-12-31 attested by able
+
+expect compensation(able, x, 2021, 4) = $175,000

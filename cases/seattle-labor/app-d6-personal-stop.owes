@@ -1,0 +1,27 @@
+case app_d6_personal_stop "D6: stops in Seattle only to refuel"
+
+use "../../rules/seattle-app-work.owes"
+
+# "A work-related stop does not include stopping for refueling, stopping for a personal meal or errands"
+# ours: minutes and miles; Tukwila to Shoreline
+event offer(app, rui, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, rui, o1) = 1 on 2025-03-04 attested by app
+event segment(app, rui, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, rui, o1, 1) = 10 on 2025-03-04 attested by app
+event segment_miles(app, rui, o1, 1) = 4 on 2025-03-04 attested by app
+event segment_in(app, rui, o1, 1) = tukwila on 2025-03-04 attested by app
+event segment(app, rui, o1, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, rui, o1, 2) = 8 on 2025-03-04 attested by app
+event segment_miles(app, rui, o1, 2) = 4 on 2025-03-04 attested by app
+event segment_in(app, rui, o1, 2) = tukwila on 2025-03-04 attested by app
+event segment(app, rui, o1, 3) = personal on 2025-03-04 attested by app
+event segment_minutes(app, rui, o1, 3) = 15 on 2025-03-04 attested by app
+event segment_miles(app, rui, o1, 3) = 1 on 2025-03-04 attested by app
+event segment_in(app, rui, o1, 3) = seattle on 2025-03-04 attested by app
+event segment(app, rui, o1, 4) = performance on 2025-03-04 attested by app
+event segment_minutes(app, rui, o1, 4) = 8 on 2025-03-04 attested by app
+event segment_miles(app, rui, o1, 4) = 4 on 2025-03-04 attested by app
+event segment_in(app, rui, o1, 4) = shoreline on 2025-03-04 attested by app
+event outcome(app, rui, o1) = completed on 2025-03-04 attested by app
+expect no payable(app, rui, o1)
+expect no offer_minimum(app, rui, o1)
