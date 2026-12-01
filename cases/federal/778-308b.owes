@@ -1,0 +1,18 @@
+case s778_308b "29 CFR 778.308(b): $8 where $7.50 would do"
+
+use "../terms.owes"
+
+# "if the nonovertime rate is $5 per hour, the overtime rate may not be less than $7.50 but may be set at a higher arbitrary figure such as $8 per hour"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# the printed figures predate the $7.25 minimum wage; only the overtime figures are expected, not the total owed
+# ours: 50 hours, 8 of them on Sunday
+event agreed_rate(firm, worker) = $5 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, sunday) = $24 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, sunday) = special_day on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, sunday) = 1.6 on 2026-03-08 attested by firm
+
+
+expect regular_rate(firm, worker, 2026-03-02) = $5
+expect premium(firm, worker, 2026-03-02) = $1

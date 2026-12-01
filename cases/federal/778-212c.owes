@@ -1,0 +1,14 @@
+case s778_212c "29 CFR 778.212(c): Christmas bonus as a gift"
+
+use "../terms.owes"
+
+# "A Christmas bonus paid (not pursuant to contract) in the amount of two weeks' salary to all employees ... would be excludable from the regular rate"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $12 an hour, 50 hours; two usual weeks are $960
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, christmas, gift) = $960 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect premium(firm, worker, 2026-03-02) = $60

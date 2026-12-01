@@ -1,0 +1,16 @@
+case sc26_6302_c1_february "26 CFR 31.6302-1(c)(1): February 15 a Sunday and the 16th a holiday"
+
+use "../terms.owes"
+use "../../rules/fica.owes"
+
+# "If the 15th day of the following month is a Saturday, Sunday, or legal holiday in the District of Columbia under section 7503, taxes will be treated as timely deposited if deposited on the next succeeding day which is not a Saturday, Sunday, or legal holiday."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event lookback_taxes(firm, 2026) = $30,000 on 2026-01-02 attested by firm
+# ours: $40,000 a payment, so $6,120 of tax, above the $2,500 a quarter that may be paid with the return
+event agreed_rate(firm, worker) = $1,000 on 2026-01-05 attested by firm
+# paid Friday 2026-01-30
+event hours(firm, worker, 2026-01-19) = 40 on 2026-01-25 attested by firm
+
+expect deposit_day(firm, irs, 2026-01-30) = 2026-02-17
+expect owes(firm, irs, employment_tax, 2026-02-17) = $6,120

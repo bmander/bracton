@@ -1,0 +1,17 @@
+case sc26_6302_c2iii_thanksgiving "26 CFR 31.6302-1(c)(2)(iii): Thanksgiving within the three days"
+
+use "../terms.owes"
+use "../../rules/fica.owes"
+
+# "If any of the three weekdays following the close of a semi-weekly period is a legal holiday, the employer has an additional day for each day that is a legal holiday"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event lookback_taxes(firm, 2026) = $90,000 on 2026-01-02 attested by firm
+# ours: a Monday payday; Wednesday, Friday and Monday are the three business days
+# ours: $40,000 a payment, so $6,120 of tax, above the $2,500 a quarter that may be paid with the return
+event agreed_rate(firm, worker) = $1,000 on 2026-01-05 attested by firm
+# paid Monday 2026-11-23
+event hours(firm, worker, 2026-11-12) = 40 on 2026-11-18 attested by firm
+
+expect deposit_day(firm, irs, 2026-11-23) = 2026-11-30
+expect owes(firm, irs, employment_tax, 2026-11-30) = $6,120

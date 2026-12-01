@@ -1,0 +1,14 @@
+case s541_600b_biweekly "29 CFR 541.600(b): $1,368 biweekly"
+
+use "../terms.owes"
+
+# "the $684-per-week requirement will be met if the employee is compensated biweekly on a salary basis of not less than $1,368"
+event employs(firm, worker) on 2026-01-05 attested by firm
+# half the biweekly salary
+event weekly_salary(firm, worker) = $684 on 2026-01-05 attested by firm
+event salary_basis(firm, worker) = $684 on 2026-01-05 attested by firm
+# ours: 50 hours
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, administrative) is yes on 2026-03-08 by someone for firm because "office work with independent judgment"
+
+expect no premium(firm, worker, 2026-03-02)

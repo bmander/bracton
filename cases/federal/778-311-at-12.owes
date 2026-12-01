@@ -1,0 +1,26 @@
+case s778_311_at_12 "29 CFR 778.311(b): flat rate for a special job, scaled"
+
+use "../terms.owes"
+
+# "The sum of $17.50 should be subtracted from the total of $292.50 ... The remaining $275 must thus be divided by 48 hours to determine the regular rate - $5.73 per hour ... $22.92 ... The employer must pay the employee an additional $5.42 as statutory overtime pay - a total of $297.92 for the week"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# the schedule table is missing: $15, $7.50 and $30 at $7.50 an hour are 2, 1 and 4 hours; the $45 job took 2 hours (46 others x $5 = $230 = $292.50 - $45 - $17.50)
+# ours: every dollar figure of the printed example times 2.4, so its $5 rate becomes $12 and clears the $7.25 minimum wage
+# $660 over 48 hours; $55 due less $42 credited; $702 + $13
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 48 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, monday) = $12 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, monday) = outside_hours on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, monday) = 1.5 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, wednesday) = $6 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, wednesday) = outside_hours on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, wednesday) = 1.5 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, saturday) = $24 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, saturday) = outside_hours on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, saturday) = 1.5 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, special_job, nonovertime_premium) = $84 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $13.75
+expect premium(firm, worker, 2026-03-02) = $13
+expect owes(firm, worker, wages, 2026-03-02) = $715

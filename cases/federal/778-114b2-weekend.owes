@@ -1,0 +1,26 @@
+case s778_114b2_weekend "29 CFR 778.114(b)(2): the same with the premium for weekend hours"
+
+use "../terms.owes"
+
+# "This principle applies in the same manner regardless of the reason for the hourly premium rate (e.g., weekend hours)."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event weekly_salary(firm, worker) = $600 on 2026-01-05 attested by firm
+event fluctuating_claimed(firm, worker) on 2026-01-05 attested by firm
+answer fluctuating(firm, worker) is yes on 2026-03-08 by someone for firm because "hours vary from week to week and the salary is understood to pay for them all"
+event hours(firm, worker, 2026-03-02) = 37.5 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-09) = 48 on 2026-03-15 attested by firm
+event premium_paid(firm, worker, 2026-03-02, weekend) = $20 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, weekend) = special_day on 2026-03-08 attested by firm
+# ours: $5 over $16 and over $12.50, in either week short of time and a half
+event premium_multiple(firm, worker, 2026-03-02, weekend) = 1.3125 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-09, weekend) = $20 on 2026-03-15 attested by firm
+event premium_for(firm, worker, 2026-03-09, weekend) = special_day on 2026-03-15 attested by firm
+event premium_multiple(firm, worker, 2026-03-09, weekend) = 1.4 on 2026-03-15 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $16.53
+expect regular_rate(firm, worker, 2026-03-09) = $12.92
+expect no premium(firm, worker, 2026-03-02)
+expect premium(firm, worker, 2026-03-09) = $51.68
+expect owes(firm, worker, wages, 2026-03-02) = $620
+expect owes(firm, worker, wages, 2026-03-09) = $671.68

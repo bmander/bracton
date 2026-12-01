@@ -1,0 +1,14 @@
+case s778_105 "29 CFR 778.105: the workweek may begin on any day"
+
+use "../terms.owes"
+
+# "It need not coincide with the calendar week but may begin on any day and at any hour of the day."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: a workweek beginning Wednesday, 46 hours at $12
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-04) = 46 on 2026-03-10 attested by firm
+
+
+expect regular_rate(firm, worker, 2026-03-04) = $12
+expect owes(firm, worker, wages, 2026-03-04) = $588

@@ -1,0 +1,23 @@
+case s541_106c "29 CFR 541.106(c): an electrician who directs others"
+
+use "../terms.owes"
+
+# "an employee whose primary duty is to work as an electrician is not an exempt executive even if the employee also directs the work of other employees on the job site"
+event employs(firm, worker) on 2026-01-05 attested by firm
+# ours: a $900 salary for the 50 hours worked
+event weekly_salary(firm, worker) = $900 on 2026-01-05 attested by firm
+event salary_for(firm, worker) = 50 on 2026-01-05 attested by firm
+event salary_basis(firm, worker) = $900 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, executive) is no on 2026-03-08 by someone for firm because "primary duty is work as an electrician"
+answer exempt_capacity(firm, worker, administrative) is no on 2026-03-08 by someone for firm because "primary duty is work as an electrician"
+answer exempt_capacity(firm, worker, professional) is no on 2026-03-08 by someone for firm because "primary duty is work as an electrician"
+answer exempt_capacity(firm, worker, teacher) is no on 2026-03-08 by someone for firm because "primary duty is work as an electrician"
+answer exempt_capacity(firm, worker, lawyer_or_doctor) is no on 2026-03-08 by someone for firm because "primary duty is work as an electrician"
+answer exempt_capacity(firm, worker, computer_employee) is no on 2026-03-08 by someone for firm because "primary duty is work as an electrician"
+answer exempt_capacity(firm, worker, highly_compensated) is no on 2026-03-08 by someone for firm because "primary duty is work as an electrician"
+answer exempt_capacity(firm, worker, outside_sales) is no on 2026-03-08 by someone for firm because "primary duty is work as an electrician"
+
+expect regular_rate(firm, worker, 2026-03-02) = $18
+expect premium(firm, worker, 2026-03-02) = $90
+expect owes(firm, worker, wages, 2026-03-02) = $990

@@ -1,0 +1,18 @@
+case s778_206_1 "29 CFR 778.206: $5 and $7.50 longshore rates"
+
+use "../terms.owes"
+
+# "the extra $2.50 will be excluded from the regular rate and may be credited to overtime pay due under the Act"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# the printed figures predate the $7.25 minimum wage; only the overtime figures are expected, not the total owed
+# ours: 50 hours, 4 of them outside the basic workday
+event agreed_rate(firm, worker) = $5 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, outside) = $10 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, outside) = outside_hours on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, outside) = 1.5 on 2026-03-08 attested by firm
+
+
+expect regular_rate(firm, worker, 2026-03-02) = $5
+expect premium(firm, worker, 2026-03-02) = $15

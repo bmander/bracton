@@ -1,0 +1,19 @@
+case s778_308b_at_12 "29 CFR 778.308(b): a fixed sum above time and a half"
+
+use "../terms.owes"
+
+# "it may be a fixed sum of money per hour which is, as an arithmetical fact, at least one and one-half times the nonovertime rate"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: every dollar figure of the printed example times 2.4, so its $5 rate becomes $12 and clears the $7.25 minimum wage
+# ours: 50 hours, 8 of them on Sunday at $19.20
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, sunday) = $57.60 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, sunday) = special_day on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, sunday) = 1.6 on 2026-03-08 attested by firm
+
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect premium(firm, worker, 2026-03-02) = $2.40
+expect owes(firm, worker, wages, 2026-03-02) = $660

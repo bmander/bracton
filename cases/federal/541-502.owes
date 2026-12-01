@@ -1,0 +1,21 @@
+case s541_502 "29 CFR 541.502: sales by telephone"
+
+use "../terms.owes"
+
+# "Outside sales does not include sales made by mail, telephone or the Internet unless such contact is used merely as an adjunct to personal calls."
+event employs(firm, worker) on 2026-01-05 attested by firm
+# ours: $500 of commissions, no salary, 50 hours
+event other_pay(firm, worker, 2026-03-02, sales, commission) = $500 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, executive) is no on 2026-03-08 by someone for firm because "sells by telephone from a fixed site"
+answer exempt_capacity(firm, worker, administrative) is no on 2026-03-08 by someone for firm because "sells by telephone from a fixed site"
+answer exempt_capacity(firm, worker, professional) is no on 2026-03-08 by someone for firm because "sells by telephone from a fixed site"
+answer exempt_capacity(firm, worker, teacher) is no on 2026-03-08 by someone for firm because "sells by telephone from a fixed site"
+answer exempt_capacity(firm, worker, lawyer_or_doctor) is no on 2026-03-08 by someone for firm because "sells by telephone from a fixed site"
+answer exempt_capacity(firm, worker, computer_employee) is no on 2026-03-08 by someone for firm because "sells by telephone from a fixed site"
+answer exempt_capacity(firm, worker, highly_compensated) is no on 2026-03-08 by someone for firm because "sells by telephone from a fixed site"
+answer exempt_capacity(firm, worker, outside_sales) is no on 2026-03-08 by someone for firm because "sells by telephone from a fixed site"
+
+expect regular_rate(firm, worker, 2026-03-02) = $10
+expect premium(firm, worker, 2026-03-02) = $50
+expect owes(firm, worker, wages, 2026-03-02) = $550

@@ -1,0 +1,23 @@
+case s541_606a "29 CFR 541.606(a): lodging does not count toward $684"
+
+use "../terms.owes"
+
+# "the costs incurred by an employer to provide an employee with board, lodging or other facilities may not count towards the minimum salary amount required for exemption"
+event employs(firm, worker) on 2026-01-05 attested by firm
+# ours: $600 for the 50 hours worked and lodging worth $100; whether the lodging is itself owed as wages is left aside
+event weekly_salary(firm, worker) = $600 on 2026-01-05 attested by firm
+event salary_for(firm, worker) = 50 on 2026-01-05 attested by firm
+event salary_basis(firm, worker) = $600 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, lodging, goods_or_facilities) = $100 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, executive) is yes on 2026-03-08 by someone for firm because "manages a department"
+answer exempt_capacity(firm, worker, administrative) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, professional) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, teacher) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, lawyer_or_doctor) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, computer_employee) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, highly_compensated) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, outside_sales) is no on 2026-03-08 by someone for firm because "not by the duties"
+
+expect regular_rate(firm, worker, 2026-03-02) = $14
+expect premium(firm, worker, 2026-03-02) = $70

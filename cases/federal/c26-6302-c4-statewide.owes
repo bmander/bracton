@@ -1,0 +1,17 @@
+case sc26_6302_c4_statewide "26 CFR 31.6302-1(c)(4): other statewide holidays do not count"
+
+use "../terms.owes"
+use "../../rules/fica.owes"
+
+# "the term legal holiday does not include other Statewide legal holidays"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event lookback_taxes(firm, 2026) = $90,000 on 2026-01-02 attested by firm
+# ours: a Friday payday before April 20, Patriots Day in some States
+# ours: $40,000 a payment, so $6,120 of tax, above the $2,500 a quarter that may be paid with the return
+event agreed_rate(firm, worker) = $1,000 on 2026-01-05 attested by firm
+# paid Friday 2026-04-17
+event hours(firm, worker, 2026-04-06) = 40 on 2026-04-12 attested by firm
+
+expect deposit_day(firm, irs, 2026-04-17) = 2026-04-22
+expect owes(firm, irs, employment_tax, 2026-04-22) = $6,120

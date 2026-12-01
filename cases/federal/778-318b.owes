@@ -1,0 +1,16 @@
+case s778_318b "29 CFR 778.318(b): nonproductive hours at a lower rate"
+
+use "../terms.owes"
+
+# "the regular rate is the weighted average of the two rates, as discussed in 778.115 and the employee ... is owed compensation at his regular rate for all of the first 40 hours and at a rate not less than one and one-half times this rate for all hours in excess of 40"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: 40 productive hours at $12 and 10 waiting hours at $8; $560 over 50
+event other_pay(firm, worker, 2026-03-02, productive, job_rate) = $480 on 2026-03-08 attested by firm
+event waiting_rate(firm, worker) = $8 on 2026-01-05 attested by firm
+event waiting(firm, worker, 2026-03-02) = 10 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $11.20
+expect premium(firm, worker, 2026-03-02) = $56
+expect owes(firm, worker, wages, 2026-03-02) = $616

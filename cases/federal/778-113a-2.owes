@@ -1,0 +1,14 @@
+case s778_113a_2 "29 CFR 778.113(a): salary of $375 for 40 hours"
+
+use "../terms.owes"
+
+# "If an employee is hired at a salary of $375 for a 40-hour week the regular rate is $9.38 an hour."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event weekly_salary(firm, worker) = $375 on 2026-01-05 attested by firm
+event salary_for(firm, worker) = 40 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $9.38
+expect no premium(firm, worker, 2026-03-02)
+expect owes(firm, worker, wages, 2026-03-02) = $375

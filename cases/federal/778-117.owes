@@ -1,0 +1,14 @@
+case s778_117 "29 CFR 778.117: commission as the sole compensation"
+
+use "../terms.owes"
+
+# "This is true regardless of whether the commission is the sole source of the employee's compensation or is paid in addition to a guaranteed salary or hourly rate"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $600 of commissions, 50 hours
+event other_pay(firm, worker, 2026-03-02, sales, commission) = $600 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect premium(firm, worker, 2026-03-02) = $60
+expect owes(firm, worker, wages, 2026-03-02) = $660

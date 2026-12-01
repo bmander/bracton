@@ -1,0 +1,16 @@
+case s778_111b_1 "29 CFR 778.111(b): hourly guaranty operative, no waiting time"
+
+use "../terms.owes"
+
+# "In such weeks the employee is in fact paid at an hourly rate and the minimum hourly guaranty is the regular rate in that week."
+# "to bring the total compensation up to $539 (46 hours at $11 plus 6 hours at $5.50 ...)"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# the piece earnings of $491 fall short, so the guaranty of $11 is what is paid
+event agreed_rate(firm, worker) = $11 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 46 on 2026-03-08 attested by firm
+
+
+expect regular_rate(firm, worker, 2026-03-02) = $11
+expect premium(firm, worker, 2026-03-02) = $33
+expect owes(firm, worker, wages, 2026-03-02) = $539

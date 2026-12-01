@@ -1,0 +1,12 @@
+case s541_500c "29 CFR 541.500(c): outside sales has no salary test"
+
+use "../terms.owes"
+
+# "The requirements of subpart G (salary requirements) of this part do not apply to the outside sales employees described in this section."
+event employs(firm, worker) on 2026-01-05 attested by firm
+# ours: $500 of commissions, no salary, 50 hours
+event other_pay(firm, worker, 2026-03-02, sales, commission) = $500 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, outside_sales) is yes on 2026-03-08 by someone for firm because "sells at customers homes"
+
+expect no premium(firm, worker, 2026-03-02)

@@ -1,0 +1,13 @@
+case s541_303d_hourly "29 CFR 541.303: flight instructor paid by the hour"
+
+use "../terms.owes"
+
+# "Exempt teachers include, but are not limited to: ... aircraft flight instructors"
+event employs(firm, worker) on 2026-01-05 attested by firm
+# ours: $15 an hour, 50 hours, employed by an educational establishment
+event hourly_rate_of(firm, worker) = $15 on 2026-01-05 attested by firm
+event agreed_rate(firm, worker) = $15 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, teacher) is yes on 2026-03-08 by someone for firm because "teaches flying in an educational establishment"
+
+expect no premium(firm, worker, 2026-03-02)

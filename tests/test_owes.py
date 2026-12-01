@@ -62,17 +62,18 @@ class Example(unittest.TestCase):
     def test_stops_and_asks(self):
         m = Model(lang.load(ANA / "unanswered.owes"))
         self.assertTrue(m.cell("owes", wages()).undecided)
-        self.assertEqual([i.pred for i in m.open_issues()], ["exempt_capacity"])
+        self.assertEqual([str(i.args[2]) for i in m.open_issues()],
+                         ["computer_employee", "lawyer_or_doctor", "outside_sales", "teacher"])
 
     def test_each_answer(self):
         p = lang.load(ANA / "unanswered.owes")
-        key = ("exempt_capacity", sym("acme", "ana"))
-        for answer, total in ((True, "1380"), (False, "1470")):
-            m = Model(p, suppose={key: answer})
-            self.assertEqual(m.cell("owes", wages()).winner.value, usd(total))
+        asked = [(i.pred, i.args) for i in Model(p).open_issues()]
+        for yes in (None, *asked):
+            m = Model(p, suppose={key: key == yes for key in asked})
+            self.assertEqual(m.cell("owes", wages()).winner.value, usd("1380" if yes else "1470"))
 
     def test_does_not_ask_what_does_not_matter(self):
-        m = Model(lang.load(ANA / "unanswered-541.owes"))
+        m = Model(lang.load(ANA / "november.owes"))
         self.assertEqual(m.cell("owes", wages()).winner.value, usd("1470"))
         self.assertEqual(m.open_issues(), [])
 
@@ -117,48 +118,168 @@ class Cases(unittest.TestCase):
 
 
 class Exemption(Files):
-    """207 < 213(a)(1) < 541.600(a) < 541.600(e): an exception to an exception to an exception."""
+    """207 < 213(a)(1) < 541.600(a) < 541.303(d) and the like."""
 
-    def week(self, extra, week="2026-11-02", answer="yes"):
-        path = self.write("l.owes", f'''case c
+    def premium(self, *events, week="2026-11-02", answers=()):
+        path = self.write("l.owes", f"""case c
 use "{ROOT}/cases/terms.owes"
-use "{ROOT}/rules/cfr541.owes"
-event employs(acme, ana) on 2010-01-01 attested by acme
+event employs(acme, ana) on 2020-01-01 attested by acme
 event hours(acme, ana, {week}) = 50 on {week} attested by acme
-answer exempt_capacity(acme, ana) is {answer} on 2010-01-01 by p for acme because "x"
-{extra}
-''')
+event agreed_rate(acme, ana) = $30 on 2020-01-01 attested by acme
+""" + "".join(f"event {e} on 2020-01-01 attested by acme\n" for e in events) + "".join(
+            f'answer exempt_capacity(acme, ana, {c}) is {a} on 2020-01-01 by p for acme because "x"\n'
+            for c, a in answers))
         m = Model(lang.load(path))
         cell = m.cell("premium", (*sym("acme", "ana"), date.fromisoformat(week)))
-        return cell.winner
+        if not cell or not cell.holding:
+            return None
+        if cell.winner is None:
+            return {str(i.args[2]) if i.kind == "judgment" else i.kind for i in cell.issues}
+        verify(m, cell.winner)
+        return str(cell.winner.value)
 
-    def salaried(self, amount):
-        return (f"event salary(acme, ana) = {amount} on 2010-01-01 attested by acme\n"
-                f"event weekly_salary(acme, ana) = {amount} on 2010-01-01 attested by acme\n"
-                "event salary_for(acme, ana) = 40 on 2010-01-01 attested by acme\n")
+    ALWAYS = {"teacher", "lawyer_or_doctor", "outside_sales"}
 
-    def test_exempt(self):
-        self.assertIsNone(self.week(self.salaried("$900")))
+    def test_by_the_hour_the_salary_test_closes_most(self):
+        self.assertEqual(self.premium(), self.ALWAYS)
 
-    def test_judged_not_exempt(self):
-        self.assertEqual(self.week(self.salaried("$900"), answer="no").value, usd("112.50"))
+    def test_computer_employees_by_the_hour(self):
+        self.assertEqual(self.premium("hourly_rate_of(acme, ana) = $27.63"),
+                         self.ALWAYS | {"computer_employee"})
+        self.assertEqual(self.premium("hourly_rate_of(acme, ana) = $27.62"), self.ALWAYS)
 
-    def test_salary_too_low(self):
-        self.assertIsNotNone(self.week(self.salaried("$600")))
+    def test_on_salary_the_rest_open(self):
+        self.assertEqual(self.premium("salary_basis(acme, ana) = $684"), self.ALWAYS | {
+            "executive", "administrative", "professional", "computer_employee"})
+        self.assertEqual(self.premium("salary_basis(acme, ana) = $683.99"), self.ALWAYS)
 
-    def test_at_the_level(self):
-        self.assertIsNone(self.week(self.salaried("$684")))
+    def test_highly_compensated(self):
+        paid = ["salary_basis(acme, ana) = $2,100", "annual_compensation(acme, ana, 2026) = $107,432"]
+        self.assertIn("highly_compensated", self.premium(*paid))
+        self.assertNotIn("highly_compensated", self.premium(*paid, "manual_worker(acme, ana)"))
 
-    def test_level_in_force_then(self):
-        self.assertIsNone(self.week(self.salaried("$600"), week="2019-11-04"))
+    def test_one_yes_is_enough(self):
+        self.assertIsNone(self.premium("salary_basis(acme, ana) = $900",
+                                       answers=[("executive", "yes")]))
 
-    def test_doctor(self):
-        doctor = "event licensed(ana, medicine) on 2009-01-01 attested by licensing_board\n"
-        self.assertIsNone(self.week(self.salaried("$600") + doctor))
+    def test_a_yes_that_is_closed_does_not_count(self):
+        answers = [("executive", "yes"), *((c, "no") for c in sorted(self.ALWAYS))]
+        self.assertEqual(self.premium(answers=answers), "$150.00")
 
-    def test_self_attested_licence_does_not_count(self):
-        doctor = "event licensed(ana, medicine) on 2009-01-01 attested by ana\n"
-        self.assertIsNotNone(self.week(self.salaried("$600") + doctor))
+    def test_no_claim_no_question(self):
+        self.assertEqual(self.premium("agreed_nonexempt(acme, ana)"), "$150.00")
+
+    def test_another_exemption_is_a_gap(self):
+        self.assertEqual(self.premium("agreed_nonexempt(acme, ana)",
+                                      "other_exemption_claimed(acme, ana, motor_carrier)"), {"gap"})
+
+    def test_before_2020_is_a_gap(self):
+        self.assertIn("gap", self.premium("salary_basis(acme, ana) = $500", week="2019-11-04"))
+
+
+class Overtime(Files):
+    def total(self, *events, hours=50, pred="owes"):
+        path = self.write("l.owes", f"""case c
+use "{ROOT}/cases/terms.owes"
+event employs(firm, w) on 2026-01-01 attested by firm
+event agreed_nonexempt(firm, w) on 2026-01-01 attested by firm
+event hours(firm, w, 2026-11-02) = {hours} on 2026-11-08 attested by firm
+""" + "".join(f"event {e} on 2026-11-08 attested by firm\n" for e in events))
+        m = Model(lang.load(path))
+        self.assertEqual(m.warnings, [])
+        args = (*sym("firm", "w", "wages"), WEEK) if pred == "owes" else (*sym("firm", "w"), WEEK)
+        cell = m.cell(pred, args)
+        if cell.winner is None:
+            return {i.kind for i in cell.issues}
+        verify(m, cell.winner)
+        return str(cell.winner.value)
+
+    def test_a_salary_pays_only_for_the_hours_it_is_for(self):      # 778.113(a), 778.315
+        salary = "weekly_salary(firm, w) = $350", "salary_for(firm, w) = 35"
+        # $10 for each of the first 40, and $15 for the ten after
+        self.assertEqual(self.total(*salary), "$550.00")
+        self.assertEqual(self.total(*salary, hours=38), "$380.00")
+
+    def test_a_salary_for_more_than_forty(self):
+        # $500 for 50 hours: $10, and half that for ten; $15 for five more
+        salary = "weekly_salary(firm, w) = $500", "salary_for(firm, w) = 50"
+        self.assertEqual(self.total(*salary), "$550.00")
+        self.assertEqual(self.total(*salary, hours=55), "$625.00")
+
+    def test_monthly_salary(self):                                  # 778.113(b)
+        self.assertEqual(self.total("monthly_salary(firm, w) = $1,560", "salary_for(firm, w) = 40",
+                                    pred="regular_rate"), "$9.00")
+
+    def test_excluded_and_included(self):                           # 207(e)
+        base = "agreed_rate(firm, w) = $10"
+        for kind, rate in (("gift", "$10.00"), ("commission", "$12.00"), ("schedule_change_pay", "$10.00"),
+                           ("crypto", {"gap"})):
+            self.assertEqual(self.total(base, f"other_pay(firm, w, 2026-11-02, x, {kind}) = $100",
+                                        pred="regular_rate"), rate)
+
+    def test_premiums(self):                                        # 207(e)(5)-(7), 207(h)
+        base = "agreed_rate(firm, w) = $10", "premium_paid(firm, w, 2026-11-02, x) = $40"
+        for reason, times, want in (("excess_hours", "1.25", "$550.00"),
+                                    ("special_day", "1.5", "$550.00"),
+                                    ("special_day", "1.4", "$594.00"), ("night", "1.5", "$594.00")):
+            # in the rate: (500 + 40) / 50 = 10.80; 540 and ten half-hours at it
+            self.assertEqual(self.total(*base, f"premium_for(firm, w, 2026-11-02, x) = {reason}",
+                                        f"premium_multiple(firm, w, 2026-11-02, x) = {times}"), want)
+
+    def test_floor(self):                                           # 206, 778.107
+        # 50 hours at $5: topped up to $7.25, and half of $7.25 for ten
+        self.assertEqual(self.total("agreed_rate(firm, w) = $5"), "$398.75")
+
+    def test_retail_commissions(self):                              # 207(i)
+        base = "agreed_rate(firm, w) = $12", "retail_establishment(firm, w)"
+        self.assertEqual(self.total(*base, "commission_share(firm, w, 2026-11-02) = 51%"), "$600.00")
+        self.assertEqual(self.total(*base, "commission_share(firm, w, 2026-11-02) = 50%"), "$660.00")
+
+
+class Taxes(Files):
+    def model(self, *events):
+        return Model(lang.load(self.write("l.owes", f"""case c
+use "{ROOT}/cases/terms.owes"
+use "{ROOT}/rules/fica.owes"
+event employs(firm, w) on 2026-01-01 attested by firm
+event agreed_nonexempt(firm, w) on 2026-01-01 attested by firm
+event agreed_rate(firm, w) = $1,000 on 2026-01-01 attested by firm
+""" + "".join(f"event {e} on 2026-11-08 attested by firm\n" for e in events))))
+
+    def tax(self, m, tax, week, pred="employee_tax"):
+        cell = m.cell(pred, (*sym("firm", "w"), date.fromisoformat(week), Symbol(tax)))
+        return str(cell.winner.value) if cell and cell.winner else None
+
+    def test_base_and_additional_medicare(self):
+        # 40 hours at $1,000 for five weeks: 200,000 after the fifth; the base of 184,500 in the fifth
+        weeks = ["2026-03-02", "2026-03-09", "2026-03-16", "2026-03-23", "2026-03-30", "2026-04-06"]
+        m = self.model(*(f"hours(firm, w, {w}) = 40" for w in weeks))
+        self.assertEqual(self.tax(m, "social_security", weeks[3]), "$2,480.00")
+        self.assertEqual(self.tax(m, "social_security", weeks[4]), "$1,519.00")     # on 24,500
+        self.assertIsNone(self.tax(m, "social_security", weeks[5]))
+        self.assertIsNone(self.tax(m, "additional_medicare", weeks[4]))
+        self.assertEqual(self.tax(m, "additional_medicare", weeks[5]), "$360.00")
+
+    def test_predecessor(self):
+        m = self.model("hours(firm, w, 2026-03-02) = 40", "predecessor_wages(firm, w, 2026) = $180,000")
+        self.assertEqual(self.tax(m, "social_security", "2026-03-02"), "$279.00")   # on 4,500
+
+    def test_exclusions(self):
+        week = "hours(firm, w, 2026-03-02) = 40"
+        m = self.model(week, "excluded_pay(firm, w, 2026-03-02, x, cafeteria_plan) = $1,000")
+        self.assertEqual(self.tax(m, "medicare", "2026-03-02"), "$565.50")
+        self.assertIsNone(self.tax(self.model(
+            week, "excluded_pay(firm, w, 2026-03-02, x, gold) = $1"), "medicare", "2026-03-02"))
+
+    def due(self, payweek, hours, lookback):
+        m = self.model(f"hours(firm, w, {payweek}) = {hours}", f"lookback_taxes(firm, 2026) = ${lookback}")
+        return [str(k[3]) for k, c in m.obligations() if str(k[2]) == "employment_tax"]
+
+    def test_deposits(self):                    # 26 CFR 31.6302-1; paid eleven days after the week starts
+        self.assertEqual(self.due("2026-10-05", 10, 50000), ["2026-11-16"])     # 15 November a Sunday
+        self.assertEqual(self.due("2026-10-05", 10, 50001), ["2026-10-21"])     # paid Friday the 16th
+        self.assertEqual(self.due("2026-10-26", 10, 50001), ["2026-11-12"])     # Veterans Day between
+        self.assertEqual(self.due("2026-03-02", 2000, 50000), ["2026-03-16"])   # over $100,000
 
 
 class Engine(Files):

@@ -1,0 +1,17 @@
+case s541_601b2_unpaid "29 CFR 541.601(b)(2): no final payment, other exemptions still open"
+
+use "../terms.owes"
+
+# "If the employer fails to make such a payment, the employee does not qualify as a highly compensated employee, but may still qualify as exempt under subparts B, C, or D of this part."
+event employs(firm, worker) on 2026-01-05 attested by firm
+# $90,000 + $12,000, the example taken for 2026; ours: $90,000 over 52 weeks, 50 hours
+event weekly_salary(firm, worker) = $1,730.77 on 2026-01-05 attested by firm
+event salary_for(firm, worker) = 50 on 2026-01-05 attested by firm
+event salary_basis(firm, worker) = $1,730.77 on 2026-01-05 attested by firm
+event annual_compensation(firm, worker, 2026) = $102,000 on 2026-12-31 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, highly_compensated) is yes on 2026-03-08 by someone for firm because "customarily and regularly directs two other employees"
+
+expect asks exempt_capacity(firm, worker, executive)
+expect asks exempt_capacity(firm, worker, administrative)
+expect asks exempt_capacity(firm, worker, professional)

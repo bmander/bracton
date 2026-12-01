@@ -1,0 +1,17 @@
+case sp15_11_friday_holiday "Pub. 15 section 11: due on a Friday that is a holiday"
+
+use "../terms.owes"
+use "../../rules/fica.owes"
+
+# "if a deposit is required to be made on a Friday and Friday is a legal holiday, the deposit will be considered timely if it is made by the following Monday"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event lookback_taxes(firm, 2026) = $90,000 on 2026-01-02 attested by firm
+# ours: a Tuesday payday; July 3 is Independence Day (observed)
+# ours: $40,000 a payment, so $6,120 of tax, above the $2,500 a quarter that may be paid with the return
+event agreed_rate(firm, worker) = $1,000 on 2026-01-05 attested by firm
+# paid Tuesday 2026-06-30
+event hours(firm, worker, 2026-06-19) = 40 on 2026-06-25 attested by firm
+
+expect deposit_day(firm, irs, 2026-06-30) = 2026-07-06
+expect owes(firm, irs, employment_tax, 2026-07-06) = $6,120

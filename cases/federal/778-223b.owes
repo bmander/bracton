@@ -1,0 +1,16 @@
+case s778_223b "29 CFR 778.223(b): $5 for each 8 hours on call"
+
+use "../terms.owes"
+
+# "The payment must therefore be included in the employee's regular rate in the same manner as any payment for services, such as an attendance bonus, which is not related to any specific hours of work."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $12 an hour, 50 hours, five periods on call
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event bonus(firm, worker, 2026-03-02, on_call) = $25 on 2026-03-08 attested by firm
+answer discretionary(firm, worker, on_call) is no on 2026-03-08 by someone for firm because "owed by the contract"
+
+expect regular_rate(firm, worker, 2026-03-02) = $12.50
+expect premium(firm, worker, 2026-03-02) = $62.50
+expect owes(firm, worker, wages, 2026-03-02) = $687.50

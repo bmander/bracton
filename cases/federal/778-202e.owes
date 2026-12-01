@@ -1,0 +1,17 @@
+case s778_202e "29 CFR 778.202(e): sixth day worked"
+
+use "../terms.owes"
+
+# "extra premium compensation paid for work on the sixth or seventh day worked in the workweek ... is regarded in the same light as premiums paid for work in excess of the applicable maximum hours standard"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: six 8-hour days at $12, time and a half on the sixth
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 48 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, sixth_day) = $48 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, sixth_day) = special_day on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, sixth_day) = 1.5 on 2026-03-08 attested by firm
+
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect owes(firm, worker, wages, 2026-03-02) = $624

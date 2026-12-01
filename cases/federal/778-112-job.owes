@@ -1,0 +1,14 @@
+case s778_112_job "29 CFR 778.112: job rates"
+
+use "../terms.owes"
+
+# "totaling all the sums received at such day rates or job rates in the workweek and dividing by the total hours actually worked. He is then entitled to extra half-time pay at this rate for all hours worked in excess of 40"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: five payments of $100, 50 hours
+event other_pay(firm, worker, 2026-03-02, flat, job_rate) = $500 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $10
+expect premium(firm, worker, 2026-03-02) = $50
+expect owes(firm, worker, wages, 2026-03-02) = $550

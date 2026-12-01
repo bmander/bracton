@@ -8,7 +8,6 @@ Python 3.12 or later, no dependencies.
 ```
 python3 -m owes explain   examples/ana/ledger.owes        # the document's example, with its proof
 python3 -m owes ask       examples/ana/unanswered.owes    # stops, and says what turns on the answer
-python3 -m owes ask       examples/ana/unanswered-541.owes  # with more law loaded, nobody need be asked
 python3 -m owes reconcile examples/ana/acme.owes examples/ana/ana.owes   # where two ledgers part
 python3 -m owes state     examples/ana/november.owes --as-of 2026-12-01  # owed, paid, outstanding
 python3 -m owes audit     examples/ana/november.owes --about irs         # recheck the proofs
@@ -23,19 +22,22 @@ python3 -m tests.test_oregon                              # Oregon's tables, thr
 ## The language
 
 ```
-rule 207(a)(1) "hours over 40 in a workweek are owed at 1.5 times the regular rate"
-    premium(E, W, Week) = max($0, cents((H - 40) * R / 2) - Credit)
+rule 207(a)(1) "hours over 40 in a workweek at one and one-half times the regular rate"
+    premium(E, W, Week) = max($0, cents((H - 40) / 2 * R + Straight) - Credit)
     when employs(E, W)
          hours(E, W, Week) = H
          H > 40
          regular_rate(E, W, Week) = R
-         Credit = sum of contract_premium(E, W, Week, _)
+         uncovered_pay(E, W, Week) = Straight
+         overtime_credit(E, W, Week) = Credit
 
-rule 213(a)(1) "unless the employee is exempt"
+rule 213(a)(1) "not one employed in a bona fide executive, administrative or professional capacity"
     disapplies 207(a)(1) for premium(E, W, Week)
     when employs(E, W)
          hours(E, W, Week) = _
-         judged exempt_capacity(E, W)
+         capacity_1(Capacity)
+         eligible(E, W, Week, Capacity)
+         judged exempt_capacity(E, W, Capacity)
 ```
 
 | What legal text carries | Here |
@@ -82,8 +84,11 @@ Arithmetic is exact, and money is a type: money times money is an error.
 | `seattle-pay`, `-payroll`, `-housing`, `-bo` | Director's Rules 5-980, 5-981, 5-013; the City's rate pages and forms | The rules, yes. **Not** SMC 5.38, 5.37 or 5.45 |
 | `fit` | IRS Publication 15-T (2026) | Worksheet 1A, page 12 and pages 2 to 9. **Not** 26 U.S.C. 3402 or its regulations |
 | `oregon` | 150-206-436 (2026) | Yes. **Not** ORS 316 |
-| `flsa`, `cfr541`, `fica` | U.S.C. and CFR sections named in them | **Short excerpts and paraphrases only**, and some dates and one case from memory |
-| `withholding`, `settlement` | 26 CFR 31.6302-1 in excerpt; otherwise common sense | No |
+| `flsa` | 29 U.S.C. 206, 207, 213 (2024 edition); 29 CFR part 778 (eCFR, 30 November 2026) | 207 to (n) and the sections of 778 used; 206 and 213 in the parts used. Long paragraphs of 778 were cut short |
+| `cfr541` | 29 CFR part 541 (the same date) | The general rules, and subpart G but for 541.603 and .606 |
+| `fica` | 26 U.S.C. 3101, 3102, 3111, 3121 (2024 edition); 26 CFR 31.3121(a)(1)-1 | 3101, 3121(a) in the parts used, 3102, and 3111(a) and (b). The wage base is announced |
+| `withholding` | 26 CFR 31.6302-1 (the same date) | (a) to (f). Not its examples. The 2026 holidays are from memory |
+| `settlement` | Common sense | No |
 
 No code as now in force was read: the publisher of the Seattle Municipal Code refuses automated
 access, so these are ordinances as passed, and an amendment nobody found would be missed.
@@ -145,9 +150,18 @@ access, so these are ordinances as passed, and an amendment nobody found would b
   errors the cases do not reach: pay for cancelled shifts and for shifts moved with lost hours, no
   double pay for short rest, and hours offered under the access rule.
 - None of those cases tests the minimum wage, which has only hand calculation.
-- The cases from 29 CFR part 778 agree, but were known when the rules were written, so they are a
-  regression test and not evidence. Social Security and Medicare have no settled case.
-- The salary-test chain, 207 < 213(a)(1) < 541.600(a) < 541.600(e), is tested on made-up facts.
+- The five cases in `cases/` from 29 CFR part 778 were known when the rules were written.
+- **The federal rules were rewritten** from the statutes and regulations, having first been written
+  from excerpts and memory. The first version had hourly workers outside 213(a)(1) altogether, which
+  forgets computer employees by the hour, outside sales, teachers, lawyers and doctors; added only
+  half pay for a salaried worker's hours past what the salary is for; and credited any contract
+  premium toward overtime. Its tests passed.
+- Another agent wrote 204 cases from the examples in 29 CFR 778 and 541, the Treasury regulations and
+  IRS Publications 15 and 15-A, without seeing the rules. 185 came out. Thirteen of the others are
+  old examples with pay under $7.25, which the agent had named beforehand as ones the rule in
+  778.107 would upset; with that floor off, twelve agree and one differs in a rounded rate. Three said
+  $0 where the case has nothing, and three were what follows the one-day deposit rule, which was not
+  encoded. With those put right, 191 agree.
 - Random programs check the central promise: what is called decided comes out the same however the
   open questions are answered.
 - `audit` rechecks each step of a proof without using the search that found it. It shares the
@@ -185,6 +199,9 @@ The document's example pays 40 hours at $30 and 6 at $45. Here it is 46 hours at
 and a premium of 6 hours at $15 under 207(a)(1). The total is the same; this split is the one that
 still works when there is a bonus or piece rates.
 
-The example also turns on a judgment that the law mostly settles. An hourly worker fails the salary
-test, so under 541.600(a) nobody need ask whether ana is exempt under 213(a)(1). The exemption by
-judgment matters for the salaried.
+The example turns on one judgment, whether ana is exempt. Under the regulations it is several. Paid
+by the hour, ana fails the salary test, which closes the executive, administrative, professional and
+highly compensated exemptions. It leaves four: outside sales, teaching, law or medicine, and, at
+$27.63 an hour or more, computer work. The engine asks those four and not the others. Someone paid
+$20 an hour is not asked about computers. (An earlier version of this file said that nobody need ask.
+That was wrong.)

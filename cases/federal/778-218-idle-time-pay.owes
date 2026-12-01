@@ -1,0 +1,15 @@
+case s778_218_idle_time_pay "29 CFR 778.218(a): idle time pay"
+
+use "../terms.owes"
+
+# "such payments may be excluded from the regular rate of pay under section 7(e)(2) of the Act and, for the same reason, no part of such payments may be credited toward overtime compensation"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $12 an hour, 50 hours worked, and 8 hours pay of $96
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, item, idle_time_pay) = $96 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect premium(firm, worker, 2026-03-02) = $60
+expect owes(firm, worker, wages, 2026-03-02) = $756

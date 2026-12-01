@@ -1,0 +1,19 @@
+case s778_325_at_12 "29 CFR 778.325: salary for 55 hours, 55 and 60 worked"
+
+use "../terms.owes"
+
+# "a statutory overtime premium for the 15 hours in excess of 40 at the rate of $2.50 per hour (half-time) in addition to his salary, and to statutory overtime pay of $7.50 per hour (time and one-half) for any hours worked in excess of 55"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: every dollar figure of the printed example times 2.4, so its $5 rate becomes $12 and clears the $7.25 minimum wage
+# ours: 60 hours in the second week; $660 + 15 x $6 + 5 x $18
+event weekly_salary(firm, worker) = $660 on 2026-01-05 attested by firm
+event salary_for(firm, worker) = 55 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 55 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-09) = 60 on 2026-03-15 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect premium(firm, worker, 2026-03-02) = $90
+expect owes(firm, worker, wages, 2026-03-02) = $750
+expect regular_rate(firm, worker, 2026-03-09) = $12
+expect owes(firm, worker, wages, 2026-03-09) = $840

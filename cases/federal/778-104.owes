@@ -1,0 +1,17 @@
+case s778_104 "29 CFR 778.104: each workweek stands alone"
+
+use "../terms.owes"
+
+# "if an employee works 30 hours one week and 50 hours the next, he must receive overtime compensation for the overtime hours worked beyond the applicable maximum in the second week"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $12 an hour
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 30 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-09) = 50 on 2026-03-15 attested by firm
+
+
+expect no premium(firm, worker, 2026-03-02)
+expect owes(firm, worker, wages, 2026-03-02) = $360
+expect premium(firm, worker, 2026-03-09) = $60
+expect owes(firm, worker, wages, 2026-03-09) = $660

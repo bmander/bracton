@@ -1,0 +1,21 @@
+case sc26_3121a1_a3 "26 CFR 31.3121(a)(1)-1(a)(3): two employers, two limits"
+
+use "../terms.owes"
+use "../../rules/fica.owes"
+
+# "the annual wage limitation does not apply to the aggregate remuneration received from all of such employers, but instead applies to the remuneration received during such calendar year from each employer"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event employs(shop, worker) on 2026-01-05 attested by shop
+event agreed_nonexempt(shop, worker) on 2026-01-05 attested by shop
+# ours: $184,500 from each
+event agreed_rate(firm, worker) = $4,612.50 on 2026-01-05 attested by firm
+# paid Friday 2026-03-13
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm
+event agreed_rate(shop, worker) = $4,612.50 on 2026-01-05 attested by shop
+# paid Friday 2026-03-20
+event hours(shop, worker, 2026-03-09) = 40 on 2026-03-15 attested by shop
+
+expect employee_tax(firm, worker, 2026-03-02, social_security) = $11,439
+expect employee_tax(shop, worker, 2026-03-09, social_security) = $11,439
+expect employer_tax(shop, worker, 2026-03-09, social_security) = $11,439

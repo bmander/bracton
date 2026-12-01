@@ -182,6 +182,13 @@ def _nearest(x, n):
     return round_half_up(x / n) * n
 
 
+def _weekday(d):
+    """1 for Monday to 7 for Sunday."""
+    if not isinstance(d, date):
+        raise ValueProblem(f"weekday() wants a date, not {show(d)}")
+    return Fraction(d.isoweekday())
+
+
 FUNCTIONS = {
     "max": (2, _max),
     "min": (2, _min),
@@ -191,6 +198,7 @@ FUNCTIONS = {
     "next_month": (2, _next_month),
     "day": (3, _day),
     "nearest": (2, _nearest),
+    "weekday": (1, _weekday),
 }
 
 

@@ -1,0 +1,20 @@
+case sp15a_6_ralph "Pub. 15-A section 6: sick pay after six months"
+
+use "../terms.owes"
+use "../../rules/fica.owes"
+
+# "Sick pay paid to Ralph after June 30, 2026, is not subject to social security, Medicare, or FUTA tax."
+event employs(firm, worker) on 2025-06-02 attested by firm
+event agreed_nonexempt(firm, worker) on 2025-06-02 attested by firm
+# the last day of work was December 5, 2025; ours: $500 of sick pay on 2026-06-26 and on 2026-07-10, no hours worked
+event agreed_rate(firm, worker) = $25 on 2025-06-02 attested by firm
+event hours(firm, worker, 2026-06-15) = 0 on 2026-06-21 attested by firm
+event other_pay(firm, worker, 2026-06-15, illness, sick_pay) = $500 on 2026-06-21 attested by firm
+event hours(firm, worker, 2026-06-29) = 0 on 2026-07-05 attested by firm
+event other_pay(firm, worker, 2026-06-29, illness, sick_pay) = $500 on 2026-07-05 attested by firm
+event excluded_pay(firm, worker, 2026-06-29, illness, sick_pay_after_six_months) = $500 on 2026-07-05 attested by firm
+
+expect employee_tax(firm, worker, 2026-06-15, social_security) = $31
+expect employee_tax(firm, worker, 2026-06-15, medicare) = $7.25
+expect no employee_tax(firm, worker, 2026-06-29, social_security)
+expect no employee_tax(firm, worker, 2026-06-29, medicare)

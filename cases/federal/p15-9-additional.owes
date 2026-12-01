@@ -1,0 +1,29 @@
+case sp15_9_additional "Pub. 15 section 9: Additional Medicare Tax begins above $200,000"
+
+use "../terms.owes"
+use "../../rules/fica.owes"
+
+# "You are required to begin withholding Additional Medicare Tax in the pay period in which you pay wages in excess of $200,000 to an employee and continue to withhold it each pay period until the end of the calendar year ... There is no employer share of Additional Medicare Tax."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $80,000 on each of four paydays; the third crosses both limits
+event agreed_rate(firm, worker) = $2,000 on 2026-01-05 attested by firm
+# paid Friday 2026-03-13
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm
+# paid Friday 2026-03-20
+event hours(firm, worker, 2026-03-09) = 40 on 2026-03-15 attested by firm
+# paid Friday 2026-03-27
+event hours(firm, worker, 2026-03-16) = 40 on 2026-03-22 attested by firm
+# paid Friday 2026-04-03
+event hours(firm, worker, 2026-03-23) = 40 on 2026-03-29 attested by firm
+
+expect employee_tax(firm, worker, 2026-03-02, social_security) = $4,960
+expect employee_tax(firm, worker, 2026-03-09, social_security) = $4,960
+expect employee_tax(firm, worker, 2026-03-16, social_security) = $1,519
+expect no employee_tax(firm, worker, 2026-03-23, social_security)
+expect no employee_tax(firm, worker, 2026-03-09, additional_medicare)
+expect employee_tax(firm, worker, 2026-03-16, additional_medicare) = $360
+expect employee_tax(firm, worker, 2026-03-23, additional_medicare) = $720
+expect employee_tax(firm, worker, 2026-03-23, medicare) = $1,160
+expect employer_tax(firm, worker, 2026-03-23, medicare) = $1,160
+expect no employer_tax(firm, worker, 2026-03-23, social_security)

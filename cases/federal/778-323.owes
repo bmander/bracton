@@ -1,0 +1,15 @@
+case s778_323 "29 CFR 778.323: salary covering up to 40 hours, in weeks of 40 or more"
+
+use "../terms.owes"
+
+# "in weeks of 40 hours or over, it is $5 per hour (since the agreement of the parties is that the salary covers up to 40 hours and no more) and his overtime rate, for hours in excess of 40, thus remains $7.50 per hour"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: every dollar figure of the printed example times 2.4, so its $5 rate becomes $12 and clears the $7.25 minimum wage
+# ours: 44 hours; 4 x $18
+event weekly_salary(firm, worker) = $480 on 2026-01-05 attested by firm
+event salary_for(firm, worker) = 40 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 44 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect owes(firm, worker, wages, 2026-03-02) = $552

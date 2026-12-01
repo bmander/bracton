@@ -1,0 +1,22 @@
+case s778_114b3 "29 CFR 778.114(b)(3): fluctuating workweek with productivity bonus"
+
+use "../terms.owes"
+
+# "the regular rate of pay in each of these weeks is $18.67 and $14.58 ... For the 37.5 hour week the employee is owed $700 ... and for the 48 hour week $758.32"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event weekly_salary(firm, worker) = $600 on 2026-01-05 attested by firm
+event fluctuating_claimed(firm, worker) on 2026-01-05 attested by firm
+answer fluctuating(firm, worker) is yes on 2026-03-08 by someone for firm because "hours vary from week to week and the salary is understood to pay for them all"
+event hours(firm, worker, 2026-03-02) = 37.5 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-09) = 48 on 2026-03-15 attested by firm
+event bonus(firm, worker, 2026-03-02, productivity) = $100 on 2026-03-08 attested by firm
+event bonus(firm, worker, 2026-03-09, productivity) = $100 on 2026-03-15 attested by firm
+answer discretionary(firm, worker, productivity) is no on 2026-03-08 by someone for firm because "a productivity bonus"
+
+expect regular_rate(firm, worker, 2026-03-02) = $18.67
+expect regular_rate(firm, worker, 2026-03-09) = $14.58
+expect no premium(firm, worker, 2026-03-02)
+expect premium(firm, worker, 2026-03-09) = $58.32
+expect owes(firm, worker, wages, 2026-03-02) = $700
+expect owes(firm, worker, wages, 2026-03-09) = $758.32

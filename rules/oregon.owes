@@ -289,7 +289,6 @@ table deposit-kind
     deposit_kind(Party) = Kind
     row oregon_dor withholding_tax
 
-rule due "due when federal tax is: for monthly depositors, the 15th of the next month (page 4)"
-    deposit_day(E, oregon_dor, Day) = next_month(Day, 15)
-    when payday(E, _, _) = Day
-         monthly_depositor(E, year(Day))
+rule due "due when federal tax is (page 4)"
+    deposit_day(E, oregon_dor, Day) = Due
+    when due_day(E, Day) = Due

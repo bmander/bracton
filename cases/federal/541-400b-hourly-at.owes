@@ -1,0 +1,13 @@
+case s541_400b_hourly_at "29 CFR 541.400(b): computer employee at exactly $27.63 an hour"
+
+use "../terms.owes"
+
+# "any computer employee compensated on an hourly basis at a rate of not less than $27.63 an hour"
+event employs(firm, worker) on 2026-01-05 attested by firm
+# ours: 50 hours
+event hourly_rate_of(firm, worker) = $27.63 on 2026-01-05 attested by firm
+event agreed_rate(firm, worker) = $27.63 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, computer_employee) is yes on 2026-03-08 by someone for firm because "systems analysis"
+
+expect no premium(firm, worker, 2026-03-02)
