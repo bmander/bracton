@@ -15,6 +15,8 @@ python3 -m owes audit     examples/ana/november.owes --about irs         # reche
 python3 -m owes cases     cases                           # settled cases
 python3 -m unittest                                       # tests
 python3 -m tests.test_withholding                         # every published withholding amount, under a minute
+python3 -m owes state     examples/ana/oregon.owes        # the same November, with Oregon's share
+python3 -m tests.test_oregon                              # Oregon's tables, three minutes
 ```
 
 ## The language
@@ -63,13 +65,13 @@ Arithmetic is exact, and money is a type: money times money is an error.
 | `owes/engine.py` | Derivation |
 | `owes/proof.py` | Showing, checking and comparing proofs |
 | `owes/cli.py` | The views |
-| `rules/` | Discharge; federal overtime; the exemption's salary tests; Social Security and Medicare; federal income tax withholding; deposit |
-| `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, and its tables as CSV |
-| `tools/p15t.py` | Copies those tables out of the publication |
+| `rules/` | Discharge; federal overtime; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit |
+| `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, Oregon's examples, and the published tables as CSV |
+| `tools/` | Copies published tables out of their PDFs |
 
 ## How far it is checked
 
-- **Income tax withholding is the one real test.** The rules were written from the method in IRS
+- **Federal income tax withholding is the cleanest test.** The rules were written from the method in IRS
   Publication 15-T (2026), worksheet 1A and the annual table, and then frozen before its other
   tables were opened. The first comparison was that each amount in its wage bracket tables is the
   percentage method at the middle of the range, rounded to the dollar. 16,408 of 17,939 agreed;
@@ -81,6 +83,23 @@ Arithmetic is exact, and money is a type: money times money is an error.
 - No table touches W-4 steps 3 and 4, the fallbacks when there is no form, or exemption. Those
   have only tests worked by hand. The nonresident example in the publication agrees, but was seen
   first.
+- **Oregon's tables do not agree with Oregon's formula.** The rules are the 2026 computer formula
+  (150-206-436), frozen before the tables (150-206-430) were opened. As
+  predicted beforehand, with the federal form the tables were taken to assume, 2,104 of 3,996
+  amounts agree (2,066 if single employees with 3 or more allowances are read from that column
+  instead of married). Below $50,000 a year the formula starts "263 +" and the tables leave that out: a
+  difference of $263 a year, or about $22 a month. The formula's own example has it. Oregon's 2020
+  tables had it too, judging by their lowest rows; the 2023 ones do not, and those of 2024 and
+  2025 have it in some rows. Without it, 3,891 agree. Three smaller departures, found from the
+  differences, bring it to 3,980: a federal base of $1,240 for married employees where the federal
+  table has $2,480; the last row figured at its bottom; and 50 cents rounded down. Of the last 16,
+  three are the cent that federal tax is rounded to, and 13 in the daily table, where the formula is
+  a dollar low, are unexplained.
+  The adjustments were fitted afterwards, so they describe the tables and prove nothing. The rules
+  still follow the formula.
+- The formula also contradicts itself, with figures left over from 2025. The readings taken are at
+  the head of `rules/oregon.owes`. Nothing tests the phase-outs or the 9.9 percent row but hand
+  calculation, since the tables stop near $51,000.
 - The cases from 29 CFR part 778 agree, but were known when the rules were written, so they are a
   regression test and not evidence. Social Security and Medicare have no settled case.
 - The salary-test chain, 207 < 213(a)(1) < 541.600(a) < 541.600(e), is tested on made-up facts.
@@ -96,10 +115,11 @@ The rules are a reading by a language model, from section texts that were looked
 ## What it does not do
 
 - **No circular definitions.** They are refused. Some tax law is circular on purpose.
-- **No income tax return, and no state.** Withholding is federal and for 2026 only. Every wage is
-  treated as regular: no flat rates for bonuses, no pre-tax deductions.
+- **No income tax return.** Withholding is federal and Oregon, for 2026 only. Every wage is treated
+  as regular: no flat rates for bonuses, no pre-tax deductions. Oregon's transit tax, paid leave
+  and workers' benefit contributions are not encoded, nor work partly outside the state.
 - **One method.** An employer may choose between the percentage and wage bracket methods, which
-  differ by a dollar or so. Only the first is encoded.
+  differ by a dollar or so. Only the first is encoded. In Oregon the choice is worth $263 a year.
 - **What should be withheld is taken as what was.** A short deduction is not a fact the rules see.
 - **Judgments are yes or no.** "A reasonable amount" needs a judgment that answers with a number.
 - **Names are trusted.** Attestations are not signed. Anyone who writes `for court` is the court.

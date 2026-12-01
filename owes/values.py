@@ -168,6 +168,13 @@ def _next_month(d, day):
     return date(year, month, int(day))
 
 
+def _day(y, m, d):
+    try:
+        return date(int(y), int(m), int(d))
+    except (TypeError, ValueError):
+        raise ValueProblem(f"no such day: {show(y)}-{show(m)}-{show(d)}") from None
+
+
 FUNCTIONS = {
     "max": (2, _max),
     "min": (2, _min),
@@ -175,6 +182,7 @@ FUNCTIONS = {
     "dollars": (1, _dollars),
     "year": (1, _year),
     "next_month": (2, _next_month),
+    "day": (3, _day),
 }
 
 

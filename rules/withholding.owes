@@ -14,16 +14,44 @@ rule taken-out "tax taken out of wages counts toward paying them"
     when owes(E, W, wages, Week) = _
          withheld(E, W, Week, Tax) = A
 
+# ---- to whom, and when. Each tax's own rules say who collects it.
+
+term collector(Tax) = Party "who the tax is paid over to"
+term deposit_kind(Party) = Kind "what the payment is called"
+term deposit_day(Employer, Party, Payday) = Day "when tax on wages paid that day is due"
+
+table collectors
+    collector(Tax) = Party
+    row income_tax      irs
+    row social_security irs
+    row medicare        irs
+
+table deposit-kind
+    deposit_kind(Party) = Kind
+    row irs employment_tax
+
 rule 31.6302-1 "a month's taxes are deposited by the 15th of the next month"
-    liability(E, W, Week, DueDay) = Withheld + Own
-    when payday(E, W, Week) = Day
+    deposit_day(E, irs, Day) = next_month(Day, 15)
+    when payday(E, _, _) = Day
          monthly_depositor(E, year(Day))
-         DueDay = next_month(Day, 15)
-         Withheld = sum of withheld(E, W, Week, _)
-         Own = sum of employer_tax(E, W, Week, _)
+
+rule liable-withheld "for tax taken out of wages"
+    liability(E, Party, DueDay, W, Week, Tax, withheld) = A
+    when payday(E, W, Week) = Day
+         withheld(E, W, Week, Tax) = A
+         collector(Tax) = Party
+         deposit_day(E, Party, Day) = DueDay
+
+rule liable-own "and for the employer's own"
+    liability(E, Party, DueDay, W, Week, Tax, own) = A
+    when payday(E, W, Week) = Day
+         employer_tax(E, W, Week, Tax) = A
+         collector(Tax) = Party
+         deposit_day(E, Party, Day) = DueDay
 
 rule deposit "for all its workers together"
-    owes(E, irs, employment_tax, DueDay) = T  due DueDay
-    when liability(E, _, _, DueDay) = _
-         T = sum of liability(E, _, _, DueDay)
+    owes(E, Party, Kind, DueDay) = T  due DueDay
+    when liability(E, Party, DueDay, _, _, _, _) = _
+         deposit_kind(Party) = Kind
+         T = sum of liability(E, Party, DueDay, _, _, _, _)
          T > 0

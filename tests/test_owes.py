@@ -109,8 +109,9 @@ class Example(unittest.TestCase):
 
 class Cases(unittest.TestCase):
     def test_settled_cases(self):
-        paths = [p for p in (ROOT / "cases").glob("*.owes") if p.stem not in ("terms", "wages")]
-        self.assertEqual(len(paths), 6)
+        paths = [p for p in (ROOT / "cases").glob("*.owes")
+                 if p.read_text().startswith("case ")]
+        self.assertEqual(len(paths), 8)
         for p in paths:
             self.assertEqual(cli.run_case(p), [], p.name)
 
