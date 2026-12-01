@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from .lang import (Answer, Atom, Bin, Call, Cmp, Event, Judged, Lit, Not, Program, Rule, Sum,
-                   Var, Wild)
+                   Unencoded, Var, Wild, show_expr)
 from .values import UNKNOWN, Symbol, ValueProblem, arith, call, compare, show
 from fractions import Fraction
 
@@ -31,7 +31,7 @@ def show_key(pred, args, value=True) -> str:
 
 @dataclass(frozen=True)
 class Issue:
-    kind: str                   # judgment | disputed | conflict | error
+    kind: str                   # judgment | disputed | conflict | gap | error
     pred: str
     args: tuple
     text: str
@@ -48,6 +48,7 @@ class Read:
 class Absent:
     pred: str
     pattern: tuple              # None stands for anything
+    where: str = ""
 
 
 @dataclass
@@ -264,7 +265,12 @@ class Model:
                 status, reason = OUT, "not in force on that date"
             value = due = None
             try:
-                if rule.head is not None and status != OUT:
+                if rule.head is not None and status != OUT \
+                        and isinstance(rule.head.value, Unencoded):
+                    value = UNKNOWN
+                    step.issues |= {Issue("gap", rule.key.pred, args,
+                                          f"not encoded: {rule.gloss or rule.label}")}
+                elif rule.head is not None and status != OUT:
                     value = self._eval(rule.head.value, step)
                     if rule.due is not None:
                         due = self._eval(rule.due, step)
@@ -312,17 +318,23 @@ class Model:
                 elif got != lit.wanted:
                     failure = f"{show_key(lit.atom.pred, args)} was judged {show(got)}"
             elif isinstance(lit, Not):
-                hits = list(self._lookup(lit.atom, step.env))
-                pattern = tuple(None if isinstance(a, Wild) else self._eval(a, step)
-                                for a in lit.atom.args)
-                sure = [inst for inst, _ in hits if inst.final == IN]
+                hits = []
+                for inst, env in self._lookup(lit.atom, step.env):
+                    verdicts = self._verdicts(lit.where, env)
+                    if not any(v is False for v in verdicts):
+                        hits.append((inst, any(v is UNKNOWN for v in verdicts)))
+                pattern = tuple(
+                    None if isinstance(a, Wild) or isinstance(a, Var) and a.name not in step.env
+                    else self._eval(a, step) for a in lit.atom.args)
+                sure = [inst for inst, unsure in hits if inst.final == IN and not unsure]
                 if sure:
                     step.premises.append(Read(sure[0]))
                     failure = str(sure[0])
                 else:
                     for inst, _ in hits:
                         step.issues |= inst.issues
-                    step.premises.append(Absent(lit.atom.pred, pattern))
+                    step.premises.append(Absent(lit.atom.pred, pattern, " and ".join(
+                        show_expr(w, step.env) for w in lit.where)))
             else:
                 right = self._eval(lit.right, step)
                 if lit.op == "=" and isinstance(lit.left, Var) and lit.left.name not in step.env:
@@ -381,11 +393,14 @@ class Model:
             return self._sum(e, step)
         raise ValueProblem("_ has no value")
 
+    def _verdicts(self, where, env):
+        return [compare(c.op, self._eval(c.left, Step(env)), self._eval(c.right, Step(env)))
+                for c in where]
+
     def _sum(self, e: Sum, step: Step):
         total, insts = Fraction(0), []
         for inst, env in self._lookup(e.atom, step.env):
-            verdicts = [compare(c.op, self._eval(c.left, Step(env)), self._eval(c.right, Step(env)))
-                        for c in e.where]
+            verdicts = self._verdicts(e.where, env)
             if any(v is False for v in verdicts):
                 continue
             insts.append(inst)

@@ -146,6 +146,14 @@ def _cents(m):
     return Money(Fraction(round_half_up(m.amount * 100), 100))
 
 
+def _dollars(m):
+    if isinstance(m, Fraction) and m == 0:
+        return Money(m)
+    if not isinstance(m, Money):
+        raise ValueProblem(f"dollars() wants money, not {show(m)}")
+    return Money(Fraction(round_half_up(m.amount)))
+
+
 def _year(d):
     if not isinstance(d, date):
         raise ValueProblem(f"year() wants a date, not {show(d)}")
@@ -164,6 +172,7 @@ FUNCTIONS = {
     "max": (2, _max),
     "min": (2, _min),
     "cents": (1, _cents),
+    "dollars": (1, _dollars),
     "year": (1, _year),
     "next_month": (2, _next_month),
 }

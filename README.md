@@ -14,6 +14,7 @@ python3 -m owes state     examples/ana/november.owes --as-of 2026-12-01  # owed,
 python3 -m owes audit     examples/ana/november.owes --about irs         # recheck the proofs
 python3 -m owes cases     cases                           # settled cases
 python3 -m unittest                                       # tests
+python3 -m tests.test_withholding                         # every published withholding amount, under a minute
 ```
 
 ## The language
@@ -42,11 +43,14 @@ rule 213(a)(1) "unless the employee is exempt"
 | Who may create an obligation | A contract can speak only of its parties, and only once they have all signed |
 | Who may change one | A contract can set aside a public rule only if that rule is `waivable` |
 | Who may release one | `may_release`, an ordinary conclusion that other rules can take away |
+| Published schedules | `table`: one rule for each row |
+| Law nobody has encoded yet | `= unencoded`: an open issue, not zero |
 | Words that cannot be computed | `judgment`: who answers, who may challenge, who settles it |
 | Facts | `fact`: who is competent to attest it. Anyone else's word is ignored, with a warning |
 
 A conclusion holds, does not hold, or is **undecided**: it turns on a judgment nobody has made, a
-fact the parties dispute, or rules that conflict with neither prevailing. The engine does not
+fact the parties dispute, rules that conflict with neither prevailing, or law not yet encoded, such
+as the tax tables for another year. The engine does not
 guess. It carries the open issue to what depends on it, and drops it where it cannot matter.
 
 Arithmetic is exact, and money is a type: money times money is an error.
@@ -59,14 +63,26 @@ Arithmetic is exact, and money is a type: money times money is an error.
 | `owes/engine.py` | Derivation |
 | `owes/proof.py` | Showing, checking and comparing proofs |
 | `owes/cli.py` | The views |
-| `rules/` | Discharge; federal overtime; the exemption's salary tests; Social Security and Medicare |
-| `cases/` | Worked examples from 29 CFR part 778 |
+| `rules/` | Discharge; federal overtime; the exemption's salary tests; Social Security and Medicare; federal income tax withholding; deposit |
+| `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, and its tables as CSV |
+| `tools/p15t.py` | Copies those tables out of the publication |
 
 ## How far it is checked
 
-- The five settled cases are examples the regulations work themselves. They agree, but they were
-  known when the rules were written, so they are a regression test and not evidence that the
-  rules are right. Nothing yet tests the tax rules against a settled case.
+- **Income tax withholding is the one real test.** The rules were written from the method in IRS
+  Publication 15-T (2026), worksheet 1A and the annual table, and then frozen before its other
+  tables were opened. The first comparison was that each amount in its wage bracket tables is the
+  percentage method at the middle of the range, rounded to the dollar. 16,408 of 17,939 agreed;
+  all 1,531 misses were in the daily tables, which turned out to be in dimes. Compared to the
+  dime, with no rule changed, all 17,939 agree.
+- Those tables stop near $100,000 a year and use about half the rate rows. Section 4's tables by
+  pay period reach the rest: 450 points, the worst off by 10 cents, against a bound of 20 cents
+  set beforehand from how those tables round.
+- No table touches W-4 steps 3 and 4, the fallbacks when there is no form, or exemption. Those
+  have only tests worked by hand. The nonresident example in the publication agrees, but was seen
+  first.
+- The cases from 29 CFR part 778 agree, but were known when the rules were written, so they are a
+  regression test and not evidence. Social Security and Medicare have no settled case.
 - The salary-test chain, 207 < 213(a)(1) < 541.600(a) < 541.600(e), is tested on made-up facts.
 - Random programs check the central promise: what is called decided comes out the same however the
   open questions are answered.
@@ -80,7 +96,11 @@ The rules are a reading by a language model, from section texts that were looked
 ## What it does not do
 
 - **No circular definitions.** They are refused. Some tax law is circular on purpose.
-- **No income tax, and no state.** The proposed first step needs both.
+- **No income tax return, and no state.** Withholding is federal and for 2026 only. Every wage is
+  treated as regular: no flat rates for bonuses, no pre-tax deductions.
+- **One method.** An employer may choose between the percentage and wage bracket methods, which
+  differ by a dollar or so. Only the first is encoded.
+- **What should be withheld is taken as what was.** A short deduction is not a fact the rules see.
 - **Judgments are yes or no.** "A reasonable amount" needs a judgment that answers with a number.
 - **Names are trusted.** Attestations are not signed. Anyone who writes `for court` is the court.
 - **A debtor can attest its own payment.** `audit` marks it as one-sided; nothing prevents it.

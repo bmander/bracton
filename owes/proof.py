@@ -89,7 +89,7 @@ def render(model: Model, inst: Instance) -> list[str]:
             lines.append(f"{pad}{show_key(p.pred, p.args)}?  {describe_answer(model, p)}")
         elif isinstance(p, Absent):
             args = ", ".join("_" if a is None else show(a) for a in p.pattern)
-            lines.append(f"{pad}no {p.pred}({args})")
+            lines.append(f"{pad}no {p.pred}({args})" + (f" where {p.where}" if p.where else ""))
         elif isinstance(p, Test):
             lines.append(f"{pad}{p.text}")
         elif isinstance(p, Total):
@@ -218,6 +218,20 @@ def verify(model: Model, inst: Instance):
                     return False
             return True
 
+        def meets(where, patterns, values):
+            """Whether conditions on a negation hold, its own variables taking these values."""
+            own = {p.name: v for p, v in zip(patterns, values)
+                   if isinstance(p, Var) and p.name not in bound}
+            before = {n: env[n] for n in own if n in env}
+            env.update(own)
+            try:
+                return all(compare(c.op, value_of(c.left), value_of(c.right)) is not False
+                           for c in where)
+            finally:
+                for n in own:
+                    del env[n]
+                env.update(before)
+
         for lit in rule.body:
             if isinstance(lit, Atom):
                 got = take(Read).inst
@@ -228,9 +242,11 @@ def verify(model: Model, inst: Instance):
                 step(got)
             elif isinstance(lit, Not):
                 take(Absent)
+                patterns = (*lit.atom.args, lit.atom.value)
                 for args, cell in model.cells(lit.atom.pred).items():
-                    if agrees(lit.atom.args, args) and any(
-                            agrees((lit.atom.value,), (i.value,)) for i in cell.holding):
+                    if any(agrees(patterns, (*args, i.value), local=True)
+                           and meets(lit.where, patterns, (*args, i.value))
+                           for i in cell.holding):
                         raise BadProof(f"{inst}: {rule.label} needs there to be no "
                                        f"{show_key(lit.atom.pred, args)}")
             elif isinstance(lit, Judged):

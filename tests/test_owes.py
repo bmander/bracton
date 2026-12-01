@@ -89,13 +89,13 @@ class Example(unittest.TestCase):
         left = {k[3]: c.winner.value for k, c in m.cells("outstanding").items()}
         self.assertEqual(left[WEEK], usd("0"))
         # The release does not work: the power is taken away for overtime weeks.
-        self.assertEqual(left[date(2026, 11, 16)], usd("27.70"))
+        self.assertEqual(left[date(2026, 11, 16)], usd("22.99"))
         tax = m.cell("owes", (*sym("acme", "irs", "employment_tax"), date(2026, 12, 15)))
-        self.assertEqual(tax.winner.value, usd("599.02"))
+        self.assertEqual(tax.winner.value, usd("836.35"))
 
     def test_as_of(self):
         m = Model(lang.load(ANA / "november.owes"), date(2026, 11, 10))
-        self.assertEqual(m.cell("outstanding", wages()).winner.value, usd("1357.54"))
+        self.assertEqual(m.cell("outstanding", wages()).winner.value, usd("1246.26"))
         self.assertIsNone(m.cell("owes", wages(date(2026, 11, 9))))
 
     def test_every_proof_checks(self):
@@ -109,8 +109,8 @@ class Example(unittest.TestCase):
 
 class Cases(unittest.TestCase):
     def test_settled_cases(self):
-        paths = [p for p in (ROOT / "cases").glob("*.owes") if p.stem != "terms"]
-        self.assertEqual(len(paths), 5)
+        paths = [p for p in (ROOT / "cases").glob("*.owes") if p.stem not in ("terms", "wages")]
+        self.assertEqual(len(paths), 6)
         for p in paths:
             self.assertEqual(cli.run_case(p), [], p.name)
 
@@ -316,12 +316,16 @@ class Soundness(Files):
             for k in range(rng.randint(1, 4)):
                 body = ["f%d(X) = V" % rng.randint(0, 1)]
                 for _ in range(rng.randint(0, 3)):
-                    kind = rng.choice(["judged", "not", "atom", "sum", "cmp"])
+                    kind = rng.choice(["judged", "not", "where", "atom", "sum", "cmp"])
                     if kind == "judged":
                         body.append("judged %sj%d(X)" % (rng.choice(["", "not "]),
                                                         rng.randint(0, 2)))
                     elif preds and kind == "not":
                         body.append(f"not {rng.choice(preds)}(X) = {rng.choice(['_', '1', '2'])}")
+                    elif preds and kind == "where":
+                        body.append(f"not {rng.choice(preds)}(Y) = W where W "
+                                    f"{rng.choice(['<', '>', '='])} {rng.choice(['1', 'V'])}"
+                                    + rng.choice(["", " and Y != X", " and Y = X"]))
                     elif preds and kind == "atom":
                         body.append(f"{rng.choice(preds)}(X) = U{len(body)}")
                         if rng.random() < .5:

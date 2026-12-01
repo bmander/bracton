@@ -1,0 +1,403 @@
+public fit "Federal income tax withholding: 26 U.S.C. 3402, percentage method of IRS Publication 15-T (2026)"
+# Worksheet 1A, line by line; line numbers are its. Encoded for 2026 only: for any other year
+# the withholding is an open issue, not zero. Tables were copied out of the publication by
+# program.
+# Not encoded: supplemental wages at the flat rates (every wage is treated as regular),
+# pre-tax deductions and other exclusions from wages, tips, lock-in letters, the lapse of a
+# claimed exemption, the wage bracket method and the other methods an employer may choose.
+
+use "withholding.owes"
+
+# ---- what has to be known about a payment of wages
+
+term pay_period(Employer, Worker) = Frequency "weekly, biweekly, semimonthly, monthly, ..."
+term pay_date(Employer, Worker, Period) = Day
+term taxable_wages(Employer, Worker, Period) = Amount "wages subject to income tax withholding"
+
+fact first_paid(Employer, Worker) = Day "the first day wages were paid"
+    attested by Employer or Worker
+
+# ---- Form W-4 for 2020 or later, named by the date it was put into effect
+
+fact w4(Employer, Worker, From) = Status "step 1(c): single, joint or head"
+    attested by Worker
+fact w4_two_jobs(Employer, Worker, From) "step 2: the box is checked"
+    attested by Worker
+fact w4_credits(Employer, Worker, From) = Amount "step 3"
+    attested by Worker
+fact w4_other_income(Employer, Worker, From) = Amount "step 4(a)"
+    attested by Worker
+fact w4_deductions(Employer, Worker, From) = Amount "step 4(b)"
+    attested by Worker
+fact w4_extra(Employer, Worker, From) = Amount "step 4(c)"
+    attested by Worker
+fact w4_exempt(Employer, Worker, From) "exemption from withholding is claimed"
+    attested by Worker
+
+# ---- Form W-4 for 2019 or earlier
+
+fact old_w4(Employer, Worker, From) = Marital "line 3: single, married, or married_at_single_rate"
+    attested by Worker
+fact old_w4_allowances(Employer, Worker, From) = Number "line 5"
+    attested by Worker
+fact old_w4_extra(Employer, Worker, From) = Amount "line 6"
+    attested by Worker
+
+fact nonresident_alien(Worker, Year)
+    attested by Worker
+fact student_from_india(Worker, Year) "a student or business apprentice from India"
+    attested by Worker
+
+# ---- the payment, for wages paid by the week under the overtime rules
+
+rule 3401(a) "wages are all remuneration for services"
+    taxable_wages(E, W, Week) = T
+    when payday(E, W, Week) = _
+         T = sum of earned(E, W, Week, _)
+
+rule paid-on-payday
+    pay_date(E, W, Week) = Day
+    when payday(E, W, Week) = Day
+
+# ---- which form counts
+
+rule new-form-in-effect "the latest Form W-4 put into effect by the date of payment"
+    new_form(E, W, P) = From
+    when pay_date(E, W, P) = Day
+         w4(E, W, From) = _
+         From <= Day
+         not w4(E, W, Later) = _ where Later > From and Later <= Day
+
+rule old-form-in-effect "an old form counts until a new one is submitted"
+    old_form(E, W, P) = From
+    when pay_date(E, W, P) = Day
+         old_w4(E, W, From) = _
+         From < 2020-01-01
+         not new_form(E, W, P) = _
+         not old_w4(E, W, Later) = _ where Later > From and Later < 2020-01-01
+
+rule no-form "with no form, as if a new one were single with no other entries"
+    form(E, W, P) = new
+    when pay_date(E, W, P) = _
+
+rule no-form-before-2020 "but one first paid before 2020 is single with no allowances, on an old form"
+    overrides no-form
+    form(E, W, P) = old
+    when pay_date(E, W, P) = _
+         first_paid(E, W) = First
+         First < 2020-01-01
+
+rule form-old
+    overrides no-form
+    overrides no-form-before-2020
+    form(E, W, P) = old
+    when old_form(E, W, P) = _
+
+rule form-new
+    overrides no-form
+    overrides no-form-before-2020
+    form(E, W, P) = new
+    when new_form(E, W, P) = _
+
+rule status-default "single"
+    status(E, W, P) = single
+    when pay_date(E, W, P) = _
+
+rule status-new "step 1(c)"
+    overrides status-default
+    status(E, W, P) = S
+    when new_form(E, W, P) = From
+         w4(E, W, From) = S
+
+rule status-old "line 3"
+    overrides status-default
+    status(E, W, P) = S
+    when old_form(E, W, P) = From
+         old_w4(E, W, From) = Marital
+         old_status(Marital) = S
+
+table line-3 "Pub. 15-T (2026), page 6: an old form is never head of household"
+    old_status(Marital) = Status
+    row single                  single
+    row married                 joint
+    row married_at_single_rate  single
+
+rule schedule-standard
+    schedule(E, W, P) = standard
+    when pay_date(E, W, P) = _
+
+rule schedule-checkbox "step 2: the box is checked"
+    overrides schedule-standard
+    schedule(E, W, P) = checkbox
+    when new_form(E, W, P) = From
+         w4_two_jobs(E, W, From)
+
+rule step-3
+    entry(E, W, P, credits) = A
+    when new_form(E, W, P) = From
+         w4_credits(E, W, From) = A
+
+rule step-4(a)
+    entry(E, W, P, other_income) = A
+    when new_form(E, W, P) = From
+         w4_other_income(E, W, From) = A
+
+rule step-4(b)
+    entry(E, W, P, deductions) = A
+    when new_form(E, W, P) = From
+         w4_deductions(E, W, From) = A
+
+rule step-4(c)
+    entry(E, W, P, extra) = A
+    when new_form(E, W, P) = From
+         w4_extra(E, W, From) = A
+
+rule line-6 "the extra amount on an old form"
+    entry(E, W, P, extra) = A
+    when old_form(E, W, P) = From
+         old_w4_extra(E, W, From) = A
+
+# ---- amounts for the year
+
+table 3 "Pub. 15-T (2026), page 10"
+    periods(Frequency) = Number
+    row semiannually 2
+    row quarterly    4
+    row monthly      12
+    row semimonthly  24
+    row biweekly     26
+    row weekly       52
+    row daily        260
+
+table line-1g-amounts "Pub. 15-T (2026), page 10"
+    line_1g_amount(2026, standard, Status) = Amount
+    row joint  $12,900
+    row single $8,600
+    row head   $8,600
+
+table line-1g-checkbox "Pub. 15-T (2026), page 10"
+    line_1g_amount(2026, checkbox, Status) = Amount
+    row joint  $0
+    row single $0
+    row head   $0
+
+table line-1k-amount "Pub. 15-T (2026), page 10"
+    allowance(Year) = Amount
+    row 2026 $4,300
+
+table nra-1 "Pub. 15-T (2026), page 6, table 1"
+    nra_amount(2026, old, Frequency) = Amount
+    row weekly       $226.90
+    row biweekly     $453.80
+    row semimonthly  $491.70
+    row monthly      $983.30
+    row quarterly    $2,950.00
+    row semiannually $5,900.00
+    row daily        $45.40
+
+table nra-2 "Pub. 15-T (2026), page 7, table 2"
+    nra_amount(2026, new, Frequency) = Amount
+    row weekly       $309.60
+    row biweekly     $619.20
+    row semimonthly  $670.80
+    row monthly      $1,341.70
+    row quarterly    $4,025.00
+    row semiannually $8,050.00
+    row daily        $61.90
+
+# ---- step 1: the Adjusted Annual Wage Amount
+
+rule nonresident "an amount is added to a nonresident alien's wages, only to figure withholding"
+    nra_addition(E, W, P) = A
+    when pay_date(E, W, P) = Day
+         nonresident_alien(W, year(Day))
+         form(E, W, P) = Form
+         pay_period(E, W) = Frequency
+         nra_amount(year(Day), Form, Frequency) = A
+
+rule nonresident-india "but not for students and business apprentices from India"
+    disapplies nonresident for nra_addition(E, W, P)
+    when pay_date(E, W, P) = Day
+         student_from_india(W, year(Day))
+
+rule line-1c "taxable wages for the period, times periods in the year"
+    annual_wages(E, W, P) = (T + Added) * N
+    when taxable_wages(E, W, P) = T
+         pay_period(E, W) = Frequency
+         periods(Frequency) = N
+         Added = sum of nra_addition(E, W, P)
+
+rule line-1i "with a form for 2020 or later"
+    adjusted_wages(E, W, P) = max($0, Annual + Other - (Deductions + G))
+    when annual_wages(E, W, P) = Annual
+         form(E, W, P) = new
+         pay_date(E, W, P) = Day
+         schedule(E, W, P) = Schedule
+         status(E, W, P) = Status
+         line_1g_amount(year(Day), Schedule, Status) = G
+         Other = sum of entry(E, W, P, other_income)
+         Deductions = sum of entry(E, W, P, deductions)
+
+rule line-1l "with an older form"
+    adjusted_wages(E, W, P) = max($0, Annual - Number * Each)
+    when annual_wages(E, W, P) = Annual
+         form(E, W, P) = old
+         pay_date(E, W, P) = Day
+         allowance(year(Day)) = Each
+         Number = sum of allowances(E, W, P)
+
+rule line-5
+    allowances(E, W, P) = N
+    when old_form(E, W, P) = From
+         old_w4_allowances(E, W, From) = N
+
+# ---- step 2: the Tentative Withholding Amount
+
+rule line-2g "the amount for the row, plus the percentage of the excess"
+    annual_tax(E, W, P) = Base + (X - AtLeast) * Rate
+    when adjusted_wages(E, W, P) = X
+         pay_date(E, W, P) = Day
+         schedule(E, W, P) = Schedule
+         status(E, W, P) = Status
+         tax_row(year(Day), Schedule, Status, AtLeast, LessThan, Base) = Rate
+         AtLeast <= X
+         X < LessThan
+
+rule line-2g-top "the same, in the top row"
+    annual_tax(E, W, P) = Base + (X - AtLeast) * Rate
+    when adjusted_wages(E, W, P) = X
+         pay_date(E, W, P) = Day
+         schedule(E, W, P) = Schedule
+         status(E, W, P) = Status
+         top_row(year(Day), Schedule, Status, AtLeast, Base) = Rate
+         AtLeast <= X
+
+# ---- steps 3 and 4: credits, and the final amount
+
+rule not-this-year "withholding for this year or kind of pay period"
+    withholding(E, W, P) = unencoded
+    when taxable_wages(E, W, P) = T
+         T > 0
+
+rule line-4b "tentative amount less credits, plus what the employee asked to be added"
+    overrides not-this-year
+    withholding(E, W, P) = cents(max($0, Tax / N - Credits / N) + Extra)
+    when annual_tax(E, W, P) = Tax
+         pay_period(E, W) = Frequency
+         periods(Frequency) = N
+         Credits = sum of entry(E, W, P, credits)
+         Extra = sum of entry(E, W, P, extra)
+
+fact rounds_withholding(Employer, Year) "the employer rounds withholding to whole dollars, consistently"
+    attested by Employer
+
+rule rounding "the tax may be rounded to the nearest dollar, if that is done consistently"
+    overrides line-4b
+    overrides not-this-year
+    withholding(E, W, P) = dollars(max($0, Tax / N - Credits / N) + Extra)
+    when annual_tax(E, W, P) = Tax
+         pay_period(E, W) = Frequency
+         periods(Frequency) = N
+         pay_date(E, W, P) = Day
+         rounds_withholding(E, year(Day))
+         Credits = sum of entry(E, W, P, credits)
+         Extra = sum of entry(E, W, P, extra)
+
+rule exempt "nothing is withheld from one who claims exemption"
+    disapplies line-4b for withholding(E, W, P)
+    disapplies rounding for withholding(E, W, P)
+    disapplies not-this-year for withholding(E, W, P)
+    when new_form(E, W, P) = From
+         w4_exempt(E, W, From)
+         taxable_wages(E, W, P) = _
+
+rule 3402(a) "the employer deducts and withholds the tax"
+    withheld(E, W, P, income_tax) = A
+    when withholding(E, W, P) = A
+
+# ---- the annual tables
+
+table p12-standard-joint "Pub. 15-T (2026), page 12, standard schedule"
+    tax_row(2026, standard, joint, AtLeast, LessThan, Base) = Rate
+    row         $0    $19,300         $0.00   0%
+    row    $19,300    $44,100         $0.00  10%
+    row    $44,100   $120,100     $2,480.00  12%
+    row   $120,100   $230,700    $11,600.00  22%
+    row   $230,700   $422,850    $35,932.00  24%
+    row   $422,850   $531,750    $82,048.00  32%
+    row   $531,750   $788,000   $116,896.00  35%
+
+table p12-standard-joint-top "Pub. 15-T (2026), page 12, standard schedule, top row"
+    top_row(2026, standard, joint, AtLeast, Base) = Rate
+    row   $788,000              $206,583.50  37%
+
+table p12-checkbox-joint "Pub. 15-T (2026), page 12, checkbox schedule"
+    tax_row(2026, checkbox, joint, AtLeast, LessThan, Base) = Rate
+    row         $0    $16,100         $0.00   0%
+    row    $16,100    $28,500         $0.00  10%
+    row    $28,500    $66,500     $1,240.00  12%
+    row    $66,500   $121,800     $5,800.00  22%
+    row   $121,800   $217,875    $17,966.00  24%
+    row   $217,875   $272,325    $41,024.00  32%
+    row   $272,325   $400,450    $58,448.00  35%
+
+table p12-checkbox-joint-top "Pub. 15-T (2026), page 12, checkbox schedule, top row"
+    top_row(2026, checkbox, joint, AtLeast, Base) = Rate
+    row   $400,450              $103,291.75  37%
+
+table p12-standard-single "Pub. 15-T (2026), page 12, standard schedule"
+    tax_row(2026, standard, single, AtLeast, LessThan, Base) = Rate
+    row         $0     $7,500         $0.00   0%
+    row     $7,500    $19,900         $0.00  10%
+    row    $19,900    $57,900     $1,240.00  12%
+    row    $57,900   $113,200     $5,800.00  22%
+    row   $113,200   $209,275    $17,966.00  24%
+    row   $209,275   $263,725    $41,024.00  32%
+    row   $263,725   $648,100    $58,448.00  35%
+
+table p12-standard-single-top "Pub. 15-T (2026), page 12, standard schedule, top row"
+    top_row(2026, standard, single, AtLeast, Base) = Rate
+    row   $648,100              $192,979.25  37%
+
+table p12-checkbox-single "Pub. 15-T (2026), page 12, checkbox schedule"
+    tax_row(2026, checkbox, single, AtLeast, LessThan, Base) = Rate
+    row         $0     $8,050         $0.00   0%
+    row     $8,050    $14,250         $0.00  10%
+    row    $14,250    $33,250       $620.00  12%
+    row    $33,250    $60,900     $2,900.00  22%
+    row    $60,900   $108,938     $8,983.00  24%
+    row   $108,938   $136,163    $20,512.00  32%
+    row   $136,163   $328,350    $29,224.00  35%
+
+table p12-checkbox-single-top "Pub. 15-T (2026), page 12, checkbox schedule, top row"
+    top_row(2026, checkbox, single, AtLeast, Base) = Rate
+    row   $328,350               $96,489.63  37%
+
+table p12-standard-head "Pub. 15-T (2026), page 12, standard schedule"
+    tax_row(2026, standard, head, AtLeast, LessThan, Base) = Rate
+    row         $0    $15,550         $0.00   0%
+    row    $15,550    $33,250         $0.00  10%
+    row    $33,250    $83,000     $1,770.00  12%
+    row    $83,000   $121,250     $7,740.00  22%
+    row   $121,250   $217,300    $16,155.00  24%
+    row   $217,300   $271,750    $39,207.00  32%
+    row   $271,750   $656,150    $56,631.00  35%
+
+table p12-standard-head-top "Pub. 15-T (2026), page 12, standard schedule, top row"
+    top_row(2026, standard, head, AtLeast, Base) = Rate
+    row   $656,150              $191,171.00  37%
+
+table p12-checkbox-head "Pub. 15-T (2026), page 12, checkbox schedule"
+    tax_row(2026, checkbox, head, AtLeast, LessThan, Base) = Rate
+    row         $0    $12,075         $0.00   0%
+    row    $12,075    $20,925         $0.00  10%
+    row    $20,925    $45,800       $885.00  12%
+    row    $45,800    $64,925     $3,870.00  22%
+    row    $64,925   $112,950     $8,077.50  24%
+    row   $112,950   $140,175    $19,603.50  32%
+    row   $140,175   $332,375    $28,315.50  35%
+
+table p12-checkbox-head-top "Pub. 15-T (2026), page 12, checkbox schedule, top row"
+    top_row(2026, checkbox, head, AtLeast, Base) = Rate
+    row   $332,375               $95,585.50  37%
+

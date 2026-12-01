@@ -1,0 +1,29 @@
+public withholding "Taxes taken out of wages, and their deposit"
+# Not encoded: deposits falling due on a weekend or holiday, semiweekly depositors.
+
+use "flsa.owes"
+
+term withheld(Employer, Worker, Week, Tax) = Amount "tax the employer must take out of wages"
+term employer_tax(Employer, Worker, Week, Tax) = Amount "tax on the employer itself"
+
+fact monthly_depositor(Employer, Year) "had $50,000 or less of employment tax in the lookback period"
+    attested by Employer or irs
+
+rule taken-out "tax taken out of wages counts toward paying them"
+    discharged(E, W, wages, Week, Tax) = A
+    when owes(E, W, wages, Week) = _
+         withheld(E, W, Week, Tax) = A
+
+rule 31.6302-1 "a month's taxes are deposited by the 15th of the next month"
+    liability(E, W, Week, DueDay) = Withheld + Own
+    when payday(E, W, Week) = Day
+         monthly_depositor(E, year(Day))
+         DueDay = next_month(Day, 15)
+         Withheld = sum of withheld(E, W, Week, _)
+         Own = sum of employer_tax(E, W, Week, _)
+
+rule deposit "for all its workers together"
+    owes(E, irs, employment_tax, DueDay) = T  due DueDay
+    when liability(E, _, _, DueDay) = _
+         T = sum of liability(E, _, _, DueDay)
+         T > 0

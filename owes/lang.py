@@ -12,7 +12,7 @@ from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
-from .values import FUNCTIONS, Money, Symbol
+from .values import FUNCTIONS, Money, Symbol, show
 
 
 class LangError(Exception):
@@ -34,6 +34,11 @@ class Wild:
 @dataclass(frozen=True)
 class Lit:
     value: object
+
+
+@dataclass(frozen=True)
+class Unencoded:
+    """There is law here that nobody has written down yet."""
 
 
 @dataclass(frozen=True)
@@ -66,6 +71,7 @@ class Sum:
 @dataclass(frozen=True)
 class Not:
     atom: Atom
+    where: tuple = ()           # with conditions, unbound variables are the negation's own
 
 
 @dataclass(frozen=True)
@@ -314,12 +320,7 @@ def parse_factor(t: Tokens):
         if text == "sum" and t.accept("of"):
             atom = parse_atom(t)
             atom = Atom(atom.pred, atom.args, Wild())       # whatever its value is
-            where = []
-            if t.accept("where"):
-                where.append(parse_comparison(t))
-                while t.accept("and"):
-                    where.append(parse_comparison(t))
-            return Sum(atom, tuple(where))
+            return Sum(atom, parse_where(t))
         if t.at("("):
             if text not in FUNCTIONS:
                 raise LangError(f"{t.where}: {text!r} is not a function")
@@ -364,9 +365,18 @@ def parse_comparison(t: Tokens) -> Cmp:
     return Cmp(op, left, parse_expr(t))
 
 
+def parse_where(t: Tokens) -> tuple:
+    where = []
+    if t.accept("where"):
+        where.append(parse_comparison(t))
+        while t.accept("and"):
+            where.append(parse_comparison(t))
+    return tuple(where)
+
+
 def parse_literal(t: Tokens):
     if t.accept("not"):
-        lit = Not(parse_valued_atom(t))
+        lit = Not(parse_valued_atom(t), parse_where(t))
     elif t.accept("judged"):
         wanted = not t.accept("not")
         lit = Judged(parse_atom(t), wanted)
@@ -443,8 +453,8 @@ def _load_file(path: Path, program: Program, seen: set):
         if kind != "use":
             if kind not in BLOCKS:
                 raise LangError(f"{block[0].where}: {kind!r} does not start anything")
-            allowed = {"public": ("term", "fact", "judgment", "rule"),
-                       "contract": ("term", "fact", "judgment", "rule"),
+            allowed = {"public": ("term", "fact", "judgment", "rule", "table"),
+                       "contract": ("term", "fact", "judgment", "rule", "table"),
                        "ledger": ("event", "answer", "challenge"),
                        "case": ("event", "answer", "challenge", "expect")}[source.kind]
             if kind not in allowed:
@@ -560,9 +570,7 @@ def parse_rule(block, source, program):
     qualified = f"{source.name}/{label}"
     head = key = due = at = None
     targets, body, periods, waivable, in_body = [], [], [], False, False
-    # A contract binds nobody until each of its parties has signed it.
-    for party in source.parties:
-        body.append(Atom("signed", (Lit(Symbol(source.name)), Lit(party))))
+    body += signatures(source)
     for line in block[1:]:
         kw = word(line.text)
         if in_body and kw not in ("from", "until"):
@@ -594,7 +602,10 @@ def parse_rule(block, source, program):
             if head or key:
                 raise LangError(f"{line.where}: a rule has one conclusion")
             t = Tokens(line.text, line.where)
-            head = parse_valued_atom(t)
+            head = parse_atom(t)
+            if t.accept("="):
+                value = Unencoded() if t.accept("unencoded") else parse_expr(t)
+                head = Atom(head.pred, head.args, value)
             if t.accept("due"):
                 due = parse_expr(t)
             t.end()
@@ -607,6 +618,48 @@ def parse_rule(block, source, program):
         raise LangError(f"{where}: an obligation needs a due date")
     program.rules.append(Rule(qualified, gloss, head, key, tuple(targets), tuple(body), due,
                               tuple(periods), at, waivable, source, where))
+
+
+def signatures(source) -> list:
+    """A contract binds nobody until each of its parties has signed it."""
+    return [Atom("signed", (Lit(Symbol(source.name)), Lit(p))) for p in source.parties]
+
+
+def parse_table(block, source, program):
+    """A published table: one rule for each row, with the first line saying what a row means."""
+    where = block[0].where
+    label, _, gloss = rest(block[0].text).partition(" ")
+    gloss_t = Tokens(gloss, where)
+    gloss = parse_optional_string(gloss_t)
+    gloss_t.end()
+    if len(block) < 2:
+        raise LangError(f"{where}: a table needs a line saying what its rows mean")
+    t = Tokens(block[1].text, block[1].where)
+    meaning = parse_valued_atom(t)
+    t.end()
+    columns = [x.name for x in (*meaning.args, meaning.value) if isinstance(x, Var)]
+    seen = {}
+    for line in block[2:]:
+        if word(line.text) != "row":
+            raise LangError(f"{line.where}: expected a row")
+        t = Tokens(rest(line.text), line.where)
+        values = []
+        while t.peek()[0] != "end":
+            values.append(Lit(ground_term(parse_factor(t), line.where)))
+        if len(values) != len(columns):
+            raise LangError(f"{line.where}: {len(values)} value(s) for {len(columns)} column(s)")
+        env = dict(zip(columns, values))
+
+        def fill(x):
+            return env[x.name] if isinstance(x, Var) else Lit(ground_term(x, line.where))
+
+        head = Atom(meaning.pred, tuple(map(fill, meaning.args)), fill(meaning.value))
+        if head.args in seen:
+            raise LangError(f"{line.where}: the same row as {seen[head.args]}")
+        seen[head.args] = line.where
+        program.rules.append(Rule(f"{source.name}/{label}", gloss, head, Atom(head.pred, head.args),
+                                  (), tuple(signatures(source)), None, (), None, False, source,
+                                  line.where))
 
 
 def qualify(label, source):
@@ -687,7 +740,7 @@ def ground(atom: Atom, where) -> Atom:
                 Lit(ground_term(atom.value, where)))
 
 
-BLOCKS = {"term": parse_term_decl, "fact": parse_fact, "judgment": parse_judgment, "rule": parse_rule,
+BLOCKS = {"term": parse_term_decl, "fact": parse_fact, "judgment": parse_judgment, "rule": parse_rule, "table": parse_table,
           "event": parse_event, "answer": parse_answer, "challenge": parse_challenge,
           "expect": parse_expect}
 
@@ -706,6 +759,19 @@ def variables(x) -> set:
     if isinstance(x, Sum):
         return set()            # its free variables are its own
     return set()
+
+
+def show_expr(x, env) -> str:
+    """As written, with what is known filled in."""
+    if isinstance(x, Var):
+        return show(env[x.name]) if x.name in env else x.name
+    if isinstance(x, Lit):
+        return show(x.value)
+    if isinstance(x, (Bin, Cmp)):
+        return f"{show_expr(x.left, env)} {x.op} {show_expr(x.right, env)}"
+    if isinstance(x, Call):
+        return f"{x.fn}({', '.join(show_expr(a, env) for a in x.args)})"
+    return "_"
 
 
 def sums(x):
@@ -813,7 +879,10 @@ def check_safety(r: Rule):
                     need(variables(a), lit.pred)
             bound |= variables(lit)
         elif isinstance(lit, Not):
-            need(variables(lit.atom), f"not {lit.atom.pred}")
+            if not lit.where:
+                need(variables(lit.atom), f"not {lit.atom.pred}")
+            for w in lit.where:
+                need(variables(w) - variables(lit.atom), f"not {lit.atom.pred}")
         elif isinstance(lit, Judged):
             need(variables(lit.atom), f"judged {lit.atom.pred}")
         elif isinstance(lit, Cmp):

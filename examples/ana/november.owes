@@ -1,13 +1,20 @@
 ledger november "A month: taxes, payments, a short payment, a release that does not work"
 
 use "contract.owes"
+use "payroll-terms.owes"
 use "../../rules/cfr541.owes"
 use "../../rules/fica.owes"
 
 event signed(ana_acme, acme) on 2026-01-05 attested by acme
 event signed(ana_acme, ana) on 2026-01-05 attested by ana
+event signed(ana_payroll, acme) on 2026-01-05 attested by acme
+event signed(ana_payroll, ana) on 2026-01-05 attested by ana
 event employs(acme, ana) on 2026-01-05 attested by acme, ana
 event monthly_depositor(acme, 2026) on 2026-01-01 attested by irs
+
+# Ana's W-4: single, with one child.
+event w4(acme, ana, 2026-01-05) = single on 2026-01-05 attested by ana
+event w4_credits(acme, ana, 2026-01-05) = $2,200 on 2026-01-05 attested by ana
 
 event hours(acme, ana, 2026-11-02) = 46 on 2026-11-08
     attested by acme via "time clock", ana
@@ -17,12 +24,12 @@ event hours(acme, ana, 2026-11-16) = 42 on 2026-11-22
     attested by acme via "time clock", ana
 
 # The full net pay for the first week.
-event paid(acme, ana, wages, 2026-11-02, transfer_1) = $1,357.54 on 2026-11-13
+event paid(acme, ana, wages, 2026-11-02, transfer_1) = $1,246.26 on 2026-11-13
     attested by acme, ana
-event paid(acme, ana, wages, 2026-11-09, transfer_2) = $1,066.64 on 2026-11-20
+event paid(acme, ana, wages, 2026-11-09, transfer_2) = $1,012.27 on 2026-11-20
     attested by acme, ana
 # The third week is paid without overtime, and ana is asked to let the rest go.
-event paid(acme, ana, wages, 2026-11-16, transfer_3) = $1,163.61 on 2026-11-27
+event paid(acme, ana, wages, 2026-11-16, transfer_3) = $1,096.64 on 2026-11-27
     attested by acme, ana
-event released(ana, acme, wages, 2026-11-16, letter) = $27.70 on 2026-11-28
+event released(ana, acme, wages, 2026-11-16, letter) = $22.99 on 2026-11-28
     attested by ana
