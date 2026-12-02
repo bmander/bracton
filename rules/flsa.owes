@@ -37,7 +37,7 @@ judgment fluctuating(Employer, Worker)
     "Do {Worker}'s hours fluctuate, for a fixed salary that {Employer} and {Worker} clearly understand pays for them all, and that is enough at the longest?"
     answered by Employer
     open to Worker
-    settled by court
+    settled by :court
 
 # ---- other pay for the week
 
@@ -56,7 +56,7 @@ judgment discretionary(Employer, Worker, Name)
     "Were the fact and the amount of the bonus {Name} at {Employer}'s sole discretion near the end of the period, and not promised to {Worker}?"
     answered by Employer
     open to Worker
-    settled by court
+    settled by :court
 
 # ---- exemptions (213)
 
@@ -69,7 +69,7 @@ judgment exempt_capacity(Employer, Worker, Capacity)
     "Is {Worker} employed by {Employer} in the capacity of {Capacity}, by the duties in 29 CFR part 541?"
     answered by Employer
     open to Worker
-    settled by court
+    settled by :court
 
 fact retail_establishment(Employer, Worker) "the employee works for a retail or service establishment"
     attested by Employer
@@ -121,7 +121,7 @@ rule 207(e) "all remuneration for employment"
     when straight(E, W, Week, Item) = A
 
 rule 207(e)-salary "a salary among it"
-    remuneration(E, W, Week, salary) = A
+    remuneration(E, W, Week, :salary) = A
     when weekly(E, W, Week) = A
 
 rule 207(e)-bonus "a bonus among it"
@@ -149,19 +149,19 @@ rule 207(e)-other "other payments for employment, and none of the exclusions"
 rule 207(e)(5) "for hours over eight in a day, over 40, or over the normal hours"
     overtime_premium(E, W, Week, Item) = A
     when premium_paid(E, W, Week, Item) = A
-         premium_for(E, W, Week, Item) = excess_hours
+         premium_for(E, W, Week, Item) = :excess_hours
 
 rule 207(e)(6) "for Saturdays, Sundays, holidays, rest days, the sixth or seventh day, at 1.5 or more"
     overtime_premium(E, W, Week, Item) = A
     when premium_paid(E, W, Week, Item) = A
-         premium_for(E, W, Week, Item) = special_day
+         premium_for(E, W, Week, Item) = :special_day
          premium_multiple(E, W, Week, Item) = Times
          Times >= 1.5
 
 rule 207(e)(7) "under a contract, for work outside the hours it sets, at 1.5 or more"
     overtime_premium(E, W, Week, Item) = A
     when premium_paid(E, W, Week, Item) = A
-         premium_for(E, W, Week, Item) = outside_hours
+         premium_for(E, W, Week, Item) = :outside_hours
          premium_multiple(E, W, Week, Item) = Times
          Times >= 1.5
 
@@ -291,8 +291,8 @@ rule 213(a)(17) "nor a computer employee, if paid by the hour at $27.63 or more"
     disapplies 207(a)(1) for premium(E, W, Week)
     when employs(E, W)
          hours(E, W, Week) = _
-         eligible(E, W, Week, computer_by_the_hour)
-         judged exempt_capacity(E, W, computer_employee)
+         eligible(E, W, Week, :computer_by_the_hour)
+         judged exempt_capacity(E, W, :computer_employee)
 
 # The employer has to show an exemption. If it claims none, no question arises.
 rule none-claimed "no exemption is claimed"
@@ -310,7 +310,7 @@ rule eligible-unless "every capacity is open until the regulations close it"
          capacity_1(Capacity)
 
 rule eligible-computer-hourly "213(a)(17)(D)"
-    eligible(E, W, Week, computer_by_the_hour)
+    eligible(E, W, Week, :computer_by_the_hour)
     when employs(E, W)
          hours(E, W, Week) = _
          hourly_rate_of(E, W) = Rate
@@ -367,7 +367,7 @@ rule earned-straight "what the contract pays is earned"
     when straight(E, W, Week, Item) = A
 
 rule earned-salary
-    earned(E, W, Week, salary) = A
+    earned(E, W, Week, :salary) = A
     when weekly(E, W, Week) = A
 
 rule 778.113(a)-beyond "hours past what the salary is for, up to 40, at its rate"
@@ -378,7 +378,7 @@ rule 778.113(a)-beyond "hours past what the salary is for, up to 40, at its rate
          min(H, 40) > Intended
 
 rule earned-beyond
-    earned(E, W, Week, beyond_salary) = A
+    earned(E, W, Week, :beyond_salary) = A
     when beyond(E, W, Week) = A
 
 rule earned-other "bonuses, premiums and other pay"
@@ -386,7 +386,7 @@ rule earned-other "bonuses, premiums and other pay"
     when extra_paid(E, W, Week, Item) = A
 
 rule earned-premium "and the statutory premium"
-    earned(E, W, Week, overtime) = A
+    earned(E, W, Week, :overtime) = A
     when premium(E, W, Week) = A
 
 rule straight-time "all the straight time paid for the hours worked"
@@ -396,7 +396,7 @@ rule straight-time "all the straight time paid for the hours worked"
          More = sum of beyond(E, W, Week)
 
 rule 206(a)(1) "in any week, no less than the minimum for the hours worked"
-    earned(E, W, Week, minimum_wage) = cents(Floor * H) - R
+    earned(E, W, Week, :minimum_wage) = cents(Floor * H) - R
     when employs(E, W)
          hours(E, W, Week) = H
          federal_minimum(1) = Floor
@@ -404,7 +404,7 @@ rule 206(a)(1) "in any week, no less than the minimum for the hours worked"
          R < cents(Floor * H)
 
 rule 778.106 "what is earned in a workweek is owed on the regular payday for the period it ends in"
-    owes(E, W, wages, Week) = T  due Day
+    owes(E, W, :wages, Week) = T  due Day
     when employs(E, W)
          payday(E, W, Week) = Day
          T = sum of earned(E, W, Week, _)
@@ -413,6 +413,6 @@ rule 778.106 "what is earned in a workweek is owed on the regular payday for the
 # 29 CFR 541.4: the Act's standards "may be exceeded, but cannot be waived or reduced". Broader here
 # than that: it takes away the power over the whole week's wages, and not only over the premium.
 rule 541.4 "a worker cannot waive what the Act gives"
-    disapplies settlement/power-to-release for may_release(W, E, wages, Week)
+    disapplies settlement/power-to-release for may_release(W, E, :wages, Week)
     when premium(E, W, Week) = P
          P > 0

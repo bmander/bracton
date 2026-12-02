@@ -23,14 +23,14 @@ fact net_income(Business, Worker, Year) = Amount "an owner's share of a pass-thr
 judgment covers_job_cost(Business, Worker, Item)
     "Was {Item}, paid by {Business} to {Worker}, to cover a cost of the job as expected to be done?"
     answered by Business
-    open to seattle
-    settled by hearing_examiner
+    open to :seattle
+    settled by :hearing_examiner
 
 judgment earned_for_services(Business, Worker, Item)
     "Was {Item}, paid by {Business} to its owner {Worker}, earned for services or work?"
     answered by Business
-    open to seattle
-    settled by hearing_examiner
+    open to :seattle
+    settled by :hearing_examiner
 
 table kinds "(2)(a)"
     remuneration_kind(Kind) = Counts
@@ -62,8 +62,8 @@ table kinds "(2)(a)"
 rule kind-unlisted "whether this kind of payment is compensation"
     counted(B, W, Y, Q, Item) = unencoded
     when payment(B, W, Y, Q, Item, Kind) = _
-         Kind != draw
-         Kind != owner_payment
+         Kind != :draw
+         Kind != :owner_payment
          not remuneration_kind(Kind) = _
 
 rule kind-included "(2)(a)(i)-(iii): the name is immaterial"
@@ -81,24 +81,24 @@ rule kind-excluded "(2)(a)(iv)"
 rule (2)(a)(ii)(K) "not a stipend that covers a cost of the job"
     overrides kind-included
     counted(B, W, Y, Q, Item) = $0
-    when payment(B, W, Y, Q, Item, stipend) = _
+    when payment(B, W, Y, Q, Item, :stipend) = _
          judged covers_job_cost(B, W, Item)
 
 rule owner-earned "(2)(a)(iii)(B): a payment to an owner, earned for services"
     overrides kind-unlisted
     counted(B, W, Y, Q, Item) = A
-    when payment(B, W, Y, Q, Item, owner_payment) = A
+    when payment(B, W, Y, Q, Item, :owner_payment) = A
          judged earned_for_services(B, W, Item)
 
 rule owner-not-earned "(2)(a)(iv)(F): and one that is not"
     overrides kind-unlisted
     counted(B, W, Y, Q, Item) = $0
-    when payment(B, W, Y, Q, Item, owner_payment) = _
+    when payment(B, W, Y, Q, Item, :owner_payment) = _
          judged not earned_for_services(B, W, Item)
 
 rule draw "a draw from net income"
     drawn(B, W, Y, Q, Item) = A
-    when payment(B, W, Y, Q, Item, draw) = A
+    when payment(B, W, Y, Q, Item, :draw) = A
 
 table quarters
     quarter(Q)
@@ -204,7 +204,7 @@ rule (2)(e) "primarily assigned: more than 50 percent of duties at a business lo
 rule (3)(c)(i) "primarily assigned within Seattle"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = 1
-    when assigned(B, W, Y) = seattle
+    when assigned(B, W, Y) = :seattle
          a_tax(Tax)
          not elects_hours(B, Tax, Y)
 
@@ -212,7 +212,7 @@ rule (3)(c)(i)-elsewhere "primarily assigned somewhere else"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = 0
     when assigned(B, W, Y) = City
-         City != seattle
+         City != :seattle
          a_tax(Tax)
          not elects_hours(B, Tax, Y)
 
@@ -220,7 +220,7 @@ rule (3)(c)(ii) "not primarily assigned, and 50 percent or more of service in Se
     overrides place-unrecorded
     overrides (3)(c)(ii)-elsewhere
     in_seattle(B, W, Y, Tax) = 1
-    when service_in(B, W, Y, seattle) = Share
+    when service_in(B, W, Y, :seattle) = Share
          Share >= 50%
          a_tax(Tax)
          not assigned(B, W, Y) = _
@@ -230,7 +230,7 @@ rule (3)(c)(ii)-elsewhere "or in another city"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = 0
     when service_in(B, W, Y, City) = Share
-         City != seattle
+         City != :seattle
          Share >= 50%
          a_tax(Tax)
          not assigned(B, W, Y) = _
@@ -239,7 +239,7 @@ rule (3)(c)(ii)-elsewhere "or in another city"
 rule (3)(c)(iii) "not primarily assigned, not 50 percent in any city, and resides in Seattle"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = 1
-    when resides(W, Y) = seattle
+    when resides(W, Y) = :seattle
          payment(B, W, Y, _, _, _) = _
          service_in(B, W, Y, _) = _
          a_tax(Tax)
@@ -251,7 +251,7 @@ rule (3)(c)(iii)-elsewhere "or resides in another place"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = 0
     when resides(W, Y) = City
-         City != seattle
+         City != :seattle
          payment(B, W, Y, _, _, _) = _
          service_in(B, W, Y, _) = _
          a_tax(Tax)
@@ -278,7 +278,7 @@ rule counted-elsewhere "5-980(5)(c), 5-981(4)(a)"
 
 rule drawn-elsewhere "the same, for a draw"
     disapplies draw for drawn(B, W, Y, Q, Item)
-    when payment(B, W, Y, Q, Item, draw) = _
+    when payment(B, W, Y, Q, Item, :draw) = _
          included_by(B, W, Y, Item, Hirer)
          contractor(Hirer, W, Y)
 
@@ -294,8 +294,8 @@ fact preemption_claimed(Business, Year) "the exemption for preempted businesses 
 judgment preempted(Business, Year)
     "Was {Business} in {Year} wholly a business that cities are preempted from taxing?"
     answered by Business
-    open to seattle
-    settled by hearing_examiner
+    open to :seattle
+    settled by :hearing_examiner
 
 rule taxable-all
     taxable_part(B, W, Y) = 1
@@ -304,10 +304,10 @@ rule taxable-all
 rule taxable-none "not one who only supports activities cities cannot tax"
     overrides taxable-all
     taxable_part(B, W, Y) = 0
-    when supports(B, W, Y) = preempted
+    when supports(B, W, Y) = :preempted
 
 rule taxable-share "and in proportion for one who supports both"
     overrides taxable-all
     taxable_part(B, W, Y) = 1 - Preempted
-    when supports(B, W, Y) = both
+    when supports(B, W, Y) = :both
          preempted_income(B, Y) = Preempted

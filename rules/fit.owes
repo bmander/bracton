@@ -112,19 +112,19 @@ rule 31.3402(f)(4)-1(b) "a claim of exemption lapses after February 15 of the ne
 
 rule old-form-in-effect "an old form counts until a new one is submitted"
     old_form(E, W, P) = From
-    when pay_date(E, W, P) = Day
+    when pay_date(E, W, P) = _
          old_w4(E, W, From) = _
          From < 2020-01-01
          not new_form(E, W, P) = _
          not old_w4(E, W, Later) = _ where Later > From and Later < 2020-01-01
 
 rule no-form "with no form, as if a new one were single with no other entries"
-    form(E, W, P) = new
+    form(E, W, P) = :new
     when pay_date(E, W, P) = _
 
 rule no-form-before-2020 "but one first paid before 2020 is single with no allowances, on an old form"
     overrides no-form
-    form(E, W, P) = old
+    form(E, W, P) = :old
     when pay_date(E, W, P) = _
          first_paid(E, W) = First
          First < 2020-01-01
@@ -132,17 +132,17 @@ rule no-form-before-2020 "but one first paid before 2020 is single with no allow
 rule form-old
     overrides no-form
     overrides no-form-before-2020
-    form(E, W, P) = old
+    form(E, W, P) = :old
     when old_form(E, W, P) = _
 
 rule form-new
     overrides no-form
     overrides no-form-before-2020
-    form(E, W, P) = new
+    form(E, W, P) = :new
     when new_form(E, W, P) = _
 
 rule status-default "single"
-    status(E, W, P) = single
+    status(E, W, P) = :single
     when pay_date(E, W, P) = _
 
 rule status-new "step 1(c)"
@@ -165,37 +165,37 @@ table line-3 "Pub. 15-T (2026), page 6: an old form is never head of household"
     row married_at_single_rate  single
 
 rule schedule-standard
-    schedule(E, W, P) = standard
+    schedule(E, W, P) = :standard
     when pay_date(E, W, P) = _
 
 rule schedule-checkbox "step 2: the box is checked"
     overrides schedule-standard
-    schedule(E, W, P) = checkbox
+    schedule(E, W, P) = :checkbox
     when new_form(E, W, P) = From
          w4_two_jobs(E, W, From)
 
 rule step-3
-    entry(E, W, P, credits) = A
+    entry(E, W, P, :credits) = A
     when new_form(E, W, P) = From
          w4_credits(E, W, From) = A
 
 rule step-4(a)
-    entry(E, W, P, other_income) = A
+    entry(E, W, P, :other_income) = A
     when new_form(E, W, P) = From
          w4_other_income(E, W, From) = A
 
 rule step-4(b)
-    entry(E, W, P, deductions) = A
+    entry(E, W, P, :deductions) = A
     when new_form(E, W, P) = From
          w4_deductions(E, W, From) = A
 
 rule step-4(c)
-    entry(E, W, P, extra) = A
+    entry(E, W, P, :extra) = A
     when new_form(E, W, P) = From
          w4_extra(E, W, From) = A
 
 rule line-6 "the extra amount on an old form"
-    entry(E, W, P, extra) = A
+    entry(E, W, P, :extra) = A
     when old_form(E, W, P) = From
          old_w4_extra(E, W, From) = A
 
@@ -212,13 +212,13 @@ table 3 "Pub. 15-T (2026), page 10"
     row daily        260
 
 table line-1g-amounts "Pub. 15-T (2026), page 10"
-    line_1g_amount(2026, standard, Status) = Amount
+    line_1g_amount(2026, :standard, Status) = Amount
     row joint  $12,900
     row single $8,600
     row head   $8,600
 
 table line-1g-checkbox "Pub. 15-T (2026), page 10"
-    line_1g_amount(2026, checkbox, Status) = Amount
+    line_1g_amount(2026, :checkbox, Status) = Amount
     row joint  $0
     row single $0
     row head   $0
@@ -228,7 +228,7 @@ table line-1k-amount "Pub. 15-T (2026), page 10"
     row 2026 $4,300
 
 table nra-1 "Pub. 15-T (2026), page 6, table 1"
-    nra_amount(2026, old, Frequency) = Amount
+    nra_amount(2026, :old, Frequency) = Amount
     row weekly       $226.90
     row biweekly     $453.80
     row semimonthly  $491.70
@@ -238,7 +238,7 @@ table nra-1 "Pub. 15-T (2026), page 6, table 1"
     row daily        $45.40
 
 table nra-2 "Pub. 15-T (2026), page 7, table 2"
-    nra_amount(2026, new, Frequency) = Amount
+    nra_amount(2026, :new, Frequency) = Amount
     row weekly       $309.60
     row biweekly     $619.20
     row semimonthly  $670.80
@@ -306,18 +306,18 @@ rule line-1c "taxable wages for the period, times periods in the year"
 rule line-1i "with a form for 2020 or later"
     adjusted_wages(E, W, P) = max($0, Annual + Other - (Deductions + G))
     when annual_wages(E, W, P) = Annual
-         form(E, W, P) = new
+         form(E, W, P) = :new
          pay_date(E, W, P) = Day
          schedule(E, W, P) = Schedule
          status(E, W, P) = Status
          line_1g_amount(year(Day), Schedule, Status) = G
-         Other = sum of entry(E, W, P, other_income)
-         Deductions = sum of entry(E, W, P, deductions)
+         Other = sum of entry(E, W, P, :other_income)
+         Deductions = sum of entry(E, W, P, :deductions)
 
 rule line-1l "with an older form"
     adjusted_wages(E, W, P) = max($0, Annual - Number * Each)
     when annual_wages(E, W, P) = Annual
-         form(E, W, P) = old
+         form(E, W, P) = :old
          pay_date(E, W, P) = Day
          allowance(year(Day)) = Each
          Number = sum of allowances(E, W, P)
@@ -361,8 +361,8 @@ rule line-4b "tentative amount less credits, plus what the employee asked to be 
     when annual_tax(E, W, P) = Tax
          pay_period(E, W) = Frequency
          periods(Frequency) = N
-         Credits = sum of entry(E, W, P, credits)
-         Extra = sum of entry(E, W, P, extra)
+         Credits = sum of entry(E, W, P, :credits)
+         Extra = sum of entry(E, W, P, :extra)
 
 fact rounds_withholding(Employer, Year) "the employer rounds withholding to whole dollars, consistently"
     attested by Employer
@@ -376,8 +376,8 @@ rule rounding "the tax may be rounded to the nearest dollar, if that is done con
          periods(Frequency) = N
          pay_date(E, W, P) = Day
          rounds_withholding(E, year(Day))
-         Credits = sum of entry(E, W, P, credits)
-         Extra = sum of entry(E, W, P, extra)
+         Credits = sum of entry(E, W, P, :credits)
+         Extra = sum of entry(E, W, P, :extra)
 
 rule 3402(h)(4) "another method the employer elects"
     overrides line-4b
@@ -386,7 +386,7 @@ rule 3402(h)(4) "another method the employer elects"
     withholding(E, W, P) = unencoded
     when taxable_wages(E, W, P) = _
          withholding_method(E, W) = Method
-         Method != percentage
+         Method != :percentage
 
 rule exempt "3402(n): nothing is withheld from one who claims exemption"
     disapplies line-4b for withholding(E, W, P)
@@ -436,19 +436,19 @@ rule optional-exempt "(a)(7)(ii): a claim of exemption stops the optional flat r
          w4_exempt(E, W, From)
 
 rule 3402(a) "the employer deducts and withholds the tax"
-    withheld(E, W, P, income_tax) = A + S
+    withheld(E, W, P, :income_tax) = A + S
     when withholding(E, W, P) = A
          S = sum of supplemental_tax(E, W, P)
 
 rule 3402(a)-supplemental-only "on supplemental wages alone"
-    withheld(E, W, P, income_tax) = S
+    withheld(E, W, P, :income_tax) = S
     when supplemental_tax(E, W, P) = S
          not withholding(E, W, P) = _
 
 # ---- the annual tables
 
 table p12-standard-joint "Pub. 15-T (2026), page 12, standard schedule"
-    tax_row(2026, standard, joint, AtLeast, LessThan, Base) = Rate
+    tax_row(2026, :standard, :joint, AtLeast, LessThan, Base) = Rate
     row         $0    $19,300         $0.00   0%
     row    $19,300    $44,100         $0.00  10%
     row    $44,100   $120,100     $2,480.00  12%
@@ -458,11 +458,11 @@ table p12-standard-joint "Pub. 15-T (2026), page 12, standard schedule"
     row   $531,750   $788,000   $116,896.00  35%
 
 table p12-standard-joint-top "Pub. 15-T (2026), page 12, standard schedule, top row"
-    top_row(2026, standard, joint, AtLeast, Base) = Rate
+    top_row(2026, :standard, :joint, AtLeast, Base) = Rate
     row   $788,000              $206,583.50  37%
 
 table p12-checkbox-joint "Pub. 15-T (2026), page 12, checkbox schedule"
-    tax_row(2026, checkbox, joint, AtLeast, LessThan, Base) = Rate
+    tax_row(2026, :checkbox, :joint, AtLeast, LessThan, Base) = Rate
     row         $0    $16,100         $0.00   0%
     row    $16,100    $28,500         $0.00  10%
     row    $28,500    $66,500     $1,240.00  12%
@@ -472,11 +472,11 @@ table p12-checkbox-joint "Pub. 15-T (2026), page 12, checkbox schedule"
     row   $272,325   $400,450    $58,448.00  35%
 
 table p12-checkbox-joint-top "Pub. 15-T (2026), page 12, checkbox schedule, top row"
-    top_row(2026, checkbox, joint, AtLeast, Base) = Rate
+    top_row(2026, :checkbox, :joint, AtLeast, Base) = Rate
     row   $400,450              $103,291.75  37%
 
 table p12-standard-single "Pub. 15-T (2026), page 12, standard schedule"
-    tax_row(2026, standard, single, AtLeast, LessThan, Base) = Rate
+    tax_row(2026, :standard, :single, AtLeast, LessThan, Base) = Rate
     row         $0     $7,500         $0.00   0%
     row     $7,500    $19,900         $0.00  10%
     row    $19,900    $57,900     $1,240.00  12%
@@ -486,11 +486,11 @@ table p12-standard-single "Pub. 15-T (2026), page 12, standard schedule"
     row   $263,725   $648,100    $58,448.00  35%
 
 table p12-standard-single-top "Pub. 15-T (2026), page 12, standard schedule, top row"
-    top_row(2026, standard, single, AtLeast, Base) = Rate
+    top_row(2026, :standard, :single, AtLeast, Base) = Rate
     row   $648,100              $192,979.25  37%
 
 table p12-checkbox-single "Pub. 15-T (2026), page 12, checkbox schedule"
-    tax_row(2026, checkbox, single, AtLeast, LessThan, Base) = Rate
+    tax_row(2026, :checkbox, :single, AtLeast, LessThan, Base) = Rate
     row         $0     $8,050         $0.00   0%
     row     $8,050    $14,250         $0.00  10%
     row    $14,250    $33,250       $620.00  12%
@@ -500,11 +500,11 @@ table p12-checkbox-single "Pub. 15-T (2026), page 12, checkbox schedule"
     row   $136,163   $328,350    $29,224.00  35%
 
 table p12-checkbox-single-top "Pub. 15-T (2026), page 12, checkbox schedule, top row"
-    top_row(2026, checkbox, single, AtLeast, Base) = Rate
+    top_row(2026, :checkbox, :single, AtLeast, Base) = Rate
     row   $328,350               $96,489.63  37%
 
 table p12-standard-head "Pub. 15-T (2026), page 12, standard schedule"
-    tax_row(2026, standard, head, AtLeast, LessThan, Base) = Rate
+    tax_row(2026, :standard, :head, AtLeast, LessThan, Base) = Rate
     row         $0    $15,550         $0.00   0%
     row    $15,550    $33,250         $0.00  10%
     row    $33,250    $83,000     $1,770.00  12%
@@ -514,11 +514,11 @@ table p12-standard-head "Pub. 15-T (2026), page 12, standard schedule"
     row   $271,750   $656,150    $56,631.00  35%
 
 table p12-standard-head-top "Pub. 15-T (2026), page 12, standard schedule, top row"
-    top_row(2026, standard, head, AtLeast, Base) = Rate
+    top_row(2026, :standard, :head, AtLeast, Base) = Rate
     row   $656,150              $191,171.00  37%
 
 table p12-checkbox-head "Pub. 15-T (2026), page 12, checkbox schedule"
-    tax_row(2026, checkbox, head, AtLeast, LessThan, Base) = Rate
+    tax_row(2026, :checkbox, :head, AtLeast, LessThan, Base) = Rate
     row         $0    $12,075         $0.00   0%
     row    $12,075    $20,925         $0.00  10%
     row    $20,925    $45,800       $885.00  12%
@@ -528,6 +528,6 @@ table p12-checkbox-head "Pub. 15-T (2026), page 12, checkbox schedule"
     row   $140,175   $332,375    $28,315.50  35%
 
 table p12-checkbox-head-top "Pub. 15-T (2026), page 12, checkbox schedule, top row"
-    top_row(2026, checkbox, head, AtLeast, Base) = Rate
+    top_row(2026, :checkbox, :head, AtLeast, Base) = Rate
     row   $332,375               $95,585.50  37%
 

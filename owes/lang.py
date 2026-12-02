@@ -12,6 +12,7 @@ from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
+from . import names
 from .values import FUNCTIONS, Money, Symbol, show
 
 
@@ -187,6 +188,7 @@ class Program:
     challenges: list = field(default_factory=list)
     expects: list = field(default_factory=list)
     order: list = field(default_factory=list)       # predicates, premises before conclusions
+    warnings: list = field(default_factory=list)    # names that may deceive
 
     @property
     def main(self) -> Source:
@@ -202,19 +204,43 @@ TOKEN = re.compile(r"""
   | (?P<pct>\d+(\.\d+)?%)
   | (?P<num>\d[\d,]*(\.\d+)?)
   | (?P<str>"[^"]*")
-  | (?P<name>[A-Za-z][A-Za-z0-9_]*|_)
   | (?P<op><=|>=|!=|\.\.|[-+*/=<>(),])
 """, re.X)
 
+# Words the language uses. None of them can be a name; `:word` is the symbol.
+RESERVED = set("""
+    public contract ledger case use term fact judgment rule table row event answer challenge
+    expect when overrides disapplies waivable from until at due for where and not judged sum
+    of unencoded yes no attested by or via on is because within asks between answered open to
+    settled""".split())
+
 
 class Tokens:
-    def __init__(self, text: str, where: str):
-        self.where, self.items, self.pos = where, [], 0
+    """A line's tokens. Where `ground` is set, as in a ledger, a bare name is a symbol, since
+    nothing there can be a variable; elsewhere it is a variable, and `:name` is the symbol."""
+
+    seen: dict | None = None        # every name read while loading, and where first
+
+    def __init__(self, text: str, where: str, ground: bool = False):
+        self.where, self.items, self.pos, self.ground = where, [], 0, ground
         i = 0
         while i < len(text):
+            sym = text[i] == ":" and i + 1 < len(text) and names.starts_name(text[i + 1])
+            if sym or names.starts_name(text[i]):
+                start = i + 1 if sym else i
+                end = names.scan_name(text, start)
+                name = names.normal(text[start:end])
+                if Tokens.seen is not None and name != "_" and name not in RESERVED:
+                    Tokens.seen.setdefault(name, where)
+                self.items.append(("sym" if sym else "name", name))
+                i = end
+                continue
             m = TOKEN.match(text, i)
             if not m:
-                raise LangError(f"{where}: cannot read {text[i:]!r}")
+                if text[i].isprintable() and not text[i].isspace():
+                    raise LangError(f"{where}: cannot read {text[i:]!r}")
+                raise LangError(f"{where}: cannot read {names.describe(text[i])}: "
+                                "invisible characters may only be in quotes and comments")
             if m.lastgroup == "num":
                 # "46, 8" is two numbers: only a comma with three digits after it groups.
                 grouped = re.match(r"\d{1,3}(,\d{3})+(?!\d)(\.\d+)?|\d+(\.\d+)?", text[i:])
@@ -315,6 +341,8 @@ def parse_factor(t: Tokens):
         return Lit(Fraction(text.replace(",", "")))
     if kind == "str":
         return Lit(text[1:-1])
+    if kind == "sym":
+        return Lit(Symbol(text))
     if kind == "name":
         if text == "_":
             return Wild()
@@ -331,7 +359,10 @@ def parse_factor(t: Tokens):
             return Call(text, args)
         if text in ("yes", "no"):
             return Lit(text == "yes")
-        return Var(text) if text[0].isupper() else Lit(Symbol(text))
+        if text in RESERVED:
+            raise LangError(f"{t.where}: {text} is a word of the language; "
+                            f"for the symbol, write :{text}")
+        return Lit(Symbol(text)) if t.ground else Var(text)
     raise LangError(f"{t.where}: expected a value, found {text!r}")
 
 
@@ -348,6 +379,8 @@ def parse_args(t: Tokens) -> tuple:
 
 def parse_atom(t: Tokens) -> Atom:
     pred = t.expect_kind("name")
+    if pred in RESERVED:
+        raise LangError(f"{t.where}: {pred} is a word of the language, not a predicate")
     return Atom(pred, parse_args(t))
 
 
@@ -410,6 +443,10 @@ def strip_comment(line: str) -> str:
 def read_blocks(path: Path) -> list[list[Line]]:
     blocks: list[list[Line]] = []
     for n, raw in enumerate(path.read_text().splitlines(), 1):
+        for c in raw:
+            if c in names.REORDERING:
+                raise LangError(f"{path.name}:{n}: {names.describe(c)} changes the order in "
+                                "which text is shown from the order in which it is read")
         text = strip_comment(raw).rstrip()
         if not text.strip():
             continue
@@ -428,10 +465,16 @@ def read_blocks(path: Path) -> list[list[Line]]:
 
 def load(path: str | Path) -> Program:
     program = Program()
-    _load_file(Path(path).resolve(), program, set())
+    Tokens.seen = {}
+    try:
+        _load_file(Path(path).resolve(), program, set())
+        seen = Tokens.seen
+    finally:
+        Tokens.seen = None
     if not program.sources:
         raise LangError(f"{path}: nothing in it")
     check(program)
+    program.warnings = names.deceptive(seen)
     return program
 
 
@@ -473,11 +516,11 @@ def rest(text: str) -> str:
     return parts[1] if len(parts) > 1 else ""
 
 
-def joined(block: list[Line], skip_first_word=True) -> Tokens:
+def joined(block: list[Line], skip_first_word=True, ground=False) -> Tokens:
     texts = [l.text for l in block]
     if skip_first_word:
         texts[0] = rest(texts[0])
-    return Tokens(" ".join(texts), block[0].where)
+    return Tokens(" ".join(texts), block[0].where, ground)
 
 
 def parse_header(block: list[Line], path: Path) -> Source:
@@ -486,7 +529,8 @@ def parse_header(block: list[Line], path: Path) -> Source:
     if kind not in ("public", "contract", "ledger", "case"):
         raise LangError(f"{where}: a file starts by saying it is a public, contract, ledger or case")
     name, _, tail = rest(block[0].text).partition(" ")
-    t = Tokens(" ".join([tail] + [l.text for l in block[1:]]), where)
+    name = names.normal(name)
+    t = Tokens(" ".join([tail] + [l.text for l in block[1:]]), where, ground=True)
     title = parse_optional_string(t)
     parties = ()
     if kind == "contract":
@@ -544,7 +588,8 @@ def parse_term_decl(block, source, program):
 def parse_judgment(block, source, program):
     head = Tokens(rest(block[0].text), block[0].where)
     atom = parse_atom(head)
-    question = parse_string(head)
+    question = re.sub(r"\{([^{}]*)\}", lambda m: "{" + names.normal(m.group(1)) + "}",
+                      parse_string(head))
     head.end()
     parts = {}
     for line in block[1:]:
@@ -565,6 +610,7 @@ def parse_judgment(block, source, program):
 def parse_rule(block, source, program):
     where = block[0].where
     label, _, gloss = rest(block[0].text).partition(" ")
+    label = names.normal(label)
     gloss_t = Tokens(gloss, where)
     gloss = parse_optional_string(gloss_t)
     gloss_t.end()
@@ -580,12 +626,12 @@ def parse_rule(block, source, program):
             in_body = True
             body.append(parse_literal(Tokens(rest(line.text), line.where)))
         elif kw == "overrides":
-            targets += [qualify(x, source) for x in rest(line.text).split()]
+            targets += [qualify(names.normal(x), source) for x in rest(line.text).split()]
         elif kw == "waivable":
             waivable = True
         elif kw == "disapplies":
             label_text, _, tail = rest(line.text).partition(" ")
-            targets.append(qualify(label_text, source))
+            targets.append(qualify(names.normal(label_text), source))
             t = Tokens(tail, line.where)
             t.expect("for")
             key = parse_atom(t)
@@ -630,6 +676,7 @@ def parse_table(block, source, program):
     """A published table: one rule for each row, with the first line saying what a row means."""
     where = block[0].where
     label, _, gloss = rest(block[0].text).partition(" ")
+    label = names.normal(label)
     gloss_t = Tokens(gloss, where)
     gloss = parse_optional_string(gloss_t)
     gloss_t.end()
@@ -643,7 +690,7 @@ def parse_table(block, source, program):
     for line in block[2:]:
         if word(line.text) != "row":
             raise LangError(f"{line.where}: expected a row")
-        t = Tokens(rest(line.text), line.where)
+        t = Tokens(rest(line.text), line.where, ground=True)
         values = []
         while t.peek()[0] != "end":
             values.append(Lit(ground_term(parse_factor(t), line.where)))
@@ -669,7 +716,7 @@ def qualify(label, source):
 
 
 def parse_event(block, source, program):
-    t = joined(block)
+    t = joined(block, ground=True)
     atom = ground(parse_valued_atom(t), t.where)
     t.expect("on")
     on = parse_date(t)
@@ -687,7 +734,7 @@ def parse_event(block, source, program):
 
 
 def parse_answer(block, source, program):
-    t = joined(block)
+    t = joined(block, ground=True)
     atom = ground(parse_atom(t), t.where)
     t.expect("is")
     if not t.at("yes", "no"):
@@ -706,7 +753,7 @@ def parse_answer(block, source, program):
 
 
 def parse_challenge(block, source, program):
-    t = joined(block)
+    t = joined(block, ground=True)
     atom = ground(parse_atom(t), t.where)
     t.expect("on")
     on = parse_date(t)
@@ -719,7 +766,7 @@ def parse_challenge(block, source, program):
 
 
 def parse_expect(block, source, program):
-    t = joined(block)
+    t = joined(block, ground=True)
     kind = "value"
     if t.accept("no"):
         kind = "none"
@@ -763,6 +810,41 @@ def variables(x) -> set:
     if isinstance(x, Sum):
         return set()            # its free variables are its own
     return set()
+
+
+def occurrences(x):
+    """Every variable written, as often as it is written."""
+    if isinstance(x, Var):
+        yield x.name
+    elif isinstance(x, (Bin, Cmp)):
+        yield from occurrences(x.left)
+        yield from occurrences(x.right)
+    elif isinstance(x, Call):
+        for a in x.args:
+            yield from occurrences(a)
+    elif isinstance(x, Atom):
+        for a in (*x.args, x.value):
+            yield from occurrences(a)
+    elif isinstance(x, (Sum, Not)):
+        yield from occurrences(x.atom)
+        for w in x.where:
+            yield from occurrences(w)
+    elif isinstance(x, Judged):
+        yield from occurrences(x.atom)
+
+
+def check_singletons(r: Rule):
+    """A variable written once matches anything and joins nothing. It is usually a symbol
+    without its colon, so it is refused; `_` or a name starting with `_` says it is meant."""
+    counts: dict[str, int] = {}
+    for part in (r.head if r.head is not None else r.key, *r.body, r.due, r.at):
+        for name in occurrences(part):
+            counts[name] = counts.get(name, 0) + 1
+    once = sorted(n for n, k in counts.items() if k == 1 and not n.startswith("_"))
+    if once:
+        raise LangError(f"{r.where}: in {r.label}, {', '.join(once)} "
+                        f"{'is' if len(once) == 1 else 'are'} written only once. "
+                        "For a symbol write :name; to match anything write _")
 
 
 def show_expr(x, env) -> str:
@@ -841,6 +923,7 @@ def check(program: Program):
             if arity != len(atom.args):
                 raise LangError(f"{r.where}: {atom.pred} takes {arity} argument(s)")
         check_safety(r)
+        check_singletons(r)
         check_targets(r, by_label)
         check_parties(r)
 

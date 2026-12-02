@@ -14,14 +14,14 @@ public seattle_payroll "Seattle payroll expense tax: SMC 5.38 (Ordinances 126108
 use "seattle-pay.owes"
 
 fact reported_payroll(Business, Year) = Amount "Seattle payroll expense for the year, as reported"
-    attested by Business or seattle
+    attested by Business or :seattle
 fact grocery_share(Business, Year) = Share "share of gross income from food exempt from retail sales tax"
     attested by Business
 judgment nonprofit_healthcare(Business, Year)
     "Was {Business} in {Year} a nonprofit healthcare entity?"
     answered by Business
-    open to seattle
-    settled by hearing_examiner
+    open to :seattle
+    settled by :hearing_examiner
 
 # ---- thresholds and rates
 
@@ -93,12 +93,12 @@ table rates
     row late  2 3 2.557%
 
 rule schedule-early
-    schedule(Y) = early
+    schedule(Y) = :early
     when level_from(Y, 1) = _
          Y < 2024
 
 rule schedule-late
-    schedule(Y) = late
+    schedule(Y) = :late
     when level_from(Y, 1) = _
          Y >= 2024
 
@@ -107,12 +107,12 @@ rule schedule-late
 rule (2)(d) "payroll expense is compensation paid in Seattle, for what a city may tax"
     payroll_expense(B, W, Y) = C * Share * Part
     when compensation(B, W, Y, 4) = C
-         in_seattle(B, W, Y, payroll) = Share
+         in_seattle(B, W, Y, :payroll) = Share
          taxable_part(B, W, Y) = Part
 
 rule (5)(e) "under the Hours Method, not one who works less than 40 hours in Seattle"
     disapplies (2)(d) for payroll_expense(B, W, Y)
-    when elects_hours(B, payroll, Y)
+    when elects_hours(B, :payroll, Y)
          hours_in_seattle(B, W, Y) = H
          H < 40
 
@@ -134,15 +134,15 @@ rule 5.38.025.D "the prior year's payroll by this year's method"
     prior_payroll(B, Y) = unencoded
     when total_payroll(B, Y) = _
          total_payroll(B, Y - 1) = _
-         elects_hours(B, payroll, Y)
-         not elects_hours(B, payroll, Y - 1)
+         elects_hours(B, :payroll, Y)
+         not elects_hours(B, :payroll, Y - 1)
 rule 5.38.025.D-other "or the other way about"
     overrides prior-derived
     prior_payroll(B, Y) = unencoded
     when total_payroll(B, Y) = _
          total_payroll(B, Y - 1) = _
-         elects_hours(B, payroll, Y - 1)
-         not elects_hours(B, payroll, Y)
+         elects_hours(B, :payroll, Y - 1)
+         not elects_hours(B, :payroll, Y)
 
 rule prior-reported
     overrides prior-derived
@@ -242,6 +242,6 @@ rule 5.38.040.A.4 "exempt: a business that cities are preempted from taxing"
          judged preempted(B, Y)
 
 rule owed "the year's tax is due by the fourth quarter's filing date"
-    owes(B, seattle, payroll_expense_tax, Y) = T  due day(Y + 1, 1, 31)
+    owes(B, :seattle, :payroll_expense_tax, Y) = T  due day(Y + 1, 1, 31)
     when pet(B, Y) = T
          T > 0

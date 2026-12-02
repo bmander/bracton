@@ -46,7 +46,7 @@ judgment with_cause(Company, Worker, Offer)
     "Is the reason {Worker} gave for cancelling {Offer} a cause under SMC 8.37.080.C, and true?"
     answered by Company
     open to Worker
-    settled by labor_standards
+    settled by :labor_standards
 
 # ---- rates
 
@@ -74,13 +74,13 @@ rule services-performed
          engaged_kind(Kind)
 rule services-to-start "for an on-demand offer, from acceptance"
     services(C, W, O, N)
-    when segment(C, W, O, N) = to_start
+    when segment(C, W, O, N) = :to_start
          on_demand(C, W, O)
 
 rule 8.37.030.A "performs services in Seattle"
     covered_offer(C, W, O)
     when services(C, W, O, N)
-         segment_in(C, W, O, N) = seattle
+         segment_in(C, W, O, N) = :seattle
 rule 240-110(2) "or the offer requires performance within the City"
     covered_offer(C, W, O)
     when requires_seattle(C, W, O)
@@ -107,11 +107,11 @@ rule 8.37.050.B.5.a "every offer but one cancelled by the worker"
     payable(C, W, O)
     when covered_offer(C, W, O)
          outcome(C, W, O) = How
-         How != cancelled_by_worker
+         How != :cancelled_by_worker
 rule cancelled-with-cause "or cancelled by the worker with cause"
     payable(C, W, O)
     when covered_offer(C, W, O)
-         outcome(C, W, O) = cancelled_by_worker
+         outcome(C, W, O) = :cancelled_by_worker
          cancel_reason(C, W, O) = Reason
          cause(Reason)
          judged with_cause(C, W, O)
@@ -137,13 +137,13 @@ rule first "where engaged time begins"
 rule 8.37.030.A.1 "begun in Seattle, all of it counts"
     counted(C, W, O, N)
     when engaged(C, W, O, N)
-         begins_in(C, W, O) = seattle
+         begins_in(C, W, O) = :seattle
 rule 8.37.030.A.2 "begun elsewhere, only what is in Seattle"
     counted(C, W, O, N)
     when engaged(C, W, O, N)
          begins_in(C, W, O) = City
-         City != seattle
-         segment_in(C, W, O, N) = seattle
+         City != :seattle
+         segment_in(C, W, O, N) = :seattle
 rule 8.37.050.B.5.b "overlapping offers count the time once"
     disapplies 8.37.030.A.1 for counted(C, W, O, N)
     disapplies 8.37.030.A.2 for counted(C, W, O, N)
@@ -199,7 +199,7 @@ rule cancelled-offers "8.37.050.B.5.a: cancelled offers are listed apart, engage
     by_offer(C, W, O) = Amount
     when payable(C, W, O)
          outcome(C, W, O) = How
-         How != completed
+         How != :completed
          offer(C, W, O) = Day
          per_offer(year(Day)) = Amount
 
@@ -240,7 +240,7 @@ rule shortfall "tips and incentives do not count toward it"
          P = sum of network_payment(C, W, O)
 
 rule owed
-    owes(C, W, offer_payment, O) = A  due Day
+    owes(C, W, :offer_payment, O) = A  due Day
     when offer_shortfall(C, W, O) = A
          A > 0
          pay_day(C, W, O) = Day

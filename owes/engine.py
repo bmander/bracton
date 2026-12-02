@@ -128,7 +128,7 @@ class Model:
         """suppose: hypothetical answers, {(judgment, args): bool}."""
         self.program, self.as_of = program, as_of
         self.suppose = suppose or {}
-        self.warnings: list[str] = []
+        self.warnings: list[str] = list(program.warnings)
         self.asked: set[Issue] = set()      # every open judgment met, needed or not
         self.tables: dict[str, dict[tuple, Cell]] = {}
         self._indexes: dict[tuple, dict] = {}

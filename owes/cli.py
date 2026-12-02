@@ -7,6 +7,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from .names import normal
 from . import lang
 from .engine import Model, show_key
 from .proof import (BadProof, compare_models, decisions_in, describe_answer, describe_event,
@@ -30,7 +31,8 @@ def headline(key, cell) -> str:
 
 def wanted(model, about):
     for key, cell in model.obligations():
-        if not about or all(any(a == show(part) for part in key) for a in about):
+        if not about or all(any(normal(a.removeprefix(":")) == show(part) for part in key)
+                            for a in about):
             yield key, cell
 
 

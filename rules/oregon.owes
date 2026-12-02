@@ -80,15 +80,15 @@ rule claimed "allowances claimed"
 # ---- how the publication sorts employees
 
 rule rate-single "those at the single rate, whatever they are"
-    or_rate(E, W, P) = single
+    or_rate(E, W, P) = :single
     when or_form(E, W, P) = From
          or_w4(E, W, From) = Status
-         Status != married
+         Status != :married
 
 rule rate-married
-    or_rate(E, W, P) = married
+    or_rate(E, W, P) = :married
     when or_form(E, W, P) = From
-         or_w4(E, W, From) = married
+         or_w4(E, W, From) = :married
 
 rule column-own "the formulas are for single with fewer than 3 allowances"
     or_column(E, W, P) = Rate
@@ -96,7 +96,7 @@ rule column-own "the formulas are for single with fewer than 3 allowances"
 
 rule column-3 "and for married, or single with 3 or more"
     overrides column-own
-    or_column(E, W, P) = married
+    or_column(E, W, P) = :married
     when or_rate(E, W, P) = _
          or_claimed(E, W, P) = N
          N >= 3
@@ -119,7 +119,7 @@ table no-allowances-over "page 7"
 
 # Over: what the base is measured from, which on page 7 is not the edge of the row.
 table low "page 6, annual wages up to $50,000"
-    or_row(2026, low, Column, AtLeast, NotOver, Over, Base) = Rate
+    or_row(2026, :low, Column, AtLeast, NotOver, Over, Base) = Rate
     row single       $0  $4,550      $0   $263 4.75%
     row single   $4,550 $11,400  $4,550   $479 6.75%
     row single  $11,400 $50,000 $11,400   $941 8.75%
@@ -128,12 +128,12 @@ table low "page 6, annual wages up to $50,000"
     row married $22,800 $50,000 $22,800 $1,620 8.75%
 
 table high "page 7, annual wages of $50,000 or higher"
-    or_row(2026, high, Column, AtLeast, NotOver, Over, Base) = Rate
+    or_row(2026, :high, Column, AtLeast, NotOver, Over, Base) = Rate
     row single  $38,340 $125,000 $11,400   $678 8.75%
     row married $35,430 $250,000 $22,800 $1,357 8.75%
 
 table high-top "page 7, top rows"
-    or_top_row(2026, high, Column, AtLeast, Base) = Rate
+    or_top_row(2026, :high, Column, AtLeast, Base) = Rate
     row single  $125,000 $10,618 9.9%
     row married $250,000 $21,237 9.9%
 
@@ -205,12 +205,12 @@ rule base "wages less federal tax withheld less the standard deduction"
          or_deduction(year(Day), Column) = Deduction
 
 rule band-low "annual wages up to $50,000"
-    or_band(E, W, P) = low
+    or_band(E, W, P) = :low
     when or_wages(E, W, P) = Wages
          Wages < $50,000
 
 rule band-high "annual wages of $50,000 or higher"
-    or_band(E, W, P) = high
+    or_band(E, W, P) = :high
     when or_wages(E, W, P) = Wages
          Wages >= $50,000
 
@@ -276,7 +276,7 @@ rule tables "the Department's tables, if the employer uses them"
     overrides not-this-year
     or_withholding(E, W, P) = unencoded
     when or_tax(E, W, P) = _
-         oregon_method(E) = tables
+         oregon_method(E) = :tables
 
 rule rounding "the tax may be rounded to the nearest dollar"
     overrides formula
@@ -321,7 +321,7 @@ rule exempt-lapsed "a claim of exemption lapses after 15 February of the next ye
          Day > day(year(From) + 1, 2, 15)
 
 rule taken "the employer withholds it"
-    withheld(E, W, P, oregon_income_tax) = A
+    withheld(E, W, P, :oregon_income_tax) = A
     when or_withholding(E, W, P) = A
 
 # ---- paying it over
@@ -335,5 +335,5 @@ table deposit-kind
     row oregon_dor withholding_tax
 
 rule 316.197(1) "paid over within the time federal tax withheld for the period is"
-    deposit_day(E, oregon_dor, Day) = Due
+    deposit_day(E, :oregon_dor, Day) = Due
     when due_day(E, Day) = Due

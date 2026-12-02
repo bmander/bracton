@@ -72,33 +72,33 @@ rule 3121(a)(1) "for Social Security, up to the base for the year, from each emp
 
 rule over-200000 "the part over $200,000 in the year"
     high_wages(E, W, Week) = max($0, min(T, T + Before - $200,000))
-    when wages(E, W, Day, Week) = T
+    when wages(E, W, _, Week) = T
          before(E, W, Week) = Before
 
 # ---- taxes
 
 rule 3101(a) "6.2 percent on the income of every individual"
-    employee_tax(E, W, Week, social_security) = cents(T * 6.2%)
+    employee_tax(E, W, Week, :social_security) = cents(T * 6.2%)
     when capped_wages(E, W, Week) = T
          T > 0
 
 rule 3101(b)(1) "1.45 percent on the income of every individual"
-    employee_tax(E, W, Week, medicare) = cents(T * 1.45%)
+    employee_tax(E, W, Week, :medicare) = cents(T * 1.45%)
     when wages(E, W, _, Week) = T
          T > 0
 
 rule 3101(b)(2) "0.9 percent more, withheld (3102(f)) on what the employer pays over $200,000"
-    employee_tax(E, W, Week, additional_medicare) = cents(T * 0.9%)
+    employee_tax(E, W, Week, :additional_medicare) = cents(T * 0.9%)
     when high_wages(E, W, Week) = T
          T > 0
 
 rule 3111(a) "6.2 percent on every employer"
-    employer_tax(E, W, Week, social_security) = cents(T * 6.2%)
+    employer_tax(E, W, Week, :social_security) = cents(T * 6.2%)
     when capped_wages(E, W, Week) = T
          T > 0
 
 rule 3111(b) "1.45 percent on every employer"
-    employer_tax(E, W, Week, medicare) = cents(T * 1.45%)
+    employer_tax(E, W, Week, :medicare) = cents(T * 1.45%)
     when wages(E, W, _, Week) = T
          T > 0
 

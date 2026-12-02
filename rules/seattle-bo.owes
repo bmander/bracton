@@ -23,10 +23,10 @@ fact gross_income(Business, Year, Quarter, Class) = Amount
 fact deductions(Business, Year, Quarter, Class) = Amount "general deductions, SMC 5.45.100 but W"
     attested by Business
 fact files_quarterly(Business, Year)
-    attested by Business or seattle
+    attested by Business or :seattle
 
 table rates-2033 "5.45.050, from 2033"
-    bo_rate(latest, Class) = Rate
+    bo_rate(:latest, Class) = Rate
     row manufacturing      0.273%
     row extracting         0.273%
     row printing           0.273%
@@ -38,7 +38,7 @@ table rates-2033 "5.45.050, from 2033"
     row transporting_freight 0.526%
 
 table rates-2026 "5.45.050, 2026 to 2032 (Ordinance 127267)"
-    bo_rate(recent, Class) = Rate
+    bo_rate(:recent, Class) = Rate
     row manufacturing      0.342%
     row extracting         0.342%
     row printing           0.342%
@@ -50,7 +50,7 @@ table rates-2026 "5.45.050, 2026 to 2032 (Ordinance 127267)"
     row transporting_freight 0.658%
 
 table rates-2018 "5.45.050, 2018 to 2025"
-    bo_rate(earlier, Class) = Rate
+    bo_rate(:earlier, Class) = Rate
     row manufacturing      0.222%
     row extracting         0.222%
     row printing           0.222%
@@ -62,18 +62,18 @@ table rates-2018 "5.45.050, 2018 to 2025"
     row transporting_freight 0.427%
 
 rule era-recent
-    era(Y) = recent
+    era(Y) = :recent
     when gross_income(_, Y, _, _) = _
          Y >= 2026
          Y <= 2032
 
 rule era-latest
-    era(Y) = latest
+    era(Y) = :latest
     when gross_income(_, Y, _, _) = _
          Y >= 2033
 
 rule era-earlier
-    era(Y) = earlier
+    era(Y) = :earlier
     when gross_income(_, Y, _, _) = _
          Y >= 2018
          Y <= 2025
@@ -84,7 +84,7 @@ rule 5.55.040.D.3 "$2 million from 2026"
          Y >= 2026
 rule 5.55.040.D.3-before "and $100,000 from 2010 to 2025"
     threshold(Y) = $100,000
-    when era(Y) = earlier
+    when era(Y) = :earlier
 
 rule (2)(d) "taxable revenue before the standard deduction: gross less general deductions"
     taxable(B, Y, Q, Class) = max($0, G - D)
@@ -212,9 +212,9 @@ fact contests_threshold(Business, Year) "the taxpayer says the standard deductio
 
 judgment all_deductions(Business, Year)
     "Do 'all allowable deductions' in SMC 5.55.040.D.1 include the standard deduction of 5.45.100.W, for {Business} in {Year}?"
-    answered by seattle
+    answered by :seattle
     open to Business
-    settled by hearing_examiner
+    settled by :hearing_examiner
 
 rule 5.55.040.D.1-literal "and below it after the standard deduction too, if that is how the ordinance reads"
     disapplies bo for bo_tax(B, Y)
@@ -228,13 +228,13 @@ rule 5.55.040.D.1-literal "and below it after the standard deduction too, if tha
          T - $2,000,000 < Threshold
 
 rule owed "5.55.040.A and RCW 82.32.045(3): an annual return by April 15; a quarterly filer's last by January 31"
-    owes(B, seattle, business_license_tax, Y) = T  due day(Y + 1, 4, 15)
+    owes(B, :seattle, :business_license_tax, Y) = T  due day(Y + 1, 4, 15)
     when bo_tax(B, Y) = T
          T > 0
          not files_quarterly(B, Y)
 
 rule owed-quarterly
-    owes(B, seattle, business_license_tax, Y) = T  due day(Y + 1, 1, 31)
+    owes(B, :seattle, :business_license_tax, Y) = T  due day(Y + 1, 1, 31)
     when bo_tax(B, Y) = T
          T > 0
          files_quarterly(B, Y)

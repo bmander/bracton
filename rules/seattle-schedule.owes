@@ -35,7 +35,7 @@ rule 14.22.020.A "retail and food with 500 or more employees worldwide"
          N >= 500
 rule 14.22.020.A.2 "full service restaurants must also have 40 locations"
     employer_covered(E)
-    when business_kind(E) = full_service_food
+    when business_kind(E) = :full_service_food
          worldwide_employees(E) = N
          N >= 500
          full_service_locations(E) = M
@@ -163,7 +163,7 @@ rule excused-freely "an exception in 14.22.050.B"
     disapplies 14.22.050.A for change_counts(E, W, S, C)
     when change_reason(E, W, S, C) = Reason
          change(E, W, S, C) = Kind
-         excuse(Reason, Covers) = nothing
+         excuse(Reason, Covers) = :nothing
          covered_by(Covers, Kind)
 rule excused-in-writing "an exception in 14.22.050.B.5 or 6, documented in writing"
     disapplies undated for change_counts(E, W, S, C)
@@ -171,14 +171,14 @@ rule excused-in-writing "an exception in 14.22.050.B.5 or 6, documented in writi
     disapplies 14.22.050.A for change_counts(E, W, S, C)
     when change_reason(E, W, S, C) = Reason
          change(E, W, S, C) = Kind
-         excuse(Reason, Covers) = documented
+         excuse(Reason, Covers) = :documented
          covered_by(Covers, Kind)
          documented(E, W, S, C)
 
 rule 14.22.050.A.1.a "for adding hours, one hour of pay"
     change_pay(E, W, S, C) = Rate
     when change_counts(E, W, S, C)
-         change(E, W, S, C) = added
+         change(E, W, S, C) = :added
          minutes(E, W, S, C) = M
          M > 15
          shift_rate(E, W, S) = Rate
@@ -187,7 +187,7 @@ rule 120-260(4) "pro-rated, if the employer does, under an hour"
     overrides 14.22.050.A.1.a
     change_pay(E, W, S, C) = cents(Rate * M / 60)
     when change_counts(E, W, S, C)
-         change(E, W, S, C) = added
+         change(E, W, S, C) = :added
          prorates(E)
          minutes(E, W, S, C) = M
          M > 15
@@ -197,12 +197,12 @@ rule 120-260(4) "pro-rated, if the employer does, under an hour"
 rule 14.22.050.A.1.b "for changing the date or time with no loss of hours, one hour of pay"
     change_pay(E, W, S, C) = Rate
     when change_counts(E, W, S, C)
-         change(E, W, S, C) = moved
+         change(E, W, S, C) = :moved
          shift_rate(E, W, S) = Rate
 
 rule 120-260(3) "up to 15 minutes is no change"
     disapplies 14.22.050.A.2 for change_pay(E, W, S, C)
-    when change(E, W, S, C) = subtracted
+    when change(E, W, S, C) = :subtracted
          minutes(E, W, S, C) = M
          M <= 15
 
@@ -235,7 +235,7 @@ rule gap "from the end of a shift that began on an earlier day to the start of t
 rule 14.22.035.A "less than ten hours after it"
     short_rest(E, W, S) = min(End - Start, 10 - Gap)
     when schedule_covered(E, W)
-         rest(E, W, S, Before) = Gap
+         rest(E, W, S, _) = Gap
          Gap >= 0
          Gap < 10
          starts(E, W, S) = Start
@@ -243,7 +243,7 @@ rule 14.22.035.A "less than ten hours after it"
 
 rule 14.22.035.C "but not between the parts of a split shift"
     disapplies 14.22.035.A for short_rest(E, W, S)
-    when split_with(E, W, S, Before)
+    when split_with(E, W, S, _)
 
 rule 14.22.035.B "at one and a half times: the extra half"
     rest_pay(E, W, S) = cents(Hours * Rate / 2)
@@ -253,14 +253,14 @@ rule 14.22.035.B "at one and a half times: the extra half"
 rule 14.22.035.D "and not compensated again for those hours as a change"
     disapplies 14.22.050.A.1.a for change_pay(E, W, S, C)
     disapplies 120-260(4) for change_pay(E, W, S, C)
-    when change(E, W, S, C) = added
+    when change(E, W, S, C) = :added
          short_rest(E, W, S) = _
          in_short_rest(E, W, S, C)
 
 rule 14.22.035.D-whole "as when the whole shift is"
     disapplies 14.22.050.A.1.a for change_pay(E, W, S, C)
     disapplies 120-260(4) for change_pay(E, W, S, C)
-    when change(E, W, S, C) = added
+    when change(E, W, S, C) = :added
          short_rest(E, W, S) = Hours
          starts(E, W, S) = Start
          ends(E, W, S) = End

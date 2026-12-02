@@ -9,27 +9,27 @@ term withheld(Employer, Worker, Week, Tax) = Amount "tax the employer must take 
 term employer_tax(Employer, Worker, Week, Tax) = Amount "tax on the employer itself"
 
 fact monthly_depositor(Employer, Year) "a monthly depositor for the year"
-    attested by Employer or irs
+    attested by Employer or :irs
 fact lookback_taxes(Employer, Year) = Amount "employment taxes reported for the lookback period"
-    attested by Employer or irs
+    attested by Employer or :irs
 
 rule taken-out "tax taken out of wages counts toward paying them"
-    discharged(E, W, wages, Week, Tax) = A
-    when owes(E, W, wages, Week) = _
+    discharged(E, W, :wages, Week, Tax) = A
+    when owes(E, W, :wages, Week) = _
          withheld(E, W, Week, Tax) = A
 
 # ---- which kind of depositor (b)
 
 rule (b)(2)(i) "monthly, if $50,000 or less in the lookback period"
-    set_out(E, Year) = monthly
+    set_out(E, Year) = :monthly
     when lookback_taxes(E, Year) = A
          A <= $50,000
 rule (b)(3) "semi-weekly, if more"
-    set_out(E, Year) = semiweekly
+    set_out(E, Year) = :semiweekly
     when lookback_taxes(E, Year) = A
          A > $50,000
 rule depositor-stated
-    set_out(E, Year) = monthly
+    set_out(E, Year) = :monthly
     when monthly_depositor(E, Year)
 
 rule depositor
@@ -38,7 +38,7 @@ rule depositor
 
 rule (b)(2)(ii)-next "semi-weekly for the calendar year after the one-day rule has applied"
     overrides depositor
-    depositor(E, Year) = semiweekly
+    depositor(E, Year) = :semiweekly
     when monthly_one_day(E, Day)
          Year = year(Day) + 1
 
@@ -98,7 +98,7 @@ rule rank "which business day it is, counting from that day"
 rule monthly-so-far "(c)(3)(i): taxes accumulated in the calendar month by one who set out monthly"
     month_to(E, Day) = T
     when payday(E, _, _) = Day
-         set_out(E, year(Day)) = monthly
+         set_out(E, year(Day)) = :monthly
          T = sum of federal_on(E, D2) where next_month(D2, 1) = next_month(Day, 1) and D2 <= Day
 
 rule monthly-one-day
@@ -113,7 +113,7 @@ rule pays "a payday, and the kind of depositor"
 
 rule (b)(2)(ii) "semi-weekly from the day after a monthly depositor is subject to the one-day rule"
     overrides pays
-    pays(E, Day) = semiweekly
+    pays(E, Day) = :semiweekly
     when payday(E, _, _) = Day
          monthly_one_day(E, D2)
          D2 < Day
@@ -132,15 +132,15 @@ table semiweekly "(c)(2)(i): days from each weekday to the close of its period"
 
 rule close-semiweekly
     period_close(E, Day) = Day + N
-    when pays(E, Day) = semiweekly
+    when pays(E, Day) = :semiweekly
          to_close(weekday(Day)) = N
 rule close-monthly "by the 15th of the following month"
     period_close(E, Day) = next_month(Day, 1) - 1
-    when pays(E, Day) = monthly
+    when pays(E, Day) = :monthly
 
 rule count-monthly
     counted_from(From)
-    when pays(_, Day) = monthly
+    when pays(_, Day) = :monthly
          From = next_month(Day, 15)
 rule count-semiweekly
     counted_from(From)
@@ -153,12 +153,12 @@ rule count-one-day
 
 rule (c)(1) "by the 15th of the following month, or the next business day"
     ordinary_due(E, Day) = Due
-    when pays(E, Day) = monthly
+    when pays(E, Day) = :monthly
          business_day(next_month(Day, 15), 1) = Due
 
 rule (c)(2) "three business days after the semi-weekly period closes"
     ordinary_due(E, Day) = Due
-    when pays(E, Day) = semiweekly
+    when pays(E, Day) = :semiweekly
          period_close(E, Day) = Close
          business_day(Close + 1, 3) = Due
 
@@ -179,12 +179,12 @@ table deposit-kind
     row irs employment_tax
 
 rule due-withheld "for tax taken out of wages"
-    on_payday(E, Party, Day, W, Week, Tax, withheld) = A
+    on_payday(E, Party, Day, W, Week, Tax, :withheld) = A
     when payday(E, W, Week) = Day
          withheld(E, W, Week, Tax) = A
          collector(Tax) = Party
 rule due-own "and for the employer's own"
-    on_payday(E, Party, Day, W, Week, Tax, own) = A
+    on_payday(E, Party, Day, W, Week, Tax, :own) = A
     when payday(E, W, Week) = Day
          employer_tax(E, W, Week, Tax) = A
          collector(Tax) = Party
@@ -202,7 +202,7 @@ rule in-period
 rule federal-on
     federal_on(E, Day) = T
     when payday(E, _, _) = Day
-         T = sum of on_payday(E, irs, Day, _, _, _, _)
+         T = sum of on_payday(E, :irs, Day, _, _, _, _)
 
 rule one-day "$100,000 or more"
     one_day(E, Day, Close)
@@ -222,7 +222,7 @@ rule (c)(3) "by the close of the next business day, if $100,000 or more has accu
          not one_day(E, D3, Close) where D3 < D2
          business_day(D2 + 1, 1) = Due
 rule federal-deposit
-    deposit_day(E, irs, Day) = Due
+    deposit_day(E, :irs, Day) = Due
     when due_day(E, Day) = Due
 
 rule liable

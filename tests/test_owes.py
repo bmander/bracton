@@ -285,11 +285,11 @@ event agreed_rate(firm, w) = $1,000 on 2026-01-01 attested by firm
 class Engine(Files):
     BASE = '''
 fact f(X) = V
-    attested by X or judge
+    attested by X or :judge
 judgment j(X) "is it?"
     answered by X
-    open to other
-    settled by judge
+    open to :other
+    settled by :judge
 rule default
     p(X) = V
     when f(X) = V
@@ -408,29 +408,29 @@ class Refusals(Files):
              "rule s\n    q(X)\n    when f(X) = _\n         not p(X)\n", "circular"),
             (self.FACT + "rule r\n    overrides s\n    p(X)\n    when f(X) = _\n"
              "rule s\n    overrides r\n    p(X)\n    when f(X) = _\n", "in a circle"),
-            (self.FACT + "rule r\n    owes(X, b, k, d) = $1\n    when f(X) = _\n", "due date"),
+            (self.FACT + "rule r\n    owes(X, :b, :k, :d) = $1\n    when f(X) = _\n", "due date"),
         ):
             with self.subTest(saying):
                 self.refuses(rules, saying)
 
     def contract(self, rules):
         self.write("rules.owes", 'public law\nuse "%s/rules/settlement.owes"\n' % ROOT + self.FACT
-                   + "rule firm\n    p(X, a) = 1\n    when f(X) = _\n"
-                   + "rule soft\n    waivable\n    p(X, b) = 1\n    when f(X) = _\n")
+                   + "rule firm\n    p(X, :a) = 1\n    when f(X) = _\n"
+                   + "rule soft\n    waivable\n    p(X, :b) = 1\n    when f(X) = _\n")
         path = self.write("c.owes", 'contract deal between a, b\nuse "rules.owes"\n' + rules)
         return lang.load(path)
 
     def test_contract_cannot_bind_strangers(self):
         with self.assertRaisesRegex(lang.LangError, "only speak of them"):
-            self.contract("rule r\n    owes(c, a, rent, x) = $5 due 2026-01-01\n")
+            self.contract("rule r\n    owes(:c, :a, :rent, :x) = $5 due 2026-01-01\n")
 
     def test_contract_cannot_set_aside_mandatory_law(self):
         with self.assertRaisesRegex(lang.LangError, "cannot set aside"):
-            self.contract("rule r\n    overrides law/firm\n    p(a, b) = 2\n")
-        self.contract("rule r\n    overrides law/soft\n    p(a, b) = 2\n")
+            self.contract("rule r\n    overrides law/firm\n    p(:a, :b) = 2\n")
+        self.contract("rule r\n    overrides law/soft\n    p(:a, :b) = 2\n")
 
     def test_unsigned_contract_binds_nobody(self):
-        self.contract("rule r\n    owes(a, b, rent, x) = $5 due 2026-01-01\n")
+        self.contract("rule r\n    owes(:a, :b, :rent, :x) = $5 due 2026-01-01\n")
         for signers, count in ((("a",), 0), (("a", "b"), 1)):
             path = self.write("l.owes", 'ledger l\nuse "c.owes"\n' + "".join(
                 f"event signed(deal, {s}) on 2026-01-01 attested by {s}\n" for s in signers))
@@ -453,12 +453,12 @@ class Soundness(Files):
     def random_program(self, rng):
         text = "".join(f'fact f{i}(X) = V\n    attested by X\n' for i in range(2))
         text += "".join(f'judgment j{i}(X) "j{i}?"\n    answered by X\n    open to X\n'
-                        "    settled by judge\n" for i in range(3))
+                        "    settled by :judge\n" for i in range(3))
         preds = []
         for n in range(4):
             labels = []
             for k in range(rng.randint(1, 4)):
-                body = ["f%d(X) = V" % rng.randint(0, 1)]
+                body = ["f%d(X) = _V" % rng.randint(0, 1)]
                 for _ in range(rng.randint(0, 3)):
                     kind = rng.choice(["judged", "not", "where", "atom", "sum", "cmp"])
                     if kind == "judged":
@@ -467,19 +467,19 @@ class Soundness(Files):
                     elif preds and kind == "not":
                         body.append(f"not {rng.choice(preds)}(X) = {rng.choice(['_', '1', '2'])}")
                     elif preds and kind == "where":
-                        body.append(f"not {rng.choice(preds)}(Y) = W where W "
-                                    f"{rng.choice(['<', '>', '='])} {rng.choice(['1', 'V'])}"
-                                    + rng.choice(["", " and Y != X", " and Y = X"]))
+                        body.append(f"not {rng.choice(preds)}(_Y) = W where W "
+                                    f"{rng.choice(['<', '>', '='])} {rng.choice(['1', '_V'])}"
+                                    + rng.choice(["", " and _Y != X", " and _Y = X"]))
                     elif preds and kind == "atom":
-                        body.append(f"{rng.choice(preds)}(X) = U{len(body)}")
+                        body.append(f"{rng.choice(preds)}(X) = _U{len(body)}")
                         if rng.random() < .5:
-                            body.append(f"U{len(body) - 1} > {rng.randint(0, 3)}")
+                            body.append(f"_U{len(body) - 1} > {rng.randint(0, 3)}")
                     elif preds and kind == "sum":
                         body.append(f"S{len(body)} = sum of {rng.choice(preds)}(_)")
                         body.append(f"S{len(body) - 1} < {rng.randint(0, 4)}")
                     elif kind == "cmp":
-                        body.append(f"V < {rng.randint(0, 3)}")
-                values = ["1", "2", "V"] + [b.split("= ")[1] for b in body if "= U" in b] \
+                        body.append(f"_V < {rng.randint(0, 3)}")
+                values = ["1", "2", "_V"] + [b.split("= ")[1] for b in body if "= _U" in b] \
                     + [b.split(" =")[0] for b in body if "sum of" in b]
                 label = f"r{n}{k}"
                 targets = [l for l in labels if rng.random() < .5]
