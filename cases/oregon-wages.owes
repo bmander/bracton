@@ -4,7 +4,8 @@ use "../rules/oregon.owes"
 use "wages.owes"
 
 # The publication's examples give the federal tax instead of the form it comes from.
-fact federal_given(Employer, Worker, Period) = Amount "federal income tax withheld this period"
+fact federal_given(Employer: party, Worker: party, Period: date) = Amount: USD
+    "federal income tax withheld this period"
     attested by Employer
 
 rule given-federal

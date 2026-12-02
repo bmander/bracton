@@ -6,6 +6,10 @@ public fica "Social Security and Medicare taxes: 26 U.S.C. 3101, 3102, 3111, 312
 
 use "withholding.owes"
 
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "(31\d\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/3121"
+
 rule no-base "the contribution and benefit base for this year"
     wage_base(Year) = unencoded
     when payday(_, _, _) = Day
@@ -23,9 +27,12 @@ rule base-known
 
 # ---- wages (3121(a))
 
-fact excluded_pay(Employer, Worker, Week, Item, Kind) = Amount "part of the week's pay that is not wages, or taken from it under a plan"
+fact excluded_pay(Employer: party, Worker: party, Week: date, Item: symbol, Kind: symbol)
+    = Amount: USD
+    "part of the week's pay that is not wages, or taken from it under a plan"
     attested by Employer or Worker
-fact predecessor_wages(Employer, Worker, Year) = Amount "paid that year by one whose business the employer took over"
+fact predecessor_wages(Employer: party, Worker: party, Year: number) = Amount: USD
+    "paid that year by one whose business the employer took over"
     attested by Employer
 
 table exclusions "3121(a)"

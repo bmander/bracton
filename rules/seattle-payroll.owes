@@ -13,11 +13,17 @@ public seattle_payroll "Seattle payroll expense tax: SMC 5.38 (Ordinances 126108
 
 use "seattle-pay.owes"
 
-fact reported_payroll(Business, Year) = Amount "Seattle payroll expense for the year, as reported"
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "5\.38\..*" "https://clerk.seattle.gov/search/ordinances/126108"
+link ".*" "https://www.seattle.gov/documents/Departments/FAS/Rules/CF_322022_5-980.pdf"
+
+fact reported_payroll(Business: party, Year: number) = Amount: USD
+    "Seattle payroll expense for the year, as reported"
     attested by Business or :seattle
-fact grocery_share(Business, Year) = Share "share of gross income from food exempt from retail sales tax"
+fact grocery_share(Business: party, Year: number) = Share: number
+    "share of gross income from food exempt from retail sales tax"
     attested by Business
-judgment nonprofit_healthcare(Business, Year)
+judgment nonprofit_healthcare(Business: party, Year: number)
     "Was {Business} in {Year} a nonprofit healthcare entity?"
     answered by Business
     open to :seattle
@@ -155,7 +161,8 @@ rule prior-reported
 # 5.38.050.D: "Businesses engaging temporary or contracted employees shall report and pay the tax on
 # the payroll expense of such temporary or contracted employees, whether or not they are from an
 # employment agency." 5-980 example 32 has the agency count its own employees. Both cannot be so.
-fact engaged_from_agency(Business, Worker, Year) = Agency "a temporary worker the business engages through an agency that employs and pays them"
+fact engaged_from_agency(Business: party, Worker: party, Year: number) = Agency: party
+    "a temporary worker the business engages through an agency that employs and pays them"
     attested by Business
 
 rule 5.38.050.D "whether the business that engages a temporary worker from an agency pays tax on them"
@@ -205,7 +212,8 @@ rule (7)(a) "nonprofit healthcare may deduct the payroll expense of this range"
          healthcare_claimed(B, Y)
          judged nonprofit_healthcare(B, Y)
 
-fact healthcare_claimed(Business, Year) "the deduction for nonprofit healthcare entities is claimed"
+fact healthcare_claimed(Business: party, Year: number)
+    "the deduction for nonprofit healthcare entities is claimed"
     attested by Business
 rule not-this-year "thresholds for this year"
     pet(B, Y) = unencoded

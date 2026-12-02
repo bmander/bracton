@@ -6,6 +6,10 @@ public seattle_housing "Seattle social housing tax: SMC 5.37 (Initiative 137, Pr
 
 use "seattle-pay.owes"
 
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "5\.37\..*" "https://www.seattle.gov/documents/Departments/CityFinance/Seattle%20Taxes/Social%20Housing%20Developer%20Tax/Res.%2032142-Att.%20A_I-137.pdf"
+link ".*" "https://www.seattle.gov/city-finance/about-city-finance/directors-rules/directors-rule-5-981"
+
 rule 5.37.020 "excess compensation is annual compensation in excess of $1,000,000"
     excess(B, W, Y, Q) = max($0, C - $1,000,000)
     when compensation(B, W, Y, Q) = C
@@ -27,9 +31,11 @@ rule forty-hours "under the Hours Method, not one who works less than 40 hours i
 
 # After example 28: until the last quarter, what accrues in a quarter takes that quarter's hours,
 # and the last quarter's return makes the year right.
-fact quarter_hours_in_seattle(Business, Worker, Year, Quarter) = Hours
+fact quarter_hours_in_seattle(Business: party, Worker: party, Year: number, Quarter: number)
+    = Hours: number
     attested by Business or Worker
-fact quarter_hours_everywhere(Business, Worker, Year, Quarter) = Hours
+fact quarter_hours_everywhere(Business: party, Worker: party, Year: number, Quarter: number)
+    = Hours: number
     attested by Business or Worker
 
 rule by-year "as the year's excess accrues"

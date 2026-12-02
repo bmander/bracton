@@ -5,12 +5,19 @@ public withholding "Taxes taken out of wages, and their deposit: 26 U.S.C. 3102(
 
 use "flsa.owes"
 
-term withheld(Employer, Worker, Week, Tax) = Amount "tax the employer must take out of wages"
-term employer_tax(Employer, Worker, Week, Tax) = Amount "tax on the employer itself"
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "((?:\([^)]+\))+).*" "https://www.ecfr.gov/current/title-26/section-31.6302-1#p-31.6302-1{1}"
+link ".*" "https://www.ecfr.gov/current/title-26/section-31.6302-1"
 
-fact monthly_depositor(Employer, Year) "a monthly depositor for the year"
+term withheld(Employer: party, Worker: party, Week: date, Tax: symbol) = Amount: USD
+    "tax the employer must take out of wages"
+term employer_tax(Employer: party, Worker: party, Week: date, Tax: symbol) = Amount: USD
+    "tax on the employer itself"
+
+fact monthly_depositor(Employer: party, Year: number) "a monthly depositor for the year"
     attested by Employer or :irs
-fact lookback_taxes(Employer, Year) = Amount "employment taxes reported for the lookback period"
+fact lookback_taxes(Employer: party, Year: number) = Amount: USD
+    "employment taxes reported for the lookback period"
     attested by Employer or :irs
 
 rule taken-out "tax taken out of wages counts toward paying them"
@@ -164,8 +171,8 @@ rule (c)(2) "three business days after the semi-weekly period closes"
 
 # ---- to whom, and what for. Each tax's own rules say who collects it.
 
-term collector(Tax) = Party "who the tax is paid over to"
-term deposit_kind(Party) = Kind "what the payment is called"
+term collector(Tax: symbol) = Party: party "who the tax is paid over to"
+term deposit_kind(Party: party) = Kind: symbol "what the payment is called"
 
 table collectors "(e)(1)"
     collector(Tax) = Party

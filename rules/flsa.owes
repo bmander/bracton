@@ -7,33 +7,43 @@ public flsa "Fair Labor Standards Act, overtime: 29 U.S.C. 206, 207, 213 (2024 e
 
 use "settlement.owes"
 
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "(2\d\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/29/{1}#{2|_}"
+link "(778\.\d+)((?:\([^)]+\))*).*" "https://www.ecfr.gov/current/title-29/section-{1}#p-{1}{2}"
+link "(5[34]1\.\d+)((?:\([^)]+\))*).*" "https://www.ecfr.gov/current/title-29/section-{1}#p-{1}{2}"
+link ".*" "https://www.law.cornell.edu/uscode/text/29/207"
+
 # ---- the employment and the week
 
-fact employs(Employer, Worker) "the employment relation"
+fact employs(Employer: party, Worker: party) "the employment relation"
     attested by Employer or Worker
 
 # A workweek is named by the date it starts (778.105).
-fact hours(Employer, Worker, Week) = H "hours worked in the workweek"
+fact hours(Employer: party, Worker: party, Week: date) = H: number "hours worked in the workweek"
     attested by Employer or Worker
 
 # What a contract is left to say.
-term straight(Employer, Worker, Week, Item) = Amount "straight-time pay for the week"
-term payday(Employer, Worker, Week) = Day "the regular payday for the period in which the week ends"
+term straight(Employer: party, Worker: party, Week: date, Item: symbol) = Amount: USD
+    "straight-time pay for the week"
+term payday(Employer: party, Worker: party, Week: date) = Day: date
+    "the regular payday for the period in which the week ends"
 
 # ---- salaries (778.113, 778.114)
 
-fact weekly_salary(Employer, Worker) = Amount
+fact weekly_salary(Employer: party, Worker: party) = Amount: USD
     attested by Employer or Worker
-fact semimonthly_salary(Employer, Worker) = Amount
+fact semimonthly_salary(Employer: party, Worker: party) = Amount: USD
     attested by Employer or Worker
-fact monthly_salary(Employer, Worker) = Amount
+fact monthly_salary(Employer: party, Worker: party) = Amount: USD
     attested by Employer or Worker
-fact salary_for(Employer, Worker) = Hours "the hours a week's salary is meant to compensate"
+fact salary_for(Employer: party, Worker: party) = Hours: number
+    "the hours a week's salary is meant to compensate"
     attested by Employer or Worker
-fact fluctuating_claimed(Employer, Worker) "the employer uses the fluctuating workweek method"
+fact fluctuating_claimed(Employer: party, Worker: party)
+    "the employer uses the fluctuating workweek method"
     attested by Employer
 
-judgment fluctuating(Employer, Worker)
+judgment fluctuating(Employer: party, Worker: party)
     "Do {Worker}'s hours fluctuate, for a fixed salary that {Employer} and {Worker} clearly understand pays for them all, and that is enough at the longest?"
     answered by Employer
     open to Worker
@@ -41,18 +51,23 @@ judgment fluctuating(Employer, Worker)
 
 # ---- other pay for the week
 
-fact bonus(Employer, Worker, Week, Name) = Amount "a bonus, or the week's share of one"
+fact bonus(Employer: party, Worker: party, Week: date, Name: symbol) = Amount: USD
+    "a bonus, or the week's share of one"
     attested by Employer or Worker
-fact other_pay(Employer, Worker, Week, Item, Kind) = Amount "anything else paid for the week"
+fact other_pay(Employer: party, Worker: party, Week: date, Item: symbol, Kind: symbol) = Amount: USD
+    "anything else paid for the week"
     attested by Employer or Worker
-fact premium_paid(Employer, Worker, Week, Item) = Amount "the extra part of a premium rate, over the rate for the same work otherwise"
+fact premium_paid(Employer: party, Worker: party, Week: date, Item: symbol) = Amount: USD
+    "the extra part of a premium rate, over the rate for the same work otherwise"
     attested by Employer or Worker
-fact premium_for(Employer, Worker, Week, Item) = Reason "excess_hours, special_day, outside_hours, or another reason"
+fact premium_for(Employer: party, Worker: party, Week: date, Item: symbol) = Reason: symbol
+    "excess_hours, special_day, outside_hours, or another reason"
     attested by Employer or Worker
-fact premium_multiple(Employer, Worker, Week, Item) = Times "the premium rate over the rate for the same work otherwise"
+fact premium_multiple(Employer: party, Worker: party, Week: date, Item: symbol) = Times: number
+    "the premium rate over the rate for the same work otherwise"
     attested by Employer or Worker
 
-judgment discretionary(Employer, Worker, Name)
+judgment discretionary(Employer: party, Worker: party, Name: symbol)
     "Were the fact and the amount of the bonus {Name} at {Employer}'s sole discretion near the end of the period, and not promised to {Worker}?"
     answered by Employer
     open to Worker
@@ -60,20 +75,23 @@ judgment discretionary(Employer, Worker, Name)
 
 # ---- exemptions (213)
 
-fact agreed_nonexempt(Employer, Worker) "the employer does not claim any exemption"
+fact agreed_nonexempt(Employer: party, Worker: party) "the employer does not claim any exemption"
     attested by Employer
-fact other_exemption_claimed(Employer, Worker, Section) "an exemption from 207 other than 213(a)(1) and (17)"
+fact other_exemption_claimed(Employer: party, Worker: party, Section: symbol)
+    "an exemption from 207 other than 213(a)(1) and (17)"
     attested by Employer
 
-judgment exempt_capacity(Employer, Worker, Capacity)
+judgment exempt_capacity(Employer: party, Worker: party, Capacity: symbol)
     "Is {Worker} employed by {Employer} in the capacity of {Capacity}, by the duties in 29 CFR part 541?"
     answered by Employer
     open to Worker
     settled by :court
 
-fact retail_establishment(Employer, Worker) "the employee works for a retail or service establishment"
+fact retail_establishment(Employer: party, Worker: party)
+    "the employee works for a retail or service establishment"
     attested by Employer
-fact commission_share(Employer, Worker, Week) = Share "of compensation over a representative period of a month or more"
+fact commission_share(Employer: party, Worker: party, Week: date) = Share: number
+    "of compensation over a representative period of a month or more"
     attested by Employer or Worker
 
 # ---- the regular rate: what is included (207(e), 778.108)
@@ -316,7 +334,7 @@ rule eligible-computer-hourly "213(a)(17)(D)"
          hourly_rate_of(E, W) = Rate
          Rate >= $27.63
 
-fact hourly_rate_of(Employer, Worker) = Rate "paid by the hour at this rate"
+fact hourly_rate_of(Employer: party, Worker: party) = Rate: USD "paid by the hour at this rate"
     attested by Employer or Worker
 
 table capacities-1 "213(a)(1)"

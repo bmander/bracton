@@ -2,13 +2,15 @@ public terms "Stand-ins for the contracts in the regulations' worked examples"
 
 use "../rules/cfr541.owes"
 
-fact agreed_rate(Employer, Worker) = Rate "an hourly rate"
+fact agreed_rate(Employer: party, Worker: party) = Rate: USD "an hourly rate"
     attested by Employer or Worker
-fact piece_earnings(Employer, Worker, Week) = Amount "earnings at piece rates"
+fact piece_earnings(Employer: party, Worker: party, Week: date) = Amount: USD
+    "earnings at piece rates"
     attested by Employer or Worker
-fact waiting(Employer, Worker, Week) = Hours "waiting time, paid by the hour"
+fact waiting(Employer: party, Worker: party, Week: date) = Hours: number
+    "waiting time, paid by the hour"
     attested by Employer or Worker
-fact waiting_rate(Employer, Worker) = Rate "what an hour of waiting pays"
+fact waiting_rate(Employer: party, Worker: party) = Rate: USD "what an hour of waiting pays"
     attested by Employer or Worker
 rule hourly "an hour worked is owed at the agreed rate"
     straight(E, W, Week, :hours) = H * R

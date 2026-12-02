@@ -1,17 +1,20 @@
 public settlement "How obligations are discharged"
 
-term owes(Debtor, Creditor, Kind, Period) = Amount "an obligation; its rule gives the due date"
+term owes(Debtor: party, Creditor: party, Kind: symbol, Period) = Amount: amount
+    "an obligation; its rule gives the due date"
 
-fact signed(Contract, Party) "the party agreed to the contract"
+fact signed(Contract: symbol, Party: party) "the party agreed to the contract"
     attested by Party
 
-fact paid(Debtor, Creditor, Kind, Period, Ref) = Amount "a payment was made"
+fact paid(Debtor: party, Creditor: party, Kind: symbol, Period, Ref: symbol) = Amount: amount
+    "a payment was made"
     attested by Debtor or Creditor
 
-fact released(Creditor, Debtor, Kind, Period, Ref) = Amount "the creditor gave up part or all"
+fact released(Creditor: party, Debtor: party, Kind: symbol, Period, Ref: symbol) = Amount: amount
+    "the creditor gave up part or all"
     attested by Creditor
 
-term accepts(Creditor, Debtor, Kind, Unit) = Rate
+term accepts(Creditor: party, Debtor: party, Kind: symbol, Unit: symbol) = Rate
     "the creditor takes payment in another unit, at so much of what is owed for each"
 
 rule payment "a payment in the unit owed discharges what it pays"

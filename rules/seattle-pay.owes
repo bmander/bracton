@@ -9,24 +9,31 @@ public seattle_pay "What counts as compensation, and as paid in Seattle: SMC 5.3
 
 use "settlement.owes"
 
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link ".*" "https://www.seattle.gov/documents/Departments/FAS/Rules/CF_322022_5-980.pdf"
+
 # ---- payments, by calendar year and quarter
 
-fact payment(Business, Worker, Year, Quarter, Item, Kind) = Amount "something paid for work"
+fact payment(Business: party, Worker: party, Year: number, Quarter: number, Item: symbol,
+    Kind: symbol) = Amount: USD
+    "something paid for work"
     attested by Business or Worker
-fact entity(Worker) "paid as a business entity and not as an individual"
+fact entity(Worker: party) "paid as a business entity and not as an individual"
     attested by Worker
-fact contractor(Business, Worker, Year) "an independent contractor and not a common-law employee"
+fact contractor(Business: party, Worker: party, Year: number)
+    "an independent contractor and not a common-law employee"
     attested by Business or Worker
-fact net_income(Business, Worker, Year) = Amount "an owner's share of a pass-through's net income"
+fact net_income(Business: party, Worker: party, Year: number) = Amount: USD
+    "an owner's share of a pass-through's net income"
     attested by Business or Worker
 
-judgment covers_job_cost(Business, Worker, Item)
+judgment covers_job_cost(Business: party, Worker: party, Item: symbol)
     "Was {Item}, paid by {Business} to {Worker}, to cover a cost of the job as expected to be done?"
     answered by Business
     open to :seattle
     settled by :hearing_examiner
 
-judgment earned_for_services(Business, Worker, Item)
+judgment earned_for_services(Business: party, Worker: party, Item: symbol)
     "Was {Item}, paid by {Business} to its owner {Worker}, earned for services or work?"
     answered by Business
     open to :seattle
@@ -130,31 +137,36 @@ rule compensation "(2)(a), (2)(b): paid to an individual for work, employee or c
 
 # ---- how much of it is paid in Seattle (3)
 
-fact elects_hours(Business, Tax, Year) "the Hours Method is elected, on the first return for the year"
+fact elects_hours(Business: party, Tax: symbol, Year: number)
+    "the Hours Method is elected, on the first return for the year"
     attested by Business
-fact hours_in_seattle(Business, Worker, Year) = Hours
+fact hours_in_seattle(Business: party, Worker: party, Year: number) = Hours: number
     attested by Business or Worker
-fact hours_everywhere(Business, Worker, Year) = Hours "documented hours worked everywhere"
+fact hours_everywhere(Business: party, Worker: party, Year: number) = Hours: number
+    "documented hours worked everywhere"
     attested by Business or Worker
-fact full_time(Business, Worker, Year)
+fact full_time(Business: party, Worker: party, Year: number)
     attested by Business or Worker
-fact only_in_seattle(Business, Worker, Year) "works exclusively in Seattle"
+fact only_in_seattle(Business: party, Worker: party, Year: number) "works exclusively in Seattle"
     attested by Business or Worker
 
-fact business_location(Business, Location) = City
+fact business_location(Business: party, Location: symbol) = City: symbol
     attested by Business
-fact duties_at(Business, Worker, Year, Location) = Share "share of duties performed at the location"
+fact duties_at(Business: party, Worker: party, Year: number, Location: symbol) = Share: number
+    "share of duties performed at the location"
     attested by Business or Worker
-fact service_in(Business, Worker, Year, City) = Share "share of service performed in the city"
+fact service_in(Business: party, Worker: party, Year: number, City: symbol) = Share: number
+    "share of service performed in the city"
     attested by Business or Worker
-fact resides(Worker, Year) = City
+fact resides(Worker: party, Year: number) = City: symbol
     attested by Worker
 
 rule hours-presumed "(3)(b)(iii): 1,920 hours are presumed for full time"
     hours(B, W, Y) = 1,920
     when full_time(B, W, Y)
 
-fact leave_hours(Business, Worker, Year) = Hours "hours not worked in an extended absence"
+fact leave_hours(Business: party, Worker: party, Year: number) = Hours: number
+    "hours not worked in an extended absence"
     attested by Business or Worker
 
 # After example 9, in both rules: the text says nothing of leave.
@@ -265,7 +277,8 @@ rule (3)(c)(iii)-elsewhere "or resides in another place"
 # taxpayer, and not the businesses that hire it. (First read wrongly from the Rules; mended after
 # 5-980 examples 26 and 27 and 5-981 examples 19 and 20, and now as the ordinance has it.)
 
-fact included_by(Business, Worker, Year, Item, Hirer) "the same money is in the hirer's payroll"
+fact included_by(Business: party, Worker: party, Year: number, Item: symbol, Hirer: party)
+    "the same money is in the hirer's payroll"
     attested by Hirer
 
 rule counted-elsewhere "5-980(5)(c), 5-981(4)(a)"
@@ -284,14 +297,17 @@ rule drawn-elsewhere "the same, for a draw"
 
 # ---- activities that cities cannot tax: 5-980(5)(d) and (f), 5-981(4)(b) and (c)
 
-fact preempted_income(Business, Year) = Share "share of gross income from activities cities cannot tax"
+fact preempted_income(Business: party, Year: number) = Share: number
+    "share of gross income from activities cities cannot tax"
     attested by Business
-fact supports(Business, Worker, Year) = Which "preempted, or both: the activities the employee supports"
+fact supports(Business: party, Worker: party, Year: number) = Which: symbol
+    "preempted, or both: the activities the employee supports"
     attested by Business
-fact preemption_claimed(Business, Year) "the exemption for preempted businesses is claimed"
+fact preemption_claimed(Business: party, Year: number)
+    "the exemption for preempted businesses is claimed"
     attested by Business
 
-judgment preempted(Business, Year)
+judgment preempted(Business: party, Year: number)
     "Was {Business} in {Year} wholly a business that cities are preempted from taxing?"
     answered by Business
     open to :seattle

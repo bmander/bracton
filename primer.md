@@ -1000,16 +1000,43 @@ amount in any unit.
 
 ```
 unit NAME ["gloss"] [minor PLACES] [written SIGN]
-fact NAME(Args) [= Var] ["gloss"]
+fact NAME(Arg[: type], ...) [= Var[: type]] ["gloss"]
     attested by Party or Party
-term NAME(Args) [= Var] ["gloss"]
-judgment NAME(Args) "question with {Args}"
+term NAME(Arg[: type], ...) [= Var[: type]] ["gloss"]
+judgment NAME(Arg[: type], ...) "question with {Args}"
     answered by Party
     open to Party
     settled by Party
 table LABEL ["gloss"]
     NAME(Args) [= Var]
     row VALUE ...
+```
+
+A rules file may say where the text its rules encode is published, and a rule may say for itself:
+
+```
+link "(2\d\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/29/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/29/207"
+
+rule (a)(7) "the optional flat rate of 22 percent"
+    source "https://www.ecfr.gov/current/title-26/section-31.3402(g)-1#p-31.3402(g)-1(a)(7)"
+    ...
+```
+
+A label is matched against each `link` pattern in turn, the whole label; the first that fits gives
+the address, with `{1}` for the first group, `{1|_}` for it with `(a)(1)` written `a_1`, and
+`{label}` for the label. A rule's own `source` comes first. `explain --links` prints the address
+under each rule, and `serve` makes each label in a proof a link.
+
+A type is `party`, `symbol`, `date`, `number`, `text`, `yes_or_no`, `amount` (in any unit), a unit
+or rate (`USD`, `USD/hour`), or `one of (:single, :joint, :head)`. Without one, an argument may be
+anything. An argument named after `attested by`, `answered by`, `open to` or `settled by` is a
+party. A declaration may run over several lines, its gloss on the last.
+
+```
+fact hours(Employer: party, Worker: party, Week: date) = H: number
+    "hours worked in the workweek"
+    attested by Employer or Worker
 ```
 
 A unit's amounts can be written anywhere after it is declared, in its own file or any file that
@@ -1063,13 +1090,14 @@ expect asks JUDGMENT(values)
 | | |
 |---|---|
 | `python3 -m owes state FILE` | each obligation and what is left of it |
-| `python3 -m owes explain FILE` | each obligation with its proof |
+| `python3 -m owes explain FILE` | each obligation with its proof; `--links` adds where each rule is published |
 | `python3 -m owes ask FILE` | the open issues, who answers each, and what each answer would change |
 | `python3 -m owes audit FILE` | each proof rechecked, and how its facts are attested |
 | `python3 -m owes reconcile OURS THEIRS` | where two ledgers part |
 | `python3 -m owes cases FILE_OR_DIR ...` | run the cases |
+| `python3 -m owes serve LEDGER` | the same in a browser, with forms that record events and answers in the ledger |
 
-All but `cases` take `--as-of DATE` and `--about WORD` (a party, kind or period; repeatable).
+All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kind or period; repeatable).
 
 ## Refused before anything runs
 
@@ -1091,7 +1119,8 @@ All but `cases` take `--as-of DATE` and `--about WORD` (a party, kind or period;
   circular on purpose; it cannot be written here yet;
 - a contract that speaks of others, sets aside a public rule not marked `waivable`, or sets aside a
   contract between other parties;
-- an event, answer or challenge about something undeclared, or with the wrong arguments.
+- an event, answer or challenge about something undeclared, or with the wrong arguments;
+- a value written down that does not fit its declared type: in a ledger, a case, or a rule.
 
 ## Things that catch people out
 

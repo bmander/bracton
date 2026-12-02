@@ -10,58 +10,75 @@ public fit "Federal income tax withholding: 26 U.S.C. 3401, 3402 (2024 edition);
 
 use "withholding.owes"
 
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "(340\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link "(31\.\d+(?:\([a-z0-9]+\))*-\d+)((?:\([^)]+\))*).*" "https://www.ecfr.gov/current/title-26/section-{1}#p-{1}{2}"
+link ".*" "https://www.irs.gov/pub/irs-pdf/p15t.pdf"
+
 # ---- what has to be known about a payment of wages
 
-term pay_period(Employer, Worker) = Frequency "weekly, biweekly, semimonthly, monthly, ..."
-term pay_date(Employer, Worker, Period) = Day
-term taxable_wages(Employer, Worker, Period) = Amount "wages subject to income tax withholding"
+term pay_period(Employer: party, Worker: party) = Frequency: symbol
+    "weekly, biweekly, semimonthly, monthly, ..."
+term pay_date(Employer: party, Worker: party, Period: date) = Day: date
+term taxable_wages(Employer: party, Worker: party, Period: date) = Amount: USD
+    "wages subject to income tax withholding"
 
-fact first_paid(Employer, Worker) = Day "the first day wages were paid"
+fact first_paid(Employer: party, Worker: party) = Day: date "the first day wages were paid"
     attested by Employer or Worker
 
 # ---- Form W-4 for 2020 or later, named by the date the employer put it into effect
 
-fact w4_furnished(Employer, Worker, From) = Day "the day the employee furnished it"
+fact w4_furnished(Employer: party, Worker: party, From: date) = Day: date
+    "the day the employee furnished it"
     attested by Employer or Worker
-fact withholding_method(Employer, Worker) = Method "percentage, or another the employer elects"
+fact withholding_method(Employer: party, Worker: party) = Method: symbol
+    "percentage, or another the employer elects"
     attested by Employer
 
-fact w4(Employer, Worker, From) = Status "step 1(c): single, joint or head"
+fact w4(Employer: party, Worker: party, From: date) = Status: one of (:single, :joint, :head)
+    "step 1(c): single, joint or head"
     attested by Worker
-fact w4_two_jobs(Employer, Worker, From) "step 2: the box is checked"
+fact w4_two_jobs(Employer: party, Worker: party, From: date) "step 2: the box is checked"
     attested by Worker
-fact w4_credits(Employer, Worker, From) = Amount "step 3"
+fact w4_credits(Employer: party, Worker: party, From: date) = Amount: USD "step 3"
     attested by Worker
-fact w4_other_income(Employer, Worker, From) = Amount "step 4(a)"
+fact w4_other_income(Employer: party, Worker: party, From: date) = Amount: USD "step 4(a)"
     attested by Worker
-fact w4_deductions(Employer, Worker, From) = Amount "step 4(b)"
+fact w4_deductions(Employer: party, Worker: party, From: date) = Amount: USD "step 4(b)"
     attested by Worker
-fact w4_extra(Employer, Worker, From) = Amount "step 4(c)"
+fact w4_extra(Employer: party, Worker: party, From: date) = Amount: USD "step 4(c)"
     attested by Worker
-fact w4_exempt(Employer, Worker, From) "exemption from withholding is claimed"
+fact w4_exempt(Employer: party, Worker: party, From: date) "exemption from withholding is claimed"
     attested by Worker
 
 # ---- Form W-4 for 2019 or earlier
 
-fact old_w4(Employer, Worker, From) = Marital "line 3: single, married, or married_at_single_rate"
+fact old_w4(Employer: party, Worker: party, From: date)
+    = Marital: one of (:single, :married, :married_at_single_rate)
+    "line 3: single, married, or married_at_single_rate"
     attested by Worker
-fact old_w4_allowances(Employer, Worker, From) = Number "line 5"
+fact old_w4_allowances(Employer: party, Worker: party, From: date) = Number: number "line 5"
     attested by Worker
-fact old_w4_extra(Employer, Worker, From) = Amount "line 6"
+fact old_w4_extra(Employer: party, Worker: party, From: date) = Amount: USD "line 6"
     attested by Worker
 
-fact supplemental(Employer, Worker, Period, Item) = Amount "supplemental wages paid in the period, stated apart; they are part of the period's taxable wages"
+fact supplemental(Employer: party, Worker: party, Period: date, Item: symbol) = Amount: USD
+    "supplemental wages paid in the period, stated apart; they are part of the period's taxable wages"
     attested by Employer or Worker
-fact flat_rate_elected(Employer, Year) "the employer uses the optional flat rate for supplemental wages"
+fact flat_rate_elected(Employer: party, Year: number)
+    "the employer uses the optional flat rate for supplemental wages"
     attested by Employer
-fact regular_withheld(Employer, Worker, Year) "income tax was withheld from the employee's regular wages this year or last"
+fact regular_withheld(Employer: party, Worker: party, Year: number)
+    "income tax was withheld from the employee's regular wages this year or last"
     attested by Employer or Worker
-fact income_tax_excluded(Employer, Worker, Period, Item, Kind) = Amount "part of the wages that 3401(a) leaves out"
+fact income_tax_excluded(Employer: party, Worker: party, Period: date, Item: symbol, Kind: symbol)
+    = Amount: USD
+    "part of the wages that 3401(a) leaves out"
     attested by Employer or Worker
 
-fact nonresident_alien(Worker, Year)
+fact nonresident_alien(Worker: party, Year: number)
     attested by Worker
-fact student_from_india(Worker, Year) "a student or business apprentice from India"
+fact student_from_india(Worker: party, Year: number) "a student or business apprentice from India"
     attested by Worker
 
 # ---- the payment, for wages paid by the week under the overtime rules
@@ -364,7 +381,8 @@ rule line-4b "tentative amount less credits, plus what the employee asked to be 
          Credits = sum of entry(E, W, P, :credits)
          Extra = sum of entry(E, W, P, :extra)
 
-fact rounds_withholding(Employer, Year) "the employer rounds withholding to whole dollars, consistently"
+fact rounds_withholding(Employer: party, Year: number)
+    "the employer rounds withholding to whole dollars, consistently"
     attested by Employer
 
 rule rounding "the tax may be rounded to the nearest dollar, if that is done consistently"
@@ -411,11 +429,13 @@ rule supplemental-on
          S = sum of supplemental(E, W, P, _)
 
 rule (a)(2) "over $1,000,000 of supplemental wages in the year, 37 percent, whatever the certificate says"
+    source "https://www.ecfr.gov/current/title-26/section-31.3402(g)-1#p-31.3402(g)-1(a)(2)"
     mandatory_part(E, W, P) = max($0, Before + S - $1,000,000) - max($0, Before - $1,000,000)
     when supplemental_before(E, W, P) = Before
          S = sum of supplemental(E, W, P, _)
 
 rule (a)(7) "the optional flat rate of 22 percent: elected, and tax withheld from regular wages"
+    source "https://www.ecfr.gov/current/title-26/section-31.3402(g)-1#p-31.3402(g)-1(a)(7)"
     flat_on(E, W, P, Item) = A
     when supplemental(E, W, P, Item) = A
          pay_date(E, W, P) = Day

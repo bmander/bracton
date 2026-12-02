@@ -18,11 +18,16 @@ public seattle_bo "Seattle business license (B&O) tax: SMC 5.45.050, 5.45.100.W,
 
 use "settlement.owes"
 
-fact gross_income(Business, Year, Quarter, Class) = Amount
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "5-013.*" "https://www.seattle.gov/city-finance/about-city-finance/directors-rules/directors-rule-5-013"
+link ".*" "https://clerk.seattle.gov/search/ordinances/127259"
+
+fact gross_income(Business: party, Year: number, Quarter: number, Class: symbol) = Amount: USD
     attested by Business
-fact deductions(Business, Year, Quarter, Class) = Amount "general deductions, SMC 5.45.100 but W"
+fact deductions(Business: party, Year: number, Quarter: number, Class: symbol) = Amount: USD
+    "general deductions, SMC 5.45.100 but W"
     attested by Business
-fact files_quarterly(Business, Year)
+fact files_quarterly(Business: party, Year: number)
     attested by Business or :seattle
 
 table rates-2033 "5.45.050, from 2033"
@@ -132,7 +137,8 @@ rule 5-013(4)(b) "the standard deduction, up to $2 million, highest rate first, 
          ahead(B, Y, P, Rate) = Ahead
          not deduction_chosen(B, Y, _, _) = _
 
-fact deduction_chosen(Business, Year, Quarter, Class) = Amount "standard deduction the taxpayer applies to this activity"
+fact deduction_chosen(Business: party, Year: number, Quarter: number, Class: symbol) = Amount: USD
+    "standard deduction the taxpayer applies to this activity"
     attested by Business
 
 rule chosen-in-period
@@ -207,10 +213,11 @@ rule 5.55.040.D.1 "below the threshold, after deductions but the standard deduct
          threshold(Y) = Threshold
          T < Threshold
 
-fact contests_threshold(Business, Year) "the taxpayer says the standard deduction counts toward the threshold"
+fact contests_threshold(Business: party, Year: number)
+    "the taxpayer says the standard deduction counts toward the threshold"
     attested by Business
 
-judgment all_deductions(Business, Year)
+judgment all_deductions(Business: party, Year: number)
     "Do 'all allowable deductions' in SMC 5.55.040.D.1 include the standard deduction of 5.45.100.W, for {Business} in {Year}?"
     answered by :seattle
     open to Business

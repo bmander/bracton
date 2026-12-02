@@ -18,6 +18,7 @@ from datetime import date
 
 from .lang import (Answer, Atom, Bin, Call, Cmp, Event, Judged, Lit, Not, Program, Rule, Sum,
                    Unencoded, Var, Wild, show_expr)
+from .types import mismatch
 from .values import UNKNOWN, Quantity, Symbol, ValueProblem, arith, call, compare, show
 from fractions import Fraction
 
@@ -274,6 +275,12 @@ class Model:
                                           + show_key(rule.key.pred, args))}
                 elif rule.head is not None and status != OUT:
                     value = self._eval(rule.head.value, step)
+                    term = self.program.terms.get(rule.key.pred)
+                    if term is not None and value is not UNKNOWN:
+                        trouble = mismatch(getattr(term.atom.value, "name", "its value"),
+                                           term.value_type, value)
+                        if trouble:
+                            raise ValueProblem(trouble)
                     if rule.key.pred == "owes" and value is not UNKNOWN \
                             and not (isinstance(value, Quantity) and value.unit is not None):
                         raise ValueProblem(f"an obligation is an amount in one unit, "

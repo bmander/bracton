@@ -27,25 +27,34 @@ public oregon "Oregon income tax withholding: ORS 316.162 to 316.197; Oregon Wit
 
 use "fit.owes"
 
-fact works_in_oregon(Employer, Worker) "the services are performed in Oregon"
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link ".*" "https://www.oregonlegislature.gov/bills_laws/ors/ors316.html"
+
+fact works_in_oregon(Employer: party, Worker: party) "the services are performed in Oregon"
     attested by Employer or Worker
 
 # Form OR-W-4, named by the date it was put into effect. An older Oregon-only federal Form W-4
 # that still stands is recorded the same way.
-fact or_w4(Employer, Worker, From) = Status "single, married, or married_at_single_rate"
+fact or_w4(Employer: party, Worker: party, From: date)
+    = Status: one of (:single, :married, :married_at_single_rate)
+    "single, married, or married_at_single_rate"
     attested by Worker
-fact or_w4_allowances(Employer, Worker, From) = Number
+fact or_w4_allowances(Employer: party, Worker: party, From: date) = Number: number
     attested by Worker
-fact or_w4_extra(Employer, Worker, From) = Amount "an additional amount for each payment"
+fact or_w4_extra(Employer: party, Worker: party, From: date) = Amount: USD
+    "an additional amount for each payment"
     attested by Worker
-fact or_w4_exempt(Employer, Worker, From) "exemption from withholding is claimed"
+fact or_w4_exempt(Employer: party, Worker: party, From: date)
+    "exemption from withholding is claimed"
     attested by Worker
 
-fact rounds_oregon_withholding(Employer, Year) "the employer rounds to the nearest dollar"
+fact rounds_oregon_withholding(Employer: party, Year: number)
+    "the employer rounds to the nearest dollar"
     attested by Employer
-fact oregon_method(Employer) = Method "formula, or tables"
+fact oregon_method(Employer: party) = Method: symbol "formula, or tables"
     attested by Employer
-fact not_oregon_wages(Employer, Worker) = Kind "ORS 316.162(2): pay that is not wages"
+fact not_oregon_wages(Employer: party, Worker: party) = Kind: symbol
+    "ORS 316.162(2): pay that is not wages"
     attested by Employer or Worker
 
 table not-wages "ORS 316.162(2)"

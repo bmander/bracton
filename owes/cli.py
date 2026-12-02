@@ -105,8 +105,10 @@ def cmd_explain(args):
         first = False
         print(headline(key, cell))
         for inst in cell.holding:
-            for line in render(model, inst):
+            for line, rule in render(model, inst, with_rules=True):
                 print("  " + line)
+                if args.links and rule is not None and rule.url:
+                    print("  " + " " * (len(line) - len(line.lstrip())) + "  " + rule.url)
         for issue in sorted(cell.issues, key=lambda i: i.text):
             print(f"  {issue.kind}: {issue.text}")
     return 0
@@ -256,6 +258,14 @@ def cmd_cases(args):
     return 1 if failed or not ran else 0
 
 
+def cmd_serve(args):
+    """An interface in the browser, built from the declarations: what is owed and why, the
+    open questions, and forms that record events and answers in the ledger."""
+    from .serve import serve
+    serve(args.file, args.port, args.open)
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="owes", description="Who owes whom what, and why.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -273,11 +283,15 @@ def main(argv=None):
         return p
 
     add("state", cmd_state, "file")
-    add("explain", cmd_explain, "file")
+    add("explain", cmd_explain, "file").add_argument(
+        "--links", action="store_true", help="under each rule, where its text is published")
     add("ask", cmd_ask, "file")
     add("audit", cmd_audit, "file")
     add("reconcile", cmd_reconcile, "ours", "theirs")
     add("cases", cmd_cases, about=False).add_argument("files", nargs="+")
+    p = add("serve", cmd_serve, "file", about=False)
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--open", action="store_true", help="open it in the browser")
     args = parser.parse_args(argv)
     try:
         return args.fn(args)

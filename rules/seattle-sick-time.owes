@@ -6,43 +6,57 @@ public seattle_sick_time "Seattle paid sick and safe time: SMC 14.16 (Ordinance 
 
 use "seattle-wage.owes"
 
-fact ftes(Employer, Year) = Number "full-time equivalents, on average per week, everywhere"
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "70-.*" "https://seattle.gov/documents/departments/laborstandards/2018_psst_rules.pdf"
+link ".*" "https://clerk.seattle.gov/search/ordinances/125499"
+
+fact ftes(Employer: party, Year: number) = Number: number
+    "full-time equivalents, on average per week, everywhere"
     attested by Employer
-fact pto_policy(Employer, Year) "a combined paid time off policy"
+fact pto_policy(Employer: party, Year: number) "a combined paid time off policy"
     attested by Employer
-fact new_employer(Employer, Year) "within 24 months of its first hire, and not a successor"
+fact new_employer(Employer: party, Year: number)
+    "within 24 months of its first hire, and not a successor"
     attested by Employer
-fact hours_worked(Employer, Worker, Year) = Hours "hours worked in Seattle, overtime included, paid leave not"
+fact hours_worked(Employer: party, Worker: party, Year: number) = Hours: number
+    "hours worked in Seattle, overtime included, paid leave not"
     attested by Employer or Worker
-fact overtime_exempt(Employer, Worker) "exempt from overtime"
+fact overtime_exempt(Employer: party, Worker: party) "exempt from overtime"
     attested by Employer or Worker
-fact normal_week(Employer, Worker) = Hours "hours in the employee's normal work week"
+fact normal_week(Employer: party, Worker: party) = Hours: number
+    "hours in the employee's normal work week"
     attested by Employer or Worker
-fact weeks_worked(Employer, Worker, Year) = Weeks
+fact weeks_worked(Employer: party, Worker: party, Year: number) = Weeks: number
     attested by Employer or Worker
-fact occasional(Employer, Worker, Year) "typically based outside the City, and working in it on an occasional basis"
+fact occasional(Employer: party, Worker: party, Year: number)
+    "typically based outside the City, and working in it on an occasional basis"
     attested by Employer or Worker
-fact brought_forward(Employer, Worker, Year) = Hours "unused hours carried in from the year before"
+fact brought_forward(Employer: party, Worker: party, Year: number) = Hours: number
+    "unused hours carried in from the year before"
     attested by Employer or Worker
-fact used(Employer, Worker, Year) = Hours "hours of sick or safe time used in the year"
+fact used(Employer: party, Worker: party, Year: number) = Hours: number
+    "hours of sick or safe time used in the year"
     attested by Employer or Worker
-fact started(Employer, Worker) = Day "the first day of employment"
+fact started(Employer: party, Worker: party) = Day: date "the first day of employment"
     attested by Employer or Worker
-fact separated(Employer, Worker) = Day
+fact separated(Employer: party, Worker: party) = Day: date
     attested by Employer or Worker
-fact rehired(Employer, Worker) = Day
+fact rehired(Employer: party, Worker: party) = Day: date
     attested by Employer or Worker
-fact balance_at_separation(Employer, Worker) = Hours
+fact balance_at_separation(Employer: party, Worker: party) = Hours: number
     attested by Employer or Worker
-fact cashed_out(Employer, Worker) = Hours "hours paid out at separation, at no less than normal compensation"
+fact cashed_out(Employer: party, Worker: party) = Hours: number
+    "hours paid out at separation, at no less than normal compensation"
     attested by Employer or Worker
-fact absence(Employer, Worker, Day) = Hours "hours the employee was scheduled to work and used sick or safe time"
+fact absence(Employer: party, Worker: party, Day: date) = Hours: number
+    "hours the employee was scheduled to work and used sick or safe time"
     attested by Employer or Worker
-fact absent_days(Employer, Worker, Day) = Days "consecutive work days of the absence that began then"
+fact absent_days(Employer: party, Worker: party, Day: date) = Days: number
+    "consecutive work days of the absence that began then"
     attested by Employer or Worker
-fact hourly_rate(Employer, Worker) = Rate "normal hourly compensation"
+fact hourly_rate(Employer: party, Worker: party) = Rate: USD "normal hourly compensation"
     attested by Employer or Worker
-fact annual_salary(Employer, Worker) = Amount
+fact annual_salary(Employer: party, Worker: party) = Amount: USD
     attested by Employer or Worker
 
 # ---- tiers

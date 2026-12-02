@@ -13,6 +13,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from . import names
+from .types import PARTY, Type, mismatch, parse_type
 import unicodedata
 
 from .values import FUNCTIONS, USD, Quantity, Symbol, Unit, ValueProblem, arith, call, show
@@ -96,6 +97,8 @@ class FactDecl:
     gloss: str
     attesters: tuple            # patterns; who is competent to say it happened
     where: str
+    types: tuple = ()           # a Type or None for each argument
+    value_type: object = None
 
 
 @dataclass
@@ -104,6 +107,8 @@ class TermDecl:
     atom: Atom
     gloss: str
     where: str
+    types: tuple = ()           # a Type or None for each argument
+    value_type: object = None
 
 
 @dataclass
@@ -114,6 +119,8 @@ class JudgmentDecl:
     open_to: object
     settled_by: object
     where: str
+    types: tuple = ()           # a Type or None for each argument
+    value_type: object = None
 
 
 @dataclass
@@ -130,6 +137,19 @@ class Rule:
     waivable: bool
     ruleset: "Source"
     where: str
+    source: str = ""            # where the text it encodes is published, if its file's links miss
+
+    @property
+    def url(self) -> str:
+        """The published text this rule encodes: its own source, or its file's link for its label."""
+        if self.source:
+            return self.source
+        short = self.label.split("/", 1)[1]
+        for pattern, template in self.ruleset.links:
+            m = pattern.fullmatch(short)
+            if m:
+                return fill_link(template, m, short)
+        return ""
 
 
 @dataclass
@@ -176,6 +196,7 @@ class Source:
     title: str
     parties: tuple = ()
     path: Path | None = None
+    links: list = field(default_factory=list)       # (pattern, template): where labels are published
 
 
 @dataclass
@@ -206,13 +227,13 @@ TOKEN = re.compile(r"""
   | (?P<pct>\d+(\.\d+)?%)
   | (?P<num>\d[\d,]*(\.\d+)?)
   | (?P<str>"[^"]*")
-  | (?P<op><=|>=|!=|\.\.|[-+*/=<>(),])
+  | (?P<op><=|>=|!=|\.\.|[-+*/=<>(),:])
 """, re.X)
 
 # Words the language uses. None of them can be a name; `:word` is the symbol.
 RESERVED = set("""
     public contract ledger case use term fact judgment rule table row event answer challenge
-    expect unit when overrides disapplies waivable from until at due for where and not judged sum
+    expect unit link source when overrides disapplies waivable from until at due for where and not judged sum
     of unencoded yes no attested by or via on is because within asks between answered open to
     settled""".split())
 
@@ -287,6 +308,9 @@ class Tokens:
         before = self.items[self.pos - 1] if self.pos else ("", "")
         return (f"; no unit is called {self.peek()[1]}"
                 if before[0] == "num" and self.peek()[0] == "name" else "")
+
+    def error(self, message) -> LangError:
+        return LangError(f"{self.where}: {message}")
 
     def expect(self, text):
         if not self.accept(text):
@@ -521,8 +545,8 @@ def _load_file(path: Path, program: Program, seen: set):
         if kind != "use":
             if kind not in BLOCKS:
                 raise LangError(f"{block[0].where}: {kind!r} does not start anything")
-            allowed = {"public": ("unit", "term", "fact", "judgment", "rule", "table"),
-                       "contract": ("unit", "term", "fact", "judgment", "rule", "table"),
+            allowed = {"public": ("unit", "link", "term", "fact", "judgment", "rule", "table"),
+                       "contract": ("unit", "link", "term", "fact", "judgment", "rule", "table"),
                        "ledger": ("event", "answer", "challenge"),
                        "case": ("event", "answer", "challenge", "expect")}[source.kind]
             if kind not in allowed:
@@ -574,13 +598,72 @@ def parse_symbols(t: Tokens) -> list:
     return [s.value for s in out]
 
 
+def parse_declared(t: Tokens, valued=True):
+    """NAME(Arg: type, ...) [= Value: type]: an atom of variables, each with a type or none."""
+    pred = t.expect_kind("name")
+    if pred in RESERVED:
+        raise t.error(f"{pred} is a word of the language, not a predicate")
+    t.expect("(")
+    args, types = [], []
+
+    def one():
+        kind, name = t.next()
+        if kind != "name" or name in RESERVED or name == "_":
+            raise t.error(f"expected the name of an argument, found {name!r}")
+        typ = None
+        if t.accept(":"):
+            typ = parse_type(t, Tokens.units)
+        elif t.peek()[0] == "sym":              # Name:type, without the space
+            t.items[t.pos] = ("name", t.peek()[1])
+            typ = parse_type(t, Tokens.units)
+        return Var(name), typ
+
+    if not t.at(")"):
+        while True:
+            arg, typ = one()
+            args.append(arg)
+            types.append(typ)
+            if not t.accept(","):
+                break
+    t.expect(")")
+    value, value_type = Lit(True), None
+    if valued and t.accept("="):
+        value, value_type = one()
+    names_used = [a.name for a in args] + ([value.name] if isinstance(value, Var) else [])
+    if len(set(names_used)) != len(names_used):
+        raise t.error(f"{pred} names an argument twice")
+    return Atom(pred, tuple(args), value), tuple(types), value_type
+
+
+def head_lines(block, clauses) -> Tokens:
+    """A declaration's first line, and any after it that do not start one of its clauses."""
+    texts = [rest(block[0].text)]
+    for line in block[1:]:
+        if word(line.text) in clauses:
+            break
+        texts.append(line.text)
+    return Tokens(" ".join(texts), block[0].where)
+
+
+def with_parties(types, atom, patterns):
+    """An argument that names who may attest or answer is a party."""
+    types = list(types)
+    for p in patterns:
+        if isinstance(p, Var) and p in atom.args:
+            i = atom.args.index(p)
+            types[i] = types[i] or PARTY
+    return tuple(types)
+
+
 def parse_fact(block, source, program):
-    head = Tokens(rest(block[0].text), block[0].where)
-    atom = parse_valued_atom(head)
+    head = head_lines(block, ("attested",))
+    atom, types, value_type = parse_declared(head)
     gloss = parse_optional_string(head)
     head.end()
     attesters = ()
     for line in block[1:]:
+        if word(line.text) != "attested":
+            continue
         t = Tokens(line.text, line.where)
         t.expect("attested")
         t.expect("by")
@@ -591,7 +674,8 @@ def parse_fact(block, source, program):
         attesters = tuple(found)
     if not attesters:
         raise LangError(f"{block[0].where}: say who may attest {atom.pred}")
-    declare(program.facts, FactDecl(atom, gloss, attesters, block[0].where))
+    declare(program.facts, FactDecl(atom, gloss, attesters, block[0].where,
+                                    with_parties(types, atom, attesters), value_type))
 
 
 def declare(table, decl):
@@ -633,20 +717,23 @@ def parse_unit(block, source, program):
 
 def parse_term_decl(block, source, program):
     t = joined(block)
-    atom = parse_valued_atom(t)
+    atom, types, value_type = parse_declared(t)
     gloss = parse_optional_string(t)
     t.end()
-    declare(program.terms, TermDecl(atom, gloss, t.where))
+    declare(program.terms, TermDecl(atom, gloss, t.where, types, value_type))
 
 
 def parse_judgment(block, source, program):
-    head = Tokens(rest(block[0].text), block[0].where)
-    atom = parse_atom(head)
+    clauses = ("answered", "open", "settled")
+    head = head_lines(block, clauses)
+    atom, types, _ = parse_declared(head, valued=False)
     question = re.sub(r"\{([^{}]*)\}", lambda m: "{" + names.normal(m.group(1)) + "}",
                       parse_string(head))
     head.end()
     parts = {}
     for line in block[1:]:
+        if word(line.text) not in clauses:
+            continue
         t = Tokens(line.text, line.where)
         key = t.next()[1] + " " + t.next()[1]
         if key not in ("answered by", "open to", "settled by"):
@@ -658,7 +745,35 @@ def parse_judgment(block, source, program):
             raise LangError(f"{block[0].where}: a judgment needs {key!r}")
     declare(program.judgments, JudgmentDecl(
         atom, question, parts["answered by"], parts["open to"], parts["settled by"],
-        block[0].where))
+        block[0].where, with_parties(types, atom, parts.values())))
+
+
+def fill_link(template: str, m: re.Match, label: str) -> str:
+    """{1} is a group of the pattern, {1|_} the same with (a)(1) written a_1, {label} the label."""
+    def one(x):
+        name, _, how = x.group(1).partition("|")
+        text = label if name == "label" else (m.group(int(name)) or "")
+        if how == "_":
+            text = "_".join(re.findall(r"\(([^)]*)\)", text))
+        return text
+    return re.sub(r"\{([^{}]+)\}", one, template)
+
+
+def parse_link(block, source, program):
+    """link "PATTERN" "URL": a label matching the pattern is published at the URL. First match wins."""
+    t = joined(block)
+    pattern, template = parse_string(t), parse_string(t)
+    t.end()
+    try:
+        compiled = re.compile(pattern)
+    except re.error as e:
+        raise LangError(f"{t.where}: {pattern!r} is not a pattern: {e}") from None
+    if not re.match(r"https?://", template):
+        raise LangError(f"{t.where}: a link is to an http or https address")
+    for g in re.findall(r"\{(\d+)", template):
+        if int(g) > compiled.groups:
+            raise LangError(f"{t.where}: the pattern has no group {g}")
+    source.links.append((compiled, template))
 
 
 def parse_rule(block, source, program):
@@ -671,10 +786,11 @@ def parse_rule(block, source, program):
     qualified = f"{source.name}/{label}"
     head = key = due = at = None
     targets, body, periods, waivable, in_body = [], [], [], False, False
+    cited = ""
     body += signatures(source)
     for line in block[1:]:
         kw = word(line.text)
-        if in_body and kw not in ("from", "until"):
+        if in_body and kw not in ("from", "until", "source"):
             body.append(parse_literal(Tokens(line.text, line.where)))
         elif kw == "when":
             in_body = True
@@ -683,6 +799,12 @@ def parse_rule(block, source, program):
             targets += [qualify(names.normal(x), source) for x in rest(line.text).split()]
         elif kw == "waivable":
             waivable = True
+        elif kw == "source":
+            t = Tokens(rest(line.text), line.where)
+            cited = parse_string(t)
+            t.end()
+            if not re.match(r"https?://", cited):
+                raise LangError(f"{line.where}: a source is an http or https address")
         elif kw == "disapplies":
             label_text, _, tail = rest(line.text).partition(" ")
             targets.append(qualify(names.normal(label_text), source))
@@ -718,7 +840,7 @@ def parse_rule(block, source, program):
     if key.pred == "owes" and head is not None and due is None:
         raise LangError(f"{where}: an obligation needs a due date")
     program.rules.append(Rule(qualified, gloss, head, key, tuple(targets), tuple(body), due,
-                              tuple(periods), at, waivable, source, where))
+                              tuple(periods), at, waivable, source, where, cited))
 
 
 def signatures(source) -> list:
@@ -853,7 +975,7 @@ def ground(atom: Atom, where) -> Atom:
                 Lit(ground_term(atom.value, where)))
 
 
-BLOCKS = {"unit": parse_unit, "term": parse_term_decl, "fact": parse_fact, "judgment": parse_judgment, "rule": parse_rule, "table": parse_table,
+BLOCKS = {"unit": parse_unit, "link": parse_link, "term": parse_term_decl, "fact": parse_fact, "judgment": parse_judgment, "rule": parse_rule, "table": parse_table,
           "event": parse_event, "answer": parse_answer, "challenge": parse_challenge,
           "expect": parse_expect}
 
@@ -1004,6 +1126,46 @@ def check(program: Program):
         table = program.judgments if e.kind == "asks" else {**program.facts, **concluded}
         if e.atom.pred not in table:
             raise LangError(f"{e.where}: nothing declares or concludes {e.atom.pred}")
+    check_types(program)
+
+
+def declared(program, pred):
+    return (program.facts.get(pred) or program.terms.get(pred) or program.judgments.get(pred))
+
+
+def type_trouble(decl, atom, with_value=True) -> str | None:
+    """Why the written values of an atom do not fit its declaration, or None."""
+    if decl is None or len(atom.args) != len(decl.atom.args):
+        return None
+    pairs = list(zip(decl.atom.args, decl.types or (None,) * len(atom.args), atom.args))
+    if with_value and isinstance(decl.atom.value, Var):
+        pairs.append((decl.atom.value, decl.value_type, atom.value))
+    for param, typ, given in pairs:
+        if isinstance(given, Lit):
+            why = mismatch(param.name, typ, given.value)
+            if why:
+                return f"{atom.pred}: {why}"
+    return None
+
+
+def check_types(program: Program):
+    """Every value written down fits the declared type of its place."""
+    def need(where, decl, atom, with_value=True):
+        why = type_trouble(decl, atom, with_value)
+        if why:
+            raise LangError(f"{where}: {why}")
+
+    for e in program.events:
+        need(e.where, program.facts.get(e.atom.pred), e.atom)
+    for a in (*program.answers, *program.challenges):
+        need(a.where, program.judgments.get(a.atom.pred), a.atom)
+    for e in program.expects:
+        need(e.where, declared(program, e.atom.pred), e.atom, e.kind == "value")
+    for r in program.rules:
+        # A value written in a premise that cannot fit could never match.
+        for atom in [a for a, _ in body_atoms(r)] + ([r.head] if r.head else []):
+            need(r.where, declared(program, atom.pred), atom)
+        need(r.where, declared(program, r.key.pred), r.key, with_value=False)
 
 
 def check_safety(r: Rule):

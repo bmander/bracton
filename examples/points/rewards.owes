@@ -2,12 +2,14 @@ public rewards "A made-up rewards programme: points earned on purchases, spent l
 
 use "../../rules/settlement.owes"
 
-fact bought(Shop, Customer, Day, Ref) = Price "a purchase, owed at the till"
+fact bought(Shop: party, Customer: party, Day: date, Ref: symbol) = Price: USD
+    "a purchase, owed at the till"
     attested by Shop or Customer
 
-term points(Shop, Member) = Unit "the unit the shop's points are counted in"
-term earn_rate(Shop, Member) = Rate "points earned for what is paid in money"
-term life(Shop, Member) = Days "how many days points last after they are earned"
+term points(Shop: party, Member: party) = Unit: symbol "the unit the shop's points are counted in"
+term earn_rate(Shop: party, Member: party) = Rate "points earned for what is paid in money"
+term life(Shop: party, Member: party) = Days: number
+    "how many days points last after they are earned"
 
 rule 1 "a purchase is owed at the till"
     owes(C, S, :purchase, Ref) = P  due Day

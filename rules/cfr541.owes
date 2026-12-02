@@ -7,11 +7,17 @@ public cfr541 "Who may be exempt: the salary tests of 29 CFR part 541 (eCFR, 30 
 
 use "flsa.owes"
 
-fact salary_basis(Employer, Worker) = Amount "a predetermined weekly amount, not reduced for the quantity or quality of work (541.602)"
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "(541\.\d+)((?:\([^)]+\))*).*" "https://www.ecfr.gov/current/title-29/section-{1}#p-{1}{2}"
+link ".*" "https://www.ecfr.gov/current/title-29/part-541/subpart-G"
+
+fact salary_basis(Employer: party, Worker: party) = Amount: USD
+    "a predetermined weekly amount, not reduced for the quantity or quality of work (541.602)"
     attested by Employer or Worker
-fact annual_compensation(Employer, Worker, Year) = Amount "for the year, as 541.601(b) counts it"
+fact annual_compensation(Employer: party, Worker: party, Year: number) = Amount: USD
+    "for the year, as 541.601(b) counts it"
     attested by Employer or Worker
-fact manual_worker(Employer, Worker) "primary duty is not office or non-manual work"
+fact manual_worker(Employer: party, Worker: party) "primary duty is not office or non-manual work"
     attested by Employer or Worker
 
 # 541.303(d), 541.304(d) and 541.500(c): subpart G does not apply to teachers, to those practising law

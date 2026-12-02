@@ -29,22 +29,29 @@ def describe_answer(model: Model, d: Decision) -> str:
 
 # ---------------------------------------------------------------- showing
 
-def render(model: Model, inst: Instance) -> list[str]:
+def render(model: Model, inst: Instance, with_rules=False) -> list:
+    """The proof, a line for each step. With with_rules, (line, rule) pairs: the rule a line
+    names, if it names one, so that a view can link it to the text it encodes."""
     lines: list[str] = []
+    rules: list = []
+
+    def say(text, rule=None):
+        lines.append(text)
+        rules.append(rule)
     seen: set[int] = set()
 
     def node(inst: Instance, depth: int):
         pad = "  " * depth
         if inst.rule is None:
-            lines.append(f"{pad}{inst}    [{describe_event(inst.event)}]")
+            say(f"{pad}{inst}    [{describe_event(inst.event)}]")
             return
-        lines.append(f"{pad}{inst}    {inst.rule.label}")
+        say(f"{pad}{inst}    {inst.rule.label}", inst.rule)
         if id(inst) in seen:
             lines[-1] += "  (as above)"
             return
         seen.add(id(inst))
         if inst.rule.gloss:
-            lines.append(f"{pad}    “{inst.rule.gloss}”")
+            say(f"{pad}    “{inst.rule.gloss}”")
         for p in inst.premises:
             premise(p, depth + 1)
         cell = model.cell(inst.pred, inst.args)
@@ -54,29 +61,29 @@ def render(model: Model, inst: Instance) -> list[str]:
             if inst.rule.label in other.rule.targets:
                 exception(inst, other, depth + 1)
             elif other.defeated_by is inst:
-                lines.append(f"{pad}  prevails over {other.rule.label}"
+                say(f"{pad}  prevails over {other.rule.label}"
                              + (f", under which {show(other.value)}"
-                                if other.value not in (None, True) else ""))
+                                if other.value not in (None, True) else ""), other.rule)
 
     def exception(inst, other, depth):
         pad = "  " * depth
         if other.final == OUT:
             if other.reason == "not in force on that date":
                 return
-            lines.append(f"{pad}except under {other.rule.label}?  no: {other.reason}")
+            say(f"{pad}except under {other.rule.label}?  no: {other.reason}", other.rule)
             for p in other.premises:
                 if isinstance(p, Decision):
                     premise(p, depth + 1)
         elif other.defeated_by is not None:
-            lines.append(f"{pad}except under {other.rule.label}?  "
-                         f"no: that is set aside by {other.defeated_by.rule.label}")
+            say(f"{pad}except under {other.rule.label}?  "
+                f"no: that is set aside by {other.defeated_by.rule.label}", other.defeated_by.rule)
             g = other.defeated_by.rule.gloss
             if g:
-                lines.append(f"{pad}    “{g}”")
+                say(f"{pad}    “{g}”")
             for p in other.defeated_by.premises:
                 premise(p, depth + 1)
         else:
-            lines.append(f"{pad}except under {other.rule.label}?  OPEN")
+            say(f"{pad}except under {other.rule.label}?  OPEN", other.rule)
             for p in other.premises:
                 if isinstance(p, Decision):
                     premise(p, depth + 1)
@@ -86,20 +93,20 @@ def render(model: Model, inst: Instance) -> list[str]:
         if isinstance(p, Read):
             node(p.inst, depth)
         elif isinstance(p, Decision):
-            lines.append(f"{pad}{show_key(p.pred, p.args)}?  {describe_answer(model, p)}")
+            say(f"{pad}{show_key(p.pred, p.args)}?  {describe_answer(model, p)}")
         elif isinstance(p, Absent):
             args = ", ".join("_" if a is None else show(a) for a in p.pattern)
-            lines.append(f"{pad}no {p.pred}({args})" + (f" where {p.where}" if p.where else ""))
+            say(f"{pad}no {p.pred}({args})" + (f" where {p.where}" if p.where else ""))
         elif isinstance(p, Test):
-            lines.append(f"{pad}{p.text}")
+            say(f"{pad}{p.text}")
         elif isinstance(p, Total):
             if not p.insts:
-                lines.append(f"{pad}no {p.pred} to add up")
+                say(f"{pad}no {p.pred} to add up")
             for i in p.insts:
                 node(i, depth)
 
     node(inst, 0)
-    return lines
+    return list(zip(lines, rules)) if with_rules else lines
 
 
 def decisions_in(model: Model, inst: Instance) -> list[Decision]:
