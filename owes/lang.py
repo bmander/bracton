@@ -13,7 +13,9 @@ from fractions import Fraction
 from pathlib import Path
 
 from . import names
-from .values import FUNCTIONS, Money, Symbol, show
+import unicodedata
+
+from .values import FUNCTIONS, USD, Quantity, Symbol, Unit, ValueProblem, arith, call, show
 
 
 class LangError(Exception):
@@ -189,6 +191,7 @@ class Program:
     expects: list = field(default_factory=list)
     order: list = field(default_factory=list)       # predicates, premises before conclusions
     warnings: list = field(default_factory=list)    # names that may deceive
+    units: dict = field(default_factory=dict)
 
     @property
     def main(self) -> Source:
@@ -200,7 +203,6 @@ class Program:
 TOKEN = re.compile(r"""
     (?P<ws>\s+)
   | (?P<date>\d{4}-\d{2}-\d{2})
-  | (?P<money>\$\d[\d,]*(\.\d+)?)
   | (?P<pct>\d+(\.\d+)?%)
   | (?P<num>\d[\d,]*(\.\d+)?)
   | (?P<str>"[^"]*")
@@ -210,7 +212,7 @@ TOKEN = re.compile(r"""
 # Words the language uses. None of them can be a name; `:word` is the symbol.
 RESERVED = set("""
     public contract ledger case use term fact judgment rule table row event answer challenge
-    expect when overrides disapplies waivable from until at due for where and not judged sum
+    expect unit when overrides disapplies waivable from until at due for where and not judged sum
     of unencoded yes no attested by or via on is because within asks between answered open to
     settled""".split())
 
@@ -220,6 +222,8 @@ class Tokens:
     nothing there can be a variable; elsewhere it is a variable, and `:name` is the symbol."""
 
     seen: dict | None = None        # every name read while loading, and where first
+    units: dict = {"USD": USD}      # the units declared so far, by name
+    written: dict = {"$": USD}      # and by the sign written before an amount
 
     def __init__(self, text: str, where: str, ground: bool = False):
         self.where, self.items, self.pos, self.ground = where, [], 0, ground
@@ -235,6 +239,14 @@ class Tokens:
                 self.items.append(("sym" if sym else "name", name))
                 i = end
                 continue
+            if unicodedata.category(text[i]) == "Sc":
+                # A sign and an amount, $30 or €1,470.50; a comma groups only three digits.
+                grouped = re.match(r"(\d{1,3}(,\d{3})+(?!\d)|\d+)(\.\d+)?", text[i + 1:])
+                if not grouped:
+                    raise LangError(f"{where}: {text[i]} must be followed by an amount")
+                self.items.append(("money", text[i] + grouped.group()))
+                i += 1 + grouped.end()
+                continue
             m = TOKEN.match(text, i)
             if not m:
                 if text[i].isprintable() and not text[i].isspace():
@@ -245,11 +257,6 @@ class Tokens:
                 # "46, 8" is two numbers: only a comma with three digits after it groups.
                 grouped = re.match(r"\d{1,3}(,\d{3})+(?!\d)(\.\d+)?|\d+(\.\d+)?", text[i:])
                 self.items.append(("num", grouped.group()))
-                i += grouped.end()
-                continue
-            if m.lastgroup == "money":
-                grouped = re.match(r"\$(\d{1,3}(,\d{3})+(?!\d)|\d+)(\.\d+)?", text[i:])
-                self.items.append(("money", grouped.group()))
                 i += grouped.end()
                 continue
             if m.lastgroup != "ws":
@@ -275,9 +282,16 @@ class Tokens:
             return True
         return False
 
+    def unit_hint(self) -> str:
+        """After a number, a name nobody declared as a unit is likely meant to be one."""
+        before = self.items[self.pos - 1] if self.pos else ("", "")
+        return (f"; no unit is called {self.peek()[1]}"
+                if before[0] == "num" and self.peek()[0] == "name" else "")
+
     def expect(self, text):
         if not self.accept(text):
-            raise LangError(f"{self.where}: expected {text!r}, found {self.peek()[1]!r}")
+            raise LangError(f"{self.where}: expected {text!r}, found {self.peek()[1]!r}"
+                            + self.unit_hint())
 
     def expect_kind(self, kind):
         k, text = self.next()
@@ -287,7 +301,7 @@ class Tokens:
 
     def end(self):
         if self.peek()[0] != "end":
-            raise LangError(f"{self.where}: did not expect {self.peek()[1]!r}")
+            raise LangError(f"{self.where}: did not expect {self.peek()[1]!r}" + self.unit_hint())
 
 
 def parse_date(t: Tokens) -> date:
@@ -334,11 +348,16 @@ def parse_factor(t: Tokens):
         return Lit(parse_date(t))
     t.next()
     if kind == "money":
-        return Lit(Money(Fraction(text[1:].replace(",", ""))))
+        if text[0] not in Tokens.written:
+            raise LangError(f"{t.where}: no unit is written {text[0]}")
+        return Lit(Quantity(Fraction(text[1:].replace(",", "")), ((Tokens.written[text[0]], 1),)))
     if kind == "pct":
         return Lit(Fraction(text[:-1]) / 100)
     if kind == "num":
-        return Lit(Fraction(text.replace(",", "")))
+        number = Fraction(text.replace(",", ""))
+        if t.peek()[0] == "name" and t.peek()[1] in Tokens.units:     # 500 points
+            return Lit(Quantity(number, ((Tokens.units[t.next()[1]], 1),)))
+        return Lit(number)
     if kind == "str":
         return Lit(text[1:-1])
     if kind == "sym":
@@ -350,7 +369,7 @@ def parse_factor(t: Tokens):
             atom = parse_atom(t)
             atom = Atom(atom.pred, atom.args, Wild())       # whatever its value is
             return Sum(atom, parse_where(t))
-        if t.at("("):
+        if t.at("(") and not (t.ground and text not in FUNCTIONS):     # a row: usd (1.08 ...)
             if text not in FUNCTIONS:
                 raise LangError(f"{t.where}: {text!r} is not a function")
             args = parse_args(t)
@@ -466,11 +485,14 @@ def read_blocks(path: Path) -> list[list[Line]]:
 def load(path: str | Path) -> Program:
     program = Program()
     Tokens.seen = {}
+    Tokens.units, Tokens.written = {"USD": USD}, {"$": USD}
     try:
         _load_file(Path(path).resolve(), program, set())
         seen = Tokens.seen
+        program.units = dict(Tokens.units)
     finally:
         Tokens.seen = None
+        Tokens.units, Tokens.written = {"USD": USD}, {"$": USD}
     if not program.sources:
         raise LangError(f"{path}: nothing in it")
     check(program)
@@ -492,13 +514,15 @@ def _load_file(path: Path, program: Program, seen: set):
         if word(block[0].text) == "use":
             t = Tokens(block[0].text[3:], block[0].where)
             _load_file((path.parent / parse_string(t)).resolve(), program, seen)
+    # Units first, so that amounts in them can be read anywhere in the file.
+    blocks = blocks[:1] + sorted(blocks[1:], key=lambda b: word(b[0].text) != "unit")
     for block in blocks[1:]:
         kind = word(block[0].text)
         if kind != "use":
             if kind not in BLOCKS:
                 raise LangError(f"{block[0].where}: {kind!r} does not start anything")
-            allowed = {"public": ("term", "fact", "judgment", "rule", "table"),
-                       "contract": ("term", "fact", "judgment", "rule", "table"),
+            allowed = {"public": ("unit", "term", "fact", "judgment", "rule", "table"),
+                       "contract": ("unit", "term", "fact", "judgment", "rule", "table"),
                        "ledger": ("event", "answer", "challenge"),
                        "case": ("event", "answer", "challenge", "expect")}[source.kind]
             if kind not in allowed:
@@ -575,6 +599,36 @@ def declare(table, decl):
     if pred in table:
         raise LangError(f"{decl.where}: {pred} is already declared at {table[pred].where}")
     table[pred] = decl
+
+
+UNIT = re.compile(r'(?P<name>\S+)\s*(?P<gloss>"[^"]*")?\s*(minor\s+(?P<minor>\d+))?\s*'
+                  r'(written\s+(?P<written>\S+))?$')
+
+
+def parse_unit(block, source, program):
+    """unit NAME "gloss" [minor PLACES] [written SIGN]"""
+    where = block[0].where
+    m = UNIT.match(" ".join([rest(block[0].text)] + [l.text for l in block[1:]]))
+    if not m:
+        raise LangError(f'{where}: unit NAME "what it is" minor PLACES written SIGN')
+    name = names.normal(m["name"])
+    if not names.starts_name(name[0]) or names.scan_name(name, 0) != len(name) \
+            or name in RESERVED:
+        raise LangError(f"{where}: {name!r} cannot be the name of a unit")
+    if name in Tokens.units:
+        raise LangError(f"{where}: there is already a unit {name}")
+    sign = m["written"]
+    if sign is not None and (len(sign) != 1 or unicodedata.category(sign) != "Sc"):
+        raise LangError(f"{where}: a unit is written with one currency sign, such as € or £")
+    if sign in Tokens.written:
+        raise LangError(f"{where}: {sign} already writes {Tokens.written[sign]}")
+    unit = Unit(name, (m["gloss"] or '""')[1:-1], int(m["minor"]) if m["minor"] else None,
+                sign or "")
+    Tokens.units[name] = unit
+    if sign:
+        Tokens.written[sign] = unit
+    if Tokens.seen is not None:
+        Tokens.seen.setdefault(name, where)
 
 
 def parse_term_decl(block, source, program):
@@ -781,8 +835,16 @@ def parse_expect(block, source, program):
 
 
 def ground_term(term, where):
+    """A value, or arithmetic on values such as (1.08 USD / 1 EUR)."""
     if isinstance(term, Lit):
         return term.value
+    try:
+        if isinstance(term, Bin):
+            return arith(term.op, ground_term(term.left, where), ground_term(term.right, where))
+        if isinstance(term, Call):
+            return call(term.fn, [ground_term(a, where) for a in term.args])
+    except ValueProblem as e:
+        raise LangError(f"{where}: {e}") from None
     raise LangError(f"{where}: expected a plain value here")
 
 
@@ -791,7 +853,7 @@ def ground(atom: Atom, where) -> Atom:
                 Lit(ground_term(atom.value, where)))
 
 
-BLOCKS = {"term": parse_term_decl, "fact": parse_fact, "judgment": parse_judgment, "rule": parse_rule, "table": parse_table,
+BLOCKS = {"unit": parse_unit, "term": parse_term_decl, "fact": parse_fact, "judgment": parse_judgment, "rule": parse_rule, "table": parse_table,
           "event": parse_event, "answer": parse_answer, "challenge": parse_challenge,
           "expect": parse_expect}
 

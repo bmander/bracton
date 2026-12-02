@@ -11,10 +11,29 @@ fact paid(Debtor, Creditor, Kind, Period, Ref) = Amount "a payment was made"
 fact released(Creditor, Debtor, Kind, Period, Ref) = Amount "the creditor gave up part or all"
     attested by Creditor
 
-rule payment "a payment discharges what it pays"
+term accepts(Creditor, Debtor, Kind, Unit) = Rate
+    "the creditor takes payment in another unit, at so much of what is owed for each"
+
+rule payment "a payment in the unit owed discharges what it pays"
     discharged(D, C, Kind, Period, Ref) = A
-    when owes(D, C, Kind, Period) = _
+    when owes(D, C, Kind, Period) = Owed
          paid(D, C, Kind, Period, Ref) = A
+         unit_of(A) = unit_of(Owed)
+
+# Who may take payment in something else. Other rules take this power away: wages, for one.
+rule power-to-accept "a creditor may agree to take payment in another unit"
+    may_accept(C, D, Kind, Period, U)
+    when owes(D, C, Kind, Period) = _
+         accepts(C, D, Kind, U) = _
+
+rule payment-in-kind "a payment in another unit the creditor may and does accept discharges what it is worth at the agreed rate"
+    discharged(D, C, Kind, Period, Ref) = A * Rate
+    when owes(D, C, Kind, Period) = Owed
+         paid(D, C, Kind, Period, Ref) = A
+         U = unit_of(A)
+         U != unit_of(Owed)
+         accepts(C, D, Kind, U) = Rate
+         may_accept(C, D, Kind, Period, U)
 
 # Who may release an obligation. Other rules take this power away in particular cases.
 rule power-to-release "a creditor may give up what it is owed"

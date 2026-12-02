@@ -18,7 +18,7 @@ from datetime import date
 
 from .lang import (Answer, Atom, Bin, Call, Cmp, Event, Judged, Lit, Not, Program, Rule, Sum,
                    Unencoded, Var, Wild, show_expr)
-from .values import UNKNOWN, Symbol, ValueProblem, arith, call, compare, show
+from .values import UNKNOWN, Quantity, Symbol, ValueProblem, arith, call, compare, show
 from fractions import Fraction
 
 IN, OUT, UNDECIDED, DEFEATED = "in", "out", "undecided", "defeated"
@@ -274,6 +274,10 @@ class Model:
                                           + show_key(rule.key.pred, args))}
                 elif rule.head is not None and status != OUT:
                     value = self._eval(rule.head.value, step)
+                    if rule.key.pred == "owes" and value is not UNKNOWN \
+                            and not (isinstance(value, Quantity) and value.unit is not None):
+                        raise ValueProblem(f"an obligation is an amount in one unit, "
+                                           f"not {show(value)}")
                     if rule.due is not None:
                         due = self._eval(rule.due, step)
             except ValueProblem as e:

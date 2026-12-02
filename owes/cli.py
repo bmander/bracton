@@ -12,7 +12,7 @@ from . import lang
 from .engine import Model, show_key
 from .proof import (BadProof, compare_models, decisions_in, describe_answer, describe_event,
                     facts_in, render, verify)
-from .values import UNKNOWN, Money, arith, compare, show
+from .values import UNKNOWN, Quantity, arith, compare, show
 
 
 def amount(v) -> str:
@@ -79,7 +79,7 @@ def cmd_state(args):
             if left is UNKNOWN:
                 tail = "; what is left is undecided"
             elif left.amount < 0:
-                tail = f"; overpaid by {show(Money(-left.amount))}"
+                tail = f"; overpaid by {show(Quantity(-left.amount, left.units))}"
             elif left == 0 or left.amount == 0:
                 tail = "; discharged"
             else:

@@ -416,3 +416,14 @@ rule 541.4 "a worker cannot waive what the Act gives"
     disapplies settlement/power-to-release for may_release(W, E, :wages, Week)
     when premium(E, W, Week) = P
          P > 0
+
+# 29 CFR 531.27(a): the Act requires "payments of the prescribed wages, including overtime
+# compensation, in cash or negotiable instrument payable at par"; 3(m) lets board, lodging and
+# other facilities count, which is not encoded. 531.34: "Scrip, tokens, credit cards, 'dope
+# checks,' coupons, and similar devices are not proper mediums of payment under the Act ...
+# The tokens do not discharge the obligation of the employer to pay wages." Broader here, as
+# above: it takes away the power over the whole week's wages, not only what the Act requires.
+rule 531.34 "scrip, tokens, credit cards, coupons and similar devices do not pay wages"
+    disapplies settlement/power-to-accept for may_accept(W, E, :wages, Week, U)
+    when owes(E, W, :wages, Week) = _
+         accepts(W, E, :wages, U) = _

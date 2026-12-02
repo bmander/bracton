@@ -9,7 +9,7 @@ from pathlib import Path
 from owes import cli, lang
 from owes.engine import Model
 from owes.proof import BadProof, compare_models, verify
-from owes.values import Money, Symbol, ValueProblem, arith
+from owes.values import Money, Symbol, Unit, ValueProblem, arith
 
 ROOT = Path(__file__).resolve().parent.parent
 ANA = ROOT / "examples" / "ana"
@@ -440,8 +440,9 @@ class Refusals(Files):
 class Values(unittest.TestCase):
     def test_units(self):
         self.assertEqual(arith("*", usd("30"), Fraction(46)), usd("1380"))
+        yen = Unit("JPY", "Japanese yen", 0)
         for op, a, b in (("*", usd("1"), usd("1")), ("+", usd("1"), Fraction(1)),
-                         ("/", Fraction(1), usd("1"))):
+                         ("+", usd("1"), Money(1, yen))):
             with self.assertRaises(ValueProblem):
                 arith(op, a, b)
 

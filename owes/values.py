@@ -2,30 +2,77 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from fractions import Fraction
 from functools import total_ordering
 
 
 class ValueProblem(Exception):
-    """An operation that makes no sense, such as money times money."""
+    """An operation that makes no sense, such as dollars times dollars, or dollars plus euros."""
+
+
+@dataclass(frozen=True)
+class Unit:
+    """A unit of account: a currency, a company's scrip, points, hours. Declared, except the
+    US dollar, which `$` writes. Two units are the same if they have the same name."""
+    name: str
+    gloss: str = field(default="", compare=False)
+    minor: int | None = field(default=None, compare=False)     # decimal places of its least part
+    written: str = field(default="", compare=False)            # a sign written before amounts
+
+    def __str__(self):
+        return self.name
+
+
+USD = Unit("USD", "US dollar", 2, "$")
 
 
 @total_ordering
 @dataclass(frozen=True)
-class Money:
+class Quantity:
+    """An exact amount in a unit, or in a ratio of units such as dollars per hour. A plain
+    number has no unit and is a Fraction, not a Quantity."""
     amount: Fraction
+    units: tuple = ((USD, 1),)          # ((Unit, power), ...), sorted by name, never empty
 
     def __lt__(self, other):
-        return self.amount < other.amount if isinstance(other, Money) else NotImplemented
+        if isinstance(other, Quantity) and other.units == self.units:
+            return self.amount < other.amount
+        return NotImplemented
+
+    @property
+    def unit(self) -> Unit | None:
+        """The unit, if it is just one."""
+        return self.units[0][0] if len(self.units) == 1 and self.units[0][1] == 1 else None
+
+    def unit_name(self) -> str:
+        top = "*".join(u.name for u, p in self.units if p > 0) or "1"
+        below = [u.name for u, p in self.units if p < 0]
+        return top + "".join("/" + b for b in below)
 
     def __str__(self):
-        cents = round_half_up(self.amount * 100)
-        if Fraction(cents, 100) != self.amount:     # e.g. a rate of $9.375 an hour
-            return f"${float(self.amount):,.6f}".rstrip("0")
-        sign = "-" if cents < 0 else ""
-        return f"{sign}${abs(cents) // 100:,}.{abs(cents) % 100:02d}"
+        top = [u for u, p in self.units if p > 0]
+        lead = top[0] if len(top) == 1 else None
+        sign = "-" if self.amount < 0 else ""
+        number = amount_text(abs(self.amount), lead.minor if lead else None)
+        if lead and lead.written:
+            below = "".join("/" + u.name for u, p in self.units if p < 0)
+            return f"{sign}{lead.written}{number}{below}"
+        return f"{sign}{number} {self.unit_name()}"
+
+
+def Money(amount, unit: Unit = USD) -> Quantity:
+    return Quantity(Fraction(amount), ((unit, 1),))
+
+
+def amount_text(x: Fraction, minor: int | None) -> str:
+    if minor is not None and (x * 10 ** minor).denominator == 1:
+        whole, part = divmod(int(x * 10 ** minor), 10 ** minor)
+        return f"{whole:,}" + (f".{part:0{minor}d}" if minor else "")
+    if x.denominator == 1:
+        return f"{x.numerator:,}"
+    return f"{float(x):,.6f}".rstrip("0")       # e.g. a rate of $9.375 an hour
 
 
 @dataclass(frozen=True)
@@ -62,44 +109,57 @@ def show(v) -> str:
     return str(v)
 
 
+def combine(a: Quantity | Fraction, b: Quantity | Fraction, sign: int):
+    """The units of a * b (sign 1) or a / b (sign -1)."""
+    powers: dict = {}
+    for q, k in ((a, 1), (b, sign)):
+        for u, p in getattr(q, "units", ()):
+            powers[u] = powers.get(u, 0) + k * p
+    return tuple(sorted(((u, p) for u, p in powers.items() if p), key=lambda x: x[0].name))
+
+
+def with_units(amount: Fraction, units: tuple, a, b, op):
+    if not units:
+        return amount
+    if any(abs(p) > 1 for _, p in units):
+        raise ValueProblem(f"cannot compute {show(a)} {op} {show(b)}: "
+                           "a unit times itself means nothing")
+    return Quantity(amount, units)
+
+
+def _zero_as(x, other):
+    """The sum of nothing is a plain 0, which stands for nothing of any unit."""
+    if isinstance(x, Fraction) and x == 0 and isinstance(other, Quantity):
+        return Quantity(Fraction(0), other.units)
+    return x
+
+
 def arith(op: str, a, b):
     if a is UNKNOWN or b is UNKNOWN:
         return UNKNOWN
-    num_a, num_b = isinstance(a, Fraction), isinstance(b, Fraction)
-    mon_a, mon_b = isinstance(a, Money), isinstance(b, Money)
-    # The sum of nothing is a plain 0, and may be added to or compared with money.
     if op in "+-":
-        if mon_a and num_b and b == 0:
-            return a
-        if mon_b and num_a and a == 0:
-            return b if op == "+" else Money(-b.amount)
+        a, b = _zero_as(a, b), _zero_as(b, a)
+    num_a, num_b = isinstance(a, Fraction), isinstance(b, Fraction)
+    q_a, q_b = isinstance(a, Quantity), isinstance(b, Quantity)
     sign = 1 if op == "+" else -1
     if op in "+-":
         if num_a and num_b:
             return a + sign * b
-        if mon_a and mon_b:
-            return Money(a.amount + sign * b.amount)
+        if q_a and q_b:
+            if a.units != b.units:
+                raise ValueProblem(f"cannot compute {show(a)} {op} {show(b)}: "
+                                   f"{a.unit_name()} and {b.unit_name()} are different units")
+            return Quantity(a.amount + sign * b.amount, a.units)
         if isinstance(a, date) and num_b and b.denominator == 1:
             return a + timedelta(days=sign * int(b))
         if op == "-" and isinstance(a, date) and isinstance(b, date):
             return Fraction((a - b).days)
-    if op == "*":
-        if num_a and num_b:
-            return a * b
-        if mon_a and num_b:
-            return Money(a.amount * b)
-        if num_a and mon_b:
-            return Money(a * b.amount)
-    if op == "/":
-        divisor = b.amount if mon_b else b if num_b else None
-        if divisor == 0:
+    if op in "*/" and (num_a or q_a) and (num_b or q_b):
+        x, y = (a.amount if q_a else a), (b.amount if q_b else b)
+        if op == "/" and y == 0:
             raise ValueProblem(f"division by zero: {show(a)} / {show(b)}")
-        if num_a and num_b:
-            return a / b
-        if mon_a and num_b:
-            return Money(a.amount / b)
-        if mon_a and mon_b:
-            return a.amount / b.amount
+        return with_units(x * y if op == "*" else x / y, combine(a, b, 1 if op == "*" else -1),
+                          a, b, op)
     raise ValueProblem(f"cannot compute {show(a)} {op} {show(b)}")
 
 
@@ -107,51 +167,63 @@ def compare(op: str, a, b):
     """True, False, or UNKNOWN."""
     if a is UNKNOWN or b is UNKNOWN:
         return UNKNOWN
-    if isinstance(a, Money) and isinstance(b, Fraction) and b == 0:
-        b = Money(Fraction(0))
-    if isinstance(b, Money) and isinstance(a, Fraction) and a == 0:
-        a = Money(Fraction(0))
+    a, b = _zero_as(a, b), _zero_as(b, a)
     if op == "=":
         return a == b
     if op == "!=":
         return a != b
-    if type(a) is not type(b) or not isinstance(a, (Fraction, Money, date)):
+    if isinstance(a, Quantity) and isinstance(b, Quantity) and a.units != b.units:
+        raise ValueProblem(f"cannot compare {show(a)} {op} {show(b)}: "
+                           f"{a.unit_name()} and {b.unit_name()} are different units")
+    if type(a) is not type(b) or not isinstance(a, (Fraction, Quantity, date)):
         raise ValueProblem(f"cannot compare {show(a)} {op} {show(b)}")
     return {"<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b}[op]
 
 
-def _as_money_pair(a, b):
-    if isinstance(a, Money) and isinstance(b, Fraction) and b == 0:
-        return a, Money(b)
-    if isinstance(b, Money) and isinstance(a, Fraction) and a == 0:
-        return Money(a), b
-    return a, b
-
-
 def _max(a, b):
-    a, b = _as_money_pair(a, b)
+    a, b = _zero_as(a, b), _zero_as(b, a)
     return a if compare(">=", a, b) else b
 
 
 def _min(a, b):
-    a, b = _as_money_pair(a, b)
+    a, b = _zero_as(a, b), _zero_as(b, a)
     return a if compare("<=", a, b) else b
 
 
+def _round_to(m, places, what):
+    if isinstance(m, Fraction) and m == 0:
+        return Money(0)                 # the sum of nothing, in dollars as it always was
+    if not isinstance(m, Quantity) or m.unit is None:
+        raise ValueProblem(f"{what}() wants an amount in one unit, not {show(m)}")
+    scale = 10 ** places
+    return Quantity(Fraction(round_half_up(m.amount * scale), scale), m.units)
+
+
 def _cents(m):
-    if isinstance(m, Fraction) and m == 0:
-        return Money(m)
-    if not isinstance(m, Money):
-        raise ValueProblem(f"cents() wants money, not {show(m)}")
-    return Money(Fraction(round_half_up(m.amount * 100), 100))
+    """To the hundredth of the unit."""
+    return _round_to(m, 2, "cents")
 
 
-def _dollars(m):
+def _whole(m):
+    """To a whole unit."""
+    return _round_to(m, 0, "whole")
+
+
+def _minor(m):
+    """To the least part of the unit: a cent, a whole yen, a thousandth of a dinar."""
+    if isinstance(m, Quantity) and m.unit is not None and m.unit.minor is None:
+        raise ValueProblem(f"minor(): {m.unit.name} has no least part declared")
     if isinstance(m, Fraction) and m == 0:
-        return Money(m)
-    if not isinstance(m, Money):
-        raise ValueProblem(f"dollars() wants money, not {show(m)}")
-    return Money(Fraction(round_half_up(m.amount)))
+        return m
+    return _round_to(m, m.unit.minor if isinstance(m, Quantity) and m.unit else 0, "minor")
+
+
+def _unit_of(x):
+    if isinstance(x, Quantity):
+        return Symbol(x.unit_name())
+    if isinstance(x, Fraction):
+        return Symbol("number")
+    raise ValueProblem(f"unit_of() wants an amount, not {show(x)}")
 
 
 def _year(d):
@@ -177,9 +249,10 @@ def _day(y, m, d):
 
 def _nearest(x, n):
     """x rounded to the nearest multiple of n, halves up."""
-    if not isinstance(x, Fraction) or not isinstance(n, Fraction) or n <= 0:
-        raise ValueProblem(f"nearest() wants numbers, not {show(x)} and {show(n)}")
-    return round_half_up(x / n) * n
+    ratio = arith("/", x, n) if isinstance(n, (Fraction, Quantity)) else None
+    if not isinstance(ratio, Fraction) or compare("<=", n, _zero_as(Fraction(0), n)):
+        raise ValueProblem(f"nearest() wants two amounts in the same unit, not {show(x)} and {show(n)}")
+    return arith("*", Fraction(round_half_up(ratio)), n)
 
 
 def _weekday(d):
@@ -193,7 +266,10 @@ FUNCTIONS = {
     "max": (2, _max),
     "min": (2, _min),
     "cents": (1, _cents),
-    "dollars": (1, _dollars),
+    "dollars": (1, _whole),
+    "whole": (1, _whole),
+    "minor": (1, _minor),
+    "unit_of": (1, _unit_of),
     "year": (1, _year),
     "next_month": (2, _next_month),
     "day": (3, _day),

@@ -17,6 +17,7 @@ python3 -m tests.test_withholding                         # every published with
 python3 -m owes state     examples/ana/oregon.owes        # the same November, with Oregon's share
 python3 -m owes ask       examples/seattle/ledger.owes    # Seattle's taxes, and what they turn on
 python3 -m tests.test_oregon                              # Oregon's tables, three minutes
+python3 -m owes state     examples/points/ledger.owes     # coffee paid for in part with points
 ```
 
 ## The language
@@ -59,7 +60,30 @@ as the tax tables for another year, a kind of payment no rule lists, or a place 
 recorded. The engine does not
 guess. It carries the open issue to what depends on it, and drops it where it cannot matter.
 
-Arithmetic is exact, and money is a type: money times money is an error.
+Arithmetic is exact, and amounts carry their units. A `unit` is declared, with the decimal
+places of its least part and, if it has one, the sign written before it:
+
+```
+unit EUR "Euro" minor 2 written €
+unit cafe_points "Corner Café points" minor 0
+unit hour "an hour of work"
+```
+
+`$` is the US dollar, built in; `rules/currencies.owes` declares the rest of ISO 4217. Amounts are
+written `€1,470.50`, `800 JPY` or `500 cafe_points`. Units multiply and divide: `$30 / 1 hour * 46
+hour` is `$1,380.00`. Adding dollars to yen, or dollars times dollars, is an error, which leaves
+what rests on it undecided. Nothing converts one unit into another except a rule: an exchange rate
+is a fact someone attests or a table someone publishes, and the proof says which.
+
+A payment discharges an obligation only in the unit owed, unless the creditor `accepts` another,
+at a rate, and may: `settlement/power-to-accept` is an ordinary conclusion that other rules take
+away. The Fair Labor Standards Act takes it away for wages (29 CFR 531.27, 531.34): scrip does not
+pay them.
+
+Names are any Unicode identifier. In a rule a bare name is a variable and `:name` a symbol; in a
+ledger, where nothing is a variable, a bare name is a symbol. Case means nothing. A variable
+written only once is refused, names that mix scripts or look like other names are warned of, and
+characters that reorder displayed text are refused.
 
 ## What is where
 
@@ -69,9 +93,11 @@ Arithmetic is exact, and money is a type: money times money is an error.
 | `owes/engine.py` | Derivation |
 | `owes/proof.py` | Showing, checking and comparing proofs |
 | `owes/cli.py` | The views |
-| `rules/` | Discharge; federal overtime; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit; Seattle's payroll expense, social housing and B&O taxes; Seattle's minimum wage, sick time, scheduling and app-work laws |
+| `owes/values.py`, `owes/names.py` | Values and units; names and the Unicode data behind their warnings |
+| `rules/` | Discharge; currencies; federal overtime; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit; Seattle's payroll expense, social housing and B&O taxes; Seattle's minimum wage, sick time, scheduling and app-work laws |
 | `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, Oregon's and Seattle's examples, and the published tables as CSV |
-| `tools/` | Copies published tables out of their PDFs; writes Seattle's examples as cases |
+| `examples/points/` | A made-up rewards programme: points earned, spent at a cent each, lapsing after a year, oldest first |
+| `tools/` | Copies published tables out of their PDFs; writes Seattle's examples as cases; writes `currencies.owes` and the Unicode tables from their publishers' files |
 
 ## Where the rules come from
 
@@ -85,11 +111,12 @@ Arithmetic is exact, and money is a type: money times money is an error.
 | `seattle-bo` | SMC 5.45.050, 5.45.100.W, 5.55.040 (Ordinances 127259, 127267); RCW 82.32.045; Director's Rule 5-013 | The sections used |
 | `fit` | 26 U.S.C. 3401, 3402 (2024 edition); 26 CFR 31.3402 (eCFR); IRS Publication 15-T (2026) | 3401(a) and 3402 in outline; the regulations on certificates, exemption and supplemental wages. The amounts are the publication's tables, which 3402(a)(1) leaves to the Secretary |
 | `oregon` | ORS 316.162 to 316.197, 316.085; 150-206-436 (2026) | The sections used. The amounts are the Department's, as ORS 316.172 leaves them. Its administrative rules were not to be had |
-| `flsa` | 29 U.S.C. 206, 207, 213 (2024 edition); 29 CFR part 778 (eCFR, 30 November 2026) | 207 to (n) and the sections of 778 used; 206 and 213 in the parts used. Long paragraphs of 778 were cut short |
+| `flsa` | 29 U.S.C. 206, 207, 213 (2024 edition); 29 CFR part 778 (eCFR, 30 November 2026); 29 CFR 531.27, 531.34 (eCFR, 1 November 2026) | 207 to (n) and the sections of 778 used; 206 and 213 in the parts used. Long paragraphs of 778 were cut short. 531.27 and .34 in full; the facilities and tips of 3(m) are not encoded |
 | `cfr541` | 29 CFR part 541 (the same date) | The general rules, and subpart G but for 541.603 and .606 |
 | `fica` | 26 U.S.C. 3101, 3102, 3111, 3121 (2024 edition); 26 CFR 31.3121(a)(1)-1 | 3101, 3121(a) in the parts used, 3102, and 3111(a) and (b). The wage base is announced |
 | `withholding` | 26 CFR 31.6302-1 (the same date) | (a) to (f). Not its examples. The 2026 holidays are from memory |
 | `settlement` | Common sense | No |
+| `currencies` | ISO 4217 list one, published by SIX on 17 September 2026 | All of it. € £ ₹ are assigned as signs here; the list has none |
 
 No code as now in force was read: the publisher of the Seattle Municipal Code refuses automated
 access, so these are ordinances as passed, and an amendment nobody found would be missed.
@@ -182,9 +209,12 @@ The rules are a reading by a language model, from section texts that were looked
 
 ## What it does not do
 
-- **No circular definitions.** They are refused. Some tax law is circular on purpose.
-- **No income tax return.** Withholding is federal and Oregon, for 2026 only. Every wage is treated
-  as regular: no flat rates for bonuses, no pre-tax deductions. Oregon's transit tax, paid leave
+- **No circular definitions.** They are refused. Some tax law is circular on purpose. So is a
+  points balance that refuses an overdraft: whether one redemption was within the balance turns
+  on whether the earlier ones were. `examples/points/` counts every redemption as honoured, and
+  spends oldest first by unrolling the recursion into a least of a set, which works but takes
+  four rules.
+- **No income tax return.** Withholding is federal and Oregon, for 2026 only. Oregon's transit tax, paid leave
   and workers' benefit contributions are not encoded, nor work partly outside the state.
 - **One method.** An employer may choose between the percentage and wage bracket methods, which
   differ by a dollar or so. Only the first is encoded. In Oregon the choice is worth $263 a year.
