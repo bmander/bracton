@@ -1,12 +1,12 @@
-public seattle_housing "Seattle social housing tax: SMC 5.37, Director's Rule 5-981"
-# No threshold, no inflation adjustment. From 2025; that year's is all due with the fourth quarter.
-# The City's page says the Hours Method lets a business leave out employees with less than 40 hours
-# in Seattle; 5-981, with its examples cut out, does not. Taken: the page.
+public seattle_housing "Seattle social housing tax: SMC 5.37 (Initiative 137, Proposition 1A of 2025); Director's Rule 5-981"
+# No threshold, no inflation adjustment. From 2025 (5.37.080); that year's is all due with the fourth
+# quarter. 5.37.030 takes the method of 5.38.025 as in effect on January 1, 2024, which includes
+# leaving out employees with less than 40 hours in Seattle under the Hours Method.
 # Not encoded: estimating by the prior year.
 
 use "seattle-pay.owes"
 
-rule (3) "excess compensation is what exceeds $1 million"
+rule 5.37.020 "excess compensation is annual compensation in excess of $1,000,000"
     excess(B, W, Y, Q) = max($0, C - $1,000,000)
     when compensation(B, W, Y, Q) = C
          Y >= 2025
@@ -73,7 +73,7 @@ rule early
          taxable_part(B, W, Y) = Part
          Before = sum of excess(B, W, Y, Q - 1)
 
-rule five-percent
+rule 5.37.040.B "5% of the excess compensation paid in Seattle"
     sht_to_date(B, Y, Q) = cents(T * 5%)
     when excess(B, _, Y, Q) = _
          T = sum of seattle_excess(B, _, Y, Q)

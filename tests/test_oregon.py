@@ -213,8 +213,8 @@ class Formula(unittest.TestCase):
     def test_exemption_and_its_lapse(self):
         claim = [*self.form("single", at=date(2025, 6, 1)),
                  event("or_w4_exempt", FIRM, Symbol("w"), date(2025, 6, 1))]
-        self.assertIsNone(self.result(2100, *claim, day=date(2026, 2, 14)))
-        self.assertEqual(self.result(2100, *claim, day=date(2026, 2, 15)), "$168.00")
+        self.assertIsNone(self.result(2100, *claim, day=date(2026, 2, 15)))
+        self.assertEqual(self.result(2100, *claim, day=date(2026, 2, 16)), "$168.00")
         renewed = [*claim, *self.form("single", at=date(2026, 2, 20)),
                    event("or_w4_exempt", FIRM, Symbol("w"), date(2026, 2, 20))]
         self.assertIsNone(self.result(2100, *renewed))
@@ -222,6 +222,16 @@ class Formula(unittest.TestCase):
     def test_extra(self):
         extra = event("or_w4_extra", FIRM, Symbol("w"), date(2026, 1, 1), value=Money(Fraction(25)))
         self.assertEqual(self.result(2100, *self.form("single"), extra, federal=100), "$174.07")
+
+    def test_not_wages(self):                   # ORS 316.162(2)
+        w = Symbol("w")
+        kind = event("not_oregon_wages", FIRM, w, value=Symbol("domestic_service"))
+        self.assertIsNone(self.result(2100, kind))
+        self.assertIsNone(self.result(2100, kind, *self.form("single"), federal=100))
+
+    def test_tables_are_an_open_issue(self):
+        method = event("oregon_method", FIRM, value=Symbol("tables"))
+        self.assertEqual(self.result(2100, *self.form("single"), method, federal=100), {"gap"})
 
     def test_other_years_are_a_gap(self):
         self.assertEqual(self.result(2100, *self.form("single"), day=date(2027, 3, 5)), {"gap"})

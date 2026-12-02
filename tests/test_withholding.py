@@ -149,13 +149,13 @@ class Published(unittest.TestCase):
 class Forms(unittest.TestCase):
     """Worked by hand from Worksheet 1A: $2,000 every two weeks unless it says otherwise."""
 
-    def withheld(self, *events, day=DAY, wage=2000, frequency="biweekly"):
+    def withheld(self, *events, day=DAY, wage=2000, frequency="biweekly", pred="withholding"):
         f, w = Symbol("firm"), Symbol("w")
         events = [event("wages_paid", f, w, day, value=Money(Fraction(wage))),
                   event("paid_every", f, w, value=Symbol(frequency)), *events]
         m = Model(dataclasses.replace(base_program(), events=events))
         self.assertEqual(m.warnings, [])
-        cell = m.cell("withholding", (f, w, day))
+        cell = m.cell(pred, (f, w, day, Symbol("income_tax")) if pred == "withheld" else (f, w, day))
         if cell is None or not cell.holding:
             return None
         if cell.winner is None:
@@ -221,6 +221,46 @@ class Forms(unittest.TestCase):
 
     def test_unknown_pay_period_is_a_gap(self):
         self.assertEqual(self.withheld(frequency="fortnightly"), {"gap"})
+
+    def test_a_later_form_takes_effect_by_the_30th_day(self):       # 31.3402(f)(3)-1(b)
+        forms = (self.new(), self.new("joint", date(2026, 4, 1)),
+                 self.w4("w4_furnished", date(2026, 1, 20), date(2026, 4, 1)))
+        self.assertEqual(self.withheld(*forms), "$76.15")       # in effect from 19 February
+
+    def test_exemption_lapses_after_15_february(self):              # 31.3402(f)(4)-1(b)
+        claim = (self.new(at=date(2025, 6, 1)), self.w4("w4_exempt", at=date(2025, 6, 1)))
+        self.assertIsNone(self.withheld(*claim, day=date(2026, 2, 13)))
+        self.assertEqual(self.withheld(*claim, day=date(2026, 2, 27)), "$156.15")
+
+    def supplemental(self, amount, *more, day=DAY):
+        bonus = event("supplemental", Symbol("firm"), Symbol("w"), day, Symbol("bonus"),
+                      value=Money(Fraction(amount)))
+        return self.withheld(self.new(), bonus, *more, wage=2000 + amount, day=day, pred="withheld")
+
+    def test_supplemental_aggregated(self):                         # 31.3402(g)-1(a)(6)
+        # 3,000 every two weeks: 78,000 - 8,600 = 69,400; 5,800 + 22% of 11,500 = 8,330; / 26
+        self.assertEqual(self.supplemental(1000), "$320.38")
+
+    def test_supplemental_at_the_flat_rate(self):                   # (a)(7)
+        elect = (event("flat_rate_elected", Symbol("firm"), Fraction(2026)),
+                 event("regular_withheld", Symbol("firm"), Symbol("w"), Fraction(2026)))
+        self.assertEqual(self.supplemental(1000, *elect), "$376.15")     # 156.15 + 220
+        self.assertEqual(self.supplemental(1000, *elect[:1]), "$320.38")  # nothing withheld before
+
+    def test_over_a_million(self):                                  # (a)(2): 37% on the excess
+        elect = (event("flat_rate_elected", Symbol("firm"), Fraction(2026)),
+                 event("regular_withheld", Symbol("firm"), Symbol("w"), Fraction(2026)))
+        self.assertEqual(self.supplemental(1_000_100, *elect), "$220,193.15")   # 156.15 + 220,000 + 37
+
+    def test_excluded_from_wages(self):                             # 3401(a)(12)
+        excluded = event("income_tax_excluded", Symbol("firm"), Symbol("w"), DAY, Symbol("k"),
+                         Symbol("elective_deferral"), value=Money(Fraction(200)))
+        # 1,800: 46,800 - 8,600 = 38,200; 1,240 + 12% of 18,300 = 3,436; / 26
+        self.assertEqual(self.withheld(excluded), "$132.15")
+
+    def test_other_methods_are_an_open_issue(self):
+        self.assertEqual(self.withheld(event("withholding_method", Symbol("firm"), Symbol("w"),
+                                             value=Symbol("wage_bracket"), by="firm")), {"gap"})
 
     def test_nonresident_alien_in_the_publication(self):
         # Page 7: $31, by the bracket table. $526.90 * 52 - 4,300 = 23,098.80;

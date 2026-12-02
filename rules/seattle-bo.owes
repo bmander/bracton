@@ -1,12 +1,20 @@
-public seattle_bo "Seattle business license (B&O) tax: SMC 5.45, Director's Rule 5-013"
-# Rates are from the City's table. Encoded from 2018.
+public seattle_bo "Seattle business license (B&O) tax: SMC 5.45.050, 5.45.100.W, 5.55.040 (Ordinances 127259 and 127267); Director's Rule 5-013"
+# Rates as in 5.45.050 as amended by Ordinance 127267. Encoded from 2018 to 2032, and from 2033.
 # Not encoded: the multiple activities credit, apportionment, the credits for cancer centers and
-# pediatric hospitals, how amounts are classified, and the license fee.
-# 5-013(4)(a) gives the deduction to those with "more than" the threshold and (3)(a) taxes those
-# "equal to or greater". At exactly $2 million the tax is nothing either way.
-# For a quarterly filer, (4)(c) takes the deduction from the earliest quarter and (4)(b) from the
-# highest rate. Taken: quarter first, and the highest rate within it. That can differ from the
-# highest rate over the whole year.
+# pediatric hospitals (5.45.105), how amounts are classified, and the license fee.
+#
+# 5.45.100.W lets taxpayers with several activities "choose the business activities to which they
+# apply the standard deduction". Director's Rule 5-013(4)(b) has the City allocate it, highest rate
+# first, and (4)(c) by the earliest quarter. Taken: the taxpayer's choice where one is recorded, and
+# the Rule's allocation where none is.
+#
+# 5.55.040.D.1 says no tax is due if gross income "after all allowable deductions" is under the
+# threshold. Read literally that includes the standard deduction, and nothing is due under $4
+# million. 5-013(3)(a) excludes it. Taken: the Rule, unless a taxpayer contests it, when it is a
+# question for the Hearing Examiner.
+#
+# 5.55.040.A makes returns due as RCW 82.32.045(1) to (3) provide: an annual return by April 15.
+# The City's page says April 30. Taken: the ordinance.
 
 use "settlement.owes"
 
@@ -17,7 +25,19 @@ fact deductions(Business, Year, Quarter, Class) = Amount "general deductions, SM
 fact files_quarterly(Business, Year)
     attested by Business or seattle
 
-table rates-2026 "2026-2032"
+table rates-2033 "5.45.050, from 2033"
+    bo_rate(latest, Class) = Rate
+    row manufacturing      0.273%
+    row extracting         0.273%
+    row printing           0.273%
+    row publishing         0.273%
+    row wholesaling        0.273%
+    row retailing          0.273%
+    row tour_operators     0.273%
+    row service            0.526%
+    row transporting_freight 0.526%
+
+table rates-2026 "5.45.050, 2026 to 2032 (Ordinance 127267)"
     bo_rate(recent, Class) = Rate
     row manufacturing      0.342%
     row extracting         0.342%
@@ -29,7 +49,7 @@ table rates-2026 "2026-2032"
     row service            0.658%
     row transporting_freight 0.658%
 
-table rates-2018 "2018-2025"
+table rates-2018 "5.45.050, 2018 to 2025"
     bo_rate(earlier, Class) = Rate
     row manufacturing      0.222%
     row extracting         0.222%
@@ -47,16 +67,22 @@ rule era-recent
          Y >= 2026
          Y <= 2032
 
+rule era-latest
+    era(Y) = latest
+    when gross_income(_, Y, _, _) = _
+         Y >= 2033
+
 rule era-earlier
     era(Y) = earlier
     when gross_income(_, Y, _, _) = _
          Y >= 2018
          Y <= 2025
 
-rule (3)(a)-threshold "$2 million from 2026, and $100,000 before"
+rule 5.55.040.D.3 "$2 million from 2026"
     threshold(Y) = $2,000,000
-    when era(Y) = recent
-rule (3)(c)-before
+    when gross_income(_, Y, _, _) = _
+         Y >= 2026
+rule 5.55.040.D.3-before "and $100,000 from 2010 to 2025"
     threshold(Y) = $100,000
     when era(Y) = earlier
 
@@ -99,23 +125,62 @@ rule ahead-earlier "revenue that takes the deduction first: earlier periods"
          Earlier = sum of at_rate(B, Y, P2, _) where P2 < P
          Higher = sum of at_rate(B, Y, P, Rate2) where Rate2 > Rate
 
-rule (4)(b) "the standard deduction, up to $2 million, highest rate first"
+rule 5-013(4)(b) "the standard deduction, up to $2 million, highest rate first, earliest quarter first"
     standard_deduction(B, Y, P, Rate) = min(T, max($0, $2,000,000 - Ahead))
     when at_rate(B, Y, P, Rate) = T
-         era(Y) = recent
+         Y >= 2026
          ahead(B, Y, P, Rate) = Ahead
+         not deduction_chosen(B, Y, _, _) = _
+
+fact deduction_chosen(Business, Year, Quarter, Class) = Amount "standard deduction the taxpayer applies to this activity"
+    attested by Business
+
+rule chosen-in-period
+    chosen(B, Y, P, Rate) = A
+    when at_rate(B, Y, P, Rate) = _
+         A = sum of chosen_piece(B, Y, P, Rate, _, _)
+
+rule chosen-piece
+    chosen_piece(B, Y, P, Rate, Q, Class) = A
+    when deduction_chosen(B, Y, Q, Class) = A
+         period(B, Y, Q) = P
+         era(Y) = Era
+         bo_rate(Era, Class) = Rate
+
+rule 5.45.100.W "the taxpayer may choose the activities to which it applies the deduction"
+    standard_deduction(B, Y, P, Rate) = min(T, C)
+    when at_rate(B, Y, P, Rate) = T
+         Y >= 2026
+         deduction_chosen(B, Y, _, _) = _
+         chosen(B, Y, P, Rate) = C
+         Total = sum of deduction_chosen(B, Y, _, _)
+         Total <= $2,000,000
+
+rule 5.45.100.W-over "but no more than $2 million"
+    standard_deduction(B, Y, P, Rate) = unencoded
+    when at_rate(B, Y, P, Rate) = _
+         Y >= 2026
+         Total = sum of deduction_chosen(B, Y, _, _)
+         Total > $2,000,000
 
 rule line
     bo_line(B, Y, P, Rate) = (T - S) * Rate
     when at_rate(B, Y, P, Rate) = T
          S = sum of standard_deduction(B, Y, P, Rate)
 
-rule class-unlisted "this class of business, or this year"
+rule class-unlisted "this class of business"
     bo_tax(B, Y) = unencoded
     when gross_income(B, Y, _, _) = _
+         unclassed(B, Y)
+
+rule year-unlisted "this year"
+    bo_tax(B, Y) = unencoded
+    when gross_income(B, Y, _, _) = _
+         not era(Y) = _
 
 rule bo "the tax"
     overrides class-unlisted
+    overrides year-unlisted
     bo_tax(B, Y) = cents(T)
     when taxable_revenue(B, Y) = _
          era(Y) = _
@@ -134,15 +199,36 @@ rule unclassed
          era(Y) = Era
          not bo_rate(Era, Class) = _
 
-rule (3)(a) "below the threshold, no tax"
+rule 5.55.040.D.1 "below the threshold, after deductions but the standard deduction, no tax"
     disapplies bo for bo_tax(B, Y)
     disapplies class-unlisted for bo_tax(B, Y)
+    disapplies year-unlisted for bo_tax(B, Y)
     when taxable_revenue(B, Y) = T
          threshold(Y) = Threshold
          T < Threshold
 
-rule owed "with an annual return, due April 30; a quarterly filer's last is January 31"
-    owes(B, seattle, business_license_tax, Y) = T  due day(Y + 1, 4, 30)
+fact contests_threshold(Business, Year) "the taxpayer says the standard deduction counts toward the threshold"
+    attested by Business
+
+judgment all_deductions(Business, Year)
+    "Do 'all allowable deductions' in SMC 5.55.040.D.1 include the standard deduction of 5.45.100.W, for {Business} in {Year}?"
+    answered by seattle
+    open to Business
+    settled by hearing_examiner
+
+rule 5.55.040.D.1-literal "and below it after the standard deduction too, if that is how the ordinance reads"
+    disapplies bo for bo_tax(B, Y)
+    disapplies class-unlisted for bo_tax(B, Y)
+    disapplies year-unlisted for bo_tax(B, Y)
+    when taxable_revenue(B, Y) = T
+         Y >= 2026
+         threshold(Y) = Threshold
+         contests_threshold(B, Y)
+         judged all_deductions(B, Y)
+         T - $2,000,000 < Threshold
+
+rule owed "5.55.040.A and RCW 82.32.045(3): an annual return by April 15; a quarterly filer's last by January 31"
+    owes(B, seattle, business_license_tax, Y) = T  due day(Y + 1, 4, 15)
     when bo_tax(B, Y) = T
          T > 0
          not files_quarterly(B, Y)

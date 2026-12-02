@@ -139,6 +139,18 @@ class Payroll(Files):
         self.assertIsNone(self.pet(m))
 
 
+    def test_methods_must_match_for_the_exemption(self):    # 5.38.025.D
+        events = (self.ev("business_location(co, hq) = seattle") + self.person("a", 200000)
+                  + self.person("b", 10000000, year=2025) + self.ev("elects_hours(co, payroll, 2026)")
+                  + self.ev("only_in_seattle(co, a, 2026)"))
+        self.assertEqual(self.pet(self.model(events)), {"gap"})
+
+    def test_temporary_workers_from_an_agency(self):        # 5.38.050.D against example 32
+        events = (self.base() + self.person("a", 200000)
+                  + self.ev("engaged_from_agency(co, t, 2026) = temps"))
+        self.assertEqual(self.pet(self.model(events)), {"gap"})
+
+
 class Housing(Files):
     def test_before_2025(self):
         m = self.model(self.base(2024) + self.person("a", 3000000, year=2024))
@@ -170,6 +182,24 @@ class BusinessTax(Files):
         rows = self.gross((1, "retailing", 2000000), (2, "service", 2000000))
         self.assertEqual(self.tax(rows), "$6,840.00")       # by the year: service all deducted
         self.assertEqual(self.tax(rows + self.ev("files_quarterly(co, 2026)")), "$13,160.00")
+
+    def test_the_taxpayer_may_choose(self):         # 5.45.100.W
+        rows = self.gross((4, "service", 1500000), (4, "retailing", 1500000))
+        chosen = self.ev("deduction_chosen(co, 2026, 4, retailing) = $1500000") + self.ev(
+            "deduction_chosen(co, 2026, 4, service) = $500000")
+        self.assertEqual(self.tax(rows + chosen), "$6,580.00")     # what is left: 1M of service
+
+    def test_whether_the_threshold_counts_the_deduction(self):      # 5.55.040.D.1
+        rows = self.gross((4, "service", 3000000)) + self.ev("contests_threshold(co, 2026)")
+        self.assertEqual(self.tax(rows), {"judgment"})
+        ruled = 'answer all_deductions(co, 2026) is {} on 2026-12-31 by examiner for hearing_examiner because "x"\n'
+        self.assertIsNone(self.tax(rows + ruled.format("yes")))
+        self.assertEqual(self.tax(rows + ruled.format("no")), "$6,580.00")
+
+    def test_annual_return_due_april_15(self):      # 5.55.040.A, RCW 82.32.045(3)
+        m = self.model(self.gross((4, "service", 3000000)))
+        self.assertEqual([str(k[3]) for k, c in m.obligations()], ["2026"])
+        self.assertEqual(str(m.obligations()[0][1].winner.due), "2027-04-15")
 
     def test_unlisted_class_is_undecided(self):
         self.assertEqual(self.tax(self.gross((4, "wizardry", 9000000))), {"gap"})

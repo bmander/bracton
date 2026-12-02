@@ -81,9 +81,10 @@ Arithmetic is exact, and money is a type: money times money is an error.
 | `seattle-sick-time` | Ordinance 125499; SHRR 70 | The sections used, 14.16.010 to .025 against the signed scan; the rest from the draft |
 | `seattle-wage` | Ordinances 124490 and 124960; SHRR 90 | The sections used, from the signed scans. Rates are from announcements |
 | `seattle-app-work` | Ordinance 126595; SHRR 240 | The sections used. Rates are from the City's memo and page |
-| `seattle-pay`, `-payroll`, `-housing`, `-bo` | Director's Rules 5-980, 5-981, 5-013; the City's rate pages and forms | The rules, yes. **Not** SMC 5.38, 5.37 or 5.45 |
-| `fit` | IRS Publication 15-T (2026) | Worksheet 1A, page 12 and pages 2 to 9. **Not** 26 U.S.C. 3402 or its regulations |
-| `oregon` | 150-206-436 (2026) | Yes. **Not** ORS 316 |
+| `seattle-pay`, `-payroll`, `-housing` | SMC 5.38 (Ordinances 126108, 126309), 5.37 (Initiative 137); Director's Rules 5-980, 5-981 | The ordinances. Rates from 2024 and the healthcare deduction after 2023 are the City's table: the legislation of November 2023 was not found |
+| `seattle-bo` | SMC 5.45.050, 5.45.100.W, 5.55.040 (Ordinances 127259, 127267); RCW 82.32.045; Director's Rule 5-013 | The sections used |
+| `fit` | 26 U.S.C. 3401, 3402 (2024 edition); 26 CFR 31.3402 (eCFR); IRS Publication 15-T (2026) | 3401(a) and 3402 in outline; the regulations on certificates, exemption and supplemental wages. The amounts are the publication's tables, which 3402(a)(1) leaves to the Secretary |
+| `oregon` | ORS 316.162 to 316.197, 316.085; 150-206-436 (2026) | The sections used. The amounts are the Department's, as ORS 316.172 leaves them. Its administrative rules were not to be had |
 | `flsa` | 29 U.S.C. 206, 207, 213 (2024 edition); 29 CFR part 778 (eCFR, 30 November 2026) | 207 to (n) and the sections of 778 used; 206 and 213 in the parts used. Long paragraphs of 778 were cut short |
 | `cfr541` | 29 CFR part 541 (the same date) | The general rules, and subpart G but for 541.603 and .606 |
 | `fica` | 26 U.S.C. 3101, 3102, 3111, 3121 (2024 edition); 26 CFR 31.3121(a)(1)-1 | 3101, 3121(a) in the parts used, 3102, and 3111(a) and (b). The wage base is announced |
@@ -150,6 +151,14 @@ access, so these are ordinances as passed, and an amendment nobody found would b
   errors the cases do not reach: pay for cancelled shifts and for shifts moved with lost hours, no
   double pay for short rest, and hours offered under the access rule.
 - None of those cases tests the minimum wage, which has only hand calculation.
+- **The ordinances behind Seattle's taxes** were read after the rules had been written from the
+  Director's Rules and tested on their examples. They would have prevented the misreading of the
+  contractor exemption (5.38.040.A.3 exempts the contractor, not those who hire it). They also part
+  from the Rules in three places, each now in the rules: the taxpayer chooses where the standard
+  deduction goes (5.45.100.W), where the Rule allocates it; "all allowable deductions" in the
+  threshold may include the standard deduction, which is now a question for the Hearing Examiner;
+  and an annual return is due April 15 by RCW 82.32.045(3), where the City says April 30. A fourth,
+  on temporary workers from an agency (5.38.050.D against example 32), is left open.
 - The five cases in `cases/` from 29 CFR part 778 were known when the rules were written.
 - **The federal rules were rewritten** from the statutes and regulations, having first been written
   from excerpts and memory. The first version had hourly workers outside 213(a)(1) altogether, which
@@ -187,9 +196,7 @@ The rules are a reading by a language model, from section texts that were looked
 - **Contracts do not bind later parties**, name classes of people, or benefit third parties.
 - **Slow.** 11,000 employees take twenty seconds.
 - **Seattle:** annual figures but for the housing tax; no estimated installments, apportionment by
-  agreement, or multiple activities credit. A quarterly B&O filer takes the standard deduction
-  earliest quarter first and an annual filer highest rate first, as the text seems to say, and the
-  two can owe different tax on the same income.
+  agreement, or multiple activities credit.
 - **A missing fact is sometimes a gap and sometimes nothing.** Where somebody works is guarded so
   that silence is undecided. Most facts are not: a deduction nobody recorded is no deduction.
 

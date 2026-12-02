@@ -1,5 +1,13 @@
-public oregon "Oregon income tax withholding: Oregon Withholding Tax Formulas, 150-206-436 (Rev. 12-31-25)"
-# Encoded for 2026 only. Page numbers are the publication's.
+public oregon "Oregon income tax withholding: ORS 316.162 to 316.197; Oregon Withholding Tax Formulas, 150-206-436 (Rev. 12-31-25)"
+# ORS 316.167 requires the employer to withhold "an amount determined by the Department of Revenue
+# under ORS 316.172", which is to be "substantially equivalent to the amount of the tax that each
+# employee will be required to pay". The amounts are the Department's computer formula. Encoded for
+# 2026 only. Page numbers are the publication's.
+#
+# Under ORS 316.085 the tax is less by the exemption credit for each exemption. The formula adds the
+# credit below $50,000 and takes it away for each allowance, so with one allowance it withholds a
+# credit more than the tax; the Department's tables do not. The statute's measure favors the tables.
+# Taken: the formula, which is what the Department prescribes.
 #
 # The publication contradicts itself, and these are choices:
 #   - The cap on the federal tax subtraction is $8,750 on pages 6 and 7 and in question 11, but
@@ -11,7 +19,9 @@ public oregon "Oregon income tax withholding: Oregon Withholding Tax Formulas, 1
 #   - Adjoining rows both include their common edge, and wages of exactly $50,000 fall under both
 #     formulas. Taken: the upper row and the upper formula.
 #   - A base below zero is in no row. Taken: zero.
-# Not encoded: the 8 percent rate for supplemental wages, work partly outside Oregon, the statewide
+# Not encoded: the agricultural 2 percent election (316.167(1)), the 8 percent rate for supplemental
+# wages, the Department's tables (an employer may use them; which is an open issue), work partly
+# outside Oregon, the statewide
 # transit tax, Paid Leave Oregon, Workers' Benefit Fund, pre-tax deductions, employers who deposit
 # other than monthly.
 
@@ -33,6 +43,24 @@ fact or_w4_exempt(Employer, Worker, From) "exemption from withholding is claimed
 
 fact rounds_oregon_withholding(Employer, Year) "the employer rounds to the nearest dollar"
     attested by Employer
+fact oregon_method(Employer) = Method "formula, or tables"
+    attested by Employer
+fact not_oregon_wages(Employer, Worker) = Kind "ORS 316.162(2): pay that is not wages"
+    attested by Employer or Worker
+
+table not-wages "ORS 316.162(2)"
+    not_wages_kind(Kind)
+    row armed_forces             # (a)
+    row common_carrier           # (b)
+    row domestic_service         # (c)
+    row casual_labor             # (d)
+    row seasonal_farm_under_300  # (e)
+    row seamen                   # (f)
+    row emergency_fire_fighter   # (g)
+    row employees_trust          # (h)
+    row minister                 # (i)
+    row independent_contractor   # (j)
+    row deferred_457             # (k)
 
 # ---- which form counts
 
@@ -129,9 +157,15 @@ table phase-out-top "page 7"
 
 # ---- the computer formula
 
+rule 316.162(2) "not wages, so nothing to withhold"
+    not_oregon(E, W)
+    when not_oregon_wages(E, W) = Kind
+         not_wages_kind(Kind)
+
 rule annual "wages for the period, times periods in the year"
     or_wages(E, W, P) = T * N
     when works_in_oregon(E, W)
+         not not_oregon(E, W)
          taxable_wages(E, W, P) = T
          pay_period(E, W) = Frequency
          periods(Frequency) = N
@@ -226,6 +260,7 @@ rule not-this-year "Oregon withholding for this year or kind of pay period"
     when works_in_oregon(E, W)
          taxable_wages(E, W, P) = T
          T > 0
+         not not_oregon(E, W)
 
 rule formula "the annual amount divided by the pay periods"
     overrides not-this-year
@@ -235,6 +270,13 @@ rule formula "the annual amount divided by the pay periods"
          periods(Frequency) = N
          or_form(E, W, P) = From
          Extra = sum of or_w4_extra(E, W, From)
+
+rule tables "the Department's tables, if the employer uses them"
+    overrides formula
+    overrides not-this-year
+    or_withholding(E, W, P) = unencoded
+    when or_tax(E, W, P) = _
+         oregon_method(E) = tables
 
 rule rounding "the tax may be rounded to the nearest dollar"
     overrides formula
@@ -248,10 +290,11 @@ rule rounding "the tax may be rounded to the nearest dollar"
          or_form(E, W, P) = From
          Extra = sum of or_w4_extra(E, W, From)
 
-rule HB2119-2019 "8 percent of wages, if there is no withholding statement"
+rule 316.182(3) "8 percent of the wages, if there is no withholding statement"
     overrides not-this-year
     or_withholding(E, W, P) = cents(T * 8%)
     when works_in_oregon(E, W)
+         not not_oregon(E, W)
          taxable_wages(E, W, P) = T
          not or_form(E, W, P) = _
 
@@ -262,9 +305,11 @@ rule exempt "nothing from one who claims exemption"
     when or_form(E, W, P) = From
          or_w4_exempt(E, W, From)
          pay_date(E, W, P) = Day
-         Day < day(year(From) + 1, 2, 15)
+         Day <= day(year(From) + 1, 2, 15)
 
-rule exempt-lapsed "a claim of exemption expires on 15 February of the next year; then 8 percent"
+# The publication says a claim "expires on February 15" and that this "follows the federal rules",
+# under which (26 CFR 31.3402(f)(4)-1(b)) it is good through February 15. Taken: the federal rule.
+rule exempt-lapsed "a claim of exemption lapses after 15 February of the next year; then 8 percent"
     overrides formula
     overrides rounding
     overrides not-this-year
@@ -273,7 +318,7 @@ rule exempt-lapsed "a claim of exemption expires on 15 February of the next year
          or_w4_exempt(E, W, From)
          taxable_wages(E, W, P) = T
          pay_date(E, W, P) = Day
-         Day >= day(year(From) + 1, 2, 15)
+         Day > day(year(From) + 1, 2, 15)
 
 rule taken "the employer withholds it"
     withheld(E, W, P, oregon_income_tax) = A
@@ -289,6 +334,6 @@ table deposit-kind
     deposit_kind(Party) = Kind
     row oregon_dor withholding_tax
 
-rule due "due when federal tax is (page 4)"
+rule 316.197(1) "paid over within the time federal tax withheld for the period is"
     deposit_day(E, oregon_dor, Day) = Due
     when due_day(E, Day) = Due

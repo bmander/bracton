@@ -1,6 +1,8 @@
-public seattle_payroll "Seattle payroll expense tax: SMC 5.38, Director's Rule 5-980"
-# Thresholds for 2021 are the rule's; for 2022 the City's form; for 2023 to 2027 its table. Examples
-# 34 and 35 figure 2022 with 2021's; it makes no difference to them.
+public seattle_payroll "Seattle payroll expense tax: SMC 5.38 (Ordinances 126108 and 126309); Director's Rule 5-980"
+# The 2021 amounts and rates are 5.38.030 and 5.38.040 as enacted. Later thresholds are adjusted under
+# 5.38.070 and are the City's (its form for 2022, its table for 2023 to 2027). The rates from 2024 and
+# the healthcare deduction after 2023 are from legislation of November 2023 that was not found; they
+# are the City's table.
 # The level comes from all of an employee's pay for the year, wherever earned; the rate is on the
 # whole of what is paid in Seattle, not on the part above the floor; and the tier comes from all
 # Seattle payroll, including employees below the floor.
@@ -115,20 +117,50 @@ rule (5)(e) "under the Hours Method, not one who works less than 40 hours in Sea
          H < 40
 
 rule payroll "the payroll expense of the business"
-    total_payroll(B, Y) = T
+    total_payroll(B, Y) = T + Temporary
     when compensation(B, _, Y, 4) = _
          T = sum of payroll_expense(B, _, Y)
+         Temporary = sum of temporary_expense(B, _, Y)
 
 rule prior-derived
     prior_payroll(B, Y) = T
     when total_payroll(B, Y) = _
          T = sum of total_payroll(B, Y - 1)
 
+# 5.38.025.D: the same method decides the exemption and the tax. Payroll for the prior year figured
+# by another method does not answer it.
+rule 5.38.025.D "the prior year's payroll by this year's method"
+    overrides prior-derived
+    prior_payroll(B, Y) = unencoded
+    when total_payroll(B, Y) = _
+         total_payroll(B, Y - 1) = _
+         elects_hours(B, payroll, Y)
+         not elects_hours(B, payroll, Y - 1)
+rule 5.38.025.D-other "or the other way about"
+    overrides prior-derived
+    prior_payroll(B, Y) = unencoded
+    when total_payroll(B, Y) = _
+         total_payroll(B, Y - 1) = _
+         elects_hours(B, payroll, Y - 1)
+         not elects_hours(B, payroll, Y)
+
 rule prior-reported
     overrides prior-derived
+    overrides 5.38.025.D
+    overrides 5.38.025.D-other
     prior_payroll(B, Y) = T
     when total_payroll(B, Y) = _
          reported_payroll(B, Y - 1) = T
+
+# 5.38.050.D: "Businesses engaging temporary or contracted employees shall report and pay the tax on
+# the payroll expense of such temporary or contracted employees, whether or not they are from an
+# employment agency." 5-980 example 32 has the agency count its own employees. Both cannot be so.
+fact engaged_from_agency(Business, Worker, Year) = Agency "a temporary worker the business engages through an agency that employs and pays them"
+    attested by Business
+
+rule 5.38.050.D "whether the business that engages a temporary worker from an agency pays tax on them"
+    temporary_expense(B, W, Y) = unencoded
+    when engaged_from_agency(B, W, Y) = _
 
 # ---- the tax (4)
 
@@ -146,7 +178,7 @@ rule level
          From <= C
          not level_from(Y, _) = Higher where Higher > From and Higher <= C
 
-rule (4)(b) "payroll expense of those at the level, at the rate for the level and tier"
+rule 5.38.030.B "payroll expense of those at the level, at the rate for the level and tier"
     pet_on(B, W, Y) = Amount * Rate
     when payroll_expense(B, W, Y) = Amount
          level(B, W, Y) = Level
@@ -164,7 +196,7 @@ table healthcare "SMC 5.38.045 and .070(C): not adjusted until 2024"
     row 2026 $194,452 $518,538
 
 rule (7)(a) "nonprofit healthcare may deduct the payroll expense of this range"
-    disapplies (4)(b) for pet_on(B, W, Y)
+    disapplies 5.38.030.B for pet_on(B, W, Y)
     when payroll_expense(B, W, Y) = _
          healthcare_range(Y, From) = Below
          compensation(B, W, Y, 4) = C
@@ -188,21 +220,21 @@ rule tax
          level_from(Y, 1) = _
          T = sum of pet_on(B, _, Y)
 
-rule (5)(a) "exempt: less than the threshold in the prior year"
+rule 5.38.040.A.1 "exempt: less than the threshold in the prior year"
     disapplies not-this-year for pet(B, Y)
     disapplies tax for pet(B, Y)
     when prior_payroll(B, Y) = Prior
          exempt_below(Y) = Threshold
          Prior < Threshold
 
-rule (5)(b) "exempt: a grocery business"
+rule 5.38.040.A.2 "exempt: a grocery business, 70 percent of whose gross income is from food exempt from retail sales tax"
     disapplies not-this-year for pet(B, Y)
     disapplies tax for pet(B, Y)
     when total_payroll(B, Y) = _
          grocery_share(B, Y) = Share
          Share >= 70%
 
-rule (5)(d) "exempt: a business that cities cannot tax"
+rule 5.38.040.A.4 "exempt: a business that cities are preempted from taxing"
     disapplies not-this-year for pet(B, Y)
     disapplies tax for pet(B, Y)
     when total_payroll(B, Y) = _

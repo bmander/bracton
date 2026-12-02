@@ -1,6 +1,10 @@
-public seattle_pay "What counts as compensation, and as paid in Seattle: Director's Rules 5-980 and 5-981, sections 2 and 3"
-# Written from the rules with their examples cut out, frozen, and then run on the examples: 56 of 69
-# came out. Places changed afterwards say "after example N". Section numbers are 5-980's.
+public seattle_pay "What counts as compensation, and as paid in Seattle: SMC 5.38.020 and 5.38.025 (Ordinances 126108 and 126309), RCW 50A.05.010(22); Director's Rules 5-980 and 5-981"
+# First written from the Director's Rules with their examples cut out, frozen, and run on the
+# examples: 56 of 69 came out. Places changed afterwards say "after example N". Later checked
+# against the ordinances. Section numbers in labels are 5-980's.
+# 5.38.020: compensation is remuneration under RCW 50A.05.010 (all compensation for personal
+# services, but not tips or supplemental benefit payments), net distributions and incentive
+# payments earned for services, but not an owner's return of capital or passive income.
 # Not encoded: representative test periods, surveys and other apportionment by agreement (8).
 
 use "settlement.owes"
@@ -256,9 +260,10 @@ rule (3)(c)(iii)-elsewhere "or resides in another place"
          not elects_hours(B, Tax, Y)
 
 # ---- money counted by somebody else
-# After 5-980 examples 26 and 27 and 5-981 examples 19 and 20: what is left out is the same money,
-# already in the payroll of the business that hired the contractor. Two businesses that each hire
-# one contractor both count what they pay.
+# 5.38.040.A.3 and 5.37.050.A.1 exempt "any individual who is an independent contractor ... and
+# whose compensation is included in the payroll expense of another business": the contractor, as a
+# taxpayer, and not the businesses that hire it. (First read wrongly from the Rules; mended after
+# 5-980 examples 26 and 27 and 5-981 examples 19 and 20, and now as the ordinance has it.)
 
 fact included_by(Business, Worker, Year, Item, Hirer) "the same money is in the hirer's payroll"
     attested by Hirer

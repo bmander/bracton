@@ -1,10 +1,12 @@
-public fit "Federal income tax withholding: 26 U.S.C. 3402, percentage method of IRS Publication 15-T (2026)"
-# Worksheet 1A, line by line; line numbers are its. Encoded for 2026 only: for any other year
-# the withholding is an open issue, not zero. Tables were copied out of the publication by
-# program.
-# Not encoded: supplemental wages at the flat rates (every wage is treated as regular),
-# pre-tax deductions and other exclusions from wages, tips, lock-in letters, the lapse of a
-# claimed exemption, the wage bracket method and the other methods an employer may choose.
+public fit "Federal income tax withholding: 26 U.S.C. 3401, 3402 (2024 edition); 26 CFR 31.3402 (eCFR, 30 November 2026); percentage method of IRS Publication 15-T (2026)"
+# The amounts are the tables the Secretary prescribes under 3402(a)(1): Publication 15-T, Worksheet
+# 1A, line by line; line numbers are its. Encoded for 2026 only: for any other year the withholding
+# is an open issue, not zero. Tables were copied out of the publication by program.
+# The flat rates for supplemental wages are 22 and 37 percent, the rates under section 1 for 2026
+# (from Publication 15, not from section 1, which was not read).
+# Not encoded: tips, lock-in letters, invalid certificates, the 30 days counted to the end of a
+# payroll period rather than to the day, and every method but the percentage method, which are
+# open issues when an employer uses one.
 
 use "withholding.owes"
 
@@ -17,7 +19,12 @@ term taxable_wages(Employer, Worker, Period) = Amount "wages subject to income t
 fact first_paid(Employer, Worker) = Day "the first day wages were paid"
     attested by Employer or Worker
 
-# ---- Form W-4 for 2020 or later, named by the date it was put into effect
+# ---- Form W-4 for 2020 or later, named by the date the employer put it into effect
+
+fact w4_furnished(Employer, Worker, From) = Day "the day the employee furnished it"
+    attested by Employer or Worker
+fact withholding_method(Employer, Worker) = Method "percentage, or another the employer elects"
+    attested by Employer
 
 fact w4(Employer, Worker, From) = Status "step 1(c): single, joint or head"
     attested by Worker
@@ -43,6 +50,15 @@ fact old_w4_allowances(Employer, Worker, From) = Number "line 5"
 fact old_w4_extra(Employer, Worker, From) = Amount "line 6"
     attested by Worker
 
+fact supplemental(Employer, Worker, Period, Item) = Amount "supplemental wages paid in the period, stated apart; they are part of the period's taxable wages"
+    attested by Employer or Worker
+fact flat_rate_elected(Employer, Year) "the employer uses the optional flat rate for supplemental wages"
+    attested by Employer
+fact regular_withheld(Employer, Worker, Year) "income tax was withheld from the employee's regular wages this year or last"
+    attested by Employer or Worker
+fact income_tax_excluded(Employer, Worker, Period, Item, Kind) = Amount "part of the wages that 3401(a) leaves out"
+    attested by Employer or Worker
+
 fact nonresident_alien(Worker, Year)
     attested by Worker
 fact student_from_india(Worker, Year) "a student or business apprentice from India"
@@ -61,12 +77,38 @@ rule paid-on-payday
 
 # ---- which form counts
 
-rule new-form-in-effect "the latest Form W-4 put into effect by the date of payment"
+rule effect "when the employer put it into effect"
+    effect(E, W, From) = From
+    when w4(E, W, From) = _
+
+rule 31.3402(f)(3)-1(a) "the first certificate, from the first period after it is furnished"
+    overrides effect
+    effect(E, W, From) = min(From, Furnished)
+    when w4_furnished(E, W, From) = Furnished
+         not w4(E, W, Earlier) = _ where Earlier < From
+
+rule 31.3402(f)(3)-1(b) "a later one, by the 30th day after it is furnished, or earlier if the employer chooses"
+    overrides effect
+    effect(E, W, From) = min(From, Furnished + 30)
+    when w4_furnished(E, W, From) = Furnished
+         w4(E, W, Earlier) = _
+         Earlier < From
+
+rule new-form-in-effect "the latest Form W-4 in effect by the date of payment"
     new_form(E, W, P) = From
     when pay_date(E, W, P) = Day
-         w4(E, W, From) = _
-         From <= Day
-         not w4(E, W, Later) = _ where Later > From and Later <= Day
+         effect(E, W, From) = Start
+         Start <= Day
+         not effect(E, W, _) = Later where Later > Start and Later <= Day
+
+rule 31.3402(f)(4)-1(b) "a claim of exemption lapses after February 15 of the next year; then single"
+    disapplies new-form-in-effect for new_form(E, W, P)
+    when pay_date(E, W, P) = Day
+         effect(E, W, From) = Start
+         Start <= Day
+         not effect(E, W, _) = Later where Later > Start and Later <= Day
+         w4_exempt(E, W, From)
+         Day > day(year(From) + 1, 2, 15)
 
 rule old-form-in-effect "an old form counts until a new one is submitted"
     old_form(E, W, P) = From
@@ -220,9 +262,43 @@ rule nonresident-india "but not for students and business apprentices from India
     when pay_date(E, W, P) = Day
          student_from_india(W, year(Day))
 
-rule line-1c "taxable wages for the period, times periods in the year"
-    annual_wages(E, W, P) = (T + Added) * N
+rule 3401(a)-exclusions "less what 3401(a) leaves out, and less supplemental wages, which are taken apart"
+    income_wages(E, W, P) = T - Out - Supplemental
     when taxable_wages(E, W, P) = T
+         Out = sum of excluded_amount(E, W, P, _)
+         Supplemental = sum of supplemental(E, W, P, _)
+
+table exclusions "3401(a)"
+    income_exclusion(Kind)
+    row group_term_life        # (14)
+    row retirement_plan        # (12)
+    row elective_deferral      # (12)(A) by way of 402(e)(3)
+    row cafeteria_plan         # (19), (21) and section 125
+    row medical_reimbursement  # (20)
+    row fringe_benefit         # (19)
+    row moving_expense         # (15)
+    row educational_or_dependent  # (18)
+
+rule excluded "what is left out"
+    excluded_amount(E, W, P, Item) = A
+    when income_tax_excluded(E, W, P, Item, Kind) = A
+         income_exclusion(Kind)
+rule excluded-unlisted "whether 3401(a) leaves this out"
+    excluded_amount(E, W, P, Item) = unencoded
+    when income_tax_excluded(E, W, P, Item, Kind) = _
+         not income_exclusion(Kind)
+
+rule 31.3402(g)-1(a)(6) "supplemental wages are added to the regular wages for the period, but for any at a flat rate"
+    supplemental_aggregated(E, W, P) = S - max(Flat, M)
+    when income_wages(E, W, P) = _
+         S = sum of supplemental(E, W, P, _)
+         Flat = sum of flat_on(E, W, P, _)
+         M = sum of mandatory_part(E, W, P)
+
+rule line-1c "taxable wages for the period, times periods in the year"
+    annual_wages(E, W, P) = (T + Supplemental + Added) * N
+    when income_wages(E, W, P) = T
+         supplemental_aggregated(E, W, P) = Supplemental
          pay_period(E, W) = Frequency
          periods(Frequency) = N
          Added = sum of nra_addition(E, W, P)
@@ -303,7 +379,16 @@ rule rounding "the tax may be rounded to the nearest dollar, if that is done con
          Credits = sum of entry(E, W, P, credits)
          Extra = sum of entry(E, W, P, extra)
 
-rule exempt "nothing is withheld from one who claims exemption"
+rule 3402(h)(4) "another method the employer elects"
+    overrides line-4b
+    overrides rounding
+    overrides not-this-year
+    withholding(E, W, P) = unencoded
+    when taxable_wages(E, W, P) = _
+         withholding_method(E, W) = Method
+         Method != percentage
+
+rule exempt "3402(n): nothing is withheld from one who claims exemption"
     disapplies line-4b for withholding(E, W, P)
     disapplies rounding for withholding(E, W, P)
     disapplies not-this-year for withholding(E, W, P)
@@ -311,9 +396,54 @@ rule exempt "nothing is withheld from one who claims exemption"
          w4_exempt(E, W, From)
          taxable_wages(E, W, P) = _
 
+# ---- supplemental wages (31.3402(g)-1)
+
+rule supplemental-before "supplemental wages paid earlier in the calendar year"
+    supplemental_before(E, W, P) = S
+    when supplemental(E, W, P, _) = _
+         pay_date(E, W, P) = Day
+         S = sum of supplemental_on(E, W, D2) where year(D2) = year(Day) and D2 < Day
+
+rule supplemental-on
+    supplemental_on(E, W, Day) = S
+    when supplemental(E, W, P, _) = _
+         pay_date(E, W, P) = Day
+         S = sum of supplemental(E, W, P, _)
+
+rule (a)(2) "over $1,000,000 of supplemental wages in the year, 37 percent, whatever the certificate says"
+    mandatory_part(E, W, P) = max($0, Before + S - $1,000,000) - max($0, Before - $1,000,000)
+    when supplemental_before(E, W, P) = Before
+         S = sum of supplemental(E, W, P, _)
+
+rule (a)(7) "the optional flat rate of 22 percent: elected, and tax withheld from regular wages"
+    flat_on(E, W, P, Item) = A
+    when supplemental(E, W, P, Item) = A
+         pay_date(E, W, P) = Day
+         flat_rate_elected(E, year(Day))
+         regular_withheld(E, W, year(Day))
+
+rule supplemental-tax "37 percent on the part over $1,000,000, and 22 percent on the rest at the optional rate"
+    supplemental_tax(E, W, P) = cents(M * 37% + max($0, Flat - M) * 22%)
+    when mandatory_part(E, W, P) = M
+         Flat = sum of flat_on(E, W, P, _)
+         M + Flat > $0
+
+rule optional-exempt "(a)(7)(ii): a claim of exemption stops the optional flat rate, not the mandatory"
+    overrides supplemental-tax
+    supplemental_tax(E, W, P) = cents(M * 37%)
+    when mandatory_part(E, W, P) = M
+         new_form(E, W, P) = From
+         w4_exempt(E, W, From)
+
 rule 3402(a) "the employer deducts and withholds the tax"
-    withheld(E, W, P, income_tax) = A
+    withheld(E, W, P, income_tax) = A + S
     when withholding(E, W, P) = A
+         S = sum of supplemental_tax(E, W, P)
+
+rule 3402(a)-supplemental-only "on supplemental wages alone"
+    withheld(E, W, P, income_tax) = S
+    when supplemental_tax(E, W, P) = S
+         not withholding(E, W, P) = _
 
 # ---- the annual tables
 
