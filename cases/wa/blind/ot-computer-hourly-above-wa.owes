@@ -1,0 +1,19 @@
+case wa_ot_computer_hourly_above_wa "WAC 296-128-535: $65 an hour; the duties decide"
+
+use "../terms.owes"
+
+# law: at $65 (>= $59.955) the Washington computer exemption turns on the duties in
+#   WAC 296-128-535(1)(a)-(b).
+# ours: $65 an hour, 50 hours; federally exempt as a computer employee.
+# assumed: the Washington capacity is named computer_professional (WAC 296-128-535's title is
+#   "Computer professionals"). The vocabulary does not list Washington's names. See NOTES.md.
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event wa_employees(firm, 2026) = 120 on 2026-01-01 attested by firm
+event hourly_rate_of(firm, worker) = $65 on 2026-01-05 attested by firm, worker
+event agreed_rate(firm, worker) = $65 on 2026-01-05 attested by firm, worker
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm, worker
+answer exempt_capacity(firm, worker, computer_employee) is yes on 2026-03-08 by someone for firm because "writes and tests programs to specifications"
+
+expect no premium(firm, worker, 2026-03-02)
+expect asks wa_exempt_capacity(firm, worker, computer_professional)

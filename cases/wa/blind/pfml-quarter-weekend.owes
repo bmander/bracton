@@ -1,0 +1,20 @@
+case wa_pfml_quarter_weekend "WAC 192-510-060(2): the third quarter's due day falls on a Saturday"
+
+use "../terms.owes"
+
+# law: due "by the last day of the month following the end of the calendar quarter ... If the last
+#   day of the month falls on a Saturday, Sunday, or a legal holiday, the premium payment must be
+#   postmarked by the next business day." October 31, 2026 is a Saturday; Monday November 2 is the
+#   next business day. WAC 192-540-050 moves the quarterly report the same way.
+# ours: $1,000 for the week of 2026-07-06, paid 2026-07-17; visa worker, so PFML only: $11.30
+# assumed: the due day itself moves to Monday 2026-11-02, though subsection (2) is written about
+#   payments by mail. See NOTES.md.
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event temporary_worker_visa(firm, worker) on 2026-01-05 attested by firm, worker
+event pfml_size(firm, 2026) = 120 on 2025-09-30 attested by firm
+event agreed_rate(firm, worker) = $25 on 2026-01-05 attested by firm, worker
+event hours(firm, worker, 2026-07-06) = 40 on 2026-07-12 attested by firm, worker
+
+expect owes(firm, esd, premiums, 2026-11-02) = $11.30

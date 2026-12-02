@@ -1,0 +1,25 @@
+case wa_pfml_medical_plan "WAC 192-510-025(2)(c)(iii): a medical plan payment is not wages"
+
+use "../terms.owes"
+
+# law: not wages: a payment under an employer's plan "on account of ... (iii) Medical or
+#   hospitalization expenses in connection with sickness or accident disability".
+# ours: $1,000 of pay, $100 of it paid under the employer's medical plan.
+#   PFML wages $900: total $900 x 1.13% = $10.17; employee $10.17 x 71.43% = $7.2644 -> $7.26
+#   (71.433% gives $7.2647, the same cent); employer $10.17 - $7.26 = $2.91
+#   WA Cares $900 x 0.58% = $5.22
+# assumed: what is recorded as medical_plan is such a plan payment (the regulation's list mirrors
+#   FUTA's 26 U.S.C. 3306(b)(2)); a section 125 salary reduction might not be. See NOTES.md.
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event pfml_size(firm, 2026) = 120 on 2025-09-30 attested by firm
+event agreed_rate(firm, worker) = $25 on 2026-01-05 attested by firm, worker
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm, worker
+event excluded_pay(firm, worker, 2026-03-02, benefit, medical_plan) = $100 on 2026-03-08 attested by firm
+
+expect pfml_wages(firm, worker, 2026-03-02) = $900
+expect pfml_premium(firm, worker, 2026-03-02) = $10.17
+expect withheld(firm, worker, 2026-03-02, pfml) = $7.26
+expect employer_tax(firm, worker, 2026-03-02, pfml) = $2.91
+expect ltss_premium(firm, worker, 2026-03-02) = $5.22

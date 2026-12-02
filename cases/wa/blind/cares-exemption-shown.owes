@@ -1,0 +1,30 @@
+case wa_cares_exemption_shown "RCW 50B.04.085(8): no deduction after the employee shows an approved exemption"
+
+use "../terms.owes"
+
+# law: "Employers must not deduct premiums after being notified by an employee of an approved
+#   exemption" (50B.04.085(8); 50B.04.055(9) for the veteran, military-spouse and out-of-state
+#   exemptions); "If an exempt employee fails to notify an employer of an exemption, the exempt
+#   employee is not entitled to a refund of any premium deductions made before notification".
+#   WAC 192-910-015(3)(b): no deduction once "the employee has an approved exemption and has provided
+#   the required proof of the exemption to the employer".
+# ours: $1,000 a week; the employee hands over the approval letter on Monday 2026-03-09.
+#   week of 02-23, paid 03-06, before notice: $5.80 deducted, and it stays deducted
+#   week of 03-02, paid 03-13, after notice: nothing
+#   owed to ESD for Q1, due 2026-04-30: PFML 2 x $11.30 + WA Cares $5.80 = $28.40
+# assumed: what counts is whether the payday (when the deduction is made) falls after the notice,
+#   not when the week was worked; and the approval's own effective date (the quarter after approval,
+#   50B.04.085(4), WAC 192-905-010(3)) had passed. See NOTES.md.
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event pfml_size(firm, 2026) = 120 on 2025-09-30 attested by firm
+event agreed_rate(firm, worker) = $25 on 2026-01-05 attested by firm, worker
+event hours(firm, worker, 2026-02-23) = 40 on 2026-03-01 attested by firm, worker
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm, worker
+event ltss_exemption_shown(firm, worker) = 2026-03-09 on 2026-03-09 attested by firm, worker
+
+expect withheld(firm, worker, 2026-02-23, wa_cares) = $5.80
+expect no withheld(firm, worker, 2026-03-02, wa_cares)
+expect withheld(firm, worker, 2026-03-02, pfml) = $8.07
+expect owes(firm, esd, premiums, 2026-04-30) = $28.40

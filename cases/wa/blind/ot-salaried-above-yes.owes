@@ -1,0 +1,21 @@
+case wa_ot_salaried_above_yes "RCW 49.46.010(4)(c): exempt in Washington too"
+
+use "../terms.owes"
+
+# law: RCW 49.46.130(2)(a): the overtime section "does not apply to" those exempted as executive,
+#   administrative or professional (49.46.010's definition of employee, now (4)(c); the cross
+#   reference in 49.46.130 still says (3)).
+# ours: as in ot-salaried-above-asks, with the Washington duties judged yes.
+#   no Washington overtime; the week is the salary, $1,600.
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event wa_employees(firm, 2026) = 120 on 2026-01-01 attested by firm
+event weekly_salary(firm, worker) = $1,600 on 2026-01-05 attested by firm, worker
+event salary_basis(firm, worker) = $1,600 on 2026-01-05 attested by firm, worker
+event salary_for(firm, worker) = 40 on 2026-01-05 attested by firm, worker
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm, worker
+answer exempt_capacity(firm, worker, administrative) is yes on 2026-03-08 by someone for firm because "office work on the business with independent judgment"
+answer wa_exempt_capacity(firm, worker, administrative) is yes on 2026-03-08 by someone for firm because "the same duties meet WAC 296-128-520"
+
+expect no premium(firm, worker, 2026-03-02)
+expect no earned(firm, worker, 2026-03-02, wa_overtime)

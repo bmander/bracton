@@ -1,0 +1,24 @@
+case wa_pfml_basic "RCW 50A.10.030: the 2026 premium on $1,000, and how it is split"
+
+use "../terms.owes"
+
+# law: RCW 50A.10.030(1), (3)(a)-(b); 50A.05.010(22), (29)(a); ESD for 2026: a total rate of 1.13%,
+#   employees 71.43% and employers 28.57% (family 48.06%, medical 51.94%).
+# ours: $25 an hour, 40 hours, paid Friday 2026-03-13; a large employer.
+#   total: $1,000 x 1.13% = $11.30
+#   employee's most: family + 45% of medical = 48.06% + 0.45 x 51.94% = 71.433%; ESD rounds it to 71.43%.
+#     $11.30 x 71.43% = $8.0716 -> $8.07 (71.433% gives $8.0719, the same cent)
+#   employer: $11.30 - $8.07 = $3.23 (and $11.30 x 28.57% = $3.228 -> $3.23)
+# assumed: the employer deducts the most it may (RCW 50A.10.030(7)(a): "must collect from the employees").
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event pfml_size(firm, 2026) = 120 on 2025-09-30 attested by firm
+event agreed_rate(firm, worker) = $25 on 2026-01-05 attested by firm, worker
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm, worker
+
+expect pfml_wages(firm, worker, 2026-03-02) = $1,000
+expect pfml_premium(firm, worker, 2026-03-02) = $11.30
+expect pfml_employee_most(firm, worker, 2026-03-02) = $8.07
+expect withheld(firm, worker, 2026-03-02, pfml) = $8.07
+expect employer_tax(firm, worker, 2026-03-02, pfml) = $3.23

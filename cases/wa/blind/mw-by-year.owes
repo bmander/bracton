@@ -1,0 +1,21 @@
+case wa_mw_by_year "RCW 49.46.020(2)(b): the minimum for 2025 and for 2027"
+
+use "../terms.owes"
+
+# law: each adjusted rate "takes effect on the following January 1st"; L&I: $16.66 for 2025,
+#   $17.73 for 2027.
+# ours: two-week periods of 80 hours.
+#   from 2025-06-02: $1,320 paid; 80 x $16.66 = $1,332.80; short $12.80
+#   from 2027-03-01: $1,400 paid; 80 x $17.73 = $1,418.40; short $18.40
+#   (at 2026's $17.13 the first would owe $50.40 and the second nothing)
+event employs(firm, worker) on 2025-01-06 attested by firm, worker
+event works_in_washington(firm, worker) on 2025-01-06 attested by firm, worker
+event wa_hours(firm, worker, 2025-06-02) = 80 on 2025-06-15 attested by firm, worker
+event wages_for(firm, worker, 2025-06-02) = $1,320 on 2025-06-15 attested by firm, worker
+event wages_due(firm, worker, 2025-06-02) = 2025-06-20 on 2025-06-02 attested by firm, worker
+event wa_hours(firm, worker, 2027-03-01) = 80 on 2027-03-14 attested by firm, worker
+event wages_for(firm, worker, 2027-03-01) = $1,400 on 2027-03-14 attested by firm, worker
+event wages_due(firm, worker, 2027-03-01) = 2027-03-19 on 2027-03-01 attested by firm, worker
+
+expect owes(firm, worker, state_minimum_wage, 2025-06-02) = $12.80
+expect owes(firm, worker, state_minimum_wage, 2027-03-01) = $18.40

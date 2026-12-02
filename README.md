@@ -18,6 +18,7 @@ python3 -m owes state     examples/ana/oregon.owes        # the same November, w
 python3 -m owes ask       examples/seattle/ledger.owes    # Seattle's taxes, and what they turn on
 python3 -m tests.test_oregon                              # Oregon's tables, three minutes
 python3 -m owes state     examples/points/ledger.owes     # coffee paid for in part with points
+python3 -m owes serve     examples/ana/unanswered.owes    # the same, in the browser: ask, answer, record
 ```
 
 ## The language
@@ -85,6 +86,37 @@ ledger, where nothing is a variable, a bare name is a symbol. Case means nothing
 written only once is refused, names that mix scripts or look like other names are warned of, and
 characters that reorder displayed text are refused.
 
+Declarations may say what each argument is:
+
+```
+fact hours(Employer: party, Worker: party, Week: date) = H: number
+fact w4(Employer: party, Worker: party, From: date) = Status: one of (:single, :joint, :head)
+term rate(Shop: party, Courier: party) = Price: USD
+```
+
+The types are `party`, `symbol`, `date`, `number`, `text`, `yes_or_no`, `amount` (in any unit), a
+unit or rate (`USD`, `USD/hour`), and `one of (...)`. An argument that names who may attest or
+answer is a party without saying so. Every value written down is checked when the files are read,
+and every value a rule gives a term when it is derived. Every fact and judgment in `rules/` is
+typed, but for the periods of `paid`, `released` and `owes`, which may be anything.
+
+## Links to the law
+
+Each rules file says where its rules are published, with `link` lines that turn a label into an
+address: `207(a)(1)` to the U.S. Code at Cornell's LII, `778.113(b)` to the eCFR, `14.22.035.A` to
+the Seattle ordinance as passed (the Municipal Code itself is published only where sections have no
+stable address). A rule whose label says too little has a `source` of its own. Every rule in
+`rules/` is linked, but for `settlement`, which is common sense. `explain --links` prints them.
+
+## The interface
+
+`python3 -m owes serve LEDGER` serves a page on this machine, built from the declarations alone:
+what is owed and the proof of it, as a tree, each rule linked to the text it encodes; the open questions, who must answer each and what
+each answer would change; a form for each fact, its fields chosen by the types and its attesters by
+who may attest it; and the ledger. What the forms record is appended to the ledger as ordinary
+entries, and kept only if the program still loads without a new warning. It listens on 127.0.0.1
+only, and every request must carry a token the page was given.
+
 ## What is where
 
 | | |
@@ -93,8 +125,10 @@ characters that reorder displayed text are refused.
 | `owes/engine.py` | Derivation |
 | `owes/proof.py` | Showing, checking and comparing proofs |
 | `owes/cli.py` | The views |
+| `owes/types.py` | Types on declarations |
+| `owes/serve.py`, `owes/ui.html` | The interface in the browser |
 | `owes/values.py`, `owes/names.py` | Values and units; names and the Unicode data behind their warnings |
-| `rules/` | Discharge; currencies; federal overtime; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit; Seattle's payroll expense, social housing and B&O taxes; Seattle's minimum wage, sick time, scheduling and app-work laws |
+| `rules/` | Discharge; currencies; federal overtime; Washington's minimum wage, overtime, and paid leave and WA Cares premiums; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit; Seattle's payroll expense, social housing and B&O taxes; Seattle's minimum wage, sick time, scheduling and app-work laws |
 | `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, Oregon's and Seattle's examples, and the published tables as CSV |
 | `examples/points/` | A made-up rewards programme: points earned, spent at a cent each, lapsing after a year, oldest first |
 | `tools/` | Copies published tables out of their PDFs; writes Seattle's examples as cases; writes `currencies.owes` and the Unicode tables from their publishers' files |
@@ -115,6 +149,10 @@ characters that reorder displayed text are refused.
 | `cfr541` | 29 CFR part 541 (the same date) | The general rules, and subpart G but for 541.603 and .606 |
 | `fica` | 26 U.S.C. 3101, 3102, 3111, 3121 (2024 edition); 26 CFR 31.3121(a)(1)-1 | 3101, 3121(a) in the parts used, 3102, and 3111(a) and (b). The wage base is announced |
 | `withholding` | 26 CFR 31.6302-1 (the same date) | (a) to (f). Not its examples. The 2026 holidays are from memory |
+| `wa-wage` | RCW 49.46.020; WAC 296-126-021 (2 December 2026) | Both. Rates from 2021 are L&I's announcements |
+| `wa-overtime` | RCW 49.46.130, 49.46.010(4)(c); WAC 296-128-510, -535, -540, -545 | The sections used, and 510 to 545 for the capacities. The regular rate is taken to be the federal one |
+| `wa-pfml` | RCW 50A.05.010, 50A.10.030; WAC 192-510, 192-540 | 50A.10.030 and the definitions used; of the rules, 192-510-025, -031, -040, -050, -060, -065 and 192-540-050, and the headings of the rest. Rates and shares are ESD's announcements for 2024 to 2027 |
+| `wa-cares` | RCW 50B.04.010, .055, .080, .085, .090; WAC 192-905, 192-910 | The statutes; of the rules, 192-905-008 and 192-910-010 and -015, and the headings of the rest. The rate for 2026 is ESD's |
 | `settlement` | Common sense | No |
 | `currencies` | ISO 4217 list one, published by SIX on 17 September 2026 | All of it. € £ ₹ are assigned as signs here; the list has none |
 
@@ -198,6 +236,13 @@ access, so these are ordinances as passed, and an amendment nobody found would b
   778.107 would upset; with that floor off, twelve agree and one differs in a rounded rate. Three said
   $0 where the case has nothing, and three were what follows the one-day deposit rule, which was not
   encoded. With those put right, 191 agree.
+- **Washington's payroll law** was written from RCW 49.46, 50A and 50B and their WAC chapters, then
+  frozen, and an agent that had not seen it wrote 38 cases from the same texts and the agencies'
+  figures. 28 came out. The others found five things wrong: WA Cares opt-ins start the quarter after,
+  the rules asked every worker whether they were an owner or an outside salesperson, the retail
+  commission exemption was missing, a threshold was rounded that the rule does not round, and an
+  employer may rely on the department's count. Put right, 34 agree; the four left are in
+  `cases/wa/blind/ODDITIES.md`.
 - Random programs check the central promise: what is called decided comes out the same however the
   open questions are answered.
 - `audit` rechecks each step of a proof without using the search that found it. It shares the

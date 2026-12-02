@@ -6,27 +6,33 @@ public seattle_wage "Seattle minimum wage: SMC 14.19 (Ordinances 124490 and 1249
 # to be one, and wages are compared over the whole of it.
 # Not encoded: special certificates for learners, apprentices and messengers.
 
-use "settlement.owes"
+use "wa-wage.owes"
 
-fact seattle_hours(Employer, Worker, Period) = Hours "hours worked in Seattle in the period, named by its first day"
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "90-.*" "https://seattle.gov/documents/departments/laborstandards/ols-rules-mwo.pdf"
+link ".*" "https://clerk.seattle.gov/search/ordinances/124490"
+
+fact seattle_hours(Employer: party, Worker: party, Period: date) = Hours: number
+    "hours worked in Seattle in the period, named by its first day"
     attested by Employer or Worker
-fact wages_for(Employer, Worker, Period) = Amount "wages for those hours, with commissions, piece rates and bonuses"
+fact tips_for(Employer: party, Worker: party, Period: date) = Amount: USD "tips from customers"
     attested by Employer or Worker
-fact tips_for(Employer, Worker, Period) = Amount "tips from customers"
+fact benefits_for(Employer: party, Worker: party, Period: date) = Amount: USD
+    "paid toward the employee's medical benefits"
     attested by Employer or Worker
-fact benefits_for(Employer, Worker, Period) = Amount "paid toward the employee's medical benefits"
+fact service_charges_for(Employer: party, Worker: party, Period: date) = Amount: USD
+    "automatic service charges paid to the employee"
     attested by Employer or Worker
-fact service_charges_for(Employer, Worker, Period) = Amount "automatic service charges paid to the employee"
-    attested by Employer or Worker
-fact under_16(Worker, Period) "has not reached age sixteen"
+fact under_16(Worker: party, Period: date) "has not reached age sixteen"
     attested by Worker
-fact mostly_outside(Employer, Worker, Period) "works for the employer outside Seattle for more than 50 percent of the year's hours"
+fact mostly_outside(Employer: party, Worker: party, Period: date)
+    "works for the employer outside Seattle for more than 50 percent of the year's hours"
     attested by Employer or Worker
-fact regular_in_seattle(Employer, Worker, Period) "has a regular schedule of hours in Seattle"
+fact regular_in_seattle(Employer: party, Worker: party, Period: date)
+    "has a regular schedule of hours in Seattle"
     attested by Employer or Worker
-fact two_week_hours(Employer, Worker, Period) = Hours "hours worked in Seattle in the two weeks"
-    attested by Employer or Worker
-fact wages_due(Employer, Worker, Period) = Day "the regular payday for the period"
+fact two_week_hours(Employer: party, Worker: party, Period: date) = Hours: number
+    "hours worked in Seattle in the two weeks"
     attested by Employer or Worker
 
 table minimum "14.19.030, as announced by the Office of Labor Standards"
@@ -34,12 +40,6 @@ table minimum "14.19.030, as announced by the Office of Labor Standards"
     row 2025 $20.76
     row 2026 $21.30
     row 2027 $22.14
-
-table state-minimum "RCW 49.46.020, as announced by the Department of Labor and Industries"
-    state_wage(Year) = Wage
-    row 2025 $16.66
-    row 2026 $17.13
-    row 2027 $17.73
 
 rule not-this-year "the minimum wage for this year"
     wage_floor(W, Period) = unencoded
@@ -92,3 +92,21 @@ rule owed
     when wage_shortfall(E, W, Period) = A
          A > 0
          wages_due(E, W, Period) = Day
+
+# ---- with the state's minimum wage (wa-wage.owes)
+# Where every hour of a period worked in Washington was worked in Seattle, the city's higher wage
+# includes the state's. Where only some were, neither code says how the two divide the period.
+
+rule with-state "the city's wage for the period includes the state's"
+    disapplies wa_wage/49.46.020(2)(a)-owed for owes(E, W, :state_minimum_wage, Period)
+    when wage_covered(E, W, Period)
+         seattle_hours(E, W, Period) = H
+         wa_hours(E, W, Period) = H
+
+rule partly-here "how the state and city minimums divide a period worked partly in Seattle"
+    overrides wa_wage/296-126-021
+    state_shortfall(E, W, Period) = unencoded
+    when wage_covered(E, W, Period)
+         seattle_hours(E, W, Period) = Here
+         wa_hours(E, W, Period) = All
+         Here != All

@@ -1,0 +1,164 @@
+public wa_pfml "Washington paid family and medical leave premiums: RCW 50A.05.010, 50A.10.030 (in effect until 2028); WAC 192-510"
+# The premium is assessed on wages, up to the Social Security base for the year (50A.10.030(4)),
+# from each employer. The total rate and the share employees may be charged are the commissioner's
+# (50A.10.030(2), (6)), as the Employment Security Department announced them. That share is the
+# family premium and 45 percent of the medical premium (50A.10.030(3)): for 2026, a family premium
+# of 48.06 percent gives 71.43 percent, as announced.
+# Wages count as paid on the payday they are owed, and each paycheck's premium is rounded to the cent;
+# the department assesses the quarter's wages, and may round differently.
+# An employer that deducts less than the most it may has elected to pay the rest (WAC 192-510-065(2));
+# the election is recorded as the part of the employee's share the employer pays.
+# Premiums are due on the last day of the month after the quarter (WAC 192-510-060(1)); a payment
+# by mail may be postmarked the next business day when that falls on a weekend or holiday.
+# Not encoded: self-employed persons electing coverage, conditional waivers, years before 2024, and
+# the version of 50A.10.030 in effect from 2028 (chapter 104, Laws of 2026).
+
+use "fica.owes"
+use "wa-wage.owes"
+
+link "50A\.(\d+)\.(\d+)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite=50A.{1}.{2}"
+link "192-(\d+-\d+).*" "https://app.leg.wa.gov/WAC/default.aspx?cite=192-{1}"
+link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=50A.10.030"
+
+fact pfml_size(Employer: party, Year: number) = Employees: number
+    "employees in Washington, as the department averaged them on September 30 of the year before"
+    attested by Employer or :esd
+fact pfml_covers(Employer: party, Worker: party, Year: number) = Part: number
+    "the part of the employee's share of the premium the employer has elected to pay, 0 to 1"
+    attested by Employer
+
+# ---- what is remuneration (50A.05.010(22), (29)(a); WAC 192-510-025)
+# Pay recorded as excluded_pay (fica.owes) comes off only if it is not remuneration here: meals and
+# lodging given as pay, goods and services in place of money, and stock count (192-510-025(1)).
+
+table not-remuneration "50A.05.010(22)(d); WAC 192-510-025(2)"
+    not_remuneration_kind(Kind)
+    row retirement_plan          # 192-510-025(2)(c)(i)
+    row disability_plan          # (2)(c)(ii)
+    row medical_plan             # (2)(c)(iii)
+    row death_benefit_plan       # (2)(c)(iv)
+    row job_expense              # (2)(b): meals, travel and other costs of the job
+    row supplemental_benefit     # 50A.05.010(22)(d)(ii)
+    row tips                     # (22)(d)(i)
+    row military_duty            # (22)(d)(iii): duty of 72 hours or less
+
+table remuneration "WAC 192-510-025(1)"
+    remuneration_kind(Kind)
+    row meals_or_lodging         # (1)(f)
+    row fringe_benefit           # (1)(b)
+    row stock_option             # (1)(j): stock, at its value when transferred
+
+rule 192-510-025(2) "not wages for premiums"
+    premium_out(E, W, Week, Item) = A
+    when excluded_pay(E, W, Week, Item, Kind) = A
+         not_remuneration_kind(Kind)
+
+rule kind-unlisted "whether this kind of pay is remuneration under RCW 50A.05.010(22)"
+    premium_out(E, W, Week, Item) = unencoded
+    when excluded_pay(E, W, Week, Item, Kind) = _
+         not not_remuneration_kind(Kind)
+         not remuneration_kind(Kind)
+
+rule 50A.05.010(29)(a) "the remuneration paid by an employer to an employee"
+    premium_wages(E, W, Day, Week) = T - Out
+    when works_in_washington(E, W)
+         payday(E, W, Week) = Day
+         T = sum of earned(E, W, Week, _)
+         Out = sum of premium_out(E, W, Week, _)
+         T > 0
+
+# ---- the cap (50A.10.030(4))
+
+rule paid-before "premium wages paid by the employer earlier in the calendar year"
+    premium_before(E, W, Week) = Sum
+    when premium_wages(E, W, Day, Week) = _
+         Sum = sum of premium_wages(E, W, D2, _) where year(D2) = year(Day) and D2 < Day
+
+rule 50A.10.030(4) "up to the maximum wages subject to Social Security tax"
+    pfml_wages(E, W, Week) = max($0, min(T, Base - Before))
+    when premium_wages(E, W, Day, Week) = T
+         wage_base(year(Day)) = Base
+         premium_before(E, W, Week) = Before
+
+# ---- the rate (50A.10.030(2), (3), (6))
+
+table rates "50A.10.030(6), as the commissioner set it each year"
+    pfml_rate(Year) = Rate
+    row 2024 0.74%
+    row 2025 0.92%
+    row 2026 1.13%
+    row 2027 1.2%
+
+table employee-shares "50A.10.030(3): the family premium and 45 percent of the medical, as announced"
+    pfml_employee_share(Year) = Share
+    row 2024 71.43%
+    row 2025 71.52%
+    row 2026 71.43%
+    row 2027 70.7%
+
+rule rate-unlisted "the premium rate for this year"
+    pfml_premium(E, W, Week) = unencoded
+    when pfml_wages(E, W, Week) = _
+         payday(E, W, Week) = Day
+         not pfml_rate(year(Day)) = _
+
+rule 50A.10.030(1) "a premium on the individual's wages"
+    pfml_premium(E, W, Week) = cents(A * Rate)
+    when pfml_wages(E, W, Week) = A
+         payday(E, W, Week) = Day
+         pfml_rate(year(Day)) = Rate
+
+rule employee-most "50A.10.030(3)(a), (b): the most the employer may take from wages"
+    pfml_employee_most(E, W, Week) = cents(P * Share)
+    when pfml_premium(E, W, Week) = P
+         payday(E, W, Week) = Day
+         pfml_employee_share(year(Day)) = Share
+
+rule 192-510-065(1) "deducted: the employee's share, less any part the employer elects to pay"
+    withheld(E, W, Week, :pfml) = cents(Most * (1 - Part))
+    when pfml_employee_most(E, W, Week) = Most
+         payday(E, W, Week) = Day
+         Part = sum of pfml_covers(E, W, year(Day))
+
+rule 50A.10.030(7)(a) "the employer pays the rest of the premium"
+    employer_tax(E, W, Week, :pfml) = P - Taken
+    when pfml_premium(E, W, Week) = P
+         withheld(E, W, Week, :pfml) = Taken
+
+rule 50A.10.030(5)(a) "but one with fewer than 50 employees in the state pays no employer portion"
+    overrides 50A.10.030(7)(a)
+    employer_tax(E, W, Week, :pfml) = Most - Taken
+    when pfml_employee_most(E, W, Week) = Most
+         withheld(E, W, Week, :pfml) = Taken
+         payday(E, W, Week) = Day
+         pfml_size(E, year(Day)) = N
+         N < 50
+
+# ---- paying the department (50A.10.030(7)(a), (8); WAC 192-510-060)
+
+table collectors "50A.10.030(7)(a)"
+    collector(Tax) = Party
+    row pfml esd
+
+table deposit-kind
+    deposit_kind(Party) = Kind
+    row esd premiums
+
+rule 192-510-060(1)-q1 "by the last day of the month after the quarter"
+    deposit_day(E, :esd, Day) = day(year(Day), 4, 30)
+    when payday(E, _, _) = Day
+         Day < day(year(Day), 4, 1)
+rule 192-510-060(1)-q2
+    deposit_day(E, :esd, Day) = day(year(Day), 7, 31)
+    when payday(E, _, _) = Day
+         Day >= day(year(Day), 4, 1)
+         Day < day(year(Day), 7, 1)
+rule 192-510-060(1)-q3
+    deposit_day(E, :esd, Day) = day(year(Day), 10, 31)
+    when payday(E, _, _) = Day
+         Day >= day(year(Day), 7, 1)
+         Day < day(year(Day), 10, 1)
+rule 192-510-060(1)-q4
+    deposit_day(E, :esd, Day) = day(year(Day) + 1, 1, 31)
+    when payday(E, _, _) = Day
+         Day >= day(year(Day), 10, 1)
