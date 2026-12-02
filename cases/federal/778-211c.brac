@@ -1,0 +1,16 @@
+case s778_211c "29 CFR 778.211(c): attendance bonus"
+
+use "../terms.brac"
+
+# "Most attendance bonuses, individual or group production bonuses, bonuses for quality and accuracy of work ... must be included in the regular rate of pay"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $12 an hour, 50 hours, a $50 bonus
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event bonus(firm, worker, 2026-03-02, attendance) = $50 on 2026-03-08 attested by firm
+answer discretionary(firm, worker, attendance) is no on 2026-03-08 by someone for firm because "announced to induce steadier work"
+
+expect regular_rate(firm, worker, 2026-03-02) = $13
+expect premium(firm, worker, 2026-03-02) = $65
+expect owes(firm, worker, wages, 2026-03-02) = $715

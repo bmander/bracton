@@ -1,0 +1,15 @@
+case s778_219a2 "29 CFR 778.219(a)(2): Christmas holiday forgone"
+
+use "../terms.brac"
+
+# "He is paid under his contract $600 as straight-time compensation for 50 hours plus $96 as idle holiday pay. He is owed, under the statute, an additional $60"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# $600 + $96 + $60
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, christmas, forgone_leave_pay) = $96 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect premium(firm, worker, 2026-03-02) = $60
+expect owes(firm, worker, wages, 2026-03-02) = $756

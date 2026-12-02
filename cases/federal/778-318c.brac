@@ -1,0 +1,14 @@
+case s778_318c "29 CFR 778.318(c): piecework pay covering all hours"
+
+use "../terms.brac"
+
+# "the regular rate of the pieceworker will be the rate determined by dividing the total piecework earnings by the total hours worked (both productive and nonproductive) ... Extra compensation (one-half the rate as so determined) would, of course, be due"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $500 at piece rates, 45 productive hours and 5 not
+event piece_earnings(firm, worker, 2026-03-02) = $500 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $10
+expect premium(firm, worker, 2026-03-02) = $50
+expect owes(firm, worker, wages, 2026-03-02) = $550

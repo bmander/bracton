@@ -1,0 +1,20 @@
+ledger acme "Acme's own books"
+
+use "contract.brac"
+
+event signed(ana_acme, acme) on 2026-01-05 attested by acme
+event signed(ana_acme, ana) on 2026-01-05 attested by ana
+event employs(acme, ana) on 2026-01-05 attested by acme, ana
+event hourly_rate_of(acme, ana) = $30 on 2026-01-05 attested by acme, ana
+
+event hours(acme, ana, 2026-11-02) = 44 on 2026-11-08 attested by acme via "time clock"
+event hours(acme, ana, 2026-11-09) = 45 on 2026-11-15 attested by acme via "time clock", ana
+
+answer exempt_capacity(acme, ana, computer_employee) is yes on 2026-01-05
+    by payroll_officer for acme because "looks after the point of sale system"
+answer exempt_capacity(acme, ana, outside_sales) is no on 2026-01-05
+    by payroll_officer for acme because "works in the shop"
+answer exempt_capacity(acme, ana, teacher) is no on 2026-01-05
+    by payroll_officer for acme because "does not teach"
+answer exempt_capacity(acme, ana, lawyer_or_doctor) is no on 2026-01-05
+    by payroll_officer for acme because "holds no such licence"

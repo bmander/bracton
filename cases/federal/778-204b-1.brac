@@ -1,0 +1,17 @@
+case s778_204b_1 "29 CFR 778.204(b): premium for hours outside 8 to 5"
+
+use "../terms.brac"
+
+# "a premium of time and one-half paid for hours between 5 p.m. and 8 a.m. would qualify as an overtime premium"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $12 an hour, 45 hours, 5 of them after 5 p.m.
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 45 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, evening) = $30 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, evening) = outside_hours on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, evening) = 1.5 on 2026-03-08 attested by firm
+
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect owes(firm, worker, wages, 2026-03-02) = $570

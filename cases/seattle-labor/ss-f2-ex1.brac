@@ -1,0 +1,20 @@
+case ss_f2_ex1 "F2 Example 1: ends 10 PM, begins 6 AM next day"
+
+use "../../rules/seattle-schedule.brac"
+
+# "Yes. ... Beril would be owed time and a half pay for two hours of work."
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, beril) on 2026-01-05 attested by store
+event at_point_of_sale(store, beril) on 2026-01-05 attested by store
+event seattle_share(store, beril) = 100% on 2026-01-05 attested by store
+event shift(store, beril, first) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, beril, first) = $20 on 2026-03-02 attested by store
+event starts(store, beril, first) = 14 on 2026-03-02 attested by store
+event ends(store, beril, first) = 22 on 2026-03-02 attested by store
+event shift(store, beril, second) = 2026-03-03 on 2026-03-03 attested by store
+event shift_rate(store, beril, second) = $20 on 2026-03-03 attested by store
+event starts(store, beril, second) = 6 on 2026-03-03 attested by store
+event ends(store, beril, second) = 14 on 2026-03-03 attested by store
+expect rest_pay(store, beril, second) = $20

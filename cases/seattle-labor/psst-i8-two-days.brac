@@ -1,0 +1,12 @@
+case psst_i8_two_days "I8: early verification of a shorter absence"
+
+use "../../rules/seattle-sick-time.brac"
+
+# "No. Early verification is not permitted."
+# ours: tier 1, eight-hour days at $25
+event ftes(shop, 2025) = 20 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 20 on 2026-01-05 attested by shop
+event hourly_rate(shop, ana) = $25 on 2026-01-01 attested by shop
+event absence(shop, ana, 2026-03-02) = 16 on 2026-03-06 attested by shop
+event absent_days(shop, ana, 2026-03-02) = 2 on 2026-03-06 attested by shop
+expect no may_require_verification(shop, ana, 2026-03-02)

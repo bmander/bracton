@@ -1,0 +1,15 @@
+public oregon_wages "Stand-ins for a payment of wages in Oregon's tables and examples"
+
+use "../rules/oregon.brac"
+use "wages.brac"
+
+# The publication's examples give the federal tax instead of the form it comes from.
+fact federal_given(Employer: party, Worker: party, Period: date) = Amount: USD
+    "federal income tax withheld this period"
+    attested by Employer
+
+rule given-federal
+    overrides fit/not-this-year
+    overrides fit/line-4b
+    withholding(E, W, P) = A
+    when federal_given(E, W, P) = A

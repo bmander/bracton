@@ -1,0 +1,11 @@
+case rule_5_981_17 "Director's Rule 5-981, example 17: 51 percent in Hohman, 49 at the Seattle office"
+
+use "../../rules/seattle-housing.brac"
+
+event business_location(g, office) = seattle on 2025-12-31 attested by g
+event payment(g, m, 2025, 4, salary, salary) = $1,600,000 on 2025-12-31 attested by g
+event duties_at(g, m, 2025, office) = 49% on 2025-12-31 attested by g
+event service_in(g, m, 2025, hohman) = 51% on 2025-12-31 attested by g
+event service_in(g, m, 2025, seattle) = 49% on 2025-12-31 attested by g
+
+expect in_seattle(g, m, 2025, housing) = 0%

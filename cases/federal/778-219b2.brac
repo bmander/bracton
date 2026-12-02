@@ -1,0 +1,16 @@
+case s778_219b2 "29 CFR 778.219(b)(2): holiday worked at double time"
+
+use "../terms.brac"
+
+# "under his contract $216 (9 x $24) for the holiday work in addition to $492 for the other 41 hours worked, a total of $708 ... no additional compensation is due under the Act"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, holiday) = $108 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, holiday) = special_day on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, holiday) = 2 on 2026-03-08 attested by firm
+
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect owes(firm, worker, wages, 2026-03-02) = $708

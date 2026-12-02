@@ -1,0 +1,28 @@
+case s778_114b1 "29 CFR 778.114(b)(1): fluctuating workweek, four weeks"
+
+use "../terms.brac"
+
+# "37.5, 44, 50, and 48 hours, the regular rate of pay in each of these weeks is $16, $13.64, $12, and $12.50"
+# "first week the employee is owed $600 ... second week $627.28 ... third week $660 ... fourth week $650"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event weekly_salary(firm, worker) = $600 on 2026-01-05 attested by firm
+event fluctuating_claimed(firm, worker) on 2026-01-05 attested by firm
+answer fluctuating(firm, worker) is yes on 2026-03-08 by someone for firm because "hours vary from week to week and the salary is understood to pay for them all"
+event hours(firm, worker, 2026-03-02) = 37.5 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-09) = 44 on 2026-03-15 attested by firm
+event hours(firm, worker, 2026-03-16) = 50 on 2026-03-22 attested by firm
+event hours(firm, worker, 2026-03-23) = 48 on 2026-03-29 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $16
+expect regular_rate(firm, worker, 2026-03-09) = $13.64
+expect regular_rate(firm, worker, 2026-03-16) = $12
+expect regular_rate(firm, worker, 2026-03-23) = $12.50
+expect no premium(firm, worker, 2026-03-02)
+expect premium(firm, worker, 2026-03-09) = $27.28
+expect premium(firm, worker, 2026-03-16) = $60
+expect premium(firm, worker, 2026-03-23) = $50
+expect owes(firm, worker, wages, 2026-03-02) = $600
+expect owes(firm, worker, wages, 2026-03-09) = $627.28
+expect owes(firm, worker, wages, 2026-03-16) = $660
+expect owes(firm, worker, wages, 2026-03-23) = $650

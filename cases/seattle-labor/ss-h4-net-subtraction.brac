@@ -1,0 +1,17 @@
+case ss_h4_net_subtraction "H4: 30 minutes early and two hours off, net 90 subtracted"
+
+use "../../rules/seattle-schedule.brac"
+
+# "45 minutes of additional compensation at an hourly rate of $20 is $15."
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the two changes are stated as the one net change, there being no word for netting (see unexpressible.md)
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, maria) on 2026-01-05 attested by store
+event at_point_of_sale(store, maria) on 2026-01-05 attested by store
+event seattle_share(store, maria) = 100% on 2026-01-05 attested by store
+event shift(store, maria, s1) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, maria, s1) = $20 on 2026-03-02 attested by store
+event change(store, maria, s1, c1) = subtracted on 2026-03-02 attested by store
+event change_made(store, maria, s1, c1) = 2026-03-02 on 2026-03-02 attested by store
+event change_minutes(store, maria, s1, c1) = 90 on 2026-03-02 attested by store
+expect change_pay(store, maria, s1, c1) = $15

@@ -1,0 +1,18 @@
+case s778_310 "29 CFR 778.310: flat $75 for Sunday"
+
+use "../terms.brac"
+
+# "an agreement that provides for the payment of a flat sum of $75 to employees who work on Sunday does not provide a premium which will qualify as an overtime premium ... it must be included in the regular rate and may not be credited"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# the printed figures predate the $7.25 minimum wage; only the overtime figures are expected, not the total owed
+# ours: 50 hours, 8 of them on Sunday, so $35 above straight time; 42 x $5 + $75 = $285
+event agreed_rate(firm, worker) = $5 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, sunday) = $35 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, sunday) = flat_sum on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, sunday) = 1.875 on 2026-03-08 attested by firm
+
+
+expect regular_rate(firm, worker, 2026-03-02) = $5.70
+expect premium(firm, worker, 2026-03-02) = $28.50

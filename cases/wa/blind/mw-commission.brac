@@ -1,0 +1,23 @@
+case wa_mw_commission "WAC 296-126-021: commissions count toward the week's minimum"
+
+use "../terms.brac"
+
+# law: "Where employees are paid on a commission or piecework basis, wholly or partially, (1) The
+#   amount earned on such basis in each work-week period may be credited as a part of the total wage
+#   for that period; and (2) The total wages paid for such period shall be computed on the hours
+#   worked in that period resulting in no less than the applicable minimum wage rate."
+# ours: a weekly pay period from 2026-03-02; 45 hours; $200 base and $500 commission, $700 in all.
+#   45 x $17.13 = $770.85; short $70.85, owed on the payday 2026-03-13
+#   week of 2026-03-09: 40 hours; $200 base and $520 commission, $720; 40 x $17.13 = $685.20; nothing
+#   owed (the commission covers it, without carrying the first week's shortfall forward)
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event wa_hours(firm, worker, 2026-03-02) = 45 on 2026-03-08 attested by firm, worker
+event wages_for(firm, worker, 2026-03-02) = $700 on 2026-03-08 attested by firm, worker
+event wages_due(firm, worker, 2026-03-02) = 2026-03-13 on 2026-03-02 attested by firm, worker
+event wa_hours(firm, worker, 2026-03-09) = 40 on 2026-03-15 attested by firm, worker
+event wages_for(firm, worker, 2026-03-09) = $720 on 2026-03-15 attested by firm, worker
+event wages_due(firm, worker, 2026-03-09) = 2026-03-20 on 2026-03-09 attested by firm, worker
+
+expect owes(firm, worker, state_minimum_wage, 2026-03-02) = $70.85
+expect no owes(firm, worker, state_minimum_wage, 2026-03-09)

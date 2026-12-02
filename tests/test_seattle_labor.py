@@ -5,10 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from owes import cli, lang
-from owes.engine import Model
-from owes.proof import verify
-from owes.values import show
+from bracton import cli, lang
+from bracton.engine import Model
+from bracton.proof import verify
+from bracton.values import show
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "cases" / "seattle-labor"
@@ -28,7 +28,7 @@ KNOWN_DIFFERENCES = {
 
 class Blind(unittest.TestCase):
     def test_all(self):
-        paths = sorted(CASES.glob("*.owes"))
+        paths = sorted(CASES.glob("*.brac"))
         self.assertEqual(len(paths), 201)
         self.assertEqual({p.stem for p in paths if cli.run_case(p)}, KNOWN_DIFFERENCES)
 
@@ -36,8 +36,8 @@ class Blind(unittest.TestCase):
 class Files(unittest.TestCase):
     def value(self, rules, events, text):
         with tempfile.TemporaryDirectory() as d:
-            path = Path(d) / "l.owes"
-            path.write_text(f'ledger l\nuse "{ROOT}/rules/{rules}.owes"\n' + "".join(
+            path = Path(d) / "l.brac"
+            path.write_text(f'ledger l\nuse "{ROOT}/rules/{rules}.brac"\n' + "".join(
                 f"event {e} on 2026-03-01 attested by {'w' if e.startswith('under_16') else 'co'}\n"
                 for e in events))
             m = Model(lang.load(path))

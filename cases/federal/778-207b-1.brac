@@ -1,0 +1,16 @@
+case s778_207b_1 "29 CFR 778.207(b): nightshift and dirty-work premiums"
+
+use "../terms.brac"
+
+# "The Act requires the inclusion in the regular rate of such extra premiums as nightshift differentials ... and premiums paid for hazardous, arduous or dirty work."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $12 an hour, 50 hours, $25 of each
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, night, shift_differential) = $25 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, dirty, hazard_pay) = $25 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $13
+expect premium(firm, worker, 2026-03-02) = $65
+expect owes(firm, worker, wages, 2026-03-02) = $715

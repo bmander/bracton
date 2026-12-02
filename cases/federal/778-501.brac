@@ -1,0 +1,17 @@
+case s778_501 "29 CFR 778.501: split-day plan"
+
+use "../terms.brac"
+
+# "On the sixth 8-hour day the employee likewise receives $50 ... The regular rate of pay of the employee in this situation is $6.25 per hour and he is owed additional overtime compensation, based on this rate, for all hours in excess of the applicable maximum hours standard."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# the printed figures predate the $7.25 minimum wage; only the overtime figures are expected, not the total owed
+# six days: 24 hours carry the so-called overtime rate, $2.50 extra
+event agreed_rate(firm, worker) = $5 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 48 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, split_day) = $60 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, split_day) = second_half_of_day on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, split_day) = 1.5 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $6.25
+expect premium(firm, worker, 2026-03-02) = $25

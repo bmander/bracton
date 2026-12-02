@@ -1,0 +1,36 @@
+case wa_ot_retail_commission "RCW 49.46.130(3): a retail commission worker above the federal floor but not Washington's"
+
+use "../terms.brac"
+
+# law: Washington's retail commission exception needs "(a) The regular rate of pay of the employee is
+#   in excess of one and one-half times the minimum hourly rate required under RCW 49.46.020; and
+#   (b) More than half of the employee's compensation for a representative period, of not less than
+#   one month, represents commissions". In 2026: 1.5 x $17.13 = $25.695. Federally (29 U.S.C.
+#   207(i)), 1.5 x $7.25 = $10.875.
+# ours: a retail store; $10 an hour for 45 hours ($450) and $675 in commissions: $1,125, a regular
+#   rate of $1,125 / 45 = $25; commissions 60% of pay over a representative month.
+#   federal: $25 > $10.875, so no federal overtime. Washington: $25 is not over $25.695, so overtime
+#   is owed: the premium 5 x $12.50 = $62.50; the week $1,187.50.
+# assumed: the regular rate is the week's pay over its hours; and no 29 CFR 541 capacity applies
+#   (each answered no, so the federal rules ask nothing).
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event wa_employees(firm, 2026) = 120 on 2026-01-01 attested by firm
+event retail_establishment(firm, worker) on 2026-01-05 attested by firm
+event hourly_rate_of(firm, worker) = $10 on 2026-01-05 attested by firm, worker
+event agreed_rate(firm, worker) = $10 on 2026-01-05 attested by firm, worker
+event hours(firm, worker, 2026-03-02) = 45 on 2026-03-08 attested by firm, worker
+event other_pay(firm, worker, 2026-03-02, sales, commission) = $675 on 2026-03-08 attested by firm, worker
+event commission_share(firm, worker, 2026-03-02) = 60% on 2026-03-08 attested by firm, worker
+answer exempt_capacity(firm, worker, executive) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, administrative) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, professional) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, teacher) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, lawyer_or_doctor) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, computer_employee) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, highly_compensated) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, outside_sales) is no on 2026-03-08 by someone for firm because "sells in the store"
+
+expect no premium(firm, worker, 2026-03-02)
+expect earned(firm, worker, 2026-03-02, wa_overtime) = $62.50
+expect owes(firm, worker, wages, 2026-03-02) = $1,187.50

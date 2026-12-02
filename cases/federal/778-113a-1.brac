@@ -1,0 +1,14 @@
+case s778_113a_1 "29 CFR 778.113(a): salary for 35 hours"
+
+use "../terms.brac"
+
+# "$350 divided by 35 hours, or $10 an hour, and when the employee works overtime the employee is entitled to receive $10 for each of the first 40 hours and $15 ... for each hour thereafter"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event weekly_salary(firm, worker) = $350 on 2026-01-05 attested by firm
+event salary_for(firm, worker) = 35 on 2026-01-05 attested by firm
+# ours: 45 hours
+event hours(firm, worker, 2026-03-02) = 45 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $10
+expect owes(firm, worker, wages, 2026-03-02) = $475

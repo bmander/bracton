@@ -1,0 +1,17 @@
+case s778_101 "29 CFR 778.101: forty hours is a nonovertime week"
+
+use "../terms.brac"
+
+# "a workweek no longer than the prescribed maximum is a nonovertime workweek"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $12 an hour
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-09) = 41 on 2026-03-15 attested by firm
+
+
+expect no premium(firm, worker, 2026-03-02)
+expect owes(firm, worker, wages, 2026-03-02) = $480
+expect premium(firm, worker, 2026-03-09) = $6
+expect owes(firm, worker, wages, 2026-03-09) = $498

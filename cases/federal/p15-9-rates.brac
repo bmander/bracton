@@ -1,0 +1,18 @@
+case sp15_9_rates "Pub. 15 section 9: 6.2 and 1.45 percent"
+
+use "../terms.brac"
+use "../../rules/fica.brac"
+
+# "For 2026, the social security tax rate is 6.2% (amount withheld) each for the employer and employee ... The tax rate for Medicare is 1.45% (amount withheld) each for the employee and employer"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $1,000
+event agreed_rate(firm, worker) = $25 on 2026-01-05 attested by firm
+# paid Friday 2026-03-13
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm
+
+expect employee_tax(firm, worker, 2026-03-02, social_security) = $62
+expect employee_tax(firm, worker, 2026-03-02, medicare) = $14.50
+expect no employee_tax(firm, worker, 2026-03-02, additional_medicare)
+expect employer_tax(firm, worker, 2026-03-02, social_security) = $62
+expect employer_tax(firm, worker, 2026-03-02, medicare) = $14.50

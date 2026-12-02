@@ -1,0 +1,20 @@
+case wa_ot_salaried_above_no "RCW 49.46.130(1): above the threshold, but not administrative by Washington's duties"
+
+use "../terms.brac"
+
+# law: RCW 49.46.130(1).
+# ours: $1,600 a week for 40 hours; 50 hours; federally exempt; Washington duties judged no.
+#   regular rate $1,600 / 40 = $40; hours 41-50 at $60: $600; the week $2,200.
+# assumed: as in ot-salaried-below-wa; and that no other Washington capacity is asked.
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event wa_employees(firm, 2026) = 120 on 2026-01-01 attested by firm
+event weekly_salary(firm, worker) = $1,600 on 2026-01-05 attested by firm, worker
+event salary_basis(firm, worker) = $1,600 on 2026-01-05 attested by firm, worker
+event salary_for(firm, worker) = 40 on 2026-01-05 attested by firm, worker
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm, worker
+answer exempt_capacity(firm, worker, administrative) is yes on 2026-03-08 by someone for firm because "office work on the business with independent judgment"
+answer wa_exempt_capacity(firm, worker, administrative) is no on 2026-03-08 by someone for firm because "no discretion on matters of significance, as Washington reads it"
+
+expect no premium(firm, worker, 2026-03-02)
+expect owes(firm, worker, wages, 2026-03-02) = $2,200

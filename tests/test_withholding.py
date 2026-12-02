@@ -13,11 +13,11 @@ from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
-from owes import lang
-from owes.engine import Model
-from owes.lang import Atom, Event, Lit
-from owes.proof import verify
-from owes.values import Money, Symbol, round_half_up
+from bracton import lang
+from bracton.engine import Model
+from bracton.lang import Atom, Event, Lit
+from bracton.proof import verify
+from bracton.values import Money, Symbol, round_half_up
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLES = ROOT / "cases" / "p15t-2026.csv"
@@ -33,7 +33,7 @@ def event(pred, *args, value=True, by="w"):
 
 
 def base_program():
-    return lang.load(ROOT / "cases" / "wages.owes")
+    return lang.load(ROOT / "cases" / "wages.brac")
 
 
 def row_model(program, row):

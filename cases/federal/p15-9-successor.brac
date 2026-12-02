@@ -1,0 +1,19 @@
+case sp15_9_successor "Pub. 15 section 9: Julian Gold, successor employer"
+
+use "../terms.brac"
+use "../../rules/fica.brac"
+
+# "received $2,000 in wages before the date of purchase, continued to work for you. The wages you paid to Julian are subject to social security tax on the first $182,500 ($184,500 minus $2,000). Medicare tax is due on all of the wages"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $184,500 paid by the successor
+event agreed_rate(firm, worker) = $4,612.50 on 2026-01-05 attested by firm
+# paid Friday 2026-03-13
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm
+event predecessor_wages(firm, worker, 2026) = $2,000 on 2026-01-05 attested by firm
+
+expect employee_tax(firm, worker, 2026-03-02, social_security) = $11,315
+expect employee_tax(firm, worker, 2026-03-02, medicare) = $2,675.25
+expect no employee_tax(firm, worker, 2026-03-02, additional_medicare)
+expect employer_tax(firm, worker, 2026-03-02, social_security) = $11,315
+expect employer_tax(firm, worker, 2026-03-02, medicare) = $2,675.25

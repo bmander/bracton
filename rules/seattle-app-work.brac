@@ -1,0 +1,257 @@
+public seattle_app_work "Seattle app-based worker minimum payment: SMC 8.37 (Ordinance 126595), SHRR chapter 240"
+# An offer is told as segments, in order, each with its minutes, its miles and the city it was in.
+# Taken: where two offers of one company overlap, the shared time and miles count in one of them.
+# Not encoded: which companies are covered, marketplace companies, deductions, required training.
+
+use "settlement.brac"
+
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link ".*" "https://clerk.seattle.gov/search/ordinances/126595"
+
+types Company: party, Worker: party, Offer: symbol, Number: number, Amount: USD, Day: date,
+    Minutes: number
+
+fact offer(Company, Worker, Offer) = Day
+    "an offer accepted, and the date"
+    attested by Company or Worker
+fact on_demand_company(Company) "primarily engaged in on-demand offers"
+    attested by Company
+fact must_start_within(Company, Worker, Offer) = Hours: number
+    "how soon after acceptance performance must begin"
+    attested by Company or Worker
+fact requires_seattle(Company, Worker, Offer)
+    "the offer requires performance within Seattle"
+    attested by Company or Worker
+fact segment(Company, Worker, Offer, Number) = Kind: symbol
+    "to_start, performance, commercial_stop, personal, off_duty or passing_through"
+    attested by Company or Worker
+fact segment_minutes(Company, Worker, Offer, Number) = Minutes
+    attested by Company or Worker
+fact segment_miles(Company, Worker, Offer, Number) = Miles: number
+    attested by Company or Worker
+fact segment_in(Company, Worker, Offer, Number) = City: symbol
+    attested by Company or Worker
+fact counted_in(Company, Worker, Offer, Number, OtherOffer: symbol)
+    "the same time and miles as in another offer of the company"
+    attested by Company or Worker
+fact company_vehicle(Company, Worker, Offer)
+    "the company owns and maintains the vehicle"
+    attested by Company or Worker
+fact outcome(Company, Worker, Offer) = Outcome: symbol
+    "completed, cancelled_by_customer, cancelled_by_company, cancelled_by_business or cancelled_by_worker"
+    attested by Company or Worker
+fact cancel_reason(Company, Worker, Offer) = Reason: symbol
+    "the worker's reason"
+    attested by Worker
+fact minutes_to_cancel(Company, Worker, Offer) = Minutes
+    "from acceptance"
+    attested by Company or Worker
+fact cancellation_fee(Company, Worker, Offer)
+    "the company charged the customer one"
+    attested by Company or Worker
+fact network_payment(Company, Worker, Offer) = Amount
+    "paid by the company, without tips, bonuses or incentives"
+    attested by Company or Worker
+fact tips(Company, Worker, Offer) = Amount
+    attested by Company or Worker
+fact incentives(Company, Worker, Offer) = Amount
+    attested by Company or Worker
+fact pay_day(Company, Worker, Offer) = Day
+    attested by Company
+
+judgment with_cause(Company, Worker, Offer)
+    "Is the reason {Worker} gave for cancelling {Offer} a cause under SMC 8.37.080.C, and true?"
+    answered by Company
+    open to Worker
+    settled by :labor_standards
+
+# ---- rates
+
+table per-minute otherwise unencoded
+    per_minute(Year) = Rate
+    row 2024 $0.44
+    row 2025 $0.45
+    row 2026 $0.47
+table per-mile
+    per_mile(Year) = Rate
+    row 2024 $0.74
+    row 2025 $0.77
+    row 2026 $0.80
+table per-offer
+    per_offer(Year) = Amount
+    row 2024 $5.00
+    row 2025 $5.20
+    row 2026 $5.34
+
+# ---- coverage (8.37.030)
+
+rule services-performed
+    services(C, W, O, N)
+    when segment(C, W, O, N) = Kind
+         engaged_kind(Kind)
+rule services-to-start "for an on-demand offer, from acceptance"
+    services(C, W, O, N)
+    when segment(C, W, O, N) = :to_start
+         on_demand(C, W, O)
+
+rule 8.37.030.A "performs services in Seattle"
+    covered_offer(C, W, O)
+    when services(C, W, O, N)
+         segment_in(C, W, O, N) = :seattle
+rule 240-110(2) "or the offer requires performance within the City"
+    covered_offer(C, W, O)
+    when requires_seattle(C, W, O)
+
+# ---- which offers are paid
+
+table causes "8.37.080.C"
+    cause(Reason)
+    row inaccurate_information
+    row customer_absent
+    row unforeseen_obstacle
+    row harassment_or_discrimination
+
+rule on-demand "must start within two hours of acceptance"
+    on_demand(C, W, O)
+    when must_start_within(C, W, O) = H
+         H <= 2
+rule on-demand-company "or any offer of an on-demand company"
+    on_demand(C, W, O)
+    when offer(C, W, O)
+         on_demand_company(C)
+
+rule 8.37.050.B.5.a "every offer but one cancelled by the worker"
+    payable(C, W, O)
+    when covered_offer(C, W, O)
+         outcome(C, W, O) = How
+         How != :cancelled_by_worker
+rule cancelled-with-cause "or cancelled by the worker with cause"
+    payable(C, W, O)
+    when covered_offer(C, W, O)
+         outcome(C, W, O) = :cancelled_by_worker
+         cancel_reason(C, W, O) = Reason
+         cause(Reason)
+         judged with_cause(C, W, O)
+
+# ---- engaged time
+
+table engaged-kinds
+    engaged_kind(Kind)
+    row performance
+    row commercial_stop
+
+rule 8.37.020-engaged "performing services in furtherance of the offer"
+    engaged(C, W, O, N)
+    when payable(C, W, O)
+         services(C, W, O, N)
+
+rule first "where engaged time begins"
+    begins_in(C, W, O) = City
+    when engaged(C, W, O, N)
+         not engaged(C, W, O, Earlier) where Earlier < N
+         segment_in(C, W, O, N) = City
+
+rule 8.37.030.A.1 "begun in Seattle, all of it counts"
+    counted(C, W, O, N)
+    when engaged(C, W, O, N)
+         begins_in(C, W, O) = :seattle
+rule 8.37.030.A.2 "begun elsewhere, only what is in Seattle"
+    counted(C, W, O, N)
+    when engaged(C, W, O, N)
+         begins_in(C, W, O) = City
+         City != :seattle
+         segment_in(C, W, O, N) = :seattle
+rule 8.37.050.B.5.b "overlapping offers count the time once"
+    disapplies 8.37.030.A.1 for counted(C, W, O, N)
+    disapplies 8.37.030.A.2 for counted(C, W, O, N)
+    when counted_in(C, W, O, N, _)
+
+rule minutes
+    counted_minutes(C, W, O, N) = M
+    when counted(C, W, O, N)
+         segment_minutes(C, W, O, N) = M
+rule miles
+    counted_miles(C, W, O, N) = M
+    when counted(C, W, O, N)
+         segment_miles(C, W, O, N) = M
+rule no-miles "not in a vehicle the company owns and maintains"
+    disapplies miles for counted_miles(C, W, O, N)
+    when counted(C, W, O, N)
+         company_vehicle(C, W, O)
+
+rule engaged-minutes
+    engaged_minutes(C, W, O) = T
+    when payable(C, W, O)
+         T = sum of counted_minutes(C, W, O, _)
+rule engaged-miles
+    engaged_miles(C, W, O) = T
+    when payable(C, W, O)
+         T = sum of counted_miles(C, W, O, _)
+
+# ---- the minimum
+
+rule by-time-and-distance
+    by_time(C, W, O) = cents(T * Minute + D * Mile)
+    when engaged_minutes(C, W, O) = T
+         engaged_miles(C, W, O) = D
+         offer(C, W, O) = Day
+         per_minute(year(Day)) = Minute
+         per_mile(year(Day)) = Mile
+
+rule 8.37.050.B.4 "each offer with engaged time or miles"
+    by_offer(C, W, O) = Amount
+    when payable(C, W, O)
+         counted(C, W, O, _)
+         offer(C, W, O) = Day
+         per_offer(year(Day)) = Amount
+rule 240-120(4)(d) "or that begins outside the City and requires performance in it"
+    by_offer(C, W, O) = Amount
+    when payable(C, W, O)
+         engaged(C, W, O, _)
+         requires_seattle(C, W, O)
+         offer(C, W, O) = Day
+         per_offer(year(Day)) = Amount
+
+rule cancelled-offers "8.37.050.B.5.a: cancelled offers are listed apart, engaged time or not"
+    by_offer(C, W, O) = Amount
+    when payable(C, W, O)
+         outcome(C, W, O) = How
+         How != :completed
+         offer(C, W, O) = Day
+         per_offer(year(Day)) = Amount
+
+table not-the-worker
+    others(Outcome)
+    row cancelled_by_customer
+    row cancelled_by_company
+    row cancelled_by_business
+
+rule 240-120(4)(c) "not an on-demand offer cancelled within three minutes and a quarter mile, with no fee"
+    disapplies 8.37.050.B.4 for by_offer(C, W, O)
+    disapplies 240-120(4)(d) for by_offer(C, W, O)
+    disapplies cancelled-offers for by_offer(C, W, O)
+    when payable(C, W, O)
+         on_demand(C, W, O)
+         outcome(C, W, O) = How
+         others(How)
+         minutes_to_cancel(C, W, O) = M
+         M <= 3
+         Miles = sum of segment_miles(C, W, O, _)
+         Miles < 0.25
+         not cancellation_fee(C, W, O)
+
+rule 8.37.050.A "the greater"
+    offer_minimum(C, W, O) = max(T, F)
+    when by_time(C, W, O) = T
+         F = sum of by_offer(C, W, O)
+
+rule shortfall "tips and incentives do not count toward it"
+    offer_shortfall(C, W, O) = max($0, M - P)
+    when offer_minimum(C, W, O) = M
+         P = sum of network_payment(C, W, O)
+
+rule owed
+    owes(C, W, :offer_payment, O) = A  due Day
+    when offer_shortfall(C, W, O) = A
+         A > 0
+         pay_day(C, W, O) = Day

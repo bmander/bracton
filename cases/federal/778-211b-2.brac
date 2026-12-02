@@ -1,0 +1,16 @@
+case s778_211b_2 "29 CFR 778.211(b): one cent an item when the firm can afford it"
+
+use "../terms.brac"
+
+# "has abandoned discretion with regard to the amount of the bonus though not with regard to the fact of payment. Such a bonus would not be excluded from the regular rate."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $12 an hour, 50 hours, the week's share $50
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event bonus(firm, worker, 2026-03-02, per_item) = $50 on 2026-03-08 attested by firm
+answer discretionary(firm, worker, per_item) is no on 2026-03-08 by someone for firm because "the amount was promised, though not the fact"
+
+expect regular_rate(firm, worker, 2026-03-02) = $13
+expect premium(firm, worker, 2026-03-02) = $65
+expect owes(firm, worker, wages, 2026-03-02) = $715

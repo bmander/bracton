@@ -1,0 +1,23 @@
+case sc26_6302_c2ii_year_end "26 CFR 31.6302-1(c)(2)(ii): Wednesday and Thursday at the end of a quarter"
+
+use "../terms.brac"
+use "../../rules/fica.brac"
+
+# "if one quarterly return period ends on Thursday and a new quarterly return period begins on Friday, employment taxes from payments on Wednesday and Thursday are subject to one deposit obligation"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event employs(firm, second_worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, second_worker) on 2026-01-05 attested by firm
+event lookback_taxes(firm, 2026) = $90,000 on 2026-01-02 attested by firm
+# ours: the quarter ending Thursday, December 31, 2026; the holiday of January 1 is not among the three weekdays after the period
+# ours: $40,000 a payment, so $6,120 of tax, above the $2,500 a quarter that may be paid with the return
+event agreed_rate(firm, worker) = $1,000 on 2026-01-05 attested by firm
+# paid Wednesday 2026-12-30
+event hours(firm, worker, 2026-12-19) = 40 on 2026-12-25 attested by firm
+event agreed_rate(firm, second_worker) = $1,000 on 2026-01-05 attested by firm
+# paid Thursday 2026-12-31
+event hours(firm, second_worker, 2026-12-20) = 40 on 2026-12-26 attested by firm
+
+expect deposit_day(firm, irs, 2026-12-30) = 2027-01-06
+expect deposit_day(firm, irs, 2026-12-31) = 2027-01-06
+expect owes(firm, irs, employment_tax, 2027-01-06) = $12,240

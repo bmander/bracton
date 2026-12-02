@@ -1,0 +1,13 @@
+case rule_5_980_23 "Director's Rule 5-980, example 23: a supermarket"
+
+use "../../rules/seattle-payroll.brac"
+
+event business_location(abc, office) = seattle on 2021-12-31 attested by abc
+event reported_payroll(abc, 2020) = $9,000,000 on 2021-12-31 attested by abc
+event payment(abc, f0, 2021, 4, salary, salary) = $200,000 on 2021-12-31 attested by abc
+event duties_at(abc, f0, 2021, office) = 100% on 2021-12-31 attested by abc
+event payment(abc, f1, 2021, 4, salary, salary) = $200,000 on 2021-12-31 attested by abc
+event duties_at(abc, f1, 2021, office) = 100% on 2021-12-31 attested by abc
+event grocery_share(abc, 2021) = 75% on 2021-12-31 attested by abc
+
+expect no owes(abc, seattle, payroll_expense_tax, 2021)

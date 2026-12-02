@@ -1,0 +1,14 @@
+case psst_c13_occasional_after "C13: coverage continues the year after"
+
+use "../../rules/seattle-sick-time.brac"
+
+# "PSST coverage begins on the employee's 241st hour of work in Seattle and continues for the duration of employment with that employer."
+# ours: a tier 3 employer; 300 hours in 2026 and 90 in 2027
+event ftes(shop, 2025) = 300 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 300 on 2026-01-05 attested by shop
+event ftes(shop, 2027) = 300 on 2027-01-05 attested by shop
+event hours_worked(shop, jamal, 2026) = 300 on 2026-12-31 attested by shop
+event occasional(shop, jamal, 2026) on 2026-12-31 attested by shop
+event hours_worked(shop, jamal, 2027) = 90 on 2027-12-31 attested by shop
+event occasional(shop, jamal, 2027) on 2027-12-31 attested by shop
+expect accrued(shop, jamal, 2027) = 3

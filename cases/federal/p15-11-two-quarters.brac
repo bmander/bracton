@@ -1,0 +1,21 @@
+case sp15_11_two_quarters "Pub. 15 section 11: a semiweekly period across two quarters"
+
+use "../terms.brac"
+use "../../rules/fica.brac"
+
+# "If you have a pay date on Wednesday, September 30, 2026 (third quarter), and another pay date on Friday, October 2, 2026 (fourth quarter) ... Both deposits would be due on Wednesday, October 7, 2026."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event employs(firm, second_worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, second_worker) on 2026-01-05 attested by firm
+event lookback_taxes(firm, 2026) = $90,000 on 2026-01-02 attested by firm
+# ours: $40,000 a payment, so $6,120 of tax, above the $2,500 a quarter that may be paid with the return
+event agreed_rate(firm, worker) = $1,000 on 2026-01-05 attested by firm
+# paid Wednesday 2026-09-30
+event hours(firm, worker, 2026-09-19) = 40 on 2026-09-25 attested by firm
+event agreed_rate(firm, second_worker) = $1,000 on 2026-01-05 attested by firm
+# paid Friday 2026-10-02
+event hours(firm, second_worker, 2026-09-21) = 40 on 2026-09-27 attested by firm
+
+expect deposit_day(firm, irs, 2026-09-30) = 2026-10-07
+expect deposit_day(firm, irs, 2026-10-02) = 2026-10-07

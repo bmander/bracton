@@ -1,0 +1,21 @@
+case s778_313 "29 CFR 778.313: task basis"
+
+use "../terms.brac"
+
+# "only the sum of $5 is excluded from the total. The remaining $300 is divided by 48 hours to determine the regular rate - $6.25 per hour. One-half this rate is due ... $25. The $5 payment ... may be credited and the balance - $20 - is owed in addition to the $305"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# the hours table is missing: $305 less 48 x $5 and the $5 for Thursday and Friday leaves $60 of other premium pay
+# the printed figures predate the $7.25 minimum wage; only the overtime figures are expected, not the total owed
+event agreed_rate(firm, worker) = $5 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 48 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, thursday) = $2.50 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, thursday) = excess_hours on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, thursday) = 1.5 on 2026-03-08 attested by firm
+event premium_paid(firm, worker, 2026-03-02, friday) = $2.50 on 2026-03-08 attested by firm
+event premium_for(firm, worker, 2026-03-02, friday) = excess_hours on 2026-03-08 attested by firm
+event premium_multiple(firm, worker, 2026-03-02, friday) = 1.5 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, task, nonovertime_premium) = $60 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $6.25
+expect premium(firm, worker, 2026-03-02) = $20

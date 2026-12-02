@@ -8,12 +8,12 @@ import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from owes import serve
-from tests.test_owes import ROOT
+from bracton import serve
+from tests.test_bracton import ROOT
 
 ANA = ROOT / "examples" / "ana"
-UNANSWERED = (ANA / "unanswered.owes").read_text().replace(
-    'use "contract.owes"', f'use "{ANA}/contract.owes"')
+UNANSWERED = (ANA / "unanswered.brac").read_text().replace(
+    'use "contract.brac"', f'use "{ANA}/contract.brac"')
 QUESTION = {"kind": "answer", "pred": "exempt_capacity", "args": ["acme", "ana", "computer_employee"],
             "answer": "no", "on": "2026-11-09", "by": "payroll_officer", "for": "acme",
             "because": "looks after the till, not the software"}
@@ -23,7 +23,7 @@ class Ledger(unittest.TestCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
-        self.path = Path(d.name) / "unanswered.owes"
+        self.path = Path(d.name) / "unanswered.brac"
         self.path.write_text(UNANSWERED)
 
     def refused(self, data, saying):
@@ -77,7 +77,7 @@ class Server(unittest.TestCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
-        self.path = Path(d.name) / "unanswered.owes"
+        self.path = Path(d.name) / "unanswered.brac"
         self.path.write_text(UNANSWERED)
         self.token = "a-token-for-testing"
         server = ThreadingHTTPServer(("127.0.0.1", 0), serve.handler(self.path, self.token, 0))
@@ -92,7 +92,7 @@ class Server(unittest.TestCase):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
         headers = {"Host": host or f"127.0.0.1:{self.port}"}
         if token:
-            headers["X-Owes-Token"] = self.token
+            headers["X-Bracton-Token"] = self.token
         if body is not None:
             headers["Content-Type"] = "application/json"
         c.request(method, url, json.dumps(body) if body is not None else None, headers)

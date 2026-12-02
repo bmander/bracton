@@ -1,0 +1,11 @@
+case rule_5_980_14 "Director's Rule 5-980, example 14: four days a week from home in Seattle"
+
+use "../../rules/seattle-payroll.brac"
+
+event business_location(e, renton_office) = renton on 2021-12-31 attested by e
+event payment(e, o, 2021, 4, salary, salary) = $160,000 on 2021-12-31 attested by e
+event duties_at(e, o, 2021, renton_office) = 20% on 2021-12-31 attested by e
+event service_in(e, o, 2021, seattle) = 80% on 2021-12-31 attested by e
+event service_in(e, o, 2021, renton) = 20% on 2021-12-31 attested by e
+
+expect in_seattle(e, o, 2021, payroll) = 100%

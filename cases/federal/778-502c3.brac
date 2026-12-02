@@ -1,0 +1,15 @@
+case s778_502c3 "29 CFR 778.502(c)(3): $300 a week, 50 hours"
+
+use "../terms.brac"
+
+# "The employee's regular rate in this week is $6 and he is owed $330, not $303.60."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# the printed figures predate the $7.25 minimum wage; only the overtime figures are expected, not the total owed
+event weekly_salary(firm, worker) = $300 on 2026-01-05 attested by firm
+# the salary pays for all the hours of the week, here 50
+event salary_for(firm, worker) = 50 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $6
+expect premium(firm, worker, 2026-03-02) = $30

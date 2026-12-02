@@ -1,0 +1,21 @@
+case ss_f7_ex2 "F7 Example 2: closing at $17, opening at $25"
+
+use "../../rules/seattle-schedule.brac"
+
+# "Darnell will receive a total of $150 of pay ... ($37.50 x 4 hours)"
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle
+# $150 in all, of which $100 is ordinary wages and $50 the extra half
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, darnell) on 2026-01-05 attested by store
+event at_point_of_sale(store, darnell) on 2026-01-05 attested by store
+event seattle_share(store, darnell) = 100% on 2026-01-05 attested by store
+event shift(store, darnell, first) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, darnell, first) = $17 on 2026-03-02 attested by store
+event starts(store, darnell, first) = 15 on 2026-03-02 attested by store
+event ends(store, darnell, first) = 23 on 2026-03-02 attested by store
+event shift(store, darnell, second) = 2026-03-03 on 2026-03-03 attested by store
+event shift_rate(store, darnell, second) = $25 on 2026-03-03 attested by store
+event starts(store, darnell, second) = 5 on 2026-03-03 attested by store
+event ends(store, darnell, second) = 13 on 2026-03-03 attested by store
+expect rest_pay(store, darnell, second) = $50

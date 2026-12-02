@@ -1,0 +1,26 @@
+case wa_pfml_retirement_plan "WAC 192-510-025(2)(c)(i): a payment into a retirement plan is not wages"
+
+use "../terms.brac"
+
+# law: not wages: "The amount of any payment made (including any amount paid by an employer for
+#   insurance or annuities, or into a fund to provide for any such payment) to, or on behalf of, an
+#   individual ... under a plan or system established by an employer ... on account of: (i) Retirement"
+# ours: $1,000 for the hours and $100 the employer pays into its retirement plan.
+#   PFML wages $1,000 (not $1,100): total $11.30, employee $8.07
+#   WA Cares uses the same remuneration (RCW 50B.04.010(16), WAC 192-910-005(1)): $1,000 x 0.58% = $5.80
+# assumed: the $100 is an employer contribution, not an employee's elective deferral out of pay. The
+#   regulation speaks of payments "under a plan ... on account of retirement"; an employee's own
+#   deferral is compensation paid for services (RCW 50A.05.010(22)(a)) and would count. See NOTES.md.
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event pfml_size(firm, 2026) = 120 on 2025-09-30 attested by firm
+event agreed_rate(firm, worker) = $25 on 2026-01-05 attested by firm, worker
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm, worker
+event other_pay(firm, worker, 2026-03-02, plan, benefit_plan_contribution) = $100 on 2026-03-08 attested by firm
+event excluded_pay(firm, worker, 2026-03-02, plan, retirement_plan) = $100 on 2026-03-08 attested by firm
+
+expect pfml_wages(firm, worker, 2026-03-02) = $1,000
+expect pfml_premium(firm, worker, 2026-03-02) = $11.30
+expect withheld(firm, worker, 2026-03-02, pfml) = $8.07
+expect ltss_premium(firm, worker, 2026-03-02) = $5.80

@@ -1,0 +1,22 @@
+case app_e1_2025_rates "E1: per-minute and per-mile amounts in 2025"
+
+use "../../rules/seattle-app-work.brac"
+
+# "In 2025 the required rates are $0.45 per engaged minute; and $0.77 per engaged mile."
+# ours: 20 minutes and 5 miles, all in Seattle
+event offer(app, wei, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, wei, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, wei, o1) on 2025-03-04 attested by app
+event segment(app, wei, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, wei, o1, 1) = 8 on 2025-03-04 attested by app
+event segment_miles(app, wei, o1, 1) = 2 on 2025-03-04 attested by app
+event segment_in(app, wei, o1, 1) = seattle on 2025-03-04 attested by app
+event segment(app, wei, o1, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, wei, o1, 2) = 12 on 2025-03-04 attested by app
+event segment_miles(app, wei, o1, 2) = 3 on 2025-03-04 attested by app
+event segment_in(app, wei, o1, 2) = seattle on 2025-03-04 attested by app
+event outcome(app, wei, o1) = completed on 2025-03-04 attested by app
+expect payable(app, wei, o1)
+expect engaged_minutes(app, wei, o1) = 20
+expect engaged_miles(app, wei, o1) = 5
+expect offer_minimum(app, wei, o1) = $12.85

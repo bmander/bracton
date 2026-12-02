@@ -1,4 +1,4 @@
-"""Write rules/currencies.owes from the ISO 4217 list.
+"""Write rules/currencies.brac from the ISO 4217 list.
 
     python3 tools/currencies.py list-one.xml
 
@@ -11,7 +11,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "rules" / "currencies.owes"
+OUT = Path(__file__).resolve().parent.parent / "rules" / "currencies.brac"
 
 # Signs that name one currency only. $ is the US dollar's, built in; ¥ is both yen and yuan, and
 # many signs are shared, so most currencies are written with their code: 1,470.00 CHF.

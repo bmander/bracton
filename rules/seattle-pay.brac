@@ -1,0 +1,332 @@
+public seattle_pay "What counts as compensation, and as paid in Seattle: SMC 5.38.020 and 5.38.025 (Ordinances 126108 and 126309), RCW 50A.05.010(22); Director's Rules 5-980 and 5-981"
+# First written from the Director's Rules with their examples cut out, frozen, and run on the
+# examples: 56 of 69 came out. Places changed afterwards say "after example N". Later checked
+# against the ordinances. Section numbers in labels are 5-980's.
+# 5.38.020: compensation is remuneration under RCW 50A.05.010 (all compensation for personal
+# services, but not tips or supplemental benefit payments), net distributions and incentive
+# payments earned for services, but not an owner's return of capital or passive income.
+# Not encoded: representative test periods, surveys and other apportionment by agreement (8).
+
+use "settlement.brac"
+
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link ".*" "https://www.seattle.gov/documents/Departments/FAS/Rules/CF_322022_5-980.pdf"
+
+types Business: party, Year: number, Worker: party, Item: symbol, Hours: number, City: symbol,
+    Share: number, Amount: USD, Location: symbol
+
+# ---- payments, by calendar year and quarter
+
+fact payment(Business, Worker, Year, Quarter: number, Item,
+    Kind: symbol) = Amount
+    "something paid for work"
+    attested by Business or Worker
+fact entity(Worker) "paid as a business entity and not as an individual"
+    attested by Worker
+fact contractor(Business, Worker, Year)
+    "an independent contractor and not a common-law employee"
+    attested by Business or Worker
+fact net_income(Business, Worker, Year) = Amount
+    "an owner's share of a pass-through's net income"
+    attested by Business or Worker
+
+judgment covers_job_cost(Business, Worker, Item)
+    "Was {Item}, paid by {Business} to {Worker}, to cover a cost of the job as expected to be done?"
+    answered by Business
+    open to :seattle
+    settled by :hearing_examiner
+
+judgment earned_for_services(Business, Worker, Item)
+    "Was {Item}, paid by {Business} to its owner {Worker}, earned for services or work?"
+    answered by Business
+    open to :seattle
+    settled by :hearing_examiner
+
+table kinds "(2)(a)"
+    remuneration_kind(Kind) = Counts
+    row salary                  yes
+    row hourly_wages            yes
+    row in_kind                 yes
+    row commission              yes
+    row piecework               yes
+    row bonus                   yes
+    row gift_or_prize           yes
+    row meals_and_lodging       yes
+    row holiday_pay             yes
+    row paid_time_off           yes
+    row separation_pay          yes
+    row stock_transferred       yes
+    row stipend                 yes
+    row employee_deferral       yes
+    row incentive_payment       yes
+    row guaranteed_payment      yes
+    row contract_payment        yes
+    row tips                    no
+    row supplemental_benefit    no
+    row option_exercise         no
+    row reimbursement           no
+    row employer_retirement     no
+    row return_of_capital       no
+    row investment_income       no
+
+rule kind-unlisted "whether this kind of payment is compensation"
+    counted(B, W, Y, Q, Item) = unencoded
+    when payment(B, W, Y, Q, Item, Kind)
+         Kind != :draw
+         Kind != :owner_payment
+         not remuneration_kind(Kind) = _
+
+rule kind-included "(2)(a)(i)-(iii): the name is immaterial"
+    overrides kind-unlisted
+    counted(B, W, Y, Q, Item) = A
+    when payment(B, W, Y, Q, Item, Kind) = A
+         remuneration_kind(Kind) = yes
+
+rule kind-excluded "(2)(a)(iv)"
+    overrides kind-unlisted
+    counted(B, W, Y, Q, Item) = $0
+    when payment(B, W, Y, Q, Item, Kind)
+         remuneration_kind(Kind) = no
+
+rule (2)(a)(ii)(K) "not a stipend that covers a cost of the job"
+    overrides kind-included
+    counted(B, W, Y, Q, Item) = $0
+    when payment(B, W, Y, Q, Item, :stipend)
+         judged covers_job_cost(B, W, Item)
+
+rule owner-earned "(2)(a)(iii)(B): a payment to an owner, earned for services"
+    overrides kind-unlisted
+    counted(B, W, Y, Q, Item) = A
+    when payment(B, W, Y, Q, Item, :owner_payment) = A
+         judged earned_for_services(B, W, Item)
+
+rule owner-not-earned "(2)(a)(iv)(F): and one that is not"
+    overrides kind-unlisted
+    counted(B, W, Y, Q, Item) = $0
+    when payment(B, W, Y, Q, Item, :owner_payment)
+         judged not earned_for_services(B, W, Item)
+
+rule draw "a draw from net income"
+    drawn(B, W, Y, Q, Item) = A
+    when payment(B, W, Y, Q, Item, :draw) = A
+
+table quarters
+    quarter(Q)
+    row 1
+    row 2
+    row 3
+    row 4
+
+# ---- compensation in the year, up to the end of a quarter
+
+rule draws-to-date
+    draws(B, W, Y, Q) = D
+    when payment(B, W, Y, _, _, _)
+         quarter(Q)
+         D = sum of drawn(B, W, Y, Q2, _) where Q2 <= Q
+
+rule draws-limited "(2)(a)(iii): limited to draws or net income, whichever is less"
+    overrides draws-to-date
+    draws(B, W, Y, Q) = min(D, Income)
+    when net_income(B, W, Y) = Income
+         quarter(Q)
+         D = sum of drawn(B, W, Y, Q2, _) where Q2 <= Q
+
+rule compensation "(2)(a), (2)(b): paid to an individual for work, employee or contractor or owner"
+    compensation(B, W, Y, Q) = Other + D
+    when draws(B, W, Y, Q) = D
+         not entity(W)
+         Other = sum of counted(B, W, Y, Q2, _) where Q2 <= Q
+
+# ---- how much of it is paid in Seattle (3)
+
+fact elects_hours(Business, Tax: symbol, Year)
+    "the Hours Method is elected, on the first return for the year"
+    attested by Business
+fact hours_in_seattle(Business, Worker, Year) = Hours
+    attested by Business or Worker
+fact hours_everywhere(Business, Worker, Year) = Hours
+    "documented hours worked everywhere"
+    attested by Business or Worker
+fact full_time(Business, Worker, Year)
+    attested by Business or Worker
+fact only_in_seattle(Business, Worker, Year) "works exclusively in Seattle"
+    attested by Business or Worker
+
+fact business_location(Business, Location) = City
+    attested by Business
+fact duties_at(Business, Worker, Year, Location) = Share
+    "share of duties performed at the location"
+    attested by Business or Worker
+fact service_in(Business, Worker, Year, City) = Share
+    "share of service performed in the city"
+    attested by Business or Worker
+fact resides(Worker, Year) = City
+    attested by Worker
+
+rule hours-presumed "(3)(b)(iii): 1,920 hours are presumed for full time"
+    hours(B, W, Y) = 1,920
+    when full_time(B, W, Y)
+
+fact leave_hours(Business, Worker, Year) = Hours
+    "hours not worked in an extended absence"
+    attested by Business or Worker
+
+# After example 9, in both rules: the text says nothing of leave.
+rule hours-less-leave "less an extended absence"
+    overrides hours-presumed
+    hours(B, W, Y) = 1,920 - Leave
+    when full_time(B, W, Y)
+         leave_hours(B, W, Y) = Leave
+
+rule hours-documented "unless other hours are documented"
+    overrides hours-presumed
+    overrides hours-less-leave
+    hours(B, W, Y) = H
+    when hours_everywhere(B, W, Y) = H
+
+table taxes-here
+    a_tax(Tax)
+    row payroll
+    row housing
+
+rule place-unrecorded "where the employee works is not recorded well enough to say"
+    in_seattle(B, W, Y, Tax) = unencoded
+    when payment(B, W, Y, _, _, _)
+         a_tax(Tax)
+
+rule (3)(b)(i) "all of it, for those who work exclusively in Seattle"
+    overrides place-unrecorded
+    in_seattle(B, W, Y, Tax) = 1
+    when elects_hours(B, Tax, Y)
+         only_in_seattle(B, W, Y)
+
+rule (3)(b)(ii) "by the hours worked in Seattle over the hours worked everywhere"
+    overrides place-unrecorded
+    in_seattle(B, W, Y, Tax) = S / H
+    when elects_hours(B, Tax, Y)
+         hours_in_seattle(B, W, Y) = S
+         hours(B, W, Y) = H
+         H > 0
+         not only_in_seattle(B, W, Y)
+
+rule (2)(e) "primarily assigned: more than 50 percent of duties at a business location of the taxpayer"
+    assigned(B, W, Y) = City
+    when duties_at(B, W, Y, Location) = Share
+         Share > 50%
+         business_location(B, Location) = City
+
+rule (3)(c)(i) "primarily assigned within Seattle"
+    overrides place-unrecorded
+    in_seattle(B, W, Y, Tax) = 1
+    when assigned(B, W, Y) = :seattle
+         a_tax(Tax)
+         not elects_hours(B, Tax, Y)
+
+rule (3)(c)(i)-elsewhere "primarily assigned somewhere else"
+    overrides place-unrecorded
+    in_seattle(B, W, Y, Tax) = 0
+    when assigned(B, W, Y) = City
+         City != :seattle
+         a_tax(Tax)
+         not elects_hours(B, Tax, Y)
+
+rule (3)(c)(ii) "not primarily assigned, and 50 percent or more of service in Seattle"
+    overrides place-unrecorded
+    overrides (3)(c)(ii)-elsewhere
+    in_seattle(B, W, Y, Tax) = 1
+    when service_in(B, W, Y, :seattle) = Share
+         Share >= 50%
+         a_tax(Tax)
+         not assigned(B, W, Y)
+         not elects_hours(B, Tax, Y)
+
+rule (3)(c)(ii)-elsewhere "or in another city"
+    overrides place-unrecorded
+    in_seattle(B, W, Y, Tax) = 0
+    when service_in(B, W, Y, City) = Share
+         City != :seattle
+         Share >= 50%
+         a_tax(Tax)
+         not assigned(B, W, Y)
+         not elects_hours(B, Tax, Y)
+
+rule (3)(c)(iii) "not primarily assigned, not 50 percent in any city, and resides in Seattle"
+    overrides place-unrecorded
+    in_seattle(B, W, Y, Tax) = 1
+    when resides(W, Y) = :seattle
+         payment(B, W, Y, _, _, _)
+         service_in(B, W, Y, _)
+         a_tax(Tax)
+         not assigned(B, W, Y)
+         not service_in(B, W, Y, _) = Share where Share >= 50%
+         not elects_hours(B, Tax, Y)
+
+rule (3)(c)(iii)-elsewhere "or resides in another place"
+    overrides place-unrecorded
+    in_seattle(B, W, Y, Tax) = 0
+    when resides(W, Y) = City
+         City != :seattle
+         payment(B, W, Y, _, _, _)
+         service_in(B, W, Y, _)
+         a_tax(Tax)
+         not assigned(B, W, Y)
+         not service_in(B, W, Y, _) = Share where Share >= 50%
+         not elects_hours(B, Tax, Y)
+
+# ---- money counted by somebody else
+# 5.38.040.A.3 and 5.37.050.A.1 exempt "any individual who is an independent contractor ... and
+# whose compensation is included in the payroll expense of another business": the contractor, as a
+# taxpayer, and not the businesses that hire it. (First read wrongly from the Rules; mended after
+# 5-980 examples 26 and 27 and 5-981 examples 19 and 20, and now as the ordinance has it.)
+
+fact included_by(Business, Worker, Year, Item, Hirer: party)
+    "the same money is in the hirer's payroll"
+    attested by Hirer
+
+rule counted-elsewhere "5-980(5)(c), 5-981(4)(a)"
+    disapplies kind-unlisted for counted(B, W, Y, Q, Item)
+    disapplies kind-included for counted(B, W, Y, Q, Item)
+    disapplies owner-earned for counted(B, W, Y, Q, Item)
+    when payment(B, W, Y, Q, Item, _)
+         included_by(B, W, Y, Item, Hirer)
+         contractor(Hirer, W, Y)
+
+rule drawn-elsewhere "the same, for a draw"
+    disapplies draw for drawn(B, W, Y, Q, Item)
+    when payment(B, W, Y, Q, Item, :draw)
+         included_by(B, W, Y, Item, Hirer)
+         contractor(Hirer, W, Y)
+
+# ---- activities that cities cannot tax: 5-980(5)(d) and (f), 5-981(4)(b) and (c)
+
+fact preempted_income(Business, Year) = Share
+    "share of gross income from activities cities cannot tax"
+    attested by Business
+fact supports(Business, Worker, Year) = Which: symbol
+    "preempted, or both: the activities the employee supports"
+    attested by Business
+fact preemption_claimed(Business, Year)
+    "the exemption for preempted businesses is claimed"
+    attested by Business
+
+judgment preempted(Business, Year)
+    "Was {Business} in {Year} wholly a business that cities are preempted from taxing?"
+    answered by Business
+    open to :seattle
+    settled by :hearing_examiner
+
+rule taxable-all
+    taxable_part(B, W, Y) = 1
+    when compensation(B, W, Y, 4)
+
+rule taxable-none "not one who only supports activities cities cannot tax"
+    overrides taxable-all
+    taxable_part(B, W, Y) = 0
+    when supports(B, W, Y) = :preempted
+
+rule taxable-share "and in proportion for one who supports both"
+    overrides taxable-all
+    taxable_part(B, W, Y) = 1 - Preempted
+    when supports(B, W, Y) = :both
+         preempted_income(B, Y) = Preempted

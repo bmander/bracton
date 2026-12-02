@@ -1,0 +1,13 @@
+case sp15_11_rose "Pub. 15 section 11: Rose Co."
+
+use "../terms.brac"
+use "../../rules/fica.brac"
+
+# "Rose Co. is a monthly schedule depositor for 2025 because its tax liability ... was not more than $50,000. However, for 2026, Rose Co. will be a semiweekly schedule depositor"
+event employs(firm, worker) on 2024-12-02 attested by firm
+event agreed_nonexempt(firm, worker) on 2024-12-02 attested by firm
+event lookback_taxes(firm, 2025) = $48,000 on 2025-01-02 attested by firm
+event lookback_taxes(firm, 2026) = $51,000 on 2026-01-02 attested by firm
+
+expect depositor(firm, 2025) = monthly
+expect depositor(firm, 2026) = semiweekly

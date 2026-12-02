@@ -6,10 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from owes import cli, lang
-from owes.engine import Model
-from owes.proof import verify
-from owes.values import show
+from bracton import cli, lang
+from bracton.engine import Model
+from bracton.proof import verify
+from bracton.values import show
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "cases" / "seattle"
@@ -20,7 +20,7 @@ KNOWN_DIFFERENCES = {"5-981-10"}
 
 class Examples(unittest.TestCase):
     def test_all(self):
-        paths = sorted(CASES.glob("*.owes"))
+        paths = sorted(CASES.glob("*.brac"))
         self.assertEqual(len(paths), 66)
         differ = {p.stem for p in paths if cli.run_case(p)}
         self.assertEqual(differ, KNOWN_DIFFERENCES)
@@ -37,8 +37,8 @@ class Files(unittest.TestCase):
 
     def model(self, events):
         with tempfile.TemporaryDirectory() as d:
-            path = Path(d) / "l.owes"
-            path.write_text("ledger l\n" + "".join(f'use "{ROOT}/rules/{r}.owes"\n'
+            path = Path(d) / "l.brac"
+            path.write_text("ledger l\n" + "".join(f'use "{ROOT}/rules/{r}.brac"\n'
                                                    for r in self.RULES) + events)
             m = Model(lang.load(path))
         self.assertEqual(m.warnings, [])

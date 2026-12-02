@@ -1,0 +1,18 @@
+case wa_mw_below "RCW 49.46.020(2): two weeks paid below the 2026 minimum of $17.13"
+
+use "../terms.brac"
+
+# law: "every employer shall pay to each of his or her employees who has reached the age of eighteen
+#   years wages at a rate of not less than the amount established"; L&I: $17.13 for 2026.
+# ours: a two-week pay period from Monday 2026-03-02; 80 hours in Washington; $1,300 paid for it
+#   (an effective $16.25 an hour); regular payday 2026-03-20.
+#   the minimum: 80 x $17.13 = $1,370.40; short by $70.40, owed on the payday
+# assumed: the worker is 18 or older (nothing records age).
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event wa_hours(firm, worker, 2026-03-02) = 80 on 2026-03-15 attested by firm, worker
+event wages_for(firm, worker, 2026-03-02) = $1,300 on 2026-03-15 attested by firm, worker
+event wages_due(firm, worker, 2026-03-02) = 2026-03-20 on 2026-03-02 attested by firm, worker
+
+expect state_shortfall(firm, worker, 2026-03-02) = $70.40
+expect owes(firm, worker, state_minimum_wage, 2026-03-02) = $70.40

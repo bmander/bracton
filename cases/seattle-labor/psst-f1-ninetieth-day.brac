@@ -1,0 +1,10 @@
+case psst_f1_ninetieth_day "F1: eligible on the 90th day of employment"
+
+use "../../rules/seattle-sick-time.brac"
+
+# "Employees are eligible to start using PSST on the 90th day of employment."
+# ours: tier 1, started January 1, the 90th day of 2026 being March 31. Disagrees with C16 Example 2; see oddities.md
+event ftes(shop, 2025) = 20 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 20 on 2026-01-05 attested by shop
+event started(shop, ana) = 2026-01-01 on 2026-01-01 attested by shop
+expect usable_from(shop, ana) = 2026-03-31

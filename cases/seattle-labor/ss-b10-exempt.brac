@@ -1,0 +1,11 @@
+case ss_b10_exempt "B10: not eligible for overtime"
+
+use "../../rules/seattle-schedule.brac"
+
+# "STEP 1: Is Employee eligible for overtime? If no, Employee is not covered."
+# ours: employer size and kind; the worker is salaried, so not stated to be paid by the hour
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event at_point_of_sale(store, exa) on 2026-01-05 attested by store
+event seattle_share(store, exa) = 100% on 2026-01-05 attested by store
+expect no schedule_covered(store, exa)

@@ -1,0 +1,19 @@
+case app_e13_james "E13: dinner already picked up"
+
+use "../../rules/seattle-app-work.brac"
+
+# "James is owed ten minutes x per-minute rate ($0.45 in 2024) + two miles x per-mile rate ($0.77 in 2024) = $6.04."
+# ours: 2025, whose rates these are (the document says 2024); told by the restaurant
+event offer(app, james, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, james, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, james, o1) on 2025-03-04 attested by app
+event segment(app, james, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, james, o1, 1) = 10 on 2025-03-04 attested by app
+event segment_miles(app, james, o1, 1) = 2 on 2025-03-04 attested by app
+event segment_in(app, james, o1, 1) = seattle on 2025-03-04 attested by app
+event outcome(app, james, o1) = cancelled_by_business on 2025-03-04 attested by app
+event minutes_to_cancel(app, james, o1) = 10 on 2025-03-04 attested by app
+expect payable(app, james, o1)
+expect engaged_minutes(app, james, o1) = 10
+expect engaged_miles(app, james, o1) = 2
+expect offer_minimum(app, james, o1) = $6.04

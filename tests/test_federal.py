@@ -6,9 +6,9 @@ import unittest
 from fractions import Fraction
 from pathlib import Path
 
-from owes import cli, lang
-from owes.lang import Atom, Lit
-from owes.values import Money
+from bracton import cli, lang
+from bracton.lang import Atom, Lit
+from bracton.values import Money
 
 CASES = Path(__file__).resolve().parent.parent / "cases" / "federal"
 
@@ -20,7 +20,7 @@ BELOW_THE_MINIMUM = {"778-206-1", "778-306a", "778-308b", "778-310", "778-311", 
 
 class Blind(unittest.TestCase):
     def test_all(self):
-        paths = sorted(CASES.glob("*.owes"))
+        paths = sorted(CASES.glob("*.brac"))
         self.assertEqual(len(paths), 204)
         self.assertEqual({p.stem for p in paths if cli.run_case(p)}, BELOW_THE_MINIMUM)
 
@@ -35,7 +35,7 @@ class Blind(unittest.TestCase):
 
         cli.lang.load = without_floor
         try:
-            differ = {n for n in BELOW_THE_MINIMUM if cli.run_case(CASES / f"{n}.owes")}
+            differ = {n for n in BELOW_THE_MINIMUM if cli.run_case(CASES / f"{n}.brac")}
         finally:
             cli.lang.load = load
         self.assertEqual(differ, {"778-311"})       # which prints a rate rounded to the cent

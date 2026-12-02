@@ -1,0 +1,24 @@
+case wa_pfml_covers "RCW 50A.10.030(3)(c): the employer pays a quarter of the employee's share"
+
+use "../terms.brac"
+
+# law: "An employer may elect to pay all or any portion of the employee's share of the premium."
+# ours: $1,000; the employer elects 25% of the employee's share.
+#   employee's share $8.07 (unrounded $8.07159); the employee pays 75% of it:
+#   $8.07159 x 75% = $6.0537 -> $6.05 ($8.07 x 75% = $6.0525 -> $6.05, the same cent)
+#   the total premium owed to ESD is unchanged: $11.30, due 2026-04-30 (visa worker: no WA Cares)
+# assumed: the part covered is applied to the employee's share before the deduction is rounded; the
+#   statute does not say how, and both orders give $6.05 here.
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event temporary_worker_visa(firm, worker) on 2026-01-05 attested by firm, worker
+event pfml_size(firm, 2026) = 120 on 2025-09-30 attested by firm
+event pfml_covers(firm, worker, 2026) = 25% on 2026-01-05 attested by firm
+event agreed_rate(firm, worker) = $25 on 2026-01-05 attested by firm, worker
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm, worker
+
+expect pfml_premium(firm, worker, 2026-03-02) = $11.30
+expect pfml_employee_most(firm, worker, 2026-03-02) = $8.07
+expect withheld(firm, worker, 2026-03-02, pfml) = $6.05
+expect owes(firm, esd, premiums, 2026-04-30) = $11.30

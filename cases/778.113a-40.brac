@@ -1,0 +1,12 @@
+case 778113a-40 "29 CFR 778.113(a): $375 a week for 40 hours"
+
+use "terms.brac"
+
+# Settled: a regular rate of $9.38, so the rate itself is rounded to the cent.
+# The hours worked are ours: the rate does not turn on them.
+event employs(firm, worker) on 2026-01-01 attested by firm, worker
+event weekly_salary(firm, worker) = $375 on 2026-01-01 attested by firm, worker
+event salary_for(firm, worker) = 40 on 2026-01-01 attested by firm, worker
+event hours(firm, worker, 2026-11-02) = 39 on 2026-11-08 attested by firm, worker
+
+expect regular_rate(firm, worker, 2026-11-02) = $9.38

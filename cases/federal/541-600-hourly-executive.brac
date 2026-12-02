@@ -1,0 +1,22 @@
+case s541_600_hourly_executive "29 CFR 541.600(a): an executive paid by the hour"
+
+use "../terms.brac"
+
+# "To qualify as an exempt executive, administrative or professional employee under section 13(a)(1) of the Act, an employee must be compensated on a salary basis"
+event employs(firm, worker) on 2026-01-05 attested by firm
+# ours: $50 an hour, 50 hours
+event hourly_rate_of(firm, worker) = $50 on 2026-01-05 attested by firm
+event agreed_rate(firm, worker) = $50 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, executive) is yes on 2026-03-08 by someone for firm because "manages a department"
+answer exempt_capacity(firm, worker, administrative) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, professional) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, teacher) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, lawyer_or_doctor) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, computer_employee) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, highly_compensated) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, outside_sales) is no on 2026-03-08 by someone for firm because "not by the duties"
+
+expect regular_rate(firm, worker, 2026-03-02) = $50
+expect premium(firm, worker, 2026-03-02) = $250
+expect owes(firm, worker, wages, 2026-03-02) = $2,750

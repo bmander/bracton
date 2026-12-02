@@ -1,0 +1,11 @@
+case ss_b8d_caterer_offsite "B8d: caterer at an off-site event without sales"
+
+use "../../rules/seattle-schedule.brac"
+
+# "the employee is not covered as they do not work at a fixed, point of sale location"
+# ours: employer size and kind
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, cai) on 2026-01-05 attested by store
+event seattle_share(store, cai) = 100% on 2026-01-05 attested by store
+expect no schedule_covered(store, cai)

@@ -1,0 +1,17 @@
+case s778_500c "29 CFR 778.500(c): low hourly rate made up by other means"
+
+use "../terms.brac"
+
+# "his regular rate is not the hourly rate but is the rate determined by dividing his total compensation from all these sources in any workweek by the number of hours worked in the week"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $8 an hour, 50 hours, facilities $30, bonus $30, commissions $40; $500 over 50
+event agreed_rate(firm, worker) = $8 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, board, goods_or_facilities) = $30 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, sales, commission) = $40 on 2026-03-08 attested by firm
+event bonus(firm, worker, 2026-03-02, weekly) = $30 on 2026-03-08 attested by firm
+answer discretionary(firm, worker, weekly) is no on 2026-03-08 by someone for firm because "paid by contract"
+
+expect regular_rate(firm, worker, 2026-03-02) = $10
+expect premium(firm, worker, 2026-03-02) = $50

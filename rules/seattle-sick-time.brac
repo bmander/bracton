@@ -1,0 +1,214 @@
+public seattle_sick_time "Seattle paid sick and safe time: SMC 14.16 (Ordinance 125499, as signed), SHRR chapter 70"
+# Amounts of time are in hours. What carries over from the year before is worked out from that
+# year's balance where the years are recorded, and is a fact where it is recorded.
+# 14.16.015.B.1 counts all the year's earlier hours once an occasional worker is covered. SHRR
+# 70-040(1) begins coverage at the 241st hour and does not say what is counted. Taken: both.
+# Not encoded: permitted uses, frontloading, donated time, waivers, shifts of no fixed length.
+
+use "seattle-wage.brac"
+
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "70-.*" "https://seattle.gov/documents/departments/laborstandards/2018_psst_rules.pdf"
+link ".*" "https://clerk.seattle.gov/search/ordinances/125499"
+
+types Employer: party, Worker: party, Year: number, Hours: number, Day: date
+
+fact ftes(Employer, Year) = Number: number
+    "full-time equivalents, on average per week, everywhere"
+    attested by Employer
+fact pto_policy(Employer, Year) "a combined paid time off policy"
+    attested by Employer
+fact new_employer(Employer, Year)
+    "within 24 months of its first hire, and not a successor"
+    attested by Employer
+fact hours_worked(Employer, Worker, Year) = Hours
+    "hours worked in Seattle, overtime included, paid leave not"
+    attested by Employer or Worker
+fact overtime_exempt(Employer, Worker) "exempt from overtime"
+    attested by Employer or Worker
+fact normal_week(Employer, Worker) = Hours
+    "hours in the employee's normal work week"
+    attested by Employer or Worker
+fact weeks_worked(Employer, Worker, Year) = Weeks: number
+    attested by Employer or Worker
+fact occasional(Employer, Worker, Year)
+    "typically based outside the City, and working in it on an occasional basis"
+    attested by Employer or Worker
+fact brought_forward(Employer, Worker, Year) = Hours
+    "unused hours carried in from the year before"
+    attested by Employer or Worker
+fact used(Employer, Worker, Year) = Hours
+    "hours of sick or safe time used in the year"
+    attested by Employer or Worker
+fact started(Employer, Worker) = Day "the first day of employment"
+    attested by Employer or Worker
+fact separated(Employer, Worker) = Day
+    attested by Employer or Worker
+fact rehired(Employer, Worker) = Day
+    attested by Employer or Worker
+fact balance_at_separation(Employer, Worker) = Hours
+    attested by Employer or Worker
+fact cashed_out(Employer, Worker) = Hours
+    "hours paid out at separation, at no less than normal compensation"
+    attested by Employer or Worker
+fact absence(Employer, Worker, Day) = Hours
+    "hours the employee was scheduled to work and used sick or safe time"
+    attested by Employer or Worker
+fact absent_days(Employer, Worker, Day) = Days: number
+    "consecutive work days of the absence that began then"
+    attested by Employer or Worker
+fact hourly_rate(Employer, Worker) = Rate: USD "normal hourly compensation"
+    attested by Employer or Worker
+fact annual_salary(Employer, Worker) = Amount: USD
+    attested by Employer or Worker
+
+# ---- tiers
+
+rule tier-1 "14.16.010: fewer than 50"
+    tier(E, Y) = 1
+    when ftes(E, Y) = N
+         N < 50
+rule tier-2 "at least 50 and fewer than 250"
+    tier(E, Y) = 2
+    when ftes(E, Y) = N
+         N >= 50
+         N < 250
+rule tier-3 "250 or more"
+    tier(E, Y) = 3
+    when ftes(E, Y) = N
+         N >= 250
+rule 14.16.040 "what is more generous than state law does not bind a new tier 1 or 2 employer"
+    overrides tier-2
+    tier(E, Y) = 1
+    when ftes(E, Y) = N
+         N < 250
+         new_employer(E, Y)
+
+table accrual "14.16.025.B"
+    hours_for_one(Tier) = Hours
+    row 1 40
+    row 2 40
+    row 3 30
+
+table carry "14.16.025.G"
+    carry_limit(Tier) = Hours
+    row 1 40
+    row 2 56
+    row 3 72
+
+rule limit "14.16.025.G"
+    carry_cap(E, Y) = Cap
+    when tier(E, Y) = Tier
+         carry_limit(Tier) = Cap
+rule 14.16.025.I.3 "108 hours for tier 3 with a PTO policy"
+    overrides limit
+    carry_cap(E, Y) = 108
+    when tier(E, Y) = 3
+         pto_policy(E, Y)
+
+# ---- accrual and balance
+
+rule 70-050(1)(a) "all hours worked"
+    accruing(E, W, Y) = H
+    when hours_worked(E, W, Y) = H
+
+rule 14.16.025.D "for the overtime exempt, the normal week, up to 40 hours"
+    overrides 70-050(1)(a)
+    accruing(E, W, Y) = min(N, 40) * K
+    when overtime_exempt(E, W)
+         normal_week(E, W) = N
+         weeks_worked(E, W, Y) = K
+
+rule 70-040(1) "one based outside and here occasionally is covered past 240 hours in the year"
+    covered_since(E, W, Y)
+    when hours_worked(E, W, Y) = H
+         occasional(E, W, Y)
+         H > 240
+
+rule 14.16.015.B "and not before; but from then on, for the duration of employment"
+    disapplies 70-050(1)(a) for accruing(E, W, Y)
+    when hours_worked(E, W, Y)
+         occasional(E, W, Y)
+         not covered_since(E, W, Y2) where Y2 <= Y
+
+rule accrued
+    accrued(E, W, Y) = H / Each
+    when accruing(E, W, Y) = H
+         tier(E, Y) = Tier
+         hours_for_one(Tier) = Each
+
+term balance(Employer, Worker, Year) = Hours over Year "unused paid sick and safe time at the end of the year"
+
+rule balance
+    balance(E, W, Y) = Before + A - U
+    when accrued(E, W, Y) = A
+         Before = sum of brought_forward(E, W, Y)
+         U = sum of used(E, W, Y)
+
+rule 14.16.025.G "unused hours carry over to the next year, up to the cap; where they are not recorded"
+    overrides balance
+    balance(E, W, Y) = min(Last, Cap) + A - U
+    when accrued(E, W, Y) = A
+         U = sum of used(E, W, Y)
+         not brought_forward(E, W, Y)
+         balance(E, W, Y - 1) = Last
+         carry_cap(E, Y - 1) = Cap
+
+rule carry-over
+    carries_over(E, W, Y) = min(B, Cap)
+    when balance(E, W, Y) = B
+         carry_cap(E, Y) = Cap
+
+# ---- use
+
+rule 14.16.025.F "from the 90th calendar day after the commencement of employment"
+    usable_from(E, W) = Day + 90
+    when started(E, W) = Day
+
+rule 14.16.030.E-F "for use of more than three consecutive days"
+    may_require_verification(E, W, Day)
+    when absent_days(E, W, Day) = N
+         N > 3
+
+rule 70-090(1) "the greater of normal compensation and the minimum wage"
+    sick_rate(E, W, Y) = max(Rate, Floor)
+    when hourly_rate(E, W) = Rate
+         absence(E, W, Day)
+         Y = year(Day)
+         city_wage(Y) = Floor
+         not overtime_exempt(E, W)
+
+rule 70-090(2) "annual salary over 52, over the hours in the normal week"
+    overrides 70-090(1)
+    sick_rate(E, W, Y) = Amount / 52 / N
+    when annual_salary(E, W) = Amount
+         normal_week(E, W) = N
+         absence(E, W, Day)
+         Y = year(Day)
+         city_wage(Y)
+
+rule 14.16.010 "for the hours scheduled"
+    sick_pay(E, W, Day) = cents(H * Rate)
+    when absence(E, W, Day) = H
+         sick_rate(E, W, year(Day)) = Rate
+
+# ---- separation and rehire
+
+rule 14.16.025.L "within 12 months, what was not cashed out"
+    reinstated(E, W) = B - Out
+    when balance_at_separation(E, W) = B
+         separated(E, W) = Left
+         rehired(E, W) = Back
+         Back <= Left + 365
+         Out = sum of cashed_out(E, W)
+
+rule 70-110(3)(d) "no more than carries over, if into the next year"
+    overrides 14.16.025.L
+    reinstated(E, W) = min(B - Out, Cap)
+    when balance_at_separation(E, W) = B
+         separated(E, W) = Left
+         rehired(E, W) = Back
+         Back <= Left + 365
+         year(Back) > year(Left)
+         carry_cap(E, year(Left)) = Cap
+         Out = sum of cashed_out(E, W)

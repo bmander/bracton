@@ -1,0 +1,21 @@
+case app_h5_yaa "H5: four bedrooms instead of two"
+
+use "../../rules/seattle-app-work.brac"
+
+# "Yaa cancelled the offer with cause as the conditions that were disclosed in the offer are substantially inaccurate."
+# ours: accepted the day before; 20 minutes there
+event offer(app, yaa, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, yaa, o1) = 24 on 2025-03-04 attested by app
+event requires_seattle(app, yaa, o1) on 2025-03-04 attested by app
+event segment(app, yaa, o1, 1) = performance on 2025-03-04 attested by app
+event segment_minutes(app, yaa, o1, 1) = 20 on 2025-03-04 attested by app
+event segment_miles(app, yaa, o1, 1) = 0 on 2025-03-04 attested by app
+event segment_in(app, yaa, o1, 1) = seattle on 2025-03-04 attested by app
+event outcome(app, yaa, o1) = cancelled_by_worker on 2025-03-04 attested by app
+event minutes_to_cancel(app, yaa, o1) = 20 on 2025-03-04 attested by app
+event cancel_reason(app, yaa, o1) = inaccurate_information on 2025-03-04 attested by yaa
+answer with_cause(app, yaa, o1) is yes on 2025-03-04 by reviewer for app because "the house was twice the size stated"
+expect payable(app, yaa, o1)
+expect engaged_minutes(app, yaa, o1) = 20
+expect engaged_miles(app, yaa, o1) = 0
+expect offer_minimum(app, yaa, o1) = $9

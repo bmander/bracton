@@ -1,0 +1,17 @@
+case app_h10_review "H10: the reason must be reviewed"
+
+use "../../rules/seattle-app-work.brac"
+
+# "the network company to review an app-based worker's cancellation reason ... before determining whether an app-based worker cancelled an offer without cause"
+# ours: minutes and miles; no determination yet
+event offer(app, sol, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, sol, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, sol, o1) on 2025-03-04 attested by app
+event segment(app, sol, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, sol, o1, 1) = 15 on 2025-03-04 attested by app
+event segment_miles(app, sol, o1, 1) = 5 on 2025-03-04 attested by app
+event segment_in(app, sol, o1, 1) = seattle on 2025-03-04 attested by app
+event outcome(app, sol, o1) = cancelled_by_worker on 2025-03-04 attested by app
+event minutes_to_cancel(app, sol, o1) = 15 on 2025-03-04 attested by app
+event cancel_reason(app, sol, o1) = unforeseen_obstacle on 2025-03-04 attested by sol
+expect asks with_cause(app, sol, o1)

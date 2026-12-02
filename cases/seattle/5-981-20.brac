@@ -1,0 +1,15 @@
+case rule_5_981_20 "Director's Rule 5-981, example 20: and of each of two hirers"
+
+use "../../rules/seattle-housing.brac"
+
+event business_location(r, office) = seattle on 2025-12-31 attested by r
+event payment(r, z, 2025, 4, contract_payment, contract_payment) = $1,250,000 on 2025-12-31 attested by r
+event duties_at(r, z, 2025, office) = 100% on 2025-12-31 attested by r
+event contractor(r, z, 2025) on 2025-12-31 attested by r
+event business_location(s, office) = seattle on 2025-12-31 attested by s
+event payment(s, z, 2025, 4, contract_payment, contract_payment) = $1,250,000 on 2025-12-31 attested by s
+event duties_at(s, z, 2025, office) = 100% on 2025-12-31 attested by s
+event contractor(s, z, 2025) on 2025-12-31 attested by s
+
+expect seattle_excess(r, z, 2025, 4) = $250,000
+expect seattle_excess(s, z, 2025, 4) = $250,000

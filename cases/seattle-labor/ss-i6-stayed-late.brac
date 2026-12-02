@@ -1,0 +1,20 @@
+case ss_i6_stayed_late "I6: worked past close without permission"
+
+use "../../rules/seattle-schedule.brac"
+
+# "Yes. Employers must pay time and a half for closing and opening shifts separated by less than a ten-hour rest period regardless of the reason"
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate; worked to 11 PM though scheduled to 10 PM, then opened at 8 AM
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, ivy) on 2026-01-05 attested by store
+event at_point_of_sale(store, ivy) on 2026-01-05 attested by store
+event seattle_share(store, ivy) = 100% on 2026-01-05 attested by store
+event shift(store, ivy, first) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, ivy, first) = $20 on 2026-03-02 attested by store
+event starts(store, ivy, first) = 14 on 2026-03-02 attested by store
+event ends(store, ivy, first) = 23 on 2026-03-02 attested by store
+event shift(store, ivy, second) = 2026-03-03 on 2026-03-03 attested by store
+event shift_rate(store, ivy, second) = $20 on 2026-03-03 attested by store
+event starts(store, ivy, second) = 8 on 2026-03-03 attested by store
+event ends(store, ivy, second) = 16 on 2026-03-03 attested by store
+expect rest_pay(store, ivy, second) = $10

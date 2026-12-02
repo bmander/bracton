@@ -1,0 +1,22 @@
+case app_e5_maya "E5: pre-scheduled, from the start of the job"
+
+use "../../rules/seattle-app-work.brac"
+
+# "Engaged time for the offer begins when Maya arrives ... There are no engaged miles associated with the offer."
+# ours: 25 minutes and 8 miles to get there, two hours of cleaning
+event offer(app, maya, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, maya, o1) = 24 on 2025-03-04 attested by app
+event requires_seattle(app, maya, o1) on 2025-03-04 attested by app
+event segment(app, maya, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, maya, o1, 1) = 25 on 2025-03-04 attested by app
+event segment_miles(app, maya, o1, 1) = 8 on 2025-03-04 attested by app
+event segment_in(app, maya, o1, 1) = seattle on 2025-03-04 attested by app
+event segment(app, maya, o1, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, maya, o1, 2) = 120 on 2025-03-04 attested by app
+event segment_miles(app, maya, o1, 2) = 0 on 2025-03-04 attested by app
+event segment_in(app, maya, o1, 2) = seattle on 2025-03-04 attested by app
+event outcome(app, maya, o1) = completed on 2025-03-04 attested by app
+expect payable(app, maya, o1)
+expect engaged_minutes(app, maya, o1) = 120
+expect engaged_miles(app, maya, o1) = 0
+expect offer_minimum(app, maya, o1) = $54

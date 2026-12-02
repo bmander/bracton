@@ -1,0 +1,30 @@
+case ss_i11_ex2 "I11 Example 2: Antoine out, Ahsa covers"
+
+use "../../rules/seattle-schedule.brac"
+
+# "No. This example contains two schedule changes ... but neither require additional compensation."
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate; six hours, both recorded
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, antoine) on 2026-01-05 attested by store
+event at_point_of_sale(store, antoine) on 2026-01-05 attested by store
+event seattle_share(store, antoine) = 100% on 2026-01-05 attested by store
+event hourly(store, ahsa) on 2026-01-05 attested by store
+event at_point_of_sale(store, ahsa) on 2026-01-05 attested by store
+event seattle_share(store, ahsa) = 100% on 2026-01-05 attested by store
+event shift(store, antoine, s1) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, antoine, s1) = $20 on 2026-03-02 attested by store
+event shift(store, ahsa, s1) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, ahsa, s1) = $20 on 2026-03-02 attested by store
+event change(store, antoine, s1, c1) = subtracted on 2026-03-02 attested by store
+event change_made(store, antoine, s1, c1) = 2026-03-02 on 2026-03-02 attested by store
+event change_minutes(store, antoine, s1, c1) = 360 on 2026-03-02 attested by store
+event change_reason(store, antoine, s1, c1) = employee_request on 2026-03-02 attested by store
+event documented(store, antoine, s1, c1) on 2026-03-02 attested by store
+event change(store, ahsa, s1, c1) = added on 2026-03-02 attested by store
+event change_made(store, ahsa, s1, c1) = 2026-03-02 on 2026-03-02 attested by store
+event change_minutes(store, ahsa, s1, c1) = 360 on 2026-03-02 attested by store
+event change_reason(store, ahsa, s1, c1) = mass_communication on 2026-03-02 attested by store
+event documented(store, ahsa, s1, c1) on 2026-03-02 attested by store
+expect no change_pay(store, antoine, s1, c1)
+expect no change_pay(store, ahsa, s1, c1)

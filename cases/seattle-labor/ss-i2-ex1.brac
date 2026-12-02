@@ -1,0 +1,19 @@
+case ss_i2_ex1 "I2 Example 1: Jorge asks for extra hours"
+
+use "../../rules/seattle-schedule.brac"
+
+# "No. Jorge has initiated this request for his own benefit. This is an employee-requested change."
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate; a written record of the request, which I1 and I5 call for
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, jorge) on 2026-01-05 attested by store
+event at_point_of_sale(store, jorge) on 2026-01-05 attested by store
+event seattle_share(store, jorge) = 100% on 2026-01-05 attested by store
+event shift(store, jorge, s1) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, jorge, s1) = $20 on 2026-03-02 attested by store
+event change(store, jorge, s1, c1) = added on 2026-03-02 attested by store
+event change_made(store, jorge, s1, c1) = 2026-03-02 on 2026-03-02 attested by store
+event change_minutes(store, jorge, s1, c1) = 180 on 2026-03-02 attested by store
+event change_reason(store, jorge, s1, c1) = employee_request on 2026-03-02 attested by store
+event documented(store, jorge, s1, c1) on 2026-03-02 attested by store
+expect no change_pay(store, jorge, s1, c1)

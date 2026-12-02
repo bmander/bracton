@@ -1,0 +1,18 @@
+case sp15_15_workers_comp "Pub. 15 section 15: workers_compensation"
+
+use "../terms.brac"
+use "../../rules/fica.brac"
+
+# "Workers' compensation. ... Exempt."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $1,000 of pay, $100 of it of this kind
+event agreed_rate(firm, worker) = $25 on 2026-01-05 attested by firm
+# paid Friday 2026-03-13
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm
+event excluded_pay(firm, worker, 2026-03-02, benefit, workers_compensation) = $100 on 2026-03-08 attested by firm
+
+expect employee_tax(firm, worker, 2026-03-02, social_security) = $55.80
+expect employee_tax(firm, worker, 2026-03-02, medicare) = $13.05
+expect employer_tax(firm, worker, 2026-03-02, social_security) = $55.80
+expect employer_tax(firm, worker, 2026-03-02, medicare) = $13.05

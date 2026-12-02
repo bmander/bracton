@@ -1,0 +1,10 @@
+case rule_5_980_8 "Director's Rule 5-980, example 8: 770 hours in Seattle"
+
+use "../../rules/seattle-payroll.brac"
+
+event elects_hours(beta, payroll, 2022) on 2022-12-31 attested by beta
+event payment(beta, m, 2022, 4, salary, salary) = $160,000 on 2022-12-31 attested by beta
+event hours_in_seattle(beta, m, 2022) = 770 on 2022-12-31 attested by beta
+event full_time(beta, m, 2022) on 2022-12-31 attested by beta
+
+expect in_seattle(beta, m, 2022, payroll) = 40% within 0.5%

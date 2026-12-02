@@ -3,7 +3,7 @@
     python3 tools/unicode_data.py Scripts.txt confusables.txt
 
 Scripts.txt is from https://www.unicode.org/Public/<version>/ucd/ and confusables.txt from
-https://www.unicode.org/Public/security/<version>/. The output goes to owes/unicode/: runs of
+https://www.unicode.org/Public/security/<version>/. The output goes to bracton/unicode/: runs of
 code points with their script, and each confusable character with its prototype (UTS #39).
 """
 
@@ -11,7 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "owes" / "unicode"
+OUT = Path(__file__).resolve().parent.parent / "bracton" / "unicode"
 NOTICE = ("# Derived from Unicode data files. Copyright Unicode, Inc. Used under the Unicode License\n"
           "# v3: https://www.unicode.org/license.txt\n")
 

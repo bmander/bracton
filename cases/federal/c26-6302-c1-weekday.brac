@@ -1,0 +1,16 @@
+case sc26_6302_c1_weekday "26 CFR 31.6302-1(c)(1): the 15th of the following month"
+
+use "../terms.brac"
+use "../../rules/fica.brac"
+
+# "must deposit employment taxes accumulated with respect to payments made during a calendar month by electronic funds transfer by the 15th day of the following month"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event lookback_taxes(firm, 2026) = $30,000 on 2026-01-02 attested by firm
+# ours: $40,000 a payment, so $6,120 of tax, above the $2,500 a quarter that may be paid with the return
+event agreed_rate(firm, worker) = $1,000 on 2026-01-05 attested by firm
+# paid Friday 2026-05-01
+event hours(firm, worker, 2026-04-20) = 40 on 2026-04-26 attested by firm
+
+expect deposit_day(firm, irs, 2026-05-01) = 2026-06-15
+expect owes(firm, irs, employment_tax, 2026-06-15) = $6,120

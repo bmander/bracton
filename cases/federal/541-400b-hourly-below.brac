@@ -1,0 +1,22 @@
+case s541_400b_hourly_below "29 CFR 541.400(b): computer employee at $27.62 an hour"
+
+use "../terms.brac"
+
+# "any computer employee compensated on an hourly basis at a rate of not less than $27.63 an hour"
+event employs(firm, worker) on 2026-01-05 attested by firm
+# ours: 50 hours
+event hourly_rate_of(firm, worker) = $27.62 on 2026-01-05 attested by firm
+event agreed_rate(firm, worker) = $27.62 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, executive) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, administrative) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, professional) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, teacher) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, lawyer_or_doctor) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, computer_employee) is yes on 2026-03-08 by someone for firm because "systems analysis"
+answer exempt_capacity(firm, worker, highly_compensated) is no on 2026-03-08 by someone for firm because "not by the duties"
+answer exempt_capacity(firm, worker, outside_sales) is no on 2026-03-08 by someone for firm because "not by the duties"
+
+expect regular_rate(firm, worker, 2026-03-02) = $27.62
+expect premium(firm, worker, 2026-03-02) = $138.10
+expect owes(firm, worker, wages, 2026-03-02) = $1,519.10

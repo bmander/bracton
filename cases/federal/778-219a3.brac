@@ -1,0 +1,15 @@
+case s778_219a3 "29 CFR 778.219(a)(3): unused paid time off paid out"
+
+use "../terms.brac"
+
+# "The leave payout may be excluded from the employee's regular rate of pay, but no part of the payout may be credited toward statutory overtime compensation due."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: the payout falls in a week of 44 hours
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 44 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, time_off, forgone_leave_pay) = $480 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect premium(firm, worker, 2026-03-02) = $24
+expect owes(firm, worker, wages, 2026-03-02) = $1,032

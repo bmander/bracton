@@ -1,0 +1,14 @@
+case s778_110a "29 CFR 778.110(a): hourly rate exclusively"
+
+use "../terms.brac"
+
+# "a $12 hourly rate will bring, for an employee who works 46 hours, a total weekly wage of $588 (46 hours at $12 plus 6 at $6)"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 46 on 2026-03-08 attested by firm
+
+
+expect regular_rate(firm, worker, 2026-03-02) = $12
+expect premium(firm, worker, 2026-03-02) = $36
+expect owes(firm, worker, wages, 2026-03-02) = $588

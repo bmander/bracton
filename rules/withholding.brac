@@ -1,0 +1,248 @@
+public withholding "Taxes taken out of wages, and their deposit: 26 U.S.C. 3102(b), 3403; 26 CFR 31.6302-1 (eCFR, 30 November 2026)"
+# Not encoded: Form 944, agricultural employers, the de minimis and shortfall safe harbors (f),
+# and returns that end within a semi-weekly period.
+# Legal holidays in the District of Columbia are for 2026.
+
+use "flsa.brac"
+
+# Where the text each rule encodes is published. A label matches the first pattern it fits.
+link "((?:\([^)]+\))+).*" "https://www.ecfr.gov/current/title-26/section-31.6302-1#p-31.6302-1{1}"
+link ".*" "https://www.ecfr.gov/current/title-26/section-31.6302-1"
+
+types Employer: party, Tax: symbol, Amount: USD, Worker: party, Week: date, Year: number,
+    Party: party
+
+term withheld(Employer, Worker, Week, Tax) = Amount
+    "tax the employer must take out of wages"
+term employer_tax(Employer, Worker, Week, Tax) = Amount
+    "tax on the employer itself"
+
+fact monthly_depositor(Employer, Year) "a monthly depositor for the year"
+    attested by Employer or :irs
+fact lookback_taxes(Employer, Year) = Amount
+    "employment taxes reported for the lookback period"
+    attested by Employer or :irs
+
+rule taken-out "tax taken out of wages counts toward paying them"
+    discharged(E, W, :wages, Week, Tax) = A
+    when owes(E, W, :wages, Week)
+         withheld(E, W, Week, Tax) = A
+
+# ---- which kind of depositor (b)
+
+rule (b)(2)(i) "monthly, if $50,000 or less in the lookback period"
+    set_out(E, Year) = :monthly
+    when lookback_taxes(E, Year) = A
+         A <= $50,000
+rule (b)(3) "semi-weekly, if more"
+    set_out(E, Year) = :semiweekly
+    when lookback_taxes(E, Year) = A
+         A > $50,000
+rule depositor-stated
+    set_out(E, Year) = :monthly
+    when monthly_depositor(E, Year)
+
+rule depositor
+    depositor(E, Year) = Kind
+    when set_out(E, Year) = Kind
+
+rule (b)(2)(ii)-next "semi-weekly for the calendar year after the one-day rule has applied"
+    overrides depositor
+    depositor(E, Year) = :semiweekly
+    when monthly_one_day(E, Day)
+         Year = year(Day) + 1
+
+# ---- business days (c)(4)
+
+table holidays "legal holidays in the District of Columbia"
+    legal_holiday(Day)
+    row 2026-01-01
+    row 2026-01-19
+    row 2026-02-16
+    row 2026-04-16
+    row 2026-05-25
+    row 2026-06-19
+    row 2026-07-03
+    row 2026-09-07
+    row 2026-10-12
+    row 2026-11-11
+    row 2026-11-26
+    row 2026-12-25
+    row 2027-01-01
+    row 2027-01-18
+
+table tries
+    nth(K)
+    row 0
+    row 1
+    row 2
+    row 3
+    row 4
+    row 5
+    row 6
+    row 7
+
+rule try "the days from a day on"
+    tried(From, K) = From + K
+    when counted_from(From)
+         nth(K)
+rule closed-weekend
+    closed(From, K)
+    when tried(From, K) = D
+         weekday(D) >= 6
+rule closed-holiday
+    closed(From, K)
+    when tried(From, K) = D
+         legal_holiday(D)
+rule open
+    open_day(From, K) = 1
+    when tried(From, K)
+         not closed(From, K)
+rule rank "which business day it is, counting from that day"
+    business_day(From, N) = From + K
+    when open_day(From, K)
+         N = sum of open_day(From, K2) where K2 <= K
+
+# ---- when a payday's taxes are due
+
+rule monthly-so-far "(c)(3)(i): taxes accumulated in the calendar month by one who set out monthly"
+    month_to(E, Day) = T
+    when payday(E, _, _) = Day
+         set_out(E, year(Day)) = :monthly
+         T = sum of federal_on(E, D2) where next_month(D2, 1) = next_month(Day, 1) and D2 <= Day
+
+rule monthly-one-day
+    monthly_one_day(E, Day)
+    when month_to(E, Day) = T
+         T >= $100,000
+
+rule pays "a payday, and the kind of depositor"
+    pays(E, Day) = Kind
+    when payday(E, _, _) = Day
+         depositor(E, year(Day)) = Kind
+
+rule (b)(2)(ii) "semi-weekly from the day after a monthly depositor is subject to the one-day rule"
+    overrides pays
+    pays(E, Day) = :semiweekly
+    when payday(E, _, _) = Day
+         monthly_one_day(E, D2)
+         D2 < Day
+         year(D2) = year(Day)
+
+# (c)(2): payments Wednesday to Friday, and Saturday to Tuesday.
+table semiweekly "(c)(2)(i): days from each weekday to the close of its period"
+    to_close(Weekday) = Days
+    row 1 1
+    row 2 0
+    row 3 2
+    row 4 1
+    row 5 0
+    row 6 3
+    row 7 2
+
+rule close-semiweekly
+    period_close(E, Day) = Day + N
+    when pays(E, Day) = :semiweekly
+         to_close(weekday(Day)) = N
+rule close-monthly "by the 15th of the following month"
+    period_close(E, Day) = next_month(Day, 1) - 1
+    when pays(E, Day) = :monthly
+
+rule count-monthly
+    counted_from(From)
+    when pays(_, Day) = :monthly
+         From = next_month(Day, 15)
+rule count-semiweekly
+    counted_from(From)
+    when period_close(_, _) = Close
+         From = Close + 1
+rule count-one-day
+    counted_from(From)
+    when pays(_, Day)
+         From = Day + 1
+
+rule (c)(1) "by the 15th of the following month, or the next business day"
+    ordinary_due(E, Day) = Due
+    when pays(E, Day) = :monthly
+         business_day(next_month(Day, 15), 1) = Due
+
+rule (c)(2) "three business days after the semi-weekly period closes"
+    ordinary_due(E, Day) = Due
+    when pays(E, Day) = :semiweekly
+         period_close(E, Day) = Close
+         business_day(Close + 1, 3) = Due
+
+# ---- to whom, and what for. Each tax's own rules say who collects it.
+
+term collector(Tax) = Party "who the tax is paid over to"
+term deposit_kind(Party) = Kind: symbol "what the payment is called"
+
+table collectors "(e)(1)"
+    collector(Tax) = Party
+    row income_tax          irs
+    row social_security     irs
+    row medicare            irs
+    row additional_medicare irs
+
+table deposit-kind
+    deposit_kind(Party) = Kind
+    row irs employment_tax
+
+rule due-withheld "for tax taken out of wages"
+    on_payday(E, Party, Day, W, Week, Tax, :withheld) = A
+    when payday(E, W, Week) = Day
+         withheld(E, W, Week, Tax) = A
+         collector(Tax) = Party
+rule due-own "and for the employer's own"
+    on_payday(E, Party, Day, W, Week, Tax, :own) = A
+    when payday(E, W, Week) = Day
+         employer_tax(E, W, Week, Tax) = A
+         collector(Tax) = Party
+
+rule accumulated "(c)(3): federal taxes accumulated in the period, to the day"
+    accumulated(E, Day) = T
+    when period_close(E, Day) = Close
+         T = sum of in_period(E, D2, Close) where D2 <= Day
+
+rule in-period
+    in_period(E, Day, Close) = T
+    when period_close(E, Day) = Close
+         federal_on(E, Day) = T
+
+rule federal-on
+    federal_on(E, Day) = T
+    when payday(E, _, _) = Day
+         T = sum of on_payday(E, :irs, Day, _, _, _, _)
+
+rule one-day "$100,000 or more"
+    one_day(E, Day, Close)
+    when accumulated(E, Day) = T
+         T >= $100,000
+         period_close(E, Day) = Close
+
+rule due-ordinary
+    due_day(E, Day) = Due
+    when ordinary_due(E, Day) = Due
+rule (c)(3) "by the close of the next business day, if $100,000 or more has accumulated"
+    overrides due-ordinary
+    due_day(E, Day) = Due
+    when period_close(E, Day) = Close
+         one_day(E, D2, Close)
+         D2 >= Day
+         not one_day(E, D3, Close) where D3 < D2
+         business_day(D2 + 1, 1) = Due
+rule federal-deposit
+    deposit_day(E, :irs, Day) = Due
+    when due_day(E, Day) = Due
+
+rule liable
+    liability(E, Party, DueDay, W, Week, Tax, Whose) = A
+    when on_payday(E, Party, Day, W, Week, Tax, Whose) = A
+         deposit_day(E, Party, Day) = DueDay
+
+rule deposit "for all its workers together"
+    owes(E, Party, Kind, DueDay) = T  due DueDay
+    when liability(E, Party, DueDay, _, _, _, _)
+         deposit_kind(Party) = Kind
+         T = sum of liability(E, Party, DueDay, _, _, _, _)
+         T > 0

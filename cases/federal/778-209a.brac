@@ -1,0 +1,20 @@
+case s778_209a "29 CFR 778.209(a): bonus apportioned back over its weeks"
+
+use "../terms.brac"
+
+# "The employee must then receive an additional amount of compensation for each workweek that he worked overtime during the period equal to one-half of the hourly rate of pay allocable to the bonus for that week multiplied by the number of statutory overtime hours"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $12 an hour; a $100 bonus, $50 of it earned in each week, of 40 and 50 hours
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-09) = 50 on 2026-03-15 attested by firm
+event bonus(firm, worker, 2026-03-02, quarterly) = $50 on 2026-03-08 attested by firm
+event bonus(firm, worker, 2026-03-09, quarterly) = $50 on 2026-03-15 attested by firm
+answer discretionary(firm, worker, quarterly) is no on 2026-03-08 by someone for firm because "promised by the bonus plan"
+
+expect no premium(firm, worker, 2026-03-02)
+expect owes(firm, worker, wages, 2026-03-02) = $530
+expect regular_rate(firm, worker, 2026-03-09) = $13
+expect premium(firm, worker, 2026-03-09) = $65
+expect owes(firm, worker, wages, 2026-03-09) = $715

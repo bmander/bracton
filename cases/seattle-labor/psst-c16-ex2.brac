@@ -1,0 +1,10 @@
+case psst_c16_ex2 "C16 Example 2: started February 15, 2018"
+
+use "../../rules/seattle-sick-time.brac"
+
+# "his employer can impose up to a 90-day waiting period before he can use his accrued hours - on or around May 16, 2018"
+# ours: a tier 1 employer. The document says on or around; see oddities.md
+event ftes(shop, 2017) = 20 on 2017-01-05 attested by shop
+event ftes(shop, 2018) = 20 on 2018-01-05 attested by shop
+event started(shop, simeon) = 2018-02-15 on 2018-02-15 attested by shop
+expect usable_from(shop, simeon) = 2018-05-16

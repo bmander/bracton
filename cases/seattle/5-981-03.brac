@@ -1,0 +1,9 @@
+case rule_5_981_3 "Director's Rule 5-981, example 3: exercised options do not"
+
+use "../../rules/seattle-housing.brac"
+
+event payment(beta, z, 2025, 4, salary, salary) = $1,600,000 on 2025-12-31 attested by beta
+# what the options were worth is ours
+event payment(beta, z, 2025, 4, option_exercise, option_exercise) = $500,000 on 2025-12-31 attested by beta
+
+expect compensation(beta, z, 2025, 4) = $1,600,000

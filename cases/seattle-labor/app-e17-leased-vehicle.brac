@@ -1,0 +1,21 @@
+case app_e17_leased_vehicle "E17: a vehicle leased by the company to the worker"
+
+use "../../rules/seattle-app-work.brac"
+
+# "or in a vehicle leased by the network company or its agent to the app-based worker"
+# ours: minutes and miles; a leased vehicle is not stated to be a company vehicle
+event offer(app, eb, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, eb, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, eb, o1) on 2025-03-04 attested by app
+event segment(app, eb, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, eb, o1, 1) = 8 on 2025-03-04 attested by app
+event segment_miles(app, eb, o1, 1) = 2 on 2025-03-04 attested by app
+event segment_in(app, eb, o1, 1) = seattle on 2025-03-04 attested by app
+event segment(app, eb, o1, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, eb, o1, 2) = 12 on 2025-03-04 attested by app
+event segment_miles(app, eb, o1, 2) = 4 on 2025-03-04 attested by app
+event segment_in(app, eb, o1, 2) = seattle on 2025-03-04 attested by app
+event outcome(app, eb, o1) = completed on 2025-03-04 attested by app
+expect payable(app, eb, o1)
+expect engaged_miles(app, eb, o1) = 6
+expect offer_minimum(app, eb, o1) = $13.62

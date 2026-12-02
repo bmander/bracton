@@ -1,0 +1,14 @@
+case s778_116 "29 CFR 778.116: lodging is in the regular rate"
+
+use "../terms.brac"
+
+# "the reasonable cost or the fair value of the lodging (per week) must be added to the cash wages before the regular rate is determined"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $12 an hour, 50 hours, lodging worth $50; whether the lodging is itself owed as wages is left aside
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, lodging, goods_or_facilities) = $50 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $13
+expect premium(firm, worker, 2026-03-02) = $65

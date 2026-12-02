@@ -2,9 +2,9 @@
 
 import glob
 
-from owes import lang, serve
-from owes.proof import render
-from tests.test_owes import ROOT, Files
+from bracton import lang, serve
+from bracton.proof import render
+from tests.test_bracton import ROOT, Files
 
 LAW = '''link "(2\\d\\d)((?:\\([^)]+\\))*).*" "https://www.law.cornell.edu/uscode/text/29/{1}#{2|_}"
 link "(778\\.\\d+)((?:\\([^)]+\\))*).*" "https://www.ecfr.gov/current/title-29/section-{1}#p-{1}{2}"
@@ -55,7 +55,7 @@ class Links(Files):
         self.assertEqual(lines[0]["url"], "https://www.law.cornell.edu/uscode/text/29/207#a_1")
 
     def test_every_rule_in_the_law_is_linked(self):
-        for f in sorted(glob.glob(str(ROOT / "rules" / "*.owes"))):
+        for f in sorted(glob.glob(str(ROOT / "rules" / "*.brac"))):
             program = lang.load(f)
             if program.main.name in ("settlement", "currencies"):
                 continue        # common sense, and a list of units
@@ -64,8 +64,8 @@ class Links(Files):
 
     def test_explain_prints_them(self):
         import contextlib, io
-        from owes.cli import main
+        from bracton.cli import main
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            main(["explain", str(ROOT / "examples" / "ana" / "ledger.owes"), "--links"])
+            main(["explain", str(ROOT / "examples" / "ana" / "ledger.brac"), "--links"])
         self.assertIn("https://www.ecfr.gov/current/title-29/section-778.106", out.getvalue())

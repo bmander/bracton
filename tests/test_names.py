@@ -2,8 +2,8 @@
 
 import unittest
 
-from owes.values import Symbol
-from tests.test_owes import Files
+from bracton.values import Symbol
+from tests.test_bracton import Files
 
 RENT = """
 fact 家賃(貸主, 借主, 月) = 金額

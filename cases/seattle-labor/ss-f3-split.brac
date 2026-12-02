@@ -1,0 +1,21 @@
+case ss_f3_split "F3: a split shift"
+
+use "../../rules/seattle-schedule.brac"
+
+# "Split shifts do not qualify for Right to Rest protections even if they are separated by less than 10 hours."
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, spl) on 2026-01-05 attested by store
+event at_point_of_sale(store, spl) on 2026-01-05 attested by store
+event seattle_share(store, spl) = 100% on 2026-01-05 attested by store
+event shift(store, spl, first) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, spl, first) = $20 on 2026-03-02 attested by store
+event starts(store, spl, first) = 22 on 2026-03-02 attested by store
+event ends(store, spl, first) = 26 on 2026-03-02 attested by store
+event shift(store, spl, second) = 2026-03-03 on 2026-03-03 attested by store
+event shift_rate(store, spl, second) = $20 on 2026-03-03 attested by store
+event starts(store, spl, second) = 6 on 2026-03-03 attested by store
+event ends(store, spl, second) = 10 on 2026-03-03 attested by store
+event split_with(store, spl, second, first) on 2026-03-03 attested by store
+expect no rest_pay(store, spl, second)

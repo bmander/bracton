@@ -1,0 +1,12 @@
+case psst_e6_over_40 "E6: exempt, normal week 50, only 40 count"
+
+use "../../rules/seattle-sick-time.brac"
+
+# "accrue PSST based on the employee's normal work week (up to 40 hours per week)"
+# ours: tier 1, 52 weeks
+event ftes(shop, 2025) = 20 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 20 on 2026-01-05 attested by shop
+event overtime_exempt(shop, eve) on 2026-12-31 attested by shop
+event normal_week(shop, eve) = 50 on 2026-12-31 attested by shop
+event weeks_worked(shop, eve, 2026) = 52 on 2026-12-31 attested by shop
+expect accrued(shop, eve, 2026) = 52

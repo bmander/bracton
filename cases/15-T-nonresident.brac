@@ -1,0 +1,13 @@
+case 15T_nonresident "Pub. 15-T (2026), page 7: a nonresident alien, $300 a week, 2019 form"
+
+use "wages.brac"
+
+# Settled: $31, by the wage bracket method, which is in whole dollars.
+event wages_paid(firm, worker, 2026-03-06) = $300 on 2026-03-06 attested by firm, worker
+event paid_every(firm, worker) = weekly on 2026-01-01 attested by firm, worker
+event nonresident_alien(worker, 2026) on 2026-01-01 attested by worker
+event old_w4(firm, worker, 2019-01-01) = single on 2019-01-01 attested by worker
+event old_w4_allowances(firm, worker, 2019-01-01) = 1 on 2019-01-01 attested by worker
+event rounds_withholding(firm, 2026) on 2026-01-01 attested by firm
+
+expect withholding(firm, worker, 2026-03-06) = $31

@@ -1,0 +1,26 @@
+case app_e16_off_duty "E16: off-duty time"
+
+use "../../rules/seattle-app-work.brac"
+
+# "Periods of time may be considered off duty, and therefore excluded from engaged time"
+# ours: minutes and miles; all five conditions met during the break
+event offer(app, ode, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, ode, o1) = 24 on 2025-03-04 attested by app
+event requires_seattle(app, ode, o1) on 2025-03-04 attested by app
+event segment(app, ode, o1, 1) = performance on 2025-03-04 attested by app
+event segment_minutes(app, ode, o1, 1) = 60 on 2025-03-04 attested by app
+event segment_miles(app, ode, o1, 1) = 0 on 2025-03-04 attested by app
+event segment_in(app, ode, o1, 1) = seattle on 2025-03-04 attested by app
+event segment(app, ode, o1, 2) = off_duty on 2025-03-04 attested by app
+event segment_minutes(app, ode, o1, 2) = 30 on 2025-03-04 attested by app
+event segment_miles(app, ode, o1, 2) = 5 on 2025-03-04 attested by app
+event segment_in(app, ode, o1, 2) = seattle on 2025-03-04 attested by app
+event segment(app, ode, o1, 3) = performance on 2025-03-04 attested by app
+event segment_minutes(app, ode, o1, 3) = 40 on 2025-03-04 attested by app
+event segment_miles(app, ode, o1, 3) = 0 on 2025-03-04 attested by app
+event segment_in(app, ode, o1, 3) = seattle on 2025-03-04 attested by app
+event outcome(app, ode, o1) = completed on 2025-03-04 attested by app
+expect payable(app, ode, o1)
+expect engaged_minutes(app, ode, o1) = 100
+expect engaged_miles(app, ode, o1) = 0
+expect offer_minimum(app, ode, o1) = $45

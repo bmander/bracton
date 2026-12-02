@@ -1,0 +1,22 @@
+case wa_pfml_year_boundary "RCW 50A.05.010(29)(a): a December week paid in January takes the new year's rate"
+
+use "../terms.brac"
+
+# law: wages for premium assessment are "the remuneration paid by an employer to an employee"; the
+#   rate and the cap are set for the calendar year; premiums are owed on "wages subject to premiums
+#   during that calendar quarter" (WAC 192-510-060).
+# ours: $1,000 for the week of Monday 2025-12-22, paid Friday 2026-01-02; visa worker.
+#   2026 rate: $11.30 (not 0.92%: $9.20); employee $8.07; owed in Q1 2026, due 2026-04-30
+# assumed: the year and quarter are those of the payday. See NOTES.md.
+event employs(firm, worker) on 2025-01-06 attested by firm, worker
+event works_in_washington(firm, worker) on 2025-01-06 attested by firm, worker
+event agreed_nonexempt(firm, worker) on 2025-01-06 attested by firm
+event temporary_worker_visa(firm, worker) on 2025-01-06 attested by firm, worker
+event pfml_size(firm, 2025) = 120 on 2024-09-30 attested by firm
+event pfml_size(firm, 2026) = 120 on 2025-09-30 attested by firm
+event agreed_rate(firm, worker) = $25 on 2025-01-06 attested by firm, worker
+event hours(firm, worker, 2025-12-22) = 40 on 2025-12-28 attested by firm, worker
+
+expect pfml_premium(firm, worker, 2025-12-22) = $11.30
+expect withheld(firm, worker, 2025-12-22, pfml) = $8.07
+expect owes(firm, esd, premiums, 2026-04-30) = $11.30

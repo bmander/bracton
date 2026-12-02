@@ -1,0 +1,85 @@
+public wa_cares "WA Cares (long-term services and supports trust) premiums: RCW 50B.04.010, 50B.04.055, 50B.04.080, 50B.04.085; WAC 192-905, 192-910"
+# The premium is on all wages, with no cap (50B.04.010(16)), wholly deducted from the employee, from
+# July 1, 2023. The rate is .58 percent; from 2026 the pension funding council sets it, no higher
+# (50B.04.080(1)), and the department gives .58 percent for 2026.
+# Wages are the same remuneration as for paid leave premiums (wa-pfml.brac), and are paid to the
+# department with them.
+# Exemptions: an employee with an approved exemption who has told the employer (50B.04.055(9),
+# 50B.04.085(8)), and the holder of a nonimmigrant visa for temporary workers unless the employee
+# asks to take part (WAC 192-905-008). Deductions stop from the first payday after the employer is
+# told. Asking to take part starts them in the next quarter (192-905-008(3)(b)), or at the start for
+# a new employee ((3)(a)); taken: a new employee is one who asks by the day the employment began,
+# which must be recorded. (After the blind case cares-visa-opts-in: the first version started them at
+# the next payday, and the second took the first payday recorded for the start of employment.)
+# Not encoded: self-employed persons electing coverage; an exemption that has ended (50B.04.055(4)).
+
+use "wa-pfml.brac"
+
+link "50B\.(\d+)\.(\d+)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite=50B.{1}.{2}"
+link "192-(\d+-\d+).*" "https://app.leg.wa.gov/WAC/default.aspx?cite=192-{1}"
+link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=50B.04.080"
+
+types Employer: party, Worker: party, Day: date
+
+fact ltss_exemption_shown(Employer, Worker) = Day
+    "the employee gave the employer written notice of an approved exemption"
+    attested by Employer or Worker
+fact temporary_worker_visa(Employer, Worker)
+    "the employee holds a nonimmigrant visa for temporary workers"
+    attested by Employer or Worker
+fact ltss_participates(Employer, Worker) = Day
+    "a temporary worker asked in writing to take part"
+    attested by Employer or Worker
+fact hired(Employer, Worker) = Day "the day the employment began"
+    attested by Employer or Worker
+
+table rates "50B.04.080(1)" otherwise unencoded
+    ltss_rate(Year) = Rate
+    row 2023 0.58%
+    row 2024 0.58%
+    row 2025 0.58%
+    row 2026 0.58%
+
+rule 50B.04.080(1) "a premium on all of the individual's wages"
+    ltss_premium(E, W, Week) = cents(A * Rate)
+    when premium_wages(E, W, Day, Week) = A
+         ltss_rate(year(Day)) = Rate
+    from 2023-07-01 at Day
+
+rule 50B.04.085(8) "not after the employer is told of an approved exemption"
+    disapplies 50B.04.080(1) for ltss_premium(E, W, Week)
+    when ltss_exemption_shown(E, W) = Told
+         payday(E, W, Week) = Day
+         Day > Told
+
+rule 192-905-008(1) "nor from a temporary worker on a nonimmigrant visa"
+    disapplies 50B.04.080(1) for ltss_premium(E, W, Week)
+    when temporary_worker_visa(E, W)
+
+rule 192-905-008(3)(b) "unless the worker has asked to take part: from the next quarter"
+    disapplies 192-905-008(1) for ltss_premium(E, W, Week)
+    when temporary_worker_visa(E, W)
+         ltss_participates(E, W) = Asked
+         payday(E, W, Week) = Day
+         quarter_after(Asked) = Start
+         Day >= Start
+
+rule 192-905-008(3)(a) "or from the start, for a new employee"
+    disapplies 192-905-008(1) for ltss_premium(E, W, Week)
+    when temporary_worker_visa(E, W)
+         ltss_participates(E, W) = Asked
+         hired(E, W) = Began
+         Asked <= Began
+
+rule next-quarter "the first day of the quarter after a day"
+    quarter_after(D) = quarter_end(D) + 1
+    when ltss_participates(_, _) = D
+
+rule 50B.04.080(2)(a) "collected from the employee through payroll deductions"
+    withheld(E, W, Week, :wa_cares) = P
+    when ltss_premium(E, W, Week) = P
+         P > 0
+
+table collectors "50B.04.080(2)(a), (3)(b)"
+    collector(Tax) = Party
+    row wa_cares esd

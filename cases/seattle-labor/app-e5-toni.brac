@@ -1,0 +1,26 @@
+case app_e5_toni "E5: on-demand, from acceptance"
+
+use "../../rules/seattle-app-work.brac"
+
+# "Engaged time begins when Toni accepts the offer and includes all time until the offer is completed"
+# ours: minutes, miles and 2025; travel to the store, waiting there, travel to the office
+event offer(app, toni, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, toni, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, toni, o1) on 2025-03-04 attested by app
+event segment(app, toni, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, toni, o1, 1) = 8 on 2025-03-04 attested by app
+event segment_miles(app, toni, o1, 1) = 2 on 2025-03-04 attested by app
+event segment_in(app, toni, o1, 1) = seattle on 2025-03-04 attested by app
+event segment(app, toni, o1, 2) = commercial_stop on 2025-03-04 attested by app
+event segment_minutes(app, toni, o1, 2) = 10 on 2025-03-04 attested by app
+event segment_miles(app, toni, o1, 2) = 0 on 2025-03-04 attested by app
+event segment_in(app, toni, o1, 2) = seattle on 2025-03-04 attested by app
+event segment(app, toni, o1, 3) = performance on 2025-03-04 attested by app
+event segment_minutes(app, toni, o1, 3) = 12 on 2025-03-04 attested by app
+event segment_miles(app, toni, o1, 3) = 3 on 2025-03-04 attested by app
+event segment_in(app, toni, o1, 3) = seattle on 2025-03-04 attested by app
+event outcome(app, toni, o1) = completed on 2025-03-04 attested by app
+expect payable(app, toni, o1)
+expect engaged_minutes(app, toni, o1) = 30
+expect engaged_miles(app, toni, o1) = 5
+expect offer_minimum(app, toni, o1) = $17.35

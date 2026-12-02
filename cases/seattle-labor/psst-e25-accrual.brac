@@ -1,0 +1,12 @@
+case psst_e25_accrual "E25 Example 1: Enrique accrues from the first day"
+
+use "../../rules/seattle-sick-time.brac"
+
+# "Enrique will begin to accrue PSST on his first day of employment due to statewide paid sick leave requirements"
+# ours: 100 full-time equivalents, 800 hours
+event ftes(shop, 2017) = 100 on 2017-01-05 attested by shop
+event ftes(shop, 2018) = 100 on 2018-01-05 attested by shop
+event new_employer(shop, 2018) on 2018-12-31 attested by shop
+event started(shop, enrique) = 2018-02-18 on 2018-02-18 attested by shop
+event hours_worked(shop, enrique, 2018) = 800 on 2018-12-31 attested by shop
+expect accrued(shop, enrique, 2018) = 20

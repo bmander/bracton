@@ -1,0 +1,33 @@
+case app_e13_ocean_return "E13 and H9: Ocean must return the groceries"
+
+use "../../rules/seattle-app-work.brac"
+
+# "the network company must pay Ocean the minimum per-minute and per-mile rates for all time and miles required to return the items"
+# ours: minutes and miles other than the five-minute wait; 12 minutes and 5 miles to return
+event offer(app, ocean, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, ocean, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, ocean, o1) on 2025-03-04 attested by app
+event segment(app, ocean, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, ocean, o1, 1) = 10 on 2025-03-04 attested by app
+event segment_miles(app, ocean, o1, 1) = 3 on 2025-03-04 attested by app
+event segment_in(app, ocean, o1, 1) = seattle on 2025-03-04 attested by app
+event segment(app, ocean, o1, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, ocean, o1, 2) = 15 on 2025-03-04 attested by app
+event segment_miles(app, ocean, o1, 2) = 5 on 2025-03-04 attested by app
+event segment_in(app, ocean, o1, 2) = seattle on 2025-03-04 attested by app
+event segment(app, ocean, o1, 3) = performance on 2025-03-04 attested by app
+event segment_minutes(app, ocean, o1, 3) = 5 on 2025-03-04 attested by app
+event segment_miles(app, ocean, o1, 3) = 0 on 2025-03-04 attested by app
+event segment_in(app, ocean, o1, 3) = seattle on 2025-03-04 attested by app
+event segment(app, ocean, o1, 4) = performance on 2025-03-04 attested by app
+event segment_minutes(app, ocean, o1, 4) = 12 on 2025-03-04 attested by app
+event segment_miles(app, ocean, o1, 4) = 5 on 2025-03-04 attested by app
+event segment_in(app, ocean, o1, 4) = seattle on 2025-03-04 attested by app
+event outcome(app, ocean, o1) = cancelled_by_worker on 2025-03-04 attested by app
+event minutes_to_cancel(app, ocean, o1) = 30 on 2025-03-04 attested by app
+event cancel_reason(app, ocean, o1) = customer_absent on 2025-03-04 attested by ocean
+answer with_cause(app, ocean, o1) is yes on 2025-03-04 by reviewer for app because "presence required and the worker waited five minutes under the policy"
+expect payable(app, ocean, o1)
+expect engaged_minutes(app, ocean, o1) = 42
+expect engaged_miles(app, ocean, o1) = 13
+expect offer_minimum(app, ocean, o1) = $28.91

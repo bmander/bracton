@@ -1,8 +1,8 @@
 """Types on declarations, and what they refuse."""
 
-from owes import lang
-from owes.values import Symbol
-from tests.test_owes import ROOT, Files
+from bracton import lang
+from bracton.values import Symbol
+from tests.test_bracton import ROOT, Files
 
 HOURS = "fact hours(Employer: party, Worker: party, Week: date) = H: number\n    attested by Employer\n"
 
@@ -65,7 +65,7 @@ class Types(Files):
         self.refuses("fact f(A, A)\n    attested by A\n", "names an argument twice")
 
     def test_the_rules_are_typed(self):
-        program = lang.load(ROOT / "examples" / "ana" / "november.owes")
+        program = lang.load(ROOT / "examples" / "ana" / "november.brac")
         untyped = [f"{p}.{a.name}" for p, d in program.facts.items()
                    for a, t in zip(d.atom.args, d.types) if t is None]
         self.assertEqual(untyped, ["paid.Period", "released.Period"])

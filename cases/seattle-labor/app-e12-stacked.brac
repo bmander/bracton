@@ -1,0 +1,38 @@
+case app_e12_stacked "E12: overlapping offers of the same company"
+
+use "../../rules/seattle-app-work.brac"
+
+# "the app-based worker is only owed the regular minimum payment rates for overlapping time spent on offers (i.e., not double the rate)"
+# ours: the second offer, accepted during the first, shares 10 minutes and 2 miles of it
+event offer(app, kai, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, kai, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, kai, o1) on 2025-03-04 attested by app
+event segment(app, kai, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, kai, o1, 1) = 8 on 2025-03-04 attested by app
+event segment_miles(app, kai, o1, 1) = 2 on 2025-03-04 attested by app
+event segment_in(app, kai, o1, 1) = seattle on 2025-03-04 attested by app
+event segment(app, kai, o1, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, kai, o1, 2) = 22 on 2025-03-04 attested by app
+event segment_miles(app, kai, o1, 2) = 4 on 2025-03-04 attested by app
+event segment_in(app, kai, o1, 2) = seattle on 2025-03-04 attested by app
+event outcome(app, kai, o1) = completed on 2025-03-04 attested by app
+event offer(app, kai, o2) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, kai, o2) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, kai, o2) on 2025-03-04 attested by app
+event segment(app, kai, o2, 1) = performance on 2025-03-04 attested by app
+event segment_minutes(app, kai, o2, 1) = 10 on 2025-03-04 attested by app
+event segment_miles(app, kai, o2, 1) = 2 on 2025-03-04 attested by app
+event segment_in(app, kai, o2, 1) = seattle on 2025-03-04 attested by app
+event segment(app, kai, o2, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, kai, o2, 2) = 12 on 2025-03-04 attested by app
+event segment_miles(app, kai, o2, 2) = 3 on 2025-03-04 attested by app
+event segment_in(app, kai, o2, 2) = seattle on 2025-03-04 attested by app
+event outcome(app, kai, o2) = completed on 2025-03-04 attested by app
+event counted_in(app, kai, o2, 1, o1) on 2025-03-04 attested by app
+expect payable(app, kai, o1)
+expect engaged_minutes(app, kai, o1) = 30
+expect engaged_miles(app, kai, o1) = 6
+expect offer_minimum(app, kai, o1) = $18.12
+expect engaged_minutes(app, kai, o2) = 12
+expect engaged_miles(app, kai, o2) = 3
+expect offer_minimum(app, kai, o2) = $7.71

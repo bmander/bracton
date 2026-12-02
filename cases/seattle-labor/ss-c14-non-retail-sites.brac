@@ -1,0 +1,9 @@
+case ss_c14_non_retail_sites "C14: employees at distribution facilities count"
+
+use "../../rules/seattle-schedule.brac"
+
+# "Yes. An employer must count all employees worldwide regardless of the type of business location"
+# ours: 300 in stores and 260 in warehouses, so 560
+event worldwide_employees(store) = 560 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+expect employer_covered(store)

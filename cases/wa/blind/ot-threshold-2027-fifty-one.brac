@@ -1,0 +1,26 @@
+case wa_ot_threshold_2027_fifty_one "WAC 296-128-545(8)(b): fifty-one employees in 2027"
+
+use "../terms.brac"
+
+# law: for 2027, "(a) When the employee works for an employer with fifty or fewer employees, an amount
+#   not less than 2.25 times the minimum wage ... for a forty-hour workweek; and (b) When the employee
+#   works for an employer with more than fifty employees, ... 2.5 times". Size: "the number of
+#   Washington-based employees it employs at the time of the effective date for each subsection",
+#   full-time or part-time (WAC 296-128-545(10)). L&I: $17.73 for 2027.
+# ours: $1,700 a week, salary basis, for 40 hours; 50 hours in the week of 2027-03-01;
+#   administrative duties, federally exempt.
+#   51 employees: "more than fifty", so 2.5 x $17.73 x 40 = $1,773.00. $1,700 falls short: not
+#   exempt. Regular rate $1,700 / 40 = $42.50; hours 41-50 at $63.75: $637.50; the week $2,337.50.
+# assumed: the federal salary level is still $684 in 2027; the capacity is named administrative.
+event employs(firm, worker) on 2027-01-04 attested by firm, worker
+event works_in_washington(firm, worker) on 2027-01-04 attested by firm, worker
+event wa_employees(firm, 2027) = 51 on 2027-01-01 attested by firm
+event weekly_salary(firm, worker) = $1,700 on 2027-01-04 attested by firm, worker
+event salary_basis(firm, worker) = $1,700 on 2027-01-04 attested by firm, worker
+event salary_for(firm, worker) = 40 on 2027-01-04 attested by firm, worker
+event hours(firm, worker, 2027-03-01) = 50 on 2027-03-07 attested by firm, worker
+answer exempt_capacity(firm, worker, administrative) is yes on 2027-03-07 by someone for firm because "office work on the business with independent judgment"
+
+expect no premium(firm, worker, 2027-03-01)
+expect wa_salary_threshold(firm, 2027-03-01) = $1,773
+expect owes(firm, worker, wages, 2027-03-01) = $2,337.50

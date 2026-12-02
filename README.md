@@ -1,24 +1,26 @@
-# owes
+# Bracton
 
 A first draft of the system in [who-owes-whom.md](who-owes-whom.md): records of what happened and
-rules that apply go in; what each party owes, with the proof of it, comes out.
+rules that apply go in; what each party owes, with the proof of it, comes out. The language is
+Bracton, and its files end in `.brac`. It is named for Henry de Bracton, who set out the laws of
+England as rules, from a notebook of cases, around 1235.
 
 Python 3.12 or later, no dependencies.
 
 ```
-python3 -m owes explain   examples/ana/ledger.owes        # the document's example, with its proof
-python3 -m owes ask       examples/ana/unanswered.owes    # stops, and says what turns on the answer
-python3 -m owes reconcile examples/ana/acme.owes examples/ana/ana.owes   # where two ledgers part
-python3 -m owes state     examples/ana/november.owes --as-of 2026-12-01  # owed, paid, outstanding
-python3 -m owes audit     examples/ana/november.owes --about irs         # recheck the proofs
-python3 -m owes cases     cases                           # settled cases
-python3 -m unittest                                       # tests
-python3 -m tests.test_withholding                         # every published withholding amount, under a minute
-python3 -m owes state     examples/ana/oregon.owes        # the same November, with Oregon's share
-python3 -m owes ask       examples/seattle/ledger.owes    # Seattle's taxes, and what they turn on
-python3 -m tests.test_oregon                              # Oregon's tables, three minutes
-python3 -m owes state     examples/points/ledger.owes     # coffee paid for in part with points
-python3 -m owes serve     examples/ana/unanswered.owes    # the same, in the browser: ask, answer, record
+python3 -m bracton explain   examples/ana/ledger.brac       # the document's example, with its proof
+python3 -m bracton ask       examples/ana/unanswered.brac   # stops, and says what turns on the answer
+python3 -m bracton reconcile examples/ana/acme.brac examples/ana/ana.brac   # where two ledgers part
+python3 -m bracton state     examples/ana/november.brac --as-of 2026-12-01   # owed, paid, outstanding
+python3 -m bracton audit     examples/ana/november.brac --about irs   # recheck the proofs
+python3 -m bracton cases     cases                          # settled cases
+python3 -m unittest                                         # tests
+python3 -m tests.test_withholding                           # every published withholding amount, under a minute
+python3 -m bracton state     examples/ana/oregon.brac       # the same November, with Oregon's share
+python3 -m bracton ask       examples/seattle/ledger.brac   # Seattle's taxes, and what they turn on
+python3 -m tests.test_oregon                                # Oregon's tables, three minutes
+python3 -m bracton state     examples/points/ledger.brac    # coffee paid for in part with points
+python3 -m bracton serve     examples/ana/unanswered.brac   # the same, in the browser: ask, answer, record
 ```
 
 ## The language
@@ -70,7 +72,7 @@ unit cafe_points "Corner Café points" minor 0
 unit hour "an hour of work"
 ```
 
-`$` is the US dollar, built in; `rules/currencies.owes` declares the rest of ISO 4217. Amounts are
+`$` is the US dollar, built in; `rules/currencies.brac` declares the rest of ISO 4217. Amounts are
 written `€1,470.50`, `800 JPY` or `500 cafe_points`. Units multiply and divide: `$30 / 1 hour * 46
 hour` is `$1,380.00`. Adding dollars to yen, or dollars times dollars, is an error, which leaves
 what rests on it undecided. Nothing converts one unit into another except a rule: an exchange rate
@@ -117,7 +119,7 @@ stable address). A rule whose label says too little has a `source` of its own. E
 
 ## The interface
 
-`python3 -m owes serve LEDGER` serves a page on this machine, built from the declarations alone:
+`python3 -m bracton serve LEDGER` serves a page on this machine, built from the declarations alone:
 what is owed and the proof of it, as a tree, each rule linked to the text it encodes; the open questions, who must answer each and what
 each answer would change; a form for each fact, its fields chosen by the types and its attesters by
 who may attest it; and the ledger. What the forms record is appended to the ledger as ordinary
@@ -128,17 +130,17 @@ only, and every request must carry a token the page was given.
 
 | | |
 |---|---|
-| `owes/lang.py` | Syntax, parser, and what is refused before anything runs |
-| `owes/engine.py` | Derivation |
-| `owes/proof.py` | Showing, checking and comparing proofs |
-| `owes/cli.py` | The views |
-| `owes/types.py` | Types on declarations |
-| `owes/serve.py`, `owes/ui.html` | The interface in the browser |
-| `owes/values.py`, `owes/names.py` | Values and units; names and the Unicode data behind their warnings |
+| `bracton/lang.py` | Syntax, parser, and what is refused before anything runs |
+| `bracton/engine.py` | Derivation |
+| `bracton/proof.py` | Showing, checking and comparing proofs |
+| `bracton/cli.py` | The views |
+| `bracton/types.py` | Types on declarations |
+| `bracton/serve.py`, `bracton/ui.html` | The interface in the browser |
+| `bracton/values.py`, `bracton/names.py` | Values and units; names and the Unicode data behind their warnings |
 | `rules/` | Discharge; currencies; federal overtime; Washington's minimum wage, overtime, and paid leave and WA Cares premiums; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit; Seattle's payroll expense, social housing and B&O taxes; Seattle's minimum wage, sick time, scheduling and app-work laws |
 | `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, Oregon's and Seattle's examples, and the published tables as CSV |
 | `examples/points/` | A made-up rewards programme: points earned, spent at a cent each, lapsing after a year, oldest first |
-| `tools/` | Copies published tables out of their PDFs; writes Seattle's examples as cases; writes `currencies.owes` and the Unicode tables from their publishers' files |
+| `tools/` | Copies published tables out of their PDFs; writes Seattle's examples as cases; writes `currencies.brac` and the Unicode tables from their publishers' files |
 
 ## Where the rules come from
 
@@ -196,7 +198,7 @@ access, so these are ordinances as passed, and an amendment nobody found would b
   The adjustments were fitted afterwards, so they describe the tables and prove nothing. The rules
   still follow the formula.
 - The formula also contradicts itself, with figures left over from 2025. The readings taken are at
-  the head of `rules/oregon.owes`. Nothing tests the phase-outs or the 9.9 percent row but hand
+  the head of `rules/oregon.brac`. Nothing tests the phase-outs or the 9.9 percent row but hand
   calculation, since the tables stop near $51,000.
 - **Seattle is the test of classification**, not of arithmetic. Director's Rules 5-980, 5-981 and
   5-013 have 70 worked examples. The rules were written with those cut out, frozen, and then run:

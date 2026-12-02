@@ -1,0 +1,13 @@
+case psst_e7_returns "E7: quits and returns within 12 months"
+
+use "../../rules/seattle-sick-time.brac"
+
+# "if the employee returns to work within 12 months, the employee is entitled to pick up where the employee left off"
+# ours: tier 1, dates, 12 hours
+event ftes(shop, 2025) = 20 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 20 on 2026-01-05 attested by shop
+event started(shop, quinn) = 2025-03-01 on 2025-03-01 attested by shop
+event separated(shop, quinn) = 2026-02-01 on 2026-02-01 attested by shop
+event balance_at_separation(shop, quinn) = 12 on 2026-02-01 attested by shop
+event rehired(shop, quinn) = 2026-08-01 on 2026-08-01 attested by shop
+expect reinstated(shop, quinn) = 12

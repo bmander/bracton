@@ -1,0 +1,15 @@
+case 778110b "29 CFR 778.110(b): the same with a $46 production bonus"
+
+use "terms.brac"
+
+# Settled: a regular rate of $13, and $637 for the week.
+event employs(firm, worker) on 2026-01-01 attested by firm, worker
+event agreed_rate(firm, worker) = $12 on 2026-01-01 attested by firm, worker
+event hours(firm, worker, 2026-11-02) = 46 on 2026-11-08 attested by firm, worker
+event bonus(firm, worker, 2026-11-02, production) = $46 on 2026-11-08 attested by firm, worker
+event agreed_nonexempt(firm, worker) on 2026-01-01 attested by firm
+answer discretionary(firm, worker, production) is no on 2026-11-08 by payroll for firm
+    because "a production bonus, which the example counts in the regular rate"
+
+expect regular_rate(firm, worker, 2026-11-02) = $13
+expect owes(firm, worker, wages, 2026-11-02) = $637

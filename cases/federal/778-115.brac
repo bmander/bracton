@@ -1,0 +1,15 @@
+case s778_115 "29 CFR 778.115: two rates, weighted average"
+
+use "../terms.brac"
+
+# "his total earnings (except statutory exclusions) are computed to include his compensation during the workweek from all such rates, and are then divided by the total number of hours worked at all jobs"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: 30 hours at $12 and 20 at $10
+event other_pay(firm, worker, 2026-03-02, first_job, job_rate) = $360 on 2026-03-08 attested by firm
+event other_pay(firm, worker, 2026-03-02, second_job, job_rate) = $200 on 2026-03-08 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+
+expect regular_rate(firm, worker, 2026-03-02) = $11.20
+expect premium(firm, worker, 2026-03-02) = $56
+expect owes(firm, worker, wages, 2026-03-02) = $616

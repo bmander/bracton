@@ -1,0 +1,25 @@
+case app_h4_min "H4: car breaks down halfway"
+
+use "../../rules/seattle-app-work.brac"
+
+# "The worker can cancel the offer with cause because they will not be able to deliver the food within the time frame"
+# ours: minutes and miles; accepted in Seattle, so that all of it counts
+event offer(app, min, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, min, o1) = 1 on 2025-03-04 attested by app
+event requires_seattle(app, min, o1) on 2025-03-04 attested by app
+event segment(app, min, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, min, o1, 1) = 30 on 2025-03-04 attested by app
+event segment_miles(app, min, o1, 1) = 22 on 2025-03-04 attested by app
+event segment_in(app, min, o1, 1) = seattle on 2025-03-04 attested by app
+event segment(app, min, o1, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, min, o1, 2) = 10 on 2025-03-04 attested by app
+event segment_miles(app, min, o1, 2) = 6 on 2025-03-04 attested by app
+event segment_in(app, min, o1, 2) = federal_way on 2025-03-04 attested by app
+event outcome(app, min, o1) = cancelled_by_worker on 2025-03-04 attested by app
+event minutes_to_cancel(app, min, o1) = 40 on 2025-03-04 attested by app
+event cancel_reason(app, min, o1) = unforeseen_obstacle on 2025-03-04 attested by min
+answer with_cause(app, min, o1) is yes on 2025-03-04 by reviewer for app because "the car broke down"
+expect payable(app, min, o1)
+expect engaged_minutes(app, min, o1) = 40
+expect engaged_miles(app, min, o1) = 28
+expect offer_minimum(app, min, o1) = $39.56

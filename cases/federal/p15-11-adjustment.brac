@@ -1,0 +1,11 @@
+case sp15_11_adjustment "Pub. 15 section 11: a later correction does not count"
+
+use "../terms.brac"
+use "../../rules/fica.brac"
+
+# "This employer is a monthly schedule depositor for 2026 because the lookback period tax liabilities are based on the amounts originally reported, and they were $50,000 or less."
+event employs(firm, worker) on 2024-12-02 attested by firm
+event agreed_nonexempt(firm, worker) on 2024-12-02 attested by firm
+event lookback_taxes(firm, 2026) = $45,000 on 2026-01-02 attested by firm
+
+expect depositor(firm, 2026) = monthly

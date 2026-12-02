@@ -89,8 +89,8 @@ class Case:
         name = f"{self.rule}-{self.n:02}"
         text = [f'case rule_{self.rule.replace("-", "_")}_{self.n} '
                 f'"Director\'s Rule {self.rule}, example {self.n}: {self.title}"', "",
-                f'use "{RULE_PATH}/{RULES[self.rule]}.owes"', "", *self.lines, "", *self.expects]
-        (OUT / f"{name}.owes").write_text("\n".join(text) + "\n")
+                f'use "{RULE_PATH}/{RULES[self.rule]}.brac"', "", *self.lines, "", *self.expects]
+        (OUT / f"{name}.brac").write_text("\n".join(text) + "\n")
 
 
 RULE_PATH = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--rules=")), "../../rules")

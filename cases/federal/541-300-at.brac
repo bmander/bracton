@@ -1,0 +1,13 @@
+case s541_300_at "29 CFR 541.300(a): professional at exactly $684"
+
+use "../terms.brac"
+
+# "Compensated on a salary basis pursuant to 541.600 at a rate of not less than $684 per week"
+event employs(firm, worker) on 2026-01-05 attested by firm
+# ours: 50 hours
+event weekly_salary(firm, worker) = $684 on 2026-01-05 attested by firm
+event salary_basis(firm, worker) = $684 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, professional) is yes on 2026-03-08 by someone for firm because "work requiring advanced knowledge"
+
+expect no premium(firm, worker, 2026-03-02)

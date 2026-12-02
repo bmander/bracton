@@ -1,0 +1,14 @@
+case oregon_example_1 "150-206-436 (2026), example 1: single, no allowances, $25,000 a year, $1,000 of it federal"
+
+use "oregon-wages.brac"
+
+# Settled: a base of $21,090 and $1,789 a year, which is $1,788.875 before rounding. (The same
+# example also says $21,165 and $1,798.) Paid here in two halves; example 2 divides the same way.
+event wages_paid(firm, worker, 2026-06-30) = $12,500 on 2026-06-30 attested by firm, worker
+event paid_every(firm, worker) = semiannually on 2026-01-01 attested by firm, worker
+event works_in_oregon(firm, worker) on 2026-01-01 attested by firm, worker
+event federal_given(firm, worker, 2026-06-30) = $500 on 2026-06-30 attested by firm
+event or_w4(firm, worker, 2026-01-01) = single on 2026-01-01 attested by worker
+
+expect or_base(firm, worker, 2026-06-30) = $21,090
+expect or_tax(firm, worker, 2026-06-30) = $1,788.875

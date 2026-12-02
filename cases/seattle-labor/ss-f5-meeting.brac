@@ -1,0 +1,20 @@
+case ss_f5_meeting "F5: closes at 10 PM, one-hour meeting at 7 AM"
+
+use "../../rules/seattle-schedule.brac"
+
+# "Yes. A mandatory staff meeting is considered hours worked and would therefore require additional compensation"
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, mia) on 2026-01-05 attested by store
+event at_point_of_sale(store, mia) on 2026-01-05 attested by store
+event seattle_share(store, mia) = 100% on 2026-01-05 attested by store
+event shift(store, mia, first) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, mia, first) = $20 on 2026-03-02 attested by store
+event starts(store, mia, first) = 14 on 2026-03-02 attested by store
+event ends(store, mia, first) = 22 on 2026-03-02 attested by store
+event shift(store, mia, second) = 2026-03-03 on 2026-03-03 attested by store
+event shift_rate(store, mia, second) = $20 on 2026-03-03 attested by store
+event starts(store, mia, second) = 7 on 2026-03-03 attested by store
+event ends(store, mia, second) = 8 on 2026-03-03 attested by store
+expect rest_pay(store, mia, second) = $10

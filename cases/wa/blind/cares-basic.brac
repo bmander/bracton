@@ -1,0 +1,21 @@
+case wa_cares_basic "RCW 50B.04.080(1): WA Cares, 0.58% of all wages, all from the employee"
+
+use "../terms.brac"
+
+# law: "The initial premium rate is .58 percent of the individual's wages"; the employer "must collect
+#   from the employees the premiums ... through payroll deductions"; ESD: "Gross wages x .0058 = total
+#   premium." There is no employer share.
+# ours: 50 hours at $25, hourly non-exempt: $1,250 straight time and $125 overtime premium, $1,375.
+#   WA Cares $1,375 x 0.58% = $7.975 -> $7.98 (a half cent, rounded up)
+#   PFML $1,375 x 1.13% = $15.5375 -> $15.54
+# assumed: the pension funding council left the rate at 0.58% for 2026, as ESD's page says.
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event pfml_size(firm, 2026) = 120 on 2025-09-30 attested by firm
+event agreed_rate(firm, worker) = $25 on 2026-01-05 attested by firm, worker
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm, worker
+
+expect ltss_premium(firm, worker, 2026-03-02) = $7.98
+expect withheld(firm, worker, 2026-03-02, wa_cares) = $7.98
+expect pfml_premium(firm, worker, 2026-03-02) = $15.54

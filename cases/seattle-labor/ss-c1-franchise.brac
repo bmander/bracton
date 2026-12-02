@@ -1,0 +1,9 @@
+case ss_c1_franchise "C1: franchisees who together employ more than 500"
+
+use "../../rules/seattle-schedule.brac"
+
+# "including all franchisees associated with a franchise or a network of franchises that together employ more than 500 employees in aggregate"
+# ours: 620 employees over the whole network
+event worldwide_employees(store) = 620 on 2026-01-05 attested by store
+event business_kind(store) = limited_service_food on 2026-01-05 attested by store
+expect employer_covered(store)

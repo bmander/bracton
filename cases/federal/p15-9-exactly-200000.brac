@@ -1,0 +1,17 @@
+case sp15_9_exactly_200000 "Pub. 15 section 9: exactly $200,000 bears no Additional Medicare Tax"
+
+use "../terms.brac"
+use "../../rules/fica.brac"
+
+# "you must withhold a 0.9% Additional Medicare Tax from wages you pay to an employee in excess of $200,000 in a calendar year"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: $200,000, then $1,000
+event agreed_rate(firm, worker) = $5,000 on 2026-01-05 attested by firm
+# paid Friday 2026-03-13
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm
+# paid Friday 2026-03-20
+event hours(firm, worker, 2026-03-09) = 0.2 on 2026-03-15 attested by firm
+
+expect no employee_tax(firm, worker, 2026-03-02, additional_medicare)
+expect employee_tax(firm, worker, 2026-03-09, additional_medicare) = $9

@@ -1,0 +1,12 @@
+case ss_b8d_caterer_cash_bar "B8d: caterer at an event with a cash bar"
+
+use "../../rules/seattle-schedule.brac"
+
+# "if there are sales at the catered event, such as a cash bar, the employees are also covered"
+# ours: employer size and kind
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, cai) on 2026-01-05 attested by store
+event at_point_of_sale(store, cai) on 2026-01-05 attested by store
+event seattle_share(store, cai) = 100% on 2026-01-05 attested by store
+expect schedule_covered(store, cai)

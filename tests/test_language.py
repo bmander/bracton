@@ -1,10 +1,10 @@
 """What the language says more shortly: tables that fail loudly, rows for any value, premises
 that ask only whether there is a value, keys taken from the rule set aside, and file types."""
 
-from owes import lang
-from owes.proof import verify
-from owes.values import Symbol
-from tests.test_owes import Files
+from bracton import lang
+from bracton.proof import verify
+from bracton.values import Symbol
+from tests.test_bracton import Files
 
 S = Symbol
 

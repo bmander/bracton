@@ -1,0 +1,19 @@
+case app_e7_all_outside "E7: no performance in Seattle"
+
+use "../../rules/seattle-app-work.brac"
+
+# "If the offer does not require performance within Seattle, Seattle's minimum payment requirements do not apply to it."
+# ours: minutes and miles; all in Tukwila
+event offer(app, otto, o1) = 2025-03-04 on 2025-03-04 attested by app
+event must_start_within(app, otto, o1) = 1 on 2025-03-04 attested by app
+event segment(app, otto, o1, 1) = to_start on 2025-03-04 attested by app
+event segment_minutes(app, otto, o1, 1) = 10 on 2025-03-04 attested by app
+event segment_miles(app, otto, o1, 1) = 3 on 2025-03-04 attested by app
+event segment_in(app, otto, o1, 1) = tukwila on 2025-03-04 attested by app
+event segment(app, otto, o1, 2) = performance on 2025-03-04 attested by app
+event segment_minutes(app, otto, o1, 2) = 15 on 2025-03-04 attested by app
+event segment_miles(app, otto, o1, 2) = 6 on 2025-03-04 attested by app
+event segment_in(app, otto, o1, 2) = tukwila on 2025-03-04 attested by app
+event outcome(app, otto, o1) = completed on 2025-03-04 attested by app
+expect no payable(app, otto, o1)
+expect no offer_minimum(app, otto, o1)

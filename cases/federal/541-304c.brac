@@ -1,0 +1,13 @@
+case s541_304c "29 CFR 541.304(c): medical residents"
+
+use "../terms.brac"
+
+# "Employees engaged in internship or resident programs, whether or not licensed to practice prior to commencement of the program, qualify as exempt professionals"
+event employs(firm, worker) on 2026-01-05 attested by firm
+# ours: $600 a week, 80 hours
+event weekly_salary(firm, worker) = $600 on 2026-01-05 attested by firm
+event salary_basis(firm, worker) = $600 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 80 on 2026-03-08 attested by firm
+answer exempt_capacity(firm, worker, lawyer_or_doctor) is yes on 2026-03-08 by someone for firm because "a resident holding the degree for the general practice of medicine"
+
+expect no premium(firm, worker, 2026-03-02)

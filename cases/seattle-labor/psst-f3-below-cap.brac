@@ -1,0 +1,13 @@
+case psst_f3_below_cap "F3: a balance below the limit carries whole"
+
+use "../../rules/seattle-sick-time.brac"
+
+# "Employers must permit employees to carry over unused PSST to the next year."
+# ours: tier 1; 5 brought forward, 25 accrued, 10 used
+event ftes(shop, 2025) = 20 on 2025-01-05 attested by shop
+event ftes(shop, 2026) = 20 on 2026-01-05 attested by shop
+event hours_worked(shop, ana, 2026) = 1000 on 2026-12-31 attested by shop
+event brought_forward(shop, ana, 2026) = 5 on 2026-01-01 attested by shop
+event used(shop, ana, 2026) = 10 on 2026-12-31 attested by shop
+expect balance(shop, ana, 2026) = 20
+expect carries_over(shop, ana, 2026) = 20

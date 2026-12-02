@@ -1,0 +1,20 @@
+case ss_f2_ex2 "F2 Example 2: ends 10 PM, opens 8 AM"
+
+use "../../rules/seattle-schedule.brac"
+
+# "No. Brittany's opening shift occurs 10 hours after the previous day's shift"
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, brittany) on 2026-01-05 attested by store
+event at_point_of_sale(store, brittany) on 2026-01-05 attested by store
+event seattle_share(store, brittany) = 100% on 2026-01-05 attested by store
+event shift(store, brittany, first) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, brittany, first) = $20 on 2026-03-02 attested by store
+event starts(store, brittany, first) = 14 on 2026-03-02 attested by store
+event ends(store, brittany, first) = 22 on 2026-03-02 attested by store
+event shift(store, brittany, second) = 2026-03-03 on 2026-03-03 attested by store
+event shift_rate(store, brittany, second) = $20 on 2026-03-03 attested by store
+event starts(store, brittany, second) = 8 on 2026-03-03 attested by store
+event ends(store, brittany, second) = 16 on 2026-03-03 attested by store
+expect no rest_pay(store, brittany, second)

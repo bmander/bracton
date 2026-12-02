@@ -1,0 +1,19 @@
+case ss_i2_ex4_policy "I2 Example 4: stayed late contrary to a written policy"
+
+use "../../rules/seattle-schedule.brac"
+
+# "then Dreshna's action constitutes an employee-requested change, and no additional compensation is owed"
+# ours: employer size and kind, and that the worker is hourly, at a point of sale and in Seattle; the $20 rate; a written record
+event worldwide_employees(store) = 900 on 2026-01-05 attested by store
+event business_kind(store) = retail on 2026-01-05 attested by store
+event hourly(store, dreshna) on 2026-01-05 attested by store
+event at_point_of_sale(store, dreshna) on 2026-01-05 attested by store
+event seattle_share(store, dreshna) = 100% on 2026-01-05 attested by store
+event shift(store, dreshna, s1) = 2026-03-02 on 2026-03-02 attested by store
+event shift_rate(store, dreshna, s1) = $20 on 2026-03-02 attested by store
+event change(store, dreshna, s1, c1) = added on 2026-03-02 attested by store
+event change_made(store, dreshna, s1, c1) = 2026-03-02 on 2026-03-02 attested by store
+event change_minutes(store, dreshna, s1, c1) = 20 on 2026-03-02 attested by store
+event change_reason(store, dreshna, s1, c1) = employee_request on 2026-03-02 attested by store
+event documented(store, dreshna, s1, c1) on 2026-03-02 attested by store
+expect no change_pay(store, dreshna, s1, c1)

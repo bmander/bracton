@@ -3,12 +3,12 @@
 import unittest
 from fractions import Fraction
 
-from owes import lang
-from owes.engine import Model
-from owes.values import Money, Symbol, Unit, ValueProblem, arith, call
-from tests.test_owes import ROOT, Files
+from bracton import lang
+from bracton.engine import Model
+from bracton.values import Money, Symbol, Unit, ValueProblem, arith, call
+from tests.test_bracton import ROOT, Files
 
-CURRENCIES = f'use "{ROOT}/rules/currencies.owes"\n'
+CURRENCIES = f'use "{ROOT}/rules/currencies.brac"\n'
 
 
 class Display(unittest.TestCase):
@@ -97,12 +97,12 @@ class Payment(Files):
     another; and under the FLSA, scrip does not pay wages."""
 
     def ledger(self, kind_accepted, payment):
-        self.write("scrip.owes", f'contract scrip "Company scrip" between acme, ana\n'
-                   f'use "{ROOT}/examples/ana/contract.owes"\n'
+        self.write("scrip.brac", f'contract scrip "Company scrip" between acme, ana\n'
+                   f'use "{ROOT}/examples/ana/contract.brac"\n'
                    'unit acme_scrip "Acme store scrip" minor 2\n'
                    f"rule 1\n    accepts(:ana, :acme, :{kind_accepted}, :acme_scrip) = $1 / 1 acme_scrip\n")
-        path = self.write("l.owes", f'ledger l\nuse "{ROOT}/examples/ana/ledger.owes"\n'
-                          'use "scrip.owes"\n'
+        path = self.write("l.brac", f'ledger l\nuse "{ROOT}/examples/ana/ledger.brac"\n'
+                          'use "scrip.brac"\n'
                           "event signed(scrip, acme) on 2026-01-05 attested by acme\n"
                           "event signed(scrip, ana) on 2026-01-05 attested by ana\n"
                           f"event paid(acme, ana, wages, 2026-11-02, s1) = {payment} "
@@ -123,7 +123,7 @@ class Payment(Files):
 
 class Points(unittest.TestCase):
     def test_rewards(self):
-        m = Model(lang.load(ROOT / "examples" / "points" / "ledger.owes"))
+        m = Model(lang.load(ROOT / "examples" / "points" / "ledger.brac"))
         self.assertEqual(m.warnings, [])
         points = Unit("cafe_points")
         balance = {str(k[2]): c.winner.value for k, c in m.cells("balance").items()}

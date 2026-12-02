@@ -1,0 +1,12 @@
+case rule_5_981_25 "Director's Rule 5-981, example 25: over a million in the second quarter"
+
+use "../../rules/seattle-housing.brac"
+
+event business_location(a, office) = seattle on 2026-12-31 attested by a
+# how the $1,200,000 falls in the two quarters is ours
+event duties_at(a, w, 2026, office) = 100% on 2026-12-31 attested by a
+event payment(a, w, 2026, 1, salary, salary) = $600,000 on 2026-12-31 attested by a
+event payment(a, w, 2026, 2, salary, salary) = $600,000 on 2026-12-31 attested by a
+
+expect no owes(a, seattle, social_housing_tax, 2026-04-30)
+expect owes(a, seattle, social_housing_tax, 2026-07-31) = $10,000

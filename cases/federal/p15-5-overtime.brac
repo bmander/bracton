@@ -1,0 +1,15 @@
+case sp15_5_overtime "Pub. 15 section 5: overtime is taxed"
+
+use "../terms.brac"
+use "../../rules/fica.brac"
+
+# "Overtime compensation is subject to social security, Medicare, and FUTA taxes."
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+# ours: 50 hours at $20, so $800 + 10 x $30 = $1,100
+event agreed_rate(firm, worker) = $20 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 50 on 2026-03-08 attested by firm
+
+expect employee_tax(firm, worker, 2026-03-02, social_security) = $68.20
+expect employee_tax(firm, worker, 2026-03-02, medicare) = $15.95
+expect employer_tax(firm, worker, 2026-03-02, social_security) = $68.20

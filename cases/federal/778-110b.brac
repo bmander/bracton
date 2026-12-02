@@ -1,0 +1,15 @@
+case s778_110b "29 CFR 778.110(b): hourly rate and production bonus"
+
+use "../terms.brac"
+
+# "46 hours at $12 yields $552; the addition of the $46 bonus makes a total of $598 ... regular rate of $13 ... a total wage of $637"
+event employs(firm, worker) on 2026-01-05 attested by firm
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event agreed_rate(firm, worker) = $12 on 2026-01-05 attested by firm
+event hours(firm, worker, 2026-03-02) = 46 on 2026-03-08 attested by firm
+event bonus(firm, worker, 2026-03-02, production) = $46 on 2026-03-08 attested by firm
+answer discretionary(firm, worker, production) is no on 2026-03-08 by someone for firm because "a production bonus, paid by contract"
+
+expect regular_rate(firm, worker, 2026-03-02) = $13
+expect premium(firm, worker, 2026-03-02) = $39
+expect owes(firm, worker, wages, 2026-03-02) = $637

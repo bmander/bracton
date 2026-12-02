@@ -1,0 +1,17 @@
+contract cafe_bo "Corner Café rewards, as Bo signed up for them" between corner_cafe, bo
+
+use "rewards.brac"
+
+unit cafe_points "Corner Café points" minor 0
+
+rule 1 "points are Corner Café points"
+    points(:corner_cafe, :bo) = :cafe_points
+
+rule 2 "ten points for each dollar paid"
+    earn_rate(:corner_cafe, :bo) = 10 cafe_points / $1
+
+rule 3 "points may be spent on purchases at a cent each"
+    accepts(:corner_cafe, :bo, :purchase, :cafe_points) = $0.01 / 1 cafe_points
+
+rule 4 "points lapse a year after they are earned"
+    life(:corner_cafe, :bo) = 365

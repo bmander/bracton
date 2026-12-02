@@ -1,0 +1,23 @@
+case rule_5_981_28 "Director's Rule 5-981, example 28: the hours method by the quarter"
+
+use "../../rules/seattle-housing.brac"
+
+event elects_hours(globex, housing, 2026) on 2026-12-31 attested by globex
+event hours_in_seattle(globex, a, 2026) = 900 on 2026-12-31 attested by globex
+event full_time(globex, a, 2026) on 2026-12-31 attested by globex
+event quarter_hours_in_seattle(globex, a, 2026, 1) = 200 on 2026-12-31 attested by globex
+event quarter_hours_everywhere(globex, a, 2026, 1) = 480 on 2026-12-31 attested by globex
+event quarter_hours_in_seattle(globex, a, 2026, 2) = 180 on 2026-12-31 attested by globex
+event quarter_hours_everywhere(globex, a, 2026, 2) = 480 on 2026-12-31 attested by globex
+event quarter_hours_in_seattle(globex, a, 2026, 3) = 300 on 2026-12-31 attested by globex
+event quarter_hours_everywhere(globex, a, 2026, 3) = 480 on 2026-12-31 attested by globex
+event payment(globex, a, 2026, 1, salary, salary) = $600,000 on 2026-12-31 attested by globex
+event payment(globex, a, 2026, 2, salary, salary) = $600,000 on 2026-12-31 attested by globex
+event payment(globex, a, 2026, 3, salary, salary) = $600,000 on 2026-12-31 attested by globex
+event payment(globex, a, 2026, 4, salary, salary) = $600,000 on 2026-12-31 attested by globex
+event payment(globex, a, 2026, 4, bonus, bonus) = $480,000 on 2026-12-31 attested by globex
+
+expect sht_to_date(globex, 2026, 4) = $44,062.50
+expect owes(globex, seattle, social_housing_tax, 2026-07-31) = $3,750
+expect owes(globex, seattle, social_housing_tax, 2026-10-31) = $18,750
+expect owes(globex, seattle, social_housing_tax, 2027-01-31) = $21,562.50

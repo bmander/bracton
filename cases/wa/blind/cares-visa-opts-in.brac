@@ -1,0 +1,26 @@
+case wa_cares_visa_opts_in "WAC 192-905-008(3)(b): a visa holder opts in; premiums start the next quarter"
+
+use "../terms.brac"
+
+# law: "If an employee notifies their employer(s) that they would like to participate in the
+#   program, participation begins and premiums must be assessed: (a) At employment commencement for
+#   new employees; or (b) The quarter immediately following notification."
+# ours: employed since January; asks in writing on 2026-02-10. $1,000 a week.
+#   week of 03-02 (paid 03-13, Q1): no WA Cares premium
+#   week of 04-06 (paid 04-17, Q2): $5.80
+#   ESD: Q1, due 2026-04-30: $11.30 (PFML); Q2, due 2026-07-31: $11.30 + $5.80 = $17.10
+# assumed: not a new employee, since the employment began weeks before the request.
+event employs(firm, worker) on 2026-01-05 attested by firm, worker
+event works_in_washington(firm, worker) on 2026-01-05 attested by firm, worker
+event agreed_nonexempt(firm, worker) on 2026-01-05 attested by firm
+event pfml_size(firm, 2026) = 120 on 2025-09-30 attested by firm
+event agreed_rate(firm, worker) = $25 on 2026-01-05 attested by firm, worker
+event temporary_worker_visa(firm, worker) on 2026-01-05 attested by firm, worker
+event ltss_participates(firm, worker) = 2026-02-10 on 2026-02-10 attested by firm, worker
+event hours(firm, worker, 2026-03-02) = 40 on 2026-03-08 attested by firm, worker
+event hours(firm, worker, 2026-04-06) = 40 on 2026-04-12 attested by firm, worker
+
+expect no withheld(firm, worker, 2026-03-02, wa_cares)
+expect withheld(firm, worker, 2026-04-06, wa_cares) = $5.80
+expect owes(firm, esd, premiums, 2026-04-30) = $11.30
+expect owes(firm, esd, premiums, 2026-07-31) = $17.10

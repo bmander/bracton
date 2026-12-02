@@ -1,0 +1,11 @@
+case rule_5_981_30 "Director's Rule 5-981, example 30: estimated by the year before, and less"
+
+use "../../rules/seattle-housing.brac"
+
+event business_location(ee, office) = seattle on 2026-12-31 attested by ee
+event duties_at(ee, a, 2026, office) = 100% on 2026-12-31 attested by ee
+event duties_at(ee, b, 2026, office) = 100% on 2026-12-31 attested by ee
+event payment(ee, a, 2026, 4, salary, salary) = $1,450,000 on 2026-12-31 attested by ee
+event payment(ee, b, 2026, 4, salary, salary) = $1,050,000 on 2026-12-31 attested by ee
+
+expect sht_to_date(ee, 2026, 4) = $25,000
