@@ -1,0 +1,51 @@
+{
+  "name": "bracton",
+  "displayName": "Bracton",
+  "description": "Syntax highlighting for Bracton, a language for working out who owes whom what",
+  "version": "0.1.0",
+  "publisher": "bmander",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bmander/bracton.git",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "bracton",
+        "aliases": [
+          "Bracton",
+          "bracton"
+        ],
+        "extensions": [
+          ".brac"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "bracton",
+        "scopeName": "source.bracton",
+        "path": "./syntaxes/bracton.tmLanguage.json"
+      },
+      {
+        "scopeName": "markdown.bracton.codeblock",
+        "path": "./syntaxes/markdown-bracton.json",
+        "injectTo": [
+          "text.html.markdown"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.block.bracton": "bracton"
+        }
+      }
+    ]
+  }
+}

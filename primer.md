@@ -26,7 +26,7 @@ A made-up ordinance: a courier who delivers a parcel for a shop is owed $5 withi
 
 **`scratch/delivery.brac`**
 
-```
+```bracton
 public delivery "A made-up ordinance on parcel couriers"
 
 term owes(Debtor, Creditor, Kind, Period) = Amount "an obligation"
@@ -41,7 +41,7 @@ rule 1 "a parcel delivered is paid $5 within a week"
 
 **`scratch/spring.brac`**
 
-```
+```bracton
 ledger spring "Corner Shop and Quick Bikes"
 
 use "delivery.brac"
@@ -50,7 +50,7 @@ event delivered(corner_shop, quick_bikes, 2026-03-02) on 2026-03-02 attested by 
 event delivered(corner_shop, quick_bikes, 2026-03-03) on 2026-03-03 attested by quick_bikes
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac
 corner_shop owes quick_bikes $5.00 for carriage, 2026-03-02, due 2026-03-09
 corner_shop owes quick_bikes $5.00 for carriage, 2026-03-03, due 2026-03-10
@@ -82,7 +82,7 @@ What is here:
 
 Couriers are paid by the month, so the record becomes a count. Replace the fact and the rule:
 
-```
+```bracton
 fact parcels(Shop, Courier, Month) = N "parcels delivered in the month"
     attested by Shop or Courier
 
@@ -93,13 +93,13 @@ rule 1 "parcels delivered in a month are paid $5 each, by the 15th of the next"
 
 and the events:
 
-```
+```bracton
 # Months are named by their first day.
 event parcels(corner_shop, quick_bikes, 2026-03-01) = 120 on 2026-03-31 attested by quick_bikes
 event parcels(corner_shop, quick_bikes, 2026-04-01) = 140 on 2026-04-30 attested by quick_bikes
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac
 corner_shop owes quick_bikes $600.00 for carriage, 2026-03-01, due 2026-04-15
 corner_shop owes quick_bikes $700.00 for carriage, 2026-04-01, due 2026-05-15
@@ -115,7 +115,7 @@ corner_shop owes quick_bikes $700.00 for carriage, 2026-04-01, due 2026-05-15
 
 `explain` shows the proof:
 
-```
+```console
 $ python3 -m bracton explain scratch/spring.brac --about 2026-03-01
 corner_shop owes quick_bikes $600.00 for carriage, 2026-03-01, due 2026-04-15
   owes(corner_shop, quick_bikes, carriage, 2026-03-01) = $600.00    delivery/1
@@ -129,7 +129,7 @@ Rule labels are qualified by the file's name: rule `1` in `delivery` is `deliver
 
 Replace the events with these:
 
-```
+```bracton
 event parcels(corner_shop, quick_bikes, 2026-03-01) = 120 on 2026-03-31
     attested by quick_bikes via "dispatch app", corner_shop
 event parcels(corner_shop, quick_bikes, 2026-04-01) = 140 on 2026-04-30
@@ -140,7 +140,7 @@ event parcels(corner_shop, quick_bikes, 2026-05-01) = 90 on 2026-05-31
     attested by slow_vans
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac
 warning: spring.brac:12: parcels(corner_shop, quick_bikes, 2026-05-01) ignored: slow_vans cannot attest it, only corner_shop or quick_bikes
 corner_shop owes quick_bikes $600.00 for carriage, 2026-03-01, due 2026-04-15
@@ -162,7 +162,7 @@ Take out the `138` and `slow_vans` events before going on.
 
 Late parcels forfeit half their pay, so a month's pay has parts. Add a fact and replace the rule:
 
-```
+```bracton
 fact late(Shop, Courier, Month) = N "parcels delivered after the promised day"
     attested by Shop
 
@@ -183,12 +183,12 @@ rule 3 "what is earned in a month is owed by the 15th of the next"
 
 and record the lateness:
 
-```
+```bracton
 event late(corner_shop, quick_bikes, 2026-04-01) = 6 on 2026-04-30
     attested by corner_shop
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac
 corner_shop owes quick_bikes $600.00 for carriage, 2026-03-01, due 2026-04-15
 corner_shop owes quick_bikes $685.00 for carriage, 2026-04-01, due 2026-05-15
@@ -216,14 +216,14 @@ corner_shop owes quick_bikes $685.00 for carriage, 2026-04-01, due 2026-05-15
 The rate should be agreed between the parties, not fixed by the ordinance. In
 `scratch/delivery.brac`, replace the `term owes` line with
 
-```
+```bracton
 use "../rules/settlement.brac"
 ```
 
 which declares `owes`, signatures and payments (step 15). Then add a term, and make rules 1 and 2
 read it:
 
-```
+```bracton
 term rate(Shop, Courier) = Price "what one parcel pays"
 
 rule 1 "a parcel delivered pays the agreed rate"
@@ -239,7 +239,7 @@ rule 2 "a late parcel forfeits half its pay"
 
 **`scratch/contract.brac`**
 
-```
+```bracton
 contract shop_bikes "Carriage agreement of 1 December 2025" between corner_shop, quick_bikes
 
 use "delivery.brac"
@@ -250,14 +250,14 @@ rule clause-1 "each parcel pays $4.25"
 
 In `scratch/spring.brac`, use the contract instead of the rules, and record the signatures:
 
-```
+```bracton
 use "contract.brac"
 
 event signed(shop_bikes, corner_shop) on 2025-12-01 attested by corner_shop
 event signed(shop_bikes, quick_bikes) on 2025-12-01 attested by quick_bikes
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac
 corner_shop owes quick_bikes $510.00 for carriage, 2026-03-01, due 2026-04-15; $510.00 outstanding
 corner_shop owes quick_bikes $582.25 for carriage, 2026-04-01, due 2026-05-15; $582.25 outstanding
@@ -289,7 +289,7 @@ corner_shop owes quick_bikes $582.25 for carriage, 2026-04-01, due 2026-05-15; $
 
 The ordinance sets a floor. Add after rule 1:
 
-```
+```bracton
 rule 1-floor "but never less than $4.50"
     overrides 1
     earned(S, C, Month, :parcels) = N * $4.50
@@ -300,12 +300,12 @@ rule 1-floor "but never less than $4.50"
 
 and a December to the ledger:
 
-```
+```bracton
 event parcels(corner_shop, quick_bikes, 2025-12-01) = 100 on 2025-12-31
     attested by quick_bikes via "dispatch app", corner_shop
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac
 corner_shop owes quick_bikes $450.00 for carriage, 2025-12-01, due 2026-01-15; $450.00 outstanding
 corner_shop owes quick_bikes $540.00 for carriage, 2026-03-01, due 2026-04-15; $540.00 outstanding
@@ -335,7 +335,7 @@ overrides C.
 
 The floor changes each year. Add a table and make `1-floor` read it:
 
-```
+```bracton
 table floor "the least a parcel may pay"
     least_rate(Year) = Price
     row 2026 $4.50
@@ -350,7 +350,7 @@ rule 1-floor "but never less than the floor for the year"
          R < Least
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac
 corner_shop owes quick_bikes $425.00 for carriage, 2025-12-01, due 2026-01-15; $425.00 outstanding
 corner_shop owes quick_bikes $540.00 for carriage, 2026-03-01, due 2026-04-15; $540.00 outstanding
@@ -369,7 +369,7 @@ nothing said so. The next two steps deal with silence.
 
 A courier with no contract is paid the floor. Add:
 
-```
+```bracton
 rule 1-unagreed "with no rate agreed, the floor"
     earned(S, C, Month, :parcels) = N * Least
     when parcels(S, C, Month) = N
@@ -379,13 +379,13 @@ rule 1-unagreed "with no rate agreed, the floor"
 
 and a second courier:
 
-```
+```bracton
 # Slow Vans has no contract with the shop.
 event parcels(corner_shop, slow_vans, 2026-03-01) = 30 on 2026-03-31
     attested by slow_vans
 ```
 
-```
+```console
 $ python3 -m bracton explain scratch/spring.brac --about slow_vans
 corner_shop owes slow_vans $135.00 for carriage, 2026-03-01, due 2026-04-15
   owes(corner_shop, slow_vans, carriage, 2026-03-01) = $135.00    delivery/3
@@ -414,14 +414,14 @@ It is wrong for December's floor, which is not zero but missing.
 
 Add:
 
-```
+```bracton
 rule 1-unlisted "the floor for a year not in the table"
     earned(S, C, Month, :parcels) = unencoded
     when parcels(S, C, Month) = _
          not least_rate(year(Month)) = _
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac
 corner_shop owes quick_bikes ? for carriage, 2025-12-01: undecided
     gap: not encoded: the floor for a year not in the table: earned(corner_shop, quick_bikes, 2025-12-01, parcels)
@@ -455,7 +455,7 @@ comes out the same however the open questions are answered.
 
 A shop may let a month's lateness pass. Add a fact and an exception to rule 2:
 
-```
+```bracton
 fact waived_lateness(Shop, Courier, Month) "the shop let the month's lateness pass"
     attested by Shop
 
@@ -464,7 +464,7 @@ rule 2(a) "unless the shop lets it pass"
     when waived_lateness(S, C, Month)
 ```
 
-```
+```bracton
 event waived_lateness(corner_shop, quick_bikes, 2026-04-01) on 2026-05-02 attested by corner_shop
 ```
 
@@ -482,7 +482,7 @@ Labels may be citations: `2(a)`, `207(a)(1)`, `541.600(a)-basis`. A label is one
 Whether lateness is excused should not be up to the shop alone. It is a judgment. Replace the
 fact `waived_lateness` with:
 
-```
+```bracton
 judgment excused(Shop, Courier, Month)
     "Were {Courier}'s late deliveries in {Month} caused by {Shop}, or by something nobody could foresee?"
     answered by Courier
@@ -492,7 +492,7 @@ judgment excused(Shop, Courier, Month)
 
 and rule `2(a)` with:
 
-```
+```bracton
 rule 2(a) "unless the lateness is excused"
     disapplies 2 for earned(S, C, Month, :lateness)
     when late(S, C, Month) = _
@@ -501,7 +501,7 @@ rule 2(a) "unless the lateness is excused"
 
 Remove the `waived_lateness` event.
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac --about 2026-04-01
 corner_shop owes quick_bikes ? for carriage, 2026-04-01: undecided
     judgment: Were quick_bikes's late deliveries in 2026-04-01 caused by corner_shop, or by something nobody could foresee?
@@ -528,7 +528,7 @@ judgment: Were quick_bikes's late deliveries in 2026-04-01 caused by corner_shop
 
 Add to the ledger:
 
-```
+```bracton
 answer excused(corner_shop, quick_bikes, 2026-04-01) is yes on 2026-05-02
     by dispatcher for quick_bikes because "the bridge was shut for two days"
 challenge excused(corner_shop, quick_bikes, 2026-04-01) on 2026-05-04
@@ -540,7 +540,7 @@ answer excused(corner_shop, quick_bikes, 2026-04-01) is no on 2026-06-20
 `--as-of` counts only what had been recorded by a date. On 10 May the courier has answered and
 the shop has challenged:
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac --as-of 2026-05-10 --about 2026-04-01
 corner_shop owes quick_bikes $630.00 for carriage, 2026-04-01, due 2026-05-15; $630.00 outstanding
 
@@ -565,7 +565,7 @@ Without `--as-of`, the court's answer stands, and April is $617.25.
 
 The shop also records two late parcels in March:
 
-```
+```bracton
 event late(corner_shop, quick_bikes, 2026-03-01) = 2 on 2026-03-31
     attested by corner_shop
 ```
@@ -573,7 +573,7 @@ event late(corner_shop, quick_bikes, 2026-03-01) = 2 on 2026-03-31
 March is now undecided, waiting on whether its lateness was excused. But suppose the forfeit only
 took effect in April. Add a line at the end of rule 2:
 
-```
+```bracton
 rule 2 "a late parcel forfeits half its pay"
     earned(S, C, Month, :lateness) = -L * R / 2
     when late(S, C, Month) = L
@@ -597,7 +597,7 @@ mostly do this with ordinary premises instead (`Week < 2020-01-01`) or with tabl
 
 Mark rule 2 as one the parties may set aside:
 
-```
+```bracton
 rule 2 "a late parcel forfeits half its pay"
     waivable
     ...
@@ -605,7 +605,7 @@ rule 2 "a late parcel forfeits half its pay"
 
 Now the contract could say:
 
-```
+```bracton
 rule clause-2 "lateness forfeits nothing"
     disapplies delivery/2 for earned(:corner_shop, :quick_bikes, Month, :lateness)
     when late(:corner_shop, :quick_bikes, Month) = _
@@ -625,7 +625,7 @@ A contract may override another contract only if both are between the same parti
 
 Add to the ledger:
 
-```
+```bracton
 event paid(corner_shop, quick_bikes, carriage, 2026-03-01, transfer_1) = $540 on 2026-04-10
     attested by corner_shop, quick_bikes
 event paid(corner_shop, quick_bikes, carriage, 2026-04-01, transfer_2) = $600 on 2026-05-12
@@ -634,7 +634,7 @@ event released(quick_bikes, corner_shop, carriage, 2026-04-01, email) = $17.25 o
     attested by quick_bikes
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac --as-of 2026-06-30
 corner_shop owes quick_bikes ? for carriage, 2025-12-01: undecided
     gap: not encoded: the floor for a year not in the table: earned(corner_shop, quick_bikes, 2025-12-01, parcels)
@@ -651,7 +651,7 @@ what is discharged.
 `may_release` is an ordinary conclusion, so other rules can take the power away. The Fair Labor
 Standards Act does, for a week's wages that include overtime:
 
-```
+```bracton
 rule 541.4 "a worker cannot waive what the Act gives"
     disapplies settlement/power-to-release for may_release(W, E, :wages, Week)
     when premium(E, W, Week) = P
@@ -663,32 +663,32 @@ rule 541.4 "a worker cannot waive what the Act gives"
 The shop runs short of cash in May and pays in its own vouchers. In `scratch/contract.brac`, add
 after the `use` line
 
-```
+```bracton
 unit vouchers "Corner Shop vouchers, good for anything in the shop" minor 2
 ```
 
 and to the ledger:
 
-```
+```bracton
 event parcels(corner_shop, quick_bikes, 2026-05-01) = 100 on 2026-05-31
     attested by quick_bikes via "dispatch app", corner_shop
 event paid(corner_shop, quick_bikes, carriage, 2026-05-01, book_1) = 425 vouchers on 2026-06-05
     attested by corner_shop, quick_bikes
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac --about 2026-05-01
 corner_shop owes quick_bikes $450.00 for carriage, 2026-05-01, due 2026-06-15; $450.00 outstanding
 ```
 
 Vouchers are not dollars, so they pay nothing. Add to the contract:
 
-```
+```bracton
 rule clause-2 "the shop may pay in its vouchers, at a dollar each"
     accepts(:quick_bikes, :corner_shop, :carriage, :vouchers) = $1 / 1 vouchers
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac --about 2026-05-01
 corner_shop owes quick_bikes $450.00 for carriage, 2026-05-01, due 2026-06-15; $25.00 outstanding
 ```
@@ -717,7 +717,7 @@ worked examples, settled disputes and published tables. Make `scratch/cases/` an
 
 **`scratch/cases/april-excused.brac`**
 
-```
+```bracton
 case april_excused "April's lateness, excused by the court"
 
 use "../contract.brac"
@@ -735,19 +735,19 @@ expect no earned(corner_shop, quick_bikes, 2026-04-01, lateness)
 
 **`scratch/cases/april-open.brac`**: the same without the answer, and
 
-```
+```bracton
 expect asks excused(corner_shop, quick_bikes, 2026-04-01)
 ```
 
 **`scratch/cases/next-year.brac`**: a month in 2028, with
 
-```
+```bracton
 event parcels(corner_shop, quick_bikes, 2028-01-01) = 10 on 2028-01-31 attested by quick_bikes
 
 expect owes(corner_shop, quick_bikes, carriage, 2028-01-01) = $42.50
 ```
 
-```
+```console
 $ python3 -m bracton cases scratch/cases
 agrees   april-excused: April's lateness, excused by the court
 agrees   april-open: April's lateness, before anyone has answered
@@ -769,7 +769,7 @@ A warning, or a case that expects nothing, also counts as a difference.
 
 Copy `spring.brac` to `shop.brac`, rename the ledger `shop`, and record March as the shop saw it:
 
-```
+```bracton
 event parcels(corner_shop, quick_bikes, 2026-03-01) = 118 on 2026-03-31
     attested by corner_shop via "receipts"
 ```
@@ -777,7 +777,7 @@ event parcels(corner_shop, quick_bikes, 2026-03-01) = 118 on 2026-03-31
 `reconcile` finds the step at which two derivations part, which is either a fact or the reading
 of a rule:
 
-```
+```console
 $ python3 -m bracton reconcile scratch/spring.brac scratch/shop.brac
 corner_shop owes quick_bikes for carriage, 2025-12-01: undecided, agreed
 corner_shop owes quick_bikes for carriage, 2026-03-01: spring has $540.00, shop has $531.00
@@ -792,7 +792,7 @@ corner_shop owes slow_vans for carriage, 2026-03-01: $135.00, agreed
 `audit` rechecks each proof without the search that found it, and lists what it rests on, by how
 many parties attest each fact:
 
-```
+```console
 $ python3 -m bracton audit scratch/spring.brac --about 2026-04-01
 corner_shop owes quick_bikes $617.25 for carriage, 2026-04-01, due 2026-05-15
     proof checked
@@ -807,7 +807,7 @@ corner_shop owes quick_bikes $617.25 for carriage, 2026-04-01, due 2026-05-15
 
 **`scratch/delivery.brac`**
 
-```
+```bracton
 public delivery "A made-up ordinance on parcel couriers"
 
 use "../rules/settlement.brac"
@@ -875,7 +875,7 @@ rule 3 "what is earned in a month is owed by the 15th of the next"
 
 **`scratch/contract.brac`**
 
-```
+```bracton
 contract shop_bikes "Carriage agreement of 1 December 2025" between corner_shop, quick_bikes
 
 use "delivery.brac"
@@ -891,7 +891,7 @@ rule clause-2 "the shop may pay in its vouchers, at a dollar each"
 
 **`scratch/spring.brac`**
 
-```
+```bracton
 ledger spring "Corner Shop and Quick Bikes"
 
 use "contract.brac"
@@ -934,7 +934,7 @@ event paid(corner_shop, quick_bikes, carriage, 2026-05-01, book_1) = 425 voucher
     attested by corner_shop, quick_bikes
 ```
 
-```
+```console
 $ python3 -m bracton state scratch/spring.brac
 corner_shop owes quick_bikes ? for carriage, 2025-12-01: undecided
     gap: not encoded: the floor for a year not in the table: earned(corner_shop, quick_bikes, 2025-12-01, parcels)
@@ -1011,7 +1011,7 @@ So "the last day of the month after the quarter" is `month_end(add_months(quarte
 
 ## Declarations
 
-```
+```bracton
 unit NAME ["gloss"] [minor PLACES] [written SIGN]
 fact NAME(Arg[: type], ...) [= Var[: type]] ["gloss"]
     attested by Party or Party
@@ -1039,7 +1039,7 @@ types Arg: type, ...
 
 A rules file may say where the text its rules encode is published, and a rule may say for itself:
 
-```
+```bracton
 link "(2\d\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/29/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/29/207"
 
@@ -1058,7 +1058,7 @@ or rate (`USD`, `USD/hour`), or `one of (:single, :joint, :head)`. Without one, 
 anything. An argument named after `attested by`, `answered by`, `open to` or `settled by` is a
 party. A declaration may run over several lines, its gloss on the last.
 
-```
+```bracton
 fact hours(Employer: party, Worker: party, Week: date) = H: number
     "hours worked in the workweek"
     attested by Employer or Worker
@@ -1070,7 +1070,7 @@ of arguments everywhere. No rule may conclude a fact or a judgment.
 
 ## Rules
 
-```
+```bracton
 rule LABEL ["gloss"]
     [overrides LABEL ...]
     [disapplies LABEL for NAME(Args)]
@@ -1106,7 +1106,7 @@ bare argument or value of an atom.
 
 ## Ledgers and cases
 
-```
+```bracton
 event NAME(values) [= value] on DATE attested by who [via "how"], who [via "how"]
 answer JUDGMENT(values) is yes|no on DATE by person for party because "reason"
 challenge JUDGMENT(values) on DATE by party because "reason"

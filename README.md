@@ -7,7 +7,7 @@ England as rules, from a notebook of cases, around 1235.
 
 Python 3.12 or later, no dependencies.
 
-```
+```sh
 python3 -m bracton explain   examples/ana/ledger.brac       # the document's example, with its proof
 python3 -m bracton ask       examples/ana/unanswered.brac   # stops, and says what turns on the answer
 python3 -m bracton reconcile examples/ana/acme.brac examples/ana/ana.brac   # where two ledgers part
@@ -25,7 +25,7 @@ python3 -m bracton serve     examples/ana/unanswered.brac   # the same, in the b
 
 ## The language
 
-```
+```bracton
 rule 207(a)(1) "hours over 40 in a workweek at one and one-half times the regular rate"
     premium(E, W, Week) = max($0, cents((H - 40) / 2 * R + Straight) - Credit)
     when employs(E, W)
@@ -66,7 +66,7 @@ guess. It carries the open issue to what depends on it, and drops it where it ca
 Arithmetic is exact, and amounts carry their units. A `unit` is declared, with the decimal
 places of its least part and, if it has one, the sign written before it:
 
-```
+```bracton
 unit EUR "Euro" minor 2 written €
 unit cafe_points "Corner Café points" minor 0
 unit hour "an hour of work"
@@ -97,7 +97,7 @@ at earlier values of it, as a balance does from year to year. Months and quarter
 
 Declarations may say what each argument is:
 
-```
+```bracton
 fact hours(Employer: party, Worker: party, Week: date) = H: number
 fact w4(Employer: party, Worker: party, From: date) = Status: one of (:single, :joint, :head)
 term rate(Shop: party, Courier: party) = Price: USD
@@ -297,6 +297,20 @@ highly compensated exemptions. It leaves four: outside sales, teaching, law or m
 $27.63 an hour or more, computer work. The engine asks those four and not the others. Someone paid
 $20 an hour is not asked about computers. (An earlier version of this file said that nobody need ask.
 That was wrong.)
+
+## Editors
+
+`editors/vscode` is a VS Code extension that colours `.brac` files, and code fenced as `bracton` in
+Markdown. Its grammar, `syntaxes/bracton.tmLanguage.json`, is a TextMate grammar that other editors
+can use as it is. To build and install it:
+
+```sh
+cd editors/vscode
+npx @vscode/vsce package
+code --install-extension bracton-0.1.0.vsix
+```
+
+GitHub does not know Bracton, so it shows `.brac` files and `bracton` code blocks uncoloured.
 
 ## License
 
