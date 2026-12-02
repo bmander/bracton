@@ -15,77 +15,80 @@ link "(340\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}
 link "(31\.\d+(?:\([a-z0-9]+\))*-\d+)((?:\([^)]+\))*).*" "https://www.ecfr.gov/current/title-26/section-{1}#p-{1}{2}"
 link ".*" "https://www.irs.gov/pub/irs-pdf/p15t.pdf"
 
+types Employer: party, Worker: party, From: date, Amount: USD, Year: number, Period: date, Day: date,
+    Item: symbol
+
 # ---- what has to be known about a payment of wages
 
-term pay_period(Employer: party, Worker: party) = Frequency: symbol
+term pay_period(Employer, Worker) = Frequency: symbol
     "weekly, biweekly, semimonthly, monthly, ..."
-term pay_date(Employer: party, Worker: party, Period: date) = Day: date
-term taxable_wages(Employer: party, Worker: party, Period: date) = Amount: USD
+term pay_date(Employer, Worker, Period) = Day
+term taxable_wages(Employer, Worker, Period) = Amount
     "wages subject to income tax withholding"
 
-fact first_paid(Employer: party, Worker: party) = Day: date "the first day wages were paid"
+fact first_paid(Employer, Worker) = Day "the first day wages were paid"
     attested by Employer or Worker
 
 # ---- Form W-4 for 2020 or later, named by the date the employer put it into effect
 
-fact w4_furnished(Employer: party, Worker: party, From: date) = Day: date
+fact w4_furnished(Employer, Worker, From) = Day
     "the day the employee furnished it"
     attested by Employer or Worker
-fact withholding_method(Employer: party, Worker: party) = Method: symbol
+fact withholding_method(Employer, Worker) = Method: symbol
     "percentage, or another the employer elects"
     attested by Employer
 
-fact w4(Employer: party, Worker: party, From: date) = Status: one of (:single, :joint, :head)
+fact w4(Employer, Worker, From) = Status: one of (:single, :joint, :head)
     "step 1(c): single, joint or head"
     attested by Worker
-fact w4_two_jobs(Employer: party, Worker: party, From: date) "step 2: the box is checked"
+fact w4_two_jobs(Employer, Worker, From) "step 2: the box is checked"
     attested by Worker
-fact w4_credits(Employer: party, Worker: party, From: date) = Amount: USD "step 3"
+fact w4_credits(Employer, Worker, From) = Amount "step 3"
     attested by Worker
-fact w4_other_income(Employer: party, Worker: party, From: date) = Amount: USD "step 4(a)"
+fact w4_other_income(Employer, Worker, From) = Amount "step 4(a)"
     attested by Worker
-fact w4_deductions(Employer: party, Worker: party, From: date) = Amount: USD "step 4(b)"
+fact w4_deductions(Employer, Worker, From) = Amount "step 4(b)"
     attested by Worker
-fact w4_extra(Employer: party, Worker: party, From: date) = Amount: USD "step 4(c)"
+fact w4_extra(Employer, Worker, From) = Amount "step 4(c)"
     attested by Worker
-fact w4_exempt(Employer: party, Worker: party, From: date) "exemption from withholding is claimed"
+fact w4_exempt(Employer, Worker, From) "exemption from withholding is claimed"
     attested by Worker
 
 # ---- Form W-4 for 2019 or earlier
 
-fact old_w4(Employer: party, Worker: party, From: date)
+fact old_w4(Employer, Worker, From)
     = Marital: one of (:single, :married, :married_at_single_rate)
     "line 3: single, married, or married_at_single_rate"
     attested by Worker
-fact old_w4_allowances(Employer: party, Worker: party, From: date) = Number: number "line 5"
+fact old_w4_allowances(Employer, Worker, From) = Number: number "line 5"
     attested by Worker
-fact old_w4_extra(Employer: party, Worker: party, From: date) = Amount: USD "line 6"
+fact old_w4_extra(Employer, Worker, From) = Amount "line 6"
     attested by Worker
 
-fact supplemental(Employer: party, Worker: party, Period: date, Item: symbol) = Amount: USD
+fact supplemental(Employer, Worker, Period, Item) = Amount
     "supplemental wages paid in the period, stated apart; they are part of the period's taxable wages"
     attested by Employer or Worker
-fact flat_rate_elected(Employer: party, Year: number)
+fact flat_rate_elected(Employer, Year)
     "the employer uses the optional flat rate for supplemental wages"
     attested by Employer
-fact regular_withheld(Employer: party, Worker: party, Year: number)
+fact regular_withheld(Employer, Worker, Year)
     "income tax was withheld from the employee's regular wages this year or last"
     attested by Employer or Worker
-fact income_tax_excluded(Employer: party, Worker: party, Period: date, Item: symbol, Kind: symbol)
-    = Amount: USD
+fact income_tax_excluded(Employer, Worker, Period, Item, Kind: symbol)
+    = Amount
     "part of the wages that 3401(a) leaves out"
     attested by Employer or Worker
 
-fact nonresident_alien(Worker: party, Year: number)
+fact nonresident_alien(Worker, Year)
     attested by Worker
-fact student_from_india(Worker: party, Year: number) "a student or business apprentice from India"
+fact student_from_india(Worker, Year) "a student or business apprentice from India"
     attested by Worker
 
 # ---- the payment, for wages paid by the week under the overtime rules
 
 rule 3401(a) "wages are all remuneration for services"
     taxable_wages(E, W, Week) = T
-    when payday(E, W, Week) = _
+    when payday(E, W, Week)
          T = sum of earned(E, W, Week, _)
 
 rule paid-on-payday
@@ -96,19 +99,19 @@ rule paid-on-payday
 
 rule effect "when the employer put it into effect"
     effect(E, W, From) = From
-    when w4(E, W, From) = _
+    when w4(E, W, From)
 
 rule 31.3402(f)(3)-1(a) "the first certificate, from the first period after it is furnished"
     overrides effect
     effect(E, W, From) = min(From, Furnished)
     when w4_furnished(E, W, From) = Furnished
-         not w4(E, W, Earlier) = _ where Earlier < From
+         not w4(E, W, Earlier) where Earlier < From
 
 rule 31.3402(f)(3)-1(b) "a later one, by the 30th day after it is furnished, or earlier if the employer chooses"
     overrides effect
     effect(E, W, From) = min(From, Furnished + 30)
     when w4_furnished(E, W, From) = Furnished
-         w4(E, W, Earlier) = _
+         w4(E, W, Earlier)
          Earlier < From
 
 rule new-form-in-effect "the latest Form W-4 in effect by the date of payment"
@@ -129,20 +132,20 @@ rule 31.3402(f)(4)-1(b) "a claim of exemption lapses after February 15 of the ne
 
 rule old-form-in-effect "an old form counts until a new one is submitted"
     old_form(E, W, P) = From
-    when pay_date(E, W, P) = _
-         old_w4(E, W, From) = _
+    when pay_date(E, W, P)
+         old_w4(E, W, From)
          From < 2020-01-01
-         not new_form(E, W, P) = _
-         not old_w4(E, W, Later) = _ where Later > From and Later < 2020-01-01
+         not new_form(E, W, P)
+         not old_w4(E, W, Later) where Later > From and Later < 2020-01-01
 
 rule no-form "with no form, as if a new one were single with no other entries"
     form(E, W, P) = :new
-    when pay_date(E, W, P) = _
+    when pay_date(E, W, P)
 
 rule no-form-before-2020 "but one first paid before 2020 is single with no allowances, on an old form"
     overrides no-form
     form(E, W, P) = :old
-    when pay_date(E, W, P) = _
+    when pay_date(E, W, P)
          first_paid(E, W) = First
          First < 2020-01-01
 
@@ -150,17 +153,17 @@ rule form-old
     overrides no-form
     overrides no-form-before-2020
     form(E, W, P) = :old
-    when old_form(E, W, P) = _
+    when old_form(E, W, P)
 
 rule form-new
     overrides no-form
     overrides no-form-before-2020
     form(E, W, P) = :new
-    when new_form(E, W, P) = _
+    when new_form(E, W, P)
 
 rule status-default "single"
     status(E, W, P) = :single
-    when pay_date(E, W, P) = _
+    when pay_date(E, W, P)
 
 rule status-new "step 1(c)"
     overrides status-default
@@ -183,7 +186,7 @@ table line-3 "Pub. 15-T (2026), page 6: an old form is never head of household"
 
 rule schedule-standard
     schedule(E, W, P) = :standard
-    when pay_date(E, W, P) = _
+    when pay_date(E, W, P)
 
 rule schedule-checkbox "step 2: the box is checked"
     overrides schedule-standard
@@ -285,7 +288,7 @@ rule 3401(a)-exclusions "less what 3401(a) leaves out, and less supplemental wag
          Out = sum of excluded_amount(E, W, P, _)
          Supplemental = sum of supplemental(E, W, P, _)
 
-table exclusions "3401(a)"
+table exclusions "3401(a)" otherwise unencoded
     income_exclusion(Kind)
     row group_term_life        # (14)
     row retirement_plan        # (12)
@@ -300,14 +303,9 @@ rule excluded "what is left out"
     excluded_amount(E, W, P, Item) = A
     when income_tax_excluded(E, W, P, Item, Kind) = A
          income_exclusion(Kind)
-rule excluded-unlisted "whether 3401(a) leaves this out"
-    excluded_amount(E, W, P, Item) = unencoded
-    when income_tax_excluded(E, W, P, Item, Kind) = _
-         not income_exclusion(Kind)
-
 rule 31.3402(g)-1(a)(6) "supplemental wages are added to the regular wages for the period, but for any at a flat rate"
     supplemental_aggregated(E, W, P) = S - max(Flat, M)
-    when income_wages(E, W, P) = _
+    when income_wages(E, W, P)
          S = sum of supplemental(E, W, P, _)
          Flat = sum of flat_on(E, W, P, _)
          M = sum of mandatory_part(E, W, P)
@@ -381,7 +379,7 @@ rule line-4b "tentative amount less credits, plus what the employee asked to be 
          Credits = sum of entry(E, W, P, :credits)
          Extra = sum of entry(E, W, P, :extra)
 
-fact rounds_withholding(Employer: party, Year: number)
+fact rounds_withholding(Employer, Year)
     "the employer rounds withholding to whole dollars, consistently"
     attested by Employer
 
@@ -402,7 +400,7 @@ rule 3402(h)(4) "another method the employer elects"
     overrides rounding
     overrides not-this-year
     withholding(E, W, P) = unencoded
-    when taxable_wages(E, W, P) = _
+    when taxable_wages(E, W, P)
          withholding_method(E, W) = Method
          Method != :percentage
 
@@ -412,19 +410,19 @@ rule exempt "3402(n): nothing is withheld from one who claims exemption"
     disapplies not-this-year for withholding(E, W, P)
     when new_form(E, W, P) = From
          w4_exempt(E, W, From)
-         taxable_wages(E, W, P) = _
+         taxable_wages(E, W, P)
 
 # ---- supplemental wages (31.3402(g)-1)
 
 rule supplemental-before "supplemental wages paid earlier in the calendar year"
     supplemental_before(E, W, P) = S
-    when supplemental(E, W, P, _) = _
+    when supplemental(E, W, P, _)
          pay_date(E, W, P) = Day
          S = sum of supplemental_on(E, W, D2) where year(D2) = year(Day) and D2 < Day
 
 rule supplemental-on
     supplemental_on(E, W, Day) = S
-    when supplemental(E, W, P, _) = _
+    when supplemental(E, W, P, _)
          pay_date(E, W, P) = Day
          S = sum of supplemental(E, W, P, _)
 
@@ -463,7 +461,7 @@ rule 3402(a) "the employer deducts and withholds the tax"
 rule 3402(a)-supplemental-only "on supplemental wages alone"
     withheld(E, W, P, :income_tax) = S
     when supplemental_tax(E, W, P) = S
-         not withholding(E, W, P) = _
+         not withholding(E, W, P)
 
 # ---- the annual tables
 

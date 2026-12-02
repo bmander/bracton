@@ -86,6 +86,13 @@ ledger, where nothing is a variable, a bare name is a symbol. Case means nothing
 written only once is refused, names that mix scripts or look like other names are warned of, and
 characters that reorder displayed text are refused.
 
+A table may say where its law stops (`otherwise unencoded`: no row is a gap, not silence), and
+have rows for any value of an argument (`row 2026 _ 2.25`). Premises take `sum`, `min`, `max`,
+`count` and `latest … by` of what matches. A judgment may be answered with an amount, not only yes
+or no: "the fair value of board and lodging". A term declared `over` an argument may rest on itself
+at earlier values of it, as a balance does from year to year. Months and quarters are values
+(`2026-11`, `2026-Q3`), with functions for the dates they start and end.
+
 Declarations may say what each argument is:
 
 ```
@@ -254,11 +261,12 @@ The rules are a reading by a language model, from section texts that were looked
 
 ## What it does not do
 
-- **No circular definitions.** They are refused. Some tax law is circular on purpose. So is a
-  points balance that refuses an overdraft: whether one redemption was within the balance turns
-  on whether the earlier ones were. `examples/points/` counts every redemption as honoured, and
-  spends oldest first by unrolling the recursion into a least of a set, which works but takes
-  four rules.
+- **Recursion only over time, and only of one thing.** A term may rest on itself at earlier
+  values of an argument it is declared `over`: Seattle's sick time carries a year's balance to the
+  next. Two things resting on each other are refused, even over time. A points balance that refuses
+  an overdraft needs that, since whether a redemption was within the balance turns on the balance,
+  which turns on earlier redemptions; `examples/points/` counts every redemption as honoured. Some
+  tax law is circular at a single time, on purpose: not that either.
 - **No income tax return.** Withholding is federal and Oregon, for 2026 only. Oregon's transit tax, paid leave
   and workers' benefit contributions are not encoded, nor work partly outside the state.
 - **One method.** An employer may choose between the percentage and wage bracket methods, which

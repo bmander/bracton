@@ -16,7 +16,7 @@ from . import names
 from .types import PARTY, Type, mismatch, parse_type
 import unicodedata
 
-from .values import FUNCTIONS, USD, Quantity, Symbol, Unit, ValueProblem, arith, call, show
+from .values import ANY, FUNCTIONS, USD, Period, Quantity, Symbol, Unit, ValueProblem, arith, call, show
 
 
 class LangError(Exception):
@@ -40,6 +40,9 @@ class Lit:
     value: object
 
 
+IMPLICIT = Lit(True)        # the value of an atom written without one; compared by identity
+
+
 @dataclass(frozen=True)
 class Unencoded:
     """There is law here that nobody has written down yet."""
@@ -60,16 +63,21 @@ class Call:
 
 @dataclass(frozen=True)
 class Atom:
-    """p(args) = value. A predicate with no value is one whose value is `yes`."""
+    """p(args) = value. Written without a value: yes, or, as a premise about something that
+    has values, that it has one (IMPLICIT, replaced once the program is known)."""
     pred: str
     args: tuple
-    value: object = Lit(True)
+    value: object = IMPLICIT
 
 
 @dataclass(frozen=True)
 class Sum:
+    """An aggregate over every match: sum (0 of nothing), min, max, count, or latest by an
+    expression. But for sum and count, there must be something to take it of."""
     atom: Atom
     where: tuple = ()
+    kind: str = "sum"
+    by: object = None
 
 
 @dataclass(frozen=True)
@@ -109,6 +117,7 @@ class TermDecl:
     where: str
     types: tuple = ()           # a Type or None for each argument
     value_type: object = None
+    over: int | None = None     # the argument over which it may rest on itself, at earlier values
 
 
 @dataclass
@@ -121,6 +130,11 @@ class JudgmentDecl:
     where: str
     types: tuple = ()           # a Type or None for each argument
     value_type: object = None
+
+    @property
+    def asks_value(self) -> bool:
+        """Answered with a value, not yes or no."""
+        return isinstance(self.atom.value, Var)
 
 
 @dataclass
@@ -197,6 +211,7 @@ class Source:
     parties: tuple = ()
     path: Path | None = None
     links: list = field(default_factory=list)       # (pattern, template): where labels are published
+    types: dict = field(default_factory=dict)       # argument name: its type, for the whole file
 
 
 @dataclass
@@ -213,6 +228,7 @@ class Program:
     order: list = field(default_factory=list)       # predicates, premises before conclusions
     warnings: list = field(default_factory=list)    # names that may deceive
     units: dict = field(default_factory=dict)
+    gap_tables: dict = field(default_factory=dict)  # predicate: what is not encoded where no row is
 
     @property
     def main(self) -> Source:
@@ -224,16 +240,19 @@ class Program:
 TOKEN = re.compile(r"""
     (?P<ws>\s+)
   | (?P<date>\d{4}-\d{2}-\d{2})
+  | (?P<period>\d{4}-(Q[1-4]|\d{2})(?![\d-]))
   | (?P<pct>\d+(\.\d+)?%)
   | (?P<num>\d[\d,]*(\.\d+)?)
   | (?P<str>"[^"]*")
   | (?P<op><=|>=|!=|\.\.|[-+*/=<>(),:])
 """, re.X)
 
+AGGREGATES = ("sum", "min", "max", "count", "latest")
+
 # Words the language uses. None of them can be a name; `:word` is the symbol.
 RESERVED = set("""
     public contract ledger case use term fact judgment rule table row event answer challenge
-    expect unit link source when overrides disapplies waivable from until at due for where and not judged sum
+    expect unit link source types otherwise over when overrides disapplies waivable from until at due for where and not judged sum
     of unencoded yes no attested by or via on is because within asks between answered open to
     settled""".split())
 
@@ -370,6 +389,14 @@ def parse_factor(t: Tokens):
     kind, text = t.peek()
     if kind == "date":
         return Lit(parse_date(t))
+    if kind == "period":
+        t.next()
+        year, _, rest_ = text.partition("-")
+        if rest_.startswith("Q"):
+            return Lit(Period("quarter", int(year), int(rest_[1])))
+        if not 1 <= int(rest_) <= 12:
+            raise t.error(f"{text} is not a month")
+        return Lit(Period("month", int(year), int(rest_)))
     t.next()
     if kind == "money":
         if text[0] not in Tokens.written:
@@ -389,10 +416,14 @@ def parse_factor(t: Tokens):
     if kind == "name":
         if text == "_":
             return Wild()
-        if text == "sum" and t.accept("of"):
+        if text in AGGREGATES and t.accept("of"):
             atom = parse_atom(t)
             atom = Atom(atom.pred, atom.args, Wild())       # whatever its value is
-            return Sum(atom, parse_where(t))
+            by = None
+            if text == "latest":
+                t.expect("by")
+                by = parse_expr(t)
+            return Sum(atom, parse_where(t), text, by)
         if t.at("(") and not (t.ground and text not in FUNCTIONS):     # a row: usd (1.08 ...)
             if text not in FUNCTIONS:
                 raise LangError(f"{t.where}: {text!r} is not a function")
@@ -456,7 +487,12 @@ def parse_literal(t: Tokens):
         lit = Not(parse_valued_atom(t), parse_where(t))
     elif t.accept("judged"):
         wanted = not t.accept("not")
-        lit = Judged(parse_atom(t), wanted)
+        atom = parse_atom(t)
+        if t.accept("="):           # a judgment answered with a value
+            if not wanted:
+                raise t.error("a judgment answered with a value is read as judged j(...) = V")
+            atom = Atom(atom.pred, atom.args, parse_expr(t))
+        lit = Judged(atom, wanted)
     elif t.peek()[0] == "name" and t.peek(1) == ("op", "(") and t.peek()[1] not in FUNCTIONS:
         lit = parse_valued_atom(t)
     else:
@@ -538,15 +574,16 @@ def _load_file(path: Path, program: Program, seen: set):
         if word(block[0].text) == "use":
             t = Tokens(block[0].text[3:], block[0].where)
             _load_file((path.parent / parse_string(t)).resolve(), program, seen)
-    # Units first, so that amounts in them can be read anywhere in the file.
-    blocks = blocks[:1] + sorted(blocks[1:], key=lambda b: word(b[0].text) != "unit")
+    # Units first, so that amounts in them can be read anywhere in the file; then types.
+    first = {"unit": 0, "types": 1}
+    blocks = blocks[:1] + sorted(blocks[1:], key=lambda b: first.get(word(b[0].text), 2))
     for block in blocks[1:]:
         kind = word(block[0].text)
         if kind != "use":
             if kind not in BLOCKS:
                 raise LangError(f"{block[0].where}: {kind!r} does not start anything")
-            allowed = {"public": ("unit", "link", "term", "fact", "judgment", "rule", "table"),
-                       "contract": ("unit", "link", "term", "fact", "judgment", "rule", "table"),
+            law = ("unit", "link", "types", "term", "fact", "judgment", "rule", "table")
+            allowed = {"public": law, "contract": law,
                        "ledger": ("event", "answer", "challenge"),
                        "case": ("event", "answer", "challenge", "expect")}[source.kind]
             if kind not in allowed:
@@ -598,29 +635,31 @@ def parse_symbols(t: Tokens) -> list:
     return [s.value for s in out]
 
 
-def parse_declared(t: Tokens, valued=True):
-    """NAME(Arg: type, ...) [= Value: type]: an atom of variables, each with a type or none."""
+def parse_typed_name(t: Tokens):
+    """Name, or Name: type: an argument's name and its type, or None."""
+    kind, name = t.next()
+    if kind != "name" or name in RESERVED or name == "_":
+        raise t.error(f"expected the name of an argument, found {name!r}")
+    typ = None
+    if t.accept(":"):
+        typ = parse_type(t, Tokens.units)
+    elif t.peek()[0] == "sym":              # Name:type, without the space
+        t.items[t.pos] = ("name", t.peek()[1])
+        typ = parse_type(t, Tokens.units)
+    return Var(name), typ
+
+
+def parse_declared(t: Tokens, source, valued=True):
+    """NAME(Arg: type, ...) [= Value: type]: an atom of variables, each with a type or none. One
+    left out is taken from the file's types line."""
     pred = t.expect_kind("name")
     if pred in RESERVED:
         raise t.error(f"{pred} is a word of the language, not a predicate")
     t.expect("(")
     args, types = [], []
-
-    def one():
-        kind, name = t.next()
-        if kind != "name" or name in RESERVED or name == "_":
-            raise t.error(f"expected the name of an argument, found {name!r}")
-        typ = None
-        if t.accept(":"):
-            typ = parse_type(t, Tokens.units)
-        elif t.peek()[0] == "sym":              # Name:type, without the space
-            t.items[t.pos] = ("name", t.peek()[1])
-            typ = parse_type(t, Tokens.units)
-        return Var(name), typ
-
     if not t.at(")"):
         while True:
-            arg, typ = one()
+            arg, typ = parse_typed_name(t)
             args.append(arg)
             types.append(typ)
             if not t.accept(","):
@@ -628,11 +667,30 @@ def parse_declared(t: Tokens, valued=True):
     t.expect(")")
     value, value_type = Lit(True), None
     if valued and t.accept("="):
-        value, value_type = one()
+        value, value_type = parse_typed_name(t)
     names_used = [a.name for a in args] + ([value.name] if isinstance(value, Var) else [])
     if len(set(names_used)) != len(names_used):
         raise t.error(f"{pred} names an argument twice")
+    types = [typ or source.types.get(a.name) for a, typ in zip(args, types)]
+    if value_type is None and isinstance(value, Var):
+        value_type = source.types.get(value.name)
     return Atom(pred, tuple(args), value), tuple(types), value_type
+
+
+def parse_types(block, source, program):
+    """types Name: type, ...: the type of an argument of that name in every declaration of the file
+    that does not give one."""
+    t = joined(block)
+    while True:
+        name, typ = parse_typed_name(t)
+        if typ is None:
+            raise t.error(f"expected ':' and a type after {name.name}")
+        if name.name in source.types:
+            raise t.error(f"{name.name} is given a type twice")
+        source.types[name.name] = typ
+        if not t.accept(","):
+            break
+    t.end()
 
 
 def head_lines(block, clauses) -> Tokens:
@@ -657,7 +715,7 @@ def with_parties(types, atom, patterns):
 
 def parse_fact(block, source, program):
     head = head_lines(block, ("attested",))
-    atom, types, value_type = parse_declared(head)
+    atom, types, value_type = parse_declared(head, source)
     gloss = parse_optional_string(head)
     head.end()
     attesters = ()
@@ -717,16 +775,23 @@ def parse_unit(block, source, program):
 
 def parse_term_decl(block, source, program):
     t = joined(block)
-    atom, types, value_type = parse_declared(t)
+    atom, types, value_type = parse_declared(t, source)
+    over = None
+    if t.accept("over"):
+        name = t.expect_kind("name")
+        names_ = [a.name for a in atom.args]
+        if name not in names_:
+            raise t.error(f"{atom.pred} has no argument {name} to rest on itself over")
+        over = names_.index(name)
     gloss = parse_optional_string(t)
     t.end()
-    declare(program.terms, TermDecl(atom, gloss, t.where, types, value_type))
+    declare(program.terms, TermDecl(atom, gloss, t.where, types, value_type, over))
 
 
 def parse_judgment(block, source, program):
     clauses = ("answered", "open", "settled")
     head = head_lines(block, clauses)
-    atom, types, _ = parse_declared(head, valued=False)
+    atom, types, value_type = parse_declared(head, source)
     question = re.sub(r"\{([^{}]*)\}", lambda m: "{" + names.normal(m.group(1)) + "}",
                       parse_string(head))
     head.end()
@@ -745,7 +810,7 @@ def parse_judgment(block, source, program):
             raise LangError(f"{block[0].where}: a judgment needs {key!r}")
     declare(program.judgments, JudgmentDecl(
         atom, question, parts["answered by"], parts["open to"], parts["settled by"],
-        block[0].where, with_parties(types, atom, parts.values())))
+        block[0].where, with_parties(types, atom, parts.values()), value_type))
 
 
 def fill_link(template: str, m: re.Match, label: str) -> str:
@@ -855,6 +920,9 @@ def parse_table(block, source, program):
     label = names.normal(label)
     gloss_t = Tokens(gloss, where)
     gloss = parse_optional_string(gloss_t)
+    otherwise = gloss_t.accept("otherwise")
+    if otherwise:
+        gloss_t.expect("unencoded")
     gloss_t.end()
     if len(block) < 2:
         raise LangError(f"{where}: a table needs a line saying what its rows mean")
@@ -869,7 +937,8 @@ def parse_table(block, source, program):
         t = Tokens(rest(line.text), line.where, ground=True)
         values = []
         while t.peek()[0] != "end":
-            values.append(Lit(ground_term(parse_factor(t), line.where)))
+            cell = parse_factor(t)
+            values.append(Lit(ANY) if isinstance(cell, Wild) else Lit(ground_term(cell, line.where)))
         if len(values) != len(columns):
             raise LangError(f"{line.where}: {len(values)} value(s) for {len(columns)} column(s)")
         env = dict(zip(columns, values))
@@ -878,12 +947,16 @@ def parse_table(block, source, program):
             return env[x.name] if isinstance(x, Var) else Lit(ground_term(x, line.where))
 
         head = Atom(meaning.pred, tuple(map(fill, meaning.args)), fill(meaning.value))
+        if head.value == Lit(ANY):
+            raise LangError(f"{line.where}: _ stands for any value of an argument, not of the value")
         if head.args in seen:
             raise LangError(f"{line.where}: the same row as {seen[head.args]}")
         seen[head.args] = line.where
         program.rules.append(Rule(f"{source.name}/{label}", gloss, head, Atom(head.pred, head.args),
                                   (), tuple(signatures(source)), None, (), None, False, source,
                                   line.where))
+    if otherwise:
+        program.gap_tables[meaning.pred] = gloss or label
 
 
 def qualify(label, source):
@@ -913,9 +986,7 @@ def parse_answer(block, source, program):
     t = joined(block, ground=True)
     atom = ground(parse_atom(t), t.where)
     t.expect("is")
-    if not t.at("yes", "no"):
-        raise LangError(f"{t.where}: an answer is yes or no")
-    answer = t.next()[1] == "yes"
+    answer = ground_term(parse_factor(t), t.where)     # yes or no, or the value asked for
     t.expect("on")
     on = parse_date(t)
     t.expect("by")
@@ -975,7 +1046,7 @@ def ground(atom: Atom, where) -> Atom:
                 Lit(ground_term(atom.value, where)))
 
 
-BLOCKS = {"unit": parse_unit, "link": parse_link, "term": parse_term_decl, "fact": parse_fact, "judgment": parse_judgment, "rule": parse_rule, "table": parse_table,
+BLOCKS = {"unit": parse_unit, "link": parse_link, "types": parse_types, "term": parse_term_decl, "fact": parse_fact, "judgment": parse_judgment, "rule": parse_rule, "table": parse_table,
           "event": parse_event, "answer": parse_answer, "challenge": parse_challenge,
           "expect": parse_expect}
 
@@ -1013,6 +1084,8 @@ def occurrences(x):
         yield from occurrences(x.atom)
         for w in x.where:
             yield from occurrences(w)
+        if isinstance(x, Sum) and x.by is not None:
+            yield from occurrences(x.by)
     elif isinstance(x, Judged):
         yield from occurrences(x.atom)
 
@@ -1021,10 +1094,14 @@ def check_singletons(r: Rule):
     """A variable written once matches anything and joins nothing. It is usually a symbol
     without its colon, so it is refused; `_` or a name starting with `_` says it is meant."""
     counts: dict[str, int] = {}
+    left = set()      # a disapplying rule's key arguments that its targets supply
+    if r.head is None:
+        inside = set().union(*(occurrences(b) for b in r.body))
+        left = {n for n in occurrences(r.key) if n not in inside}
     for part in (r.head if r.head is not None else r.key, *r.body, r.due, r.at):
         for name in occurrences(part):
             counts[name] = counts.get(name, 0) + 1
-    once = sorted(n for n, k in counts.items() if k == 1 and not n.startswith("_"))
+    once = sorted(n for n, k in counts.items() if k == 1 and not n.startswith("_") and n not in left)
     if once:
         raise LangError(f"{r.where}: in {r.label}, {', '.join(once)} "
                         f"{'is' if len(once) == 1 else 'are'} written only once. "
@@ -1055,21 +1132,68 @@ def sums(x):
             yield from sums(a)
 
 
+def lit_atoms(lit):
+    """Every (atom, role) a premise reads."""
+    if isinstance(lit, Atom):
+        yield lit, "read"
+    elif isinstance(lit, Not):
+        yield lit.atom, "read"
+    elif isinstance(lit, Judged):
+        yield lit.atom, "judged"
+    elif isinstance(lit, Cmp):
+        for s in sums(lit):
+            yield s.atom, "read"
+
+
 def body_atoms(rule: Rule):
     """Every (atom, role) the rule reads."""
     for lit in rule.body:
-        if isinstance(lit, Atom):
-            yield lit, "read"
-        elif isinstance(lit, Not):
-            yield lit.atom, "read"
-        elif isinstance(lit, Judged):
-            yield lit.atom, "judged"
-        elif isinstance(lit, Cmp):
-            for s in sums(lit):
-                yield s.atom, "read"
+        yield from lit_atoms(lit)
+
+
+def binds(lit) -> set:
+    """The variables a premise gives values to, for the premises after it."""
+    if isinstance(lit, Atom):
+        return variables(lit)
+    if isinstance(lit, Judged) and isinstance(lit.atom.value, Var):
+        return {lit.atom.value.name}
+    if isinstance(lit, Cmp) and lit.op == "=" and isinstance(lit.left, Var):
+        return {lit.left.name}
+    return set()
+
+
+def valued_predicates(program) -> set:
+    """Predicates whose values are more than yes or no."""
+    out = set()
+    for table in (program.facts, program.terms):
+        for pred, d in table.items():
+            if isinstance(d.atom.value, Var) and not (d.value_type and d.value_type.kind == "yes_or_no"):
+                out.add(pred)
+    for r in program.rules:
+        if r.head is not None and r.head.pred not in program.facts and r.head.pred not in program.terms:
+            v = r.head.value
+            if not (isinstance(v, Unencoded) or isinstance(v, Lit) and isinstance(v.value, bool)):
+                out.add(r.head.pred)
+    return out
+
+
+def read_implicit_values(program):
+    """A premise written without a value, about something that has values, says it has one."""
+    valued = valued_predicates(program)
+
+    def fix(atom):
+        if atom.value is IMPLICIT and atom.pred in valued:
+            return Atom(atom.pred, atom.args, Wild())
+        return atom
+
+    for r in program.rules:
+        r.body = tuple(fix(b) if isinstance(b, Atom)
+                       else Not(fix(b.atom), b.where) if isinstance(b, Not) else b
+                       for b in r.body)
 
 
 def check(program: Program):
+    read_implicit_values(program)
     concluded = {p: len(d.atom.args) for p, d in program.terms.items()}
     for r in program.rules:
         known = concluded.setdefault(r.key.pred, len(r.key.args))
@@ -1096,6 +1220,12 @@ def check(program: Program):
                 if arity is None:
                     raise LangError(f"{r.where}: {atom.pred} is not declared as a judgment")
                 arity = len(arity)
+                asks_value = program.judgments[atom.pred].asks_value
+                if asks_value and atom.value is IMPLICIT:
+                    raise LangError(f"{r.where}: {atom.pred} is answered with a value: "
+                                    f"write judged {atom.pred}(...) = V")
+                if not asks_value and atom.value is not IMPLICIT:
+                    raise LangError(f"{r.where}: {atom.pred} is answered yes or no")
             elif atom.pred in program.facts:
                 arity = len(program.facts[atom.pred].atom.args)
             elif atom.pred in concluded:
@@ -1107,6 +1237,7 @@ def check(program: Program):
             if arity != len(atom.args):
                 raise LangError(f"{r.where}: {atom.pred} takes {arity} argument(s)")
         check_safety(r)
+        check_over(program, r)
         check_singletons(r)
         check_targets(r, by_label)
         check_parties(r)
@@ -1141,7 +1272,7 @@ def type_trouble(decl, atom, with_value=True) -> str | None:
     if with_value and isinstance(decl.atom.value, Var):
         pairs.append((decl.atom.value, decl.value_type, atom.value))
     for param, typ, given in pairs:
-        if isinstance(given, Lit):
+        if isinstance(given, Lit) and given.value is not ANY:
             why = mismatch(param.name, typ, given.value)
             if why:
                 return f"{atom.pred}: {why}"
@@ -1158,7 +1289,17 @@ def check_types(program: Program):
     for e in program.events:
         need(e.where, program.facts.get(e.atom.pred), e.atom)
     for a in (*program.answers, *program.challenges):
-        need(a.where, program.judgments.get(a.atom.pred), a.atom)
+        need(a.where, program.judgments.get(a.atom.pred), a.atom, with_value=False)
+    for a in program.answers:
+        d = program.judgments.get(a.atom.pred)
+        if d is None:
+            continue
+        if d.asks_value:
+            if isinstance(a.answer, bool):
+                raise LangError(f"{a.where}: {a.atom.pred} is answered with a value, not yes or no")
+            need(a.where, d, Atom(a.atom.pred, a.atom.args, Lit(a.answer)))
+        elif not isinstance(a.answer, bool):
+            raise LangError(f"{a.where}: an answer is yes or no")
     for e in program.expects:
         need(e.where, declared(program, e.atom.pred), e.atom, e.kind == "value")
     for r in program.rules:
@@ -1183,32 +1324,56 @@ def check_safety(r: Rule):
             local = variables(s.atom)
             for w in s.where:
                 need(variables(w) - local, "a sum")
+            if s.by is not None:
+                need(variables(s.by) - local, f"what the latest is by")
 
     for lit in r.body:
         if isinstance(lit, Atom):
             for a in (*lit.args, lit.value):
                 if not isinstance(a, Var):
                     need(variables(a), lit.pred)
-            bound |= variables(lit)
         elif isinstance(lit, Not):
             if not lit.where:
                 need(variables(lit.atom), f"not {lit.atom.pred}")
             for w in lit.where:
                 need(variables(w) - variables(lit.atom), f"not {lit.atom.pred}")
         elif isinstance(lit, Judged):
-            need(variables(lit.atom), f"judged {lit.atom.pred}")
+            need(set().union(*map(variables, lit.atom.args)), f"judged {lit.atom.pred}")
+            if not isinstance(lit.atom.value, Var):
+                need(variables(lit.atom.value), f"judged {lit.atom.pred}")
         elif isinstance(lit, Cmp):
             check_sums(lit)
             need(variables(lit.right), "a comparison")
-            if lit.op == "=" and isinstance(lit.left, Var):
-                bound.add(lit.left.name)
-            else:
+            if not binds(lit):
                 need(variables(lit.left), "a comparison")
-    need(variables(r.head) if r.head else variables(r.key), "the conclusion")
+        bound |= binds(lit)
+    # A rule that only takes another out of play may leave the key's other arguments to whatever
+    # that rule concludes.
+    need(variables(r.head) if r.head else variables(r.key) & bound, "the conclusion")
     if r.due is not None:
         need(variables(r.due), "the due date")
     if r.at is not None:
         need(variables(r.at), "the date it is in force at")
+
+
+def first_read(r: Rule, pred) -> int:
+    """Where the rule first reads pred, or the length of its body if it does not."""
+    return next((i for i, lit in enumerate(r.body)
+                 if any(a.pred == pred and role == "read" for a, role in lit_atoms(lit))),
+                len(r.body))
+
+
+def check_over(program, r: Rule):
+    """A rule for something that rests on itself over time must know the time before it looks."""
+    decl = program.terms.get(r.key.pred)
+    split = first_read(r, r.key.pred)
+    if decl is None or decl.over is None or split == len(r.body):
+        return
+    bound = set().union(*map(binds, r.body[:split]))
+    time = r.key.args[decl.over]
+    if not variables(time) <= bound or isinstance(time, Wild):
+        raise LangError(f"{r.where}: {r.label} reads {r.key.pred} before it knows "
+                        f"{show_expr(time, {})}, the time it rests on earlier values of")
 
 
 def check_parties(r: Rule):
@@ -1287,10 +1452,12 @@ def close_priorities(program, by_label):
 def dependency_order(program) -> list:
     """Predicates so that each comes after those it rests on. Circular definitions are refused."""
     deps = {p: set() for p in (*program.facts, *program.terms)}
+    over = {p for p, d in program.terms.items() if d.over is not None}
     for r in program.rules:
         deps.setdefault(r.key.pred, set())
         for atom, role in body_atoms(r):
-            if role == "read":
+            # A predicate declared `over` an argument may rest on itself, at earlier values of it.
+            if role == "read" and not (atom.pred == r.key.pred and atom.pred in over):
                 deps[r.key.pred].add(atom.pred)
     order, done = [], set()
 

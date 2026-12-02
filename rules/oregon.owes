@@ -30,30 +30,32 @@ use "fit.owes"
 # Where the text each rule encodes is published. A label matches the first pattern it fits.
 link ".*" "https://www.oregonlegislature.gov/bills_laws/ors/ors316.html"
 
-fact works_in_oregon(Employer: party, Worker: party) "the services are performed in Oregon"
+types Employer: party, Worker: party, From: date
+
+fact works_in_oregon(Employer, Worker) "the services are performed in Oregon"
     attested by Employer or Worker
 
 # Form OR-W-4, named by the date it was put into effect. An older Oregon-only federal Form W-4
 # that still stands is recorded the same way.
-fact or_w4(Employer: party, Worker: party, From: date)
+fact or_w4(Employer, Worker, From)
     = Status: one of (:single, :married, :married_at_single_rate)
     "single, married, or married_at_single_rate"
     attested by Worker
-fact or_w4_allowances(Employer: party, Worker: party, From: date) = Number: number
+fact or_w4_allowances(Employer, Worker, From) = Number: number
     attested by Worker
-fact or_w4_extra(Employer: party, Worker: party, From: date) = Amount: USD
+fact or_w4_extra(Employer, Worker, From) = Amount: USD
     "an additional amount for each payment"
     attested by Worker
-fact or_w4_exempt(Employer: party, Worker: party, From: date)
+fact or_w4_exempt(Employer, Worker, From)
     "exemption from withholding is claimed"
     attested by Worker
 
-fact rounds_oregon_withholding(Employer: party, Year: number)
+fact rounds_oregon_withholding(Employer, Year: number)
     "the employer rounds to the nearest dollar"
     attested by Employer
-fact oregon_method(Employer: party) = Method: symbol "formula, or tables"
+fact oregon_method(Employer) = Method: symbol "formula, or tables"
     attested by Employer
-fact not_oregon_wages(Employer: party, Worker: party) = Kind: symbol
+fact not_oregon_wages(Employer, Worker) = Kind: symbol
     "ORS 316.162(2): pay that is not wages"
     attested by Employer or Worker
 
@@ -77,9 +79,9 @@ rule form-in-effect "the latest Form OR-W-4 put into effect by the date of payme
     or_form(E, W, P) = From
     when works_in_oregon(E, W)
          pay_date(E, W, P) = Day
-         or_w4(E, W, From) = _
+         or_w4(E, W, From)
          From <= Day
-         not or_w4(E, W, Later) = _ where Later > From and Later <= Day
+         not or_w4(E, W, Later) where Later > From and Later <= Day
 
 rule claimed "allowances claimed"
     or_claimed(E, W, P) = N
@@ -106,7 +108,7 @@ rule column-own "the formulas are for single with fewer than 3 allowances"
 rule column-3 "and for married, or single with 3 or more"
     overrides column-own
     or_column(E, W, P) = :married
-    when or_rate(E, W, P) = _
+    when or_rate(E, W, P)
          or_claimed(E, W, P) = N
          N >= 3
 
@@ -182,7 +184,7 @@ rule annual "wages for the period, times periods in the year"
 rule federal "federal income tax withheld, times periods in the year"
     or_federal(E, W, P) = F * N
     when works_in_oregon(E, W)
-         pay_date(E, W, P) = _
+         pay_date(E, W, P)
          pay_period(E, W) = Frequency
          periods(Frequency) = N
          F = sum of withholding(E, W, P)
@@ -284,7 +286,7 @@ rule tables "the Department's tables, if the employer uses them"
     overrides formula
     overrides not-this-year
     or_withholding(E, W, P) = unencoded
-    when or_tax(E, W, P) = _
+    when or_tax(E, W, P)
          oregon_method(E) = :tables
 
 rule rounding "the tax may be rounded to the nearest dollar"
@@ -305,7 +307,7 @@ rule 316.182(3) "8 percent of the wages, if there is no withholding statement"
     when works_in_oregon(E, W)
          not not_oregon(E, W)
          taxable_wages(E, W, P) = T
-         not or_form(E, W, P) = _
+         not or_form(E, W, P)
 
 rule exempt "nothing from one who claims exemption"
     disapplies formula for or_withholding(E, W, P)

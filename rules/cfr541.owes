@@ -11,13 +11,15 @@ use "flsa.owes"
 link "(541\.\d+)((?:\([^)]+\))*).*" "https://www.ecfr.gov/current/title-29/section-{1}#p-{1}{2}"
 link ".*" "https://www.ecfr.gov/current/title-29/part-541/subpart-G"
 
-fact salary_basis(Employer: party, Worker: party) = Amount: USD
+types Employer: party, Worker: party, Amount: USD
+
+fact salary_basis(Employer, Worker) = Amount
     "a predetermined weekly amount, not reduced for the quantity or quality of work (541.602)"
     attested by Employer or Worker
-fact annual_compensation(Employer: party, Worker: party, Year: number) = Amount: USD
+fact annual_compensation(Employer, Worker, Year: number) = Amount
     "for the year, as 541.601(b) counts it"
     attested by Employer or Worker
-fact manual_worker(Employer: party, Worker: party) "primary duty is not office or non-manual work"
+fact manual_worker(Employer, Worker) "primary duty is not office or non-manual work"
     attested by Employer or Worker
 
 # 541.303(d), 541.304(d) and 541.500(c): subpart G does not apply to teachers, to those practising law
@@ -40,19 +42,17 @@ rule before-2020 "the salary tests before 2020"
     when hours(E, W, Week) = H
          H > 40
          Week < 2020-01-01
-         salary_basis(E, W) = _
+         salary_basis(E, W)
 
 rule 541.600(a)-basis "must be compensated on a salary basis"
     disapplies flsa/eligible-unless for eligible(E, W, Week, Capacity)
     when employs(E, W)
-         hours(E, W, Week) = _
          salary_test(Capacity)
-         not salary_basis(E, W) = _
+         not salary_basis(E, W)
 
 rule 541.600(a)-amount "at a rate of not less than $684 per week"
     disapplies flsa/eligible-unless for eligible(E, W, Week, Capacity)
     when salary_basis(E, W) = S
-         hours(E, W, Week) = _
          salary_test(Capacity)
          weekly_amount(1) = Least
          S < Least
@@ -60,11 +60,10 @@ rule 541.600(a)-amount "at a rate of not less than $684 per week"
 rule 541.601(a) "highly compensated: total annual compensation of at least $107,432"
     disapplies flsa/eligible-unless for eligible(E, W, Week, :highly_compensated)
     when employs(E, W)
-         hours(E, W, Week) = _
+         hours(E, W, Week)
          not annual_compensation(E, W, year(Week)) = Total where Total >= $107,432
 
 rule 541.601(d) "and office or non-manual work"
     disapplies flsa/eligible-unless for eligible(E, W, Week, :highly_compensated)
     when employs(E, W)
-         hours(E, W, Week) = _
          manual_worker(E, W)

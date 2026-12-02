@@ -41,6 +41,13 @@ class Files(unittest.TestCase):
         path.write_text(text)
         return path
 
+    def value(self, m, pred, *args):
+        """What holds for pred(args): None if nothing does, "undecided" if it turns on a question."""
+        cell = m.cell(pred, args)
+        if cell is None or not cell.holding:
+            return None
+        return cell.winner.value if cell.winner else "undecided"
+
     def model(self, rules, events="", as_of=None):
         self.write("rules.owes", "public law\n" + rules)
         return Model(lang.load(self.write(

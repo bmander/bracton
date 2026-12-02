@@ -19,30 +19,26 @@ link "50B\.(\d+)\.(\d+)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.a
 link "192-(\d+-\d+).*" "https://app.leg.wa.gov/WAC/default.aspx?cite=192-{1}"
 link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=50B.04.080"
 
-fact ltss_exemption_shown(Employer: party, Worker: party) = Day: date
+types Employer: party, Worker: party, Day: date
+
+fact ltss_exemption_shown(Employer, Worker) = Day
     "the employee gave the employer written notice of an approved exemption"
     attested by Employer or Worker
-fact temporary_worker_visa(Employer: party, Worker: party)
+fact temporary_worker_visa(Employer, Worker)
     "the employee holds a nonimmigrant visa for temporary workers"
     attested by Employer or Worker
-fact ltss_participates(Employer: party, Worker: party) = Day: date
+fact ltss_participates(Employer, Worker) = Day
     "a temporary worker asked in writing to take part"
     attested by Employer or Worker
-fact hired(Employer: party, Worker: party) = Day: date "the day the employment began"
+fact hired(Employer, Worker) = Day "the day the employment began"
     attested by Employer or Worker
 
-table rates "50B.04.080(1)"
+table rates "50B.04.080(1)" otherwise unencoded
     ltss_rate(Year) = Rate
     row 2023 0.58%
     row 2024 0.58%
     row 2025 0.58%
     row 2026 0.58%
-
-rule rate-unlisted "the premium rate the pension funding council set for this year"
-    ltss_premium(E, W, Week) = unencoded
-    when premium_wages(E, W, Day, Week) = _
-         Day >= 2023-07-01
-         not ltss_rate(year(Day)) = _
 
 rule 50B.04.080(1) "a premium on all of the individual's wages"
     ltss_premium(E, W, Week) = cents(A * Rate)
@@ -59,7 +55,6 @@ rule 50B.04.085(8) "not after the employer is told of an approved exemption"
 rule 192-905-008(1) "nor from a temporary worker on a nonimmigrant visa"
     disapplies 50B.04.080(1) for ltss_premium(E, W, Week)
     when temporary_worker_visa(E, W)
-         payday(E, W, Week) = _
 
 rule 192-905-008(3)(b) "unless the worker has asked to take part: from the next quarter"
     disapplies 192-905-008(1) for ltss_premium(E, W, Week)
@@ -75,26 +70,10 @@ rule 192-905-008(3)(a) "or from the start, for a new employee"
          ltss_participates(E, W) = Asked
          hired(E, W) = Began
          Asked <= Began
-         payday(E, W, Week) = _
 
-rule next-quarter-1 "the first day of the quarter after a day"
-    quarter_after(D) = day(year(D), 4, 1)
+rule next-quarter "the first day of the quarter after a day"
+    quarter_after(D) = quarter_end(D) + 1
     when ltss_participates(_, _) = D
-         D < day(year(D), 4, 1)
-rule next-quarter-2
-    quarter_after(D) = day(year(D), 7, 1)
-    when ltss_participates(_, _) = D
-         D >= day(year(D), 4, 1)
-         D < day(year(D), 7, 1)
-rule next-quarter-3
-    quarter_after(D) = day(year(D), 10, 1)
-    when ltss_participates(_, _) = D
-         D >= day(year(D), 7, 1)
-         D < day(year(D), 10, 1)
-rule next-quarter-4
-    quarter_after(D) = day(year(D) + 1, 1, 1)
-    when ltss_participates(_, _) = D
-         D >= day(year(D), 10, 1)
 
 rule 50B.04.080(2)(a) "collected from the employee through payroll deductions"
     withheld(E, W, Week, :wa_cares) = P

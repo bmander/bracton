@@ -22,12 +22,14 @@ use "settlement.owes"
 link "5-013.*" "https://www.seattle.gov/city-finance/about-city-finance/directors-rules/directors-rule-5-013"
 link ".*" "https://clerk.seattle.gov/search/ordinances/127259"
 
-fact gross_income(Business: party, Year: number, Quarter: number, Class: symbol) = Amount: USD
+types Business: party, Year: number, Quarter: number, Class: symbol, Amount: USD
+
+fact gross_income(Business, Year, Quarter, Class) = Amount
     attested by Business
-fact deductions(Business: party, Year: number, Quarter: number, Class: symbol) = Amount: USD
+fact deductions(Business, Year, Quarter, Class) = Amount
     "general deductions, SMC 5.45.100 but W"
     attested by Business
-fact files_quarterly(Business: party, Year: number)
+fact files_quarterly(Business, Year)
     attested by Business or :seattle
 
 table rates-2033 "5.45.050, from 2033"
@@ -68,24 +70,24 @@ table rates-2018 "5.45.050, 2018 to 2025"
 
 rule era-recent
     era(Y) = :recent
-    when gross_income(_, Y, _, _) = _
+    when gross_income(_, Y, _, _)
          Y >= 2026
          Y <= 2032
 
 rule era-latest
     era(Y) = :latest
-    when gross_income(_, Y, _, _) = _
+    when gross_income(_, Y, _, _)
          Y >= 2033
 
 rule era-earlier
     era(Y) = :earlier
-    when gross_income(_, Y, _, _) = _
+    when gross_income(_, Y, _, _)
          Y >= 2018
          Y <= 2025
 
 rule 5.55.040.D.3 "$2 million from 2026"
     threshold(Y) = $2,000,000
-    when gross_income(_, Y, _, _) = _
+    when gross_income(_, Y, _, _)
          Y >= 2026
 rule 5.55.040.D.3-before "and $100,000 from 2010 to 2025"
     threshold(Y) = $100,000
@@ -98,18 +100,18 @@ rule (2)(d) "taxable revenue before the standard deduction: gross less general d
 
 rule revenue
     taxable_revenue(B, Y) = T
-    when gross_income(B, Y, _, _) = _
+    when gross_income(B, Y, _, _)
          T = sum of taxable(B, Y, _, _)
 
 # An annual filer's year is one period; a quarterly filer's quarters are four, in order.
 rule period-annual
     period(B, Y, Q) = 1
-    when gross_income(B, Y, Q, _) = _
+    when gross_income(B, Y, Q, _)
 
 rule period-quarterly "(4)(c)"
     overrides period-annual
     period(B, Y, Q) = Q
-    when gross_income(B, Y, Q, _) = _
+    when gross_income(B, Y, Q, _)
          files_quarterly(B, Y)
 
 rule by-rate "taxable revenue in a period at a rate"
@@ -121,12 +123,12 @@ rule by-rate "taxable revenue in a period at a rate"
 
 rule at-rate
     at_rate(B, Y, P, Rate) = T
-    when piece(B, Y, P, Rate, _, _) = _
+    when piece(B, Y, P, Rate, _, _)
          T = sum of piece(B, Y, P, Rate, _, _)
 
 rule ahead-earlier "revenue that takes the deduction first: earlier periods"
     ahead(B, Y, P, Rate) = Earlier + Higher
-    when at_rate(B, Y, P, Rate) = _
+    when at_rate(B, Y, P, Rate)
          Earlier = sum of at_rate(B, Y, P2, _) where P2 < P
          Higher = sum of at_rate(B, Y, P, Rate2) where Rate2 > Rate
 
@@ -135,15 +137,15 @@ rule 5-013(4)(b) "the standard deduction, up to $2 million, highest rate first, 
     when at_rate(B, Y, P, Rate) = T
          Y >= 2026
          ahead(B, Y, P, Rate) = Ahead
-         not deduction_chosen(B, Y, _, _) = _
+         not deduction_chosen(B, Y, _, _)
 
-fact deduction_chosen(Business: party, Year: number, Quarter: number, Class: symbol) = Amount: USD
+fact deduction_chosen(Business, Year, Quarter, Class) = Amount
     "standard deduction the taxpayer applies to this activity"
     attested by Business
 
 rule chosen-in-period
     chosen(B, Y, P, Rate) = A
-    when at_rate(B, Y, P, Rate) = _
+    when at_rate(B, Y, P, Rate)
          A = sum of chosen_piece(B, Y, P, Rate, _, _)
 
 rule chosen-piece
@@ -157,14 +159,14 @@ rule 5.45.100.W "the taxpayer may choose the activities to which it applies the 
     standard_deduction(B, Y, P, Rate) = min(T, C)
     when at_rate(B, Y, P, Rate) = T
          Y >= 2026
-         deduction_chosen(B, Y, _, _) = _
+         deduction_chosen(B, Y, _, _)
          chosen(B, Y, P, Rate) = C
          Total = sum of deduction_chosen(B, Y, _, _)
          Total <= $2,000,000
 
 rule 5.45.100.W-over "but no more than $2 million"
     standard_deduction(B, Y, P, Rate) = unencoded
-    when at_rate(B, Y, P, Rate) = _
+    when at_rate(B, Y, P, Rate)
          Y >= 2026
          Total = sum of deduction_chosen(B, Y, _, _)
          Total > $2,000,000
@@ -176,34 +178,34 @@ rule line
 
 rule class-unlisted "this class of business"
     bo_tax(B, Y) = unencoded
-    when gross_income(B, Y, _, _) = _
+    when gross_income(B, Y, _, _)
          unclassed(B, Y)
 
 rule year-unlisted "this year"
     bo_tax(B, Y) = unencoded
-    when gross_income(B, Y, _, _) = _
-         not era(Y) = _
+    when gross_income(B, Y, _, _)
+         not era(Y)
 
 rule bo "the tax"
     overrides class-unlisted
     overrides year-unlisted
     bo_tax(B, Y) = cents(T)
-    when taxable_revenue(B, Y) = _
-         era(Y) = _
+    when taxable_revenue(B, Y)
+         era(Y)
          all_classed(B, Y)
          T = sum of bo_line(B, Y, _, _)
 
 rule classed "every class has a rate"
     all_classed(B, Y)
-    when gross_income(B, Y, _, _) = _
-         era(Y) = _
+    when gross_income(B, Y, _, _)
+         era(Y)
          not unclassed(B, Y)
 
 rule unclassed
     unclassed(B, Y)
-    when gross_income(B, Y, _, Class) = _
+    when gross_income(B, Y, _, Class)
          era(Y) = Era
-         not bo_rate(Era, Class) = _
+         not bo_rate(Era, Class)
 
 rule 5.55.040.D.1 "below the threshold, after deductions but the standard deduction, no tax"
     disapplies bo for bo_tax(B, Y)
@@ -213,11 +215,11 @@ rule 5.55.040.D.1 "below the threshold, after deductions but the standard deduct
          threshold(Y) = Threshold
          T < Threshold
 
-fact contests_threshold(Business: party, Year: number)
+fact contests_threshold(Business, Year)
     "the taxpayer says the standard deduction counts toward the threshold"
     attested by Business
 
-judgment all_deductions(Business: party, Year: number)
+judgment all_deductions(Business, Year)
     "Do 'all allowable deductions' in SMC 5.55.040.D.1 include the standard deduction of 5.45.100.W, for {Business} in {Year}?"
     answered by :seattle
     open to Business

@@ -14,25 +14,28 @@ use "settlement.owes"
 link "120-.*" "https://www.seattle.gov/documents/Departments/LaborStandards/SS_Rules120.pdf"
 link ".*" "https://clerk.seattle.gov/search/ordinances/125135"
 
+types Employer: party, Worker: party, Shift: symbol, Change: symbol, Day: date, Minutes: number,
+    Number: number, Hour: number
+
 # ---- coverage
 
-fact worldwide_employees(Employer: party) = Number: number
+fact worldwide_employees(Employer) = Number
     attested by Employer
-fact business_kind(Employer: party)
+fact business_kind(Employer)
     = Kind: one of (:retail, :limited_service_food, :full_service_food, :other)
     "retail, limited_service_food, full_service_food, or other"
     attested by Employer
-fact full_service_locations(Employer: party) = Number: number "worldwide"
+fact full_service_locations(Employer) = Number "worldwide"
     attested by Employer
-fact hourly(Employer: party, Worker: party) "paid by the hour"
+fact hourly(Employer, Worker) "paid by the hour"
     attested by Employer or Worker
-fact administrative_or_professional(Employer: party, Worker: party)
+fact administrative_or_professional(Employer, Worker)
     "an hourly administrative or professional position"
     attested by Employer or Worker
-fact at_point_of_sale(Employer: party, Worker: party)
+fact at_point_of_sale(Employer, Worker)
     "works or reports to work at a fixed, point of sale location"
     attested by Employer or Worker
-fact seattle_share(Employer: party, Worker: party) = Share: number
+fact seattle_share(Employer, Worker) = Share: number
     "share of work time at the employer's Seattle locations"
     attested by Employer or Worker
 
@@ -70,47 +73,47 @@ rule 120-090(2) "not administrative or professional positions"
 
 # ---- shifts and changes to them
 
-fact shift(Employer: party, Worker: party, Shift: symbol) = Day: date
+fact shift(Employer, Worker, Shift) = Day
     "a shift, and the date it starts"
     attested by Employer or Worker
-fact starts(Employer: party, Worker: party, Shift: symbol) = Hour: number "clock hour worked from"
+fact starts(Employer, Worker, Shift) = Hour "clock hour worked from"
     attested by Employer or Worker
-fact ends(Employer: party, Worker: party, Shift: symbol) = Hour: number
+fact ends(Employer, Worker, Shift) = Hour
     "clock hour worked to; past midnight, more than 24"
     attested by Employer or Worker
-fact shift_rate(Employer: party, Worker: party, Shift: symbol) = Rate: USD
+fact shift_rate(Employer, Worker, Shift) = Rate: USD
     "scheduled rate of pay at the start of the shift"
     attested by Employer or Worker
-fact split_with(Employer: party, Worker: party, Shift: symbol, EarlierShift: symbol)
+fact split_with(Employer, Worker, Shift, EarlierShift: symbol)
     "two parts of one split shift"
     attested by Employer or Worker
 
-fact change(Employer: party, Worker: party, Shift: symbol, Change: symbol)
+fact change(Employer, Worker, Shift, Change)
     = Kind: one of (:added, :moved, :subtracted, :moved_with_loss, :cancelled, :on_call_not_called)
     "added, moved (no hours lost), subtracted, moved_with_loss, cancelled, or on_call_not_called"
     attested by Employer or Worker
-fact change_made(Employer: party, Worker: party, Shift: symbol, Change: symbol) = Day: date
+fact change_made(Employer, Worker, Shift, Change) = Day
     "the day the employer changed the schedule"
     attested by Employer or Worker
-fact change_minutes(Employer: party, Worker: party, Shift: symbol, Change: symbol) = Minutes: number
+fact change_minutes(Employer, Worker, Shift, Change) = Minutes
     "added or lost, or the on-call hours scheduled, as clocked"
     attested by Employer or Worker
-fact schedule_from(Employer: party, Worker: party, Shift: symbol) = Day: date
+fact schedule_from(Employer, Worker, Shift) = Day
     "first day of the written work schedule the shift was on"
     attested by Employer or Worker
-fact in_short_rest(Employer: party, Worker: party, Shift: symbol, Change: symbol)
+fact in_short_rest(Employer, Worker, Shift, Change)
     "the added hours are ones paid at time and a half for short rest"
     attested by Employer or Worker
-fact unpaid_minutes(Employer: party, Worker: party, Shift: symbol, Change: symbol) = Minutes: number
+fact unpaid_minutes(Employer, Worker, Shift, Change) = Minutes
     "of those, what would have been unpaid meal time"
     attested by Employer or Worker
-fact change_reason(Employer: party, Worker: party, Shift: symbol, Change: symbol) = Reason: symbol
+fact change_reason(Employer, Worker, Shift, Change) = Reason: symbol
     attested by Employer or Worker
-fact documented(Employer: party, Worker: party, Shift: symbol, Change: symbol) "in writing"
+fact documented(Employer, Worker, Shift, Change) "in writing"
     attested by Employer or Worker
-fact rounds_to(Employer: party) = Minutes: number "the employer's usual timekeeping increment"
+fact rounds_to(Employer) = Minutes "the employer's usual timekeeping increment"
     attested by Employer
-fact prorates(Employer: party) "the employer pro-rates added time under an hour"
+fact prorates(Employer) "the employer pro-rates added time under an hour"
     attested by Employer
 
 # What the exception covers: any change, only added hours, or only hours taken away.
@@ -154,16 +157,16 @@ rule 120-260(2) "by the employer's usual rounding"
 rule undated "whether the change came after the required notice: when did the schedule begin?"
     change_counts(E, W, S, C) = unencoded
     when schedule_covered(E, W)
-         change(E, W, S, C) = _
+         change(E, W, S, C)
          shift(E, W, S) = Day
          change_made(E, W, S, C) = Made
          Made <= Day - 14
-         not schedule_from(E, W, S) = _
+         not schedule_from(E, W, S)
 
 rule counts-anyway "within 14 days of the shift is after the notice, whenever the schedule began"
     change_counts(E, W, S, C)
     when schedule_covered(E, W)
-         change(E, W, S, C) = _
+         change(E, W, S, C)
          shift(E, W, S) = Day
          change_made(E, W, S, C) = Made
          Made > Day - 14
@@ -172,7 +175,7 @@ rule 14.22.050.A "a change the employer requests after the advance notice requir
     overrides undated
     change_counts(E, W, S, C)
     when schedule_covered(E, W)
-         change(E, W, S, C) = _
+         change(E, W, S, C)
          schedule_from(E, W, S) = First
          change_made(E, W, S, C) = Made
          Made > First - 14
@@ -274,7 +277,7 @@ rule 14.22.035.D "and not compensated again for those hours as a change"
     disapplies 14.22.050.A.1.a for change_pay(E, W, S, C)
     disapplies 120-260(4) for change_pay(E, W, S, C)
     when change(E, W, S, C) = :added
-         short_rest(E, W, S) = _
+         short_rest(E, W, S)
          in_short_rest(E, W, S, C)
 
 rule 14.22.035.D-whole "as when the whole shift is"

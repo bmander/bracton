@@ -9,20 +9,23 @@ use "flsa.owes"
 link "((?:\([^)]+\))+).*" "https://www.ecfr.gov/current/title-26/section-31.6302-1#p-31.6302-1{1}"
 link ".*" "https://www.ecfr.gov/current/title-26/section-31.6302-1"
 
-term withheld(Employer: party, Worker: party, Week: date, Tax: symbol) = Amount: USD
+types Employer: party, Tax: symbol, Amount: USD, Worker: party, Week: date, Year: number,
+    Party: party
+
+term withheld(Employer, Worker, Week, Tax) = Amount
     "tax the employer must take out of wages"
-term employer_tax(Employer: party, Worker: party, Week: date, Tax: symbol) = Amount: USD
+term employer_tax(Employer, Worker, Week, Tax) = Amount
     "tax on the employer itself"
 
-fact monthly_depositor(Employer: party, Year: number) "a monthly depositor for the year"
+fact monthly_depositor(Employer, Year) "a monthly depositor for the year"
     attested by Employer or :irs
-fact lookback_taxes(Employer: party, Year: number) = Amount: USD
+fact lookback_taxes(Employer, Year) = Amount
     "employment taxes reported for the lookback period"
     attested by Employer or :irs
 
 rule taken-out "tax taken out of wages counts toward paying them"
     discharged(E, W, :wages, Week, Tax) = A
-    when owes(E, W, :wages, Week) = _
+    when owes(E, W, :wages, Week)
          withheld(E, W, Week, Tax) = A
 
 # ---- which kind of depositor (b)
@@ -93,11 +96,11 @@ rule closed-holiday
          legal_holiday(D)
 rule open
     open_day(From, K) = 1
-    when tried(From, K) = _
+    when tried(From, K)
          not closed(From, K)
 rule rank "which business day it is, counting from that day"
     business_day(From, N) = From + K
-    when open_day(From, K) = _
+    when open_day(From, K)
          N = sum of open_day(From, K2) where K2 <= K
 
 # ---- when a payday's taxes are due
@@ -155,7 +158,7 @@ rule count-semiweekly
          From = Close + 1
 rule count-one-day
     counted_from(From)
-    when pays(_, Day) = _
+    when pays(_, Day)
          From = Day + 1
 
 rule (c)(1) "by the 15th of the following month, or the next business day"
@@ -171,8 +174,8 @@ rule (c)(2) "three business days after the semi-weekly period closes"
 
 # ---- to whom, and what for. Each tax's own rules say who collects it.
 
-term collector(Tax: symbol) = Party: party "who the tax is paid over to"
-term deposit_kind(Party: party) = Kind: symbol "what the payment is called"
+term collector(Tax) = Party "who the tax is paid over to"
+term deposit_kind(Party) = Kind: symbol "what the payment is called"
 
 table collectors "(e)(1)"
     collector(Tax) = Party
@@ -239,7 +242,7 @@ rule liable
 
 rule deposit "for all its workers together"
     owes(E, Party, Kind, DueDay) = T  due DueDay
-    when liability(E, Party, DueDay, _, _, _, _) = _
+    when liability(E, Party, DueDay, _, _, _, _)
          deposit_kind(Party) = Kind
          T = sum of liability(E, Party, DueDay, _, _, _, _)
          T > 0

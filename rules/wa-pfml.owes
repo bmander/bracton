@@ -20,10 +20,12 @@ link "50A\.(\d+)\.(\d+)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.a
 link "192-(\d+-\d+).*" "https://app.leg.wa.gov/WAC/default.aspx?cite=192-{1}"
 link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=50A.10.030"
 
-fact pfml_size(Employer: party, Year: number) = Employees: number
+types Employer: party, Year: number
+
+fact pfml_size(Employer, Year) = Employees: number
     "employees in Washington, as the department averaged them on September 30 of the year before"
     attested by Employer or :esd
-fact pfml_covers(Employer: party, Worker: party, Year: number) = Part: number
+fact pfml_covers(Employer, Worker: party, Year) = Part: number
     "the part of the employee's share of the premium the employer has elected to pay, 0 to 1"
     attested by Employer
 
@@ -31,33 +33,24 @@ fact pfml_covers(Employer: party, Worker: party, Year: number) = Part: number
 # Pay recorded as excluded_pay (fica.owes) comes off only if it is not remuneration here: meals and
 # lodging given as pay, goods and services in place of money, and stock count (192-510-025(1)).
 
-table not-remuneration "50A.05.010(22)(d); WAC 192-510-025(2)"
-    not_remuneration_kind(Kind)
-    row retirement_plan          # 192-510-025(2)(c)(i)
-    row disability_plan          # (2)(c)(ii)
-    row medical_plan             # (2)(c)(iii)
-    row death_benefit_plan       # (2)(c)(iv)
-    row job_expense              # (2)(b): meals, travel and other costs of the job
-    row supplemental_benefit     # 50A.05.010(22)(d)(ii)
-    row tips                     # (22)(d)(i)
-    row military_duty            # (22)(d)(iii): duty of 72 hours or less
-
-table remuneration "WAC 192-510-025(1)"
-    remuneration_kind(Kind)
-    row meals_or_lodging         # (1)(f)
-    row fringe_benefit           # (1)(b)
-    row stock_option             # (1)(j): stock, at its value when transferred
+table remuneration "50A.05.010(22); WAC 192-510-025" otherwise unencoded
+    remuneration_kind(Kind) = Counts
+    row meals_or_lodging         yes     # 192-510-025(1)(f)
+    row fringe_benefit           yes     # (1)(b): goods and services in place of money
+    row stock_option             yes     # (1)(j): stock, at its value when transferred
+    row retirement_plan          no      # (2)(c)(i)
+    row disability_plan          no      # (2)(c)(ii)
+    row medical_plan             no      # (2)(c)(iii)
+    row death_benefit_plan       no      # (2)(c)(iv)
+    row job_expense              no      # (2)(b): meals, travel and other costs of the job
+    row supplemental_benefit     no      # 50A.05.010(22)(d)(ii)
+    row tips                     no      # (22)(d)(i)
+    row military_duty            no      # (22)(d)(iii): duty of 72 hours or less
 
 rule 192-510-025(2) "not wages for premiums"
     premium_out(E, W, Week, Item) = A
     when excluded_pay(E, W, Week, Item, Kind) = A
-         not_remuneration_kind(Kind)
-
-rule kind-unlisted "whether this kind of pay is remuneration under RCW 50A.05.010(22)"
-    premium_out(E, W, Week, Item) = unencoded
-    when excluded_pay(E, W, Week, Item, Kind) = _
-         not not_remuneration_kind(Kind)
-         not remuneration_kind(Kind)
+         remuneration_kind(Kind) = no
 
 rule 50A.05.010(29)(a) "the remuneration paid by an employer to an employee"
     premium_wages(E, W, Day, Week) = T - Out
@@ -71,7 +64,7 @@ rule 50A.05.010(29)(a) "the remuneration paid by an employer to an employee"
 
 rule paid-before "premium wages paid by the employer earlier in the calendar year"
     premium_before(E, W, Week) = Sum
-    when premium_wages(E, W, Day, Week) = _
+    when premium_wages(E, W, Day, Week)
          Sum = sum of premium_wages(E, W, D2, _) where year(D2) = year(Day) and D2 < Day
 
 rule 50A.10.030(4) "up to the maximum wages subject to Social Security tax"
@@ -82,25 +75,19 @@ rule 50A.10.030(4) "up to the maximum wages subject to Social Security tax"
 
 # ---- the rate (50A.10.030(2), (3), (6))
 
-table rates "50A.10.030(6), as the commissioner set it each year"
+table rates "50A.10.030(6), as the commissioner set it each year" otherwise unencoded
     pfml_rate(Year) = Rate
     row 2024 0.74%
     row 2025 0.92%
     row 2026 1.13%
     row 2027 1.2%
 
-table employee-shares "50A.10.030(3): the family premium and 45 percent of the medical, as announced"
+table employee-shares "50A.10.030(3): the family premium and 45 percent of the medical, as announced" otherwise unencoded
     pfml_employee_share(Year) = Share
     row 2024 71.43%
     row 2025 71.52%
     row 2026 71.43%
     row 2027 70.7%
-
-rule rate-unlisted "the premium rate for this year"
-    pfml_premium(E, W, Week) = unencoded
-    when pfml_wages(E, W, Week) = _
-         payday(E, W, Week) = Day
-         not pfml_rate(year(Day)) = _
 
 rule 50A.10.030(1) "a premium on the individual's wages"
     pfml_premium(E, W, Week) = cents(A * Rate)
@@ -144,21 +131,6 @@ table deposit-kind
     deposit_kind(Party) = Kind
     row esd premiums
 
-rule 192-510-060(1)-q1 "by the last day of the month after the quarter"
-    deposit_day(E, :esd, Day) = day(year(Day), 4, 30)
+rule 192-510-060(1) "by the last day of the month after the quarter"
+    deposit_day(E, :esd, Day) = month_end(add_months(quarter_end(Day), 1))
     when payday(E, _, _) = Day
-         Day < day(year(Day), 4, 1)
-rule 192-510-060(1)-q2
-    deposit_day(E, :esd, Day) = day(year(Day), 7, 31)
-    when payday(E, _, _) = Day
-         Day >= day(year(Day), 4, 1)
-         Day < day(year(Day), 7, 1)
-rule 192-510-060(1)-q3
-    deposit_day(E, :esd, Day) = day(year(Day), 10, 31)
-    when payday(E, _, _) = Day
-         Day >= day(year(Day), 7, 1)
-         Day < day(year(Day), 10, 1)
-rule 192-510-060(1)-q4
-    deposit_day(E, :esd, Day) = day(year(Day) + 1, 1, 31)
-    when payday(E, _, _) = Day
-         Day >= day(year(Day), 10, 1)

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from fractions import Fraction
 
-from .engine import (IN, OUT, Absent, Cell, Decision, Instance, Model, Read, Test, Total,
-                     show_key)
-from .lang import Atom, Bin, Call, Cmp, Judged, Lit, Not, Sum, Var, Wild, variables
-from .values import UNKNOWN, ValueProblem, arith, call, compare, show
+from .engine import (IN, OUT, Absent, Cell, Decision, Instance, Missing, Model, Nothing, Read, Test, Total,
+                     aggregate, show_key)
+from .lang import IMPLICIT, Atom, Bin, Call, Cmp, Judged, Lit, Not, Sum, Var, Wild, variables
+from .values import ANY, UNKNOWN, ValueProblem, arith, call, compare, show
 
 
 def describe_event(e) -> str:
@@ -99,9 +100,11 @@ def render(model: Model, inst: Instance, with_rules=False) -> list:
             say(f"{pad}no {p.pred}({args})" + (f" where {p.where}" if p.where else ""))
         elif isinstance(p, Test):
             say(f"{pad}{p.text}")
+        elif isinstance(p, Missing):
+            say(f"{pad}no row for {show_key(p.pred, p.args)}: not encoded")
         elif isinstance(p, Total):
             if not p.insts:
-                say(f"{pad}no {p.pred} to add up")
+                say(f"{pad}no {p.pred} to " + ("add up" if p.kind == "sum" else f"take the {p.kind} of"))
             for i in p.insts:
                 node(i, depth)
 
@@ -206,38 +209,46 @@ def verify(model: Model, inst: Instance):
                 return call(e.fn, [value_of(a) for a in e.args])
             if isinstance(e, Sum):
                 part = take(Total)
-                total = Fraction(0)
+                keys = []
                 for i in part.insts:
                     if i.pred != e.atom.pred or not agrees(e.atom.args, i.args, local=True):
-                        raise BadProof(f"{inst}: {i} does not belong in the sum")
+                        raise BadProof(f"{inst}: {i} does not belong in the {e.kind}")
                     step(i)
-                    total = arith("+", total, i.value)
+                    if e.kind == "latest":
+                        with own_values(e.atom.args, i.args):
+                            keys.append(value_of(e.by))
                 if len({id(i) for i in part.insts}) != len(part.insts):
                     raise BadProof(f"{inst}: something is counted twice")
-                return total
+                return aggregate(e.kind, [i.value for i in part.insts], keys)
             raise BadProof(f"{inst}: cannot evaluate {e}")
 
         def agrees(patterns, values, local=False):
             for p, v in zip(patterns, values, strict=True):
-                if isinstance(p, Wild) or (local and isinstance(p, Var) and p.name not in bound):
+                if isinstance(p, Wild) or v is ANY or (local and isinstance(p, Var) and p.name not in bound):
                     continue
                 if compare("=", value_of(p), v) is not True:
                     return False
             return True
 
-        def meets(where, patterns, values):
-            """Whether conditions on a negation hold, its own variables taking these values."""
+        @contextmanager
+        def own_values(patterns, values):
+            """A negation's or an aggregate's own variables, taking these values for a while."""
             own = {p.name: v for p, v in zip(patterns, values)
                    if isinstance(p, Var) and p.name not in bound}
             before = {n: env[n] for n in own if n in env}
             env.update(own)
             try:
-                return all(compare(c.op, value_of(c.left), value_of(c.right)) is not False
-                           for c in where)
+                yield
             finally:
                 for n in own:
                     del env[n]
                 env.update(before)
+
+        def meets(where, patterns, values):
+            """Whether conditions on a negation hold, its own variables taking these values."""
+            with own_values(patterns, values):
+                return all(compare(c.op, value_of(c.left), value_of(c.right)) is not False
+                           for c in where)
 
         for lit in rule.body:
             if isinstance(lit, Atom):
@@ -260,8 +271,14 @@ def verify(model: Model, inst: Instance):
             elif isinstance(lit, Judged):
                 d = take(Decision)
                 args = tuple(value_of(a) for a in lit.atom.args)
-                if (d.pred, d.args) != (lit.atom.pred, args) \
-                        or model.answer_to(d.pred, d.args)[0] != lit.wanted:
+                got = model.answer_to(d.pred, d.args)[0]
+                if lit.atom.value is not IMPLICIT:          # answered with a value
+                    if isinstance(lit.atom.value, Var):
+                        bound.add(lit.atom.value.name)
+                    so = got is not None and compare("=", value_of(lit.atom.value), got) is True
+                else:
+                    so = got == lit.wanted
+                if (d.pred, d.args) != (lit.atom.pred, args) or not so:
                     raise BadProof(f"{inst}: {show_key(lit.atom.pred, args)} was not so judged")
             else:
                 right = value_of(lit.right)
@@ -288,7 +305,7 @@ def verify(model: Model, inst: Instance):
 
     try:
         step(inst)
-    except (KeyError, ValueProblem, ValueError) as e:
+    except (KeyError, ValueProblem, ValueError, Nothing) as e:
         raise BadProof(f"{inst}: {e}") from None
 
 

@@ -1,20 +1,22 @@
 public settlement "How obligations are discharged"
 
-term owes(Debtor: party, Creditor: party, Kind: symbol, Period) = Amount: amount
+types Debtor: party, Creditor: party, Kind: symbol, Amount: amount, Ref: symbol
+
+term owes(Debtor, Creditor, Kind, Period) = Amount
     "an obligation; its rule gives the due date"
 
 fact signed(Contract: symbol, Party: party) "the party agreed to the contract"
     attested by Party
 
-fact paid(Debtor: party, Creditor: party, Kind: symbol, Period, Ref: symbol) = Amount: amount
+fact paid(Debtor, Creditor, Kind, Period, Ref) = Amount
     "a payment was made"
     attested by Debtor or Creditor
 
-fact released(Creditor: party, Debtor: party, Kind: symbol, Period, Ref: symbol) = Amount: amount
+fact released(Creditor, Debtor, Kind, Period, Ref) = Amount
     "the creditor gave up part or all"
     attested by Creditor
 
-term accepts(Creditor: party, Debtor: party, Kind: symbol, Unit: symbol) = Rate
+term accepts(Creditor, Debtor, Kind, Unit: symbol) = Rate
     "the creditor takes payment in another unit, at so much of what is owed for each"
 
 rule payment "a payment in the unit owed discharges what it pays"
@@ -26,8 +28,8 @@ rule payment "a payment in the unit owed discharges what it pays"
 # Who may take payment in something else. Other rules take this power away: wages, for one.
 rule power-to-accept "a creditor may agree to take payment in another unit"
     may_accept(C, D, Kind, Period, U)
-    when owes(D, C, Kind, Period) = _
-         accepts(C, D, Kind, U) = _
+    when owes(D, C, Kind, Period)
+         accepts(C, D, Kind, U)
 
 rule payment-in-kind "a payment in another unit the creditor may and does accept discharges what it is worth at the agreed rate"
     discharged(D, C, Kind, Period, Ref) = A * Rate
@@ -41,7 +43,7 @@ rule payment-in-kind "a payment in another unit the creditor may and does accept
 # Who may release an obligation. Other rules take this power away in particular cases.
 rule power-to-release "a creditor may give up what it is owed"
     may_release(C, D, Kind, Period)
-    when owes(D, C, Kind, Period) = _
+    when owes(D, C, Kind, Period)
 
 rule release "a release by one who has the power discharges what it releases"
     discharged(D, C, Kind, Period, Ref) = A

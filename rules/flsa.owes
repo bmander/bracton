@@ -13,37 +13,39 @@ link "(778\.\d+)((?:\([^)]+\))*).*" "https://www.ecfr.gov/current/title-29/secti
 link "(5[34]1\.\d+)((?:\([^)]+\))*).*" "https://www.ecfr.gov/current/title-29/section-{1}#p-{1}{2}"
 link ".*" "https://www.law.cornell.edu/uscode/text/29/207"
 
+types Employer: party, Worker: party, Week: date, Amount: USD, Item: symbol, Name: symbol
+
 # ---- the employment and the week
 
-fact employs(Employer: party, Worker: party) "the employment relation"
+fact employs(Employer, Worker) "the employment relation"
     attested by Employer or Worker
 
 # A workweek is named by the date it starts (778.105).
-fact hours(Employer: party, Worker: party, Week: date) = H: number "hours worked in the workweek"
+fact hours(Employer, Worker, Week) = H: number "hours worked in the workweek"
     attested by Employer or Worker
 
 # What a contract is left to say.
-term straight(Employer: party, Worker: party, Week: date, Item: symbol) = Amount: USD
+term straight(Employer, Worker, Week, Item) = Amount
     "straight-time pay for the week"
-term payday(Employer: party, Worker: party, Week: date) = Day: date
+term payday(Employer, Worker, Week) = Day: date
     "the regular payday for the period in which the week ends"
 
 # ---- salaries (778.113, 778.114)
 
-fact weekly_salary(Employer: party, Worker: party) = Amount: USD
+fact weekly_salary(Employer, Worker) = Amount
     attested by Employer or Worker
-fact semimonthly_salary(Employer: party, Worker: party) = Amount: USD
+fact semimonthly_salary(Employer, Worker) = Amount
     attested by Employer or Worker
-fact monthly_salary(Employer: party, Worker: party) = Amount: USD
+fact monthly_salary(Employer, Worker) = Amount
     attested by Employer or Worker
-fact salary_for(Employer: party, Worker: party) = Hours: number
+fact salary_for(Employer, Worker) = Hours: number
     "the hours a week's salary is meant to compensate"
     attested by Employer or Worker
-fact fluctuating_claimed(Employer: party, Worker: party)
+fact fluctuating_claimed(Employer, Worker)
     "the employer uses the fluctuating workweek method"
     attested by Employer
 
-judgment fluctuating(Employer: party, Worker: party)
+judgment fluctuating(Employer, Worker)
     "Do {Worker}'s hours fluctuate, for a fixed salary that {Employer} and {Worker} clearly understand pays for them all, and that is enough at the longest?"
     answered by Employer
     open to Worker
@@ -51,23 +53,23 @@ judgment fluctuating(Employer: party, Worker: party)
 
 # ---- other pay for the week
 
-fact bonus(Employer: party, Worker: party, Week: date, Name: symbol) = Amount: USD
+fact bonus(Employer, Worker, Week, Name) = Amount
     "a bonus, or the week's share of one"
     attested by Employer or Worker
-fact other_pay(Employer: party, Worker: party, Week: date, Item: symbol, Kind: symbol) = Amount: USD
+fact other_pay(Employer, Worker, Week, Item, Kind: symbol) = Amount
     "anything else paid for the week"
     attested by Employer or Worker
-fact premium_paid(Employer: party, Worker: party, Week: date, Item: symbol) = Amount: USD
+fact premium_paid(Employer, Worker, Week, Item) = Amount
     "the extra part of a premium rate, over the rate for the same work otherwise"
     attested by Employer or Worker
-fact premium_for(Employer: party, Worker: party, Week: date, Item: symbol) = Reason: symbol
+fact premium_for(Employer, Worker, Week, Item) = Reason: symbol
     "excess_hours, special_day, outside_hours, or another reason"
     attested by Employer or Worker
-fact premium_multiple(Employer: party, Worker: party, Week: date, Item: symbol) = Times: number
+fact premium_multiple(Employer, Worker, Week, Item) = Times: number
     "the premium rate over the rate for the same work otherwise"
     attested by Employer or Worker
 
-judgment discretionary(Employer: party, Worker: party, Name: symbol)
+judgment discretionary(Employer, Worker, Name)
     "Were the fact and the amount of the bonus {Name} at {Employer}'s sole discretion near the end of the period, and not promised to {Worker}?"
     answered by Employer
     open to Worker
@@ -75,28 +77,28 @@ judgment discretionary(Employer: party, Worker: party, Name: symbol)
 
 # ---- exemptions (213)
 
-fact agreed_nonexempt(Employer: party, Worker: party) "the employer does not claim any exemption"
+fact agreed_nonexempt(Employer, Worker) "the employer does not claim any exemption"
     attested by Employer
-fact other_exemption_claimed(Employer: party, Worker: party, Section: symbol)
+fact other_exemption_claimed(Employer, Worker, Section: symbol)
     "an exemption from 207 other than 213(a)(1) and (17)"
     attested by Employer
 
-judgment exempt_capacity(Employer: party, Worker: party, Capacity: symbol)
+judgment exempt_capacity(Employer, Worker, Capacity: symbol)
     "Is {Worker} employed by {Employer} in the capacity of {Capacity}, by the duties in 29 CFR part 541?"
     answered by Employer
     open to Worker
     settled by :court
 
-fact retail_establishment(Employer: party, Worker: party)
+fact retail_establishment(Employer, Worker)
     "the employee works for a retail or service establishment"
     attested by Employer
-fact commission_share(Employer: party, Worker: party, Week: date) = Share: number
+fact commission_share(Employer, Worker, Week) = Share: number
     "of compensation over a representative period of a month or more"
     attested by Employer or Worker
 
 # ---- the regular rate: what is included (207(e), 778.108)
 
-table pay-kinds "207(e) and 778.116 to 778.224: whether remuneration for employment"
+table pay-kinds "207(e) and 778.116 to 778.224: whether remuneration for employment" otherwise unencoded
     pay_kind(Kind) = Included
     row commission                  yes
     row shift_differential          yes
@@ -148,13 +150,8 @@ rule 207(e)-bonus "a bonus among it"
 
 rule 207(e)(3) "but not a discretionary bonus"
     disapplies 207(e)-bonus for remuneration(E, W, Week, Name)
-    when bonus(E, W, Week, Name) = _
+    when bonus(E, W, Week, Name)
          judged discretionary(E, W, Name)
-
-rule kind-unlisted "whether this kind of payment is in the regular rate"
-    remuneration(E, W, Week, Item) = unencoded
-    when other_pay(E, W, Week, Item, Kind) = _
-         not pay_kind(Kind) = _
 
 rule 207(e)-other "other payments for employment, and none of the exclusions"
     remuneration(E, W, Week, Item) = A
@@ -186,7 +183,7 @@ rule 207(e)(7) "under a contract, for work outside the hours it sets, at 1.5 or 
 rule premium-included "778.203, 778.207: any other premium"
     remuneration(E, W, Week, Item) = A
     when premium_paid(E, W, Week, Item) = A
-         not overtime_premium(E, W, Week, Item) = _
+         not overtime_premium(E, W, Week, Item)
 
 # ---- the regular rate: how it is figured
 
@@ -203,7 +200,7 @@ rule 778.113(b)-monthly "times 12, over 52"
 rule salary-week
     weekly(E, W, Week) = A
     when salary(E, W) = A
-         hours(E, W, Week) = _
+         hours(E, W, Week)
 
 # What the salary pays for all the hours worked: 778.114.
 rule 778.114 "the salary pays for all the hours"
@@ -213,8 +210,8 @@ rule 778.114 "the salary pays for all the hours"
 
 rule all-hours-unsaid "or nobody says what hours it is for, so it is divided by those worked (778.109)"
     all_hours(E, W)
-    when salary(E, W) = _
-         not salary_for(E, W) = _
+    when salary(E, W)
+         not salary_for(E, W)
 
 rule 778.113(a)-rate "the salary over the hours it is meant to compensate"
     salary_rate(E, W) = cents(A / Intended)
@@ -223,7 +220,7 @@ rule 778.113(a)-rate "the salary over the hours it is meant to compensate"
 
 rule no-rate-all-hours
     disapplies 778.113(a)-rate for salary_rate(E, W)
-    when salary(E, W) = _
+    when salary(E, W)
          all_hours(E, W)
 
 rule 778.109 "remuneration for the week over the hours worked"
@@ -232,7 +229,7 @@ rule 778.109 "remuneration for the week over the hours worked"
          hours(E, W, Week) = H
          H > 0
          R = sum of remuneration(E, W, Week, _)
-         not salary(E, W) = _
+         not salary(E, W)
 
 rule 778.114(a)(5) "salary and other pay over the hours worked"
     figured_rate(E, W, Week) = cents(R / H)
@@ -264,18 +261,18 @@ rule 778.107 "and in no event less than the statutory minimum"
 
 rule covered-by-pay "hours over 40 that no straight time has yet been paid for: none"
     uncovered(E, W, Week) = 0
-    when hours(E, W, Week) = _
+    when hours(E, W, Week)
 
 rule 778.315 "or those past what a salary is for"
     overrides covered-by-pay
     uncovered(E, W, Week) = max(0, H - max(40, Intended))
     when hours(E, W, Week) = H
-         salary_rate(E, W) = _
+         salary_rate(E, W)
          salary_for(E, W) = Intended
 
 rule salary-part
     uncovered_pay(E, W, Week) = $0
-    when hours(E, W, Week) = _
+    when hours(E, W, Week)
 rule salary-part-rate
     overrides salary-part
     uncovered_pay(E, W, Week) = U * S
@@ -284,7 +281,7 @@ rule salary-part-rate
 
 rule credit "207(h)(2): overtime premiums count toward it"
     overtime_credit(E, W, Week) = T
-    when hours(E, W, Week) = _
+    when hours(E, W, Week)
          T = sum of overtime_premium(E, W, Week, _)
 
 # The straight time is already paid for hours it covers, so what the statute adds is the half.
@@ -300,7 +297,7 @@ rule 207(a)(1) "hours over 40 in a workweek at one and one-half times the regula
 rule 213(a)(1) "not one employed in a bona fide executive, administrative or professional capacity, or in outside sales"
     disapplies 207(a)(1) for premium(E, W, Week)
     when employs(E, W)
-         hours(E, W, Week) = _
+         hours(E, W, Week)
          capacity_1(Capacity)
          eligible(E, W, Week, Capacity)
          judged exempt_capacity(E, W, Capacity)
@@ -308,7 +305,7 @@ rule 213(a)(1) "not one employed in a bona fide executive, administrative or pro
 rule 213(a)(17) "nor a computer employee, if paid by the hour at $27.63 or more"
     disapplies 207(a)(1) for premium(E, W, Week)
     when employs(E, W)
-         hours(E, W, Week) = _
+         hours(E, W, Week)
          eligible(E, W, Week, :computer_by_the_hour)
          judged exempt_capacity(E, W, :computer_employee)
 
@@ -317,24 +314,23 @@ rule none-claimed "no exemption is claimed"
     disapplies eligible-unless for eligible(E, W, Week, Capacity)
     disapplies eligible-computer-hourly for eligible(E, W, Week, Capacity)
     when agreed_nonexempt(E, W)
-         hours(E, W, Week) = _
          capacity(Capacity)
 
 # Part 541 takes these away: see cfr541.owes.
 rule eligible-unless "every capacity is open until the regulations close it"
     eligible(E, W, Week, Capacity)
     when employs(E, W)
-         hours(E, W, Week) = _
+         hours(E, W, Week)
          capacity_1(Capacity)
 
 rule eligible-computer-hourly "213(a)(17)(D)"
     eligible(E, W, Week, :computer_by_the_hour)
     when employs(E, W)
-         hours(E, W, Week) = _
+         hours(E, W, Week)
          hourly_rate_of(E, W) = Rate
          Rate >= $27.63
 
-fact hourly_rate_of(Employer: party, Worker: party) = Rate: USD "paid by the hour at this rate"
+fact hourly_rate_of(Employer, Worker) = Rate: USD "paid by the hour at this rate"
     attested by Employer or Worker
 
 table capacities-1 "213(a)(1)"
@@ -443,5 +439,5 @@ rule 541.4 "a worker cannot waive what the Act gives"
 # above: it takes away the power over the whole week's wages, not only what the Act requires.
 rule 531.34 "scrip, tokens, credit cards, coupons and similar devices do not pay wages"
     disapplies settlement/power-to-accept for may_accept(W, E, :wages, Week, U)
-    when owes(E, W, :wages, Week) = _
-         accepts(W, E, :wages, U) = _
+    when owes(E, W, :wages, Week)
+         accepts(W, E, :wages, U)

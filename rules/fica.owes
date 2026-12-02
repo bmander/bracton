@@ -10,32 +10,24 @@ use "withholding.owes"
 link "(31\d\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/3121"
 
-rule no-base "the contribution and benefit base for this year"
-    wage_base(Year) = unencoded
-    when payday(_, _, _) = Day
-         Year = year(Day)
-         not base(Year) = _
+types Employer: party, Worker: party, Amount: USD
 
-table base "section 230 of the Social Security Act, as determined by the Administration"
-    base(Year) = Amount
+table base "the contribution and benefit base: section 230 of the Social Security Act, as the Administration determines it" otherwise unencoded
+    wage_base(Year) = Amount
     row 2025 $176,100
     row 2026 $184,500
 
-rule base-known
-    wage_base(Year) = A
-    when base(Year) = A
-
 # ---- wages (3121(a))
 
-fact excluded_pay(Employer: party, Worker: party, Week: date, Item: symbol, Kind: symbol)
-    = Amount: USD
+fact excluded_pay(Employer, Worker, Week: date, Item: symbol, Kind: symbol)
+    = Amount
     "part of the week's pay that is not wages, or taken from it under a plan"
     attested by Employer or Worker
-fact predecessor_wages(Employer: party, Worker: party, Year: number) = Amount: USD
+fact predecessor_wages(Employer, Worker, Year: number) = Amount
     "paid that year by one whose business the employer took over"
     attested by Employer
 
-table exclusions "3121(a)"
+table exclusions "3121(a)" otherwise unencoded
     not_wages(Kind)
     row medical_plan                 # (2)(B)
     row workers_compensation         # (2)(A)
@@ -52,11 +44,6 @@ rule excluded
     when excluded_pay(E, W, Week, Item, Kind) = A
          not_wages(Kind)
 
-rule exclusion-unlisted "whether this kind of pay is wages"
-    taken_out(E, W, Week, Item) = unencoded
-    when excluded_pay(E, W, Week, Item, Kind) = _
-         not not_wages(Kind)
-
 rule 3121(a) "all remuneration for employment, but for the exclusions"
     wages(E, W, Day, Week) = T - Out
     when employs(E, W)
@@ -67,7 +54,7 @@ rule 3121(a) "all remuneration for employment, but for the exclusions"
 
 rule paid-before "wages paid by the employer earlier in the calendar year"
     before(E, W, Week) = Sum + Predecessor
-    when wages(E, W, Day, Week) = _
+    when wages(E, W, Day, Week)
          Sum = sum of wages(E, W, D2, _) where year(D2) = year(Day) and D2 < Day
          Predecessor = sum of predecessor_wages(E, W, year(Day))
 

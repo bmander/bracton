@@ -2,10 +2,12 @@ public wages "Stand-ins for a payment of wages in the publication's tables and e
 
 use "../rules/fit.owes"
 
-fact wages_paid(Employer: party, Worker: party, Period: date) = Amount: USD
+types Employer: party, Worker: party
+
+fact wages_paid(Employer, Worker, Period: date) = Amount: USD
     "wages for the period, paid on the day the period is named by"
     attested by Employer or Worker
-fact paid_every(Employer: party, Worker: party)
+fact paid_every(Employer, Worker)
     = Frequency: one of (:semiannually, :quarterly, :monthly, :semimonthly, :biweekly,
         :weekly, :daily)
     attested by Employer or Worker
@@ -15,7 +17,7 @@ rule given-wages
     when wages_paid(E, W, P) = T
 rule given-date
     pay_date(E, W, P) = P
-    when wages_paid(E, W, P) = _
+    when wages_paid(E, W, P)
 rule given-period
     pay_period(E, W) = F
     when paid_every(E, W) = F

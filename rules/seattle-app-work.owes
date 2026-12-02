@@ -8,55 +8,58 @@ use "settlement.owes"
 # Where the text each rule encodes is published. A label matches the first pattern it fits.
 link ".*" "https://clerk.seattle.gov/search/ordinances/126595"
 
-fact offer(Company: party, Worker: party, Offer: symbol) = Day: date
+types Company: party, Worker: party, Offer: symbol, Number: number, Amount: USD, Day: date,
+    Minutes: number
+
+fact offer(Company, Worker, Offer) = Day
     "an offer accepted, and the date"
     attested by Company or Worker
-fact on_demand_company(Company: party) "primarily engaged in on-demand offers"
+fact on_demand_company(Company) "primarily engaged in on-demand offers"
     attested by Company
-fact must_start_within(Company: party, Worker: party, Offer: symbol) = Hours: number
+fact must_start_within(Company, Worker, Offer) = Hours: number
     "how soon after acceptance performance must begin"
     attested by Company or Worker
-fact requires_seattle(Company: party, Worker: party, Offer: symbol)
+fact requires_seattle(Company, Worker, Offer)
     "the offer requires performance within Seattle"
     attested by Company or Worker
-fact segment(Company: party, Worker: party, Offer: symbol, Number: number) = Kind: symbol
+fact segment(Company, Worker, Offer, Number) = Kind: symbol
     "to_start, performance, commercial_stop, personal, off_duty or passing_through"
     attested by Company or Worker
-fact segment_minutes(Company: party, Worker: party, Offer: symbol, Number: number) = Minutes: number
+fact segment_minutes(Company, Worker, Offer, Number) = Minutes
     attested by Company or Worker
-fact segment_miles(Company: party, Worker: party, Offer: symbol, Number: number) = Miles: number
+fact segment_miles(Company, Worker, Offer, Number) = Miles: number
     attested by Company or Worker
-fact segment_in(Company: party, Worker: party, Offer: symbol, Number: number) = City: symbol
+fact segment_in(Company, Worker, Offer, Number) = City: symbol
     attested by Company or Worker
-fact counted_in(Company: party, Worker: party, Offer: symbol, Number: number, OtherOffer: symbol)
+fact counted_in(Company, Worker, Offer, Number, OtherOffer: symbol)
     "the same time and miles as in another offer of the company"
     attested by Company or Worker
-fact company_vehicle(Company: party, Worker: party, Offer: symbol)
+fact company_vehicle(Company, Worker, Offer)
     "the company owns and maintains the vehicle"
     attested by Company or Worker
-fact outcome(Company: party, Worker: party, Offer: symbol) = Outcome: symbol
+fact outcome(Company, Worker, Offer) = Outcome: symbol
     "completed, cancelled_by_customer, cancelled_by_company, cancelled_by_business or cancelled_by_worker"
     attested by Company or Worker
-fact cancel_reason(Company: party, Worker: party, Offer: symbol) = Reason: symbol
+fact cancel_reason(Company, Worker, Offer) = Reason: symbol
     "the worker's reason"
     attested by Worker
-fact minutes_to_cancel(Company: party, Worker: party, Offer: symbol) = Minutes: number
+fact minutes_to_cancel(Company, Worker, Offer) = Minutes
     "from acceptance"
     attested by Company or Worker
-fact cancellation_fee(Company: party, Worker: party, Offer: symbol)
+fact cancellation_fee(Company, Worker, Offer)
     "the company charged the customer one"
     attested by Company or Worker
-fact network_payment(Company: party, Worker: party, Offer: symbol) = Amount: USD
+fact network_payment(Company, Worker, Offer) = Amount
     "paid by the company, without tips, bonuses or incentives"
     attested by Company or Worker
-fact tips(Company: party, Worker: party, Offer: symbol) = Amount: USD
+fact tips(Company, Worker, Offer) = Amount
     attested by Company or Worker
-fact incentives(Company: party, Worker: party, Offer: symbol) = Amount: USD
+fact incentives(Company, Worker, Offer) = Amount
     attested by Company or Worker
-fact pay_day(Company: party, Worker: party, Offer: symbol) = Day: date
+fact pay_day(Company, Worker, Offer) = Day
     attested by Company
 
-judgment with_cause(Company: party, Worker: party, Offer: symbol)
+judgment with_cause(Company, Worker, Offer)
     "Is the reason {Worker} gave for cancelling {Offer} a cause under SMC 8.37.080.C, and true?"
     answered by Company
     open to Worker
@@ -64,7 +67,7 @@ judgment with_cause(Company: party, Worker: party, Offer: symbol)
 
 # ---- rates
 
-table per-minute
+table per-minute otherwise unencoded
     per_minute(Year) = Rate
     row 2024 $0.44
     row 2025 $0.45
@@ -114,7 +117,7 @@ rule on-demand "must start within two hours of acceptance"
          H <= 2
 rule on-demand-company "or any offer of an on-demand company"
     on_demand(C, W, O)
-    when offer(C, W, O) = _
+    when offer(C, W, O)
          on_demand_company(C)
 
 rule 8.37.050.B.5.a "every offer but one cancelled by the worker"
@@ -236,12 +239,6 @@ rule 240-120(4)(c) "not an on-demand offer cancelled within three minutes and a 
          Miles = sum of segment_miles(C, W, O, _)
          Miles < 0.25
          not cancellation_fee(C, W, O)
-
-rule not-this-year "the rates for this year"
-    offer_minimum(C, W, O) = unencoded
-    when payable(C, W, O)
-         offer(C, W, O) = Day
-         not per_minute(year(Day)) = _
 
 rule 8.37.050.A "the greater"
     offer_minimum(C, W, O) = max(T, F)

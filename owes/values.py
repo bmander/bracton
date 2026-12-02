@@ -75,6 +75,38 @@ def amount_text(x: Fraction, minor: int | None) -> str:
     return f"{float(x):,.6f}".rstrip("0")       # e.g. a rate of $9.375 an hour
 
 
+@total_ordering
+@dataclass(frozen=True)
+class Period:
+    """A calendar month or quarter: 2026-11, 2026-Q3. Periods of a kind are in order, and adding
+    a number moves that many periods on."""
+    kind: str                   # "month" or "quarter"
+    year: int
+    n: int                      # 1 to 12, or 1 to 4
+
+    def __str__(self):
+        return f"{self.year}-Q{self.n}" if self.kind == "quarter" else f"{self.year}-{self.n:02d}"
+
+    def __lt__(self, other):
+        if isinstance(other, Period) and other.kind == self.kind:
+            return (self.year, self.n) < (other.year, other.n)
+        return NotImplemented
+
+    @property
+    def per_year(self):
+        return 4 if self.kind == "quarter" else 12
+
+    def moved(self, k: int) -> "Period":
+        y, n = divmod(self.year * self.per_year + self.n - 1 + k, self.per_year)
+        return Period(self.kind, y, n + 1)
+
+    def start(self) -> date:
+        return date(self.year, (self.n - 1) * 3 + 1 if self.kind == "quarter" else self.n, 1)
+
+    def end(self) -> date:
+        return self.moved(1).start() - timedelta(days=1)
+
+
 @dataclass(frozen=True)
 class Symbol:
     name: str
@@ -91,6 +123,18 @@ class _Unknown:
 
 
 UNKNOWN = _Unknown()
+
+
+class _Any:
+    """A table row or conclusion that holds for any value of an argument: `_`."""
+
+    def __repr__(self):
+        return "_"
+
+    __str__ = __repr__
+
+
+ANY = _Any()
 
 
 def round_half_up(x: Fraction) -> int:
@@ -152,6 +196,10 @@ def arith(op: str, a, b):
             return Quantity(a.amount + sign * b.amount, a.units)
         if isinstance(a, date) and num_b and b.denominator == 1:
             return a + timedelta(days=sign * int(b))
+        if isinstance(a, Period) and num_b and b.denominator == 1:
+            return a.moved(sign * int(b))
+        if op == "-" and isinstance(a, Period) and isinstance(b, Period) and a.kind == b.kind:
+            return Fraction((a.year - b.year) * a.per_year + a.n - b.n)
         if op == "-" and isinstance(a, date) and isinstance(b, date):
             return Fraction((a - b).days)
     if op in "*/" and (num_a or q_a) and (num_b or q_b):
@@ -175,7 +223,9 @@ def compare(op: str, a, b):
     if isinstance(a, Quantity) and isinstance(b, Quantity) and a.units != b.units:
         raise ValueProblem(f"cannot compare {show(a)} {op} {show(b)}: "
                            f"{a.unit_name()} and {b.unit_name()} are different units")
-    if type(a) is not type(b) or not isinstance(a, (Fraction, Quantity, date)):
+    if isinstance(a, Period) and isinstance(b, Period) and a.kind != b.kind:
+        raise ValueProblem(f"cannot compare {show(a)} {op} {show(b)}: a {a.kind} and a {b.kind}")
+    if type(a) is not type(b) or not isinstance(a, (Fraction, Quantity, date, Period)):
         raise ValueProblem(f"cannot compare {show(a)} {op} {show(b)}")
     return {"<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b}[op]
 
@@ -226,18 +276,65 @@ def _unit_of(x):
     raise ValueProblem(f"unit_of() wants an amount, not {show(x)}")
 
 
-def _year(d):
+def _date(d, what):
     if not isinstance(d, date):
-        raise ValueProblem(f"year() wants a date, not {show(d)}")
-    return Fraction(d.year)
+        raise ValueProblem(f"{what}() wants a date, not {show(d)}")
+    return d
+
+
+def _year(d):
+    return Fraction(_date(d, "year").year)
 
 
 def _next_month(d, day):
     """The given day of the month after the date."""
     if not isinstance(d, date) or not isinstance(day, Fraction):
         raise ValueProblem("next_month() wants a date and a day of the month")
-    year, month = (d.year + 1, 1) if d.month == 12 else (d.year, d.month + 1)
-    return date(year, month, int(day))
+    p = _month_of(d).moved(1)
+    return date(p.year, p.n, int(day))
+
+
+def _month(d):
+    """1 for January to 12 for December."""
+    return Fraction(_date(d, "month").month)
+
+
+def _month_end(d):
+    """The last day of the date's month."""
+    return _month_of(_date(d, "month_end")).end()
+
+
+def _add_months(d, n):
+    """The same day n months on, or the month's last day if it has no such day."""
+    d = _date(d, "add_months")
+    if not isinstance(n, Fraction) or n.denominator != 1:
+        raise ValueProblem(f"add_months() wants a whole number of months, not {show(n)}")
+    p = _month_of(d).moved(int(n))
+    return date(p.year, p.n, min(d.day, p.end().day))
+
+
+def _quarter_start(d):
+    return _quarter_of(_date(d, "quarter_start")).start()
+
+
+def _quarter_end(d):
+    return _quarter_of(_date(d, "quarter_end")).end()
+
+
+def _quarter_of(d):
+    d = _date(d, "quarter_of")
+    return Period("quarter", d.year, (d.month - 1) // 3 + 1)
+
+
+def _month_of(d):
+    d = _date(d, "month_of")
+    return Period("month", d.year, d.month)
+
+
+def _period(p, what):
+    if not isinstance(p, Period):
+        raise ValueProblem(f"{what}() wants a month or a quarter, not {show(p)}")
+    return p
 
 
 def _day(y, m, d):
@@ -257,9 +354,7 @@ def _nearest(x, n):
 
 def _weekday(d):
     """1 for Monday to 7 for Sunday."""
-    if not isinstance(d, date):
-        raise ValueProblem(f"weekday() wants a date, not {show(d)}")
-    return Fraction(d.isoweekday())
+    return Fraction(_date(d, "weekday").isoweekday())
 
 
 FUNCTIONS = {
@@ -272,6 +367,15 @@ FUNCTIONS = {
     "unit_of": (1, _unit_of),
     "year": (1, _year),
     "next_month": (2, _next_month),
+    "month": (1, _month),
+    "month_end": (1, _month_end),
+    "add_months": (2, _add_months),
+    "quarter_start": (1, _quarter_start),
+    "quarter_end": (1, _quarter_end),
+    "quarter_of": (1, _quarter_of),
+    "month_of": (1, _month_of),
+    "start": (1, lambda p: _period(p, "start").start()),
+    "end": (1, lambda p: _period(p, "end").end()),
     "day": (3, _day),
     "nearest": (2, _nearest),
     "weekday": (1, _weekday),

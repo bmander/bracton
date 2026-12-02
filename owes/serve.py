@@ -99,17 +99,22 @@ def declarations(program) -> dict:
         types = decl.types or (None,) * len(decl.atom.args)
         return [{"name": a.name, "type": type_info(t, program)} for a, t in zip(decl.atom.args, types)]
 
+    def value(decl):
+        if not isinstance(decl.atom.value, lang.Var):
+            return None
+        return {"name": decl.atom.value.name, "type": type_info(decl.value_type, program)}
+
     facts = []
     for pred, d in sorted(program.facts.items()):
         facts.append({
             "pred": pred, "gloss": d.gloss, "where": d.where, "args": args(d),
-            "value": ({"name": d.atom.value.name, "type": type_info(d.value_type, program)}
-                      if isinstance(d.atom.value, lang.Var) else None),
+            "value": value(d),
             "attesters": [party_of(p, d) for p in d.attesters]})
     judgments = []
     for pred, d in sorted(program.judgments.items()):
         judgments.append({
             "pred": pred, "question": d.question, "where": d.where, "args": args(d),
+            "value": value(d),
             "answered_by": party_of(d.answered_by, d), "open_to": party_of(d.open_to, d),
             "settled_by": party_of(d.settled_by, d)})
     return {"facts": facts, "judgments": judgments}
@@ -167,6 +172,8 @@ def questions(model) -> dict:
                                   ("settled_by", decl.settled_by)):
                 q[name] = show(model._resolve_party(pattern, decl, issue.args))
             q["what_if"] = what_if(model, (issue.pred, issue.args))
+            if decl.asks_value:
+                q["value"] = type_info(decl.value_type, model.program)
         open_.append(q)
     for (pred, args), challenges in model.contested.items():
         a = model.answers[(pred, args)]
@@ -288,7 +295,11 @@ def entry(program, data) -> str:
         return (f"event {atom_text(program, program.facts, data)} on {on}\n"
                 f"    attested by {', '.join(attested)}")
     if kind == "answer":
-        yes = {"yes": "yes", "no": "no"}.get(str(data.get("answer")))
+        decl = program.judgments.get(str(data.get("pred", "")))
+        if decl is not None and decl.asks_value:
+            yes = literal(data.get("answer", ""), type_info(decl.value_type, program))
+        else:
+            yes = {"yes": "yes", "no": "no"}.get(str(data.get("answer")))
         if yes is None:
             raise Refused("an answer is yes or no")
         return (f"answer {atom_text(program, program.judgments, data)} is {yes} on {on}\n"

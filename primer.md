@@ -110,7 +110,7 @@ corner_shop owes quick_bikes $700.00 for carriage, 2026-04-01, due 2026-05-15
 - **Values** are symbols, numbers (`120`), amounts (`$5`), dates (`2026-03-01`), percentages,
   strings and `yes`/`no`. **Arithmetic is exact**, and **an amount carries its unit**: `N * $5`
   is dollars; `$5 * $5` is an error. Step 16 has other units.
-- **Functions**: `next_month(Month, 15)` is the 15th of the month after. There are twelve; see
+- **Functions**: `next_month(Month, 15)` is the 15th of the month after. There are twenty-one; see
   the reference.
 
 `explain` shows the proof:
@@ -442,6 +442,10 @@ everything that rests on it. It turns on one of:
 | `gap` | law marked `unencoded` |
 | `judgment` | a question nobody has answered (step 11) |
 | `error` | arithmetic that makes no sense, such as dollars times dollars, or dollars plus yen |
+
+A table can say this for itself: `table floor "the least a parcel may pay" otherwise unencoded`
+makes a lookup with no row for its key a gap, without a rule like `1-unlisted`. It works only where
+the lookup gives the key, as `least_rate(year(Month))` does.
 
 The issue is dropped where it cannot matter: two rules that give the same value do not conflict,
 and an open question under a rule that fails anyway changes nothing. Whatever is called decided
@@ -968,6 +972,7 @@ one program.
 | `$30`, `€1,246.26`, `800 JPY`, `425 vouchers` | an amount in a unit | exact, until a rule rounds it. A sign or a unit must be declared, but for `$` |
 | `22%` | a number | `0.22` |
 | `2026-11-02` | a date | |
+| `2026-11`, `2026-Q3` | a month, a quarter | in order within a kind; `2026-Q3 + 1` is `2026-Q4` |
 | `"time clock"` | a string | no escapes |
 | `yes`, `no` | yes or no | |
 
@@ -980,6 +985,7 @@ one program.
 | amounts in two units ±, a unit times itself, amount ± number | an error, which makes what rests on it undecided |
 | date ± number | a date that many days away |
 | date − date | a number of days |
+| period ± number, period − period | the period that many on; a number of periods |
 
 The exception is `0`: a sum of nothing is a plain `0`, and may be added to or compared with an
 amount in any unit.
@@ -994,7 +1000,14 @@ amount in any unit.
 | `year(d)` | the year, as a number |
 | `day(y, m, d)` | the date |
 | `next_month(d, n)` | day `n` of the month after `d` |
+| `month(d)` | the month, 1 to 12 |
+| `month_end(d)`, `add_months(d, n)` | the last day of `d`'s month; the same day `n` months on, or that month's last |
+| `quarter_start(d)`, `quarter_end(d)` | the first and last days of `d`'s quarter |
+| `quarter_of(d)`, `month_of(d)` | the quarter, the month, as a period |
+| `start(p)`, `end(p)` | a period's first and last days |
 | `weekday(d)` | 1 for Monday to 7 for Sunday |
+
+So "the last day of the month after the quarter" is `month_end(add_months(quarter_end(Day), 1))`.
 
 ## Declarations
 
@@ -1002,15 +1015,27 @@ amount in any unit.
 unit NAME ["gloss"] [minor PLACES] [written SIGN]
 fact NAME(Arg[: type], ...) [= Var[: type]] ["gloss"]
     attested by Party or Party
-term NAME(Arg[: type], ...) [= Var[: type]] ["gloss"]
-judgment NAME(Arg[: type], ...) "question with {Args}"
+term NAME(Arg[: type], ...) [= Var[: type]] [over Arg] ["gloss"]
+judgment NAME(Arg[: type], ...) [= Var[: type]] "question with {Args}"
     answered by Party
     open to Party
     settled by Party
-table LABEL ["gloss"]
+table LABEL ["gloss"] [otherwise unencoded]
     NAME(Args) [= Var]
     row VALUE ...
+types Arg: type, ...
 ```
+
+- **`otherwise unencoded`**: a lookup that gives the table's key and finds no row is a gap, not
+  silence (step 9 does this by hand).
+- **`_` in a row** is a row for any value of that argument. A row for the value itself wins over it.
+- **`types`** gives an argument name its type in every declaration of the file that leaves it out.
+- **A judgment with a value** is answered with one, as `is $412`, and read as `judged j(X) = V`.
+  Unanswered, what rests on it is undecided.
+- **`over Arg`** lets a term rest on itself at earlier values of that argument: a balance carried
+  from year to year. Each value is worked out in turn, from the earliest, seeing only earlier ones;
+  the rule must give the argument before it reads the term, and reading the same or a later value
+  is an error.
 
 A rules file may say where the text its rules encode is published, and a rule may say for itself:
 
@@ -1056,20 +1081,25 @@ rule LABEL ["gloss"]
     [from DATE] [until DATE] at EXPR
 ```
 
-A rule that only `disapplies` has no conclusion. One that concludes `owes` must have `due`.
+A rule that only `disapplies` has no conclusion, and the variables of its `for` key that its body does
+not give range over what the rules it sets aside conclude. One that concludes `owes` must have
+`due`. A conclusion may have `_` for an argument, and then holds for any value of it.
 
 | Premise | Holds when |
 |---|---|
 | `p(X, Y) = V` | there is such an atom; unbound variables are bound, once for each match |
-| `p(X, Y)` | the atom holds (its value is yes) |
+| `p(X, Y)` | the atom holds (its value is yes); for something with values, it has one |
 | `p(X, _) = _` | there is such an atom, whatever its value |
-| `not p(X) = _` | there is none |
-| `not p(X, Z) = _ where Z < D` | there is none for which the conditions hold |
+| `not p(X)` | there is none |
+| `not p(X, Z) where Z < D` | there is none for which the conditions hold |
 | `judged j(X)`, `judged not j(X)` | the judgment was answered yes, no |
+| `judged j(X) = V` | the judgment, answered with a value, was answered `V` |
 | `A < B` (`= != < <= > >=`) | the comparison holds. Ordering is only between numbers, amounts in one unit, or dates |
 | `V = EXPR` | with `V` unbound, binds it |
 | `T = sum of p(X, _)` | binds `T` to the sum of the matching values |
 | `T = sum of p(X, D) where D <= Day` | the same, of those for which the conditions hold |
+| `T = min of p(X, _)`, `max of`, `count of` | the least, the greatest, how many. Of nothing, min and max do not hold; a count is 0 |
+| `V = latest of p(X, D) by D` | the value of the match latest by `D`; of nothing, it does not hold |
 
 Premises are read top to bottom; a variable must be bound before it is used anywhere but as a
 bare argument or value of an atom.
@@ -1115,8 +1145,10 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
 - `owes` without a due date or without four arguments;
 - `overrides` or `disapplies` naming no rule, or a rule about another predicate;
 - rules that override each other in a circle;
-- a circular definition: a predicate that rests, through other rules, on itself. Some tax law is
-  circular on purpose; it cannot be written here yet;
+- a circular definition: a predicate that rests, through other rules, on itself, but for a term
+  declared `over` an argument, resting on itself at earlier values of it. Some tax law is circular
+  on purpose, at the same time; it cannot be written here yet;
+- a rule for a term declared `over` an argument that reads the term before it knows the argument;
 - a contract that speaks of others, sets aside a public rule not marked `waivable`, or sets aside a
   contract between other parties;
 - an event, answer or challenge about something undeclared, or with the wrong arguments;
@@ -1130,7 +1162,9 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
 - **A name that looks like another is warned of, not refused.** `аcme` with a Cyrillic `а` is not
   `acme`. Read the warnings.
 - **Silence is absence.** A missing fact makes `not` succeed and a sum smaller. Where silence
-  should be a gap, say so with `unencoded` (step 9).
+  should be a gap, say so with `unencoded` (step 9) or `otherwise unencoded` on a table. A rule
+  that lists a table with its key left open, as `wage(Y) = W when rate(Y) = W` does, still goes
+  silent: read the table by its key where it is used.
 - **A sum of nothing is 0**, so guard obligations with `T > 0` (step 4).
 - **One key, one value.** Parts of a total need distinct keys (step 4).
 - **A conclusion is one line**, with its `due`. Premises are one to a line.

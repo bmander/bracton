@@ -29,6 +29,11 @@ def headline(key, cell) -> str:
             f"due {show(inst.due)}")
 
 
+def obligation_text(key) -> str:
+    debtor, creditor, kind, period = map(show, key)
+    return f"{debtor} owes {creditor} for {kind}, {period}"
+
+
 def wanted(model, about):
     for key, cell in model.obligations():
         if not about or all(any(normal(a.removeprefix(":")) == show(part) for part in key)
@@ -50,6 +55,13 @@ def print_warnings(model):
 
 def what_if(model, issue_key) -> list[str]:
     """The obligations that come out differently with each answer to a judgment."""
+    decl = model.program.judgments[issue_key[0]]
+    if decl.asks_value:
+        turns = sorted({obligation_text(k) for k, c in model.obligations() if c.undecided
+                        and any((i.pred, i.args) == issue_key for i in c.issues)})
+        what = decl.value_type.describe() if decl.value_type else "a value"
+        return [f"answered with {what}; on it turns: {t}" for t in turns] or \
+            [f"answered with {what}"]
     by_answer = {}
     for answer in (True, False):
         m = Model(model.program, model.as_of, {**model.suppose, issue_key: answer})
@@ -60,9 +72,7 @@ def what_if(model, issue_key) -> list[str]:
     for key in sorted({**by_answer[True], **by_answer[False]}, key=lambda k: list(map(show, k))):
         yes, no = (by_answer[a].get(key, "nothing") for a in (True, False))
         if yes != no:
-            debtor, creditor, kind, period = map(show, key)
-            lines.append(f"{debtor} owes {creditor} for {kind}, {period}:  "
-                         f"if yes {yes}, if no {no}")
+            lines.append(f"{obligation_text(key)}:  if yes {yes}, if no {no}")
     return lines
 
 
@@ -157,8 +167,7 @@ def cmd_reconcile(args):
         a, b = (m.cell("owes", key) for m in (ours, theirs))
         va, vb = (("nothing" if not c or not c.holding else
                    amount(c.winner.value) if c.winner else "undecided") for c in (a, b))
-        debtor, creditor, kind, period = map(show, key)
-        title = f"{debtor} owes {creditor} for {kind}, {period}"
+        title = obligation_text(key)
         if va == vb:
             print(f"{title}: {va}, agreed")
             continue

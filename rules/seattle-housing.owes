@@ -10,6 +10,8 @@ use "seattle-pay.owes"
 link "5\.37\..*" "https://www.seattle.gov/documents/Departments/CityFinance/Seattle%20Taxes/Social%20Housing%20Developer%20Tax/Res.%2032142-Att.%20A_I-137.pdf"
 link ".*" "https://www.seattle.gov/city-finance/about-city-finance/directors-rules/directors-rule-5-981"
 
+types Business: party, Worker: party, Year: number, Quarter: number, Hours: number
+
 rule 5.37.020 "excess compensation is annual compensation in excess of $1,000,000"
     excess(B, W, Y, Q) = max($0, C - $1,000,000)
     when compensation(B, W, Y, Q) = C
@@ -24,18 +26,18 @@ rule (3)(d) "what of it is paid in Seattle, for what a city may tax"
 
 rule forty-hours "under the Hours Method, not one who works less than 40 hours in Seattle"
     disapplies (3)(d) for seattle_excess(B, W, Y, Q)
-    when excess(B, W, Y, Q) = _
+    when excess(B, W, Y, Q)
          elects_hours(B, :housing, Y)
          hours_in_seattle(B, W, Y) = H
          H < 40
 
 # After example 28: until the last quarter, what accrues in a quarter takes that quarter's hours,
 # and the last quarter's return makes the year right.
-fact quarter_hours_in_seattle(Business: party, Worker: party, Year: number, Quarter: number)
-    = Hours: number
+fact quarter_hours_in_seattle(Business, Worker, Year, Quarter)
+    = Hours
     attested by Business or Worker
-fact quarter_hours_everywhere(Business: party, Worker: party, Year: number, Quarter: number)
-    = Hours: number
+fact quarter_hours_everywhere(Business, Worker, Year, Quarter)
+    = Hours
     attested by Business or Worker
 
 rule by-year "as the year's excess accrues"
@@ -65,7 +67,7 @@ rule last-quarter "the fourth quarter makes the year right"
 
 rule earlier-hours
     earlier_hours(B, W, Y)
-    when quarter_hours_in_seattle(B, W, Y, Q) = _
+    when quarter_hours_in_seattle(B, W, Y, Q)
          Q < 4
 
 rule early
@@ -81,7 +83,7 @@ rule early
 
 rule 5.37.040.B "5% of the excess compensation paid in Seattle"
     sht_to_date(B, Y, Q) = cents(T * 5%)
-    when excess(B, _, Y, Q) = _
+    when excess(B, _, Y, Q)
          T = sum of seattle_excess(B, _, Y, Q)
 
 rule (4)(b) "a business that cities cannot tax"
@@ -101,7 +103,7 @@ table filing-dates "FAQ: January 31, April 30, July 31, and October 31"
 
 rule filing
     filing(B, Y, Q) = day(Y + Later, Month, Day)
-    when excess(B, _, Y, Q) = _
+    when excess(B, _, Y, Q)
          filing_date(Q, Later, Month) = Day
 
 rule (7)(a) "for 2025, all due with the fourth quarter"

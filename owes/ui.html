@@ -287,12 +287,15 @@ function answerForm(q, kind, parties) {
   const msg = message();
   const by = el("input", { value: parties[0] || "", required: true, list: "parties" });
   const forSel = el("select", {}, parties.map(p => el("option", {}, p)));
-  const answer = el("select", {}, el("option", {}, "yes"), el("option", {}, "no"));
+  // a judgment answered with a value gets a field for it, typed like any other
+  const valued = q.value ? field({ pred: q.pred }, -1, { name: "Answer", type: q.value }, () => {}) : null;
+  const answer = valued ? { get value() { return valued.get(); } }
+                        : el("select", {}, el("option", {}, "yes"), el("option", {}, "no"));
   const because = el("input", { required: true, placeholder: "the reason, in a sentence" });
   const on = el("input", { type: "date", value: today(), required: true });
   const form = el("form", {},
     el("div", { class: "grid" },
-      kind === "answer" ? el("label", {}, "Answer", answer) : null,
+      kind === "answer" ? (valued ? valued.label : el("label", {}, "Answer", answer)) : null,
       el("label", {}, kind === "answer" ? "Answered by (a person)" : "Challenged by", by),
       kind === "answer" ? el("label", {}, "For the party", forSel) : null,
       el("label", {}, "On", on)),

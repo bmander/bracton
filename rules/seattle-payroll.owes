@@ -17,13 +17,15 @@ use "seattle-pay.owes"
 link "5\.38\..*" "https://clerk.seattle.gov/search/ordinances/126108"
 link ".*" "https://www.seattle.gov/documents/Departments/FAS/Rules/CF_322022_5-980.pdf"
 
-fact reported_payroll(Business: party, Year: number) = Amount: USD
+types Business: party, Year: number
+
+fact reported_payroll(Business, Year) = Amount: USD
     "Seattle payroll expense for the year, as reported"
     attested by Business or :seattle
-fact grocery_share(Business: party, Year: number) = Share: number
+fact grocery_share(Business, Year) = Share: number
     "share of gross income from food exempt from retail sales tax"
     attested by Business
-judgment nonprofit_healthcare(Business: party, Year: number)
+judgment nonprofit_healthcare(Business, Year)
     "Was {Business} in {Year} a nonprofit healthcare entity?"
     answered by Business
     open to :seattle
@@ -100,12 +102,12 @@ table rates
 
 rule schedule-early
     schedule(Y) = :early
-    when level_from(Y, 1) = _
+    when level_from(Y, 1)
          Y < 2024
 
 rule schedule-late
     schedule(Y) = :late
-    when level_from(Y, 1) = _
+    when level_from(Y, 1)
          Y >= 2024
 
 # ---- payroll expense
@@ -124,13 +126,13 @@ rule (5)(e) "under the Hours Method, not one who works less than 40 hours in Sea
 
 rule payroll "the payroll expense of the business"
     total_payroll(B, Y) = T + Temporary
-    when compensation(B, _, Y, 4) = _
+    when compensation(B, _, Y, 4)
          T = sum of payroll_expense(B, _, Y)
          Temporary = sum of temporary_expense(B, _, Y)
 
 rule prior-derived
     prior_payroll(B, Y) = T
-    when total_payroll(B, Y) = _
+    when total_payroll(B, Y)
          T = sum of total_payroll(B, Y - 1)
 
 # 5.38.025.D: the same method decides the exemption and the tax. Payroll for the prior year figured
@@ -138,15 +140,15 @@ rule prior-derived
 rule 5.38.025.D "the prior year's payroll by this year's method"
     overrides prior-derived
     prior_payroll(B, Y) = unencoded
-    when total_payroll(B, Y) = _
-         total_payroll(B, Y - 1) = _
+    when total_payroll(B, Y)
+         total_payroll(B, Y - 1)
          elects_hours(B, :payroll, Y)
          not elects_hours(B, :payroll, Y - 1)
 rule 5.38.025.D-other "or the other way about"
     overrides prior-derived
     prior_payroll(B, Y) = unencoded
-    when total_payroll(B, Y) = _
-         total_payroll(B, Y - 1) = _
+    when total_payroll(B, Y)
+         total_payroll(B, Y - 1)
          elects_hours(B, :payroll, Y - 1)
          not elects_hours(B, :payroll, Y)
 
@@ -155,19 +157,19 @@ rule prior-reported
     overrides 5.38.025.D
     overrides 5.38.025.D-other
     prior_payroll(B, Y) = T
-    when total_payroll(B, Y) = _
+    when total_payroll(B, Y)
          reported_payroll(B, Y - 1) = T
 
 # 5.38.050.D: "Businesses engaging temporary or contracted employees shall report and pay the tax on
 # the payroll expense of such temporary or contracted employees, whether or not they are from an
 # employment agency." 5-980 example 32 has the agency count its own employees. Both cannot be so.
-fact engaged_from_agency(Business: party, Worker: party, Year: number) = Agency: party
+fact engaged_from_agency(Business, Worker: party, Year) = Agency: party
     "a temporary worker the business engages through an agency that employs and pays them"
     attested by Business
 
 rule 5.38.050.D "whether the business that engages a temporary worker from an agency pays tax on them"
     temporary_expense(B, W, Y) = unencoded
-    when engaged_from_agency(B, W, Y) = _
+    when engaged_from_agency(B, W, Y)
 
 # ---- the tax (4)
 
@@ -204,7 +206,7 @@ table healthcare "SMC 5.38.045 and .070(C): not adjusted until 2024"
 
 rule (7)(a) "nonprofit healthcare may deduct the payroll expense of this range"
     disapplies 5.38.030.B for pet_on(B, W, Y)
-    when payroll_expense(B, W, Y) = _
+    when payroll_expense(B, W, Y)
          healthcare_range(Y, From) = Below
          compensation(B, W, Y, 4) = C
          C >= From
@@ -212,20 +214,20 @@ rule (7)(a) "nonprofit healthcare may deduct the payroll expense of this range"
          healthcare_claimed(B, Y)
          judged nonprofit_healthcare(B, Y)
 
-fact healthcare_claimed(Business: party, Year: number)
+fact healthcare_claimed(Business, Year)
     "the deduction for nonprofit healthcare entities is claimed"
     attested by Business
 rule not-this-year "thresholds for this year"
     pet(B, Y) = unencoded
     when total_payroll(B, Y) = T
          T > 0
-         not level_from(Y, 1) = _
+         not level_from(Y, 1)
 
 rule tax
     overrides not-this-year
     pet(B, Y) = cents(T)
-    when total_payroll(B, Y) = _
-         level_from(Y, 1) = _
+    when total_payroll(B, Y)
+         level_from(Y, 1)
          T = sum of pet_on(B, _, Y)
 
 rule 5.38.040.A.1 "exempt: less than the threshold in the prior year"
@@ -238,14 +240,14 @@ rule 5.38.040.A.1 "exempt: less than the threshold in the prior year"
 rule 5.38.040.A.2 "exempt: a grocery business, 70 percent of whose gross income is from food exempt from retail sales tax"
     disapplies not-this-year for pet(B, Y)
     disapplies tax for pet(B, Y)
-    when total_payroll(B, Y) = _
+    when total_payroll(B, Y)
          grocery_share(B, Y) = Share
          Share >= 70%
 
 rule 5.38.040.A.4 "exempt: a business that cities are preempted from taxing"
     disapplies not-this-year for pet(B, Y)
     disapplies tax for pet(B, Y)
-    when total_payroll(B, Y) = _
+    when total_payroll(B, Y)
          preemption_claimed(B, Y)
          judged preempted(B, Y)
 

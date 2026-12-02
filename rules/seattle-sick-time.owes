@@ -1,5 +1,6 @@
 public seattle_sick_time "Seattle paid sick and safe time: SMC 14.16 (Ordinance 125499, as signed), SHRR chapter 70"
-# Amounts of time are in hours. One year at a time: the balance brought forward is a fact.
+# Amounts of time are in hours. What carries over from the year before is worked out from that
+# year's balance where the years are recorded, and is a fact where it is recorded.
 # 14.16.015.B.1 counts all the year's earlier hours once an occasional worker is covered. SHRR
 # 70-040(1) begins coverage at the 241st hour and does not say what is counted. Taken: both.
 # Not encoded: permitted uses, frontloading, donated time, waivers, shifts of no fixed length.
@@ -10,53 +11,55 @@ use "seattle-wage.owes"
 link "70-.*" "https://seattle.gov/documents/departments/laborstandards/2018_psst_rules.pdf"
 link ".*" "https://clerk.seattle.gov/search/ordinances/125499"
 
-fact ftes(Employer: party, Year: number) = Number: number
+types Employer: party, Worker: party, Year: number, Hours: number, Day: date
+
+fact ftes(Employer, Year) = Number: number
     "full-time equivalents, on average per week, everywhere"
     attested by Employer
-fact pto_policy(Employer: party, Year: number) "a combined paid time off policy"
+fact pto_policy(Employer, Year) "a combined paid time off policy"
     attested by Employer
-fact new_employer(Employer: party, Year: number)
+fact new_employer(Employer, Year)
     "within 24 months of its first hire, and not a successor"
     attested by Employer
-fact hours_worked(Employer: party, Worker: party, Year: number) = Hours: number
+fact hours_worked(Employer, Worker, Year) = Hours
     "hours worked in Seattle, overtime included, paid leave not"
     attested by Employer or Worker
-fact overtime_exempt(Employer: party, Worker: party) "exempt from overtime"
+fact overtime_exempt(Employer, Worker) "exempt from overtime"
     attested by Employer or Worker
-fact normal_week(Employer: party, Worker: party) = Hours: number
+fact normal_week(Employer, Worker) = Hours
     "hours in the employee's normal work week"
     attested by Employer or Worker
-fact weeks_worked(Employer: party, Worker: party, Year: number) = Weeks: number
+fact weeks_worked(Employer, Worker, Year) = Weeks: number
     attested by Employer or Worker
-fact occasional(Employer: party, Worker: party, Year: number)
+fact occasional(Employer, Worker, Year)
     "typically based outside the City, and working in it on an occasional basis"
     attested by Employer or Worker
-fact brought_forward(Employer: party, Worker: party, Year: number) = Hours: number
+fact brought_forward(Employer, Worker, Year) = Hours
     "unused hours carried in from the year before"
     attested by Employer or Worker
-fact used(Employer: party, Worker: party, Year: number) = Hours: number
+fact used(Employer, Worker, Year) = Hours
     "hours of sick or safe time used in the year"
     attested by Employer or Worker
-fact started(Employer: party, Worker: party) = Day: date "the first day of employment"
+fact started(Employer, Worker) = Day "the first day of employment"
     attested by Employer or Worker
-fact separated(Employer: party, Worker: party) = Day: date
+fact separated(Employer, Worker) = Day
     attested by Employer or Worker
-fact rehired(Employer: party, Worker: party) = Day: date
+fact rehired(Employer, Worker) = Day
     attested by Employer or Worker
-fact balance_at_separation(Employer: party, Worker: party) = Hours: number
+fact balance_at_separation(Employer, Worker) = Hours
     attested by Employer or Worker
-fact cashed_out(Employer: party, Worker: party) = Hours: number
+fact cashed_out(Employer, Worker) = Hours
     "hours paid out at separation, at no less than normal compensation"
     attested by Employer or Worker
-fact absence(Employer: party, Worker: party, Day: date) = Hours: number
+fact absence(Employer, Worker, Day) = Hours
     "hours the employee was scheduled to work and used sick or safe time"
     attested by Employer or Worker
-fact absent_days(Employer: party, Worker: party, Day: date) = Days: number
+fact absent_days(Employer, Worker, Day) = Days: number
     "consecutive work days of the absence that began then"
     attested by Employer or Worker
-fact hourly_rate(Employer: party, Worker: party) = Rate: USD "normal hourly compensation"
+fact hourly_rate(Employer, Worker) = Rate: USD "normal hourly compensation"
     attested by Employer or Worker
-fact annual_salary(Employer: party, Worker: party) = Amount: USD
+fact annual_salary(Employer, Worker) = Amount: USD
     attested by Employer or Worker
 
 # ---- tiers
@@ -124,7 +127,7 @@ rule 70-040(1) "one based outside and here occasionally is covered past 240 hour
 
 rule 14.16.015.B "and not before; but from then on, for the duration of employment"
     disapplies 70-050(1)(a) for accruing(E, W, Y)
-    when hours_worked(E, W, Y) = _
+    when hours_worked(E, W, Y)
          occasional(E, W, Y)
          not covered_since(E, W, Y2) where Y2 <= Y
 
@@ -134,11 +137,22 @@ rule accrued
          tier(E, Y) = Tier
          hours_for_one(Tier) = Each
 
+term balance(Employer, Worker, Year) = Hours over Year "unused paid sick and safe time at the end of the year"
+
 rule balance
     balance(E, W, Y) = Before + A - U
     when accrued(E, W, Y) = A
          Before = sum of brought_forward(E, W, Y)
          U = sum of used(E, W, Y)
+
+rule 14.16.025.G "unused hours carry over to the next year, up to the cap; where they are not recorded"
+    overrides balance
+    balance(E, W, Y) = min(Last, Cap) + A - U
+    when accrued(E, W, Y) = A
+         U = sum of used(E, W, Y)
+         not brought_forward(E, W, Y)
+         balance(E, W, Y - 1) = Last
+         carry_cap(E, Y - 1) = Cap
 
 rule carry-over
     carries_over(E, W, Y) = min(B, Cap)
@@ -156,15 +170,11 @@ rule 14.16.030.E-F "for use of more than three consecutive days"
     when absent_days(E, W, Day) = N
          N > 3
 
-rule no-wage "the minimum wage for this year"
-    sick_rate(E, W, Y) = unencoded
-    when absence(E, W, Day) = _
-         Y = year(Day)
-         not city_wage(Y) = _
-
 rule 70-090(1) "the greater of normal compensation and the minimum wage"
     sick_rate(E, W, Y) = max(Rate, Floor)
     when hourly_rate(E, W) = Rate
+         absence(E, W, Day)
+         Y = year(Day)
          city_wage(Y) = Floor
          not overtime_exempt(E, W)
 
@@ -173,7 +183,9 @@ rule 70-090(2) "annual salary over 52, over the hours in the normal week"
     sick_rate(E, W, Y) = Amount / 52 / N
     when annual_salary(E, W) = Amount
          normal_week(E, W) = N
-         city_wage(Y) = _
+         absence(E, W, Day)
+         Y = year(Day)
+         city_wage(Y)
 
 rule 14.16.010 "for the hours scheduled"
     sick_pay(E, W, Day) = cents(H * Rate)
