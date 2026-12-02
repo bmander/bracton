@@ -297,3 +297,8 @@ highly compensated exemptions. It leaves four: outside sales, teaching, law or m
 $27.63 an hour or more, computer work. The engine asks those four and not the others. Someone paid
 $20 an hour is not asked about computers. (An earlier version of this file said that nobody need ask.
 That was wrong.)
+
+## License
+
+MIT; see [LICENSE](LICENSE). The files in `bracton/unicode/` are derived from Unicode data files,
+copyright Unicode, Inc., and are used under the [Unicode License v3](https://www.unicode.org/license.txt).
