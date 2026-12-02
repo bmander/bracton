@@ -59,7 +59,7 @@ class Schedule(Files):
             "shift_rate(co, w, s) = $20"]
 
     def pay(self, *events):
-        return self.value("seattle-schedule", self.BASE + list(events), "change_pay(co, w, s, c)")
+        return self.value("seattle_schedule", self.BASE + list(events), "change_pay(co, w, s, c)")
 
     def change(self, kind, minutes=120, made="2026-03-15"):
         return [f"change(co, w, s, c) = {kind}", f"change_made(co, w, s, c) = {made}",
@@ -97,14 +97,14 @@ class Schedule(Files):
     def test_no_double_pay(self):               # 14.22.035.D
         rest = ["shift(co, w, b) = 2026-03-19", "ends(co, w, b) = 24", "starts(co, w, s) = 6",
                 "ends(co, w, s) = 10"]
-        self.assertEqual(self.value("seattle-schedule", self.BASE + rest, "rest_pay(co, w, s)"),
+        self.assertEqual(self.value("seattle_schedule", self.BASE + rest, "rest_pay(co, w, s)"),
                          "$40.00")              # four hours, all within ten of midnight
         self.assertIsNone(self.pay(*self.change("added"), *rest))
 
 
 class SickTime(Files):
     def accrued(self, hours, *more):
-        return self.value("seattle-sick-time", ["ftes(co, 2026) = 300", "occasional(co, w, 2026)",
+        return self.value("seattle_sick_time", ["ftes(co, 2026) = 300", "occasional(co, w, 2026)",
                                                 f"hours_worked(co, w, 2026) = {hours}", *more],
                           "accrued(co, w, 2026)")
 
@@ -119,7 +119,7 @@ class SickTime(Files):
 
 class Wage(Files):
     def short(self, *events, hours=10):
-        return self.value("seattle-wage", [f"seattle_hours(co, w, 2026-03-02) = {hours}", *events],
+        return self.value("seattle_wage", [f"seattle_hours(co, w, 2026-03-02) = {hours}", *events],
                           "wage_shortfall(co, w, 2026-03-02)")
 
     def test_tips_and_benefits_do_not_count(self):      # 14.19.010, 14.19.040.C
@@ -143,7 +143,7 @@ class Wage(Files):
                          "$63.90")
 
     def test_before_2025_is_a_gap(self):
-        self.assertEqual(self.value("seattle-wage", ["seattle_hours(co, w, 2024-03-04) = 10"],
+        self.assertEqual(self.value("seattle_wage", ["seattle_hours(co, w, 2024-03-04) = 10"],
                                     "wage_floor(w, 2024-03-04)"), {"gap"})
 
 

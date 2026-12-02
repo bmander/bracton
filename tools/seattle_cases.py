@@ -12,7 +12,7 @@ from pathlib import Path
 
 OUT = Path(sys.argv[1])
 LARGE = "--large" in sys.argv
-RULES = {"5-980": "seattle-payroll", "5-981": "seattle-housing", "5-013": "seattle-bo"}
+RULES = {"5-980": "seattle_payroll", "5-981": "seattle_housing", "5-013": "seattle_bo"}
 
 
 def usd(x):
@@ -89,11 +89,20 @@ class Case:
         name = f"{self.rule}-{self.n:02}"
         text = [f'case rule_{self.rule.replace("-", "_")}_{self.n} '
                 f'"Director\'s Rule {self.rule}, example {self.n}: {self.title}"', "",
-                f'use "{RULE_PATH}/{RULES[self.rule]}.brac"', "", *self.lines, "", *self.expects]
+                use(RULES[self.rule]), "", *self.lines, "", *self.expects]
         (OUT / f"{name}.brac").write_text("\n".join(text) + "\n")
 
 
-RULE_PATH = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--rules=")), "../../rules")
+# The rules by name, as files in this project use them; or by path, for cases written outside it.
+RULE_PATH = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--rules=")), None)
+
+
+def use(rules: str) -> str:
+    if RULE_PATH is None:
+        return f"use rules.{rules}"
+    return f'use "{RULE_PATH}/{rules}.brac"'
+
+
 cases = []
 
 

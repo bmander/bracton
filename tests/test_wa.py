@@ -168,7 +168,7 @@ event wages_due(acme, bo, 2026-03-01) = 2026-03-20 on 2026-03-15 attested by acm
         self.assertIsNone(value(m, "owes", "acme", "bo", "state_minimum_wage", "2026-03-01"))
 
     def test_with_seattle(self):
-        seattle = ROOT / "rules" / "seattle-wage.brac"
+        seattle = ROOT / "rules" / "seattle_wage.brac"
         base = self.PERIOD.replace("event employs(acme, bo) on 2026-01-05 attested by acme\n", "")
         base += "event wages_for(acme, bo, 2026-03-01) = $1,300 on 2026-03-15 attested by acme\n"
         all_here = base + "event seattle_hours(acme, bo, 2026-03-01) = 80 on 2026-03-15 attested by acme\n"

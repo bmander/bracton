@@ -44,7 +44,7 @@ rule 1 "a parcel delivered is paid $5 within a week"
 ```bracton
 ledger spring "Corner Shop and Quick Bikes"
 
-use "delivery.brac"
+use scratch.delivery
 
 event delivered(corner_shop, quick_bikes, 2026-03-02) on 2026-03-02 attested by quick_bikes
 event delivered(corner_shop, quick_bikes, 2026-03-03) on 2026-03-03 attested by quick_bikes
@@ -62,7 +62,9 @@ What is here:
   keyword, and the indented lines under it belong to it. `#` starts a comment.
 - **The first block says what the file is.** `public` holds rules anyone is bound by; `ledger`
   holds what happened. The word after it (`delivery`, `spring`) is the file's name.
-- **`use`** brings in another file, relative to this one. The ledger uses the rules it is about.
+- **`use`** brings in another file, by its name from the top of the project: `scratch.delivery`
+  is `scratch/delivery.brac`, wherever the line is written. The top is the folder that holds
+  `bracton.toml`, here the repository. The ledger uses the rules it is about.
 - **Atoms.** `delivered(corner_shop, quick_bikes, 2026-03-02)` is a predicate and its arguments.
 - **In a rule, a name is a variable**: `S`, `C` and `Day` stand for whatever matches. **A name
   after a colon is a symbol**: a party, a kind, anything named. `:carriage` is the kind of
@@ -217,7 +219,7 @@ The rate should be agreed between the parties, not fixed by the ordinance. In
 `scratch/delivery.brac`, replace the `term owes` line with
 
 ```bracton
-use "../rules/settlement.brac"
+use rules.settlement
 ```
 
 which declares `owes`, signatures and payments (step 15). Then add a term, and make rules 1 and 2
@@ -242,7 +244,7 @@ rule 2 "a late parcel forfeits half its pay"
 ```bracton
 contract shop_bikes "Carriage agreement of 1 December 2025" between corner_shop, quick_bikes
 
-use "delivery.brac"
+use scratch.delivery
 
 rule clause-1 "each parcel pays $4.25"
     rate(:corner_shop, :quick_bikes) = $4.25
@@ -251,7 +253,7 @@ rule clause-1 "each parcel pays $4.25"
 In `scratch/spring.brac`, use the contract instead of the rules, and record the signatures:
 
 ```bracton
-use "contract.brac"
+use scratch.contract
 
 event signed(shop_bikes, corner_shop) on 2025-12-01 attested by corner_shop
 event signed(shop_bikes, quick_bikes) on 2025-12-01 attested by quick_bikes
@@ -720,7 +722,7 @@ worked examples, settled disputes and published tables. Make `scratch/cases/` an
 ```bracton
 case april_excused "April's lateness, excused by the court"
 
-use "../contract.brac"
+use scratch.contract
 
 event signed(shop_bikes, corner_shop) on 2025-12-01 attested by corner_shop
 event signed(shop_bikes, quick_bikes) on 2025-12-01 attested by quick_bikes
@@ -810,7 +812,7 @@ corner_shop owes quick_bikes $617.25 for carriage, 2026-04-01, due 2026-05-15
 ```bracton
 public delivery "A made-up ordinance on parcel couriers"
 
-use "../rules/settlement.brac"
+use rules.settlement
 
 fact parcels(Shop, Courier, Month) = N "parcels delivered in the month"
     attested by Shop or Courier
@@ -878,7 +880,7 @@ rule 3 "what is earned in a month is owed by the 15th of the next"
 ```bracton
 contract shop_bikes "Carriage agreement of 1 December 2025" between corner_shop, quick_bikes
 
-use "delivery.brac"
+use scratch.delivery
 
 unit vouchers "Corner Shop vouchers, good for anything in the shop" minor 2
 
@@ -894,7 +896,7 @@ rule clause-2 "the shop may pay in its vouchers, at a dollar each"
 ```bracton
 ledger spring "Corner Shop and Quick Bikes"
 
-use "contract.brac"
+use scratch.contract
 
 event signed(shop_bikes, corner_shop) on 2025-12-01 attested by corner_shop
 event signed(shop_bikes, quick_bikes) on 2025-12-01 attested by quick_bikes
@@ -957,8 +959,24 @@ corner_shop owes slow_vans $135.00 for carriage, 2026-03-01, due 2026-04-15; $13
 | `ledger NAME "title"` | what happened | `event`, `answer`, `challenge` |
 | `case NAME "title"` | a ledger with its known outcome | those, and `expect` |
 
-Any file may `use "path"`, relative to itself. Each file is read once. All the files reached are
-one program.
+Any file may `use` another. Each file is read once. All the files reached are one program.
+
+- `use rules.fica` is `rules/fica.brac` under the project's root, from any file in the project.
+  The root is the nearest folder, from the file's own upward, that holds `bracton.toml`. Nothing
+  is searched for: a name is one file. A folder or file whose name is not a name of the language
+  (`wa-wage`, say) cannot be used this way.
+- `use "path"` is a file by its path from the file that says it. It is for a file outside any
+  project.
+
+`bracton.toml` says what the project is. All three fields are required, and no others are known:
+
+```toml
+name = "payroll"                      # a name, as the language writes them
+description = "What the firm owes"    # one line, for people
+bracton = "0.1"                       # the version of the language the files are written in
+```
+
+A project written in a later version of the language than the one reading it is refused.
 
 ## Values
 
@@ -1132,6 +1150,8 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
 ## Refused before anything runs
 
 - a block in the wrong kind of file, or a keyword that starts nothing;
+- a `use` by name where no `bracton.toml` is found, or of a file that is not there; a
+  `bracton.toml` missing a field, with one it does not know, or written in a later version;
 - a predicate nothing declares or concludes, or used with different numbers of arguments;
 - a rule that concludes a fact or a judgment;
 - a judgment read without `judged`, or `judged` on something that is not one;
@@ -1186,5 +1206,5 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
 - `rules/flsa.brac` and `rules/cfr541.brac`: exceptions to exceptions, from a statute and its
   regulations.
 - `rules/fit.brac`: long tables and exact arithmetic.
-- `rules/seattle-pay.brac`: guarding against silence with `unencoded`.
+- `rules/seattle_pay.brac`: guarding against silence with `unencoded`.
 - `cases/`: nearly 480 cases, many of them written by an agent that had not seen the rules.

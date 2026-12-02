@@ -13,7 +13,7 @@ from tests.test_bracton import ROOT
 
 ANA = ROOT / "examples" / "ana"
 UNANSWERED = (ANA / "unanswered.brac").read_text().replace(
-    'use "contract.brac"', f'use "{ANA}/contract.brac"')
+    "use examples.ana.contract", f'use "{ANA}/contract.brac"')      # read from outside the project
 QUESTION = {"kind": "answer", "pred": "exempt_capacity", "args": ["acme", "ana", "computer_employee"],
             "answer": "no", "on": "2026-11-09", "by": "payroll_officer", "for": "acme",
             "because": "looks after the till, not the software"}

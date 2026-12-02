@@ -146,22 +146,22 @@ only, and every request must carry a token the page was given.
 
 | File | Source | Read in full? |
 |---|---|---|
-| `seattle-schedule` | Ordinances 125135 and 125499; SHRR 120 | The sections used. The adopted draft, checked against the signed scan for 14.22.035 to .050 |
-| `seattle-sick-time` | Ordinance 125499; SHRR 70 | The sections used, 14.16.010 to .025 against the signed scan; the rest from the draft |
-| `seattle-wage` | Ordinances 124490 and 124960; SHRR 90 | The sections used, from the signed scans. Rates are from announcements |
-| `seattle-app-work` | Ordinance 126595; SHRR 240 | The sections used. Rates are from the City's memo and page |
-| `seattle-pay`, `-payroll`, `-housing` | SMC 5.38 (Ordinances 126108, 126309), 5.37 (Initiative 137); Director's Rules 5-980, 5-981 | The ordinances. Rates from 2024 and the healthcare deduction after 2023 are the City's table: the legislation of November 2023 was not found |
-| `seattle-bo` | SMC 5.45.050, 5.45.100.W, 5.55.040 (Ordinances 127259, 127267); RCW 82.32.045; Director's Rule 5-013 | The sections used |
+| `seattle_schedule` | Ordinances 125135 and 125499; SHRR 120 | The sections used. The adopted draft, checked against the signed scan for 14.22.035 to .050 |
+| `seattle_sick_time` | Ordinance 125499; SHRR 70 | The sections used, 14.16.010 to .025 against the signed scan; the rest from the draft |
+| `seattle_wage` | Ordinances 124490 and 124960; SHRR 90 | The sections used, from the signed scans. Rates are from announcements |
+| `seattle_app_work` | Ordinance 126595; SHRR 240 | The sections used. Rates are from the City's memo and page |
+| `seattle_pay`, `_payroll`, `_housing` | SMC 5.38 (Ordinances 126108, 126309), 5.37 (Initiative 137); Director's Rules 5-980, 5-981 | The ordinances. Rates from 2024 and the healthcare deduction after 2023 are the City's table: the legislation of November 2023 was not found |
+| `seattle_bo` | SMC 5.45.050, 5.45.100.W, 5.55.040 (Ordinances 127259, 127267); RCW 82.32.045; Director's Rule 5-013 | The sections used |
 | `fit` | 26 U.S.C. 3401, 3402 (2024 edition); 26 CFR 31.3402 (eCFR); IRS Publication 15-T (2026) | 3401(a) and 3402 in outline; the regulations on certificates, exemption and supplemental wages. The amounts are the publication's tables, which 3402(a)(1) leaves to the Secretary |
 | `oregon` | ORS 316.162 to 316.197, 316.085; 150-206-436 (2026) | The sections used. The amounts are the Department's, as ORS 316.172 leaves them. Its administrative rules were not to be had |
 | `flsa` | 29 U.S.C. 206, 207, 213 (2024 edition); 29 CFR part 778 (eCFR, 30 November 2026); 29 CFR 531.27, 531.34 (eCFR, 1 November 2026) | 207 to (n) and the sections of 778 used; 206 and 213 in the parts used. Long paragraphs of 778 were cut short. 531.27 and .34 in full; the facilities and tips of 3(m) are not encoded |
 | `cfr541` | 29 CFR part 541 (the same date) | The general rules, and subpart G but for 541.603 and .606 |
 | `fica` | 26 U.S.C. 3101, 3102, 3111, 3121 (2024 edition); 26 CFR 31.3121(a)(1)-1 | 3101, 3121(a) in the parts used, 3102, and 3111(a) and (b). The wage base is announced |
 | `withholding` | 26 CFR 31.6302-1 (the same date) | (a) to (f). Not its examples. The 2026 holidays are from memory |
-| `wa-wage` | RCW 49.46.020; WAC 296-126-021 (2 December 2026) | Both. Rates from 2021 are L&I's announcements |
-| `wa-overtime` | RCW 49.46.130, 49.46.010(4)(c); WAC 296-128-510, -535, -540, -545 | The sections used, and 510 to 545 for the capacities. The regular rate is taken to be the federal one |
-| `wa-pfml` | RCW 50A.05.010, 50A.10.030; WAC 192-510, 192-540 | 50A.10.030 and the definitions used; of the rules, 192-510-025, -031, -040, -050, -060, -065 and 192-540-050, and the headings of the rest. Rates and shares are ESD's announcements for 2024 to 2027 |
-| `wa-cares` | RCW 50B.04.010, .055, .080, .085, .090; WAC 192-905, 192-910 | The statutes; of the rules, 192-905-008 and 192-910-010 and -015, and the headings of the rest. The rate for 2026 is ESD's |
+| `wa_wage` | RCW 49.46.020; WAC 296-126-021 (2 December 2026) | Both. Rates from 2021 are L&I's announcements |
+| `wa_overtime` | RCW 49.46.130, 49.46.010(4)(c); WAC 296-128-510, -535, -540, -545 | The sections used, and 510 to 545 for the capacities. The regular rate is taken to be the federal one |
+| `wa_pfml` | RCW 50A.05.010, 50A.10.030; WAC 192-510, 192-540 | 50A.10.030 and the definitions used; of the rules, 192-510-025, -031, -040, -050, -060, -065 and 192-540-050, and the headings of the rest. Rates and shares are ESD's announcements for 2024 to 2027 |
+| `wa_cares` | RCW 50B.04.010, .055, .080, .085, .090; WAC 192-905, 192-910 | The statutes; of the rules, 192-905-008 and 192-910-010 and -015, and the headings of the rest. The rate for 2026 is ESD's |
 | `settlement` | Common sense | No |
 | `currencies` | ISO 4217 list one, published by SIX on 17 September 2026 | All of it. € £ ₹ are assigned as signs here; the list has none |
 
@@ -297,6 +297,13 @@ highly compensated exemptions. It leaves four: outside sales, teaching, law or m
 $27.63 an hour or more, computer work. The engine asks those four and not the others. Someone paid
 $20 an hour is not asked about computers. (An earlier version of this file said that nobody need ask.
 That was wrong.)
+
+## Projects
+
+`bracton.toml` marks the root of a project, and says its name, a description and the version of
+the language its files are written in; all three are required. A file uses another by its name
+from that root: `use rules.fica` is `rules/fica.brac`, from any file in the project, and nothing is
+searched for. A file outside a project is used by its path in quotes.
 
 ## Editors
 

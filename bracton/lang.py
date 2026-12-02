@@ -12,7 +12,7 @@ from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
-from . import names
+from . import names, project
 from .types import PARTY, Type, mismatch, parse_type
 import unicodedata
 
@@ -229,6 +229,7 @@ class Program:
     warnings: list = field(default_factory=list)    # names that may deceive
     units: dict = field(default_factory=dict)
     gap_tables: dict = field(default_factory=dict)  # predicate: what is not encoded where no row is
+    projects: dict = field(default_factory=dict)    # root directory: the Project read from it
 
     @property
     def main(self) -> Source:
@@ -572,8 +573,7 @@ def _load_file(path: Path, program: Program, seen: set):
     source = parse_header(blocks[0], path)
     for block in blocks[1:]:
         if word(block[0].text) == "use":
-            t = Tokens(block[0].text[3:], block[0].where)
-            _load_file((path.parent / parse_string(t)).resolve(), program, seen)
+            _load_file(used_file(block[0], path, program), program, seen)
     # Units first, so that amounts in them can be read anywhere in the file; then types.
     first = {"unit": 0, "types": 1}
     blocks = blocks[:1] + sorted(blocks[1:], key=lambda b: first.get(word(b[0].text), 2))
@@ -590,6 +590,36 @@ def _load_file(path: Path, program: Program, seen: set):
                 raise LangError(f"{block[0].where}: a {source.kind} file cannot hold a {kind}")
             BLOCKS[kind](block, source, program)
     program.sources.append(source)
+
+
+def used_file(line, path: Path, program: Program) -> Path:
+    """The file a `use` line means: a name is a file under the project's root, wherever it is
+    written, and a path in quotes is a file from where the line is."""
+    text = rest(line.text)
+    if text.startswith('"'):
+        t = Tokens(text, line.where)
+        found = (path.parent / parse_string(t)).resolve()
+        t.end()
+        return found
+    parts = [names.normal(part) for part in text.split(".")]
+    if not all(project.is_name(part) for part in parts):
+        raise LangError(f"{line.where}: use takes a name, such as rules.fica, or a path in quotes; "
+                        f"not {text!r}")
+    root = project.find_root(path.parent)
+    if root is None:
+        raise LangError(f"{line.where}: use {text} needs a project, and there is no {project.MARKER} "
+                        f"in {path.parent} or above it. A file outside a project is used by its "
+                        "path, in quotes.")
+    if root not in program.projects:
+        try:
+            program.projects[root] = project.read(root)
+        except project.ProjectError as e:
+            raise LangError(f"{line.where}: {e}") from None
+    found = program.projects[root].file(parts)
+    if not found.exists():
+        raise LangError(f"{line.where}: no such file: {found.relative_to(root)}, in the project "
+                        f"{program.projects[root].name} at {root}")
+    return found.resolve()
 
 
 def word(text: str) -> str:

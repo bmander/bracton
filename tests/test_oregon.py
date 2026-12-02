@@ -42,7 +42,7 @@ AS_PRINTED = Tables(True, True, True, True)
 
 
 def program_for(tables):
-    program = lang.load(ROOT / "cases" / "oregon-wages.brac")
+    program = lang.load(ROOT / "cases" / "oregon_wages.brac")
     rules = []
     for r in program.rules:
         if tables.no_leading_credit and r.label == "oregon/low":
@@ -148,7 +148,7 @@ class Formula(unittest.TestCase):
                   event("works_in_oregon", FIRM, w),
                   event("federal_given", FIRM, w, day, value=Money(Fraction(federal)), by="firm"),
                   *events]
-        m = Model(dataclasses.replace(lang.load(ROOT / "cases" / "oregon-wages.brac"),
+        m = Model(dataclasses.replace(lang.load(ROOT / "cases" / "oregon_wages.brac"),
                                       events=events))
         self.assertEqual(m.warnings, [])
         cell = m.cell(pred, (FIRM, w, day))

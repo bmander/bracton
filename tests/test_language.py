@@ -199,3 +199,56 @@ class Periods(Files):
         with self.assertRaisesRegex(lang.LangError, "P is a month or a quarter"):
             self.model(rules, "event q(a, 2026-07-01) on 2026-07-01 attested by a\n")
         self.refuses("rule 1\n    p(2026-13)\n", "not a month")
+
+
+class Projects(Files):
+    """`use` by name: one file, under the directory that holds bracton.toml."""
+
+    TOML = 'name = "shop"\ndescription = "A corner shop"\nbracton = "0.1"\n'
+    LAW = 'public law "the law"\nfact worked(X)\n    attested by X\nrule 1\n    paid(X)\n    when worked(X)\n'
+    LEDGER = 'ledger l\nuse rules.law\nevent worked(a) on 2026-01-01 attested by a\n'
+
+    def project(self, toml=TOML, ledger=LEDGER):
+        if toml is not None:
+            self.write("bracton.toml", toml)
+        (self.dir / "rules").mkdir(exist_ok=True)
+        (self.dir / "books" / "2026").mkdir(parents=True, exist_ok=True)
+        self.write("rules/law.brac", self.LAW)
+        return self.write("books/2026/ledger.brac", ledger)
+
+    def refused(self, saying, **given):
+        with self.assertRaisesRegex(lang.LangError, saying):
+            lang.load(self.project(**given))
+
+    def test_a_name_is_a_file_under_the_root(self):
+        program = lang.load(self.project())
+        self.assertEqual([s.name for s in program.sources], ["law", "l"])
+        self.assertEqual([p.name for p in program.projects.values()], ["shop"])
+
+    def test_nothing_is_searched_for(self):
+        # law.brac is beside nothing that uses it by a shorter name: `use law` is the root's law.brac
+        self.refused("no such file: law.brac, in the project shop", ledger=self.LEDGER.replace("rules.law", "law"))
+
+    def test_a_name_needs_a_project(self):
+        self.refused("needs a project, and there is no bracton.toml", toml=None)
+
+    def test_a_path_in_quotes_needs_none(self):
+        program = lang.load(self.project(toml=None, ledger=self.LEDGER.replace("rules.law", '"../../rules/law.brac"')))
+        self.assertEqual(program.projects, {})
+
+    def test_what_bracton_toml_must_say(self):
+        for toml, saying in (
+                ("", "name is required"),
+                ('name = "shop"\nbracton = "0.1"\n', "description is required"),
+                ('name = "shop"\ndescription = "A shop"\n', "bracton is required"),
+                (self.TOML + 'colour = "red"\n', "colour is not known here"),
+                (self.TOML.replace('"shop"', '"corner shop"'), "name is a name"),
+                (self.TOML.replace('"0.1"', '"new"'), "the version of the language"),
+                (self.TOML.replace('"0.1"', '"99.0"'), "written in Bracton 99.0"),
+                ("name = ", "bracton.toml: ")):
+            with self.subTest(toml=toml), self.assertRaisesRegex(lang.LangError, saying):
+                lang.load(self.project(toml=toml))
+
+    def test_what_use_takes(self):
+        self.refused("use takes a name", ledger=self.LEDGER.replace("rules.law", "rules/law"))
+        self.refused("use takes a name", ledger=self.LEDGER.replace("rules.law", "rules..law"))

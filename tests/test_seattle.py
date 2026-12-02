@@ -33,7 +33,7 @@ class Examples(unittest.TestCase):
 
 
 class Files(unittest.TestCase):
-    RULES = ("seattle-payroll", "seattle-housing", "seattle-bo")
+    RULES = ("seattle_payroll", "seattle_housing", "seattle_bo")
 
     def model(self, events):
         with tempfile.TemporaryDirectory() as d:
