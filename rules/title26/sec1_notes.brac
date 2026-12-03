@@ -117,8 +117,7 @@ rule first-year "the first calendar year all of whose taxable years the amendmen
 
 # ---- page 51: a taxable year which includes May 6, 2003 (Pub. L. 108-27, section 301(c))
 
-fact includes_may_6_2003(Taxpayer, Year) "the taxable year includes May 6, 2003"
-    attested by Taxpayer
+term includes_may_6_2003(Taxpayer, Year) "the taxable year includes May 6, 2003"
 fact taxed_under_b(Taxpayer, Year) = Amount
     "the amount on which a tax is determined under subparagraph (B) of section 1(h)(1), as it stood for the year, without regard to the transitional rule"
     attested by Taxpayer
@@ -131,6 +130,15 @@ fact gain_from_may_6(Taxpayer, Year) = Amount
 fact five_year_gain_before(Taxpayer, Year) = Amount
     "qualified 5-year gain (former section 1(h)(9)) properly taken into account for the portion of the taxable year before May 6, 2003"
     attested by Taxpayer
+
+rule PL108-27.301(c)-year "a taxable year which includes May 6, 2003: one that begins on or before it and ends on or after it"
+    cites PL108-27.301(c) "in the case of a taxable year which includes May 6, 2003"
+    includes_may_6_2003(T, Y)
+    when
+        taxed_under_b(T, Y) = _
+        taxable_year(T, Y) = Period
+        start(Period) <= day(2003, 5, 6)
+        end(Period) >= day(2003, 5, 6)
 
 rule PL108-27.301(c)(5) "qualified dividend income counts as gain taken into account on or after May 6, 2003"
     cites PL108-27.301(c) "dividends which are qualified dividend income shall be treated as gain properly taken into account for the portion of the taxable year on or after May 6, 2003"

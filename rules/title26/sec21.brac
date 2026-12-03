@@ -34,7 +34,8 @@ public sec21 "Expenses for household and dependent care services necessary for g
 #   - a dependent under all of section 152 is one also when its subsections (b)(1), (b)(2) and
 #     (d)(1)(B) are disregarded, as (b)(1)(B) asks;
 #   - whether a person is a qualifying individual is asked of the taxable year: one who is under 13,
-#     or incapable of self-care, for part of it is one for the year, and counts in (c). That the
+#     or incapable of self-care, for part of it is one for the year, and counts in (c). One is
+#     under 13 for part of it whose 13th birthday (from section 1's `born`) is after its first day. That the
 #     expenses were for a period in which there was a qualifying individual, as (b)(2)(A) asks, is
 #     part of what the taxpayer states of the amounts paid;
 #   - "no credit ... with respect to any qualifying individual" without a TIN, in (e)(10), is read
@@ -66,8 +67,6 @@ types Taxpayer: party, Person: party, Provider: party, Household: symbol, Year: 
 
 # ---- what these pages take from the taxpayer, and from sections not yet encoded
 
-fact under_13_21(Taxpayer, Person, Year) "the person had not attained age 13 at some time during the taxable year"
-    attested by Taxpayer
 fact incapable_of_self_care(Taxpayer, Person, Year)
     "the person is physically or mentally incapable of caring for himself or herself during the taxable year"
     attested by Taxpayer
@@ -159,6 +158,16 @@ judgment due_diligence_21e9(Taxpayer, Provider, Year)
     settled by :court
 
 # ---- (b)(1): qualifying individuals
+
+term under_13_21(Taxpayer, Person, Year) "the person had not attained age 13 at some time during the taxable year"
+
+rule under-13 "one whose 13th birthday falls after the first day of the taxable year had not attained age 13 at some time in it"
+    cites 21(b)(1)(A) "who has not attained age 13"
+    under_13_21(T, P, Y)
+    when
+        born(P) = Born
+        first_day(T, Y) = First
+        add_months(Born, 156) > First
 
 rule 21(b)(1)(A) "a dependent who is a qualifying child and has not attained age 13"
     cites "a dependent of the taxpayer (as defined in section 152(a)(1)) who has not attained age 13"

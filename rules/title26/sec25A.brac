@@ -126,9 +126,6 @@ fact payee_statement_6050S(Taxpayer, Student, Year)
 fact tax_free_assistance_25A(Taxpayer, Student, Period) = Amount
     "amounts paid for the benefit of the student allocable to the academic period as a qualified scholarship excludable under section 117, an educational assistance allowance under chapter 30, 31, 32, 34 or 35 of title 38 or chapter 1606 of title 10, or another payment for the student's educational expenses or enrollment excludable from gross income under any law of the United States, other than a gift, bequest, devise or inheritance"
     attested by Taxpayer
-fact excluded_911_931_933_25A(Taxpayer, Year) = Amount
-    "the amounts excluded from the taxpayer's gross income for the taxable year under section 911, 931 or 933"
-    attested by Taxpayer
 fact treated_resident_6013gh(Taxpayer, Year)
     "the taxpayer is treated as a resident alien of the United States for purposes of chapter 1 by reason of an election under section 6013(g) or (h)"
     attested by Taxpayer
@@ -486,7 +483,7 @@ rule 25A(d)(2) "modified adjusted gross income: adjusted gross income, plus what
     when
         education_paid_25A(T, Y)
         adjusted_gross_income(T, Y) = Income
-        Excluded = sum of excluded_911_931_933_25A(T, Y)
+        Excluded = sum of excluded_911_931_933(T, Y, _)
 
 rule 25A(d)(1) "each credit reduced in the ratio of modified adjusted gross income over $80,000 to $10,000"
     cites "shall each (determined without regard to this paragraph) be reduced (but not below zero) by the amount which bears the same ratio to each such credit (as so determined) as"

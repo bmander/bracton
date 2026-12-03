@@ -12,7 +12,6 @@ expect adjusted_items_in(2019) = "Revenue Procedure 2018-57"
 
 # Pub. L. 108-27, section 301(c): all $10,000 under (B) is later gain, at 5%; of $40,000 under (C),
 # the $20,000 of later gain left is at 15% and the rest at 20%
-event includes_may_6_2003(ida, 2003) on 2004-04-15 attested by ida
 event taxed_under_b(ida, 2003) = $10,000 on 2004-04-15 attested by ida
 event taxed_under_c(ida, 2003) = $40,000 on 2004-04-15 attested by ida
 event gain_from_may_6(ida, 2003) = $30,000 on 2004-04-15 attested by ida
@@ -22,7 +21,6 @@ expect tax_under_c(ida, 2003) = $7,000
 
 # of $10,000 under (B): $1,000 of gain and $3,000 of dividends at 5%, $3,000 of 5-year gain at 8%,
 # and $3,000 at 10%
-event includes_may_6_2003(jon, 2003) on 2004-04-15 attested by jon
 event taxed_under_b(jon, 2003) = $10,000 on 2004-04-15 attested by jon
 event taxed_under_c(jon, 2003) = $0 on 2004-04-15 attested by jon
 event gain_from_may_6(jon, 2003) = $1,000 on 2004-04-15 attested by jon
@@ -30,6 +28,20 @@ event qualified_dividend_income(jon, 2003) = $3,000 on 2004-04-15 attested by jo
 event five_year_gain_before(jon, 2003) = $3,000 on 2004-04-15 attested by jon
 expect tax_under_b(jon, 2003) = $740
 expect tax_under_c(jon, 2003) = $0
+expect includes_may_6_2003(jon, 2003)
+
+# a fiscal year from July 1, 2002 to June 30, 2003 includes May 6, 2003; one beginning June 1, 2003
+# does not, nor does the calendar year 2002
+event year_begins(kim, 2002) = 2002-07-01 on 2003-09-15 attested by kim
+event year_ends(kim, 2002) = 2003-06-30 on 2003-09-15 attested by kim
+event taxed_under_b(kim, 2002) = $10,000 on 2003-09-15 attested by kim
+event year_begins(lee, 2003) = 2003-06-01 on 2004-09-15 attested by lee
+event year_ends(lee, 2003) = 2004-05-31 on 2004-09-15 attested by lee
+event taxed_under_b(lee, 2003) = $10,000 on 2004-09-15 attested by lee
+event taxed_under_b(mo, 2002) = $10,000 on 2003-04-15 attested by mo
+expect includes_may_6_2003(kim, 2002)
+expect no includes_may_6_2003(lee, 2003)
+expect no includes_may_6_2003(mo, 2002)
 
 # Pub. L. 106-554, section 308(i): eleven months at 100 and one put right at 112 average 101
 event consumer_price_index(2000-01) = 100 on 2000-09-28 attested by department_of_labor

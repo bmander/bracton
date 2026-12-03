@@ -73,3 +73,20 @@ event renewable_construction_45(muni, plant) = 2014 on 2024-03-15 attested by mu
 event renewable_bonds_45(muni, plant) on 2024-03-15 attested by muni
 event renewable_kwh_45(muni, 2023, plant) = 1000000 on 2024-03-15 attested by muni
 expect undecided business_credit(muni, 2023, sec45) because "financed with tax-exempt bonds"
+
+# 2023: a small solar array of 0.8 megawatts, less than 1, placed in service in 2023, gets five
+# times the 0.55 cents without the wage and apprenticeship requirements: 2.75 cents, 1,000,000 kWh,
+# $27,500. One of exactly 1 megawatt is not small, and gets 0.55 cents: $5,500.
+event renewable_facility_45(farmco, barn) = solar on 2024-03-15 attested by farmco
+event renewable_placed_45(farmco, barn) = 2023-04-01 on 2024-03-15 attested by farmco
+event renewable_construction_45(farmco, barn) = 2023 on 2024-03-15 attested by farmco
+event renewable_net_output_45(farmco, barn) = 0.8 on 2024-03-15 attested by farmco
+event renewable_kwh_45(farmco, 2023, barn) = 1000000 on 2024-03-15 attested by farmco
+expect business_credit(farmco, 2023, sec45) = $27,500
+event renewable_facility_45(ranchco, shed) = solar on 2024-03-15 attested by ranchco
+event renewable_placed_45(ranchco, shed) = 2023-04-01 on 2024-03-15 attested by ranchco
+event renewable_construction_45(ranchco, shed) = 2023 on 2024-03-15 attested by ranchco
+event renewable_net_output_45(ranchco, shed) = 1 on 2024-03-15 attested by ranchco
+event renewable_kwh_45(ranchco, 2023, shed) = 1000000 on 2024-03-15 attested by ranchco
+expect no renewable_small_45(ranchco, shed)
+expect business_credit(ranchco, 2023, sec45) = $5,500

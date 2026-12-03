@@ -14,7 +14,7 @@ use rules.title26.sec25B
 # (b)(2)(B), single, $20,000: not over $23,000, so 50 percent, of an IRA contribution of $1,500: $750
 event individual(ana) on 2025-04-15 attested by ana
 assume adjusted_gross_income(ana, 2024) = $20,000
-event age_at_close(ana, 2024) = 30 on 2025-04-15 attested by ana
+event born(ana) = 1994-06-15 on 2025-04-15 attested by ana
 event retirement_contribution_25B(ana, ana, 2024, sec219e) = $1,500 on 2025-04-15 attested by ana
 expect applicable_percentage_25B(ana, 2024) = 50%
 expect credit(ana, 2024, sec25B) = $750
@@ -23,7 +23,7 @@ expect credit(ana, 2024, sec25B) = $750
 # elective deferrals of $3,000 only $2,000 count: 20% x $2,000 = $400
 event individual(ben) on 2025-04-15 attested by ben
 assume adjusted_gross_income(ben, 2024) = $24,000
-event age_at_close(ben, 2024) = 45 on 2025-04-15 attested by ben
+event born(ben) = 1979-06-15 on 2025-04-15 attested by ben
 event retirement_contribution_25B(ben, ben, 2024, sec402g3) = $3,000 on 2025-04-15 attested by ben
 expect applicable_percentage_25B(ben, 2024) = 20%
 expect credit(ben, 2024, sec25B) = $400
@@ -32,14 +32,14 @@ expect credit(ben, 2024, sec25B) = $400
 # deferrals to a governmental 457(b) plan = $1,000
 event individual(cal) on 2025-04-15 attested by cal
 assume adjusted_gross_income(cal, 2024) = $23,000
-event age_at_close(cal, 2024) = 52 on 2025-04-15 attested by cal
+event born(cal) = 1972-06-15 on 2025-04-15 attested by cal
 event retirement_contribution_25B(cal, cal, 2024, sec457b) = $2,000 on 2025-04-15 attested by cal
 expect credit(cal, 2024, sec25B) = $1,000
 
 # the edge of (b)(1)(C): exactly $38,250 is not over it, 10 percent: 10% x $2,000 = $200
 event individual(dee) on 2025-04-15 attested by dee
 assume adjusted_gross_income(dee, 2024) = $38,250
-event age_at_close(dee, 2024) = 33 on 2025-04-15 attested by dee
+event born(dee) = 1991-06-15 on 2025-04-15 attested by dee
 event retirement_contribution_25B(dee, dee, 2024, sec219e) = $2,000 on 2025-04-15 attested by dee
 expect applicable_percentage_25B(dee, 2024) = 10%
 expect credit(dee, 2024, sec25B) = $200
@@ -47,7 +47,7 @@ expect credit(dee, 2024, sec25B) = $200
 # and a dollar more is over it: (b)(1)(D), zero percent, so the credit is nothing
 event individual(eve) on 2025-04-15 attested by eve
 assume adjusted_gross_income(eve, 2024) = $38,251
-event age_at_close(eve, 2024) = 33 on 2025-04-15 attested by eve
+event born(eve) = 1991-06-15 on 2025-04-15 attested by eve
 event retirement_contribution_25B(eve, eve, 2024, sec219e) = $2,000 on 2025-04-15 attested by eve
 expect applicable_percentage_25B(eve, 2024) = 0%
 expect credit(eve, 2024, sec25B) = $0
@@ -62,7 +62,7 @@ event own_home(ruiz, ruiz_home, 2024) on 2025-04-15 attested by ruiz
 event abode_over_half(ruiz, ruiz_home, sol_ruiz, 2024) on 2025-04-15 attested by ruiz
 event qualifying_child(ruiz, sol_ruiz, 2024) on 2025-04-15 attested by ruiz
 assume adjusted_gross_income(ruiz, 2024) = $36,000
-event age_at_close(ruiz, 2024) = 38 on 2025-04-15 attested by ruiz
+event born(ruiz) = 1986-06-15 on 2025-04-15 attested by ruiz
 event retirement_contribution_25B(ruiz, ruiz, 2024, sec4974c) = $1,000 on 2025-04-15 attested by ruiz
 expect head_of_household(ruiz, 2024)
 expect applicable_percentage_25B(ruiz, 2024) = 20%
@@ -76,8 +76,8 @@ event joint_return(the_parks, 2024) on 2025-04-15 attested by the_parks
 event spouse_on_return(the_parks, pat, 2024) on 2025-04-15 attested by the_parks
 event spouse_on_return(the_parks, quinn, 2024) on 2025-04-15 attested by the_parks
 assume adjusted_gross_income(the_parks, 2024) = $48,000
-event age_at_close(pat, 2024) = 41 on 2025-04-15 attested by pat
-event age_at_close(quinn, 2024) = 39 on 2025-04-15 attested by quinn
+event born(pat) = 1983-06-15 on 2025-04-15 attested by pat
+event born(quinn) = 1985-06-15 on 2025-04-15 attested by quinn
 event retirement_contribution_25B(the_parks, pat, 2024, sec219e) = $2,500 on 2025-04-15 attested by the_parks
 event retirement_contribution_25B(the_parks, quinn, 2024, sec402g3) = $1,000 on 2025-04-15 attested by the_parks
 expect applicable_percentage_25B(the_parks, 2024) = 20%
@@ -93,8 +93,8 @@ event joint_return(the_lims, 2024) on 2025-04-15 attested by the_lims
 event spouse_on_return(the_lims, lin, 2024) on 2025-04-15 attested by the_lims
 event spouse_on_return(the_lims, mo, 2024) on 2025-04-15 attested by the_lims
 assume adjusted_gross_income(the_lims, 2024) = $30,000
-event age_at_close(lin, 2024) = 27 on 2025-04-15 attested by lin
-event age_at_close(mo, 2024) = 24 on 2025-04-15 attested by mo
+event born(lin) = 1997-06-15 on 2025-04-15 attested by lin
+event born(mo) = 2000-06-15 on 2025-04-15 attested by mo
 event student_152f2(the_lims, mo, 2024) on 2025-04-15 attested by the_lims
 event retirement_contribution_25B(the_lims, lin, 2024, sec402g3) = $2,000 on 2025-04-15 attested by the_lims
 event retirement_contribution_25B(the_lims, mo, 2024, sec219e) = $1,000 on 2025-04-15 attested by the_lims
@@ -106,7 +106,7 @@ expect credit(the_lims, 2024, sec25B) = $1,000
 # eligible individual, so nothing, though $10,000 would be 50 percent
 event individual(fay) on 2025-04-15 attested by fay
 assume adjusted_gross_income(fay, 2024) = $10,000
-event age_at_close(fay, 2024) = 19 on 2025-04-15 attested by fay
+event born(fay) = 2005-06-15 on 2025-04-15 attested by fay
 event retirement_contribution_25B(fay, fay, 2024, sec219e) = $1,000 on 2025-04-15 attested by fay
 event deduction_151(gus, fay, 2024) on 2025-04-15 attested by gus
 expect no eligible_individual_25B(fay, fay, 2024)
@@ -115,7 +115,7 @@ expect credit(fay, 2024, sec25B) = $0
 # (c)(1), 17 at the close of the year: not yet 18, so nothing
 event individual(hal) on 2025-04-15 attested by hal
 assume adjusted_gross_income(hal, 2024) = $8,000
-event age_at_close(hal, 2024) = 17 on 2025-04-15 attested by hal
+event born(hal) = 2007-06-15 on 2025-04-15 attested by hal
 event retirement_contribution_25B(hal, hal, 2024, sec402g3) = $500 on 2025-04-15 attested by hal
 expect no eligible_individual_25B(hal, hal, 2024)
 expect credit(hal, 2024, sec25B) = $0
@@ -127,7 +127,7 @@ expect credit(hal, 2024, sec25B) = $0
 # reduced by $700 to $1,300, and 50% x $1,300 = $650
 event individual(ivy) on 2025-04-15 attested by ivy
 assume adjusted_gross_income(ivy, 2024) = $20,000
-event age_at_close(ivy, 2024) = 50 on 2025-04-15 attested by ivy
+event born(ivy) = 1974-06-15 on 2025-04-15 attested by ivy
 event retirement_contribution_25B(ivy, ivy, 2024, sec219e) = $2,000 on 2025-04-15 attested by ivy
 event retirement_distribution_25B(ivy, ivy, 2021, in_year, other) = $1,000 on 2025-04-15 attested by ivy
 event retirement_distribution_25B(ivy, ivy, 2022, in_year, other) = $300 on 2025-04-15 attested by ivy
@@ -140,7 +140,7 @@ expect credit(ivy, 2024, sec25B) = $650
 # (d)(2)(A), not below zero: $500 of contributions less $900 taken out in 2023 is nothing
 event individual(jan) on 2025-04-15 attested by jan
 assume adjusted_gross_income(jan, 2024) = $15,000
-event age_at_close(jan, 2024) = 60 on 2025-04-15 attested by jan
+event born(jan) = 1964-06-15 on 2025-04-15 attested by jan
 event retirement_contribution_25B(jan, jan, 2024, sec219e) = $500 on 2025-04-15 attested by jan
 event retirement_distribution_25B(jan, jan, 2023, in_year, other) = $900 on 2025-04-15 attested by jan
 expect reduced_contributions_25B(jan, jan, 2024) = $0
@@ -159,8 +159,8 @@ event joint_return(the_okafors, 2025) on 2026-04-15 attested by the_okafors
 event spouse_on_return(the_okafors, ade, 2024) on 2025-04-15 attested by the_okafors
 event spouse_on_return(the_okafors, bisi, 2024) on 2025-04-15 attested by the_okafors
 assume adjusted_gross_income(the_okafors, 2024) = $40,000
-event age_at_close(ade, 2024) = 44 on 2025-04-15 attested by ade
-event age_at_close(bisi, 2024) = 42 on 2025-04-15 attested by bisi
+event born(ade) = 1980-06-15 on 2025-04-15 attested by ade
+event born(bisi) = 1982-06-15 on 2025-04-15 attested by bisi
 event retirement_contribution_25B(the_okafors, ade, 2024, sec219e) = $2,000 on 2025-04-15 attested by the_okafors
 event retirement_contribution_25B(the_okafors, bisi, 2024, sec402g3) = $1,800 on 2025-04-15 attested by the_okafors
 event retirement_distribution_25B(the_okafors, bisi, 2022, in_year, other) = $600 on 2025-04-15 attested by the_okafors
@@ -175,7 +175,7 @@ expect credit(the_okafors, 2024, sec25B) = $900
 event individual(jo) on 2025-04-15 attested by jo
 assume adjusted_gross_income(jo, 2024) = $22,000
 event agi_increase_without_911_931_933(jo, 2024) = $2,000 on 2025-04-15 attested by jo
-event age_at_close(jo, 2024) = 31 on 2025-04-15 attested by jo
+event born(jo) = 1993-06-15 on 2025-04-15 attested by jo
 event retirement_contribution_25B(jo, jo, 2024, sec219e) = $2,000 on 2025-04-15 attested by jo
 expect applicable_percentage_25B(jo, 2024) = 20%
 expect credit(jo, 2024, sec25B) = $400
@@ -185,7 +185,7 @@ expect credit(jo, 2024, sec25B) = $400
 # 2026". $20,000 is not over $23,000: 50% x $500 = $250
 event individual(lu) on 2026-10-15 attested by lu
 assume adjusted_gross_income(lu, 2025) = $20,000
-event age_at_close(lu, 2025) = 26 on 2026-10-15 attested by lu
+event born(lu) = 1999-06-15 on 2026-10-15 attested by lu
 event able_contribution_25B(lu, lu, 2025, 2025-10-01) = $500 on 2026-10-15 attested by lu
 event able_contribution_25B(lu, lu, 2025, 2026-02-01) = $700 on 2026-10-15 attested by lu
 expect credit(lu, 2025, sec25B) = $250
@@ -195,7 +195,7 @@ expect credit(lu, 2025, sec25B) = $250
 # deferrals and $500 to an ABLE account in March 2027 count for nothing, and so does the credit
 event individual(kim) on 2028-04-15 attested by kim
 assume adjusted_gross_income(kim, 2027) = $20,000
-event age_at_close(kim, 2027) = 40 on 2028-04-15 attested by kim
+event born(kim) = 1987-06-15 on 2028-04-15 attested by kim
 event retirement_contribution_25B(kim, kim, 2027, sec402g3) = $2,000 on 2028-04-15 attested by kim
 event able_contribution_25B(kim, kim, 2027, 2027-03-01) = $500 on 2028-04-15 attested by kim
 expect applicable_percentage_25B(kim, 2027) = 50%

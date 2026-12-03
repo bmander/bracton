@@ -145,7 +145,7 @@ sections listed at the end of this part still to do).
 | `sec40.brac` to `sec45AA.brac` | The business credits of sections 40, 40A, 40B, 41, 43, 45 (for electricity), 44, 45A, 45B, 45C, 45D, 45E, 45F, 45G, 45H, 45I, 45J, 45L, 45N, 45O, 45P, 45Q, 45R, 45S, 45T, 45U, 45V, 45W, 45X, 45Y, 45Z and 45AA. |
 | `sec7703.brac` | Section 7703: who is married, at the close of the year or a spouse's death, and not legally separated; and who, married but living apart with a child, is treated as not married. |
 | `reg301_7701_4.brac` | What a trust is (Treas. Reg. 301.7701-4, which the Code relies on but does not set out): an ordinary, investment, liquidating or environmental remediation trust, from what the trust instrument shows and judgments of its purpose. |
-| `elsewhere.brac` | Words several sections share that sections not yet encoded define (adjusted gross income, earned income, the GDP and GNP price deflators, the reference prices of oil and electricity), the terms `credit` and `business_credit` each credit concludes, the inflation adjustment factors of sections 43 and 45 from any base year, and the taxable year as a span of days. |
+| `elsewhere.brac` | Words several sections share that sections not yet encoded define (adjusted gross income, earned income, the GDP and GNP price deflators, the reference prices of oil and electricity), the terms `credit` and `business_credit` each credit concludes, the inflation adjustment factors of sections 43 and 45 from any base year, the taxable year as a span of days, and whether it covers less than 12 months; and two records several sections read: the amounts excluded under sections 911, 931 and 933, and the spouses a joint return names. |
 
 Each file's header says what it decides (which years, for whom), what it reads into the text, what
 it leaves an open issue, and what it does not encode.
@@ -158,8 +158,12 @@ answers and the Secretary may challenge, and what rests on it stays undecided un
 (sections 41 and 45A). A certification or determination is attested by whoever makes it, not by the
 taxpayer. A word whose law is not encoded yet, such as taxable income (section 63) or adjusted gross
 income (section 62), is a `stub`, not a fact: a ledger or case assumes its value, every proof that
-rests on it says so, and the site draws it as an error. Older files still take more as stated than
-this; each header says what. Most dollar amounts after 2017 are increased
+rests on it says so, and the site draws it as an error. An age is worked out from the day of birth
+(`born`), a short taxable year or one that includes a date from the year's first and last days, a
+modified adjusted gross income from adjusted gross income and the amounts sections 911, 931 and 933
+exclude, a small business (sections 41, 45E, 45H) from its receipts, employees and refinery runs,
+and a small facility or light vehicle (45, 45Y, 45W) from its output or weight rating. Older files
+still take more as stated than this; each header says what. Most dollar amounts after 2017 are increased
 by the cost-of-living adjustment of section 1(f)(3), so a year is decided where the price indexes
 are on record; the tests reproduce IRS figures (Rev. Proc. 2018-57 for section 1, Rev. Proc.
 2021-45 for section 32) from index numbers chosen to give them. Not yet encoded in part IV:

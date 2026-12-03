@@ -8,7 +8,7 @@ use rules.title26.sec32
 # age 30, earned income and AGI $9,000: 15.3% of $9,000 = $1,377; the limit is 15.3% of $9,820 =
 # $1,502.46, nothing over $11,610 to phase out
 event individual(ana) on 2022-04-15 attested by ana
-event age_at_close(ana, 2021) = 30 on 2022-04-15 attested by ana
+event born(ana) = 1991-06-15 on 2022-04-15 attested by ana
 event abode_in_us_over_half(ana, 2021) on 2022-04-15 attested by ana
 event tins_on_return_32(ana, 2021) on 2022-04-15 attested by ana
 event wages_includible(ana, 2021) = $9,000 on 2022-04-15 attested by ana
@@ -17,7 +17,7 @@ expect credit(ana, 2021, sec32) = $1,377
 
 # age 22, $15,000: 15.3% of $9,820 = $1,502.46, less 15.3% of the $3,390 over $11,610 ($518.67)
 event individual(ben) on 2022-04-15 attested by ben
-event age_at_close(ben, 2021) = 22 on 2022-04-15 attested by ben
+event born(ben) = 1999-06-15 on 2022-04-15 attested by ben
 event abode_in_us_over_half(ben, 2021) on 2022-04-15 attested by ben
 event tins_on_return_32(ben, 2021) on 2022-04-15 attested by ben
 event wages_includible(ben, 2021) = $15,000 on 2022-04-15 attested by ben
@@ -26,7 +26,7 @@ expect credit(ben, 2021, sec32) = $983.79
 
 # age 70, no maximum in 2021; self-employed, $6,000 of net earnings, AGI $6,000: 15.3% of $6,000
 event individual(cy) on 2022-04-15 attested by cy
-event age_at_close(cy, 2021) = 70 on 2022-04-15 attested by cy
+event born(cy) = 1951-06-15 on 2022-04-15 attested by cy
 event abode_in_us_over_half(cy, 2021) on 2022-04-15 attested by cy
 event tins_on_return_32(cy, 2021) on 2022-04-15 attested by cy
 event self_employment_earnings(cy, 2021) = $6,000 on 2022-04-15 attested by cy
@@ -36,7 +36,7 @@ expect credit(cy, 2021, sec32) = $918
 # AGI over earned income: $9,000 earned, but $13,000 AGI: $1,377 or the limit, $1,502.46 less
 # 15.3% of $1,390 ($212.67) = $1,289.79, whichever is less
 event individual(dee) on 2022-04-15 attested by dee
-event age_at_close(dee, 2021) = 40 on 2022-04-15 attested by dee
+event born(dee) = 1981-06-15 on 2022-04-15 attested by dee
 event abode_in_us_over_half(dee, 2021) on 2022-04-15 attested by dee
 event tins_on_return_32(dee, 2021) on 2022-04-15 attested by dee
 event wages_includible(dee, 2021) = $9,000 on 2022-04-15 attested by dee
@@ -46,7 +46,7 @@ expect credit(dee, 2021, sec32) = $1,289.79
 # a pension is not earned income: $9,000 of wages and $4,000 of pension counted in earned income
 # as stated, and the pension left out: 15.3% of $9,000
 event individual(eve) on 2022-04-15 attested by eve
-event age_at_close(eve, 2021) = 60 on 2022-04-15 attested by eve
+event born(eve) = 1961-06-15 on 2022-04-15 attested by eve
 event abode_in_us_over_half(eve, 2021) on 2022-04-15 attested by eve
 event tins_on_return_32(eve, 2021) on 2022-04-15 attested by eve
 event wages_includible(eve, 2021) = $13,000 on 2022-04-15 attested by eve
@@ -57,10 +57,56 @@ expect credit(eve, 2021, sec32) = $1,377
 
 # age 19 is old enough in 2021; and $10,000 of disqualified income is not over (i)(1)'s $10,000
 event individual(fay) on 2022-04-15 attested by fay
-event age_at_close(fay, 2021) = 19 on 2022-04-15 attested by fay
+event born(fay) = 2002-06-15 on 2022-04-15 attested by fay
 event abode_in_us_over_half(fay, 2021) on 2022-04-15 attested by fay
 event tins_on_return_32(fay, 2021) on 2022-04-15 attested by fay
 event wages_includible(fay, 2021) = $9,000 on 2022-04-15 attested by fay
 assume adjusted_gross_income(fay, 2021) = $9,000
 event disqualified_item(fay, 2021, interest_dividends) = $10,000 on 2022-04-15 attested by fay
 expect credit(fay, 2021, sec32) = $1,377
+
+# a taxable year of less than 12 months: gus's first, from March 1 to December 31, 2021, gets no
+# credit; hal's, closed by his death on August 31, 2021, does: 15.3% of $9,000
+event individual(gus) on 2022-04-15 attested by gus
+event born(gus) = 1991-06-15 on 2022-04-15 attested by gus
+event year_begins(gus, 2021) = 2021-03-01 on 2022-04-15 attested by gus
+event abode_in_us_over_half(gus, 2021) on 2022-04-15 attested by gus
+event tins_on_return_32(gus, 2021) on 2022-04-15 attested by gus
+event wages_includible(gus, 2021) = $9,000 on 2022-04-15 attested by gus
+assume adjusted_gross_income(gus, 2021) = $9,000
+expect short_taxable_year(gus, 2021)
+expect no credit(gus, 2021, sec32)
+event individual(hal) on 2022-04-15 attested by hal
+event born(hal) = 1971-06-15 on 2022-04-15 attested by hal
+event year_ends(hal, 2021) = 2021-08-31 on 2022-04-15 attested by hal
+event closed_by_death(hal, 2021) on 2022-04-15 attested by hal
+event abode_in_us_over_half(hal, 2021) on 2022-04-15 attested by hal
+event tins_on_return_32(hal, 2021) on 2022-04-15 attested by hal
+event wages_includible(hal, 2021) = $9,000 on 2022-04-15 attested by hal
+assume adjusted_gross_income(hal, 2021) = $9,000
+expect short_taxable_year(hal, 2021)
+expect credit(hal, 2021, sec32) = $1,377
+
+# a fiscal year from July 1, 2021 to June 30, 2022 covers 12 months
+event year_begins(ida, 2021) = 2021-07-01 on 2022-09-15 attested by ida
+event year_ends(ida, 2021) = 2022-06-30 on 2022-09-15 attested by ida
+event individual(ida) on 2022-09-15 attested by ida
+event born(ida) = 1991-06-15 on 2022-09-15 attested by ida
+event abode_in_us_over_half(ida, 2021) on 2022-09-15 attested by ida
+event tins_on_return_32(ida, 2021) on 2022-09-15 attested by ida
+event wages_includible(ida, 2021) = $9,000 on 2022-09-15 attested by ida
+assume adjusted_gross_income(ida, 2021) = $9,000
+expect no short_taxable_year(ida, 2021)
+expect credit(ida, 2021, sec32) = $1,377
+
+# a married couple on a joint return: the age test asks whether either spouse is of age. Nia is 18
+# at the close of 2021 and Ned 26: the couple is of age, though Nia alone would not be
+event spouse_at_close(the_ngs, 2021) on 2022-04-15 attested by the_ngs
+event joint_return(the_ngs, 2021) on 2022-04-15 attested by the_ngs
+event spouse_on_return(the_ngs, nia, 2021) on 2022-04-15 attested by the_ngs
+event spouse_on_return(the_ngs, ned, 2021) on 2022-04-15 attested by the_ngs
+event born(nia) = 2003-09-01 on 2022-04-15 attested by nia
+event born(ned) = 1995-11-20 on 2022-04-15 attested by ned
+expect age_at_close(nia, 2021) = 18
+expect age_at_close(ned, 2021) = 26
+expect of_age_32(the_ngs, 2021)

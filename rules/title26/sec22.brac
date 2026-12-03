@@ -6,7 +6,7 @@ public sec22 "Credit for the elderly and the permanently and totally disabled: 2
 # amendment, page 74), and its amounts are not adjusted for inflation.
 #
 # A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
-# taxpayer, the couple, as in section 1; each spouse is named as a person on it (`spouse_22`). On
+# taxpayer, the couple, as in section 1; each spouse is named as a person on it (`spouse_on_return`). On
 # any other return the individual is the only person on it. Who is married, who makes a joint
 # return and who is an individual are read from section 1; a person's age from section 1's
 # `age_at_close`; who is a nonresident alien from section 2.
@@ -54,8 +54,6 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD, Count: number,
 
 # ---- what these pages take from the taxpayer, and from sections not yet encoded
 
-fact spouse_22(Taxpayer, Person, Year) "one of the two spouses who make the joint return for the taxable year"
-    attested by Taxpayer
 fact retired_disabled_22(Taxpayer, Person, Year)
     "retired on disability before the close of the taxable year and, when he retired, was permanently and totally disabled: unable to engage in any substantial gainful activity by reason of a medically determinable impairment expected to result in death or to last 12 months or more, and proved so as the Secretary requires (section 22(e)(3))"
     attested by Taxpayer
@@ -84,7 +82,7 @@ rule on-return-joint "on a joint return, each spouse"
     on_return_22(T, P, Y)
     when
         joint_return(T, Y)
-        spouse_22(T, P, Y)
+        spouse_on_return(T, P, Y)
 
 rule 22(b)(1) "one who has attained age 65 before the close of the taxable year"
     cites "who has attained age 65 before the close of the taxable year"

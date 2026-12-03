@@ -24,6 +24,11 @@ public sec1 "Tax imposed on individuals, estates and trusts: 26 U.S.C. 1 (United
 #
 # Read into the text, where it does not say so in words:
 #   - an amount "reduced by" another in (h)(1) is not taken below nothing;
+#   - a person's age "before the close of the taxable year" (`age_at_close`, which sections 22,
+#     24, 25B and 32 read too) is worked out from the day of birth (`born`) and the last day of the
+#     person's taxable year (elsewhere.brac): an age is attained on the anniversary of the birth,
+#     a birthday of February 29 on February 28. The Service's rule that one attains an age the
+#     day before is not in the text;
 #   - where a child to whom (g) applies, or the parent, has a net capital gain, how (h) bears on
 #     the amounts (g) figures is in the forms and not the text, and is an open issue.
 # Not encoded: (g)(3)(C) (a parent with a different taxable year), (g)(6) (the parent's TIN),
@@ -34,6 +39,7 @@ public sec1 "Tax imposed on individuals, estates and trusts: 26 U.S.C. 1 (United
 # the effective dates among them, are in sec1_notes.brac; a place written `PL103-66.13201(c)` is
 # section 13201(c) of Pub. L. 103-66, as those notes print it.
 
+use rules.title26.elsewhere            # the taxable year
 use rules.title26.sec2
 use rules.title26.reg301_7701_4        # what a trust is
 use rules.title26.sec7703              # who is married
@@ -916,8 +922,8 @@ rule no-net-capital-gain "with none, the tax the table gives on taxable income"
 
 # ---- (g): a child's unearned income, taxed as if the parent's
 
-fact age_at_close(Child, Year) = Age: number "the age attained before the close of the taxable year"
-    attested by Child
+fact born(Person) = Day: date "the day the person was born"
+    attested by Person
 fact meets_age_requirements(Child, Year)
     "meets the age requirements of section 152(c)(3), read without its subparagraph (B)"
     attested by Child
@@ -953,6 +959,28 @@ fact elects_repeal_for(Child, Year)
     "elects that the repeal of paragraph (j)(4) apply to a taxable year beginning in 2018 or 2019 (Pub. L. 116-94, div. O, section 501(c)(3), noted on page 37)"
     attested by Child
 
+term age_at_close(Person, Year) = Age: number "the age attained before the close of the taxable year"
+
+rule age "the age attained before the close of the taxable year: the years from the year of birth, the birthday that year being on or before the last day"
+    cites 1(g)(2)(A)(i) "has not attained age 18 before the close of the taxable year"
+    age_at_close(P, Y) = Years
+    when
+        born(P) = Born
+        last_day(P, Y) = End
+        Years = year(End) - year(Born)
+        Years >= 0
+        add_months(Born, 12 * Years) <= End
+
+rule age-before-birthday "a year less, the birthday that year being after the last day"
+    cites 1(g)(2)(A)(i) "has not attained age 18 before the close of the taxable year"
+    age_at_close(P, Y) = Years - 1
+    when
+        born(P) = Born
+        last_day(P, Y) = End
+        Years = year(End) - year(Born)
+        Years >= 1
+        add_months(Born, 12 * Years) > End
+
 term dependent_limit(Year) = Amount
     "the amount in effect for the taxable year under section 63(c)(5)(A)"
 
@@ -962,9 +990,9 @@ rule 1(g)(2)(A)(i) "the subsection applies to a child under 18 at the close of t
     cites 1(g)(2)(C) "such child does not file a joint return for the taxable year"
     child_under_g(C, Y)
     when
+        parent_alive_at_close(C, Y)
         age_at_close(C, Y) = Age
         Age < 18
-        parent_alive_at_close(C, Y)
         not joint_return(C, Y)
 
 rule 1(g)(2)(A)(ii) "and to one older who meets the age requirements and earns no more than half of his support"
@@ -974,13 +1002,13 @@ rule 1(g)(2)(A)(ii) "and to one older who meets the age requirements and earns n
     cites 1(g)(2)(C) "such child does not file a joint return for the taxable year"
     child_under_g(C, Y)
     when
+        parent_alive_at_close(C, Y)
         age_at_close(C, Y) = Age
         Age >= 18
         meets_age_requirements(C, Y)
         earned_income(C, Y) = Earned
         support(C, Y) = Support
         Earned <= Support / 2
-        parent_alive_at_close(C, Y)
         not joint_return(C, Y)
 
 rule 1(g)(4)(A) "net unearned income: income not from earnings, over the dependent's limit plus the greater of that limit and the deductions against it"

@@ -44,7 +44,8 @@ fact clean_construction_began_45Y(Taxpayer, Facility) = Year "the calendar year 
 fact clean_kwh_45Y(Taxpayer, Year, Facility) = Hours
     "the kilowatt hours of electricity the taxpayer produced at the facility, within its 10-year period, and sold to an unrelated person (or, with a meter an unrelated person owns and operates, sold, consumed or stored) during the taxable year"
     attested by Taxpayer
-fact small_facility_45Y(Taxpayer, Facility) "the facility has a maximum net output of less than 1 megawatt (alternating current)"
+fact net_output_45Y(Taxpayer, Facility) = Megawatts: number
+    "the facility's maximum net output, in megawatts, as measured in alternating current"
     attested by Taxpayer
 fact early_construction_45Y(Taxpayer, Facility)
     "the facility's construction began before the date 60 days after the Secretary published guidance on the requirements of subsection (g)(9) and (g)(10)"
@@ -79,9 +80,19 @@ table 45Y(g)(12)(C) "the applicable percentage for an elective payment without d
 
 term inflation_factor_45Y(Year) = Factor: number "the inflation adjustment factor for the calendar year"
 
+
 rule 45Y(c) "last year's GDP implicit price deflator over 1992's"
     cites 45Y(c)(3) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year and the denominator of which is the GDP implicit price deflator for the calendar year 1992"
     inflation_factor_45Y(Y) = gdp_factor(1992, Y)
+
+term small_facility_45Y(Taxpayer, Facility) "the facility has a maximum net output of less than 1 megawatt (alternating current)"
+
+rule 45Y(a)(2)(B)(i)-output "a small facility: a maximum net output of less than 1 megawatt"
+    cites 45Y(a)(2)(B)(i) "with a maximum net output of less than 1 megawatt (as measured in alternating current),"
+    small_facility_45Y(T, F)
+    when
+        net_output_45Y(T, F) = Megawatts
+        Megawatts < 1
 
 rule higher "the alternative amount applies to a small facility, an early one, or one that meets the wage and apprenticeship requirements"
     alternative_45Y(T, F)

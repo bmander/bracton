@@ -11,8 +11,8 @@ event battery_percent_30D(ana, ev1, battery_components) = 65 on 2025-04-15 attes
 event msrp_30D(ana, ev1) = $45,000 on 2025-04-15 attested by ana
 event class_30D(ana, ev1) = other on 2025-04-15 attested by ana
 event vin_on_return_30D(ana, ev1) on 2025-04-15 attested by ana
-event modified_agi_30D(ana, 2024) = $90,000 on 2025-04-15 attested by ana
-event modified_agi_30D(ana, 2023) = $95,000 on 2024-04-15 attested by ana
+assume adjusted_gross_income(ana, 2024) = $90,000
+assume adjusted_gross_income(ana, 2023) = $95,000
 expect credit(ana, 2024, sec30D) = $7,500
 
 # critical minerals at 45 percent, under 2024's 50: only the battery components' $3,750
@@ -22,7 +22,7 @@ event battery_percent_30D(ben, ev2, battery_components) = 65 on 2025-04-15 attes
 event msrp_30D(ben, ev2) = $40,000 on 2025-04-15 attested by ben
 event class_30D(ben, ev2) = other on 2025-04-15 attested by ben
 event vin_on_return_30D(ben, ev2) on 2025-04-15 attested by ben
-event modified_agi_30D(ben, 2024) = $70,000 on 2025-04-15 attested by ben
+assume adjusted_gross_income(ben, 2024) = $70,000
 expect credit(ben, 2024, sec30D) = $3,750
 
 # a $78,000 sport utility vehicle in 2025, under its $80,000 limit; $160,000 this year but
@@ -33,8 +33,8 @@ event battery_percent_30D(cy, ev3, battery_components) = 70 on 2026-04-15 attest
 event msrp_30D(cy, ev3) = $78,000 on 2026-04-15 attested by cy
 event class_30D(cy, ev3) = suv on 2026-04-15 attested by cy
 event vin_on_return_30D(cy, ev3) on 2026-04-15 attested by cy
-event modified_agi_30D(cy, 2025) = $160,000 on 2026-04-15 attested by cy
-event modified_agi_30D(cy, 2024) = $140,000 on 2025-04-15 attested by cy
+assume adjusted_gross_income(cy, 2025) = $160,000
+assume adjusted_gross_income(cy, 2024) = $140,000
 expect credit(cy, 2025, sec30D) = $7,500
 
 # a joint return at $290,000 both years, under its $300,000 threshold
@@ -46,8 +46,8 @@ event battery_percent_30D(the_ds, ev4, battery_components) = 65 on 2025-04-15 at
 event msrp_30D(the_ds, ev4) = $50,000 on 2025-04-15 attested by the_ds
 event class_30D(the_ds, ev4) = other on 2025-04-15 attested by the_ds
 event vin_on_return_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
-event modified_agi_30D(the_ds, 2024) = $290,000 on 2025-04-15 attested by the_ds
-event modified_agi_30D(the_ds, 2023) = $290,000 on 2024-04-15 attested by the_ds
+assume adjusted_gross_income(the_ds, 2024) = $290,000
+assume adjusted_gross_income(the_ds, 2023) = $290,000
 expect credit(the_ds, 2024, sec30D) = $7,500
 
 # transferred to the dealer at the sale: the dealer has the credit; the buyer's income, $200,000
@@ -58,7 +58,22 @@ event battery_percent_30D(eve, ev5, critical_minerals) = 55 on 2025-04-15 attest
 event battery_percent_30D(eve, ev5, battery_components) = 65 on 2025-04-15 attested by eve
 event msrp_30D(eve, ev5) = $50,000 on 2025-04-15 attested by eve
 event class_30D(eve, ev5) = other on 2025-04-15 attested by eve
-event modified_agi_30D(eve, 2024) = $200,000 on 2025-04-15 attested by eve
-event modified_agi_30D(eve, 2023) = $210,000 on 2024-04-15 attested by eve
+assume adjusted_gross_income(eve, 2024) = $200,000
+assume adjusted_gross_income(eve, 2023) = $210,000
 expect dealer_credit_30D(lot_motors, ev5) = $7,500
 expect recapture_30D(eve, 2024) = $7,500
+
+# modified adjusted gross income adds back what section 933 excludes: $100,000 of adjusted gross
+# income in each year and $60,000 of Puerto Rican income excluded is $160,000, over $150,000 in both
+event clean_vehicle_placed(flo, ev6) = 2024-06-01 on 2025-04-15 attested by flo
+event battery_percent_30D(flo, ev6, critical_minerals) = 45 on 2025-04-15 attested by flo
+event battery_percent_30D(flo, ev6, battery_components) = 65 on 2025-04-15 attested by flo
+event msrp_30D(flo, ev6) = $40,000 on 2025-04-15 attested by flo
+event class_30D(flo, ev6) = other on 2025-04-15 attested by flo
+event vin_on_return_30D(flo, ev6) on 2025-04-15 attested by flo
+assume adjusted_gross_income(flo, 2024) = $100,000
+assume adjusted_gross_income(flo, 2023) = $100,000
+event excluded_911_931_933(flo, 2024, sec933) = $60,000 on 2025-04-15 attested by flo
+event excluded_911_931_933(flo, 2023, sec933) = $60,000 on 2024-04-15 attested by flo
+expect modified_agi_30D(flo, 2023) = $160,000
+expect no credit(flo, 2024, sec30D)

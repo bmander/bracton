@@ -390,6 +390,9 @@ class Model:
             table[args] = self._settle(pred, args, found[args])
         else:
             del table[args]
+        # the table has changed: what was indexed of it no longer finds everything
+        for where in [w for w in self._indexes if w[0] == pred]:
+            del self._indexes[where]
 
     def cells(self, pred) -> dict:
         return self.tables.get(pred, {})

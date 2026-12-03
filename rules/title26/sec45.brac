@@ -55,7 +55,8 @@ fact renewable_construction_45(Taxpayer, Facility) = Year "the calendar year the
 fact renewable_kwh_45(Taxpayer, Year, Facility) = Hours
     "the kilowatt hours of electricity the taxpayer produced at the facility from qualified energy resources within the credit period and sold to an unrelated person during the taxable year"
     attested by Taxpayer
-fact renewable_small_45(Taxpayer, Facility) "the facility has a maximum net output of less than 1 megawatt (alternating current)"
+fact renewable_net_output_45(Taxpayer, Facility) = Megawatts: number
+    "the facility's maximum net output, in megawatts, as measured in alternating current"
     attested by Taxpayer
 fact renewable_early_45(Taxpayer, Facility)
     "the facility's construction began before the date 60 days after the Secretary published guidance on the requirements of subsection (b)(7)(A) and (b)(8)"
@@ -111,6 +112,7 @@ table 45(b)(5) "the reduction of a wind facility placed in service before 2022, 
     row 2021  40%
 
 # ---- the credit period, and the electricity counted
+
 
 rule period-10 "a 10-year credit period"
     cites 45(a)(2)(A)(ii) "at a qualified facility during the 10-year period beginning on the date the facility was originally placed in service, and"
@@ -295,6 +297,15 @@ rule wind-phased "a wind facility (b)(5) reduces"
         wind_reduction_45(Began) = _
 
 # ---- (b)(6): five times, after 2021
+
+term renewable_small_45(Taxpayer, Facility) "the facility has a maximum net output of less than 1 megawatt (alternating current)"
+
+rule 45(b)(6)(B)(i)-output "a small facility: a maximum net output of less than 1 megawatt"
+    cites 45(b)(6)(B)(i) "A facility with a maximum net output of less than 1 megawatt (as measured in alternating current)"
+    renewable_small_45(T, F)
+    when
+        renewable_net_output_45(T, F) = Megawatts
+        Megawatts < 1
 
 rule increased "a small facility, an early one, or one meeting the wage and apprenticeship requirements"
     increased_45(T, F)
