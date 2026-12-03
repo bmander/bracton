@@ -14,7 +14,7 @@ let ready = null;
 async function start() {
   const [py, files] = await Promise.all([
     loadPyodide({ indexURL: INDEX }),
-    fetch(new URL('engine.json', import.meta.url)).then(r => {
+    fetch(new URL('engine.json' + new URL(import.meta.url).search, import.meta.url)).then(r => {   // the same version
       if (!r.ok) throw new Error(`engine.json: ${r.status}`);
       return r.json();
     }),

@@ -12,6 +12,7 @@ The pictures do not depend on what is encoded: only data.js changes when a rule 
   a{W}_{N}.webp   pages W pixels wide, in reading order, many to a file, for when they are small
   c{N}.pdf        the official PDF, CHUNK pages to a file, which the browser draws when they are large
 """
+import hashlib
 import json
 import re
 import subprocess
@@ -276,6 +277,14 @@ def chunks(pdf):
             print("PDF through page", min(N, first + CHUNK - 1), flush=True)
 
 
+def stamp(*names) -> str:
+    """A short hash of built files, to put in the address they are asked for at."""
+    h = hashlib.sha256()
+    for name in names:
+        h.update((OUT / name).read_bytes())
+    return h.hexdigest()[:10]
+
+
 def engine():
     """What the browser runs the interpreter on, under Pyodide: the package, the rules the forms ask
     of, the project file that roots them, and the forms' own Python: each file's text by its path, as
@@ -295,11 +304,17 @@ def main():
     files, passages = located(pdf)
     data = {k: TITLE[k] for k in ("edition", "title", "name", "pages", "subtitles", "parts")}
     data.update(files=files, passages=passages, levels=levels(), chunk=CHUNK, points=list(POINTS), forms=FORMS)
-    (OUT / "data.js").write_text("window.CODE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     (OUT / "plane.js").write_text((HERE / "plane.js").read_text())
     (OUT / "engine.js").write_text((HERE / "engine.js").read_text())
     engine()
+    # A host may let a browser keep a file a while (GitHub Pages: ten minutes), so each is asked for
+    # at an address that changes with what is in it: the page names the scripts and data so, and
+    # the data names the interpreter's, which the worker passes on to what it fetches.
+    data["engine"] = stamp("engine.js", "engine.json")
+    (OUT / "data.js").write_text("window.CODE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     page = (HERE / "page.html").read_text()
+    for name in ("data.js", "plane.js"):
+        page = page.replace(f'<script src="{name}">', f'<script src="{name}?v={stamp(name)}">')
     (OUT / "index.html").write_text(
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
