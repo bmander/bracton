@@ -1,0 +1,72 @@
+<title>Bracton Interleaved Edition</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+  /* Layout: one table, edge to edge. Every official page of the code lies on it under its title, and
+     beside each page with an encoded passage lies a blue sheet of Bracton, tied to it by threads. */
+  :root {
+    --desk: #cfd4d8;          /* the table */
+    --ink: #1b2126;           /* writing on the table: the title, chapter names */
+    --ink-soft: #586169;
+    --panel: #f5f6f7;
+    --line: #b9c0c6;
+    --halo: #ffffff;          /* behind words written across the pages */
+    --page-ink: #1b2126;      /* the pages are printed paper in either theme */
+    --page-dim: 1;            /* how brightly they show */
+    --mark: #f9cf2b;          /* highlighter */
+    --wash: #fdf0b4;
+    --wash-strong: #fbdc5c;
+    --pen: #2748c4;           /* the annotator's ink: threads, and a sheet's edge */
+    --sheet: #e3e9fb;         /* a sheet of Bracton */
+    --sheet-ink: #1b2126;
+    --sheet-soft: #55606b;
+    --sheet-kw: #1c3fb0;
+    --sheet-lit: #fdf0b4;
+    --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --desk: #0e1114; --ink: #e8eaec; --ink-soft: #9ba4ac; --panel: #171b20; --line: #333b43;
+      --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --desk: #0e1114; --ink: #e8eaec; --ink-soft: #9ba4ac; --panel: #171b20; --line: #333b43;
+    --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; color-scheme: dark;
+  }
+
+  html, body { height: 100%; }
+  body { background: var(--desk); color: var(--ink); font: 14px/1.45 var(--sans); overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible, canvas:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+
+  .table { position: relative; height: 100%; overflow: hidden; }
+  .table canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -3px; }
+  .controls { position: absolute; top: 12px; right: max(16px, env(safe-area-inset-right, 0px)); display: flex; gap: 6px; }
+  .controls button { height: 30px; min-width: 30px; padding: 0 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
+                     font-size: 13px; font-weight: 500; }
+  .controls button:hover { border-color: var(--ink-soft); }
+</style>
+
+<section class="table" aria-label="Title 26 of the United States Code, page by page, with Bracton laid beside the pages it encodes">
+  <canvas id="plane" tabindex="0" aria-label="Every page of Title 26 laid out in rows under its title, with sheets of Bracton beside some. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus from the keyboard."></canvas>
+  <div class="controls">
+    <button id="out" aria-label="Zoom out">−</button>
+    <button id="in" aria-label="Zoom in">+</button>
+    <button id="fit">Whole title</button>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="data.js"></script>
+<script src="plane.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const plane = Plane.create($('plane'));
+  $('in').addEventListener('click', () => plane.zoomBy(1.8));
+  $('out').addEventListener('click', () => plane.zoomBy(1 / 1.8));
+  $('fit').addEventListener('click', () => plane.fit());
+})();
+</script>
