@@ -14,8 +14,21 @@ from bracton.values import Symbol
 from tests.test_bracton import ROOT, Files, usd
 
 SEC1 = ROOT / "rules" / "title26" / "sec1.brac"
-STUBS = ("taxable_income", "adjusted_gross_income", "earned_income_32", "nonresident_alien",
+STUBS = ("gross_income", "adjusted_gross_income", "itemized_deductions", "exemptions_151", "deduction_199A",
+         "deduction_170p", "deductions_allowed", "earned_income_32", "nonresident_alien",
          "dependent_of_another")       # law not encoded: assumed, not attested
+
+
+def income(who, amount, year=1993):
+    """What makes an individual's taxable income come to the amount, under section 63: an itemizer
+    with no itemized deductions, whose adjusted gross income is that amount; in 2018, one who does
+    not itemize, single, whose adjusted gross income is that amount and the standard deduction."""
+    other = f"deduction_199A({who}, {year}) = $0" if 2018 <= year <= 2025 else f"exemptions_151({who}, {year}) = $0"
+    if year == 2018:
+        agi = f"{Fraction(amount.replace(',', '')) + 12000:,}"
+        return [(who, f"adjusted_gross_income({who}, {year}) = ${agi}"), (who, other)]
+    return [(who, f"itemizes({who}, {year})"), (who, f"adjusted_gross_income({who}, {year}) = ${amount}"),
+            (who, f"itemized_deductions({who}, {year}) = $0"), (who, other)]
 ASSUMED = '''public assumed
 use "{}"
 table limit "for these tests"
@@ -37,7 +50,7 @@ class Section1(Files):
         return self.value(m, pred, Symbol(who), year, *more)
 
     def single(self, who, income, year=1993):
-        return [(who, f"individual({who})"), (who, f"taxable_income({who}, {year}) = ${income}")]
+        return [(who, f"individual({who})"), *globals()["income"](who, income, year)]
 
     def issues(self, m, who, year):
         return {i.kind for i in m.cell("tax_imposed", (Symbol(who), year)).issues}
@@ -98,7 +111,7 @@ class CapitalGains(Section1):
 
 def parks(year=1993):
     return [("the_parks", f"spouse_at_close(the_parks, {year})"), ("the_parks", f"joint_return(the_parks, {year})"),
-            ("the_parks", f"taxable_income(the_parks, {year}) = $100,000")]
+            *income("the_parks", "100,000", year)]
 
 
 PARKS = parks()
@@ -108,7 +121,7 @@ def child(who, age, unearned, income, parent="the_parks", year=1993):
     return [(who, f"individual({who})"), (who, f"born({who}) = {year - age}-06-15"),
             (who, f"parent_alive_at_close({who}, {year})"), (who, f"parent({who}, {parent})"),
             (who, f"income_not_from_earnings({who}, {year}) = ${unearned}"),
-            (who, f"taxable_income({who}, {year}) = ${income}")]
+            *globals()["income"](who, income, year)]
 
 
 class Children(Section1):
@@ -144,12 +157,12 @@ class Children(Section1):
         self.assertEqual(self.of(self.run_model(*PARKS, *orphan), "tax_after_g", "kid"), usd("660"))
 
     def test_which_parent(self):
-        apart = [("ma", "spouse_at_close(ma, 1993)"), ("ma", "taxable_income(ma, 1993) = $60,000"),
-                 ("pa", "spouse_at_close(pa, 1993)"), ("pa", "taxable_income(pa, 1993) = $40,000"),
+        apart = [("ma", "spouse_at_close(ma, 1993)"), *income("ma", "60,000"),
+                 ("pa", "spouse_at_close(pa, 1993)"), *income("pa", "40,000"),
                  ("kid", "parent(kid, pa)")]
         m = self.run_model(*apart, *child("kid", 12, "5,000", "4,400", "ma"))
         self.assertEqual(self.of(m, "parent_under_g", "kid"), Symbol("ma"))
-        single = [("ma", "individual(ma)"), ("ma", "taxable_income(ma, 1993) = $60,000"),
+        single = [("ma", "individual(ma)"), *income("ma", "60,000"),
                   ("kid", "custodial_parent(kid, 1993) = ma")]
         m = self.run_model(*single, *child("kid", 12, "5,000", "4,400", "ma"))
         self.assertEqual(self.of(m, "parent_under_g", "kid"), Symbol("ma"))
@@ -241,6 +254,87 @@ class Tables2019(Section1):
         self.assertEqual(self.issues(self.m, "kid", 2019), {"gap"})
 
 
+class Section63(Section1):
+    """The standard deduction, against the amounts the IRS published for 2018 (Rev. Proc. 2018-18),
+    2019 (Rev. Proc. 2018-57) and 2021 (Rev. Proc. 2020-45). The index numbers are made up to give
+    them: the C-CPI-U at 98, 100, 102.061 and 104.7 for 2016, 2017, 2018 and 2020; the CPI at 113,
+    161 and 240 for 1987, 1997 and 2016."""
+    PUBLISHED = {2018: {"c2b": 18000, "c2c": 12000, "c5a": 1050, "c5b": 350, "f1": 1300, "f3": 1600},
+                 2019: {"c2b": 18350, "c2c": 12200, "c5a": 1100, "c5b": 350, "f1": 1300, "f3": 1650},
+                 2021: {"c2b": 18800, "c2c": 12550, "c5a": 1100, "c5b": 350, "f1": 1350, "f3": 1700}}
+    INDEXES = [*Section1.index("chained_consumer_price_index", 2016, 98),
+               *Section1.index("chained_consumer_price_index", 2017, 100),
+               *Section1.index("chained_consumer_price_index", 2018, "102.061"),
+               *Section1.index("chained_consumer_price_index", 2020, "104.7"),
+               *Section1.index("consumer_price_index", 1987, 113), *Section1.index("consumer_price_index", 1997, 161),
+               *Section1.index("consumer_price_index", 2016, 240)]
+
+    def person(self, who, agi, year=2019, *more):
+        return [(who, f"individual({who})"), (who, f"adjusted_gross_income({who}, {year}) = ${agi}"),
+                (who, f"deduction_199A({who}, {year}) = $0"), *[(who, e) for e in more]]
+
+    def standard(self, *events, who, year=2019):
+        return self.of(self.run_model(*self.INDEXES, *events), "standard_deduction", who, year)
+
+    def test_the_amounts(self):
+        m = self.run_model(*self.INDEXES)
+        for year, amounts in self.PUBLISHED.items():
+            for which, amount in amounts.items():
+                self.assertEqual(self.value(m, "amount_63", year, Symbol(which)), usd(str(amount)), (year, which))
+        self.assertEqual(self.value(m, "dependent_limit", 2018), usd("1050"))      # what section 1(g) uses
+
+    def test_the_basic_standard_deduction(self):
+        m = self.run_model(*self.INDEXES, *self.person("ana", "50,000"), *self.person("ana", "50,000", 2021),
+                           ("the_parks", "spouse_at_close(the_parks, 2019)"), ("the_parks", "joint_return(the_parks, 2019)"),
+                           ("the_parks", "adjusted_gross_income(the_parks, 2019) = $100,000"),
+                           ("the_parks", "deduction_199A(the_parks, 2019) = $0"), *AfterSection1.HOME,
+                           ("ana", "adjusted_gross_income(ana, 2018) = $50,000"), ("ana", "deduction_199A(ana, 2018) = $0"))
+        self.assertEqual(self.of(m, "standard_deduction", "ana", 2019), usd("12200"))
+        self.assertEqual(self.of(m, "taxable_income", "ana", 2019), usd("37800"))
+        self.assertEqual(self.of(m, "standard_deduction", "the_parks", 2019), usd("24400"))
+        self.assertEqual(self.of(m, "standard_deduction", "ana", 2018), usd("18000"))    # the head of a household
+
+    def test_the_aged_and_the_blind(self):
+        # 65 on the last day of the year, and so 65 before its close; not 65 the day after
+        self.assertEqual(self.standard(*self.person("ana", "50,000", 2019, "born(ana) = 1954-12-31"), who="ana"), usd("13850"))
+        self.assertEqual(self.standard(*self.person("ana", "50,000", 2019, "born(ana) = 1955-01-01"), who="ana"), usd("12200"))
+        # blind by acuity of 20/200, or by a field of 20 degrees; not by 20/190 and 21 degrees
+        for facts, amount in ((["visual_acuity(ana, ana, 2019) = 200"], "13850"), (["visual_field(ana, ana, 2019) = 20"], "13850"),
+                              (["visual_acuity(ana, ana, 2019) = 190", "visual_field(ana, ana, 2019) = 21"], "12200"),
+                              (["born(ana) = 1950-03-01", "visual_field(ana, ana, 2019) = 10"], "15500")):
+            self.assertEqual(self.standard(*self.person("ana", "50,000", 2019, *facts), who="ana"), usd(amount), facts)
+        # a joint return: each spouse for himself, at the married amount: three of $1,300
+        couple = [("the_olds", "spouse_at_close(the_olds, 2019)"), ("the_olds", "joint_return(the_olds, 2019)"),
+                  ("the_olds", "spouse_on_return(the_olds, gramps, 2019)"), ("the_olds", "spouse_on_return(the_olds, gran, 2019)"),
+                  ("gramps", "born(gramps) = 1940-01-01"), ("gran", "born(gran) = 1945-01-01"),
+                  ("the_olds", "visual_acuity(the_olds, gran, 2019) = 400"),
+                  ("the_olds", "adjusted_gross_income(the_olds, 2019) = $50,000"), ("the_olds", "deduction_199A(the_olds, 2019) = $0")]
+        self.assertEqual(self.standard(*couple, who="the_olds"), usd("28300"))
+        # filing apart: the spouse counts only where section 151(b) allows an exemption for the spouse
+        apart = [("mo", "spouse_at_close(mo, 2019)"), ("mo", "adjusted_gross_income(mo, 2019) = $50,000"),
+                 ("mo", "deduction_199A(mo, 2019) = $0"), ("pat", "born(pat) = 1950-01-01")]
+        self.assertEqual(self.standard(*apart, who="mo"), usd("12200"))
+        self.assertEqual(self.standard(*apart, ("mo", "spouse_exemption_151b(mo, pat, 2019)"), who="mo"), usd("13500"))
+
+    def test_a_dependent(self):
+        dependent = lambda earned: self.person("kid", "20,000", 2019, *([f"earned_income(kid, 2019) = ${earned}"] if earned else [])) + [
+            ("kid", "dependent_of_another(kid, 2019)")]
+        self.assertEqual(self.standard(*dependent(None), who="kid"), usd("1100"))
+        self.assertEqual(self.standard(*dependent("3,000"), who="kid"), usd("3350"))
+        self.assertEqual(self.standard(*dependent("20,000"), who="kid"), usd("12200"))     # not more than the basic
+
+    def test_170p_in_2021_only_for_one_who_does_not_itemize(self):
+        m = self.run_model(*self.INDEXES, *self.person("ana", "50,000", 2021, "deduction_170p(ana, 2021) = $300"),
+                           *self.person("ben", "50,000", 2021, "itemizes(ben, 2021)", "itemized_deductions(ben, 2021) = $20,000"))
+        self.assertEqual(self.of(m, "taxable_income", "ana", 2021), usd("37150"))
+        self.assertEqual(self.of(m, "taxable_income", "ben", 2021), usd("30000"))
+
+    def test_not_settled_without_the_indexes(self):
+        m = self.run_model(*self.person("ana", "50,000"))
+        self.assertEqual(self.of(m, "standard_deduction", "ana", 2019), "undecided")
+        self.assertEqual(self.of(m, "taxable_income", "ana", 2019), "undecided")
+
+
 class TablesAfter2025(Section1):
     """Made-up index numbers, to try the arithmetic of (f) and (i) on the tables of (a) to (e), which
     this edition has return in 2026."""
@@ -250,7 +344,10 @@ class TablesAfter2025(Section1):
         cpi = [e for year, value in ((1992, 140), (1993, 144), (2002, 180), (2012, 228), (2016, 240))
                for e in self.index("consumer_price_index", year, value)]
         chained = self.index("chained_consumer_price_index", 2016, 138) + self.index("chained_consumer_price_index", 2025, 150)
-        self.m = self.run_model(*cpi, *chained, *self.single("ana", "100,000", 2026), *self.single("ana", "100,000", 2025))
+        estate = [("fox", "estate(fox)"), ("fox", "gross_income(fox, 2026) = $12,000"),
+                  ("fox", "deductions_allowed(fox, 2026) = $2,000")]
+        self.m = self.run_model(*cpi, *chained, *self.single("ana", "100,000", 2026), *self.single("ana", "100,000", 2025),
+                                *estate)
 
     def test_the_adjustment(self):
         self.assertEqual(self.value(self.m, "cpi", 1992), 140)
@@ -278,10 +375,17 @@ class TablesAfter2025(Section1):
             "0", "1012.50", "5666.25", "20291.25", "50713.25", "131414.75", "133094.75")])
 
     def test_the_tax_and_that_it_is_not_settled(self):
-        self.assertEqual(self.of(self.m, "tax_as_figured", "ana", 2026), usd("20389.25"))
-        self.assertEqual(self.of(self.m, "tax_imposed", "ana", 2026), "undecided")
+        # an estate's taxable income, $10,000, on table (e): 15% of $2,750, 25% of $3,750, 28% of
+        # $3,450 and 33% of $50
+        self.assertEqual(self.of(self.m, "taxable_income", "fox", 2026), usd("10000"))
+        self.assertEqual(self.of(self.m, "tax_as_figured", "fox", 2026), usd("2332.50"))
+        self.assertEqual(self.of(self.m, "tax_imposed", "fox", 2026), "undecided")
+        # an individual's taxable income after 2024 is not settled by this edition (section 63)
+        for year in (2025, 2026):
+            self.assertEqual(self.of(self.m, "taxable_income", "ana", year), "undecided")
+            self.assertEqual(self.of(self.m, "tax_imposed", "ana", year), "undecided")
+        self.assertEqual(self.of(self.m, "tax_as_figured", "ana", 2026), "undecided")
         self.assertIsNone(self.of(self.m, "tax_as_figured", "ana", 2025))      # no index for 2017 on record
-        self.assertEqual(self.of(self.m, "tax_imposed", "ana", 2025), "undecided")
 
 
 if __name__ == "__main__":

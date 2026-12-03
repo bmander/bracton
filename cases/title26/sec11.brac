@@ -5,40 +5,48 @@ use rules.title26.sec11
 
 # 2018: 21 percent
 event corporation(acme) on 2019-04-15 attested by acme
-assume taxable_income(acme, 2018) = $1,000,000
+assume gross_income(acme, 2018) = $1,000,000
+assume deductions_allowed(acme, 2018) = $0
 expect corporate_tax(acme, 2018) = $210,000
 
 # 2017, $100,000: $7,500 + $6,250 + 34% of $25,000, and nothing over $100,000
-assume taxable_income(acme, 2017) = $100,000
+assume gross_income(acme, 2017) = $100,000
+assume deductions_allowed(acme, 2017) = $0
 expect corporate_tax(acme, 2017) = $22,250
 
 # 2017, $335,000: $7,500 + $6,250 + 34% of $260,000, and the 5 percent surcharge at its $11,750: 34% of it all
 event corporation(beta) on 2018-04-15 attested by beta
-assume taxable_income(beta, 2017) = $335,000
+assume gross_income(beta, 2017) = $335,000
+assume deductions_allowed(beta, 2017) = $0
 expect corporate_tax(beta, 2017) = $113,900
 
 # 2016, $20,000,000: the rates and both surcharges come to 35% of it all
 event corporation(gamma) on 2017-04-15 attested by gamma
-assume taxable_income(gamma, 2016) = $20,000,000
+assume gross_income(gamma, 2016) = $20,000,000
+assume deductions_allowed(gamma, 2016) = $0
 expect corporate_tax(gamma, 2016) = $7,000,000
 
 # 2017, a qualified personal service corporation: 35% of $100,000
 event corporation(delta_llp) on 2018-04-15 attested by delta_llp
 event personal_service_corporation(delta_llp, 2017) on 2018-04-15 attested by delta_llp
-assume taxable_income(delta_llp, 2017) = $100,000
+assume gross_income(delta_llp, 2017) = $100,000
+assume deductions_allowed(delta_llp, 2017) = $0
 expect corporate_tax(delta_llp, 2017) = $35,000
 
 # 1993, $60,000: $7,500 + 25% of $10,000
 event corporation(old_co) on 1994-03-15 attested by old_co
-assume taxable_income(old_co, 1993) = $60,000
+assume gross_income(old_co, 1993) = $60,000
+assume deductions_allowed(old_co, 1993) = $0
 expect corporate_tax(old_co, 1993) = $10,000
 
 # 1992, before the rates the 2017 note quotes, and a foreign corporation, which section 882 taxes:
 # open issues
 event corporation(older_co) on 1993-03-15 attested by older_co
-assume taxable_income(older_co, 1992) = $60,000
+assume gross_income(older_co, 1992) = $60,000
+assume deductions_allowed(older_co, 1992) = $0
 expect undecided corporate_tax(older_co, 1992) because "for a year this edition does not settle"
 event corporation(abroad_co) on 2019-04-15 attested by abroad_co
 event foreign_corporation(abroad_co) on 2019-04-15 attested by abroad_co
-assume taxable_income(abroad_co, 2018) = $60,000
+assume gross_income(abroad_co, 2018) = $60,000
+assume deductions_allowed(abroad_co, 2018) = $0
 expect undecided corporate_tax(abroad_co, 2018) because "section 882"

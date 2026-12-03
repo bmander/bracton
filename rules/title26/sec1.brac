@@ -3,8 +3,9 @@ public sec1 "Tax imposed on individuals, estates and trusts: 26 U.S.C. 1 (United
 # ends on page 32; the pages after are its notes. Page 24 is tables of contents.
 #
 # A taxable year is named by the calendar year it begins in. A joint return is one taxpayer: name
-# the couple. What other sections define (taxable income, who is married, a child's support) is
-# taken as the taxpayer states it, until those sections are encoded. Who is a surviving spouse and
+# the couple. Taxable income is worked out by section 63, in sec63.brac, and the amount in effect
+# under section 63(c)(5)(A) with it. What other sections define (gross income, a child's support)
+# is taken as the taxpayer states it, until those sections are encoded. Who is a surviving spouse and
 # who is the head of a household is worked out by section 2, in sec2.brac.
 #
 # What is decided:
@@ -38,7 +39,7 @@ public sec1 "Tax imposed on individuals, estates and trusts: 26 U.S.C. 1 (United
 #     the amounts (g) figures is in the forms and not the text, and is an open issue.
 # Not encoded: (g)(3)(C) (a parent with a different taxable year), (g)(6) (the parent's TIN),
 # (g)(7)(B)(i) and (iii) (what the election adds to the parent's gross income and preferences: the
-# parent's taxable income is taken as stated); in (h), which sales and dividends count: (5), (6)(B),
+# parent's adjusted gross income is taken as stated); in (h), which sales and dividends count: (5), (6)(B),
 # (8) to (10), (11)(B) to (D), whose amounts are taken as stated; (j)(2)(F) and (j)(6), which speak
 # of other sections. Of the notes: the amendments. The provisions set out as notes from page 37,
 # the effective dates among them, are in sec1_notes.brac; a place written `PL103-66.13201(c)` is
@@ -48,6 +49,7 @@ use rules.title26.elsewhere            # the taxable year
 use rules.title26.sec2
 use rules.title26.reg301_7701_4        # what a trust is
 use rules.title26.sec7703              # who is married
+use rules.title26.sec63                # taxable income
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partI.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -58,8 +60,6 @@ types Taxpayer: party, Child: party, Parent: party, Year: number, Amount: USD, T
 
 # ---- what these pages take from sections not yet encoded
 
-stub taxable_income(Taxpayer, Year) = Amount
-    "taxable income for the taxable year (section 63)"
 fact individual(Taxpayer) "an individual"
     attested by Taxpayer
 fact estate(Taxpayer) "an estate"
@@ -946,8 +946,6 @@ fact parent(Child, Parent) "a parent of the child; parents who make a joint retu
     attested by Child or Parent
 fact custodial_parent(Child, Year) = Parent "the custodial parent, within the meaning of section 152(e)"
     attested by Child or Parent
-fact gross_income(Child, Year) = Amount "gross income for the taxable year"
-    attested by Child
 fact only_interest_and_dividends(Child, Year)
     "gross income is only from interest and dividends (including Alaska Permanent Fund dividends)"
     attested by Child
