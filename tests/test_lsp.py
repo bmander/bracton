@@ -125,6 +125,16 @@ class Editor(Files):
         self.assertEqual(lines(self.law, LAW, "overrides s.1", 11), [("law.brac", 7)])
         self.assertEqual(lines(self.case, CASE, "use law", 5), [("law.brac", 0)])
 
+    def test_what_a_rule_cites_is_a_link(self):
+        text = LAW.replace('    overrides s.1\n', '    overrides s.1\n    cites "on a Sunday"   # the words\n'
+                           '    cites s.9\n')
+        self.open(self.law, text)
+        links = self.ask("textDocument/documentLink", self.law)
+        cited = [(l["range"]["start"]["line"], l["range"]["end"]["character"] - l["range"]["start"]["character"],
+                  l["target"]) for l in links if l["range"]["start"]["character"] > 5]
+        self.assertEqual(cited, [(13, 13, "https://example.org/law#2:~:text=on%20a%20Sunday"),
+                                 (14, 3, "https://example.org/law#9")])
+
     def test_a_rule_is_a_link_to_its_law(self):
         self.open(self.law)
         links = self.ask("textDocument/documentLink", self.law)

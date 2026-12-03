@@ -102,6 +102,17 @@ def labels(line: str):
             return                              # only the first word after it
 
 
+def cited(line: str):
+    """(start, end) of what follows each `cites` a line writes: a place, words in quotes, or both."""
+    code = lang.strip_comment(line)
+    marks = [m for m in re.finditer(r'"[^"]*"|(?<![\w-])cites(?![\w-])', code) if m.group() == "cites"]
+    for m, after in zip(marks, [*marks[1:], None]):
+        text = code[m.end():after.start() if after else len(code)]
+        if text.strip():
+            start = m.end() + len(text) - len(text.lstrip())
+            yield start, start + len(text.strip())
+
+
 @dataclass
 class Document:
     uri: str
@@ -308,6 +319,7 @@ class Server:
                 r = rules[0]
                 parts = [f"**rule** `{r.label}`"] + ([f"“{r.gloss}”"] if r.gloss else [])
                 parts += [f"[Where it is published]({r.url})"] if r.url else []
+                parts += [f"[“{c.words}”]({c.url})" for c in r.cites if c.words and c.url]
                 parts.append(f"*{r.where}*")
         elif kind == "use":
             path = self.used(doc, text)
@@ -349,8 +361,14 @@ class Server:
     def links(self, params):
         """Each rule's label, as a link to where the law it encodes is published; each `use`, to its file."""
         doc = self.doc_of(params)
-        out = []
+        out, cites = [], {}
+        for r in doc.program.rules if doc and doc.program else ():
+            for c in r.cites:
+                if c.where.path == doc.path and c.url:
+                    cites.setdefault(c.where.line - 1, {})[c.place, c.words] = c.url
         for n, line in enumerate(doc.lines if doc else []):
+            for (start, end), target in zip(cited(line), cites.get(n, {}).values()):
+                out.append({"range": span(n, line, start, end), "target": target})
             if line[:1].isspace():
                 continue
             for kind, text, start, end in labels(line):

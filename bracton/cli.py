@@ -117,8 +117,8 @@ def cmd_explain(args):
         for inst in cell.holding:
             for line, rule in render(model, inst, with_rules=True):
                 print("  " + line)
-                if args.links and rule is not None and rule.url:
-                    print("  " + " " * (len(line) - len(line.lstrip())) + "  " + rule.url)
+                for url in rule.links if args.links and rule is not None else ():
+                    print("  " + " " * (len(line) - len(line.lstrip())) + "  " + url)
         for issue in sorted(cell.issues, key=lambda i: i.text):
             print(f"  {issue.kind}: {issue.text}")
     return 0

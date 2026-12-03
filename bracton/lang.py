@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from urllib.parse import quote
 from datetime import date
 from fractions import Fraction
 from pathlib import Path
@@ -146,6 +147,32 @@ class JudgmentDecl:
 
 
 @dataclass
+class Cite:
+    """Words a rule takes from the text it encodes, and the place they are found."""
+    place: str                  # as a label is written: 3102(f)(1)
+    words: str                  # the words themselves, or "" for the whole of the place
+    ruleset: "Source"
+    where: str
+
+    @property
+    def url(self) -> str:
+        """Where the place is published, opening at the words in a browser that can find them."""
+        url = published(self.ruleset, self.place)
+        if not url or not self.words:
+            return url
+        return f"{url}{'' if '#' in url else '#'}:~:text={quote(self.words, safe='').replace('-', '%2D')}"
+
+
+def published(source: "Source", label: str) -> str:
+    """The address a file's links give for a label or a place: the first pattern it fits."""
+    for pattern, template in source.links:
+        m = pattern.fullmatch(label)
+        if m:
+            return fill_link(template, m, label)
+    return ""
+
+
+@dataclass
 class Rule:
     label: str                  # ruleset/label
     gloss: str
@@ -160,18 +187,20 @@ class Rule:
     ruleset: "Source"
     where: str
     source: str = ""            # where the text it encodes is published, if its file's links miss
+    cites: tuple = ()           # the words it takes from that text
 
     @property
     def url(self) -> str:
         """The published text this rule encodes: its own source, or its file's link for its label."""
-        if self.source:
-            return self.source
-        short = self.label.split("/", 1)[1]
-        for pattern, template in self.ruleset.links:
-            m = pattern.fullmatch(short)
-            if m:
-                return fill_link(template, m, short)
-        return ""
+        return self.source or published(self.ruleset, self.label.split("/", 1)[1])
+
+    @property
+    def links(self) -> list[str]:
+        """Its address, and that of each place it cites, opening at the words it takes from there."""
+        own = self.label.split("/", 1)[1]
+        cited = list(dict.fromkeys(c.url for c in self.cites if c.url))
+        mine = [] if any(c.place == own and c.url for c in self.cites) else [self.url]
+        return [u for u in mine + cited if u]
 
 
 @dataclass
@@ -261,7 +290,7 @@ AGGREGATES = ("sum", "min", "max", "count", "latest")
 # Words the language uses. None of them can be a name; `:word` is the symbol.
 RESERVED = set("""
     public contract ledger case use term fact judgment rule table row event answer challenge
-    expect unit link source types otherwise over when overrides disapplies waivable from until at due for where and not judged sum
+    expect unit link source cites types otherwise over when overrides disapplies waivable from until at due for where and not judged sum
     of unencoded yes no attested by or via on is because within asks between answered open to
     settled""".split())
 
@@ -881,6 +910,33 @@ def parse_link(block, source, program):
     source.links.append((compiled, template))
 
 
+def parse_cite(text: str, own: str, source, where) -> Cite:
+    """cites ["PLACE"] ["WORDS"]: the words are in the place, or in the place the label names."""
+    place = ""
+    if text and not text.startswith('"'):
+        place, text = names.normal(word(text)), rest(text)
+    t = Tokens(text, where)
+    words = " ".join(parse_optional_string(t).split())
+    t.end()
+    if not place and not words:
+        raise LangError(where, f"cites needs a place, the words in quotes, or both")
+    if text and not words:
+        raise LangError(where, f"cites quotes words, and \"\" has none")
+    return Cite(place or own, words, source, where)
+
+
+def split_cites(text: str) -> list[str]:
+    """A row, and after it what follows each `cites` written outside quotes."""
+    parts, start, quoted = [], 0, False
+    for m in re.finditer(r'"|(?<![\w-])cites(?![\w-])', text):
+        if m[0] == '"':
+            quoted = not quoted
+        elif not quoted:
+            parts.append(text[start:m.start()].strip())
+            start = m.end()
+    return parts + [text[start:].strip()]
+
+
 def parse_rule(block, source, program):
     where = block[0].where
     label, _, gloss = rest(block[0].text).partition(" ")
@@ -891,7 +947,7 @@ def parse_rule(block, source, program):
     qualified = f"{source.name}/{label}"
     head = key = due = at = None
     targets, body, periods, waivable, in_body = [], [], [], False, False
-    cited = ""
+    cited, cites = "", []
     body += signatures(source)
     for line in block[1:]:
         kw = word(line.text)
@@ -904,6 +960,8 @@ def parse_rule(block, source, program):
             targets += [qualify(names.normal(x), source) for x in rest(line.text).split()]
         elif kw == "waivable":
             waivable = True
+        elif kw == "cites":
+            cites.append(parse_cite(rest(line.text), label, source, line.where))
         elif kw == "source":
             t = Tokens(rest(line.text), line.where)
             cited = parse_string(t)
@@ -945,7 +1003,7 @@ def parse_rule(block, source, program):
     if key.pred == "owes" and head is not None and due is None:
         raise LangError(where, f"an obligation needs a due date")
     program.rules.append(Rule(qualified, gloss, head, key, tuple(targets), tuple(body), due,
-                              tuple(periods), at, waivable, source, where, cited))
+                              tuple(periods), at, waivable, source, where, cited, tuple(cites)))
 
 
 def signatures(source) -> list:
@@ -964,6 +1022,10 @@ def parse_table(block, source, program):
     if otherwise:
         gloss_t.expect("unencoded")
     gloss_t.end()
+    whole = []                                          # what the table as a whole cites
+    while len(block) > 1 and word(block[1].text) == "cites":
+        whole.append(parse_cite(rest(block[1].text), label, source, block[1].where))
+        del block[1]
     if len(block) < 2:
         raise LangError(where, f"a table needs a line saying what its rows mean")
     t = Tokens(block[1].text, block[1].where)
@@ -974,7 +1036,9 @@ def parse_table(block, source, program):
     for line in block[2:]:
         if word(line.text) != "row":
             raise LangError(line.where, f"expected a row")
-        t = Tokens(rest(line.text), line.where, ground=True)
+        cells, *cited = split_cites(rest(line.text))
+        cites = [parse_cite(c, label, source, line.where) for c in cited]
+        t = Tokens(cells, line.where, ground=True)
         values = []
         while t.peek()[0] != "end":
             cell = parse_factor(t)
@@ -994,7 +1058,7 @@ def parse_table(block, source, program):
         seen[head.args] = line.where
         program.rules.append(Rule(f"{source.name}/{label}", gloss, head, Atom(head.pred, head.args),
                                   (), tuple(signatures(source)), None, (), None, False, source,
-                                  line.where))
+                                  line.where, "", tuple(whole + cites)))
     if otherwise:
         program.gap_tables[meaning.pred] = gloss or label
 

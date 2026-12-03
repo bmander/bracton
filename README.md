@@ -118,6 +118,11 @@ the Seattle ordinance as passed (the Municipal Code itself is published only whe
 stable address). A rule whose label says too little has a `source` of its own. Every rule in
 `rules/` is linked, but for `settlement`, which is common sense. `explain --links` prints them.
 
+A rule can go further and quote the words it encodes: `cites "6.2 percent of the wages"`, or
+`cites 3102(f)(1) "in excess of $200,000"` for words in another place. A table's row can end with
+`cites 3121(a)(2)(B)`. The address of a cite opens the published page at those words. So far only
+`rules/fica.brac` and `rules/fit.brac` cite.
+
 ## The interface
 
 `python3 -m bracton serve LEDGER` serves a page on this machine, built from the declarations alone:

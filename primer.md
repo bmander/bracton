@@ -1071,6 +1071,29 @@ the address, with `{1}` for the first group, `{1|_}` for it with `(a)(1)` writte
 `{label}` for the label. A rule's own `source` comes first. `explain --links` prints the address
 under each rule, and `serve` makes each label in a proof a link.
 
+A rule may also say which words of that text it takes:
+
+```bracton
+rule 3101(b)(2) "0.9 percent more, on what the employer pays over $200,000"
+    cites "0.9 percent of wages"
+    cites 3102(f)(1) "in excess of $200,000"
+    ...
+
+table exclusions "3121(a)" otherwise unencoded
+    cites 3121(a) "except that such term shall not include"
+    not_wages(Kind)
+    row medical_plan    cites 3121(a)(2)(B)
+    row meals           cites 3121(a)(19) "meals or lodging"
+```
+
+`cites "WORDS"` quotes the place the rule's label names. `cites PLACE "WORDS"` quotes another
+place, written as a label is and sent through the same `link` patterns, and `cites PLACE` names one
+without quoting it. A rule may have any number, before its conclusion. A table may have them before
+the line that says what its rows mean, for all its rows, and a row may end with its own. With
+`--links`, `explain` prints the address of each, which opens the published page at the words in a
+browser that can link to text. The words are not checked against the text: the interpreter does
+not hold it.
+
 A type is `party`, `symbol`, `date`, `number`, `text`, `yes_or_no`, `amount` (in any unit), a unit
 or rate (`USD`, `USD/hour`), or `one of (:single, :joint, :head)`. Without one, an argument may be
 anything. An argument named after `attested by`, `answered by`, `open to` or `settled by` is a
@@ -1093,6 +1116,8 @@ rule LABEL ["gloss"]
     [overrides LABEL ...]
     [disapplies LABEL for NAME(Args)]
     [waivable]
+    [source "ADDRESS"]
+    [cites [PLACE] ["WORDS"]]
     NAME(Args) [= EXPR | = unencoded] [due EXPR]
     when PREMISE
          PREMISE
@@ -1164,6 +1189,7 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
 - a unit declared twice, a sign that already writes a unit, or an amount in a unit nobody declared;
 - `owes` without a due date or without four arguments;
 - `overrides` or `disapplies` naming no rule, or a rule about another predicate;
+- `cites` with neither a place nor words;
 - rules that override each other in a circle;
 - a circular definition: a predicate that rests, through other rules, on itself, but for a term
   declared `over` an argument, resting on itself at earlier values of it. Some tax law is circular
