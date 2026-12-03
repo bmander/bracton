@@ -18,6 +18,8 @@ import json
 import re
 import subprocess
 import sys
+import time
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -121,8 +123,27 @@ def fetched(name, url):
     path = CACHE / name
     if not path.exists():
         print("fetching", url, flush=True)
-        with urllib.request.urlopen(url) as r:
-            path.write_bytes(r.read())
+        # govinfo has answered urllib with a 502 where it answered curl: a few tries, then curl; and
+        # it answers for a file it has not with a page of its own, sent from /error
+        part = path.with_name(path.name + ".part")
+        def arrived(final):
+            if urllib.parse.urlparse(final).path.rstrip("/") == "/error":
+                sys.exit(f"the publisher has no {url}")
+        for wait in (0, 5, 20, None):
+            try:
+                request = urllib.request.Request(url, headers={"User-Agent": "bracton-site-build"})
+                with urllib.request.urlopen(request, timeout=120) as r:
+                    arrived(r.geturl())
+                    part.write_bytes(r.read())
+                break
+            except OSError as e:
+                print(f"  {e}", flush=True)
+                if wait is None:
+                    arrived(subprocess.run(["curl", "-fsSL", "--retry", "3", "-w", "%{url_effective}", "-o", str(part), url],
+                                           check=True, capture_output=True, text=True).stdout)
+                else:
+                    time.sleep(wait)
+        part.replace(path)                # whole or not at all, so a failed fetch is not kept
     return path
 
 

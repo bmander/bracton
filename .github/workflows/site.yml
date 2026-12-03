@@ -1,0 +1,72 @@
+# Build the companion site with site/build.py and publish it to GitHub Pages.
+# Run it from the Actions tab ("Build and publish the site" → Run workflow). Pages must be set to
+# publish from GitHub Actions: Settings → Pages → Build and deployment → Source.
+name: Build and publish the site
+
+on:
+  workflow_dispatch:
+    inputs:
+      images:
+        description: "Redraw the page pictures, PDFs and text from scratch (slow; for when how they are drawn has changed)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:                      # one publish at a time; a newer run waits rather than cancels
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Pillow and poppler
+        run: |
+          python -m pip install --quiet pillow
+          sudo apt-get update -q
+          sudo apt-get install -y -q poppler-utils
+
+      # What is fetched from the publishers, kept from run to run.
+      - uses: actions/cache@v4
+        with:
+          path: site/cache
+          key: site-cache-${{ github.run_id }}
+          restore-keys: site-cache-
+
+      # The page pictures, PDFs and text do not depend on what is encoded, so the last run's are
+      # kept, as they are between builds on a desk, and only what changed is built again.
+      - uses: actions/cache@v4
+        with:
+          path: site/build
+          key: site-build-${{ hashFiles('site/title26.json') }}-${{ github.run_id }}
+          restore-keys: site-build-${{ hashFiles('site/title26.json') }}-
+
+      - name: Build
+        run: python site/build.py ${{ inputs.images && '--images' || '' }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
