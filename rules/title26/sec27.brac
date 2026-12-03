@@ -1,0 +1,15 @@
+public sec27 "Taxes of foreign countries and possessions of the United States: 26 U.S.C. 27 (United States Code, 2024 edition, pages 117 and 118)"
+# The one section of subpart B of part IV printed before section 30B: foreign taxes are a credit
+# against the income tax, to the extent section 901 provides. Section 901 is not encoded: the
+# credit it allows is taken as stated, as section 26 takes it (`foreign_tax_credit_27`).
+
+use rules.title26.sec26
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/27"
+
+rule 27 "the taxes of foreign countries and possessions, to the extent section 901 provides"
+    cites "shall be allowed as a credit against the tax imposed by this chapter to the extent provided in section 901"
+    credit(T, Y, :sec27) = Amount
+    when
+        foreign_tax_credit_27(T, Y) = Amount

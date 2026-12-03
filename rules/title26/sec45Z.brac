@@ -1,0 +1,122 @@
+public sec45Z "Clean fuel production credit: 26 U.S.C. 45Z (United States Code, 2024 edition, pages 319 to 322)"
+# The clean fuel production credit, a business credit of section 38(b), as the 2024 edition prints
+# it: for each gallon of transportation fuel a taxpayer produces and sells for fuel, 20 cents (35
+# cents for sustainable aviation fuel), or $1.00 ($1.75) where the facility meets the prevailing
+# wage and apprenticeship requirements, adjusted for inflation since 2022, times an emissions
+# factor that runs from 1 for fuel with no lifecycle emissions down to nothing at 50 kilograms of
+# CO2e per mmBTU.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a fuel by a symbol.
+# What is decided: transportation fuel produced after 2024 (Pub. L. 117-169, section 13704(c), the
+# note on page 322) and sold before 2028, after which (g) ends the section, where the GDP implicit
+# price deflators are on record (elsewhere.brac).
+#
+# Read into the text, where it does not say so in words: "any amount determined under paragraph
+# (1)" that (a)(5) rounds to the cent is the credit per gallon, the applicable amount times the
+# emissions factor; the fuel is stated for each taxable year, and the inflation adjustment factor
+# taken for the calendar year the taxable year begins in, "the calendar year in which the sale of
+# the transportation fuel occurs".
+# Not encoded, and taken as stated: whether a fuel is a transportation fuel produced at a qualified
+# facility ((d)(4), (d)(5)) and sold as (a)(4) requires, by a registered producer with the
+# certification of (f)(1); whether it is sustainable aviation fuel ((a)(3)(B)); its emissions rate
+# from the Secretary's table ((b)(1)(B), (b)(1)(C)); the requirements of (f)(6) and (f)(7); (f)(2)
+# to (f)(5).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45Z"
+
+types Taxpayer: party, Fuel: symbol, Facility: symbol, Year: number, Amount: USD, Gallons: number,
+    Rate: number, Kind: one of (:other, :aviation), Level: one of (:base, :alternative)
+
+fact clean_fuel_sold_45Z(Taxpayer, Year, Fuel) = Gallons
+    "the gallons (or gallon equivalents) of a transportation fuel the taxpayer produced at a qualified facility after 2024 and sold as subsection (a)(4) describes during the taxable year, before 2028"
+    attested by Taxpayer
+fact clean_fuel_rate_45Z(Taxpayer, Year, Fuel) = Rate
+    "the fuel's emissions rate, in kilograms of CO2e per mmBTU, from the Secretary's table (or a provisional rate)"
+    attested by Taxpayer
+fact clean_fuel_aviation_45Z(Taxpayer, Fuel) "the fuel is sustainable aviation fuel, as subsection (a)(3)(B) defines it"
+    attested by Taxpayer
+fact clean_fuel_facility_45Z(Taxpayer, Fuel) = Facility "the qualified facility the fuel was produced at"
+    attested by Taxpayer
+fact clean_fuel_wages_45Z(Taxpayer, Facility) "the facility satisfies the requirements of subsection (f)(6) and (f)(7)"
+    attested by Taxpayer
+
+table 45Z(a)(2) "the applicable amount per gallon, before inflation"
+    applicable_45Z(Kind, Level) = Amount
+    row other     base         $0.20  cites 45Z(a)(2)(A) "the applicable amount shall be 20 cents"
+    row other     alternative  $1.00  cites 45Z(a)(2)(B) "the applicable amount shall be $1.00"
+    row aviation  base         $0.35  cites 45Z(a)(3)(A)(i) "by substituting ""35 cents"" for ""20 cents"", and"
+    row aviation  alternative  $1.75  cites 45Z(a)(3)(A)(ii) "by substituting ""$1.75"" for ""$1.00"""
+
+rule kind-aviation "sustainable aviation fuel"
+    kind_45Z(T, U) = :aviation
+    when
+        clean_fuel_facility_45Z(T, U) = _
+        clean_fuel_aviation_45Z(T, U)
+
+rule kind-other "or other"
+    kind_45Z(T, U) = :other
+    when
+        clean_fuel_facility_45Z(T, U) = _
+        not clean_fuel_aviation_45Z(T, U)
+
+rule level-alternative "the alternative amount, at a facility meeting the requirements"
+    level_45Z(T, U) = :alternative
+    when
+        clean_fuel_facility_45Z(T, U) = F
+        clean_fuel_wages_45Z(T, F)
+
+rule level-base "the base amount, at another"
+    level_45Z(T, U) = :base
+    when
+        clean_fuel_facility_45Z(T, U) = F
+        not clean_fuel_wages_45Z(T, F)
+
+rule 45Z(c) "adjusted by last year's GDP implicit price deflator over 2022's, to the cent"
+    cites 45Z(c)(1) "shall each be adjusted by multiplying such amount by the inflation adjustment factor for the calendar year in which the sale of the transportation fuel occurs"
+    cites 45Z(c)(2) "determined by substituting ""calendar year 2022"" for ""calendar year 1992"" in paragraph (3) thereof"
+    cites 45Y(c)(3) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year"
+    amount_45Z(T, Y, U) = nearest(Amount * Last / Base, $0.01)
+    when
+        clean_fuel_sold_45Z(T, Y, U) = _
+        kind_45Z(T, U) = Kind
+        level_45Z(T, U) = Level
+        applicable_45Z(Kind, Level) = Amount
+        Before = Y - 1
+        gdp_price_deflator(Before) = Last
+        gdp_price_deflator(2022) = Base
+
+rule 45Z(b)(1)(A) "the emissions factor: 50 kilograms less the emissions rate, over 50, to the nearest tenth"
+    cites 45Z(b)(1)(A)(i) "The emissions factor of a transportation fuel shall be an amount equal to the quotient of"
+    cites 45Z(b)(1)(A)(i)(I)(aa) "50 kilograms of CO2e per mmBTU, minus"
+    cites 45Z(b)(1)(A)(i)(I)(bb) "the emissions rate for such fuel, divided by"
+    cites 45Z(b)(2) "If any amount determined under paragraph (1)(A) is not a multiple of 0.1, such amount shall be rounded to the nearest multiple of 0.1"
+    cites 45Z(d)(5)(A)(ii) "has an emissions rate which is not greater than 50 kilograms of CO2e per mmBTU, and"
+    emissions_factor_45Z(T, Y, U) = nearest((50 - Rate) / 50, 0.1)
+    when
+        clean_fuel_rate_45Z(T, Y, U) = Rate
+        Rate <= 50
+
+rule 45Z(a)(1) "the applicable amount times the emissions factor, to the cent, for each gallon sold"
+    cites "the clean fuel production credit for any taxable year is an amount equal to the product of"
+    cites 45Z(a)(1)(A)(i) "produced by the taxpayer at a qualified facility, and"
+    cites 45Z(a)(1)(B) "the emissions factor for such fuel (as determined under subsection (b))"
+    cites 45Z(a)(5) "If any amount determined under paragraph (1) is not a multiple of 1 cent, such amount shall be rounded to the nearest cent"
+    cites 45Z(g) "This section shall not apply to transportation fuel sold after December 31, 2027"
+    cites PL117-169.13704(c) "shall apply to transportation fuel produced after December 31, 2024"
+    fuel_credit_45Z(T, Y, U) = Gallons * nearest(Amount * Factor, $0.01)
+    when
+        clean_fuel_sold_45Z(T, Y, U) = Gallons
+        Y >= 2025
+        Y <= 2027
+        amount_45Z(T, Y, U) = Amount
+        emissions_factor_45Z(T, Y, U) = Factor
+
+rule 45Z-sum "the credit: the sum for the taxpayer's fuels"
+    business_credit(T, Y, :sec45Z) = Total
+    when
+        fuel_credit_45Z(T, Y, _) = _
+        Total = sum of fuel_credit_45Z(T, Y, _)

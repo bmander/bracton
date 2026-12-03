@@ -1,0 +1,435 @@
+public sec45 "Electricity produced from certain renewable resources, etc.: 26 U.S.C. 45 (United States Code, 2024 edition, pages 246 to 262)"
+# The renewable electricity production credit, a business credit of section 38(b), as the 2024
+# edition prints it, for electricity: so much a kilowatt hour of electricity a facility produces
+# from wind, biomass, geothermal or solar energy, irrigation power, landfill gas, trash, added
+# hydropower or marine energy in its first ten years and sells, adjusted for inflation since 1992.
+# For a facility placed in service before 2022 that is 1.5 cents, half that for some resources, and
+# wind farms begun from 2017 on lose part of it; for one placed in service after 2021, 0.3 cents (half
+# for some), five times that for a small facility, an early one, or one meeting the wage and
+# apprenticeship requirements; and for one placed in service after 2022, 10 percent more with domestic
+# content and 10 percent more in an energy community, less for an elective payment without domestic
+# content.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a facility by a symbol.
+# What is decided: electricity sold in a taxable year beginning in 2010 or later, where the GDP
+# implicit price deflators are on record (elsewhere.brac). For a facility placed in service before
+# 2022 the credit is figured from the text the 2022 amendments replaced, which their notes quote
+# (page 257): the amendments of Pub. L. 117-169, section 13101, apply to facilities placed in service
+# after 2021, and those of its subsections (g) and (j) to facilities placed in service after 2022
+# (section 13101(k), the note on page 260). Left an open issue: a facility financed with tax-exempt
+# bonds or the like, whose credit (b)(3) reduces; and refined coal and Indian coal, (e)(8), which
+# are not encoded at all.
+#
+# Read into the text, where it does not say so in words: the electricity is stated for each facility
+# and taxable year, and the inflation adjustment factor and reference price taken for the calendar
+# year the taxable year begins in, "the calendar year in which the sale occurs"; the amount (b)(4)(A)
+# halves is rounded after halving, to the tenth of a cent ("in any other case"); where the Secretary
+# has stated no reference price for a resource, (b)(1) reduces nothing; a taxable year is in the
+# credit period if it begins no later than the tenth (or fifth) anniversary of the facility's placing
+# in service, the electricity stated being only what was produced within it; the energy community
+# increase of (b)(11), figured "after the application of paragraphs (1) through (10), without the
+# application of paragraph (9)", is 10 percent of the credit after the elective payment reduction but
+# before the domestic content increase.
+# Not encoded, and taken as stated: whether a facility is a qualified facility for its resource ((c),
+# (d)), and for hydropower its date of placing in service is that of the improvements of (d)(9)(B);
+# the requirements of (b)(6)(B), (b)(7) and (b)(8); the domestic content of (b)(9) and the Secretary's
+# exceptions of (b)(10)(D); the energy community of (b)(11)(B); (e), but for the inflation adjustment
+# factor of (e)(2)(B).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45"
+
+types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Day: date, Hours: number,
+    Rate: number, Kind: symbol
+
+fact renewable_facility_45(Taxpayer, Facility) = Kind
+    "a qualified facility of the taxpayer, by the resource it uses: wind, closed_loop_biomass, open_loop_biomass, geothermal, solar, small_irrigation, landfill_gas, trash, hydropower or marine"
+    attested by Taxpayer
+fact renewable_placed_45(Taxpayer, Facility) = Day "the date the facility was originally placed in service"
+    attested by Taxpayer
+fact renewable_construction_45(Taxpayer, Facility) = Year "the calendar year the facility's construction began"
+    attested by Taxpayer
+fact renewable_kwh_45(Taxpayer, Year, Facility) = Hours
+    "the kilowatt hours of electricity the taxpayer produced at the facility from qualified energy resources within the credit period and sold to an unrelated person during the taxable year"
+    attested by Taxpayer
+fact renewable_small_45(Taxpayer, Facility) "the facility has a maximum net output of less than 1 megawatt (alternating current)"
+    attested by Taxpayer
+fact renewable_early_45(Taxpayer, Facility)
+    "the facility's construction began before the date 60 days after the Secretary published guidance on the requirements of subsection (b)(7)(A) and (b)(8)"
+    attested by Taxpayer
+fact renewable_wages_45(Taxpayer, Facility) "the facility satisfies the requirements of subsection (b)(7)(A) and (b)(8)"
+    attested by Taxpayer
+fact renewable_domestic_45(Taxpayer, Facility) "the taxpayer has made the certification of subsection (b)(9)(B) for the facility"
+    attested by Taxpayer
+fact renewable_community_45(Taxpayer, Facility) "the facility is located in an energy community, as subsection (b)(11)(B) defines one"
+    attested by Taxpayer
+fact renewable_elective_45(Taxpayer, Year) "the taxpayer makes an election under section 6417 for the credit for the taxable year"
+    attested by Taxpayer
+fact renewable_exception_45(Taxpayer, Facility) "the Secretary has provided an exception for the facility under subsection (b)(10)(D)"
+    attested by Taxpayer
+fact renewable_bonds_45(Taxpayer, Facility) "the facility was financed in part with tax-exempt bonds, grants, subsidized energy financing or other credits that subsection (b)(3) counts"
+    attested by Taxpayer
+
+table halved-before-2023 "the resources whose rate (b)(4)(A) halves, for a facility placed in service before 2023: paragraphs (3), (5), (6), (7), (9) and (11) of subsection (d)"
+    cites PL117-169.13101 "substituted ‘‘or (7)’’ for ‘‘(7), (9), or (11)’’"
+    halved_before_2023_45(Kind)
+    row open_loop_biomass
+    row small_irrigation
+    row landfill_gas
+    row trash
+    row hydropower
+    row marine
+
+table 45(b)(4)(A) "and after 2022: paragraphs (3), (5), (6) and (7)"
+    cites "at any qualified facility described in paragraph (3), (5), (6), or (7) of subsection (d)"
+    halved_after_2022_45(Kind)
+    row open_loop_biomass
+    row small_irrigation
+    row landfill_gas
+    row trash
+
+table 45(b)(4)(B) "the resources of paragraphs (3) to (7) of subsection (d), whose credit period was 5 years for a facility placed in service by August 8, 2005"
+    cites 45(b)(4)(B)(i) "in the case of any facility described in paragraph (3), (4), (5), (6), or (7) of subsection (d), the 5-year period beginning on the date the facility was originally placed in service shall be substituted for the 10-year period"
+    five_year_45(Kind)
+    row open_loop_biomass
+    row geothermal
+    row solar
+    row small_irrigation
+    row landfill_gas
+    row trash
+
+table 45(b)(5) "the reduction of a wind facility placed in service before 2022, by the year its construction began"
+    wind_reduction_45(Year) = Rate
+    row 2017  20%  cites 45(b)(5)(A) "in the case of any facility the construction of which begins after December 31, 2016, and before January 1, 2018, 20 percent"
+    row 2018  40%  cites 45(b)(5)(B) "in the case of any facility the construction of which begins after December 31, 2017, and before January 1, 2019, 40 percent"
+    row 2019  60%  cites 45(b)(5)(C) "in the case of any facility the construction of which begins after December 31, 2018, and before January 1, 2020, 60 percent, and"
+    row 2020  40%  cites 45(b)(5)(D) "in the case of any facility the construction of which begins after December 31, 2019, and before January 1, 2022, 40 percent"
+    row 2021  40%  cites 45(b)(5)(D) "in the case of any facility the construction of which begins after December 31, 2019, and before January 1, 2022, 40 percent"
+
+# ---- the credit period, and the electricity counted
+
+rule period-10 "a 10-year credit period"
+    cites 45(a)(2)(A)(ii) "at a qualified facility during the 10-year period beginning on the date the facility was originally placed in service, and"
+    credit_years_45(T, F) = 10
+    when
+        renewable_facility_45(T, F) = _
+        renewable_placed_45(T, F) = _
+        not short_period_45(T, F)
+
+rule period-5 "or 5 years, for a facility of paragraphs (3) to (7) placed in service by August 8, 2005"
+    cites 45(b)(4)(B)(iii) "Clause (i) shall not apply to any facility placed in service after the date of the enactment of this clause"
+    credit_years_45(T, F) = 5
+    when
+        short_period_45(T, F)
+
+rule short "a facility the 5-year period applies to"
+    short_period_45(T, F)
+    when
+        renewable_facility_45(T, F) = Kind
+        five_year_45(Kind)
+        renewable_placed_45(T, F) = Day
+        Day <= day(2005, 8, 8)
+
+rule counted "the electricity of a taxable year in the credit period"
+    counted_45(T, Y, F) = Hours
+    when
+        renewable_kwh_45(T, Y, F) = Hours
+        Y >= 2010
+        renewable_placed_45(T, F) = Day
+        credit_years_45(T, F) = Years
+        Y >= year(Day)
+        Y <= year(Day) + Years
+
+# ---- (b)(2): the amount a kilowatt hour
+
+rule 45(e)(2)(B) "last year's GDP implicit price deflator over 1992's"
+    cites 45(e)(2)(B) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year and the denominator of which is the GDP implicit price deflator for the calendar year 1992"
+    inflation_factor_45(Y) = Last / Base
+    when
+        renewable_kwh_45(_, Y, _) = _
+        Before = Y - 1
+        gdp_price_deflator(Before) = Last
+        gdp_price_deflator(1992) = Base
+
+rule era-old "placed in service before 2022"
+    era_45(T, F) = :before_2022
+    when
+        renewable_placed_45(T, F) = Day
+        Day <= day(2021, 12, 31)
+
+rule era-2022 "in 2022"
+    era_45(T, F) = :in_2022
+    when
+        renewable_placed_45(T, F) = Day
+        Day > day(2021, 12, 31)
+        Day <= day(2022, 12, 31)
+
+rule era-new "after 2022"
+    era_45(T, F) = :after_2022
+    when
+        renewable_placed_45(T, F) = Day
+        Day > day(2022, 12, 31)
+
+rule halved-old "a facility placed in service before 2023 whose rate is halved"
+    halved_45(T, F)
+    when
+        renewable_facility_45(T, F) = Kind
+        halved_before_2023_45(Kind)
+        renewable_placed_45(T, F) = Day
+        Day <= day(2022, 12, 31)
+
+rule halved-new "one placed in service after 2022"
+    halved_45(T, F)
+    when
+        renewable_facility_45(T, F) = Kind
+        halved_after_2022_45(Kind)
+        renewable_placed_45(T, F) = Day
+        Day > day(2022, 12, 31)
+
+rule 45(a)(1)-before-2022 "before 2022: 1.5 cents, adjusted, to the tenth of a cent"
+    cites PL117-169.13101 "substituted ‘‘0.3 cents’’ for ‘‘1.5 cents’’"
+    cites PL117-169.13101 "for ‘‘If any amount as increased under the preceding sentence is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent.’’"
+    rate_45(T, Y, F) = nearest($0.015 * Factor, $0.001)
+    when
+        counted_45(T, Y, F) = _
+        era_45(T, F) = :before_2022
+        not halved_45(T, F)
+        inflation_factor_45(Y) = Factor
+
+rule 45(b)(4)(A)-before-2022 "or half of it, before rounding"
+    cites 45(b)(4)(A) "shall be reduced by one-half"
+    rate_45(T, Y, F) = nearest($0.015 * Factor / 2, $0.001)
+    when
+        counted_45(T, Y, F) = _
+        era_45(T, F) = :before_2022
+        halved_45(T, F)
+        inflation_factor_45(Y) = Factor
+
+rule 45(a)(1) "after 2021: 0.3 cents, adjusted, to the nearest 0.05 cent"
+    cites 45(a)(1) "0.3 cents, multiplied by"
+    cites 45(b)(2) "If the 0.3 cent amount as increased under the preceding sentence is not a multiple of 0.05 cent, such amount shall be rounded to the nearest multiple of 0.05 cent"
+    cites PL117-169.13101(k) "shall apply to facilities placed in service after December 31, 2021"
+    rate_45(T, Y, F) = nearest($0.003 * Factor, $0.0005)
+    when
+        counted_45(T, Y, F) = _
+        not era_45(T, F) = :before_2022
+        not halved_45(T, F)
+        inflation_factor_45(Y) = Factor
+
+rule 45(b)(4)(A) "or half of it, to the tenth of a cent"
+    cites 45(b)(4)(A) "(determined before the application of the last two sentences of paragraph (2) of this subsection) shall be reduced by one-half"
+    cites 45(b)(2) "In any other case, if an amount as increased under this paragraph is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent"
+    rate_45(T, Y, F) = nearest($0.003 * Factor / 2, $0.001)
+    when
+        counted_45(T, Y, F) = _
+        not era_45(T, F) = :before_2022
+        halved_45(T, F)
+        inflation_factor_45(Y) = Factor
+
+# ---- (a) and (b)(1): the credit, and the phaseout as prices rise
+
+rule 45(a) "the rate times the kilowatt hours"
+    cites "the renewable electricity production credit for any taxable year is an amount equal to the product of"
+    cites 45(a)(2)(B) "sold by the taxpayer to an unrelated person during the taxable year"
+    gross_45(T, Y, F) = Hours * Rate
+    when
+        counted_45(T, Y, F) = Hours
+        rate_45(T, Y, F) = Rate
+
+rule 45(b)(1)-start "8 cents, adjusted, to the tenth of a cent"
+    cites 45(b)(2) "the 8 cent amount in paragraph (1)"
+    phaseout_start_45(Y) = nearest($0.08 * Factor, $0.001)
+    when
+        inflation_factor_45(Y) = Factor
+
+rule no-price "no reference price stated for the resource: no phaseout"
+    phased_45(T, Y, F) = Gross
+    when
+        gross_45(T, Y, F) = Gross
+        renewable_facility_45(T, F) = Kind
+        not electricity_reference_price(Y, Kind) = _
+
+rule 45(b)(1) "reduced as the reference price exceeds 8 cents, adjusted, by a third for each cent"
+    cites "shall be reduced by an amount which bears the same ratio to the amount of the credit (determined without regard to this paragraph) as"
+    cites 45(b)(1)(A) "the amount by which the reference price for the calendar year in which the sale occurs exceeds 8 cents, bears to"
+    cites 45(b)(1)(B) "3 cents"
+    phased_45(T, Y, F) = Gross - Gross * min(1, max($0, Price - Start) / $0.03)
+    when
+        gross_45(T, Y, F) = Gross
+        renewable_facility_45(T, F) = Kind
+        electricity_reference_price(Y, Kind) = Price
+        phaseout_start_45(Y) = Start
+
+rule 45(b)(3) "financed with tax-exempt bonds and the like: not encoded, an open issue"
+    cites 45(b)(3) "shall be reduced by the amount which is the product of the amount so determined for such year and the lesser of 15 percent or a fraction"
+    bonded_45(T, Y, F) = unencoded
+    when
+        phased_45(T, Y, F) = _
+        renewable_bonds_45(T, F)
+
+rule unbonded "otherwise as it is"
+    bonded_45(T, Y, F) = Credit
+    when
+        phased_45(T, Y, F) = Credit
+        not renewable_bonds_45(T, F)
+
+# ---- (b)(5): wind facilities placed in service before 2022
+
+rule 45(b)(5) "a wind facility placed in service before 2022 and begun after 2016, reduced"
+    cites "In the case of any facility using wind to produce electricity which is placed in service before January 1, 2022"
+    reduced_45(T, Y, F) = Credit - Credit * Reduction
+    when
+        bonded_45(T, Y, F) = Credit
+        renewable_facility_45(T, F) = :wind
+        era_45(T, F) = :before_2022
+        renewable_construction_45(T, F) = Began
+        wind_reduction_45(Began) = Reduction
+
+rule not-reduced "any other, as it is"
+    reduced_45(T, Y, F) = Credit
+    when
+        bonded_45(T, Y, F) = Credit
+        not wind_phased_45(T, F)
+
+rule wind-phased "a wind facility (b)(5) reduces"
+    wind_phased_45(T, F)
+    when
+        renewable_facility_45(T, F) = :wind
+        era_45(T, F) = :before_2022
+        renewable_construction_45(T, F) = Began
+        wind_reduction_45(Began) = _
+
+# ---- (b)(6): five times, after 2021
+
+rule increased-small "a small facility"
+    increased_45(T, F)
+    when
+        renewable_small_45(T, F)
+
+rule increased-early "an early one"
+    increased_45(T, F)
+    when
+        renewable_early_45(T, F)
+
+rule increased-wages "or one meeting the wage and apprenticeship requirements"
+    increased_45(T, F)
+    when
+        renewable_wages_45(T, F)
+
+rule 45(b)(6) "five times the credit, for a facility placed in service after 2021 that meets the requirements"
+    cites 45(b)(6)(A) "shall be equal to such amount multiplied by 5"
+    cites 45(b)(6)(B)(i) "A facility with a maximum net output of less than 1 megawatt (as measured in alternating current)"
+    cites 45(b)(6)(B)(ii) "A facility the construction of which begins prior to the date that is 60 days after the Secretary publishes guidance with respect to the requirements of paragraphs (7)(A) and (8)"
+    cites 45(b)(6)(B)(iii) "A facility which satisfies the requirements of paragraphs (7)(A) and (8)"
+    multiplied_45(T, Y, F) = Credit * 5
+    when
+        reduced_45(T, Y, F) = Credit
+        not era_45(T, F) = :before_2022
+        increased_45(T, F)
+
+rule not-multiplied "otherwise as it is"
+    multiplied_45(T, Y, F) = Credit
+    when
+        reduced_45(T, Y, F) = Credit
+        not multiplied_eligible_45(T, F)
+
+rule multiplied-eligible "a facility (b)(6) multiplies"
+    multiplied_eligible_45(T, F)
+    when
+        increased_45(T, F)
+        not era_45(T, F) = :before_2022
+
+# ---- (b)(9) to (b)(11): after 2022
+
+table 45(b)(10)(C) "the applicable percentage for an elective payment without domestic content, by the year construction began"
+    elective_percentage_45(Began) = Rate
+    row 2024  90%  cites 45(b)(10)(C)(ii) "if construction of such facility began in calendar year 2024, 90 percent"
+
+rule full-payment "100 percent"
+    cites 45(b)(10)(B) "In the case of any qualified facility"
+    cites 45(b)(10)(C)(i) "if construction of such facility began before January 1, 2024, 100 percent, and"
+    cites 45(b)(10)(D)(ii) "In any case in which the Secretary provides an exception pursuant to clause (i), the applicable percentage shall be 100 percent"
+    payment_percentage_45(T, F) = 100%
+    when
+        renewable_construction_45(T, F) = _
+        full_payment_45(T, F)
+
+rule full-domestic "with domestic content"
+    full_payment_45(T, F)
+    when
+        renewable_domestic_45(T, F)
+
+rule full-small "a small facility"
+    full_payment_45(T, F)
+    when
+        renewable_small_45(T, F)
+
+rule full-early "construction begun before 2024"
+    full_payment_45(T, F)
+    when
+        renewable_construction_45(T, F) = Began
+        Began < 2024
+
+rule full-exception "the Secretary's exception"
+    full_payment_45(T, F)
+    when
+        renewable_exception_45(T, F)
+
+rule partial-payment "otherwise, by the year construction began"
+    payment_percentage_45(T, F) = Rate
+    when
+        renewable_construction_45(T, F) = Began
+        not full_payment_45(T, F)
+        elective_percentage_45(Began) = Rate
+
+rule payment-none "with no elective payment, 100 percent"
+    payment_share_45(T, Y, F) = 100%
+    when
+        multiplied_45(T, Y, F) = _
+        not renewable_elective_45(T, Y)
+
+rule 45(b)(10)(A) "with one, the applicable percentage"
+    cites "the amount of such credit shall be replaced with"
+    cites 45(b)(10)(A)(i) "the value of such credit (determined without regard to this paragraph), multiplied by"
+    payment_share_45(T, Y, F) = Rate
+    when
+        multiplied_45(T, Y, F) = _
+        renewable_elective_45(T, Y)
+        payment_percentage_45(T, F) = Rate
+
+rule before-2023 "a facility placed in service before 2023: none of (b)(9) to (b)(11)"
+    cites PL117-169.13101(k) "shall apply to facilities placed in service after December 31, 2022"
+    facility_credit_45(T, Y, F) = Credit
+    when
+        multiplied_45(T, Y, F) = Credit
+        not era_45(T, F) = :after_2022
+
+rule 45(b)(9)-(11) "after 2022: 10 percent more with domestic content, the elective payment's percentage, and 10 percent more of that in an energy community"
+    cites 45(b)(9)(A) "shall be increased by an amount equal to 10 percent of the amount so determined"
+    cites 45(b)(11)(A) "(determined after the application of paragraphs (1) through (10), without the application of paragraph (9)) shall be increased by an amount equal to 10 percent of the amount so determined"
+    facility_credit_45(T, Y, F) = Credit * (100% + Content) * Share + Credit * Share * Community
+    when
+        multiplied_45(T, Y, F) = Credit
+        era_45(T, F) = :after_2022
+        payment_share_45(T, Y, F) = Share
+        Content = sum of domestic_bonus_45(T, F)
+        Community = sum of community_bonus_45(T, F)
+
+rule domestic-bonus "10 percent, with domestic content"
+    domestic_bonus_45(T, F) = 10%
+    when
+        renewable_domestic_45(T, F)
+
+rule community-bonus "10 percent, in an energy community"
+    community_bonus_45(T, F) = 10%
+    when
+        renewable_community_45(T, F)
+
+rule 45-sum "the credit: the sum for the taxpayer's facilities"
+    business_credit(T, Y, :sec45) = Total
+    when
+        facility_credit_45(T, Y, _) = _
+        Total = sum of facility_credit_45(T, Y, _)

@@ -1,0 +1,567 @@
+public sec25A "American Opportunity and Lifetime Learning credits: 26 U.S.C. 25A (United States Code, 2024 edition, pages 94 to 99)"
+# Section 25A of the income tax, as the 2024 edition prints it: a credit for an individual's
+# college tuition, the sum of the American Opportunity Tax Credit, per student, for the first four
+# years, and the Lifetime Learning Credit, per return, for any; both reduced by modified adjusted
+# gross income, and 40 percent of the first treated as a credit of subpart C. The whole credit is
+# concluded as `credit(T, Y, :sec25A)` and the part (i) treats as refundable as
+# `refundable_credit(T, Y, :sec25A)` (elsewhere.brac), which section 26 (sec26.brac) reads.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer: name the couple, and say which persons on it are students with `self_or_spouse_25A`;
+# an individual who is the student is named as the student. Expenses are stated by academic
+# period (a symbol, with the day it begins) and by kind; the kinds that are "of those" overlap
+# the tuition and fees, and are taken off them.
+#
+# What is decided: a taxable year beginning after 2020, when subsection (d) took its present form
+# and subsection (h) was repealed (the note on page 98, Pub. L. 116-260, div. EE, section 104(c)).
+# Left an open issue:
+#   - a taxable year beginning before 2021: (d) then had a limit for each credit, the Lifetime
+#     Learning Credit's at $40,000 ($80,000 on a joint return) adjusted under the former (h), which
+#     this edition does not print; the amendments of 2018 and 2015 changed (b), (g) and (i) too;
+#   - the reduction of (g)(2) for an academic period whose expenses are paid in two taxable years:
+#     how it is shared between them is not said.
+# The section reads no tax liability: (i) takes 40 percent of the American Opportunity Tax Credit
+# "without regard to ... section 26(a)", so what the credit is and what part is refundable are
+# worked out before section 26 limits the rest.
+#
+# Read into the text, where it does not say so in words:
+#   - the taxable year runs with the calendar year: a period begins "in" it, or in "the first 3
+#     months following" it, by the calendar;
+#   - (g)(4) is taken payment by payment: what is paid in a year for a period that begins in the
+#     next January to March counts in the year it is paid, and what is paid for that period in the
+#     next year counts in that one;
+#   - in (b)(1), "the eligible student" is one who is an eligible student for at least one academic
+#     period beginning in the year ((b)(2)(B)), and then the expenses of every period beginning in
+#     the year count;
+#   - "an election is in effect" for a student when the taxpayer claims the American Opportunity
+#     Tax Credit for the student for the year (`elects_american_opportunity`), unless (b)(2)(A) bars
+#     it. The four prior years of (b)(2)(A) are counted from the elections recorded, one for each
+#     taxpayer and year, whatever text was in force in those years;
+#   - the American Opportunity Tax Credit of (a)(1) is the sum of the credits of (b)(1) for each
+#     student; and a student "for whom a American Opportunity Tax Credit ... is allowed", in
+#     (c)(2)(A), is one for whom (b) gives a credit of more than nothing, before (d) reduces it;
+#   - the payee statement of (g)(8) is required student by student;
+#   - in (b)(4)(A), a year within 10 (or 2) years after any year finally determined is within the
+#     period after "the most recent" such year before it, which comes to the same;
+#   - in (g)(3), the dependent's taxable year and the other taxpayer's begin in the same calendar
+#     year, and so are named alike;
+#   - (c)(2)(B) brings into the Lifetime Learning Credit a course for job skills that (f)(1)(B) would
+#     leave out as one in sports, games or hobbies; it adds nothing else, since (f)(1)(A) asks for no
+#     degree program;
+#   - an expense deducted under another provision is taken off the expenses of both credits;
+#   - reductions are not taken below nothing.
+# Not encoded, taken as stated: what an eligible educational institution is ((f)(2)) and what
+# section 484(a)(1) of the Higher Education Act requires ((b)(3)(A)); who is a dependent the
+# taxpayer is allowed a deduction for (section 151, sec2.brac); modified adjusted gross income's
+# exclusions under sections 911, 931 and 933; what information the Secretary requires under
+# (b)(4)(B), and what the Secretary provides otherwise under (g)(8). Not encoded at all: (j),
+# regulations and recapture; expenses a third party pays for a student, which the regulations
+# treat as paid by the student; and of the notes, but for the effective date of the 2020 amendment
+# and section 1004(c)(2) of Pub. L. 111-5 (no refundable part for a bona fide resident of a
+# possession), the amendments and the payments to possessions of section 1004(c)(1).
+
+use rules.title26.elsewhere
+use rules.title26.sec2
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/25A"
+
+types Taxpayer: party, Student: party, Person: party, Year: number, Amount: USD, Period: symbol, Day: date,
+    Which: one of (:american_opportunity, :lifetime_learning),
+    Kind: one of (:tuition_and_fees, :course_materials, :nonacademic, :hobby_course, :job_skills_course, :deducted_elsewhere)
+
+# ---- what this section takes from the taxpayer, and from sections not yet encoded
+
+fact expenses_paid_25A(Taxpayer, Student, Period, Year, Kind) = Amount
+    "paid by the taxpayer during the taxable year for the student's education at an eligible educational institution (subsection (f)(2)) in the academic period, by kind: :tuition_and_fees, the tuition and fees required for the student's enrollment or attendance there for courses of instruction; :course_materials, course materials; and, of those tuition and fees, :nonacademic, student activity fees, athletic fees, insurance expenses and other expenses unrelated to the academic course of instruction; :hobby_course, those for any course or other education involving sports, games or hobbies that is not part of the student's degree program; :job_skills_course, of those, for a course taken to acquire or improve the student's job skills; :deducted_elsewhere, those for which a deduction is allowed under another provision of chapter 1"
+    attested by Taxpayer
+fact academic_period_begins(Taxpayer, Student, Period) = Day "the day an academic period of the student's education begins"
+    attested by Taxpayer
+fact meets_hea_484a1(Taxpayer, Student, Period)
+    "for the academic period the student meets the requirements of section 484(a)(1) of the Higher Education Act of 1965, as in effect on August 5, 1997"
+    attested by Taxpayer
+fact half_time_workload(Taxpayer, Student, Period)
+    "for the academic period the student carries at least one-half the normal full-time work load for the course of study the student is pursuing"
+    attested by Taxpayer
+fact self_or_spouse_25A(Taxpayer, Person, Year)
+    "the person is the taxpayer's spouse, or, of a couple named as one taxpayer on a joint return, one of the two"
+    attested by Taxpayer
+fact elects_american_opportunity(Taxpayer, Student, Year)
+    "the taxpayer elects to have the section apply with respect to the student for the American Opportunity Tax Credit for the taxable year"
+    attested by Taxpayer
+fact elects_out_25A(Taxpayer, Student, Year)
+    "the taxpayer elects not to have the section apply with respect to the student's qualified tuition and related expenses for the taxable year (subsection (e))"
+    attested by Taxpayer
+fact completed_four_years(Taxpayer, Student, Year)
+    "before the beginning of the taxable year the student has completed the first 4 years of postsecondary education at an eligible educational institution"
+    attested by Taxpayer
+fact convicted_drug_felony(Taxpayer, Student, Period)
+    "the student has been convicted of a Federal or State felony offense consisting of the possession or distribution of a controlled substance before the end of the taxable year with or within which the academic period ends"
+    attested by Taxpayer
+fact aotc_fraud_determination(Taxpayer, Year)
+    "there was a final determination that the taxpayer's claim of the American Opportunity Tax Credit for the taxable year was due to fraud"
+    attested by Taxpayer
+fact aotc_reckless_determination(Taxpayer, Year)
+    "there was a final determination that the taxpayer's claim of the American Opportunity Tax Credit for the taxable year was due to reckless or intentional disregard of rules and regulations, but not to fraud"
+    attested by Taxpayer
+fact aotc_denied_by_deficiency(Taxpayer, Year)
+    "the taxpayer was denied the American Opportunity Tax Credit for the taxable year as a result of the deficiency procedures under subchapter B of chapter 63"
+    attested by Taxpayer
+fact aotc_eligibility_shown(Taxpayer, Year)
+    "for the taxable year the taxpayer provides such information as the Secretary requires to demonstrate eligibility for the American Opportunity Tax Credit"
+    attested by Taxpayer
+fact tin_issued_in_time_25A(Taxpayer, Person, Year)
+    "the person's taxpayer identification number was issued on or before the due date for filing the return of tax for the taxable year"
+    attested by Taxpayer
+fact own_tin_issued_late_25A(Taxpayer, Year)
+    "the taxpayer identification number of the taxpayer (on a joint return, of either spouse) was issued after the due date for filing the return for the taxable year"
+    attested by Taxpayer
+fact institution_ein_included(Taxpayer, Student, Year)
+    "the return includes the employer identification number of every institution to which qualified tuition and related expenses were paid with respect to the student"
+    attested by Taxpayer
+fact payee_statement_6050S(Taxpayer, Student, Year)
+    "the taxpayer received, for the student's expenses, a statement furnished under section 6050S(d) containing all the information paragraph (2) of it requires; or the Secretary provides that none is needed"
+    attested by Taxpayer
+fact tax_free_assistance_25A(Taxpayer, Student, Period) = Amount
+    "amounts paid for the benefit of the student allocable to the academic period as a qualified scholarship excludable under section 117, an educational assistance allowance under chapter 30, 31, 32, 34 or 35 of title 38 or chapter 1606 of title 10, or another payment for the student's educational expenses or enrollment excludable from gross income under any law of the United States, other than a gift, bequest, devise or inheritance"
+    attested by Taxpayer
+fact excluded_911_931_933_25A(Taxpayer, Year) = Amount
+    "the amounts excluded from the taxpayer's gross income for the taxable year under section 911, 931 or 933"
+    attested by Taxpayer
+fact treated_resident_6013gh(Taxpayer, Year)
+    "the taxpayer is treated as a resident alien of the United States for purposes of chapter 1 by reason of an election under section 6013(g) or (h)"
+    attested by Taxpayer
+fact possession_resident_25A(Taxpayer, Year)
+    "a bona fide resident of a possession of the United States (Puerto Rico and the Northern Mariana Islands among them) for the taxable year"
+    attested by Taxpayer
+
+term aotc_election_in_effect(Taxpayer, Student, Year) over Year
+    "an election for the American Opportunity Tax Credit is in effect with respect to the student for the taxable year"
+
+# ---- (f)(1) and (g)(3): whose expenses, and who is treated as paying them
+
+rule 25A(f)(1)(A)(i) "the taxpayer's own tuition"
+    cites "the taxpayer"
+    for_whom_25A(T, T, Y)
+    when
+        expenses_paid_25A(_, T, _, Y, _) = _
+        individual(T)
+
+rule 25A(f)(1)(A)(ii) "the spouse's, or either spouse's on a joint return"
+    cites "the taxpayer's spouse"
+    for_whom_25A(T, S, Y)
+    when
+        self_or_spouse_25A(T, S, Y)
+
+rule 25A(f)(1)(A)(iii) "a dependent's for whom the taxpayer is allowed a deduction under section 151"
+    cites "any dependent of the taxpayer with respect to whom the taxpayer is allowed a deduction under section 151"
+    for_whom_25A(T, S, Y)
+    when
+        deduction_151(T, S, Y)
+
+rule paid-by-taxpayer "expenses the taxpayer pays are paid by the taxpayer"
+    paid_25A(T, T, S, P, Y, K) = Amount
+    when
+        expenses_paid_25A(T, S, P, Y, K) = Amount
+
+rule 25A(g)(3)(B) "a dependent's payments are treated as paid by the taxpayer who is allowed the deduction for him"
+    cites 25A(g)(3) "If a deduction under section 151 with respect to an individual is allowed to another taxpayer"
+    cites "qualified tuition and related expenses paid by such individual during such individual's taxable year shall be treated for purposes of this section as paid by such other taxpayer"
+    paid_25A(Other, D, S, P, Y, K) = Amount
+    when
+        expenses_paid_25A(D, S, P, Y, K) = Amount
+        deduction_151(Other, D, Y)
+
+rule paid-by-dependent "and so not by the dependent"
+    disapplies paid-by-taxpayer for paid_25A(D, D, S, P, Y, K)
+    cites 25A(g)(3)(B) "shall be treated for purposes of this section as paid by such other taxpayer"
+    when
+        expenses_paid_25A(D, S, P, Y, K) = _
+        deduction_151(Other, D, Y)
+        Other != D
+
+rule 25A(g)(3)(C) "a payee statement the dependent received is treated as received by the taxpayer"
+    cites "a statement described in paragraph (8) and received by such individual shall be treated as received by the taxpayer"
+    statement_received_25A(Other, S, Y)
+    when
+        payee_statement_6050S(D, S, Y)
+        deduction_151(Other, D, Y)
+
+rule statement-received "and one the taxpayer received, received"
+    statement_received_25A(T, S, Y)
+    when
+        payee_statement_6050S(T, S, Y)
+
+rule education-paid "the taxpayer is treated as paying education expenses in the year"
+    education_paid_25A(T, Y)
+    when
+        paid_25A(T, _, _, _, Y, _) = _
+
+rule education-paid-by-dependent "or paid them, though treated as another's"
+    education_paid_25A(D, Y)
+    when
+        expenses_paid_25A(D, _, _, Y, _) = _
+
+# ---- the academic periods of a year, and (g)(4)
+
+rule begins-in-year "an academic period begins in the taxable year it begins in"
+    cites 25A(b)(1)(A) "during any academic period beginning in such taxable year"
+    period_in_year_25A(T, S, P, Y)
+    when
+        academic_period_begins(T, S, P) = Day
+        Y = year(Day)
+
+rule 25A(g)(4) "a period beginning in the first 3 months after a year is treated as beginning in it, if its expenses are paid during it"
+    cites "If qualified tuition and related expenses are paid by the taxpayer during a taxable year for an academic period which begins during the first 3 months following such taxable year"
+    cites "such academic period shall be treated for purposes of this section as beginning during such taxable year"
+    period_in_year_25A(T, S, P, Y)
+    when
+        paid_25A(T, _, S, P, Y, _) = _
+        academic_period_begins(T, S, P) = Day
+        year(Day) = Y + 1
+        month(Day) <= 3
+
+# ---- (f)(1): the qualified tuition and related expenses of a period, before (g)(2)
+
+rule 25A(f)(1)(A) "tuition and fees required for enrollment or attendance, for the taxpayer, the spouse or a dependent: not those (B) and (C) leave out"
+    cites "The term ""qualified tuition and related expenses"" means tuition and fees required for the enrollment or attendance of"
+    cites "at an eligible educational institution for courses of instruction of such individual at such institution"
+    cites 25A(f)(1)(B) "Such term does not include expenses with respect to any course or other education involving sports, games, or hobbies, unless such course or other education is part of the individual's degree program"
+    cites 25A(f)(1)(C) "Such term does not include student activity fees, athletic fees, insurance expenses, or other expenses unrelated to an individual's academic course of instruction"
+    tuition_and_fees_25A(T, S, P, Y) = max($0, Tuition - Nonacademic - Hobby)
+    when
+        period_in_year_25A(T, S, P, Y)
+        paid_25A(T, _, S, P, Y, _) = _
+        for_whom_25A(T, S, Y)
+        Tuition = sum of paid_25A(T, _, S, P, Y, :tuition_and_fees)
+        Nonacademic = sum of paid_25A(T, _, S, P, Y, :nonacademic)
+        Hobby = sum of paid_25A(T, _, S, P, Y, :hobby_course)
+
+rule 25A(f)(1)(D) "for the American Opportunity Tax Credit, course materials too"
+    cites "For purposes of determining the American Opportunity Tax Credit, subparagraph (A) shall be applied by substituting ""tuition, fees, and course materials"" for ""tuition and fees"""
+    expenses_before_aid_25A(T, S, P, Y, :american_opportunity) = Fees + Materials
+    when
+        tuition_and_fees_25A(T, S, P, Y) = Fees
+        Materials = sum of paid_25A(T, _, S, P, Y, :course_materials)
+
+rule 25A(c)(2)(B) "for the Lifetime Learning Credit, a course to acquire or improve job skills too"
+    cites "qualified tuition and related expenses shall include expenses described in subsection (f)(1) with respect to any course of instruction at an eligible educational institution to acquire or improve job skills of the individual"
+    expenses_before_aid_25A(T, S, P, Y, :lifetime_learning) = Fees + Skills
+    when
+        tuition_and_fees_25A(T, S, P, Y) = Fees
+        Skills = sum of paid_25A(T, _, S, P, Y, :job_skills_course)
+
+# ---- (g)(2) and (g)(5): less tax-free assistance, and what is deducted elsewhere
+
+rule 25A(g)(2) "less scholarships and other tax-free assistance allocable to the period, and what another provision deducts"
+    cites "shall be reduced (before the application of subsections (b), (c), and (d)) by the sum of any amounts paid for the benefit of such individual which are allocable to such period as"
+    cites 25A(g)(2)(A) "a qualified scholarship which is excludable from gross income under section 117"
+    cites 25A(g)(2)(B) "an educational assistance allowance under chapter 30, 31, 32, 34, or 35 of title 38"
+    cites 25A(g)(2)(C) "which is excludable from gross income under any law of the United States"
+    cites 25A(g)(5) "No credit shall be allowed under this section for any expense for which a deduction is allowed under any other provision of this chapter"
+    qualified_expenses_25A(T, S, P, Y, Which) = max($0, Before - Deducted - Aid)
+    when
+        expenses_before_aid_25A(T, S, P, Y, Which) = Before
+        Deducted = sum of paid_25A(T, _, S, P, Y, :deducted_elsewhere)
+        Aid = sum of tax_free_assistance_25A(T, S, P)
+
+rule 25A(g)(2)-two-years "where the period's expenses are paid in two taxable years, how the reduction is shared between them: an open issue"
+    overrides 25A(g)(2)
+    cites 25A(g)(2) "with respect to an individual for an academic period"
+    qualified_expenses_25A(T, S, P, Y, Which) = unencoded
+    when
+        expenses_before_aid_25A(T, S, P, Y, Which) = _
+        tax_free_assistance_25A(T, S, P) = _
+        paid_25A(T, _, S, P, Elsewhen, _) = _
+        Elsewhen != Y
+
+# ---- (b): the American Opportunity Tax Credit, student by student
+
+rule 25A(b)(2)(A) "an election for a student is in effect unless one has been in effect for 4 prior taxable years"
+    cites 25A(b)(1) "for whom an election is in effect under this section for any taxable year"
+    cites "may not be made for any taxable year if such an election (by the taxpayer or any other individual) is in effect with respect to such student for any 4 prior taxable years"
+    aotc_election_in_effect(T, S, Y)
+    when
+        elects_american_opportunity(T, S, Y)
+        Prior = count of aotc_election_in_effect(_, S, Earlier) where Earlier < Y
+        Prior < 4
+
+rule 25A(b)(3) "an eligible student for a period: meets section 484(a)(1) and carries at least half the normal full-time load"
+    cites "the term ""eligible student"" means, with respect to any academic period, a student who"
+    cites 25A(b)(3)(A) "meets the requirements of section 484(a)(1) of the Higher Education Act of 1965"
+    cites 25A(b)(3) "is carrying at least"
+    cites 25A(b)(3) "the normal full-time work load for the course of study the student is pursuing"
+    eligible_student_25A(T, S, P)
+    when
+        meets_hea_484a1(T, S, P)
+        half_time_workload(T, S, P)
+
+rule 25A(b)(1)-period "the expenses of each period beginning in the year count"
+    cites 25A(b)(1)(A) "for education furnished to the eligible student during any academic period beginning in such taxable year"
+    aotc_period_expenses(T, S, P, Y) = Amount
+    when
+        qualified_expenses_25A(T, S, P, Y, :american_opportunity) = Amount
+
+rule 25A(b)(2)(D) "but not those of a period the student has a felony drug conviction for"
+    disapplies 25A(b)(1)-period for aotc_period_expenses(T, S, P, Y)
+    cites "shall not be allowed for qualified tuition and related expenses for the enrollment or attendance of a student for any academic period if such student has been convicted of a Federal or State felony offense consisting of the possession or distribution of a controlled substance"
+    when
+        convicted_drug_felony(T, S, P)
+
+rule 25A(b)(1) "100 percent of the first $2,000 of the student's expenses, and 25 percent of the next $2,000"
+    cites "the American Opportunity Tax Credit is an amount equal to the sum of"
+    cites 25A(b)(1)(A) "100 percent of so much of the qualified tuition and related expenses paid by the taxpayer during the taxable year"
+    cites 25A(b)(1)(A) "as does not exceed $2,000"
+    cites 25A(b)(1)(B) "25 percent of such expenses so paid as exceeds $2,000 but does not exceed $4,000"
+    aotc_student(T, S, Y) = min(Expenses, $2,000) + max($0, min(Expenses, $4,000) - $2,000) * 25%
+    when
+        aotc_election_in_effect(T, S, Y)
+        applies_25A(T, S, Y)
+        qualified_expenses_25A(T, S, _, Y, :american_opportunity) = _
+        Expenses = sum of aotc_period_expenses(T, S, _, Y)
+        Expenses > 0
+
+rule 25A(b)(2)(B) "not unless the student is an eligible student for at least one academic period beginning in the year"
+    disapplies 25A(b)(1) for aotc_student(T, S, Y)
+    cites "shall not be allowed for a taxable year with respect to the qualified tuition and related expenses of an individual unless such individual is an eligible student for at least one academic period which begins during such year"
+    when
+        aotc_election_in_effect(T, S, Y)
+        not eligible_in_year_25A(T, S, Y)
+
+rule eligible-in-year "an eligible student for a period beginning in the year"
+    eligible_in_year_25A(T, S, Y)
+    when
+        period_in_year_25A(T, S, P, Y)
+        eligible_student_25A(T, S, P)
+
+rule 25A(b)(2)(C) "nor for a student who completed the first 4 years of postsecondary education before the year began"
+    disapplies 25A(b)(1) for aotc_student(T, S, Y)
+    cites "shall not be allowed for a taxable year with respect to the qualified tuition and related expenses of an eligible student if the student has completed (before the beginning of such taxable year) the first 4 years of postsecondary education at an eligible educational institution"
+    when
+        completed_four_years(T, S, Y)
+
+rule 25A(b)(4)(A)(ii)(I) "the disallowance period: 10 taxable years after a year whose claim was finally determined due to fraud"
+    cites "the period of 10 taxable years after the most recent taxable year for which there was a final determination that the taxpayer's claim of the American Opportunity Tax Credit under this section was due to fraud"
+    aotc_disallowance_period(T, Y)
+    when
+        aotc_fraud_determination(T, Fraud)
+        education_paid_25A(T, Y)
+        Fraud < Y
+        Y <= Fraud + 10
+
+rule 25A(b)(4)(A)(ii)(II) "or 2 taxable years after one finally determined due to reckless or intentional disregard of rules"
+    cites "the period of 2 taxable years after the most recent taxable year for which there was a final determination that the taxpayer's claim of the American Opportunity Tax Credit under this section was due to reckless or intentional disregard of rules and regulations"
+    aotc_disallowance_period(T, Y)
+    when
+        aotc_reckless_determination(T, Reckless)
+        education_paid_25A(T, Y)
+        Reckless < Y
+        Y <= Reckless + 2
+
+rule 25A(b)(4)(A)(i) "no American Opportunity Tax Credit for a year in the disallowance period"
+    disapplies 25A(b)(1) for aotc_student(T, S, Y)
+    cites "No American Opportunity Tax Credit shall be allowed under this section for any taxable year in the disallowance period"
+    when
+        aotc_disallowance_period(T, Y)
+
+rule 25A(b)(4)(B) "nor, after a denial under the deficiency procedures, for a later year unless the taxpayer demonstrates eligibility"
+    disapplies 25A(b)(1) for aotc_student(T, S, Y)
+    cites "In the case of a taxpayer who is denied the American Opportunity Tax Credit under this section for any taxable year as a result of the deficiency procedures under subchapter B of chapter 63"
+    cites "no American Opportunity Tax Credit shall be allowed under this section for any subsequent taxable year unless the taxpayer provides such information as the Secretary may require to demonstrate eligibility for such credit"
+    when
+        aotc_denied_by_deficiency(T, Denied)
+        education_paid_25A(T, Y)
+        Denied < Y
+        not aotc_eligibility_shown(T, Y)
+
+# ---- (c): the Lifetime Learning Credit, for the return
+
+rule 25A(c)(1)-student "the expenses of each student, for the Lifetime Learning Credit"
+    cites 25A(c)(1) "so much of the qualified tuition and related expenses paid by the taxpayer during the taxable year (for education furnished during any academic period beginning in such taxable year)"
+    llc_expenses_25A(T, S, Y) = Expenses
+    when
+        applies_25A(T, S, Y)
+        qualified_expenses_25A(T, S, _, Y, :lifetime_learning) = _
+        Expenses = sum of qualified_expenses_25A(T, S, _, Y, :lifetime_learning)
+
+rule 25A(c)(2)(A) "but not those of a student for whom the American Opportunity Tax Credit is allowed"
+    disapplies 25A(c)(1)-student for llc_expenses_25A(T, S, Y)
+    cites "The qualified tuition and related expenses with respect to an individual who is an eligible student for whom a"
+    cites "American Opportunity Tax Credit under subsection (a)(1) is allowed for the taxable year shall not be taken into account under this subsection"
+    when
+        aotc_student(T, S, Y) = _
+
+# ---- what bars the credit for a student, or for the taxpayer
+
+rule applies-to-student "the section applies to the expenses of each individual they are qualified expenses for"
+    cites 25A(a) "In the case of an individual"
+    applies_25A(T, S, Y)
+    when
+        individual(T)
+        for_whom_25A(T, S, Y)
+
+rule 25A(e) "the taxpayer may elect not to have the section apply to a student's expenses"
+    disapplies applies-to-student for applies_25A(T, S, Y)
+    cites "A taxpayer may elect not to have this section apply with respect to the qualified tuition and related expenses of an individual for any taxable year"
+    when
+        elects_out_25A(T, S, Y)
+
+rule 25A(g)(1)(A) "no credit for a student whose name and taxpayer identification number are not on the return"
+    disapplies applies-to-student for applies_25A(T, S, Y)
+    cites "No credit shall be allowed under subsection (a) to a taxpayer with respect to the qualified tuition and related expenses of an individual unless the taxpayer includes the name and taxpayer identification number of such individual on the return of tax for the taxable year"
+    when
+        for_whom_25A(T, S, Y)
+        not taxpayer_id(T, S, Y)
+
+rule 25A(g)(1)(B)(i) "for the American Opportunity Tax Credit, the student's number must have been issued by the due date of the return"
+    disapplies 25A(b)(1) for aotc_student(T, S, Y)
+    cites "The requirements of subparagraph (A) shall not be treated as met with respect to the American Opportunity Tax Credit unless the individual's taxpayer identification number was issued on or before the due date for filing the return of tax for the taxable year"
+    when
+        for_whom_25A(T, S, Y)
+        not tin_issued_in_time_25A(T, S, Y)
+
+rule 25A(g)(1)(B)(ii) "nor if the taxpayer's own number was issued after it"
+    disapplies 25A(b)(1) for aotc_student(T, S, Y)
+    cites "No American Opportunity Tax Credit shall be allowed under this section if the taxpayer identification number of the taxpayer was issued after the due date for filing the return for the taxable year"
+    when
+        own_tin_issued_late_25A(T, Y)
+
+rule 25A(g)(1)(B)(iii) "nor unless the return gives the employer identification number of each institution paid"
+    disapplies 25A(b)(1) for aotc_student(T, S, Y)
+    cites "No American Opportunity Tax Credit shall be allowed under this section unless the taxpayer includes the employer identification number of any institution to which qualified tuition and related expenses were paid with respect to the individual"
+    when
+        for_whom_25A(T, S, Y)
+        not institution_ein_included(T, S, Y)
+
+rule 25A(g)(8) "no credit without the payee statement of section 6050S(d)"
+    disapplies applies-to-student for applies_25A(T, S, Y)
+    cites "Except as otherwise provided by the Secretary, no credit shall be allowed under this section unless the taxpayer receives a statement furnished under section 6050S(d) which contains all of the information required by paragraph (2) thereof"
+    when
+        for_whom_25A(T, S, Y)
+        not statement_received_25A(T, S, Y)
+
+rule 25A(g)(3)(A) "no credit to an individual another taxpayer is allowed a deduction for under section 151"
+    disapplies applies-to-student for applies_25A(D, S, Y)
+    cites "no credit shall be allowed under subsection (a) to such individual for such individual's taxable year"
+    when
+        deduction_151(Other, D, Y)
+        Other != D
+
+rule 25A(g)(6) "a married individual: only on a joint return"
+    disapplies applies-to-student for applies_25A(T, S, Y)
+    cites "If the taxpayer is a married individual (within the meaning of section 7703), this section shall apply only if the taxpayer and the taxpayer's spouse file a joint return for the taxable year"
+    when
+        married(T, Y)
+        not joint_return(T, Y)
+
+rule 25A(g)(7) "a nonresident alien for any part of the year: only if treated as a resident by an election under section 6013(g) or (h)"
+    disapplies applies-to-student for applies_25A(T, S, Y)
+    cites "If the taxpayer is a nonresident alien individual for any portion of the taxable year, this section shall apply only if such individual is treated as a resident alien of the United States for purposes of this chapter by reason of an election under subsection (g) or (h) of section 6013"
+    when
+        nonresident_alien(T, Y)
+        not treated_resident_6013gh(T, Y)
+
+# ---- the two credits, and (d)
+
+rule 25A(a)(1) "the American Opportunity Tax Credit: the sum of the credits for each student"
+    cites 25A(a) "the amount equal to the sum of"
+    cites "the American Opportunity Tax Credit"
+    credit_before_d_25A(T, Y, :american_opportunity) = Total
+    when
+        education_paid_25A(T, Y)
+        Total = sum of aotc_student(T, _, Y)
+
+rule 25A(c)(1) "the Lifetime Learning Credit: 20 percent of the expenses, up to $10,000 for the return"
+    cites "The Lifetime Learning Credit for any taxpayer for any taxable year is an amount equal to 20 percent of so much of the qualified tuition and related expenses paid by the taxpayer during the taxable year"
+    cites "as does not exceed $10,000"
+    credit_before_d_25A(T, Y, :lifetime_learning) = min(Total, $10,000) * 20%
+    when
+        education_paid_25A(T, Y)
+        Total = sum of llc_expenses_25A(T, _, Y)
+
+rule 25A(d)(2) "modified adjusted gross income: adjusted gross income, plus what sections 911, 931 and 933 exclude"
+    cites "the term ""modified adjusted gross income"" means the adjusted gross income of the taxpayer for the taxable year increased by any amount excluded from gross income under section 911, 931, or 933"
+    modified_agi_25A(T, Y) = Income + Excluded
+    when
+        education_paid_25A(T, Y)
+        adjusted_gross_income(T, Y) = Income
+        Excluded = sum of excluded_911_931_933_25A(T, Y)
+
+rule 25A(d)(1) "each credit reduced in the ratio of modified adjusted gross income over $80,000 to $10,000"
+    cites "shall each (determined without regard to this paragraph) be reduced (but not below zero) by the amount which bears the same ratio to each such credit (as so determined) as"
+    cites 25A(d)(1)(A)(i) "the taxpayer's modified adjusted gross income for such taxable year, over"
+    cites 25A(d)(1)(A)(ii) "$80,000"
+    cites 25A(d)(1)(B) "$10,000"
+    credit_after_d_25A(T, Y, Which) = max($0, Credit - Credit * (max($0, Income - $80,000) / $10,000))
+    when
+        credit_before_d_25A(T, Y, Which) = Credit
+        modified_agi_25A(T, Y) = Income
+        not joint_return(T, Y)
+
+rule 25A(d)(1)-joint "on a joint return, over $160,000 to $20,000"
+    cites 25A(d)(1)(A)(ii) "($160,000 in the case of a joint return)"
+    cites 25A(d)(1)(B) "($20,000 in the case of a joint return)"
+    credit_after_d_25A(T, Y, Which) = max($0, Credit - Credit * (max($0, Income - $160,000) / $20,000))
+    when
+        credit_before_d_25A(T, Y, Which) = Credit
+        modified_agi_25A(T, Y) = Income
+        joint_return(T, Y)
+
+# ---- (a): the credit, and (i): the part of it treated as refundable
+
+rule 25A(a)-before-2021 "the credit, for a year this edition does not settle"
+    credit(T, Y, :sec25A) = unencoded
+    when
+        individual(T)
+        education_paid_25A(T, Y)
+        adjusted_gross_income(T, Y) = _
+
+rule 25A(a) "for an individual, the sum of the American Opportunity Tax Credit and the Lifetime Learning Credit"
+    overrides 25A(a)-before-2021
+    cites "In the case of an individual, there shall be allowed as a credit against the tax imposed by this chapter for the taxable year the amount equal to the sum of"
+    cites 25A(a)(1) "the American Opportunity Tax Credit, plus"
+    cites 25A(a)(2) "the Lifetime Learning Credit"
+    cites PL116-260.104(c) "shall apply to taxable years beginning after December 31, 2020"
+    credit(T, Y, :sec25A) = Opportunity + Learning
+    when
+        individual(T)
+        credit_after_d_25A(T, Y, :american_opportunity) = Opportunity
+        credit_after_d_25A(T, Y, :lifetime_learning) = Learning
+        Y >= 2021
+
+rule 25A(i)-before-2021 "the refundable part, for a year this edition does not settle"
+    refundable_credit(T, Y, :sec25A) = unencoded
+    when
+        individual(T)
+        education_paid_25A(T, Y)
+        adjusted_gross_income(T, Y) = _
+
+rule 25A(i) "40 percent of the American Opportunity Tax Credit, after (d), is treated as a credit of subpart C"
+    overrides 25A(i)-before-2021
+    cites "Forty percent of so much of the credit allowed under subsection (a) as is attributable to the American Opportunity Tax Credit (determined after application of subsection (d) and without regard to this paragraph"
+    cites "and section 26(a)) shall be treated as a credit allowable under subpart C (and not allowed under subsection (a))"
+    cites PL116-260.104(c) "shall apply to taxable years beginning after December 31, 2020"
+    refundable_credit(T, Y, :sec25A) = Opportunity * 40%
+    when
+        individual(T)
+        credit_after_d_25A(T, Y, :american_opportunity) = Opportunity
+        Y >= 2021
+
+rule 25A(i)-child "but none of it for a child to whom section 1(g) applies"
+    overrides 25A(i)
+    cites 25A(i) "The preceding sentence shall not apply to any taxpayer for any taxable year if such taxpayer is a child to whom subsection (g) of section 1 applies for such taxable year"
+    refundable_credit(T, Y, :sec25A) = $0
+    when
+        child_under_g(T, Y)
+        credit_after_d_25A(T, Y, :american_opportunity) = _
+        Y >= 2021
+
+rule PL111-5.1004(c)(2) "nor for a bona fide resident of a possession of the United States"
+    overrides 25A(i)
+    cites "shall not apply to a bona fide resident of any possession of the United States"
+    refundable_credit(T, Y, :sec25A) = $0
+    when
+        possession_resident_25A(T, Y)
+        credit_after_d_25A(T, Y, :american_opportunity) = _
+        Y >= 2021

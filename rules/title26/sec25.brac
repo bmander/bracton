@@ -1,0 +1,575 @@
+public sec25 "Interest on certain home mortgages: 26 U.S.C. 25 (United States Code, 2024 edition, pages 88 to 94)"
+# Section 25 of the income tax, as the 2024 edition prints it: the mortgage credit certificate. A
+# State or political subdivision that elects not to issue some of its mortgage bonds may issue
+# certificates instead, and a taxpayer who holds one is allowed a credit of the rate the
+# certificate specifies times the interest paid on the debt it certifies.
+#
+# A taxable year is named by the calendar year it begins in. The issuing authority (the State or
+# political subdivision) is a party: it states what is on the certificates it issues and of the
+# programs it runs. A certificate and a program are named by symbols. Interest is stated by the
+# days it is attributable to, so that the period the certificate is in effect, (e)(3)(A), can be
+# applied to it.
+#
+# What is decided:
+#   - the credit under subsection (a) on each certificate, for a taxable year beginning after 1984
+#     (the effective date on page 94: interest paid or accrued after 1984 on debt incurred after
+#     1984), counting only interest attributable to the period the certificate is in effect, and
+#     none paid to a related person; and the $2,000 limit where the rate is over 20 percent,
+#     allocated among those who hold interests in the residence;
+#   - the carryforward of (e)(1), for a taxable year beginning after 2011, when (e)(1)(C) took the
+#     form printed here (the note on page 93): the excess of each year's credit over the
+#     applicable tax limit, carried to each of the 3 succeeding years, and how much of it each of
+#     them takes into account. `credit(T, Y, :sec25)` is the credit under (a) with the carryovers
+#     taken into account added, before section 26 limits it;
+#   - of the rules for issuers: that the debt must be incurred within two calendar years after the
+#     year of the election, (e)(3)(B); that a certificate is not in effect after it is revoked;
+#     that interest on debt for which the requirements of (e)(2) were not in fact met earns no
+#     credit, unless certified under penalty of perjury; the aggregate limit of (d)(2) and, where
+#     a program exceeds it, the reduction of the State ceiling under (f)(1) and (2), with the
+#     exceptions of (f)(4) and (f)(5); and when a manufactured home is a single family residence,
+#     (e)(10).
+# Left an open issue:
+#   - a taxable year beginning before 1985: the section applies only to interest paid or accrued
+#     after 1984, and the ledger does not say when in the year interest was paid;
+#   - the applicable tax limit for a taxable year beginning before 2012, when (e)(1)(C) read
+#     otherwise (the amendments of 1996 to 2013, page 92), and so any carryover from or to
+#     such a year;
+#   - the unused credit of a year whose limitation under section 26(a) is not on record, and so the
+#     carryovers to the 3 years after it: state the limitation for every year with a credit;
+#   - a stated amount of interest attributable to days some of which fall outside the period the
+#     certificate is in effect: the text does not say how it is divided. State it in two parts;
+#   - the $2,000 limit for a taxpayer with credit on more than one certificate in a year, one of
+#     them at a rate over 20 percent: (a)(2)(A) speaks of "the certificate credit rate", as though
+#     there were one;
+#   - a certificate whose rate is under 10 or over 50 percent, (d)(1); and one under a program that
+#     exceeds the limit of (d)(2) without satisfying the Secretary's procedural requirements, so
+#     that (f)(1) does not treat the limit as met: the text does not say what follows for the
+#     taxpayer;
+#   - the excess credit amount of a program elected for 1986 or before: (d)(2) read 20 percent and
+#     (f)(2)(A) 0.20 for nonissued bond amounts elected before August 16, 1986 (page 94), and the
+#     year alone does not say which side of that day an election made in 1986 fell.
+#
+# Read into the text, where it does not say so in words:
+#   - "if all the requirements ... were not in fact met", in (e)(2), is read as "if not all of them
+#     were met": a single requirement not met is enough;
+#   - the excess of (e)(1)(A) is carried to "each of the 3 succeeding taxable years", but only what
+#     the years between have not taken into account: otherwise it would be taken three times;
+#   - "reduced by", in (e)(1)(C), is not taken below nothing;
+#   - the period of (e)(3)(A) includes the day it begins and the day it ends;
+#   - in (f)(2)(B)(i)(II), the credit amount the program would have had, had it met (d)(2), is
+#     25 percent of its nonissued bond amount, the most it could have been;
+#   - (f)(4) and (f)(5) take away the reduction of the State ceiling, not the protection (f)(1)
+#     gives the certified indebtedness of a program that satisfies the procedural requirements.
+#
+# Taken as stated, until the sections that define them are encoded: whether a program is a
+# qualified mortgage credit certificate program (c)(2)(A), its requirements resting on sections 143
+# and 146; that the debt was incurred for one of the purposes of (b)(2)(A) (section 143(k)); the
+# interest paid or accrued on the remaining principal of the certified indebtedness amount; who is
+# a related person (section 144(a)(3)(A)); when the residence ceased to be the principal residence
+# (section 121); whether the requirements of (e)(2) were in fact met; the limitation section 26(a)
+# imposes; and the credits of subpart A other than those of sections 23, 25 and 25D.
+#   - The limitation is stated, `limitation_26a`, though sec26.brac works it out as `limit_26`:
+#     that rests on the tax of section 1, which is decided only for 2018, and a carryover is taken
+#     into account in the years after the one it comes from. To read it from section 26 instead,
+#     use rules.title26.sec26 and put `limit_26(T, Y) = Limit` in rule 25(e)(1)(C).
+#   - The other credits cannot be read from `credit`, since this section concludes `credit` too,
+#     and a predicate that rests on itself is refused as a circular definition. For 2012 to 2017
+#     (e)(1)(C) also left out section 1400C, struck in 2018 but kept by the savings provision
+#     (page 94) for a residence acquired before 2012: leave a credit under section 1400C out of
+#     the sum.
+# Not encoded: (c)(1)(D), (c)(2)(B), (e)(4), (e)(5), (g) and (h), which are left to the Secretary's
+# regulations and forms or are the issuer's and the lender's duties to report, and decide nothing
+# about the credit; (c)(2)(A)'s closing sentence and the regulations (e)(2) and (e)(3)(C) speak of;
+# (f)(3), which allocates the reduction within a State with constitutional home rule cities
+# (section 146(d)(3)(C)); (i), a cross reference to section 143(m). Of the notes: the amendments,
+# and the effective dates of those to the program rules (the 1986 rates of (d)(2) and (f)(2)(A),
+# for elections after August 15, 1986, and the former subsection (h), which ended elections after
+# various dates until 1993 struck it, for elections for periods after June 30, 1992, so that no
+# period was ever closed to an election); the 1986 references to section 143 for section 103A and
+# the 1997 one to section 121 for section 1034, which bear only on what is taken as stated; and the
+# effective date's paragraph (2), elections for calendar years after 1983, which no program can
+# fail, the section having been enacted in 1984.
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/25"
+
+types Taxpayer: party, Issuer: party, Lender: party, Person: party, Year: number, Elected: number,
+    Unused: number, Amount: USD, Rate: number, Share: number, Certificate: symbol, Program: symbol,
+    Day: date, From: date, To: date, Feet: number, Inches: number, N: number
+
+# ---- what the issuing authority states
+
+fact mcc_program(Issuer, Program) = Elected
+    "a qualified mortgage credit certificate program, as (c)(2)(A) defines one, of a State or political subdivision having the authority to issue qualified mortgage bonds (section 143(a)(1)); the calendar year for which it was established and the authority elected under (c)(2)(A)(ii) not to issue private activity bonds"
+    attested by Issuer
+fact mortgage_credit_certificate(Issuer, Taxpayer, Certificate, Program) = Day
+    "the issuing authority issued the certificate to the taxpayer under the program, on the day, in connection with the acquisition, qualified rehabilitation or qualified home improvement of the taxpayer's principal residence, in the form the Secretary prescribes"
+    attested by Issuer
+fact certificate_credit_rate(Issuer, Certificate) = Rate "the certificate credit rate the certificate specifies"
+    attested by Issuer
+fact certified_indebtedness_amount(Issuer, Certificate) = Amount
+    "the certified indebtedness amount the certificate specifies"
+    attested by Issuer
+fact certificate_revoked(Issuer, Certificate) = Day "the issuing authority revoked the certificate on the day"
+    attested by Issuer
+fact requirements_unmet_25(Issuer, Certificate)
+    "not all the requirements of subsections (c)(1), (d), (e), (f) and (i) of section 143, and of clauses (iv), (v) and (vii) of (c)(2)(A), were in fact met with respect to the indebtedness the certificate certifies"
+    attested by Issuer or :secretary
+fact perjury_certification_25(Issuer, Certificate)
+    "there is a certification, under penalty of perjury, that the requirements of (e)(2) are met with respect to that indebtedness"
+    attested by Issuer
+fact nonissued_bond_amount(Issuer, Program) = Amount
+    "the amount of qualified mortgage bonds the issuing authority was otherwise authorized to issue and elected not to issue under (c)(2)(A)(ii)"
+    attested by Issuer
+fact meets_volume_procedures_25(Issuer, Program)
+    "the program satisfies the procedural requirements with respect to volume limitations the Secretary prescribes"
+    attested by Issuer or :secretary
+fact correction_determined_25(Issuer, Program) = Year
+    "the calendar year in which the Secretary determined the correction amount for the program's failure to meet (d)(2)"
+    attested by :secretary
+fact certification_program_25(Issuer, Program)
+    "there is a certification program designed to ensure that the requirements of section 25 are met, which meets the requirements the Secretary prescribes"
+    attested by Issuer or :secretary
+fact ceiling_reduction_waived_25(Issuer, Program)
+    "the Secretary waived the reduction of (f)(1), having determined that the failure is due to reasonable cause"
+    attested by :secretary
+
+# ---- what the taxpayer states
+
+fact certified_debt_incurred(Taxpayer, Certificate) = Day
+    "the day the taxpayer incurred the indebtedness the certificate specifies: to acquire the taxpayer's principal residence, or as a qualified home improvement loan or a qualified rehabilitation loan with respect to it (section 143(k)(4) and (5))"
+    attested by Taxpayer
+fact certified_interest(Taxpayer, Certificate, Year, Lender, From, To) = Amount
+    "interest paid or accrued by the taxpayer during the taxable year, to the lender, on the remaining principal of the certified indebtedness amount, attributable to the days From through To"
+    attested by Taxpayer or Lender
+fact ceased_principal_residence(Taxpayer, Certificate) = Day
+    "the day the residence to which the certificate relates ceased to be the taxpayer's principal residence (section 121)"
+    attested by Taxpayer
+fact related_person_144(Taxpayer, Person, Year)
+    "the person is a related person to the taxpayer, within the meaning of section 144(a)(3)(A), when the interest for the taxable year is paid or accrued"
+    attested by Taxpayer
+fact residence_share(Taxpayer, Certificate, Year) = Share
+    "two or more persons hold interests in the residence to which the certificate relates, and the taxpayer's is this fraction of them all"
+    attested by Taxpayer
+fact limitation_26a(Taxpayer, Year) = Amount
+    "the limitation section 26(a) imposes for the taxable year on the credits of subpart A"
+    attested by Taxpayer
+fact other_subpart_a_credits_25(Taxpayer, Year) = Amount
+    "the credits allowable under subpart A for the taxable year other than those of sections 23, 25 and 25D, less any part treated as a credit of subpart C"
+    attested by Taxpayer
+fact manufactured_home_space(Taxpayer, Certificate) = Feet
+    "the residence to which the certificate relates is a manufactured home of a kind customarily used at a fixed location, with this many square feet of living space at the least"
+    attested by Taxpayer
+fact manufactured_home_width(Taxpayer, Certificate) = Inches "its least width, in inches"
+    attested by Taxpayer
+
+term carryover_25(Taxpayer, Unused, Year) = Amount over Year
+    "the unused credit of the year Unused carried to the taxable year: what the years between have not taken into account"
+
+# ---- (a) and (b): the credit on each certificate
+
+rule 25(a)(1) "the credit on a certificate: its rate times the interest paid or accrued during the year on the remaining principal of the certified indebtedness amount"
+    cites "There shall be allowed as a credit against the tax imposed by this chapter for the taxable year an amount equal to the product of"
+    cites 25(a)(1)(A) "the certificate credit rate"
+    cites 25(a)(1)(B) "the interest paid or accrued by the taxpayer during the taxable year on the remaining principal of the certified indebtedness amount"
+    cites 25(b)(1) "the rate of the credit allowable by this section which is specified in the mortgage credit certificate"
+    cites 25(b)(2)(A) "incurred by the taxpayer"
+    cites 25(b)(2)(B) "specified in the mortgage credit certificate"
+    cites 25(c)(1)(A) "is issued under a qualified mortgage credit certificate program"
+    cites 25(c)(1)(C)(i) "the certificate credit rate"
+    cites 25(c)(1)(C)(ii) "the certified indebtedness amount"
+    cites PL98-369.612(g) "shall apply to interest paid or accrued after December 31, 1984, on indebtedness incurred after December 31, 1984"
+    certificate_credit_25(T, C, Y) = Rate * Interest
+    when
+        mortgage_credit_certificate(Issuer, T, C, Program) = _
+        mcc_program(Issuer, Program) = _
+        certificate_credit_rate(Issuer, C) = Rate
+        certified_indebtedness_amount(Issuer, C) = _
+        certified_debt_incurred(T, C) = Incurred
+        Incurred > 1984-12-31
+        certified_interest_on(T, C, Y) = Interest
+        Y >= 1985
+
+rule 25(a)(1)-before-1985 "for a taxable year beginning before 1985, only interest paid or accrued after 1984 counts, and the ledger does not say when it was paid: an open issue"
+    overrides 25(a)(1)
+    cites PL98-369.612(g) "shall apply to interest paid or accrued after December 31, 1984"
+    certificate_credit_25(T, C, Y) = unencoded
+    when
+        mortgage_credit_certificate(_, T, C, _) = _
+        certified_debt_incurred(T, C) = Incurred
+        Incurred > 1984-12-31
+        certified_interest_on(T, C, Y) = _
+        Y < 1985
+
+rule 25(a)(1)(B) "the interest on the certified indebtedness, so much of it as counts"
+    cites "the interest paid or accrued by the taxpayer during the taxable year"
+    certified_interest_on(T, C, Y) = Sum
+    when
+        certified_interest(T, C, Y, _, _, _) = _
+        Sum = sum of counted_interest(T, C, Y, _, _, _)
+
+rule 25(e)(3)(A) "interest attributable to the period the certificate is in effect: from the day it is issued to the day it is revoked or the residence ceases to be the principal residence"
+    cites "a mortgage credit certificate shall be treated as in effect with respect to interest attributable to the period"
+    cites 25(e)(3)(A)(i) "beginning on the date such certificate is issued"
+    cites 25(e)(3)(A)(ii) "ending on the earlier of the date on which"
+    counted_interest(T, C, Y, L, From, To) = Amount
+    when
+        certified_interest(T, C, Y, L, From, To) = Amount
+        mortgage_credit_certificate(_, T, C, _) = Issued
+        From >= Issued
+        not in_effect_until(T, C) = End where End < To
+
+rule 25(e)(3)(A)-before "interest attributable in part to days before the certificate is issued: how it divides is not said, an open issue"
+    cites 25(e)(3)(A)(i) "beginning on the date such certificate is issued"
+    counted_interest(T, C, Y, L, From, To) = unencoded
+    when
+        certified_interest(T, C, Y, L, From, To) = _
+        mortgage_credit_certificate(_, T, C, _) = Issued
+        From < Issued
+        To >= Issued
+
+rule 25(e)(3)(A)-after "interest attributable in part to days after the period ends: the same"
+    cites 25(e)(3)(A)(ii) "ending on the earlier of the date on which"
+    counted_interest(T, C, Y, L, From, To) = unencoded
+    when
+        certified_interest(T, C, Y, L, From, To) = _
+        in_effect_until(T, C) = End
+        From <= End
+        End < To
+
+rule 25(e)(3)(A)(ii)(I) "the period ends when the certificate is revoked"
+    cites "the certificate is revoked by the issuing authority"
+    period_ends(T, C, :revoked) = Day
+    when
+        mortgage_credit_certificate(Issuer, T, C, _) = _
+        certificate_revoked(Issuer, C) = Day
+
+rule 25(e)(3)(A)(ii)(II) "or when the residence ceases to be the principal residence"
+    cites "the residence to which such certificate relates ceases to be the principal residence of the individual to whom the certificate relates"
+    period_ends(T, C, :residence) = Day
+    when
+        mortgage_credit_certificate(_, T, C, _) = _
+        ceased_principal_residence(T, C) = Day
+
+rule 25(e)(3)(A)(ii) "whichever is earlier"
+    cites "ending on the earlier of the date on which"
+    in_effect_until(T, C) = End
+    when
+        period_ends(T, C, _) = _
+        End = min of period_ends(T, C, _)
+
+rule 25(e)(6) "no credit for interest paid or accrued to a related person"
+    cites "No credit shall be allowed under subsection (a) for any interest paid or accrued to a person who is a related person to the taxpayer"
+    disapplies 25(e)(3)(A) for counted_interest(T, C, Y, L, From, To)
+    disapplies 25(e)(3)(A)-before for counted_interest(T, C, Y, L, From, To)
+    disapplies 25(e)(3)(A)-after for counted_interest(T, C, Y, L, From, To)
+    when
+        certified_interest(T, C, Y, L, _, _) = _
+        related_person_144(T, L, Y)
+
+# ---- (e)(2), (e)(3)(B) and (d): certificates on which no credit is allowed, or none is settled
+
+rule 25(e)(3)(B) "a certificate does not apply to debt incurred after the close of the second calendar year after the year of the election"
+    cites "A certificate shall not apply to any indebtedness which is incurred after the close of the second calendar year following the calendar year for which the issuing authority made the applicable election under subsection (c)(2)(A)(ii)"
+    disapplies 25(a)(1) for certificate_credit_25(T, C, Y)
+    disapplies 25(a)(1)-before-1985 for certificate_credit_25(T, C, Y)
+    disapplies 25(d)(1) for certificate_credit_25(T, C, Y)
+    disapplies 25(d)(1)-over for certificate_credit_25(T, C, Y)
+    disapplies 25(d)(2)-certificates for certificate_credit_25(T, C, Y)
+    when
+        mortgage_credit_certificate(Issuer, T, C, Program) = _
+        mcc_program(Issuer, Program) = Elected
+        certified_debt_incurred(T, C) = Incurred
+        year(Incurred) > Elected + 2
+
+rule 25(e)(2) "subsection (a) does not apply to debt for which the requirements were not in fact met"
+    cites "Subsection (a) shall not apply to any indebtedness if all the requirements of subsection (c)(1), (d), (e), (f), and (i) of section 143 and clauses (iv), (v), and (vii) of subsection (c)(2)(A), were not in fact met with respect to such indebtedness"
+    disapplies 25(a)(1) for certificate_credit_25(T, C, Y)
+    disapplies 25(a)(1)-before-1985 for certificate_credit_25(T, C, Y)
+    disapplies 25(d)(1) for certificate_credit_25(T, C, Y)
+    disapplies 25(d)(1)-over for certificate_credit_25(T, C, Y)
+    disapplies 25(d)(2)-certificates for certificate_credit_25(T, C, Y)
+    when
+        mortgage_credit_certificate(Issuer, T, C, _) = _
+        requirements_unmet_25(Issuer, C)
+
+rule 25(e)(2)-certified "unless there is a certification, under penalty of perjury, that they are met"
+    cites 25(e)(2) "Except to the extent provided in regulations, the requirements described in the preceding sentence shall be treated as met if there is a certification, under penalty of perjury, that such requirements are met"
+    disapplies 25(e)(2) for certificate_credit_25(T, C, Y)
+    when
+        mortgage_credit_certificate(Issuer, T, C, _) = _
+        perjury_certification_25(Issuer, C)
+
+rule 25(d)(1) "a certificate that specifies a rate under 10 percent: what follows is not said, an open issue"
+    overrides 25(a)(1)
+    cites "The certificate credit rate specified in any mortgage credit certificate shall not be less than 10 percent"
+    certificate_credit_25(T, C, Y) = unencoded
+    when
+        mortgage_credit_certificate(Issuer, T, C, _) = _
+        certified_interest_on(T, C, Y) = _
+        certificate_credit_rate(Issuer, C) = Rate
+        Rate < 10%
+
+rule 25(d)(1)-over "or over 50 percent: the same"
+    overrides 25(a)(1)
+    cites 25(d)(1) "or more than 50 percent"
+    certificate_credit_25(T, C, Y) = unencoded
+    when
+        mortgage_credit_certificate(Issuer, T, C, _) = _
+        certified_interest_on(T, C, Y) = _
+        certificate_credit_rate(Issuer, C) = Rate
+        Rate > 50%
+
+rule 25(d)(2)-certificates "a certificate under a program over the limit of (d)(2) that (f)(1) does not treat as within it: what follows is not said, an open issue"
+    overrides 25(a)(1)
+    cites 25(f)(1) "If for any calendar year any mortgage credit certificate program which satisfies procedural requirements with respect to volume limitations prescribed by the Secretary fails to meet the requirements of paragraph (2) of subsection (d), such requirements shall be treated as satisfied with respect to any certified indebtedness of such program"
+    certificate_credit_25(T, C, Y) = unencoded
+    when
+        mortgage_credit_certificate(Issuer, T, C, Program) = _
+        certified_interest_on(T, C, Y) = _
+        excess_credit_amount(Issuer, Program) = _
+        not meets_volume_procedures_25(Issuer, Program)
+
+# ---- (a): the credit for the year, and the limit where the rate is over 20 percent
+
+rule 25(a) "the credit allowable under subsection (a): the credits on the taxpayer's certificates"
+    cites 25(a)(1) "There shall be allowed as a credit against the tax imposed by this chapter for the taxable year"
+    credit_25a(T, Y) = Sum
+    when
+        certificate_credit_25(T, _, Y) = _
+        Sum = sum of certificate_credit_25(T, _, Y)
+
+rule 25(a)(2)(A) "at a rate over 20 percent, not more than $2,000"
+    overrides 25(a)
+    cites "If the certificate credit rate exceeds 20 percent, the amount of the credit allowed to the taxpayer under paragraph (1) for any taxable year shall not exceed $2,000"
+    credit_25a(T, Y) = min(Credit, $2,000)
+    when
+        certificate_credit_25(T, C, Y) = Credit
+        Certificates = count of certificate_credit_25(T, _, Y)
+        Certificates = 1
+        mortgage_credit_certificate(Issuer, T, C, _) = _
+        certificate_credit_rate(Issuer, C) = Rate
+        Rate > 20%
+
+rule 25(a)(2)(B) "where two or more persons hold interests in the residence, the $2,000 is divided among them in proportion to their interests"
+    overrides 25(a)(2)(A)
+    cites "If 2 or more persons hold interests in any residence, the limitation of subparagraph (A) shall be allocated among such persons in proportion to their respective interests in the residence"
+    credit_25a(T, Y) = min(Credit, $2,000 * Share)
+    when
+        certificate_credit_25(T, C, Y) = Credit
+        Certificates = count of certificate_credit_25(T, _, Y)
+        Certificates = 1
+        mortgage_credit_certificate(Issuer, T, C, _) = _
+        certificate_credit_rate(Issuer, C) = Rate
+        Rate > 20%
+        residence_share(T, C, Y) = Share
+
+rule 25(a)(2)-several "credit on more than one certificate, one of them at a rate over 20 percent: the text speaks of one rate, an open issue"
+    overrides 25(a)
+    cites 25(a)(2)(A) "If the certificate credit rate exceeds 20 percent"
+    credit_25a(T, Y) = unencoded
+    when
+        certificate_credit_25(T, C, Y) = _
+        Certificates = count of certificate_credit_25(T, _, Y)
+        Certificates > 1
+        mortgage_credit_certificate(Issuer, T, C, _) = _
+        certificate_credit_rate(Issuer, C) = Rate
+        Rate > 20%
+
+# ---- (e)(1): the carryforward of unused credit
+
+rule 25(e)(1)(C)-before-2012 "the applicable tax limit, for a year before (e)(1)(C) took its present form: an open issue"
+    cites PL112-240.104(d) "applicable to taxable years beginning after Dec. 31, 2011"
+    applicable_tax_limit(T, Y) = unencoded
+    when
+        limitation_26a(T, Y) = _
+
+rule 25(e)(1)(C) "the applicable tax limit: the limitation of section 26(a), less the other credits of the subpart but those of sections 23 and 25D"
+    overrides 25(e)(1)(C)-before-2012
+    cites "the term ""applicable tax limit"" means the limitation imposed by section 26(a) for the taxable year reduced by the sum of the credits allowable under this subpart (other than this section and sections 23 and 25D)"
+    cites PL112-240.104(d) "applicable to taxable years beginning after Dec. 31, 2011"
+    applicable_tax_limit(T, Y) = max($0, Limit - Others)
+    when
+        limitation_26a(T, Y) = Limit
+        Y >= 2012
+        Others = sum of other_subpart_a_credits_25(T, Y)
+
+rule 25(e)(1)(A)-excess "the unused credit of a year: what (a) allows over the applicable tax limit"
+    cites 25(e)(1)(A) "If the credit allowable under subsection (a) for any taxable year exceeds the applicable tax limit for such taxable year"
+    unused_credit(T, Y) = max($0, Credit - Limit)
+    when
+        credit_25a(T, Y) = Credit
+        Y >= 2012
+        applicable_tax_limit(T, Y) = Limit
+
+rule 25(e)(1)(A)-before-2012 "the unused credit of a year before (e)(1)(C) took its present form: an open issue"
+    cites PL112-240.104(d) "applicable to taxable years beginning after Dec. 31, 2011"
+    unused_credit(T, Y) = unencoded
+    when
+        credit_25a(T, Y) = _
+        Y < 2012
+
+rule 25(e)(1)(A)-no-limit "the unused credit of a year whose applicable tax limit is not on record: an open issue"
+    cites 25(e)(1)(A) "exceeds the applicable tax limit for such taxable year"
+    unused_credit(T, Y) = unencoded
+    when
+        credit_25a(T, Y) = _
+        Y >= 2012
+        not applicable_tax_limit(T, Y) = _
+
+rule 25(e)(1)(A) "the excess is a carryover to the succeeding taxable year"
+    cites "such excess shall be a carryover to each of the 3 succeeding taxable years"
+    carryover_25(T, X, Y) = Excess
+    when
+        unused_credit(T, X) = Excess
+        Excess > $0
+        Y = X + 1
+
+table 25(e)(1)(A)-years "the second and third of the 3 succeeding taxable years"
+    cites 25(e)(1)(A) "each of the 3 succeeding taxable years"
+    later_succeeding_year(N)
+    row 2
+    row 3
+
+rule 25(e)(1)(A)-later "and to the second and third, what the years between did not take into account"
+    cites 25(e)(1)(A) "such excess shall be a carryover to each of the 3 succeeding taxable years"
+    cites 25(e)(1)(B) "The amount of the unused credit which may be taken into account under subparagraph (A) for any taxable year shall not exceed the amount (if any) by which the applicable tax limit for such taxable year exceeds the sum of"
+    carryover_25(T, X, Y) = Carried - min(Carried, Room)
+    when
+        unused_credit(T, X) = Excess
+        Excess > $0
+        later_succeeding_year(N)
+        Y = X + N
+        carryover_25(T, X, Y - 1) = Carried
+        applicable_tax_limit(T, Y - 1) = Limit
+        Allowed = sum of credit_25a(T, Y - 1)
+        Earlier = sum of carryover_25(T, Before, Y - 1) where Before < X
+        Room = max($0, Limit - Allowed - Earlier)
+
+rule 25(e)(1)(A)-later-no-limit "carried past a year whose applicable tax limit is not on record: an open issue"
+    cites 25(e)(1)(B) "the applicable tax limit for such taxable year"
+    carryover_25(T, X, Y) = unencoded
+    when
+        unused_credit(T, X) = Excess
+        Excess > $0
+        later_succeeding_year(N)
+        Y = X + N
+        carryover_25(T, X, Y - 1) = _
+        not applicable_tax_limit(T, Y - 1) = _
+
+rule 25(e)(1)(B) "what of a carryover a year takes into account: no more than its applicable tax limit leaves after the year's own credit and the carryovers from earlier years"
+    cites "The amount of the unused credit which may be taken into account under subparagraph (A) for any taxable year shall not exceed the amount (if any) by which the applicable tax limit for such taxable year exceeds the sum of"
+    cites 25(e)(1)(B)(i) "the credit allowable under subsection (a) for such taxable year determined without regard to this paragraph"
+    cites 25(e)(1)(B)(ii) "the amounts which, by reason of this paragraph, are carried to such taxable year and are attributable to taxable years before the unused credit year"
+    carryover_taken(T, X, Y) = min(Carried, Room)
+    when
+        carryover_25(T, X, Y) = Carried
+        applicable_tax_limit(T, Y) = Limit
+        Allowed = sum of credit_25a(T, Y)
+        Earlier = sum of carryover_25(T, Before, Y) where Before < X
+        Room = max($0, Limit - Allowed - Earlier)
+
+rule 25(e)(1)(B)-no-limit "taken into account in a year whose applicable tax limit is not on record: an open issue"
+    cites 25(e)(1)(B) "the applicable tax limit for such taxable year"
+    carryover_taken(T, X, Y) = unencoded
+    when
+        carryover_25(T, X, Y) = _
+        not applicable_tax_limit(T, Y) = _
+
+rule 25(e)(1)(A)-added "the credit for the year: what (a) allows, and the carryovers taken into account added to it"
+    cites 25(e)(1)(A) "shall be added to the credit allowable by subsection (a) for such succeeding taxable year"
+    credit(T, Y, :sec25) = Allowed + Taken
+    when
+        credit_25a(T, Y) = Allowed
+        Taken = sum of carryover_taken(T, _, Y)
+
+rule 25(e)(1)(A)-carried "a year with carryovers and no credit of its own under (a): the carryovers taken into account"
+    cites 25(e)(1)(A) "shall be added to the credit allowable by subsection (a) for such succeeding taxable year"
+    credit(T, Y, :sec25) = Taken
+    when
+        carryover_25(T, _, Y) = _
+        not credit_25a(T, Y) = _
+        Taken = sum of carryover_taken(T, _, Y)
+
+# ---- (d)(2) and (f): the aggregate limit on a program, and the State ceiling
+
+rule 25(d)(2)(A)(i)-(ii) "each certificate's certified indebtedness amount times its rate"
+    cites 25(d)(2)(A)(i) "the certified indebtedness amount of each mortgage credit certificate issued under such program"
+    cites 25(d)(2)(A)(ii) "the certificate credit rate with respect to such certificate"
+    certificate_product(I, P, C) = Amount * Rate
+    when
+        mortgage_credit_certificate(I, _, C, P) = _
+        certified_indebtedness_amount(I, C) = Amount
+        certificate_credit_rate(I, C) = Rate
+
+rule 25(f)(2)(B)(ii) "the credit amount of a program: the sum of those products"
+    cites "the term ""credit amount"" means the sum of the products determined under clauses (i) and (ii) of subsection (d)(2)(A)"
+    cites 25(d)(2)(A) "the sum of the products determined by multiplying"
+    program_credit_amount(I, P) = Sum
+    when
+        mcc_program(I, P) = _
+        Sum = sum of certificate_product(I, P, _)
+
+rule 25(f)(2)(B)(i) "the excess credit amount: the credit amount over the 25 percent of the nonissued bond amount it may not exceed"
+    cites 25(d)(2)(A) "shall not exceed 25 percent of the nonissued bond amount"
+    cites "the term ""excess credit amount"" means the excess of"
+    cites 25(f)(2)(B)(i)(I) "the credit amount for any mortgage credit certificate program, over"
+    cites 25(f)(2)(B)(i)(II) "the amount which would have been the credit amount for such program had such program met the requirements of paragraph (2) of subsection (d)"
+    excess_credit_amount(I, P) = Sum - Most
+    when
+        program_credit_amount(I, P) = Sum
+        nonissued_bond_amount(I, P) = Bonds
+        Most = Bonds * 25%
+        Sum > Most
+
+rule 25(f)(2)(B)(i)-before-1987 "a program elected for 1986 or before: the limit and the divisor were 20 percent until the 1986 amendment, for nonissued bond amounts elected before August 16, 1986, an open issue"
+    overrides 25(f)(2)(B)(i)
+    cites PL99-514.1301(f) "applicable to nonissued bond amounts elected after Aug. 15, 1986"
+    excess_credit_amount(I, P) = unencoded
+    when
+        program_credit_amount(I, P) = _
+        nonissued_bond_amount(I, P) = _
+        mcc_program(I, P) = Elected
+        Elected <= 1986
+
+rule 25(f)(2)(A) "the correction amount: the excess credit amount divided by 0.25"
+    cites "the term ""correction amount"" means an amount equal to the excess credit amount divided by 0.25"
+    correction_amount(I, P) = Excess / 0.25
+    when
+        excess_credit_amount(I, P) = Excess
+
+rule 25(f)(1) "a program that satisfies the procedural requirements and exceeds the limit: the State ceiling is reduced by 1.25 times the correction amount, for the calendar year after the Secretary determines it"
+    cites "the applicable State ceiling under subsection (d) of section 146 for the State in which such program operates shall be reduced by 1.25 times the correction amount with respect to such failure"
+    cites "Such reduction shall be applied to such State ceiling for the calendar year following the calendar year in which the Secretary determines the correction amount with respect to such failure"
+    state_ceiling_reduction(I, P, Y) = Correction * 1.25
+    when
+        correction_amount(I, P) = Correction
+        meets_volume_procedures_25(I, P)
+        correction_determined_25(I, P) = Determined
+        Y = Determined + 1
+
+rule 25(f)(4) "not where there is a certification program"
+    cites "The provisions of this subsection shall not apply in any case in which there is a certification program which is designed to ensure that the requirements of this section are met"
+    disapplies 25(f)(1) for state_ceiling_reduction(I, P, Y)
+    when
+        certification_program_25(I, P)
+
+rule 25(f)(5) "nor where the Secretary waives it, the failure being due to reasonable cause"
+    cites "The Secretary may waive the application of paragraph (1) in any case in which he determines that the failure is due to reasonable cause"
+    disapplies 25(f)(1) for state_ceiling_reduction(I, P, Y)
+    when
+        ceiling_reduction_waived_25(I, P)
+
+# ---- (e)(10)
+
+rule 25(e)(10) "a manufactured home of at least 400 square feet of living space, more than 102 inches wide, of a kind used at a fixed location, is a single family residence"
+    cites "the term ""single family residence"" includes any manufactured home which has a minimum of 400 square feet of living space and a minimum width in excess of 102 inches and which is of a kind customarily used at a fixed location"
+    single_family_residence_25(T, C)
+    when
+        manufactured_home_space(T, C) = Feet
+        Feet >= 400
+        manufactured_home_width(T, C) = Inches
+        Inches > 102

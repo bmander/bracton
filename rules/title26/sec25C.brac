@@ -1,0 +1,553 @@
+public sec25C "Energy efficient home improvement credit: 26 U.S.C. 25C (United States Code, 2024 edition, pages 102 to 107)"
+# Section 25C of subpart A of part IV, as the 2024 edition prints it: an individual's credit of 30
+# percent of what is paid for insulation, windows, doors, heating, cooling and water heating
+# equipment, electrical panels and home energy audits, within the limits of subsection (b).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. Each building
+# envelope component, item of energy property and audit is named, and what was paid for it is
+# stated with its kind; what the section asks of it (where it is, who first used it, the standard
+# it meets) is stated item by item.
+#
+# What is decided: property placed in service in 2023 through 2032, the present text (the note on
+# the 2022 amendment, page 106, makes it apply to property placed in service after December 31,
+# 2022, and (i)(2) ends it after December 31, 2032); and home energy audits paid in a taxable year
+# beginning in 2023 through 2032. Property placed in service in 2008 is out of the section by
+# (i)(1), and property placed in service after 2032 by (i)(2): it counts for nothing.
+# Left an open issue: property placed in service before 2023 (but not in 2008), for which the text
+# then in force applies (10 percent, a $500 lifetime limit, the old subsection (d), which the notes
+# quote only in part); an item whose day of placing in service is not stated; an audit paid in a
+# taxable year beginning before 2023 or after 2032, since (a)(3) was added for property placed in
+# service after 2022 and (i) ends the section only for "property"; and the credit of a year in which
+# an expenditure was made for two or more dwelling units, which (f)(2)(B) computes for each unit
+# separately.
+#
+# Read into the text, where it does not say so in words:
+#   - "Notwithstanding paragraphs (1) and (2)" in (b)(5) is read to take heat pumps, heat pump
+#     water heaters and biomass stoves and boilers out of the $1,200 of (b)(1) and the $600 an item
+#     of (b)(2): they have their own $2,000, so that the credit can reach $3,200;
+#   - "installed during such taxable year" in (a)(1) is the year the amount is stated for, and an
+#     envelope component is placed in service, for the effective date and (i), when it is installed;
+#   - for the effective date of (a)(3), which speaks of property, an audit is taken by the taxable
+#     year in which it is paid;
+#   - "for which a credit is allowed under this section" in (d)(2)(D)(iii)(II) is read as property
+#     that qualifies under (d)(2)(A) to (C): whether a credit is allowed for it cannot be read here
+#     without the credit resting on itself;
+#   - a fuel blend "at least 20 percent [50 percent] of the volume of which consists of an eligible
+#     fuel" is stated as the share of eligible fuel, by volume, in the blends the manufacturer
+#     rates the furnace or boiler for;
+#   - the credit is not rounded.
+# Not encoded: (c)(2) and (d)(2)(A) and (C)(i)(I), which turn on Energy Star, the International
+# Energy Conservation Code and the tiers of the Consortium for Energy Efficiency, and (d)(3) and
+# (e)(2), which turn on other sections and on the Secretary: each is a fact the taxpayer states;
+# (f)(1), the rules of section 25D(e)(4) to (8) (joint occupancy, cooperatives, condominiums, use
+# less than 80 percent nonbusiness, when an expenditure is made), under which the amounts paid are
+# taken as stated; (g), the basis adjustment, which is for other sections; (h)(2) and (3), what a
+# qualified manufacturer and its number are, taken as stated. Of the notes: the amendments, but for
+# the effective dates of 2022. The edition is current to January 2025; later law is not here.
+
+use rules.title26.elsewhere
+use rules.title26.sec1
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/25C"
+
+types Taxpayer: party, Year: number, Amount: USD, Section: symbol, Item: symbol, Audit: symbol,
+    Other: symbol, Day: date, Rate: number, N: number, Kind: symbol, Group: symbol, Para: symbol,
+    Component: one of (:insulation, :exterior_window, :exterior_door),
+    Property: one of (:heat_pump_water_heater, :heat_pump, :central_air_conditioner,
+        :gas_or_oil_water_heater, :gas_furnace_or_boiler, :oil_furnace_or_boiler,
+        :biomass_stove_or_boiler, :panelboard)
+
+# ---- what is paid, and when the property is placed in service
+
+fact envelope_component_paid_25C(Taxpayer, Year, Item, Component) = Amount
+    "the amount paid or incurred by the taxpayer for a building envelope component of the kind (insulation or air sealing, an exterior window or skylight, an exterior door), installed during the taxable year"
+    attested by Taxpayer
+fact energy_property_paid_25C(Taxpayer, Year, Item, Property) = Amount
+    "the expenditures paid or incurred by the taxpayer during the taxable year for an item of energy property of the kind, with the labor costs properly allocable to its onsite preparation, assembly, or original installation"
+    attested by Taxpayer
+fact home_energy_audit_paid_25C(Taxpayer, Year, Audit) = Amount
+    "the amount paid or incurred by the taxpayer during the taxable year for an inspection and written report on a dwelling unit"
+    attested by Taxpayer
+fact placed_in_service_25C(Taxpayer, Item) = Day
+    "the day the item was placed in service (for a building envelope component, the day it was installed)"
+    attested by Taxpayer
+fact subsidized_financing_25C(Taxpayer, Year, Item) = Amount
+    "what of the amount paid for the item was made from subsidized energy financing, as section 48(a)(4)(C) defines it"
+    attested by Taxpayer
+fact multiple_dwelling_units_25C(Taxpayer, Year, Item)
+    "the expenditure for the item was made with respect to two or more dwelling units"
+    attested by Taxpayer
+
+# ---- (c): a building envelope component
+
+fact envelope_standard_25C(Taxpayer, Item)
+    "the component meets, for an exterior window or skylight, Energy Star most efficient certification requirements; for an exterior door, applicable Energy Star requirements; for any other, the prescriptive criteria of the most recent International Energy Conservation Code in effect at the beginning of the calendar year 2 years before the one in which it is placed in service"
+    attested by Taxpayer
+fact owned_principal_residence_25C(Taxpayer, Item)
+    "the component is installed in or on a dwelling unit (a conforming manufactured home among them) located in the United States and owned and used by the taxpayer as the taxpayer's principal residence, within the meaning of section 121"
+    attested by Taxpayer
+fact original_use_25C(Taxpayer, Item) "the original use of the component commences with the taxpayer"
+    attested by Taxpayer
+fact five_years_use_25C(Taxpayer, Item) "the component reasonably can be expected to remain in use for at least 5 years"
+    attested by Taxpayer
+
+# ---- (d): qualified energy property
+
+fact used_as_residence_25C(Taxpayer, Item)
+    "the property is installed on or in connection with a dwelling unit (a conforming manufactured home among them) located in the United States and used as a residence by the taxpayer"
+    attested by Taxpayer
+fact originally_placed_by_taxpayer_25C(Taxpayer, Item) "the property was originally placed in service by the taxpayer"
+    attested by Taxpayer
+fact cee_highest_tier_25C(Taxpayer, Item)
+    "the property meets or exceeds the highest efficiency tier (not including any advanced tier) established by the Consortium for Energy Efficiency in effect at the beginning of the calendar year in which it is placed in service"
+    attested by Taxpayer
+fact burns_biomass_25C(Taxpayer, Item)
+    "the stove or boiler uses the burning of biomass fuel to heat a dwelling unit located in the United States and used as a residence by the taxpayer, or to heat water for use in such a dwelling unit"
+    attested by Taxpayer
+fact thermal_efficiency_25C(Taxpayer, Item) = Rate
+    "the stove or boiler's thermal efficiency rating, measured by the higher heating value of the fuel"
+    attested by Taxpayer
+fact energy_star_2021_25C(Taxpayer, Item) "the furnace or boiler meets or exceeds 2021 Energy Star efficiency criteria"
+    attested by Taxpayer
+fact eligible_fuel_blend_25C(Taxpayer, Item) = Rate
+    "the share, by volume, of eligible fuel (subsection (d)(3): biodiesel and renewable diesel, second generation biofuel, transportation fuel) in the fuel blends the manufacturer rates the furnace or boiler for use with"
+    attested by Taxpayer
+fact afue_25C(Taxpayer, Item) = N "the furnace or boiler's annual fuel utilization efficiency rate"
+    attested by Taxpayer
+fact electric_code_25C(Taxpayer, Item)
+    "the panelboard, sub-panelboard, branch circuits or feeders are installed in a manner consistent with the National Electric Code"
+    attested by Taxpayer
+fact load_capacity_amps_25C(Taxpayer, Item) = N "their load capacity, in amps"
+    attested by Taxpayer
+fact installed_with_25C(Taxpayer, Item, Other)
+    "the panelboard, sub-panelboard, branch circuits or feeders are installed in conjunction with the other property"
+    attested by Taxpayer
+fact enables_25C(Taxpayer, Item, Other)
+    "the panelboard, sub-panelboard, branch circuits or feeders enable the installation and use of the other property"
+    attested by Taxpayer
+
+# ---- (e) and (b)(6)(B): home energy audits
+
+fact audited_residence_25C(Taxpayer, Audit)
+    "the inspection and report are with respect to a dwelling unit located in the United States and owned or used by the taxpayer as the taxpayer's principal residence, within the meaning of section 121"
+    attested by Taxpayer
+fact audit_identifies_25C(Taxpayer, Audit)
+    "the report identifies the most significant and cost-effective energy efficiency improvements to the dwelling unit, with an estimate of the energy and cost savings of each"
+    attested by Taxpayer
+fact certified_auditor_25C(Taxpayer, Audit)
+    "the inspection and report are conducted and prepared by a home energy auditor that meets the certification or other requirements specified by the Secretary"
+    attested by Taxpayer
+fact audit_documented_25C(Taxpayer, Year)
+    "the taxpayer includes with the return of tax such information or documentation of home energy audits as the Secretary requires"
+    attested by Taxpayer
+
+# ---- (h): product identification numbers
+
+fact qualified_manufacturer_25C(Taxpayer, Item)
+    "the item is produced by a qualified manufacturer: one that has an agreement with the Secretary under subsection (h)(3)"
+    attested by Taxpayer
+fact product_number_on_return_25C(Taxpayer, Year, Item)
+    "the taxpayer includes the item's qualified product identification number on the return of tax for the taxable year"
+    attested by Taxpayer
+
+# ---- the kinds of property the section names
+
+table 25C(d)(2) "the subparagraphs of subsection (d)(2) that describe each kind of energy property"
+    cites 25C(d)(2) "The term ""qualified energy property"" means any of the following"
+    described_in_25C(Kind, Para)
+    row heat_pump_water_heater   a   cites 25C(d)(2)(A)(i) "An electric or natural gas heat pump water heater"
+    row heat_pump                a   cites 25C(d)(2)(A)(ii) "An electric or natural gas heat pump"
+    row central_air_conditioner  a   cites 25C(d)(2)(A)(iii) "A central air conditioner"
+    row gas_or_oil_water_heater  a   cites 25C(d)(2)(A)(iv) "A natural gas, propane, or oil water heater"
+    row gas_furnace_or_boiler    a   cites 25C(d)(2)(A)(v) "A natural gas, propane, or oil furnace or hot water boiler"
+    row oil_furnace_or_boiler    a   cites 25C(d)(2)(A)(v) "A natural gas, propane, or oil furnace or hot water boiler"
+    row oil_furnace_or_boiler    c   cites 25C(d)(2)(C) "Any oil furnace or hot water boiler"
+    row biomass_stove_or_boiler  b   cites 25C(d)(2)(B) "A biomass stove or boiler"
+    row panelboard               d   cites 25C(d)(2)(D) "Any improvement to, or replacement of, a panelboard, sub-panelboard, branch circuits, or feeders"
+
+table 25C(b) "the part of subsection (b) under which each kind of property is limited"
+    group_25C(Kind) = Group
+    row insulation               insulation        cites 25C(c)(3)(A) "any insulation material or system, including air sealing material or system"
+    row exterior_window          windows           cites 25C(b)(3) "in the aggregate with respect to all exterior windows and skylights"
+    row exterior_door            doors             cites 25C(b)(4)(B) "in the aggregate with respect to all exterior doors"
+    row heat_pump_water_heater   heat_pumps        cites 25C(b)(5) "property described in clauses (i) and (ii) of subsection (d)(2)(A)"
+    row heat_pump                heat_pumps        cites 25C(b)(5) "property described in clauses (i) and (ii) of subsection (d)(2)(A)"
+    row biomass_stove_or_boiler  heat_pumps        cites 25C(b)(5) "and in subsection (d)(2)(B)"
+    row central_air_conditioner  energy_property   cites 25C(b)(2) "with respect to any item of qualified energy property"
+    row gas_or_oil_water_heater  energy_property   cites 25C(b)(2) "with respect to any item of qualified energy property"
+    row gas_furnace_or_boiler    energy_property   cites 25C(b)(2) "with respect to any item of qualified energy property"
+    row oil_furnace_or_boiler    energy_property   cites 25C(b)(2) "with respect to any item of qualified energy property"
+    row panelboard               energy_property   cites 25C(b)(2) "with respect to any item of qualified energy property"
+
+rule kind-component "what was paid for a building envelope component, under the limit for its kind"
+    item_group_25C(T, Y, Item) = Group
+    when
+        envelope_component_paid_25C(T, Y, Item, Kind) = _
+        group_25C(Kind) = Group
+
+rule kind-property "what was paid for energy property, under the limit for its kind"
+    item_group_25C(T, Y, Item) = Group
+    when
+        energy_property_paid_25C(T, Y, Item, Kind) = _
+        group_25C(Kind) = Group
+
+rule paid-component "an item paid for: a building envelope component"
+    paid_25C(T, Y, Item) = Paid
+    when
+        envelope_component_paid_25C(T, Y, Item, _) = Paid
+
+rule paid-property "or energy property"
+    paid_25C(T, Y, Item) = Paid
+    when
+        energy_property_paid_25C(T, Y, Item, _) = Paid
+
+# ---- (c): qualified energy efficiency improvements
+
+rule 25C(c)(2) "an energy efficient building envelope component: one that meets the standard for its kind"
+    cites "The term ""energy efficient building envelope component"" means a building envelope component which meets"
+    cites 25C(c)(2)(A) "in the case of an exterior window or skylight, Energy Star most efficient certification requirements"
+    cites 25C(c)(2)(B) "in the case of an exterior door, applicable Energy Star requirements"
+    cites 25C(c)(2)(C) "in the case of any other component, the prescriptive criteria for such component established by the most recent International Energy Conservation Code standard"
+    cites 25C(c)(3) "The term ""building envelope component"" means"
+    energy_efficient_component_25C(T, Item)
+    when
+        envelope_component_paid_25C(T, _, Item, _) = _
+        envelope_standard_25C(T, Item)
+
+rule 25C(c)(1) "a qualified energy efficiency improvement: such a component, in the principal residence the taxpayer owns, first used by the taxpayer, and expected to last 5 years"
+    cites "The term ""qualified energy efficiency improvements"" means any energy efficient building envelope component, if"
+    cites 25C(c)(1)(A) "such component is installed in or on a dwelling unit located in the United States and owned and used by the taxpayer as the taxpayer's principal residence"
+    cites 25C(c)(1)(B) "the original use of such component commences with the taxpayer"
+    cites 25C(c)(1)(C) "such component reasonably can be expected to remain in use for at least 5 years"
+    cites 25C(c)(4) "The term ""dwelling unit"" includes a manufactured home"
+    qualified_improvement_25C(T, Item)
+    when
+        energy_efficient_component_25C(T, Item)
+        owned_principal_residence_25C(T, Item)
+        original_use_25C(T, Item)
+        five_years_use_25C(T, Item)
+
+# ---- (d): residential energy property expenditures
+
+rule 25C(d)(2)(A) "a heat pump, heat pump water heater, central air conditioner, water heater, furnace or boiler of the highest efficiency tier"
+    cites "Any of the following which meet or exceed the highest efficiency tier (not including any advanced tier) established by the Consortium for Energy Efficiency"
+    listed_energy_property_25C(T, Item)
+    when
+        energy_property_paid_25C(T, _, Item, Kind) = _
+        described_in_25C(Kind, :a)
+        cee_highest_tier_25C(T, Item)
+
+rule 25C(d)(2)(B) "a biomass stove or boiler that heats the home or its water, at 75 percent thermal efficiency or more"
+    cites 25C(d)(2)(B)(i) "uses the burning of biomass fuel to heat a dwelling unit located in the United States and used as a residence by the taxpayer, or to heat water for use in such a dwelling unit"
+    cites 25C(d)(2)(B)(ii) "has a thermal efficiency rating of at least 75 percent (measured by the higher heating value of the fuel)"
+    listed_energy_property_25C(T, Item)
+    when
+        energy_property_paid_25C(T, _, Item, Kind) = _
+        described_in_25C(Kind, :b)
+        burns_biomass_25C(T, Item)
+        thermal_efficiency_25C(T, Item) = Efficiency
+        Efficiency >= 75%
+
+rule 25C(d)(2)(C)(i) "an oil furnace or boiler placed in service in 2023 through 2026: 2021 Energy Star, and rated for blends of 20 percent eligible fuel"
+    cites "is placed in service after December 31, 2022, and before January 1, 2027"
+    cites 25C(d)(2)(C)(i)(I) "meets or exceeds 2021 Energy Star efficiency criteria"
+    cites 25C(d)(2)(C)(i)(II) "is rated by the manufacturer for use with fuel blends at least 20 percent of the volume of which consists of an eligible fuel"
+    listed_energy_property_25C(T, Item)
+    when
+        energy_property_paid_25C(T, _, Item, Kind) = _
+        described_in_25C(Kind, :c)
+        placed_in_service_25C(T, Item) = Day
+        Day > 2022-12-31
+        Day < 2027-01-01
+        energy_star_2021_25C(T, Item)
+        eligible_fuel_blend_25C(T, Item) = Share
+        Share >= 20%
+
+rule 25C(d)(2)(C)(ii) "one placed in service after 2026: an efficiency rate of 90, and rated for blends of 50 percent eligible fuel"
+    cites "is placed in service after December 31, 2026"
+    cites 25C(d)(2)(C)(ii)(I) "achieves an annual fuel utilization efficiency rate of not less than 90"
+    cites 25C(d)(2)(C)(ii)(II) "is rated by the manufacturer for use with fuel blends at least 50 percent of the volume of which consists of an eligible fuel"
+    listed_energy_property_25C(T, Item)
+    when
+        energy_property_paid_25C(T, _, Item, Kind) = _
+        described_in_25C(Kind, :c)
+        placed_in_service_25C(T, Item) = Day
+        Day > 2026-12-31
+        afue_25C(T, Item) = Efficiency
+        Efficiency >= 90
+        eligible_fuel_blend_25C(T, Item) = Share
+        Share >= 50%
+
+rule panel-serves-improvement "property a panel may serve: a qualified energy efficiency improvement"
+    cites 25C(d)(2)(D)(iii)(I) "any qualified energy efficiency improvements"
+    panel_serves_25C(T, Item)
+    when
+        qualified_improvement_25C(T, Item)
+
+rule panel-serves-property "or qualified energy property of (A) to (C)"
+    cites 25C(d)(2)(D)(iii)(II) "any qualified energy property described in subparagraphs (A) through (C) for which a credit is allowed under this section"
+    panel_serves_25C(T, Item)
+    when
+        listed_energy_property_25C(T, Item)
+
+rule qualified-listed "qualified energy property: any of (A) to (C)"
+    cites 25C(d)(2) "The term ""qualified energy property"" means any of the following"
+    qualified_energy_property_25C(T, Item)
+    when
+        listed_energy_property_25C(T, Item)
+
+rule 25C(d)(2)(D) "a panelboard, branch circuits or feeders, to code, of 200 amps, installed with and enabling such property"
+    cites 25C(d)(2)(D)(i) "is installed in a manner consistent with the National Electric Code"
+    cites 25C(d)(2)(D)(ii) "has a load capacity of not less than 200 amps"
+    cites 25C(d)(2)(D)(iii) "is installed in conjunction with"
+    cites 25C(d)(2)(D)(iv) "enables the installation and use of any property described in subclause (I) or (II) of clause (iii)"
+    qualified_energy_property_25C(T, Item)
+    when
+        energy_property_paid_25C(T, _, Item, Kind) = _
+        described_in_25C(Kind, :d)
+        electric_code_25C(T, Item)
+        load_capacity_amps_25C(T, Item) = Amps
+        Amps >= 200
+        installed_with_25C(T, Item, With)
+        panel_serves_25C(T, With)
+        enables_25C(T, Item, Enabled)
+        panel_serves_25C(T, Enabled)
+
+rule 25C(d)(1) "residential energy property: qualified energy property at the taxpayer's residence, originally placed in service by the taxpayer"
+    cites "The term ""residential energy property expenditures"" means expenditures made by the taxpayer for qualified energy property which is"
+    cites 25C(d)(1)(A) "installed on or in connection with a dwelling unit located in the United States and used as a residence by the taxpayer"
+    cites 25C(d)(1)(B) "originally placed in service by the taxpayer"
+    residential_energy_property_25C(T, Item)
+    when
+        qualified_energy_property_25C(T, Item)
+        used_as_residence_25C(T, Item)
+        originally_placed_by_taxpayer_25C(T, Item)
+
+# ---- what each item puts into the sum of (a)
+
+rule 25C-before-2023 "property placed in service before 2023: the text then in force, an open issue"
+    cites PL117-169.13301(i)(1) "shall apply to property placed in service after December 31, 2022"
+    counted_25C(T, Y, Item) = unencoded
+    when
+        paid_25C(T, Y, Item) = _
+        placed_in_service_25C(T, Item) = Day
+        Day < 2023-01-01
+
+rule 25C-unplaced "an item whose day of placing in service is not stated: which text applies is an open issue"
+    counted_25C(T, Y, Item) = unencoded
+    when
+        paid_25C(T, Y, Item) = _
+        not placed_in_service_25C(T, Item) = _
+
+rule 25C(a)(1)-counted "what was paid for a qualified energy efficiency improvement installed during the year, less what subsidized energy financing paid"
+    cites 25C(a)(1) "the amount paid or incurred by the taxpayer for qualified energy efficiency improvements installed during such taxable year"
+    cites 25C(f)(3) "there shall not be taken into account expenditures which are made from subsidized energy financing"
+    cites PL117-169.13301(i)(1) "shall apply to property placed in service after December 31, 2022"
+    counted_25C(T, Y, Item) = Paid - Subsidized
+    when
+        envelope_component_paid_25C(T, Y, Item, _) = Paid
+        qualified_improvement_25C(T, Item)
+        placed_in_service_25C(T, Item) = Day
+        Day > 2022-12-31
+        Subsidized = sum of subsidized_financing_25C(T, Y, Item)
+
+rule 25C(a)(2)-counted "residential energy property expenditures paid during the year, less what subsidized energy financing paid"
+    cites 25C(a)(2) "the amount of the residential energy property expenditures paid or incurred by the taxpayer during such taxable year"
+    cites 25C(d)(1) "Such term includes expenditures for labor costs properly allocable to the onsite preparation, assembly, or original installation of the property"
+    cites 25C(f)(3) "there shall not be taken into account expenditures which are made from subsidized energy financing"
+    cites PL117-169.13301(i)(1) "shall apply to property placed in service after December 31, 2022"
+    counted_25C(T, Y, Item) = Paid - Subsidized
+    when
+        energy_property_paid_25C(T, Y, Item, _) = Paid
+        residential_energy_property_25C(T, Item)
+        placed_in_service_25C(T, Item) = Day
+        Day > 2022-12-31
+        Subsidized = sum of subsidized_financing_25C(T, Y, Item)
+
+rule 25C(i)(1) "not property placed in service in 2008"
+    cites 25C(i) "This section shall not apply with respect to any property placed in service"
+    cites 25C(i)(1) "after December 31, 2007, and before January 1, 2009"
+    disapplies 25C-before-2023 for counted_25C(T, Y, Item)
+    when
+        placed_in_service_25C(T, Item) = Day
+        Day > 2007-12-31
+        Day < 2009-01-01
+
+rule 25C(i)(2) "nor property placed in service after 2032"
+    cites 25C(i) "This section shall not apply with respect to any property placed in service"
+    cites 25C(i)(2) "after December 31, 2032"
+    cites PL117-169.13301(i)(2) "shall apply to property placed in service after December 31, 2021"
+    disapplies 25C(a)(1)-counted for counted_25C(T, Y, Item)
+    disapplies 25C(a)(2)-counted for counted_25C(T, Y, Item)
+    when
+        placed_in_service_25C(T, Item) = Day
+        Day > 2032-12-31
+
+rule 25C(h)(4) "specified property: qualified energy property"
+    cites "the term ""specified property"" means any qualified energy property"
+    specified_property_25C(T, Item)
+    when
+        qualified_energy_property_25C(T, Item)
+
+rule 25C(h)(4)-windows-doors "and exterior windows, skylights and doors"
+    cites 25C(h)(4) "any property described in subparagraph (B) or (C) of subsection (c)(3)"
+    cites 25C(c)(3)(B) "exterior windows (including skylights)"
+    cites 25C(c)(3)(C) "exterior doors"
+    specified_property_25C(T, Item)
+    when
+        envelope_component_paid_25C(T, _, Item, Kind) = _
+        Kind != :insulation
+
+rule 25C(h)(1)-number "the item is produced by a qualified manufacturer, and its number is on the return"
+    cites 25C(h)(1)(A) "such item is produced by a qualified manufacturer"
+    cites 25C(h)(1)(B) "the taxpayer includes the qualified product identification number of such item on the return of tax for the taxable year"
+    product_number_shown_25C(T, Y, Item)
+    when
+        qualified_manufacturer_25C(T, Item)
+        product_number_on_return_25C(T, Y, Item)
+
+rule 25C(h)(1) "no credit for specified property placed in service after 2024 without its product identification number"
+    cites "No credit shall be allowed under subsection (a) with respect to any item of specified property placed in service after December 31, 2024, unless"
+    cites PL117-169.13301(i)(3) "shall apply to property placed in service after December 31, 2024"
+    disapplies 25C(a)(1)-counted for counted_25C(T, Y, Item)
+    disapplies 25C(a)(2)-counted for counted_25C(T, Y, Item)
+    when
+        paid_25C(T, Y, Item) = _
+        specified_property_25C(T, Item)
+        placed_in_service_25C(T, Item) = Day
+        Day > 2024-12-31
+        not product_number_shown_25C(T, Y, Item)
+
+rule 25C(a)-item "30 percent of what each item puts into the sum"
+    cites 25C(a) "an amount equal to 30 percent of the sum of"
+    item_credit_25C(T, Y, Group, Item) = Amount * 30%
+    when
+        counted_25C(T, Y, Item) = Amount
+        item_group_25C(T, Y, Item) = Group
+
+rule 25C(b)(2) "but not more than $600 for any item of qualified energy property"
+    overrides 25C(a)-item
+    cites "The credit allowed under this section by reason of subsection (a)(2) with respect to any taxpayer for any taxable year shall not exceed, with respect to any item of qualified energy property, $600"
+    item_credit_25C(T, Y, :energy_property, Item) = min(Amount * 30%, $600)
+    when
+        counted_25C(T, Y, Item) = Amount
+        item_group_25C(T, Y, Item) = :energy_property
+
+rule 25C(b)(4)(A) "and not more than $250 for any exterior door"
+    overrides 25C(a)-item
+    cites 25C(b)(4) "The credit allowed under this section by reason of subsection (a)(1) with respect to any taxpayer for any taxable year shall not exceed"
+    cites "$250 in the case of any exterior door"
+    item_credit_25C(T, Y, :doors, Item) = min(Amount * 30%, $250)
+    when
+        counted_25C(T, Y, Item) = Amount
+        item_group_25C(T, Y, Item) = :doors
+
+# ---- (a)(3) and (e): home energy audits
+
+rule 25C(e) "a home energy audit: an inspection and written report on the principal residence, by a qualified auditor, of the improvements worth making"
+    cites "the term ""home energy audit"" means an inspection and written report with respect to a dwelling unit located in the United States and owned or used by the taxpayer as the taxpayer's principal residence"
+    cites 25C(e)(1) "identifies the most significant and cost-effective energy efficiency improvements with respect to such dwelling unit, including an estimate of the energy and cost savings with respect to each such improvement"
+    cites 25C(e)(2) "is conducted and prepared by a home energy auditor that meets the certification or other requirements specified by the Secretary"
+    home_energy_audit_25C(T, Audit)
+    when
+        home_energy_audit_paid_25C(T, _, Audit) = _
+        audited_residence_25C(T, Audit)
+        audit_identifies_25C(T, Audit)
+        certified_auditor_25C(T, Audit)
+
+rule 25C(a)(3) "30 percent of what was paid during the year for home energy audits"
+    cites "the amount paid or incurred by the taxpayer during the taxable year for home energy audits"
+    cites 25C(a) "an amount equal to 30 percent of the sum of"
+    cites PL117-169.13301(i)(1) "shall apply to property placed in service after December 31, 2022"
+    item_credit_25C(T, Y, :audits, Audit) = Paid * 30%
+    when
+        home_energy_audit_paid_25C(T, Y, Audit) = Paid
+        home_energy_audit_25C(T, Audit)
+        Y >= 2023
+        Y <= 2032
+
+rule 25C(a)(3)-before-2023 "an audit paid in a taxable year beginning before 2023: an open issue"
+    item_credit_25C(T, Y, :audits, Audit) = unencoded
+    when
+        home_energy_audit_paid_25C(T, Y, Audit) = _
+        Y < 2023
+
+rule 25C(a)(3)-after-2032 "or after 2032, when (i) ends the section for property, but an audit is not property: an open issue"
+    item_credit_25C(T, Y, :audits, Audit) = unencoded
+    when
+        home_energy_audit_paid_25C(T, Y, Audit) = _
+        Y > 2032
+
+rule 25C(b)(6)(B) "no credit for audits unless the information the Secretary requires is with the return"
+    cites "No credit shall be allowed under this section by reason of subsection (a)(3) unless the taxpayer includes with the taxpayer's return of tax such information or documentation as the Secretary may require"
+    disapplies 25C(a)(3) for item_credit_25C(T, Y, :audits, Audit)
+    when
+        home_energy_audit_paid_25C(T, Y, Audit) = _
+        not audit_documented_25C(T, Y)
+
+# ---- (b): the limits
+
+rule 25C(a)-sum "each part of the sum, item by item"
+    cites 25C(a) "an amount equal to 30 percent of the sum of"
+    part_credit_25C(T, Y, Group) = Sum
+    when
+        item_credit_25C(T, Y, Group, _) = _
+        Sum = sum of item_credit_25C(T, Y, Group, _)
+
+rule 25C(b)(3) "exterior windows and skylights: not more than $600 in all"
+    overrides 25C(a)-sum
+    cites "The credit allowed under this section by reason of subsection (a)(1) with respect to any taxpayer for any taxable year shall not exceed, in the aggregate with respect to all exterior windows and skylights, $600"
+    part_credit_25C(T, Y, :windows) = min(Sum, $600)
+    when
+        item_credit_25C(T, Y, :windows, _) = _
+        Sum = sum of item_credit_25C(T, Y, :windows, _)
+
+rule 25C(b)(4)(B) "exterior doors: not more than $500 in all"
+    overrides 25C(a)-sum
+    cites 25C(b)(4) "shall not exceed"
+    cites "$500 in the aggregate with respect to all exterior doors"
+    part_credit_25C(T, Y, :doors) = min(Sum, $500)
+    when
+        item_credit_25C(T, Y, :doors, _) = _
+        Sum = sum of item_credit_25C(T, Y, :doors, _)
+
+rule 25C(b)(6)(A) "home energy audits: not more than $150"
+    overrides 25C(a)-sum
+    cites "The amount of the credit allowed under this section by reason of subsection (a)(3) shall not exceed $150"
+    part_credit_25C(T, Y, :audits) = min(Sum, $150)
+    when
+        item_credit_25C(T, Y, :audits, _) = _
+        Sum = sum of item_credit_25C(T, Y, :audits, _)
+
+rule 25C(b)(1) "all but heat pumps and biomass stoves and boilers: not more than $1,200"
+    cites "The credit allowed under this section with respect to any taxpayer for any taxable year shall not exceed $1,200"
+    limited_credit_25C(T, Y, :general) = min(Sum, $1,200)
+    when
+        part_credit_25C(T, Y, Group) = _
+        Group != :heat_pumps
+        Sum = sum of part_credit_25C(T, Y, Other) where Other != :heat_pumps
+
+rule 25C(b)(5) "heat pumps, heat pump water heaters, biomass stoves and boilers: not more than $2,000, notwithstanding the $1,200 and the $600 an item"
+    cites "Notwithstanding paragraphs (1) and (2), the credit allowed under this section by reason of subsection (a)(2) with respect to any taxpayer for any taxable year shall not, in the aggregate, exceed $2,000"
+    limited_credit_25C(T, Y, :heat_pumps) = min(Sum, $2,000)
+    when
+        part_credit_25C(T, Y, :heat_pumps) = Sum
+
+rule 25C(a) "the credit: 30 percent of the sum, within those limits"
+    cites "In the case of an individual, there shall be allowed as a credit against the tax imposed by this chapter for the taxable year"
+    credit(T, Y, :sec25C) = Total
+    when
+        individual(T)
+        limited_credit_25C(T, Y, _) = _
+        Total = sum of limited_credit_25C(T, Y, _)
+
+rule 25C(f)(2)(B) "an expenditure made for two or more dwelling units: the credit is computed for each separately, which is not encoded"
+    overrides 25C(a)
+    cites 25C(f)(2)(A) "shall not be treated as failing to so qualify merely because such expenditure was made with respect to two or more dwelling units"
+    cites "the amount of the credit allowable under subsection (a) shall (subject to paragraph (1)) be computed separately with respect to the amount of the expenditure made for each dwelling unit"
+    credit(T, Y, :sec25C) = unencoded
+    when
+        individual(T)
+        multiple_dwelling_units_25C(T, Y, _)

@@ -1,0 +1,291 @@
+public sec45Y "Clean electricity production credit: 26 U.S.C. 45Y (United States Code, 2024 edition, pages 315 to 319)"
+# The clean electricity production credit, a business credit of section 38(b), as the 2024 edition
+# prints it: for each kilowatt hour a zero-emissions generating facility placed in service after 2024
+# produces in its first ten years and sells, 0.3 cents, or 1.5 cents for a small facility or one
+# that meets the wage and apprenticeship requirements, adjusted for inflation since 1992; 10
+# percent more in an energy community, and 10 percent more again with domestic content; phased out
+# for facilities whose construction begins after the year the power sector's emissions fall to a
+# quarter of 2022's, or 2032 if later; and reduced for a taxpayer electing direct payment under
+# section 6417 without the domestic content.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a facility by a symbol.
+# What is decided: electricity from a facility placed in service after 2024 (Pub. L. 117-169,
+# section 13701(c), the note on page 319), where the GDP implicit price deflators are on record
+# (elsewhere.brac). Left an open issue: a facility whose construction begins after 2032 while the
+# Secretary has not determined the year of (d)(3)(A).
+#
+# Read into the text, where it does not say so in words: the electricity is stated for each facility
+# and taxable year, and the inflation adjustment factor taken for the calendar year the taxable year
+# begins in, "the calendar year in which the sale, consumption, or storage of the electricity
+# occurs"; the energy community increase of (g)(7) is 10 percent of the applicable amount after
+# rounding, itself unrounded; a taxable year is in the 10-year period if it begins no later than the
+# tenth anniversary of the facility's placing in service, the electricity stated being only what was
+# produced within the period; the phase-out percentage for a facility whose construction begins in
+# or before the applicable year is 100 percent.
+# Not encoded, and taken as stated: whether a facility is a qualified facility ((b)(1), with its
+# emissions rate under (b)(2), its incremental production under (b)(1)(C), and the bar of (b)(1)(D));
+# the requirements of (g)(9) and (g)(10), the energy community of (g)(7), the domestic content of
+# (g)(11) and the Secretary's exceptions under (g)(12)(D); (g)(2) to (g)(6), (g)(8).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45Y"
+
+types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Day: date, Hours: number,
+    Rate: number
+
+fact clean_facility_placed_45Y(Taxpayer, Facility) = Day
+    "the date a qualified facility of the taxpayer, as subsection (b)(1) defines one, was originally placed in service"
+    attested by Taxpayer
+fact clean_construction_began_45Y(Taxpayer, Facility) = Year "the calendar year the facility's construction began"
+    attested by Taxpayer
+fact clean_kwh_45Y(Taxpayer, Year, Facility) = Hours
+    "the kilowatt hours of electricity the taxpayer produced at the facility, within its 10-year period, and sold to an unrelated person (or, with a meter an unrelated person owns and operates, sold, consumed or stored) during the taxable year"
+    attested by Taxpayer
+fact small_facility_45Y(Taxpayer, Facility) "the facility has a maximum net output of less than 1 megawatt (alternating current)"
+    attested by Taxpayer
+fact early_construction_45Y(Taxpayer, Facility)
+    "the facility's construction began before the date 60 days after the Secretary published guidance on the requirements of subsection (g)(9) and (g)(10)"
+    attested by Taxpayer
+fact wages_apprentices_45Y(Taxpayer, Facility)
+    "the facility satisfies the wage requirements of subsection (g)(9) and, for its construction, the apprenticeship requirements of (g)(10)"
+    attested by Taxpayer
+fact energy_community_45Y(Taxpayer, Facility) "the facility is located in an energy community, as section 45(b)(11)(B) defines one"
+    attested by Taxpayer
+fact domestic_content_45Y(Taxpayer, Facility) "the taxpayer has made the certification of subsection (g)(11)(B) for the facility"
+    attested by Taxpayer
+fact elective_payment_45Y(Taxpayer, Year) "the taxpayer makes an election under section 6417 for the credit for the taxable year"
+    attested by Taxpayer
+fact domestic_content_exception_45Y(Taxpayer, Facility) "the Secretary has provided an exception for the facility under subsection (g)(12)(D)"
+    attested by Taxpayer
+fact emissions_quarter_year_45Y(Year)
+    "the calendar year is the one in which the Secretary determines that the annual greenhouse gas emissions from the production of electricity in the United States are no more than 25 percent of those for 2022"
+    attested by :secretary
+
+table 45Y(d)(2) "the phase-out percentage, by how many years after the applicable year construction begins"
+    phase_out_45Y(After) = Rate
+    row 1  100%  cites 45Y(d)(2)(A) "for a facility the construction of which begins during the first calendar year following the applicable year, 100 percent"
+    row 2  75%   cites 45Y(d)(2)(B) "for a facility the construction of which begins during the second calendar year following the applicable year, 75 percent"
+    row 3  50%   cites 45Y(d)(2)(C) "for a facility the construction of which begins during the third calendar year following the applicable year, 50 percent, and"
+
+table 45Y(g)(12)(C) "the applicable percentage for an elective payment without domestic content, by the year construction began"
+    elective_percentage_45Y(Began) = Rate
+    row 2024  90%  cites 45Y(g)(12)(C)(ii) "if construction of such facility began in calendar year 2024, 90 percent"
+    row 2025  85%  cites 45Y(g)(12)(C)(iii) "if construction of such facility began in calendar year 2025, 85 percent, and"
+
+# ---- the applicable amount
+
+rule 45Y(c) "last year's GDP implicit price deflator over 1992's"
+    cites 45Y(c)(3) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year and the denominator of which is the GDP implicit price deflator for the calendar year 1992"
+    inflation_factor_45Y(Y) = Last / Base
+    when
+        clean_kwh_45Y(_, Y, _) = _
+        Before = Y - 1
+        gdp_price_deflator(Before) = Last
+        gdp_price_deflator(1992) = Base
+
+rule higher "the alternative amount applies"
+    alternative_45Y(T, F)
+    when
+        small_facility_45Y(T, F)
+
+rule higher-early "to an early facility"
+    alternative_45Y(T, F)
+    when
+        early_construction_45Y(T, F)
+
+rule higher-wages "and to one that meets the wage and apprenticeship requirements"
+    alternative_45Y(T, F)
+    when
+        wages_apprentices_45Y(T, F)
+
+rule 45Y(a)(2)(A) "0.3 cents, adjusted, to the nearest 0.05 cent"
+    cites "the applicable amount shall be 0.3 cents"
+    cites 45Y(c)(1) "If the 0.3 cent amount as increased under this paragraph is not a multiple of 0.05 cent, such amount shall be rounded to the nearest multiple of 0.05 cent"
+    rounded_amount_45Y(T, Y, F) = nearest($0.003 * Factor, $0.0005)
+    when
+        clean_kwh_45Y(T, Y, F) = _
+        not alternative_45Y(T, F)
+        inflation_factor_45Y(Y) = Factor
+
+rule 45Y(a)(2)(B) "1.5 cents, adjusted, to the nearest 0.1 cent, for a small or early facility or one meeting the requirements"
+    cites 45Y(a)(2)(B)(i) "with a maximum net output of less than 1 megawatt (as measured in alternating current),"
+    cites 45Y(a)(2)(B)(ii) "the construction of which begins prior to the date that is 60 days after the Secretary publishes guidance"
+    cites 45Y(a)(2)(B)(iii)(I) "satisfies the requirements under paragraph (9) of subsection (g), and"
+    cites 45Y(a)(2)(B) "the applicable amount shall be 1.5 cents"
+    cites 45Y(c)(1) "If the 1.5 cent amount as increased under this paragraph is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent"
+    rounded_amount_45Y(T, Y, F) = nearest($0.015 * Factor, $0.001)
+    when
+        clean_kwh_45Y(T, Y, F) = _
+        alternative_45Y(T, F)
+        inflation_factor_45Y(Y) = Factor
+
+rule applicable "the applicable amount, outside an energy community"
+    applicable_amount_45Y(T, Y, F) = Amount
+    when
+        rounded_amount_45Y(T, Y, F) = Amount
+        not energy_community_45Y(T, F)
+
+rule 45Y(g)(7) "10 percent more in an energy community"
+    cites "the applicable amount under paragraph (2) of such subsection shall be increased by an amount equal to 10 percent of the amount otherwise in effect under such paragraph"
+    applicable_amount_45Y(T, Y, F) = Amount * 110%
+    when
+        rounded_amount_45Y(T, Y, F) = Amount
+        energy_community_45Y(T, F)
+
+# ---- the credit for a facility
+
+rule 45Y(a)(1) "the kilowatt hours produced in the facility's first ten years and sold, times the applicable amount"
+    cites "the clean electricity production credit for any taxable year is an amount equal to the product of"
+    cites 45Y(a)(1)(A)(i) "produced by the taxpayer at a qualified facility, and"
+    cites 45Y(a)(1)(B) "the applicable amount with respect to such qualified facility"
+    cites 45Y(b)(1)(B) "a facility shall only be treated as a qualified facility during the 10-year period beginning on the date the facility was originally placed in service"
+    cites PL117-169.13701(c) "shall apply to facilities placed in service after December 31, 2024"
+    gross_45Y(T, Y, F) = Hours * Amount
+    when
+        clean_kwh_45Y(T, Y, F) = Hours
+        clean_facility_placed_45Y(T, F) = Day
+        Day > day(2024, 12, 31)
+        Y >= year(Day)
+        Y <= year(Day) + 10
+        applicable_amount_45Y(T, Y, F) = Amount
+
+rule domestic-none "without domestic content, no increase"
+    with_content_45Y(T, Y, F) = Gross
+    when
+        gross_45Y(T, Y, F) = Gross
+        not domestic_content_45Y(T, F)
+
+rule 45Y(g)(11)(A) "with it, 10 percent more, of the credit before the energy community increase"
+    cites "the amount of the credit determined under subsection (a) shall be increased by an amount equal to 10 percent of the amount so determined (as determined without application of paragraph (7))"
+    with_content_45Y(T, Y, F) = Gross + Hours * Rounded * 10%
+    when
+        gross_45Y(T, Y, F) = Gross
+        domestic_content_45Y(T, F)
+        clean_kwh_45Y(T, Y, F) = Hours
+        rounded_amount_45Y(T, Y, F) = Rounded
+
+# ---- (d): the phase-out
+
+rule 45Y(d)(3) "the applicable year: the year of the Secretary's determination, or 2032 if later"
+    cites "the term ""applicable year"" means the later of"
+    cites 45Y(d)(3)(B) "2032"
+    applicable_year_45Y(Determined) = max(Determined, 2032)
+    when
+        emissions_quarter_year_45Y(Determined)
+
+rule no-phase-out "construction begun by 2032: no phase-out"
+    phased_45Y(T, Y, F) = Credit
+    when
+        with_content_45Y(T, Y, F) = Credit
+        clean_construction_began_45Y(T, F) = Began
+        Began <= 2032
+
+rule in-or-before "or begun in or before the applicable year"
+    phased_45Y(T, Y, F) = Credit
+    when
+        with_content_45Y(T, Y, F) = Credit
+        clean_construction_began_45Y(T, F) = Began
+        Began > 2032
+        applicable_year_45Y(_) = Applicable
+        Began <= Applicable
+
+rule 45Y(d)(1) "the credit times the phase-out percentage, after the applicable year"
+    cites "shall be equal to the product of"
+    cites 45Y(d)(1)(A) "the amount of the credit determined under subsection (a) without regard to this subsection, multiplied by"
+    cites 45Y(d)(1)(B) "the phase-out percentage under paragraph (2)"
+    phased_45Y(T, Y, F) = Credit * Rate
+    when
+        with_content_45Y(T, Y, F) = Credit
+        clean_construction_began_45Y(T, F) = Began
+        applicable_year_45Y(_) = Applicable
+        Began > Applicable
+        phase_out_45Y(Began - Applicable) = Rate
+
+rule 45Y(d)(2)(D) "0 percent, after the third year"
+    cites "for a facility the construction of which begins during any calendar year subsequent to the calendar year described in subparagraph (C), 0 percent"
+    phased_45Y(T, Y, F) = $0
+    when
+        with_content_45Y(T, Y, F) = _
+        clean_construction_began_45Y(T, F) = Began
+        applicable_year_45Y(_) = Applicable
+        Began > Applicable + 3
+
+rule undetermined "construction begun after 2032 with no determination of the year: an open issue"
+    phased_45Y(T, Y, F) = unencoded
+    when
+        with_content_45Y(T, Y, F) = _
+        clean_construction_began_45Y(T, F) = Began
+        Began > 2032
+        not emissions_quarter_year_45Y(_)
+
+# ---- (g)(12): the elective payment
+
+rule full-payment "100 percent, with domestic content, a small facility, construction before 2024, or the Secretary's exception"
+    cites 45Y(g)(12)(B) "the applicable percentage shall be 100 percent"
+    cites 45Y(g)(12)(C)(i) "if construction of such facility began before January 1, 2024, 100 percent"
+    cites 45Y(g)(12)(D)(ii) "In any case in which the Secretary provides an exception pursuant to clause (i), the applicable percentage shall be 100 percent"
+    payment_percentage_45Y(T, F) = 100%
+    when
+        clean_construction_began_45Y(T, F) = _
+        full_payment_45Y(T, F)
+
+rule full-content "domestic content"
+    full_payment_45Y(T, F)
+    when
+        domestic_content_45Y(T, F)
+
+rule full-small "a small facility"
+    full_payment_45Y(T, F)
+    when
+        small_facility_45Y(T, F)
+
+rule full-early "construction before 2024"
+    full_payment_45Y(T, F)
+    when
+        clean_construction_began_45Y(T, F) = Began
+        Began < 2024
+
+rule full-exception "an exception"
+    full_payment_45Y(T, F)
+    when
+        domestic_content_exception_45Y(T, F)
+
+rule 45Y(g)(12)(C) "otherwise 90 percent for construction begun in 2024, 85 in 2025, and none after"
+    cites "in the case of any qualified facility which is not described in subparagraph (B), the applicable percentage shall be"
+    payment_percentage_45Y(T, F) = Rate
+    when
+        clean_construction_began_45Y(T, F) = Began
+        not full_payment_45Y(T, F)
+        elective_percentage_45Y(Began) = Rate
+
+rule 45Y(g)(12)(C)(iv) "0 percent for construction begun after 2025"
+    cites "if construction of such facility began after December 31, 2025, 0 percent"
+    payment_percentage_45Y(T, F) = 0%
+    when
+        clean_construction_began_45Y(T, F) = Began
+        not full_payment_45Y(T, F)
+        Began > 2025
+
+rule no-election "with no elective payment, the credit as it is"
+    facility_credit_45Y(T, Y, F) = Credit
+    when
+        phased_45Y(T, Y, F) = Credit
+        not elective_payment_45Y(T, Y)
+
+rule 45Y(g)(12)(A) "with one, the credit times the applicable percentage"
+    cites "the amount of such credit shall be replaced with"
+    cites 45Y(g)(12)(A)(i) "the value of such credit (determined without regard to this paragraph), multiplied by"
+    facility_credit_45Y(T, Y, F) = Credit * Rate
+    when
+        phased_45Y(T, Y, F) = Credit
+        elective_payment_45Y(T, Y)
+        payment_percentage_45Y(T, F) = Rate
+
+rule 45Y-sum "the credit: the sum for the taxpayer's facilities"
+    business_credit(T, Y, :sec45Y) = Total
+    when
+        facility_credit_45Y(T, Y, _) = _
+        Total = sum of facility_credit_45Y(T, Y, _)

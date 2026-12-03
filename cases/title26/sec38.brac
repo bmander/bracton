@@ -1,0 +1,43 @@
+case sec38 "Section 38: the general business credit and its limit"
+# Each worked by hand. The credits of sections not encoded are stated.
+
+use rules.title26.sec38
+
+# a corporation in 2018: tax 21% of $1,000,000 = $210,000, the net income tax; the limit is that
+# less 25% of the $185,000 over $25,000 ($46,250): $163,750, and $200,000 of research credit is
+# allowed only that far
+event corporation(acme) on 2019-04-15 attested by acme
+event taxable_income(acme, 2018) = $1,000,000 on 2019-04-15 attested by acme
+event stated_business_credit(acme, 2018, sec41) = $200,000 on 2019-04-15 attested by acme
+expect net_income_tax(acme, 2018) = $210,000
+expect business_credit_allowed(acme, 2018) = $163,750
+expect unused_39(acme, 2018, general) = $36,250
+
+# with a specified credit as well: $100,000 of research credit is allowed, and the $50,000 of
+# section 45R credit against what is left of the limit, $63,750
+event corporation(beta) on 2019-04-15 attested by beta
+event taxable_income(beta, 2018) = $1,000,000 on 2019-04-15 attested by beta
+event stated_business_credit(beta, 2018, sec41) = $100,000 on 2019-04-15 attested by beta
+event stated_business_credit(beta, 2018, sec45R) = $50,000 on 2019-04-15 attested by beta
+expect business_credit_allowed(beta, 2018) = $150,000
+
+# carried forward $20,000 more of the general credits: the limit binds at $163,750
+event corporation(gamma) on 2019-04-15 attested by gamma
+event taxable_income(gamma, 2018) = $1,000,000 on 2019-04-15 attested by gamma
+event stated_business_credit(gamma, 2018, sec41) = $150,000 on 2019-04-15 attested by gamma
+event carryforward_stated_39(gamma, 2018, general) = $20,000 on 2019-04-15 attested by gamma
+expect business_credit_allowed(gamma, 2018) = $163,750
+expect unused_39(gamma, 2018, general) = $6,250
+
+# an individual in 2018, single, $200,000: tax $32,089.50 + 32% of $42,500 = $45,689.50. The
+# tentative minimum tax of $30,000 is more than 25% of the $20,689.50 over $25,000 ($5,172.375),
+# so $20,000 of general credits is allowed up to $15,689.50; $5,000 of section 45S credit, with no
+# tentative minimum tax, against $45,689.50 - $5,172.375 - $15,689.50 = $24,827.625: all of it
+event individual(ana) on 2019-04-15 attested by ana
+event taxable_income(ana, 2018) = $200,000 on 2019-04-15 attested by ana
+event tentative_minimum_tax_55b1(ana, 2018) = $30,000 on 2019-04-15 attested by ana
+event stated_business_credit(ana, 2018, sec41) = $20,000 on 2019-04-15 attested by ana
+event stated_business_credit(ana, 2018, sec45S) = $5,000 on 2019-04-15 attested by ana
+expect allowed_38(ana, 2018, general) = $15,689.50
+expect allowed_38(ana, 2018, specified) = $5,000
+expect business_credit_allowed(ana, 2018) = $20,689.50

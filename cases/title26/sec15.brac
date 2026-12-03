@@ -1,0 +1,26 @@
+case sec15 "Section 15: a corporation whose fiscal year takes in January 1, 2018"
+# Each worked by hand: the tax of section 11(b) as it stood, and 21 percent, each on the whole year's
+# income, in proportion to the days before and after January 1, 2018.
+
+use rules.title26.sec15
+
+# July 1, 2017 to June 30, 2018: 184 days before, 181 after. On $365,000 the old rates come to
+# $124,100 (34% of it all) and 21% to $76,650: $124,100 x 184/365 + $76,650 x 181/365
+event corporation(fiscal_co) on 2018-09-15 attested by fiscal_co
+event year_begins(fiscal_co, 2017) = 2017-07-01 on 2018-09-15 attested by fiscal_co
+event year_ends(fiscal_co, 2017) = 2018-06-30 on 2018-09-15 attested by fiscal_co
+event taxable_income(fiscal_co, 2017) = $365,000 on 2018-09-15 attested by fiscal_co
+expect corporate_tax(fiscal_co, 2017) = $100,570
+
+# October 1, 2017 to September 30, 2018: 92 days before, 273 after
+event corporation(october_co) on 2019-01-15 attested by october_co
+event year_begins(october_co, 2017) = 2017-10-01 on 2019-01-15 attested by october_co
+event year_ends(october_co, 2017) = 2018-09-30 on 2019-01-15 attested by october_co
+event taxable_income(october_co, 2017) = $365,000 on 2019-01-15 attested by october_co
+expect corporate_tax(october_co, 2017) = $88,610
+
+# the calendar year 2017 takes in no change: the old rates alone
+event corporation(calendar_co) on 2018-04-15 attested by calendar_co
+event taxable_income(calendar_co, 2017) = $365,000 on 2018-04-15 attested by calendar_co
+expect corporate_tax(calendar_co, 2017) = $124,100
+expect highest_rate_11b(calendar_co, 2017) = 35%

@@ -1,0 +1,262 @@
+public sec39 "Carryback and carryforward of unused credits: 26 U.S.C. 39 (United States Code, 2024 edition, pages 181 to 184)"
+# The second section of subpart D, as the 2024 edition prints it: the part of a year's current year
+# business credit that section 38(c) does not let it use is carried back a year, then forward up
+# to 20 years, each year taking what its own limit leaves after the credits carried to it from
+# earlier years.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1, and taxable years
+# are taken to follow one another by calendar year.
+#
+# What is carried is kept year by year, by the unused credit year it came from: `carried_general_39`
+# for the credits other than the specified credits of section 38(c)(4), and `carried_specified_39`
+# for those, which (c)(4)(A)(i) carries apart. From them, for each year and kind: the business
+# credit carryforwards to it (`forward_39`, section 38(a)(1)), the limitation of section 38(c)
+# (`limit_39`), the unused credit (`unused_39`), the room it has for a carryback under (b)
+# (`room_39`), and the part of its unused credit carried back to the year before (`back_39`), which
+# section 38(a) (sec38.brac) adds to that year's credits.
+#
+# What is decided: unused credit of a taxable year beginning after 1997, when the 1-year carryback
+# and 20-year carryforward took effect (Pub. L. 105-34, section 1083(b), the note on page 183). Left
+# an open issue: the unused credit of an earlier year, which was carried 3 years back and 15
+# forward; and the unused credit of a year with a marginal oil and gas well production credit or an
+# applicable credit of section 6417(b), which (a)(3) and (a)(4) carry apart and further back.
+#
+# Read into the text, where it does not say so in words: a business credit carryforward is used
+# before the current year business credit (as section 38(d)(1) and the words "to the extent
+# attributable to the amount of the current year business credit" imply), and earlier years'
+# carryforwards before later years', so the part of a year's credit left unused is its current
+# credit, last; and the limitation that reduces the specified credits' limit by "the credit allowed
+# under subsection (a) for the taxable year (other than the specified credits)" counts the other
+# credits carried back to the year.
+# Not encoded: (d), which bars carrying a credit back to a year before the credit was allowable;
+# what becomes of a credit still unused after 20 years (section 196).
+# Carryforwards to a year from years not worked out here are stated (`carryforward_stated_39`),
+# and taken to be the oldest; what is left of them is not carried on here.
+
+use rules.title26.sec38
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/39"
+
+types Taxpayer: party, Year: number, Vintage: number, Amount: USD, Section: symbol,
+    Kind: one of (:general, :specified)
+
+fact carryforward_stated_39(Taxpayer, Year, Kind) = Amount
+    "the business credit carryforwards to the taxable year from taxable years whose credits are not worked out here, of the specified credits or of the others"
+    attested by Taxpayer
+fact applicable_credit_6417(Taxpayer, Year, Section)
+    "the taxpayer has for the taxable year a credit that is an applicable credit, as section 6417(b) defines one"
+    attested by Taxpayer
+
+term carried_general_39(Taxpayer, Year, Vintage) = Amount over Year
+    "what of the unused credit of the year Vintage, other than of the specified credits, is carried to the taxable year"
+term carried_specified_39(Taxpayer, Year, Vintage) = Amount over Year
+    "what of the unused credit of the year Vintage, of the specified credits, is carried to the taxable year"
+
+rule years "a year whose limitation is worked out"
+    year_39(T, Y)
+    when
+        general_limit_38(T, Y) = _
+
+rule apart-before-1998 "the unused credit of a year before 1998 was carried 3 years back and 15 forward"
+    apart_39(T, Y)
+    when
+        current_business_credit(T, Y) = Current
+        Current > $0
+        Y <= 1997
+
+rule apart-45I "the marginal oil and gas well production credit is carried apart"
+    cites 39(a)(3)(A) "this section shall be applied separately from the business credit (other than the marginal oil and gas well production credit)"
+    apart_39(T, Y)
+    when
+        business_credit(T, Y, :sec45I) = Credit
+        Credit > $0
+
+rule apart-6417 "and so is an applicable credit of section 6417(b)"
+    cites 39(a)(4)(A) "this section shall be applied separately from the business credit (other than the applicable credit)"
+    apart_39(T, Y)
+    when
+        applicable_credit_6417(T, Y, _)
+
+# ---- the credits other than the specified credits
+
+rule 39(a)(2)(A)-general "the whole unused credit of the year before, less what the year before that takes back, to the year after"
+    cites 39(a)(2)(A) "The entire amount of the unused credit for an unused credit year shall be carried to the earliest of the 21 taxable years"
+    cites 39(a)(1)(B) "a business credit carryforward to each of the 20 taxable years following the unused credit year"
+    carried_general_39(T, Y, V) = Unused - min(Unused, Room)
+    when
+        year_39(T, Y)
+        V = Y - 1
+        V > 1997
+        not apart_39(T, V)
+        general_limit_38(T, V) = Limit
+        Stated = sum of carryforward_stated_39(T, V, :general)
+        Carried = sum of carried_general_39(T, V, _)
+        Current = sum of current_business_credit_of(T, V, :general)
+        Unused = min(Current, max($0, Stated + Carried + Current - Limit))
+        W = V - 1
+        Limit2 = sum of general_limit_38(T, W)
+        Stated2 = sum of carryforward_stated_39(T, W, :general)
+        Carried2 = sum of carried_general_39(T, W, _)
+        Current2 = sum of current_business_credit_of(T, W, :general)
+        Room = max($0, Limit2 - Stated2 - Carried2 - Current2)
+
+rule 39(a)(2)(B)-general "and on to each of the 20 years, less what the years between could take after the credits carried from earlier years"
+    cites 39(a)(2)(B) "shall be carried to each of the other 20 taxable years to the extent that such unused credit may not be taken into account under section 38(a) for a prior taxable year because of the limitations of subsections (b) and (c)"
+    cites 39(c) "shall not exceed the amount by which the limitation imposed by section 38(c) for such taxable year exceeds the sum of the amounts which, by reason of this section, are carried to such taxable year and are attributable to taxable years preceding the unused credit year"
+    carried_general_39(T, Y, V) = Before - min(Before, max($0, Limit - Stated - Older))
+    when
+        year_39(T, Y)
+        Prior = Y - 1
+        carried_general_39(T, Prior, V) = Before
+        V < Prior
+        V >= Y - 20
+        general_limit_38(T, Prior) = Limit
+        Stated = sum of carryforward_stated_39(T, Prior, :general)
+        Older = sum of carried_general_39(T, Prior, V2) where V2 < V
+
+rule apart-general "an unused credit carried as this file does not work out: an open issue"
+    carried_general_39(T, Y, V) = unencoded
+    when
+        year_39(T, Y)
+        V = Y - 1
+        apart_39(T, V)
+
+rule general-forward "the carryforwards of the others to the year"
+    general_forward_39(T, Y) = Stated + Carried
+    when
+        year_39(T, Y)
+        Stated = sum of carryforward_stated_39(T, Y, :general)
+        Carried = sum of carried_general_39(T, Y, _)
+
+rule general-room "the room the year has for the others carried back"
+    general_room_39(T, Y) = max($0, Limit - Forward - Current)
+    when
+        general_forward_39(T, Y) = Forward
+        general_limit_38(T, Y) = Limit
+        Current = sum of current_business_credit_of(T, Y, :general)
+
+rule general-back "the part of the year's unused credit of the others carried back"
+    general_back_39(T, Y) = min(Unused, Room)
+    when
+        general_forward_39(T, Y) = Forward
+        general_limit_38(T, Y) = Limit
+        Current = sum of current_business_credit_of(T, Y, :general)
+        Unused = min(Current, max($0, Forward + Current - Limit))
+        Before = Y - 1
+        Room = sum of general_room_39(T, Before)
+
+# ---- the specified credits
+
+rule 38(c)(4)(A)(ii)-limit "the limitation for the specified credits: with no tentative minimum tax, less the other credits allowed, those carried back among them"
+    cites 38(c)(4)(A)(ii)(I) "the tentative minimum tax shall be treated as being zero"
+    cites 38(c)(4)(A)(ii)(II) "the limitation under paragraph (1) (as modified by subclause (I)) shall be reduced by the credit allowed under subsection (a) for the taxable year (other than the specified credits)"
+    specified_limit_39(T, Y) = max($0, Base - min(Forward + Current + Back, Limit))
+    when
+        specified_base_38(T, Y) = Base
+        general_limit_38(T, Y) = Limit
+        general_forward_39(T, Y) = Forward
+        Current = sum of current_business_credit_of(T, Y, :general)
+        After = Y + 1
+        Back = sum of general_back_39(T, After)
+
+rule 39(a)(2)(A)-specified "the specified credits' unused credit of the year before, carried the same way"
+    cites 39(a)(2)(A) "The entire amount of the unused credit for an unused credit year shall be carried to the earliest of the 21 taxable years"
+    carried_specified_39(T, Y, V) = Unused - min(Unused, Room)
+    when
+        year_39(T, Y)
+        V = Y - 1
+        V > 1997
+        not apart_39(T, V)
+        specified_limit_39(T, V) = Limit
+        Stated = sum of carryforward_stated_39(T, V, :specified)
+        Carried = sum of carried_specified_39(T, V, _)
+        Current = sum of current_business_credit_of(T, V, :specified)
+        Unused = min(Current, max($0, Stated + Carried + Current - Limit))
+        W = V - 1
+        Limit2 = sum of specified_limit_39(T, W)
+        Stated2 = sum of carryforward_stated_39(T, W, :specified)
+        Carried2 = sum of carried_specified_39(T, W, _)
+        Current2 = sum of current_business_credit_of(T, W, :specified)
+        Room = max($0, Limit2 - Stated2 - Carried2 - Current2)
+
+rule 39(a)(2)(B)-specified "and on to each of the 20 years"
+    cites 39(a)(2)(B) "shall be carried to each of the other 20 taxable years to the extent that such unused credit may not be taken into account under section 38(a) for a prior taxable year because of the limitations of subsections (b) and (c)"
+    carried_specified_39(T, Y, V) = Before - min(Before, max($0, Limit - Stated - Older))
+    when
+        year_39(T, Y)
+        Prior = Y - 1
+        carried_specified_39(T, Prior, V) = Before
+        V < Prior
+        V >= Y - 20
+        specified_limit_39(T, Prior) = Limit
+        Stated = sum of carryforward_stated_39(T, Prior, :specified)
+        Older = sum of carried_specified_39(T, Prior, V2) where V2 < V
+
+rule apart-specified "an unused credit carried as this file does not work out: an open issue"
+    carried_specified_39(T, Y, V) = unencoded
+    when
+        year_39(T, Y)
+        V = Y - 1
+        apart_39(T, V)
+
+# ---- each kind, for section 38
+
+rule 38(a)(1)-general "the carryforwards to the year"
+    cites 38(a) "the business credit carryforwards carried to such taxable year"
+    forward_39(T, Y, :general) = Forward
+    when
+        general_forward_39(T, Y) = Forward
+
+rule 38(a)(1)-specified "of the specified credits too"
+    cites 38(a) "the business credit carryforwards carried to such taxable year"
+    forward_39(T, Y, :specified) = Stated + Carried
+    when
+        year_39(T, Y)
+        Stated = sum of carryforward_stated_39(T, Y, :specified)
+        Carried = sum of carried_specified_39(T, Y, _)
+
+rule limit-general "the limitation of section 38(c), for the others"
+    limit_39(T, Y, :general) = Limit
+    when
+        general_limit_38(T, Y) = Limit
+
+rule limit-specified "and for the specified credits"
+    limit_39(T, Y, :specified) = Limit
+    when
+        specified_limit_39(T, Y) = Limit
+
+rule 39(a)(1) "the unused credit: what the carryforwards and the current year business credit come to over the limitation, to the extent of the current year business credit"
+    cites "If the sum of the business credit carryforwards to the taxable year plus the amount of the current year business credit for the taxable year exceeds the amount of the limitation imposed by subsection (c) of section 38"
+    cites "such excess (to the extent attributable to the amount of the current year business credit) shall be"
+    cites PL105-34.1083(b) "shall apply to credits arising in taxable years beginning after December 31, 1997"
+    unused_39(T, Y, K) = min(Current, max($0, Forward + Current - Limit))
+    when
+        forward_39(T, Y, K) = Forward
+        limit_39(T, Y, K) = Limit
+        not apart_39(T, Y)
+        Current = sum of current_business_credit_of(T, Y, K)
+
+rule unused-apart "carried as this file does not work out: an open issue"
+    unused_39(T, Y, K) = unencoded
+    when
+        forward_39(T, Y, K) = _
+        apart_39(T, Y)
+
+rule 39(b) "the room a year has for a carryback: its limitation over the carryforwards and the current year business credit"
+    cites "shall not exceed the amount by which the limitation imposed by section 38(c) for such taxable year exceeds the sum of"
+    cites 39(b)(1) "the amounts determined under paragraphs (1) and (2) of section 38(a) for such taxable year, plus"
+    room_39(T, Y, K) = max($0, Limit - Forward - Current)
+    when
+        forward_39(T, Y, K) = Forward
+        limit_39(T, Y, K) = Limit
+        Current = sum of current_business_credit_of(T, Y, K)
+
+rule 39(a)(1)(A) "carried back to the year before, as far as its room allows"
+    cites "a business credit carryback to the taxable year preceding the unused credit year, and"
+    back_39(T, Y, K) = min(Unused, Room)
+    when
+        unused_39(T, Y, K) = Unused
+        Before = Y - 1
+        Room = sum of room_39(T, Before, K)

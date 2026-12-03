@@ -1,0 +1,41 @@
+public sec45T "Auto-enrollment option for retirement savings options provided by small employers: 26 U.S.C. 45T (United States Code, 2024 edition, page 305)"
+# The retirement auto-enrollment credit, a business credit of section 38(b), as the 2024 edition
+# prints it: $500 a year for three years from the first year an eligible employer's plan includes
+# an eligible automatic contribution arrangement.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+# Not encoded, and taken as stated: who is an eligible employer (section 408(p)(2)(C)(i)), and
+# whether a plan includes an eligible automatic contribution arrangement (sections 414(w)(3) and
+# 4972(d)).
+
+use rules.title26.elsewhere
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45T"
+
+types Employer: party, Year: number
+
+fact auto_enrollment_in_plan(Employer, Year)
+    "a qualified employer plan the employer sponsors includes an eligible automatic contribution arrangement for the taxable year"
+    attested by Employer
+
+rule 45T(b)(1) "the credit period: three years from the first year the plan includes the arrangement"
+    cites "the 3-taxable-year period beginning with the first taxable year for which the employer includes an eligible automatic contribution arrangement"
+    cites 45T(b)(2) "No taxable year with respect to an employer shall be treated as occurring within the credit period unless the arrangement described in paragraph (1) is included in the plan for such year"
+    in_credit_period_45T(E, Y)
+    when
+        auto_enrollment_in_plan(E, Y)
+        First = min of auto_enrollment_year_45T(E, _)
+        Y < First + 3
+
+rule first-year "a year the arrangement is in the plan"
+    auto_enrollment_year_45T(E, Y) = Y
+    when
+        auto_enrollment_in_plan(E, Y)
+
+rule 45T(a) "$500 for each year of the credit period, for an eligible employer"
+    cites 45T(a)(1) "$500 for any taxable year occurring during the credit period"
+    business_credit(E, Y, :sec45T) = $500
+    when
+        in_credit_period_45T(E, Y)
+        eligible_employer_408p(E, Y)

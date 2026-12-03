@@ -1,0 +1,128 @@
+public sec45U "Zero-emission nuclear power production credit: 26 U.S.C. 45U (United States Code, 2024 edition, pages 305 to 307)"
+# The zero-emission nuclear power production credit, a business credit of section 38(b), as the
+# 2024 edition prints it: 0.3 cents for each kilowatt hour an existing nuclear plant produces and
+# sells, less 16 percent of what the plant's gross receipts come to above 2.5 cents a kilowatt hour,
+# both amounts adjusted for inflation from 2023; five times that where the prevailing wages are paid.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a facility by a symbol.
+# What is decided: a taxable year beginning in 2024 (Pub. L. 117-169, section 13105(c), the note on
+# page 307) through 2032, after which (e) ends the section, where the GDP implicit price deflators
+# are on record (elsewhere.brac).
+#
+# Read into the text, where it does not say so in words: the electricity and receipts are stated for
+# each facility for the taxable year, and the inflation adjustment factor taken for the calendar year
+# the taxable year begins in, "the calendar year in which the sale occurs"; the reduction amount and
+# the increase of (d)(1) are figured facility by facility and the credits summed; "the excess of" the
+# receipts over 2.5 cents a kilowatt hour is nothing where they are less.
+# Not encoded, and taken as stated: whether a facility is a qualified nuclear power facility
+# ((b)(1)); which receipts (b)(2)(A)(ii)(I) counts, but for those of a zero-emission credit program
+# under (b)(2)(B); the rules of section 45(e) that (c)(2) applies; the prevailing wage requirements
+# of (d)(2).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45U"
+
+types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Hours: number
+
+fact nuclear_facility_45U(Taxpayer, Facility)
+    "a qualified nuclear power facility of the taxpayer: owned by it, not an advanced nuclear power facility of section 45J, and placed in service before August 16, 2022"
+    attested by Taxpayer
+fact nuclear_kwh_sold_45U(Taxpayer, Year, Facility) = Hours
+    "the kilowatt hours of electricity the taxpayer produced at the facility and sold to an unrelated person during the taxable year"
+    attested by Taxpayer
+fact nuclear_receipts_45U(Taxpayer, Year, Facility) = Amount
+    "the gross receipts from electricity the facility produced and sold to an unrelated person during the taxable year (with services or products provided with it), not counting zero-emission credit program payments"
+    attested by Taxpayer
+fact zero_emission_payments_45U(Taxpayer, Year, Facility) = Amount
+    "the amount received during the taxable year for the facility from a zero-emission credit program, after the reductions the program requires"
+    attested by Taxpayer
+fact zero_emission_program_reduced_45U(Taxpayer, Year, Facility)
+    "the full amount of the credit under subsection (a), figured without (b)(2)(B), is used to reduce payments from the zero-emission credit program"
+    attested by Taxpayer
+fact prevailing_wages_45U(Taxpayer, Year, Facility) "the facility satisfies the prevailing wage requirements of subsection (d)(2)(A)"
+    attested by Taxpayer
+
+rule 45U(c)(1)-factor "the inflation adjustment factor: last year's GDP implicit price deflator over 2023's"
+    cites 45U(c)(1) "as applied by substituting ""calendar year 2023"" for ""calendar year 1992"" in subparagraph (B) thereof"
+    cites 45(e)(2)(B) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year"
+    inflation_factor_45U(Y) = Last / Base
+    when
+        nuclear_kwh_sold_45U(_, Y, _) = _
+        gdp_price_deflator(Y - 1) = Last
+        gdp_price_deflator(2023) = Base
+
+rule 45U(c)(1)-rate "0.3 cents, adjusted, to the nearest 0.05 cent"
+    cites 45U(c)(1) "If the 0.3 cent amount as increased under this paragraph is not a multiple of 0.05 cent, such amount shall be rounded to the nearest multiple of 0.05 cent"
+    rate_45U(Y) = nearest($0.003 * Factor, $0.0005)
+    when
+        inflation_factor_45U(Y) = Factor
+
+rule 45U(c)(1)-receipts "2.5 cents, adjusted, to the nearest 0.1 cent"
+    cites 45U(c)(1) "If the 2.5 cent amount as increased under this paragraph is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent"
+    receipts_rate_45U(Y) = nearest($0.025 * Factor, $0.001)
+    when
+        inflation_factor_45U(Y) = Factor
+
+rule 45U(b)(2)(B) "receipts include zero-emission credit program payments"
+    cites 45U(b)(2)(B)(i) "shall include any amount received by the taxpayer during the taxable year with respect to the qualified nuclear power facility from a zero-emission credit program"
+    receipts_45U(T, Y, F) = Receipts + Payments
+    when
+        nuclear_receipts_45U(T, Y, F) = Receipts
+        not zero_emission_program_reduced_45U(T, Y, F)
+        Payments = sum of zero_emission_payments_45U(T, Y, F)
+
+rule 45U(b)(2)(B)(iii) "unless the full credit reduces the program's payments"
+    cites 45U(b)(2)(B)(iii) "shall be excluded from the amount determined under subparagraph (A)(ii)(I) if the full amount of the credit calculated pursuant to subsection (a)"
+    receipts_45U(T, Y, F) = Receipts
+    when
+        nuclear_receipts_45U(T, Y, F) = Receipts
+        zero_emission_program_reduced_45U(T, Y, F)
+
+rule 45U(a)(1) "0.3 cents, adjusted, a kilowatt hour produced at a qualified facility and sold"
+    cites 45U(a)(1)(A) "0.3 cents, multiplied by"
+    cites 45U(a)(1)(B)(i) "produced by the taxpayer at a qualified nuclear power facility, and"
+    cites 45U(e) "This section shall not apply to taxable years beginning after December 31, 2032"
+    cites PL117-169.13105(c) "shall apply to electricity produced and sold after December 31, 2023, in taxable years beginning after"
+    gross_credit_45U(T, Y, F) = Hours * Rate
+    when
+        nuclear_facility_45U(T, F)
+        nuclear_kwh_sold_45U(T, Y, F) = Hours
+        Y >= 2024
+        Y <= 2032
+        rate_45U(Y) = Rate
+
+rule 45U(b)(2)(A) "the reduction amount: the lesser of that and 16 percent of the receipts over 2.5 cents, adjusted, a kilowatt hour"
+    cites "the amount equal to the lesser of"
+    cites 45U(b)(2)(A)(i) "the amount determined under subsection (a)(1), or"
+    cites 45U(b)(2)(A)(ii) "the amount equal to 16 percent of the excess of"
+    reduction_45U(T, Y, F) = min(Gross, max($0, Receipts - Hours * Floor) * 16%)
+    when
+        gross_credit_45U(T, Y, F) = Gross
+        nuclear_kwh_sold_45U(T, Y, F) = Hours
+        receipts_45U(T, Y, F) = Receipts
+        receipts_rate_45U(Y) = Floor
+
+rule 45U(a) "the amount by which the product exceeds the reduction amount"
+    cites "is an amount equal to the amount by which"
+    facility_credit_45U(T, Y, F) = Gross - Reduction
+    when
+        gross_credit_45U(T, Y, F) = Gross
+        reduction_45U(T, Y, F) = Reduction
+        not prevailing_wages_45U(T, Y, F)
+
+rule 45U(d)(1) "five times that where the prevailing wages are paid"
+    cites "shall be equal to such amount (as determined without regard to this sentence) multiplied by 5"
+    facility_credit_45U(T, Y, F) = (Gross - Reduction) * 5
+    when
+        gross_credit_45U(T, Y, F) = Gross
+        reduction_45U(T, Y, F) = Reduction
+        prevailing_wages_45U(T, Y, F)
+
+rule 45U(a)-sum "the credit: the sum for the taxpayer's facilities"
+    business_credit(T, Y, :sec45U) = Total
+    when
+        facility_credit_45U(T, Y, _) = _
+        Total = sum of facility_credit_45U(T, Y, _)

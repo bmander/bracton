@@ -1,0 +1,71 @@
+public sec40B "Sustainable aviation fuel credit: 26 U.S.C. 40B (United States Code, 2024 edition, pages 196 and 197)"
+# The sustainable aviation fuel credit, a business credit of section 38(b), as the 2024 edition
+# prints it: for each gallon of sustainable aviation fuel in a qualified mixture the taxpayer sells
+# or uses, $1.25, plus a cent for each percentage point by which the fuel's lifecycle greenhouse gas
+# emissions reduction exceeds 50 percent, up to 50 cents more.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a sale or use of a
+# mixture by a symbol.
+# What is decided: a sale or use in 2023 (when Pub. L. 117-169, section 13203, added the section,
+# the note on page 197) and 2024, after which (h) ends the section.
+#
+# Read into the text, where it does not say so in words: "for each percentage point" counts whole
+# points, so a reduction of 64.9 percent earns 14 cents; and the credit is figured for each sale or
+# use and then summed.
+# Not encoded, and taken as stated: whether a mixture is a qualified mixture ((c)), and whether its
+# fuel is sustainable aviation fuel ((d)) certified under (e) with the registration of (f); the
+# reduction of (g) for the benefit of sections 6426 and 6427(e), which is stated as an amount.
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/40B"
+
+types Taxpayer: party, Mixture: symbol, Year: number, Amount: USD, Day: date, Gallons: number, Points: number
+
+fact aviation_mixture_sold(Taxpayer, Mixture) = Day
+    "the date the taxpayer sold or used a qualified mixture of sustainable aviation fuel and kerosene, as subsection (c) defines one"
+    attested by Taxpayer
+fact aviation_fuel_gallons(Taxpayer, Mixture) = Gallons "the gallons of sustainable aviation fuel in the mixture"
+    attested by Taxpayer
+fact aviation_fuel_reduction(Taxpayer, Mixture) = Points
+    "the fuel's lifecycle greenhouse gas emissions reduction percentage, as certified under subsection (e), in percentage points"
+    attested by Taxpayer
+fact aviation_fuel_excise_benefit(Taxpayer, Mixture) = Amount
+    "the benefit provided for the fuel solely by reason of section 6426 or 6427(e), by which subsection (g) reduces the credit"
+    attested by Taxpayer
+
+rule 40B(b) "a cent for each percentage point the reduction exceeds 50 percent, up to 50 cents"
+    cites "an amount equal to $0.01 for each percentage point by which the lifecycle greenhouse gas emissions reduction percentage with respect to such fuel exceeds 50 percent"
+    cites "In no event shall the applicable supplementary amount determined under this subsection exceed $0.50"
+    supplementary_40B(T, M) = min($0.01 * floor(Points - 50, 1), $0.50)
+    when
+        aviation_fuel_reduction(T, M) = Points
+        Points >= 50
+
+rule 40B(a) "the gallons of sustainable aviation fuel times $1.25 and the supplementary amount"
+    cites "an amount equal to the product of"
+    cites 40B(a)(1) "the number of gallons of sustainable aviation fuel in such mixture, multiplied by"
+    cites 40B(a)(2)(A) "$1.25, plus"
+    cites 40B(a)(2)(B) "the applicable supplementary amount with respect to such sustainable aviation fuel"
+    cites 40B(d)(1)(D) "as having a lifecycle greenhouse gas emissions reduction percentage of at least 50 percent"
+    cites 40B(h) "This section shall not apply to any sale or use after December 31, 2024"
+    cites PL117-169.13203(f) "apply to fuel sold or used after December 31, 2022"
+    mixture_credit_40B(T, Y, M) = max($0, Gallons * ($1.25 + Supplement) - Benefit)
+    when
+        aviation_mixture_sold(T, M) = Day
+        Day > day(2022, 12, 31)
+        Day <= day(2024, 12, 31)
+        Y = year(Day)
+        aviation_fuel_gallons(T, M) = Gallons
+        supplementary_40B(T, M) = Supplement
+        Benefit = sum of aviation_fuel_excise_benefit(T, M)
+
+rule 40B(a)-sum "the credit for the year: the sum for its sales and uses"
+    cites 40B(a) "with respect to any sale or use of a qualified mixture which occurs during such taxable year"
+    cites 40B(g) "be properly reduced to take into account any benefit provided with respect to such sustainable aviation fuel solely by reason of the application of section 6426 or 6427(e)"
+    business_credit(T, Y, :sec40B) = Total
+    when
+        mixture_credit_40B(T, Y, _) = _
+        Total = sum of mixture_credit_40B(T, Y, _)

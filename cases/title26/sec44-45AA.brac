@@ -1,0 +1,49 @@
+case employer_credits "Sections 44, 45B, 45T and 45AA: four small business credits"
+# Each worked by hand.
+
+use rules.title26.sec44
+use rules.title26.sec45B
+use rules.title26.sec45T
+use rules.title26.sec45AA
+
+# section 44: $8,000 spent on access by a business with $900,000 of receipts last year:
+# half of the $7,750 over $250
+event elects_44(cafe, 2024) on 2025-04-15 attested by cafe
+event gross_receipts_44(cafe, 2023) = $900,000 on 2024-04-15 attested by cafe
+event access_expenditures(cafe, 2024) = $8,000 on 2025-04-15 attested by cafe
+expect business_credit(cafe, 2024, sec44) = $3,875
+
+# $15,000 spent, and receipts over $1,000,000 but 25 full-time employees: half of $10,000
+event elects_44(shop, 2024) on 2025-04-15 attested by shop
+event gross_receipts_44(shop, 2023) = $1,500,000 on 2024-04-15 attested by shop
+event full_time_employees_44(shop, 2023) = 25 on 2024-04-15 attested by shop
+event access_expenditures(shop, 2024) = $15,000 on 2025-04-15 attested by shop
+expect business_credit(shop, 2024, sec44) = $5,000
+
+# section 45B: a server's March, 100 hours at $2.13 = $213 of wages and $1,500 of tips; $515 of
+# the tips makes up the minimum wage ($515 - $213 = $302 short), so $1,198 is excess, at 7.65%
+event food_beverage_tips(cafe, sam, 2024-03) = $1,500 on 2024-04-10 attested by cafe
+event hours_45B(cafe, sam, 2024-03) = 100 on 2024-04-10 attested by cafe
+event wages_excluding_tips(cafe, sam, 2024-03) = $213 on 2024-04-10 attested by cafe
+expect excess_tips_45B(cafe, sam, 2024-03) = $1,198
+expect business_credit(cafe, 2024, sec45B) = $91.647
+
+# section 45T: the arrangement first in the plan in 2023: $500 in 2023, 2024 and 2025, not 2026
+event eligible_employer_408p(cafe, 2025) on 2026-04-15 attested by cafe
+event eligible_employer_408p(cafe, 2026) on 2027-04-15 attested by cafe
+event auto_enrollment_in_plan(cafe, 2023) on 2024-04-15 attested by cafe
+event auto_enrollment_in_plan(cafe, 2024) on 2025-04-15 attested by cafe
+event auto_enrollment_in_plan(cafe, 2025) on 2026-04-15 attested by cafe
+event auto_enrollment_in_plan(cafe, 2026) on 2027-04-15 attested by cafe
+expect business_credit(cafe, 2025, sec45T) = $500
+
+# section 45AA: two military spouses, one with $450 of employer contributions and one with $100:
+# $200 + $300 and $200 + $100
+event eligible_small_employer_45AA(cafe, 2024) on 2025-04-15 attested by cafe
+event military_spouse_participant(cafe, kim, 2024) on 2025-04-15 attested by cafe
+event began_participating_45AA(cafe, kim) = 2023 on 2024-04-15 attested by cafe
+event employer_contributions_45AA(cafe, kim, 2024) = $450 on 2025-04-15 attested by cafe
+event military_spouse_participant(cafe, lee, 2024) on 2025-04-15 attested by cafe
+event began_participating_45AA(cafe, lee) = 2024 on 2025-04-15 attested by cafe
+event employer_contributions_45AA(cafe, lee, 2024) = $100 on 2025-04-15 attested by cafe
+expect business_credit(cafe, 2024, sec45AA) = $800

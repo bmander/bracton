@@ -1,0 +1,75 @@
+public sec31 "Tax withheld on wages: 26 U.S.C. 31 (United States Code, 2024 edition, pages 135 and 136)"
+# The first section of subpart C of part IV, the refundable credits, as the 2024 edition prints it:
+# what is withheld from wages is a credit against the income tax.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1, so only one taxable
+# year begins in a calendar year, and the last sentence of (a)(2) and of (b)(2) has nothing to choose
+# between.
+#
+# What is decided: the credit for the year, from two sources. What the withholding rules of
+# chapter 24 work out (`withheld(E, W, P, :income_tax)` in rules/fit.brac, an employer's withholding
+# from a worker's wages) counts in the calendar year its pay date falls in. And what other payers
+# withheld, which the recipient states (a Form W-2 not in the ledger), with the special refunds of
+# (b) and the backup withholding of (c).
+#
+# Read into the text, where it does not say so in words: an amount is withheld "during" the
+# calendar year in which the wages it is withheld from are paid.
+# Not encoded: the regulations (b)(1) lets the Secretary prescribe, and which payments section 3406
+# reaches; their amounts are taken as stated. Section 37, the next of the subpart encoded here, is a
+# cross reference to section 6401.
+
+use rules.title26.elsewhere
+use rules.fit
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/31"
+
+types Recipient: party, Payer: party, Year: number, Amount: USD, Period: date
+
+fact withheld_by_others(Recipient, Year) = Amount
+    "tax withheld under chapter 24 during the calendar year by payers whose withholding is not worked out in the ledger"
+    attested by Recipient
+fact backup_withheld(Recipient, Year) = Amount
+    "tax withheld under section 3406 from income received in the taxable year"
+    attested by Recipient
+
+rule 31(a)(2) "an amount withheld counts in the calendar year of the pay date"
+    cites "The amount so withheld during any calendar year shall be allowed as a credit for the taxable year beginning in such calendar year"
+    withheld_during(R, Y, E, P) = Amount
+    when
+        withheld(E, R, P, :income_tax) = Amount
+        pay_date(E, R, P) = Day
+        Y = year(Day)
+
+rule 31(a)(1) "what is withheld under chapter 24 is a credit to the recipient of the income"
+    cites "The amount withheld as tax under chapter 24 shall be allowed to the recipient of the income as a credit against the tax imposed by this subtitle"
+    cites 31(b)(1) "shall, for purposes of this subtitle, be considered an amount withheld at source as tax under section 3402"
+    cites 31(b)(2) "shall be allowed as a credit for the taxable year beginning in the calendar year during which the wages were received"
+    cites 31(c) "shall be allowed for the taxable year of the recipient of the income in which the income is received"
+    credit(R, Y, :sec31) = Worked + Others + Special + Backup
+    when
+        withheld_in_year(R, Y)
+        Worked = sum of withheld_during(R, Y, _, _)
+        Others = sum of withheld_by_others(R, Y)
+        Special = sum of special_refund_6413c(R, Y)
+        Backup = sum of backup_withheld(R, Y)
+
+rule worked-out "a year in which something was withheld under the rules of chapter 24"
+    withheld_in_year(R, Y)
+    when
+        withheld_during(R, Y, _, _) = _
+
+rule stated "or in which the recipient states some was"
+    withheld_in_year(R, Y)
+    when
+        withheld_by_others(R, Y) = _
+
+rule stated-refund "or a special refund"
+    withheld_in_year(R, Y)
+    when
+        special_refund_6413c(R, Y) = _
+
+rule stated-backup "or backup withholding"
+    withheld_in_year(R, Y)
+    when
+        backup_withheld(R, Y) = _

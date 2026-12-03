@@ -129,19 +129,30 @@ A rule can go further and quote the words it encodes: `cites "6.2 percent of the
 
 `rules/title26/` encodes the Internal Revenue Code in the order it is printed, a few pages at a
 time, with every rule citing the words it encodes. `site/build.py` checks each cite against the
-printed page. So far, pages 25 to 60 of the 2024 edition, which is Part I of the income tax:
+printed page (`python3 site/build.py --check FILE` checks one file). So far, of the 2024 edition:
+parts I to III of the income tax and much of part IV, the credits (pages 24 to 323, with the
+sections listed at the end of this part still to do).
 
 | | |
 |---|---|
-| `sec1.brac` | Section 1 (pages 25 to 38): the rate tables, how they are adjusted for inflation, a child's unearned income, the maximum rate on capital gains, and the changes for 2018 through 2025. |
-| `sec1_notes.brac` | The provisions printed as notes under section 1 (pages 37 to 56): which taxable years each amendment applies to, the transitional rule for a year which includes May 6, 2003, the corrected price index of 1999, and the elections for assets held on January 1, 2001 and for the additional 1993 taxes. |
-| `sec2.brac` | Section 2 (pages 56 and 57): who is a surviving spouse, who is the head of a household, and that a nonresident alien is taxed elsewhere. |
-| `sec3.brac` | Section 3 (pages 58 to 60): the tax found in the Secretary's tables, in lieu of the tax of section 1. Section 5 is cross references. |
+| `sec1.brac`, `sec1_notes.brac` | Section 1: the rate tables, their inflation adjustment, a child's unearned income, capital gains, 2018 to 2025; and the provisions printed as notes under it. |
+| `sec2.brac`, `sec3.brac` | Surviving spouse, head of household, nonresident aliens; the Secretary's tax tables. |
+| `sec11.brac`, `sec15.brac` | The tax on corporations (21 percent, and the graduated rates of 1993 to 2017); a fiscal year that takes in a change of rate. |
+| `sec21.brac` to `sec26.brac` | Subpart A, the nonrefundable personal credits: dependent care, the elderly and disabled, adoption, the child tax credit, mortgage credit certificates, education, the saver's credit, energy home improvements, residential clean energy, used clean vehicles; and section 26's limit on them all. |
+| `sec27.brac`, `sec30C.brac`, `sec30D.brac` | Subpart B: foreign taxes, refueling property, clean vehicles. |
+| `sec31.brac` to `sec36B.brac` | Subpart C, the refundable credits: withholding (from the payroll rules of `rules/fit.brac`), the earned income credit, tax withheld at source, fuel, the health coverage tax credit, the first-time homebuyer credit, the premium tax credit. |
+| `sec38.brac`, `sec39.brac` | Subpart D: the general business credit and its limit, and the carrying of unused credit back a year and forward twenty, kept year by year. |
+| `sec40.brac` to `sec45AA.brac` | The business credits of sections 40, 40A, 40B, 41, 43, 45 (for electricity), 44, 45A, 45B, 45C, 45D, 45E, 45F, 45G, 45H, 45I, 45J, 45L, 45N, 45O, 45P, 45Q, 45R, 45S, 45T, 45U, 45V, 45W, 45X, 45Y, 45Z and 45AA. |
+| `elsewhere.brac` | Words several sections share that sections not yet encoded define (adjusted gross income, earned income, the GDP and GNP price deflators, the reference prices of oil and electricity), and the terms `credit` and `business_credit` each credit concludes. |
 
-The tax is decided for a taxable year beginning in 2018, for 2019 through 2025 where the price
-indexes are on record, and for 1993; each file's header says what it reads into the text, what it
-leaves an open issue, and what it does not encode. For 2019 the method reproduces every amount in
-the tables the IRS published (Rev. Proc. 2018-57).
+Each file's header says what it decides (which years, for whom), what it reads into the text, what
+it leaves an open issue, and what it does not encode. Most dollar amounts after 2017 are increased
+by the cost-of-living adjustment of section 1(f)(3), so a year is decided where the price indexes
+are on record; the tests reproduce IRS figures (Rev. Proc. 2018-57 for section 1, Rev. Proc.
+2021-45 for section 32) from index numbers chosen to give them. Not yet encoded in part IV:
+sections 30B, 37 (a cross reference), 42, 45K, and the refined and Indian coal of 45(e)(8). Credits that rest on price
+indexes or reference prices the Secretary publishes (sections 43, 45, 45I, 45J, 45Q, 45U, 45V, 45Y, 45Z) are decided
+where those are on record (`elsewhere.brac`).
 
 Off to the right of the pages on the site is an interview for the tax section 1 imposes.
 `bracton/interview.py` walks down the rules from the goal, `tax_imposed(you, 2018)`, and asks for each

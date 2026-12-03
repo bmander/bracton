@@ -11,9 +11,12 @@ ROMAN = re.compile(r"^[ivx]+$|^[IVX]+$")
 
 
 def depth(d, printed, held):
-    """How deep a designator sits: (a) 0, (1) 1, (A) 2, (i) 3, (I) 4. `printed` is its indentation."""
+    """How deep a designator sits: (a) 0, (1) 1, (A) 2, (i) 3, (I) 4, (aa) 5. `printed` is its
+    indentation."""
     if d.isdigit():
         return 1
+    if len(d) == 2 and d[0] == d[1] and d.islower() and printed >= 4:
+        return 5
     if ROMAN.match(d):
         if d.islower():
             return 3 if printed >= 2 or (printed >= 1 and held >= 3) else 0

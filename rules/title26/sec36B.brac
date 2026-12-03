@@ -1,0 +1,314 @@
+public sec36B "Refundable credit for coverage under a qualified health plan: 26 U.S.C. 36B (United States Code, 2024 edition, pages 161 to 168)"
+# The premium tax credit, a refundable credit of subpart C of part IV, as the 2024 edition prints
+# it: for each month of coverage bought through an Exchange, the lesser of the premiums and what
+# the benchmark silver plan costs over a share of household income, and the reconciliation of what
+# was paid in advance.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a coverage month is a
+# month (2022-03). A joint return is one taxpayer, the couple, as in section 1.
+#
+# What is decided: a taxable year beginning in 2021 through 2025, when (b)(3)(A)(iii) puts its own
+# table of percentages, which nothing indexes, in place of (b)(3)(A)(i)'s, and (c)(1)(E) drops the
+# 400 percent limit; and the year's credit, less what was paid in advance ((f)(1)). The repayment of
+# excess advance payments is decided where its limits can be: they are increased from 2013 by the
+# cost-of-living adjustment of section 1(f)(3) (sec1.brac), so a year needs the price indexes on
+# record, unless household income is 400 percent of the poverty line or more and nothing limits it.
+# Left an open issue: any other year, whose percentages the Secretary indexes under (b)(3)(A)(ii)
+# from figures not in the text.
+#
+# Read into the text, where it does not say so in words: household income "as a percent" of the
+# poverty line is household income divided by the poverty line, as a percentage; on (b)(3)(A)'s
+# sliding scale a percent of the poverty line within a tier moves the applicable percentage in
+# proportion from the tier's initial to its final percentage; the top tier, "400.0 percent and
+# higher", is flat.
+# Not encoded, and taken as stated: the family size (d)(1) counts; the poverty line (d)(3) uses,
+# from the Department of Health and Human Services; which months are coverage months under (c)(2)
+# and (c)(4), and so the premiums of the plans enrolled in and of the applicable second lowest cost
+# silver plan for each, as (b)(2), (b)(3)(B) to (E) and (e)(1)(A) have them; the modified adjusted
+# gross income of dependents required to file; (c)(4)(B), the reduction for a small employer health
+# reimbursement arrangement; (e)(1)(B), the poverty line method for individuals not lawfully
+# present; (f)(3) and (h), on information and regulations.
+
+use rules.title26.elsewhere
+use rules.title26.sec1
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartC.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/36B"
+
+types Taxpayer: party, Person: party, Year: number, Amount: USD, Month: period, Size: number, Kind: symbol,
+    Percent: number, Low: number, High: number, Initial: number, Final: number
+
+fact family_size_36B(Taxpayer, Year) = Size
+    "the number of individuals for whom the taxpayer is allowed a deduction under section 151 for the taxable year (subsection (d)(1))"
+    attested by Taxpayer
+fact poverty_line_36B(Year, Size) = Amount
+    "the poverty line for a family of that size, the most recently published as of the first day of the regular enrollment period for coverage during the calendar year"
+    attested by :health_and_human_services
+fact magi_addition_36B(Taxpayer, Year, Kind) = Amount
+    "an amount (d)(2)(B) adds to adjusted gross income: excluded under section 911, tax-exempt interest, or social security benefits not included in gross income"
+    attested by Taxpayer
+fact dependent_magi_36B(Taxpayer, Person, Year) = Amount
+    "the modified adjusted gross income of an individual counted in the family size who was required to file a return of the tax section 1 imposes"
+    attested by Taxpayer
+fact lawfully_present_ineligible(Taxpayer, Year)
+    "an alien lawfully present in the United States, not eligible for medicaid by reason of that status"
+    attested by Taxpayer
+fact unemployment_2021(Taxpayer) "received, or was approved to receive, unemployment compensation for a week beginning during 2021, with the attestation and documentation (g)(3) requires"
+    attested by Taxpayer
+fact exchange_premiums_36B(Taxpayer, Month) = Amount
+    "the monthly premiums for the qualified health plans enrolled in through an Exchange that cover the taxpayer, spouse or dependents, for a coverage month (less what is attributable to individuals not lawfully present)"
+    attested by Taxpayer
+fact benchmark_premium_36B(Taxpayer, Month) = Amount
+    "the adjusted monthly premium for the month for the applicable second lowest cost silver plan"
+    attested by Taxpayer
+fact advance_payments_36B(Taxpayer, Year) = Amount
+    "the advance payments of the credit for the taxable year under section 1412 of the Patient Protection and Affordable Care Act"
+    attested by Taxpayer
+
+# ---- (d): household income, as a percent of the poverty line
+
+rule 36B(d)(2)(B) "modified adjusted gross income: adjusted gross income, with what section 911 excludes, tax-exempt interest, and untaxed social security benefits"
+    cites "The term ""modified adjusted gross income"" means adjusted gross income increased by"
+    magi_36B(T, Y) = Income + Added
+    when
+        adjusted_gross_income(T, Y) = Income
+        Added = sum of magi_addition_36B(T, Y, _)
+
+rule 36B(d)(2)(A) "household income: the taxpayer's, and that of each individual in the family required to file"
+    cites "The term ""household income"" means, with respect to any taxpayer, an amount equal to the sum of"
+    household_income_36B(T, Y) = Own + Others
+    when
+        magi_36B(T, Y) = Own
+        Others = sum of dependent_magi_36B(T, _, Y)
+
+rule percent-of-poverty "household income as a percent of the poverty line for the family"
+    cites 36B(d)(3)(B) "the poverty line used shall be the most recently published poverty line as of the 1st day of the regular enrollment period"
+    poverty_percent_36B(T, Y) = Income / Line * 100
+    when
+        household_income_36B(T, Y) = Income
+        family_size_36B(T, Y) = Size
+        poverty_line_36B(Y, Size) = Line
+
+rule 36B(g)(1)(B) "in 2021, with unemployment compensation, not more than 133 percent"
+    overrides percent-of-poverty
+    cites "there shall not be taken into account any household income of the taxpayer in excess of 133 percent of the poverty line"
+    poverty_percent_36B(T, 2021) = min(Income / Line * 100, 133)
+    when
+        unemployment_2021(T)
+        household_income_36B(T, 2021) = Income
+        family_size_36B(T, 2021) = Size
+        poverty_line_36B(2021, Size) = Line
+
+rule capped-income "and the household income that counts, likewise"
+    counted_income_36B(T, Y) = Income
+    when
+        household_income_36B(T, Y) = Income
+        not capped_2021(T, Y)
+
+rule 36B(g)(1)(B)-income "in 2021, with unemployment compensation, income over 133 percent of the poverty line is not taken into account"
+    cites 36B(g)(1)(B) "there shall not be taken into account any household income of the taxpayer in excess of 133 percent of the poverty line"
+    counted_income_36B(T, 2021) = min(Income, Line * 133%)
+    when
+        unemployment_2021(T)
+        household_income_36B(T, 2021) = Income
+        family_size_36B(T, 2021) = Size
+        poverty_line_36B(2021, Size) = Line
+
+rule capped "a taxpayer (g) caps in 2021"
+    capped_2021(T, 2021)
+    when
+        unemployment_2021(T)
+
+# ---- (c)(1): the applicable taxpayer
+
+rule 36B(c)(1)(A) "household income at least 100 percent of the poverty line (and, but in 2021 to 2025, not over 400 percent)"
+    cites "a taxpayer whose household income for the taxable year equals or exceeds 100 percent"
+    cites 36B(c)(1)(E) "subparagraph (A) shall be applied without regard to ""but does not exceed 400 percent"""
+    applicable_taxpayer_36B(T, Y)
+    when
+        poverty_percent_36B(T, Y) = Percent
+        Percent >= 100
+
+rule 36B(c)(1)(B) "or below it, an alien lawfully present but barred from medicaid by that status"
+    cites 36B(c)(1)(B)(ii) "the taxpayer is an alien lawfully present in the United States, but is not eligible for the medicaid program"
+    applicable_taxpayer_36B(T, Y)
+    when
+        poverty_percent_36B(T, Y) = Percent
+        Percent < 100
+        lawfully_present_ineligible(T, Y)
+
+rule 36B(g)(1)(A) "in 2021, anyone with unemployment compensation"
+    cites "such taxpayer shall be treated as an applicable taxpayer"
+    applicable_taxpayer_36B(T, 2021)
+    when
+        unemployment_2021(T)
+
+rule 36B(c)(1)(C) "a married taxpayer only on a joint return"
+    cites "the taxpayer shall be treated as an applicable taxpayer only if the taxpayer and the taxpayer's spouse file a joint return"
+    barred_36B(T, Y)
+    when
+        married(T, Y)
+        not joint_return(T, Y)
+
+rule 36B(c)(1)(D) "no credit to another's dependent"
+    cites "No credit shall be allowed under this section to any individual with respect to whom a deduction under section 151 is allowable to another taxpayer"
+    barred_36B(T, Y)
+    when
+        dependent_of_another(T, Y)
+
+# ---- (b)(3)(A): the applicable percentage, 2021 through 2025
+
+table 36B(b)(3)(A)(iii) "the tiers of household income as a percent of the poverty line, with the initial and final premium percentages, for 2021 through 2025"
+    cites 36B(b)(3)(A)(iii)(II) "the following table shall be applied in lieu of the table contained in clause (i)"
+    cites 36B(b)(3)(A)(iii) "The initial premium percentage is The final premium percentage is 0.0 0.0 0.0 2.0 2.0 4.0 4.0 6.0 6.0 8.5"
+    tier_2021(Low, High, Initial, Final)
+    row 0    150    0%    0%     cites 36B(b)(3)(A)(iii) "Up to 150.0 percent"
+    row 150  200    0%    2%     cites 36B(b)(3)(A)(iii) "150.0 percent up to 200.0 percent"
+    row 200  250    2%    4%     cites 36B(b)(3)(A)(iii) "200.0 percent up to 250.0 percent"
+    row 250  300    4%    6%     cites 36B(b)(3)(A)(iii) "250.0 percent up to 300.0 percent"
+    row 300  400    6%    8.5%   cites 36B(b)(3)(A)(iii) "300.0 percent up to 400.0 percent"
+
+rule 36B(b)(3)(A)(i) "within a tier, from the initial to the final percentage, on a sliding scale in a linear manner"
+    cites "shall increase, on a sliding scale in a linear manner, from the initial premium percentage to the final premium percentage"
+    cites 36B(b)(3)(A)(iii) "In the case of a taxable year beginning after December 31, 2020, and before January 1, 2026"
+    applicable_percentage_36B(T, Y) = Initial + (Final - Initial) * (Percent - Low) / (High - Low)
+    when
+        poverty_percent_36B(T, Y) = Percent
+        Y >= 2021
+        Y <= 2025
+        tier_2021(Low, High, Initial, Final)
+        Percent >= Low
+        Percent < High
+
+rule 36B(b)(3)(A)(iii)-top "400 percent and higher, 8.5 percent"
+    cites 36B(b)(3)(A)(iii) "400.0 percent and 8.5 8.5 higher"
+    applicable_percentage_36B(T, Y) = 8.5%
+    when
+        poverty_percent_36B(T, Y) = Percent
+        Y >= 2021
+        Y <= 2025
+        Percent >= 400
+
+# ---- (b): the premium assistance amounts
+
+rule 36B(b)(2) "for each coverage month, the lesser of the premiums and the benchmark premium over a twelfth of the applicable percentage of household income"
+    cites "the amount equal to the lesser of"
+    cites 36B(b)(2)(B)(i) "the adjusted monthly premium for such month for the applicable second lowest cost silver plan with respect to the taxpayer, over"
+    cites 36B(b)(2)(B)(ii) "an amount equal to 1/12 of the product of the applicable percentage and the taxpayer's household income for the taxable year"
+    premium_assistance_36B(T, M) = min(Premiums, max($0, Benchmark - Rate * Income / 12))
+    when
+        exchange_premiums_36B(T, M) = Premiums
+        Y = year(start(M))
+        applicable_taxpayer_36B(T, Y)
+        not barred_36B(T, Y)
+        benchmark_premium_36B(T, M) = Benchmark
+        applicable_percentage_36B(T, Y) = Rate
+        counted_income_36B(T, Y) = Income
+
+rule 36B(b)(1) "the premium assistance credit amount: the sum for the year's coverage months"
+    cites "the sum of the premium assistance amounts determined under paragraph (2) with respect to all coverage months of the taxpayer occurring during the taxable year"
+    premium_credit_36B(T, Y) = Total
+    when
+        premium_assistance_36B(T, _) = _
+        exchange_premiums_36B(T, M) = _
+        Y = year(start(M))
+        Total = sum of month_in_year_36B(T, Y, _)
+
+rule month-in-year "a coverage month's amount, in the year it falls in"
+    month_in_year_36B(T, Y, M) = Amount
+    when
+        premium_assistance_36B(T, M) = Amount
+        Y = year(start(M))
+
+rule 36B-not-settled "a year outside 2021 to 2025, whose percentages the Secretary indexes: an open issue"
+    premium_credit_36B(T, Y) = unencoded
+    when
+        exchange_premiums_36B(T, M) = _
+        Y = year(start(M))
+        applicable_taxpayer_36B(T, Y)
+        not barred_36B(T, Y)
+        not settled_year_36B(Y)
+
+rule settled-years "2021 through 2025"
+    cites 36B(b)(3)(A)(iii) "In the case of a taxable year beginning after December 31, 2020, and before January 1, 2026"
+    settled_year_36B(Y)
+    when
+        exchange_premiums_36B(_, M) = _
+        Y = year(start(M))
+        Y >= 2021
+        Y <= 2025
+
+# ---- (a) and (f): the credit, and the reconciliation
+
+rule 36B(f)(1) "the credit allowed: the premium assistance credit amount, less the advance payments, but not below nothing"
+    cites 36B(a) "there shall be allowed as a credit against the tax imposed by this subtitle for any taxable year an amount equal to the premium assistance credit amount"
+    cites "shall be reduced (but not below zero) by the amount of any advance payment of such credit"
+    credit(T, Y, :sec36B) = max($0, Credit - Advance)
+    when
+        premium_credit_36B(T, Y) = Credit
+        Advance = sum of advance_payments_36B(T, Y)
+
+rule 36B(f)(2)(A) "advance payments over the credit increase the tax by the excess"
+    cites "the tax imposed by this chapter for the taxable year shall be increased by the amount of such excess"
+    excess_advance_36B(T, Y) = max($0, Advance - Credit)
+    when
+        advance_payments_36B(T, Y) = Advance
+        premium_credit_36B(T, Y) = Credit
+
+rule no-credit-at-all "and all of them, where no credit is allowed"
+    excess_advance_36B(T, Y) = Advance
+    when
+        advance_payments_36B(T, Y) = Advance
+        not premium_credit_36B(T, Y) = _
+
+table 36B(f)(2)(B)(i) "the most the increase may be, by household income as a percent of the poverty line, before (f)(2)(B)(ii) increases it"
+    repayment_cap(Low, High) = Amount
+    row 0    200  $600     cites 36B(f)(2)(B)(i) "Less than 200% $600"
+    row 200  300  $1,500   cites 36B(f)(2)(B)(i) "At least 200% but less than 300% $1,500"
+    row 300  400  $2,500   cites 36B(f)(2)(B)(i) "At least 300% but less than 400% $2,500"
+
+rule 36B(f)(2)(B)(ii) "increased by the cost-of-living adjustment from 2013, the increase down to a multiple of $50"
+    cites "the cost-of-living adjustment determined under section 1(f)(3) for the calendar year, determined by substituting ""calendar year 2013"" for ""calendar year 2016"""
+    cites 36B(f) "such increase shall be rounded to the next lowest multiple of $50"
+    repayment_limit_36B(T, Y) = Cap + floor(Cap * Adjustment, $50)
+    when
+        poverty_percent_36B(T, Y) = Percent
+        repayment_cap(Low, High) = Cap
+        Percent >= Low
+        Percent < High
+        cost_of_living_adjustment(Y, 2013) = Adjustment
+
+rule 36B(f)(2)(B)(i)-half "one-half of it for a taxpayer taxed under section 1(c)"
+    cites 36B(f)(2)(B)(i) "one-half of such amount in the case of a taxpayer whose tax is determined under section 1(c)"
+    excess_limit_36B(T, Y) = Limit / 2
+    when
+        repayment_limit_36B(T, Y) = Limit
+        table_for(T, Y) = :c
+
+rule full-limit "all of it for any other"
+    excess_limit_36B(T, Y) = Limit
+    when
+        repayment_limit_36B(T, Y) = Limit
+        not single_36B(T, Y)
+
+rule single "a taxpayer taxed under section 1(c)"
+    single_36B(T, Y)
+    when
+        table_for(T, Y) = :c
+
+rule 36B(f)(2)(B) "the increase in tax: the excess, no more than the limit where household income is under 400 percent of the poverty line"
+    cites 36B(f)(2)(B)(i) "the amount of the increase under subparagraph (A) shall in no event exceed the applicable dollar amount"
+    excess_tax_36B(T, Y) = min(Excess, Limit)
+    when
+        excess_advance_36B(T, Y) = Excess
+        poverty_percent_36B(T, Y) = Percent
+        Percent < 400
+        excess_limit_36B(T, Y) = Limit
+
+rule unlimited "all of it otherwise"
+    excess_tax_36B(T, Y) = Excess
+    when
+        excess_advance_36B(T, Y) = Excess
+        poverty_percent_36B(T, Y) = Percent
+        Percent >= 400

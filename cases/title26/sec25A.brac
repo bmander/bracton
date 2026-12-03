@@ -1,0 +1,329 @@
+case sec25A "Section 25A: the American Opportunity and Lifetime Learning credits, for taxable years after 2020"
+# Each worked by hand from the words of the section. Unless a case says otherwise, every return
+# names each student with a taxpayer identification number issued in time, gives each
+# institution's employer identification number, and has the payee statement of section 6050S(d);
+# a student "eligible" meets section 484(a)(1) and carries at least half the normal load.
+
+use rules.title26.sec25A
+
+# 1. 2024, single, her own fall term: $3,000 tuition and $500 of course materials, which count
+# for the American Opportunity Tax Credit by (f)(1)(D). (b)(1): 100% of the first $2,000 and 25%
+# of the next $1,500 = $2,000 + $375 = $2,375. Modified AGI $50,000 is not over $80,000, so (d)
+# takes nothing. (i): 40% of $2,375 = $950 refundable.
+event individual(ana) on 2025-04-15 attested by ana
+event adjusted_gross_income(ana, 2024) = $50,000 on 2025-04-15 attested by ana
+event academic_period_begins(ana, ana, fall_2024) = 2024-08-26 on 2025-04-15 attested by ana
+event meets_hea_484a1(ana, ana, fall_2024) on 2025-04-15 attested by ana
+event half_time_workload(ana, ana, fall_2024) on 2025-04-15 attested by ana
+event expenses_paid_25A(ana, ana, fall_2024, 2024, tuition_and_fees) = $3,000 on 2025-04-15 attested by ana
+event expenses_paid_25A(ana, ana, fall_2024, 2024, course_materials) = $500 on 2025-04-15 attested by ana
+event elects_american_opportunity(ana, ana, 2024) on 2025-04-15 attested by ana
+event taxpayer_id(ana, ana, 2024) on 2025-04-15 attested by ana
+event tin_issued_in_time_25A(ana, ana, 2024) on 2025-04-15 attested by ana
+event institution_ein_included(ana, ana, 2024) on 2025-04-15 attested by ana
+event payee_statement_6050S(ana, ana, 2024) on 2025-04-15 attested by ana
+expect credit(ana, 2024, sec25A) = $2,375
+expect refundable_credit(ana, 2024, sec25A) = $950
+
+# 2. 2023, single, a dependent son's two terms: spring $2,500; fall $3,000 of fees, of which $200
+# is a student activity fee (f)(1)(C) leaves out. Expenses $2,500 + $2,800 = $5,300, so (b)(1)
+# gives its most: $2,000 + 25% of $2,000 = $2,500. Modified AGI $85,000 is $5,000 over $80,000,
+# and $5,000 / $10,000 = 1/2: the credit is reduced by half of $2,500, to $1,250. (i): 40% of
+# $1,250 = $500.
+event individual(ben) on 2024-04-15 attested by ben
+event adjusted_gross_income(ben, 2023) = $85,000 on 2024-04-15 attested by ben
+event deduction_151(ben, cal, 2023) on 2024-04-15 attested by ben
+event academic_period_begins(ben, cal, spring_2023) = 2023-01-09 on 2024-04-15 attested by ben
+event academic_period_begins(ben, cal, fall_2023) = 2023-08-28 on 2024-04-15 attested by ben
+event meets_hea_484a1(ben, cal, fall_2023) on 2024-04-15 attested by ben
+event half_time_workload(ben, cal, fall_2023) on 2024-04-15 attested by ben
+event expenses_paid_25A(ben, cal, spring_2023, 2023, tuition_and_fees) = $2,500 on 2024-04-15 attested by ben
+event expenses_paid_25A(ben, cal, fall_2023, 2023, tuition_and_fees) = $3,000 on 2024-04-15 attested by ben
+event expenses_paid_25A(ben, cal, fall_2023, 2023, nonacademic) = $200 on 2024-04-15 attested by ben
+event elects_american_opportunity(ben, cal, 2023) on 2024-04-15 attested by ben
+event taxpayer_id(ben, cal, 2023) on 2024-04-15 attested by ben
+event tin_issued_in_time_25A(ben, cal, 2023) on 2024-04-15 attested by ben
+event institution_ein_included(ben, cal, 2023) on 2024-04-15 attested by ben
+event payee_statement_6050S(ben, cal, 2023) on 2024-04-15 attested by ben
+expect aotc_student(ben, cal, 2023) = $2,500
+expect credit(ben, 2023, sec25A) = $1,250
+expect refundable_credit(ben, 2023, sec25A) = $500
+
+# 3. 2022, a joint return, two dependent children with $4,000 of tuition each: $2,500 + $2,500 =
+# $5,000. Modified AGI is AGI $165,000 plus $5,000 of foreign earned income excluded under section
+# 911 = $170,000, $10,000 over $160,000; on a joint return the ratio is to $20,000, 1/2: $2,500.
+# (i): 40% of $2,500 = $1,000.
+event individual(dee_and_eli) on 2023-04-15 attested by dee_and_eli
+event married(dee_and_eli, 2022) on 2023-04-15 attested by dee_and_eli
+event joint_return(dee_and_eli, 2022) on 2023-04-15 attested by dee_and_eli
+event adjusted_gross_income(dee_and_eli, 2022) = $165,000 on 2023-04-15 attested by dee_and_eli
+event excluded_911_931_933_25A(dee_and_eli, 2022) = $5,000 on 2023-04-15 attested by dee_and_eli
+event deduction_151(dee_and_eli, fay, 2022) on 2023-04-15 attested by dee_and_eli
+event deduction_151(dee_and_eli, gus, 2022) on 2023-04-15 attested by dee_and_eli
+event academic_period_begins(dee_and_eli, fay, fall_2022) = 2022-08-29 on 2023-04-15 attested by dee_and_eli
+event academic_period_begins(dee_and_eli, gus, fall_2022) = 2022-09-06 on 2023-04-15 attested by dee_and_eli
+event meets_hea_484a1(dee_and_eli, fay, fall_2022) on 2023-04-15 attested by dee_and_eli
+event meets_hea_484a1(dee_and_eli, gus, fall_2022) on 2023-04-15 attested by dee_and_eli
+event half_time_workload(dee_and_eli, fay, fall_2022) on 2023-04-15 attested by dee_and_eli
+event half_time_workload(dee_and_eli, gus, fall_2022) on 2023-04-15 attested by dee_and_eli
+event expenses_paid_25A(dee_and_eli, fay, fall_2022, 2022, tuition_and_fees) = $4,000 on 2023-04-15 attested by dee_and_eli
+event expenses_paid_25A(dee_and_eli, gus, fall_2022, 2022, tuition_and_fees) = $4,000 on 2023-04-15 attested by dee_and_eli
+event elects_american_opportunity(dee_and_eli, fay, 2022) on 2023-04-15 attested by dee_and_eli
+event elects_american_opportunity(dee_and_eli, gus, 2022) on 2023-04-15 attested by dee_and_eli
+event taxpayer_id(dee_and_eli, fay, 2022) on 2023-04-15 attested by dee_and_eli
+event taxpayer_id(dee_and_eli, gus, 2022) on 2023-04-15 attested by dee_and_eli
+event tin_issued_in_time_25A(dee_and_eli, fay, 2022) on 2023-04-15 attested by dee_and_eli
+event tin_issued_in_time_25A(dee_and_eli, gus, 2022) on 2023-04-15 attested by dee_and_eli
+event institution_ein_included(dee_and_eli, fay, 2022) on 2023-04-15 attested by dee_and_eli
+event institution_ein_included(dee_and_eli, gus, 2022) on 2023-04-15 attested by dee_and_eli
+event payee_statement_6050S(dee_and_eli, fay, 2022) on 2023-04-15 attested by dee_and_eli
+event payee_statement_6050S(dee_and_eli, gus, 2022) on 2023-04-15 attested by dee_and_eli
+expect credit(dee_and_eli, 2022, sec25A) = $2,500
+expect refundable_credit(dee_and_eli, 2022, sec25A) = $1,000
+
+# 4. 2024, single, graduate school after four years of college: $6,000 of tuition in each of two
+# terms. He elects the American Opportunity Tax Credit, but (b)(2)(C) denies it to a student who
+# completed the first 4 years before the year began; so no such credit is allowed for him, and
+# (c)(2)(A) does not keep his expenses from the Lifetime Learning Credit: 20% of $12,000 capped at
+# $10,000 = $2,000. None of it is refundable: (i) takes 40% of an American Opportunity Tax Credit
+# of nothing.
+event individual(hal) on 2025-04-15 attested by hal
+event adjusted_gross_income(hal, 2024) = $40,000 on 2025-04-15 attested by hal
+event academic_period_begins(hal, hal, spring_2024) = 2024-01-08 on 2025-04-15 attested by hal
+event academic_period_begins(hal, hal, fall_2024) = 2024-08-26 on 2025-04-15 attested by hal
+event meets_hea_484a1(hal, hal, spring_2024) on 2025-04-15 attested by hal
+event half_time_workload(hal, hal, spring_2024) on 2025-04-15 attested by hal
+event expenses_paid_25A(hal, hal, spring_2024, 2024, tuition_and_fees) = $6,000 on 2025-04-15 attested by hal
+event expenses_paid_25A(hal, hal, fall_2024, 2024, tuition_and_fees) = $6,000 on 2025-04-15 attested by hal
+event elects_american_opportunity(hal, hal, 2024) on 2025-04-15 attested by hal
+event completed_four_years(hal, hal, 2024) on 2025-04-15 attested by hal
+event taxpayer_id(hal, hal, 2024) on 2025-04-15 attested by hal
+event tin_issued_in_time_25A(hal, hal, 2024) on 2025-04-15 attested by hal
+event institution_ein_included(hal, hal, 2024) on 2025-04-15 attested by hal
+event payee_statement_6050S(hal, hal, 2024) on 2025-04-15 attested by hal
+expect no aotc_student(hal, hal, 2024)
+expect credit(hal, 2024, sec25A) = $2,000
+expect refundable_credit(hal, 2024, sec25A) = $0
+
+# 5. 2024, single, two dependent children, both eligible students. She elects the American
+# Opportunity Tax Credit for jo ($4,000 of tuition: $2,000 + 25% of $2,000 = $2,500) and not for
+# kim, whose $6,000 goes to the Lifetime Learning Credit: 20% of $6,000 = $1,200. (a): $2,500 +
+# $1,200 = $3,700. (i): 40% of $2,500 = $1,000.
+event individual(ivy) on 2025-04-15 attested by ivy
+event adjusted_gross_income(ivy, 2024) = $60,000 on 2025-04-15 attested by ivy
+event deduction_151(ivy, jo, 2024) on 2025-04-15 attested by ivy
+event deduction_151(ivy, kim, 2024) on 2025-04-15 attested by ivy
+event academic_period_begins(ivy, jo, fall_2024) = 2024-08-26 on 2025-04-15 attested by ivy
+event academic_period_begins(ivy, kim, fall_2024) = 2024-08-26 on 2025-04-15 attested by ivy
+event meets_hea_484a1(ivy, jo, fall_2024) on 2025-04-15 attested by ivy
+event meets_hea_484a1(ivy, kim, fall_2024) on 2025-04-15 attested by ivy
+event half_time_workload(ivy, jo, fall_2024) on 2025-04-15 attested by ivy
+event half_time_workload(ivy, kim, fall_2024) on 2025-04-15 attested by ivy
+event expenses_paid_25A(ivy, jo, fall_2024, 2024, tuition_and_fees) = $4,000 on 2025-04-15 attested by ivy
+event expenses_paid_25A(ivy, kim, fall_2024, 2024, tuition_and_fees) = $6,000 on 2025-04-15 attested by ivy
+event elects_american_opportunity(ivy, jo, 2024) on 2025-04-15 attested by ivy
+event taxpayer_id(ivy, jo, 2024) on 2025-04-15 attested by ivy
+event taxpayer_id(ivy, kim, 2024) on 2025-04-15 attested by ivy
+event tin_issued_in_time_25A(ivy, jo, 2024) on 2025-04-15 attested by ivy
+event tin_issued_in_time_25A(ivy, kim, 2024) on 2025-04-15 attested by ivy
+event institution_ein_included(ivy, jo, 2024) on 2025-04-15 attested by ivy
+event institution_ein_included(ivy, kim, 2024) on 2025-04-15 attested by ivy
+event payee_statement_6050S(ivy, jo, 2024) on 2025-04-15 attested by ivy
+event payee_statement_6050S(ivy, kim, 2024) on 2025-04-15 attested by ivy
+expect no aotc_student(ivy, kim, 2024)
+expect credit(ivy, 2024, sec25A) = $3,700
+expect refundable_credit(ivy, 2024, sec25A) = $1,000
+
+# 6. The four-year limit: an election for lou was in effect for 2020 (made by his mother) and for
+# 2021, 2022 and 2023 (made by lou), four prior taxable years; so by (b)(2)(A) one may not be made
+# for 2024. His 2024 tuition of $4,000 goes to the Lifetime Learning Credit: 20% = $800.
+event elects_american_opportunity(mae, lou, 2020) on 2021-04-15 attested by mae
+event elects_american_opportunity(lou, lou, 2021) on 2022-04-15 attested by lou
+event elects_american_opportunity(lou, lou, 2022) on 2023-04-15 attested by lou
+event elects_american_opportunity(lou, lou, 2023) on 2024-04-15 attested by lou
+event elects_american_opportunity(lou, lou, 2024) on 2025-04-15 attested by lou
+event individual(lou) on 2025-04-15 attested by lou
+event adjusted_gross_income(lou, 2024) = $30,000 on 2025-04-15 attested by lou
+event academic_period_begins(lou, lou, fall_2024) = 2024-08-26 on 2025-04-15 attested by lou
+event meets_hea_484a1(lou, lou, fall_2024) on 2025-04-15 attested by lou
+event half_time_workload(lou, lou, fall_2024) on 2025-04-15 attested by lou
+event expenses_paid_25A(lou, lou, fall_2024, 2024, tuition_and_fees) = $4,000 on 2025-04-15 attested by lou
+event taxpayer_id(lou, lou, 2024) on 2025-04-15 attested by lou
+event tin_issued_in_time_25A(lou, lou, 2024) on 2025-04-15 attested by lou
+event institution_ein_included(lou, lou, 2024) on 2025-04-15 attested by lou
+event payee_statement_6050S(lou, lou, 2024) on 2025-04-15 attested by lou
+expect aotc_election_in_effect(lou, lou, 2023) = yes
+expect no aotc_election_in_effect(lou, lou, 2024)
+expect credit(lou, 2024, sec25A) = $800
+expect refundable_credit(lou, 2024, sec25A) = $0
+
+# 7. Less than half-time: ned's only term of 2024 is not an academic period in which he carries
+# half the normal load, so by (b)(2)(B) the American Opportunity Tax Credit he elects is not
+# allowed, and his $3,000 goes to the Lifetime Learning Credit: 20% = $600.
+event individual(ned) on 2025-04-15 attested by ned
+event adjusted_gross_income(ned, 2024) = $45,000 on 2025-04-15 attested by ned
+event academic_period_begins(ned, ned, fall_2024) = 2024-08-26 on 2025-04-15 attested by ned
+event meets_hea_484a1(ned, ned, fall_2024) on 2025-04-15 attested by ned
+event expenses_paid_25A(ned, ned, fall_2024, 2024, tuition_and_fees) = $3,000 on 2025-04-15 attested by ned
+event elects_american_opportunity(ned, ned, 2024) on 2025-04-15 attested by ned
+event taxpayer_id(ned, ned, 2024) on 2025-04-15 attested by ned
+event tin_issued_in_time_25A(ned, ned, 2024) on 2025-04-15 attested by ned
+event institution_ein_included(ned, ned, 2024) on 2025-04-15 attested by ned
+event payee_statement_6050S(ned, ned, 2024) on 2025-04-15 attested by ned
+expect no aotc_student(ned, ned, 2024)
+expect credit(ned, 2024, sec25A) = $600
+
+# 8. Prepayment, (g)(4): in 2024 oli pays $2,000 for his fall 2024 term, $1,500 for a term
+# beginning January 13, 2025, within the first 3 months after the year, which is treated as
+# beginning in 2024, and $1,000 for a term beginning May 19, 2025, which is not, and so counts in
+# no year. $2,000 + $1,500 = $3,500: $2,000 + 25% of $1,500 = $2,375; 40% of it $950.
+event individual(oli) on 2025-04-15 attested by oli
+event adjusted_gross_income(oli, 2024) = $50,000 on 2025-04-15 attested by oli
+event academic_period_begins(oli, oli, fall_2024) = 2024-08-26 on 2025-04-15 attested by oli
+event academic_period_begins(oli, oli, spring_2025) = 2025-01-13 on 2025-04-15 attested by oli
+event academic_period_begins(oli, oli, summer_2025) = 2025-05-19 on 2025-04-15 attested by oli
+event meets_hea_484a1(oli, oli, fall_2024) on 2025-04-15 attested by oli
+event half_time_workload(oli, oli, fall_2024) on 2025-04-15 attested by oli
+event expenses_paid_25A(oli, oli, fall_2024, 2024, tuition_and_fees) = $2,000 on 2025-04-15 attested by oli
+event expenses_paid_25A(oli, oli, spring_2025, 2024, tuition_and_fees) = $1,500 on 2025-04-15 attested by oli
+event expenses_paid_25A(oli, oli, summer_2025, 2024, tuition_and_fees) = $1,000 on 2025-04-15 attested by oli
+event elects_american_opportunity(oli, oli, 2024) on 2025-04-15 attested by oli
+event taxpayer_id(oli, oli, 2024) on 2025-04-15 attested by oli
+event tin_issued_in_time_25A(oli, oli, 2024) on 2025-04-15 attested by oli
+event institution_ein_included(oli, oli, 2024) on 2025-04-15 attested by oli
+event payee_statement_6050S(oli, oli, 2024) on 2025-04-15 attested by oli
+expect credit(oli, 2024, sec25A) = $2,375
+expect refundable_credit(oli, 2024, sec25A) = $950
+
+# 9. A scholarship, (g)(2): $6,000 of fall tuition less a $3,000 scholarship excludable under
+# section 117 allocable to the term = $3,000: $2,000 + 25% of $1,000 = $2,250; 40% of it $900.
+event individual(pat) on 2025-04-15 attested by pat
+event adjusted_gross_income(pat, 2024) = $20,000 on 2025-04-15 attested by pat
+event academic_period_begins(pat, pat, fall_2024) = 2024-08-26 on 2025-04-15 attested by pat
+event meets_hea_484a1(pat, pat, fall_2024) on 2025-04-15 attested by pat
+event half_time_workload(pat, pat, fall_2024) on 2025-04-15 attested by pat
+event expenses_paid_25A(pat, pat, fall_2024, 2024, tuition_and_fees) = $6,000 on 2025-04-15 attested by pat
+event tax_free_assistance_25A(pat, pat, fall_2024) = $3,000 on 2025-04-15 attested by pat
+event elects_american_opportunity(pat, pat, 2024) on 2025-04-15 attested by pat
+event taxpayer_id(pat, pat, 2024) on 2025-04-15 attested by pat
+event tin_issued_in_time_25A(pat, pat, 2024) on 2025-04-15 attested by pat
+event institution_ein_included(pat, pat, 2024) on 2025-04-15 attested by pat
+event payee_statement_6050S(pat, pat, 2024) on 2025-04-15 attested by pat
+expect credit(pat, 2024, sec25A) = $2,250
+expect refundable_credit(pat, 2024, sec25A) = $900
+
+# 10. A child to whom section 1(g) applies (17 at the close of 2024, a parent living, no joint
+# return), paying her own $4,000 of tuition and claimed by nobody: the credit is $2,500, but the
+# second sentence of (i) takes away the refundable part.
+event individual(quinn) on 2025-04-15 attested by quinn
+event age_at_close(quinn, 2024) = 17 on 2025-04-15 attested by quinn
+event parent_alive_at_close(quinn, 2024) on 2025-04-15 attested by quinn
+event adjusted_gross_income(quinn, 2024) = $10,000 on 2025-04-15 attested by quinn
+event academic_period_begins(quinn, quinn, fall_2024) = 2024-08-26 on 2025-04-15 attested by quinn
+event meets_hea_484a1(quinn, quinn, fall_2024) on 2025-04-15 attested by quinn
+event half_time_workload(quinn, quinn, fall_2024) on 2025-04-15 attested by quinn
+event expenses_paid_25A(quinn, quinn, fall_2024, 2024, tuition_and_fees) = $4,000 on 2025-04-15 attested by quinn
+event elects_american_opportunity(quinn, quinn, 2024) on 2025-04-15 attested by quinn
+event taxpayer_id(quinn, quinn, 2024) on 2025-04-15 attested by quinn
+event tin_issued_in_time_25A(quinn, quinn, 2024) on 2025-04-15 attested by quinn
+event institution_ein_included(quinn, quinn, 2024) on 2025-04-15 attested by quinn
+event payee_statement_6050S(quinn, quinn, 2024) on 2025-04-15 attested by quinn
+expect credit(quinn, 2024, sec25A) = $2,500
+expect refundable_credit(quinn, 2024, sec25A) = $0
+
+# 11. Married, filing separately: (g)(6) applies the section only on a joint return. Nothing.
+event individual(ray) on 2025-04-15 attested by ray
+event married(ray, 2024) on 2025-04-15 attested by ray
+event adjusted_gross_income(ray, 2024) = $40,000 on 2025-04-15 attested by ray
+event academic_period_begins(ray, ray, fall_2024) = 2024-08-26 on 2025-04-15 attested by ray
+event meets_hea_484a1(ray, ray, fall_2024) on 2025-04-15 attested by ray
+event half_time_workload(ray, ray, fall_2024) on 2025-04-15 attested by ray
+event expenses_paid_25A(ray, ray, fall_2024, 2024, tuition_and_fees) = $4,000 on 2025-04-15 attested by ray
+event elects_american_opportunity(ray, ray, 2024) on 2025-04-15 attested by ray
+event taxpayer_id(ray, ray, 2024) on 2025-04-15 attested by ray
+event tin_issued_in_time_25A(ray, ray, 2024) on 2025-04-15 attested by ray
+event institution_ein_included(ray, ray, 2024) on 2025-04-15 attested by ray
+event payee_statement_6050S(ray, ray, 2024) on 2025-04-15 attested by ray
+expect credit(ray, 2024, sec25A) = $0
+expect refundable_credit(ray, 2024, sec25A) = $0
+
+# 12. A dependent who pays her own tuition, (g)(3): tia pays $4,000 and receives the payee
+# statement; her father sam is allowed the deduction for her under section 151. Her payments are
+# treated as his, and her statement as received by him: his credit is $2,500, 40% of it $1,000.
+# She is allowed none.
+event individual(sam) on 2025-04-15 attested by sam
+event adjusted_gross_income(sam, 2024) = $70,000 on 2025-04-15 attested by sam
+event deduction_151(sam, tia, 2024) on 2025-04-15 attested by sam
+event academic_period_begins(sam, tia, fall_2024) = 2024-08-26 on 2025-04-15 attested by sam
+event meets_hea_484a1(sam, tia, fall_2024) on 2025-04-15 attested by sam
+event half_time_workload(sam, tia, fall_2024) on 2025-04-15 attested by sam
+event elects_american_opportunity(sam, tia, 2024) on 2025-04-15 attested by sam
+event taxpayer_id(sam, tia, 2024) on 2025-04-15 attested by sam
+event tin_issued_in_time_25A(sam, tia, 2024) on 2025-04-15 attested by sam
+event institution_ein_included(sam, tia, 2024) on 2025-04-15 attested by sam
+event individual(tia) on 2025-04-15 attested by tia
+event adjusted_gross_income(tia, 2024) = $8,000 on 2025-04-15 attested by tia
+event academic_period_begins(tia, tia, fall_2024) = 2024-08-26 on 2025-04-15 attested by tia
+event expenses_paid_25A(tia, tia, fall_2024, 2024, tuition_and_fees) = $4,000 on 2025-04-15 attested by tia
+event payee_statement_6050S(tia, tia, 2024) on 2025-04-15 attested by tia
+expect credit(sam, 2024, sec25A) = $2,500
+expect refundable_credit(sam, 2024, sec25A) = $1,000
+expect credit(tia, 2024, sec25A) = $0
+
+# 13. Modified AGI $90,000, single: $10,000 over $80,000, a ratio of $10,000 to $10,000, so each
+# credit is reduced by all of it. A Lifetime Learning Credit of 20% of $5,000 = $1,000 comes to
+# nothing.
+event individual(uma) on 2025-04-15 attested by uma
+event adjusted_gross_income(uma, 2024) = $90,000 on 2025-04-15 attested by uma
+event academic_period_begins(uma, uma, fall_2024) = 2024-08-26 on 2025-04-15 attested by uma
+event expenses_paid_25A(uma, uma, fall_2024, 2024, tuition_and_fees) = $5,000 on 2025-04-15 attested by uma
+event taxpayer_id(uma, uma, 2024) on 2025-04-15 attested by uma
+event payee_statement_6050S(uma, uma, 2024) on 2025-04-15 attested by uma
+expect credit(uma, 2024, sec25A) = $0
+
+# 14. The Lifetime Learning Credit reduced: $14,000 of tuition, capped at $10,000: 20% = $2,000.
+# Modified AGI $82,000 is $2,000 over $80,000, a ratio of 1/5: $2,000 - $400 = $1,600.
+event individual(vic) on 2025-04-15 attested by vic
+event adjusted_gross_income(vic, 2024) = $82,000 on 2025-04-15 attested by vic
+event academic_period_begins(vic, vic, fall_2024) = 2024-08-26 on 2025-04-15 attested by vic
+event expenses_paid_25A(vic, vic, fall_2024, 2024, tuition_and_fees) = $14,000 on 2025-04-15 attested by vic
+event taxpayer_id(vic, vic, 2024) on 2025-04-15 attested by vic
+event payee_statement_6050S(vic, vic, 2024) on 2025-04-15 attested by vic
+expect credit(vic, 2024, sec25A) = $1,600
+expect refundable_credit(vic, 2024, sec25A) = $0
+
+# 15. A felony drug conviction, (b)(2)(D): it bars the American Opportunity Tax Credit for the
+# expenses of the fall term, the period it falls before the end of the year of, but not of the
+# spring term. $2,000 of spring tuition: 100% of it, $2,000; 40% of it $800. The fall term's
+# $2,000 does not go to the Lifetime Learning Credit: an American Opportunity Tax Credit is
+# allowed for the student, and (c)(2)(A) keeps out all his expenses.
+event individual(wes) on 2025-04-15 attested by wes
+event adjusted_gross_income(wes, 2024) = $35,000 on 2025-04-15 attested by wes
+event academic_period_begins(wes, wes, spring_2024) = 2024-01-08 on 2025-04-15 attested by wes
+event academic_period_begins(wes, wes, fall_2024) = 2024-08-26 on 2025-04-15 attested by wes
+event meets_hea_484a1(wes, wes, spring_2024) on 2025-04-15 attested by wes
+event half_time_workload(wes, wes, spring_2024) on 2025-04-15 attested by wes
+event expenses_paid_25A(wes, wes, spring_2024, 2024, tuition_and_fees) = $2,000 on 2025-04-15 attested by wes
+event expenses_paid_25A(wes, wes, fall_2024, 2024, tuition_and_fees) = $2,000 on 2025-04-15 attested by wes
+event convicted_drug_felony(wes, wes, fall_2024) on 2025-04-15 attested by wes
+event elects_american_opportunity(wes, wes, 2024) on 2025-04-15 attested by wes
+event taxpayer_id(wes, wes, 2024) on 2025-04-15 attested by wes
+event tin_issued_in_time_25A(wes, wes, 2024) on 2025-04-15 attested by wes
+event institution_ein_included(wes, wes, 2024) on 2025-04-15 attested by wes
+event payee_statement_6050S(wes, wes, 2024) on 2025-04-15 attested by wes
+expect credit(wes, 2024, sec25A) = $2,000
+expect refundable_credit(wes, 2024, sec25A) = $800
+
+# 16. No taxpayer identification number for the student on the return, (g)(1)(A): no credit for
+# her expenses under either part, though they would have given $2,500.
+event individual(xan) on 2025-04-15 attested by xan
+event adjusted_gross_income(xan, 2024) = $50,000 on 2025-04-15 attested by xan
+event deduction_151(xan, yul, 2024) on 2025-04-15 attested by xan
+event academic_period_begins(xan, yul, fall_2024) = 2024-08-26 on 2025-04-15 attested by xan
+event meets_hea_484a1(xan, yul, fall_2024) on 2025-04-15 attested by xan
+event half_time_workload(xan, yul, fall_2024) on 2025-04-15 attested by xan
+event expenses_paid_25A(xan, yul, fall_2024, 2024, tuition_and_fees) = $4,000 on 2025-04-15 attested by xan
+event elects_american_opportunity(xan, yul, 2024) on 2025-04-15 attested by xan
+event institution_ein_included(xan, yul, 2024) on 2025-04-15 attested by xan
+event payee_statement_6050S(xan, yul, 2024) on 2025-04-15 attested by xan
+expect credit(xan, 2024, sec25A) = $0

@@ -1,0 +1,67 @@
+case sec45 "Section 45: the renewable electricity production credit"
+# Each worked by hand. The deflators and prices are chosen to give round numbers, not the published
+# ones.
+
+use rules.title26.sec45
+
+event gdp_price_deflator(1992) = 100 on 1993-03-14 attested by department_of_commerce
+event gdp_price_deflator(2022) = 180 on 2023-03-14 attested by department_of_commerce
+event gdp_price_deflator(2023) = 185 on 2024-03-14 attested by department_of_commerce
+
+# 2023, a factor of 1.8. A wind farm placed in service in 2015: 1.5 cents x 1.8 = 2.7 cents;
+# 100,000,000 kWh, $2,700,000. Another, begun in 2018 and placed in service in 2020, loses 40
+# percent: $1,620,000. A landfill gas plant from 2015 gets half, 1.35 cents, rounded to 1.4:
+# 10,000,000 kWh, $140,000.
+event renewable_facility_45(power, ridge) = wind on 2024-03-15 attested by power
+event renewable_placed_45(power, ridge) = 2015-06-01 on 2024-03-15 attested by power
+event renewable_construction_45(power, ridge) = 2014 on 2024-03-15 attested by power
+event renewable_kwh_45(power, 2023, ridge) = 100000000 on 2024-03-15 attested by power
+event renewable_facility_45(power, mesa) = wind on 2024-03-15 attested by power
+event renewable_placed_45(power, mesa) = 2020-06-01 on 2024-03-15 attested by power
+event renewable_construction_45(power, mesa) = 2018 on 2024-03-15 attested by power
+event renewable_kwh_45(power, 2023, mesa) = 100000000 on 2024-03-15 attested by power
+event renewable_facility_45(power, dump) = landfill_gas on 2024-03-15 attested by power
+event renewable_placed_45(power, dump) = 2015-06-01 on 2024-03-15 attested by power
+event renewable_construction_45(power, dump) = 2014 on 2024-03-15 attested by power
+event renewable_kwh_45(power, 2023, dump) = 10000000 on 2024-03-15 attested by power
+expect business_credit(power, 2023, sec45) = $4,460,000
+
+# 2023: a hydropower addition placed in service in 2022 still gets half: 0.3 cents x 1.8 / 2 = 0.27
+# cents, rounded to 0.3, and with the wage and apprenticeship requirements five times that, 1.5
+# cents: 1,000,000 kWh, $15,000
+event renewable_facility_45(dam, turbine) = hydropower on 2024-03-15 attested by dam
+event renewable_placed_45(dam, turbine) = 2022-06-01 on 2024-03-15 attested by dam
+event renewable_construction_45(dam, turbine) = 2021 on 2024-03-15 attested by dam
+event renewable_wages_45(dam, turbine) on 2024-03-15 attested by dam
+event renewable_kwh_45(dam, 2023, turbine) = 1000000 on 2024-03-15 attested by dam
+expect business_credit(dam, 2023, sec45) = $15,000
+
+# 2023: a solar farm placed in service in 2023 meeting the requirements: 0.3 cents x 1.8 = 0.54
+# cents, rounded to 0.55, five times 2.75 cents; 10,000,000 kWh, $275,000. With domestic content in
+# an energy community, 10 percent more twice: $330,000.
+event renewable_facility_45(sunco, field) = solar on 2024-03-15 attested by sunco
+event renewable_placed_45(sunco, field) = 2023-06-01 on 2024-03-15 attested by sunco
+event renewable_construction_45(sunco, field) = 2022 on 2024-03-15 attested by sunco
+event renewable_wages_45(sunco, field) on 2024-03-15 attested by sunco
+event renewable_domestic_45(sunco, field) on 2024-03-15 attested by sunco
+event renewable_community_45(sunco, field) on 2024-03-15 attested by sunco
+event renewable_kwh_45(sunco, 2023, field) = 10000000 on 2024-03-15 attested by sunco
+expect business_credit(sunco, 2023, sec45) = $330,000
+
+# 2024, a factor of 1.85: the 2015 wind farm's rate is 2.775 cents, rounded to 2.8; 30,000,000 kWh,
+# $840,000. The phaseout begins at 8 cents x 1.85 = 14.8 cents, and wind's reference price of 15.8
+# cents is a third of 3 cents over it: $560,000.
+event electricity_reference_price(2024, wind) = $0.158 on 2024-04-01 attested by secretary
+event renewable_kwh_45(power, 2024, ridge) = 30000000 on 2025-03-15 attested by power
+expect business_credit(power, 2024, sec45) = $560,000
+
+# 2024: a city electing direct payment for a solar farm begun and placed in service in 2024, meeting
+# the requirements but without domestic content: 0.3 cents x 1.85 = 0.555 cents, rounded to 0.55,
+# five times 2.75 cents; 10,000,000 kWh, $275,000, and 90 percent of it $247,500
+event renewable_facility_45(city, roofs) = solar on 2025-03-15 attested by city
+event renewable_placed_45(city, roofs) = 2024-06-01 on 2025-03-15 attested by city
+event renewable_construction_45(city, roofs) = 2024 on 2025-03-15 attested by city
+event renewable_wages_45(city, roofs) on 2025-03-15 attested by city
+event renewable_elective_45(city, 2024) on 2025-03-15 attested by city
+event renewable_kwh_45(city, 2024, roofs) = 10000000 on 2025-03-15 attested by city
+expect business_credit(city, 2024, sec45) = $247,500

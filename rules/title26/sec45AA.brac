@@ -1,0 +1,50 @@
+public sec45AA "Military spouse retirement plan eligibility credit for small employers: 26 U.S.C. 45AA (United States Code, 2024 edition, pages 322 and 323)"
+# The military spouse retirement plan eligibility credit, a business credit of section 38(b), as
+# the 2024 edition prints it: for each military spouse taking part in an eligible small employer's
+# defined contribution plan, $200 and the employer's contributions up to $300, for the year the
+# spouse began taking part and the two after.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+# Read into the text, where it does not say so in words: the $300 of (a)(2) is for each such
+# employee.
+# Not encoded, and taken as stated: who is an eligible small employer, a military spouse (and not a
+# highly compensated employee), and an eligible defined contribution plan ((c) to (e)), and the
+# aggregation of (f).
+
+use rules.title26.elsewhere
+
+link "(\d+[A-Z]*)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45AA"
+
+types Employer: party, Worker: party, Year: number, Amount: USD
+
+fact eligible_small_employer_45AA(Employer, Year) "an eligible small employer, as subsection (c) defines one"
+    attested by Employer
+fact military_spouse_participant(Employer, Worker, Year)
+    "a military spouse, as subsection (d) defines one, employed by the employer and participating in its eligible defined contribution plan at some time in the taxable year"
+    attested by Employer
+fact began_participating_45AA(Employer, Worker) = Year "the taxable year that includes the date the individual began participating in the plan"
+    attested by Employer
+fact employer_contributions_45AA(Employer, Worker, Year) = Amount
+    "the employer's contributions to its eligible defined contribution plans for the employee in the taxable year, other than elective deferrals"
+    attested by Employer
+
+rule 45AA(a) "$200, and the employer's contributions up to $300, for each military spouse participating"
+    cites 45AA(a)(1) "$200 with respect to each military spouse who is an employee of such employer"
+    cites 45AA(a)(2) "as do not exceed $300"
+    cites 45AA(b) "for the taxable year which includes the date on which such individual began participating in the eligible defined contribution plan of the employer and the 2 succeeding taxable years"
+    per_spouse_45AA(E, Y, W) = $200 + min(Contributed, $300)
+    when
+        military_spouse_participant(E, W, Y)
+        began_participating_45AA(E, W) = First
+        Y >= First
+        Y <= First + 2
+        Contributed = sum of employer_contributions_45AA(E, W, Y)
+
+rule 45AA(a)-sum "the credit: the sum for the year"
+    cites 45AA(a) "is an amount equal to the sum of"
+    business_credit(E, Y, :sec45AA) = Total
+    when
+        per_spouse_45AA(E, Y, _) = _
+        eligible_small_employer_45AA(E, Y)
+        Total = sum of per_spouse_45AA(E, Y, _)

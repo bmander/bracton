@@ -1,0 +1,836 @@
+public sec24 "Child tax credit: 26 U.S.C. 24 (United States Code, 2024 edition, pages 80 to 88)"
+# Section 24 of the income tax, as the 2024 edition prints it: a credit for each qualifying child,
+# reduced as modified adjusted gross income rises, part of it refundable; from 2018 through 2025 a
+# larger credit and $500 for each other dependent (subsection (h)); in 2021 a larger credit still,
+# for children under 18, refundable whole, with advance payments to reconcile ((i) and (j)); and
+# from 2021 the possessions ((k)). Its text ends on page 83; the pages after are its notes.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer: name the couple. `credit(T, Y, :sec24)` is the whole credit the section allows, before
+# section 26 limits it, after advance payments under (j)(1); `refundable_credit(T, Y, :sec24)` is
+# the part (d), or in 2021 (i)(1), treats as a credit of subpart C. Section 26 (sec26.brac) takes
+# the refundable part out of what it limits.
+#
+# What is decided: a taxable year beginning in 2016 through 2025. The text took its present form,
+# but for (h) to (k), with the taxable years beginning after December 18, 2015 (the $3,000 of
+# (d)(1)(B)(i) and subsection (g), notes on page 86); (h) is for 2018 through 2025; (i) and (j) for
+# 2021; (k) from 2021. Left an open issue:
+#   - a year before 2016, when the text read otherwise, and a year after 2025, past the edition's
+#     reach (it is current to January 2025): `24(a)-not-settled`, `24(d)-not-settled`;
+#   - the $1,400 of (h)(5) after 2018, where the price indexes it is adjusted from are not on record
+#     (sec1.brac's `cost_of_living_adjustment`);
+#   - the refundable part under (d), where the taxpayer has a credit under section 25A: (d)(1)(B)
+#     needs the credits of subpart A without what section 25A treats as a credit of subpart C, and
+#     that part (`refundable_credit`) cannot be read here without the term resting on itself.
+# The refundable part under (d) needs the limit of section 26(a), `limit_26` in sec26.brac, so it is
+# undecided wherever the tax of section 1 is (in sec1.brac, 2016 and 2017, and a year after 2018
+# without the price indexes). It takes the other credits of subpart A as their own sections
+# conclude `credit`: the credit of a section not yet encoded counts for nothing there.
+#
+# Read into the text, where it does not say so in words:
+#   - a qualifying child "has not attained age 17" (18 in 2021) by the close of the calendar year
+#     in which the taxable year begins, as (i)(3) says of age 6 and (c)(1) said in words before
+#     2005 (the note on page 85): the child's own `age_at_close` (sec1.brac) for that year;
+#   - section 152(c) is read with section 152(e): `qualifying_child` (sec2.brac, read without
+#     152(e)) or `qualifying_child_by_152e`;
+#   - the deduction under section 151 is allowed for 2018 through 2025 though the exemption amount is
+#     zero (section 151(d)(5)(B)): `deduction_151` is stated so;
+#   - (h)(5)(A)'s cap "with respect to any qualifying child" is $1,400 times the qualifying children
+#     the credit is allowed for, against the credit without (h)(4);
+#   - (d)(1)(B)(ii) counts the qualifying children of (c), whether or not the credit is allowed for
+#     each; (e)(1) speaks of a qualifying child only, so not of the other dependents of (h)(4)(A),
+#     but it does of a qualifying child (h)(4)(C) makes one of them;
+#   - (e)(2), on a joint return, is of either spouse's number;
+#   - the disallowance period of (g)(1) follows the most recent determination before the year in
+#     question, so that any determination reaches the 10 (or 2) taxable years after it;
+#   - (d)(1)(B)(i)'s earned income "taken into account in computing taxable income" is
+#     `earned_income_32` as stated, without combat pay; what section 112 excludes is added to it;
+#   - (i)(1)(B)'s "credit determined under subsection (a)" is the credit after (b) and (i)(4), and
+#     the advance payments of (j)(1) reduce first the part that is refundable;
+#   - (k) applies from 2021 (Pub. L. 117-2, section 9612(b), page 86); "a plan is not approved"
+#     in (k)(3)(C)(ii) is the Secretary's not having stated that one is.
+# Not encoded: (d)(2)'s taxes and the credit of section 32, which are taken as stated; (k)(1)(A),
+# (k)(3)(A) and (B) and (k)(4), payments to the possessions, on which no taxpayer's credit turns; the
+# credit (k)(2)(B)(i) makes allowable to a resident of Puerto Rico, which nothing here denies; how
+# advance payments are figured (section 7527A), taken as stated. The increase in tax (j)(2) makes
+# is `tax_increase_24j2`, which section 1's tax does not yet take in. Of the notes: the amendments,
+# but for the effective dates, and the note on refunds disregarded (Pub. L. 107-16, section 203),
+# which speaks of other programs.
+
+use rules.title26.elsewhere
+use rules.title26.sec2
+use rules.title26.sec26
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/24"
+
+types Taxpayer: party, Person: party, Year: number, Amount: USD, N: number,
+    Exclusion: one of (:sec911, :sec931, :sec933), Kind: one of (:fraud, :reckless),
+    Possession: one of (:puerto_rico, :american_samoa), Status: one of (:joint, :head, :other)
+
+# ---- what these pages take from sections not yet encoded, and from the taxpayer
+
+fact qualifying_child_by_152e(Taxpayer, Person, Year)
+    "the child is treated by section 152(e) as a qualifying child of the taxpayer, a noncustodial parent"
+    attested by Taxpayer
+fact not_citizen_national_or_resident_us(Taxpayer, Person, Year)
+    "the individual is not a citizen, national or resident of the United States, and so would not be a dependent were section 152(b)(3)(A) read without all that follows ""resident of the United States"""
+    attested by Taxpayer
+fact tin_issued_after_due_date(Taxpayer, Person, Year)
+    "the person's taxpayer identification number was issued after the due date for filing the return for the taxable year (for the taxpayer itself, on a joint return, either spouse's)"
+    attested by Taxpayer
+fact ssn_on_return_24h7(Taxpayer, Person, Year)
+    "the child's social security number is on the return for the taxable year, issued by the Social Security Administration before the return's due date, to a citizen or under section 205(c)(2)(B)(i)(I) of the Social Security Act (or the part of subclause (III) that relates to it)"
+    attested by Taxpayer
+fact short_taxable_year(Taxpayer, Year) "the taxable year covers a period of less than 12 months"
+    attested by Taxpayer
+fact closed_by_death(Taxpayer, Year) "the taxable year was closed by reason of the taxpayer's death"
+    attested by Taxpayer
+fact final_determination_24g(Taxpayer, Year, Kind)
+    "a final determination that the taxpayer's claim of the credit of section 24 for the taxable year was due to fraud (:fraud), or to reckless or intentional disregard of rules and regulations but not to fraud (:reckless)"
+    attested by Taxpayer or :secretary
+fact denied_24g2(Taxpayer, Year)
+    "the taxpayer was denied the credit of section 24 for the taxable year as a result of the deficiency procedures under subchapter B of chapter 63"
+    attested by Taxpayer or :secretary
+fact eligibility_shown_24g2(Taxpayer, Year)
+    "the taxpayer has provided the information the Secretary requires to demonstrate eligibility for the credit of section 24 for the taxable year"
+    attested by :secretary
+fact excluded_911_931_933(Taxpayer, Year, Exclusion) = Amount
+    "an amount excluded from gross income for the taxable year under section 911, 931 or 933, as named; one under section 911 is excluded by the taxpayer's election"
+    attested by Taxpayer
+fact combat_pay_112(Taxpayer, Year) = Amount "the amount excluded from gross income for the taxable year by reason of section 112"
+    attested by Taxpayer
+fact taxes_3101_3201a(Taxpayer, Year) = Amount
+    "the taxes imposed by sections 3101 and 3201(a) on amounts the taxpayer received during the calendar year in which the taxable year begins"
+    attested by Taxpayer
+fact taxes_1401(Taxpayer, Year) = Amount "the taxes imposed by section 1401 on the taxpayer's self-employment income for the taxable year"
+    attested by Taxpayer
+fact taxes_3211a(Taxpayer, Year) = Amount
+    "the taxes imposed by section 3211(a) on amounts the taxpayer received during the calendar year in which the taxable year begins"
+    attested by Taxpayer
+fact paid_under_3121l(Taxpayer, Year) = Amount
+    "amounts paid under an agreement under section 3121(l), equivalent to the taxes of sections 3101 and 3201(a), for the calendar year in which the taxable year begins"
+    attested by Taxpayer
+fact credit_allowed_32(Taxpayer, Year) = Amount "the credit allowed under section 32 for the taxable year"
+    attested by Taxpayer
+fact bona_fide_resident_937(Taxpayer, Year, Possession)
+    "a bona fide resident of the possession, within the meaning of section 937(a), for the taxable year"
+    attested by Taxpayer
+fact mirror_code_credit_24(Taxpayer, Year)
+    "a credit is allowable to the individual for the taxable year against the taxes of a possession with a mirror code tax system, by reason of section 24 applying in that possession"
+    attested by Taxpayer
+fact samoa_plan_approved(Year)
+    "a plan under which American Samoa will promptly distribute the payments of section 24(k)(3)(A) to its residents is approved by the Secretary for the taxable year"
+    attested by :secretary
+fact samoa_distribution_eligible(Taxpayer, Year) "the individual is eligible for a distribution under that plan"
+    attested by Taxpayer
+fact advance_payments_7527A(Taxpayer, Year) = Amount
+    "the aggregate amount of the payments made to the taxpayer under section 7527A during the taxable year"
+    attested by Taxpayer or :secretary
+fact children_in_advance_7527A(Taxpayer, Year) = N
+    "the number of qualified children taken into account in determining the annual advance amount under section 7527A, for months beginning in the taxable year"
+    attested by Taxpayer or :secretary
+
+# ---- (c): a qualifying child
+
+rule claims-child "a taxpayer with a child or dependent the section may speak of"
+    claims_24(T, Y)
+    when
+        qualifying_child(T, _, Y)
+
+rule claims-child-152e "or a child section 152(e) makes a qualifying child"
+    claims_24(T, Y)
+    when
+        qualifying_child_by_152e(T, _, Y)
+
+rule claims-dependent "or any other dependent"
+    claims_24(T, Y)
+    when
+        dependent(T, _, Y)
+
+rule 152(c) "a qualifying child as section 152(c) defines one"
+    cites 24(c)(1) "a qualifying child of the taxpayer (as defined in section 152(c))"
+    child_152c(T, P, Y)
+    when
+        qualifying_child(T, P, Y)
+
+rule 152(e) "or one section 152(e) treats as the qualifying child of a noncustodial parent"
+    cites 24(c)(1) "a qualifying child of the taxpayer (as defined in section 152(c))"
+    child_152c(T, P, Y)
+    when
+        qualifying_child_by_152e(T, P, Y)
+
+rule 24(c)(1) "a qualifying child: a qualifying child under section 152(c) who has not attained age 17"
+    cites "The term ""qualifying child"" means a qualifying child of the taxpayer (as defined in section 152(c)) who has not attained age 17"
+    qualifying_child_24(T, P, Y)
+    when
+        child_152c(T, P, Y)
+        age_at_close(P, Y) = Age
+        Age < 17
+
+rule 24(i)(2)(A) "in 2021, one who has not attained age 18"
+    cites "by substituting ""age 18"" for ""age 17"" in subsection (c)(1)"
+    cites 24(i) "In the case of any taxable year beginning after December 31, 2020, and before January 1, 2022"
+    qualifying_child_24(T, P, Y)
+    when
+        child_152c(T, P, Y)
+        Y = 2021
+        age_at_close(P, Y) = Age
+        Age < 18
+
+rule 24(c)(2) "not one who would not be a dependent but for living in a country next to the United States"
+    cites "The term ""qualifying child"" shall not include any individual who would not be a dependent if subparagraph (A) of section 152(b)(3) were applied without regard to all that follows ""resident of the United States"""
+    disapplies 24(c)(1) for qualifying_child_24(T, P, Y)
+    disapplies 24(i)(2)(A) for qualifying_child_24(T, P, Y)
+    when
+        not_citizen_national_or_resident_us(T, P, Y)
+
+# ---- (a), (h)(2), (i)(3): the amount for each qualifying child
+
+rule 24(a) "$1,000 for each qualifying child for whom the taxpayer is allowed a deduction under section 151"
+    cites "with respect to each qualifying child of the taxpayer for which the taxpayer is allowed a deduction under section 151 an amount equal to $1,000"
+    child_amount(T, P, Y) = $1,000
+    when
+        qualifying_child_24(T, P, Y)
+        deduction_151(T, P, Y)
+
+rule 24(h)(2) "for 2018 through 2025, $2,000"
+    overrides 24(a)
+    cites "Subsection (a) shall be applied by substituting ""$2,000"" for ""$1,000"""
+    cites 24(h)(1) "In the case of a taxable year beginning after December 31, 2017, and before January 1, 2026"
+    child_amount(T, P, Y) = $2,000
+    when
+        qualifying_child_24(T, P, Y)
+        deduction_151(T, P, Y)
+        Y >= 2018
+        Y <= 2025
+
+rule 24(i)(3) "in 2021, $3,000"
+    overrides 24(h)(2)
+    cites "Subsection (h)(2) shall not apply and subsection (a) shall be applied by substituting"
+    cites "$3,000"
+    child_amount(T, P, Y) = $3,000
+    when
+        qualifying_child_24(T, P, Y)
+        deduction_151(T, P, Y)
+        Y = 2021
+
+rule 24(i)(3)-under-6 "and $3,600 for a child who has not attained age 6 by the close of 2021"
+    overrides 24(i)(3)
+    cites 24(i)(3) "($3,600 in the case of a qualifying child who has not attained age 6 as of the close of the calendar year in which the taxable year of the taxpayer begins)"
+    child_amount(T, P, Y) = $3,600
+    when
+        qualifying_child_24(T, P, Y)
+        deduction_151(T, P, Y)
+        Y = 2021
+        age_at_close(P, Y) = Age
+        Age < 6
+
+rule tin-on-return "the child's taxpayer identification number is on the return, or its social security number, which is one"
+    tin_on_return_24(T, P, Y)
+    when
+        taxpayer_id(T, P, Y)
+
+rule ssn-on-return "the social security number (h)(7) asks for is a taxpayer identification number"
+    tin_on_return_24(T, P, Y)
+    when
+        ssn_on_return_24h7(T, P, Y)
+
+rule 24(e)(1) "nothing for a qualifying child whose name and taxpayer identification number are not on the return"
+    cites "No credit shall be allowed under this section to a taxpayer with respect to any qualifying child unless the taxpayer includes the name and taxpayer identification number of such qualifying child on the return of tax for the taxable year"
+    cites PL114-113.205(c) "shall apply to any return of tax, and any amendment or supplement to any return of tax, which is filed after the date of the enactment of this Act"
+    disapplies 24(a) for child_amount(T, P, Y)
+    disapplies 24(h)(2) for child_amount(T, P, Y)
+    disapplies 24(i)(3) for child_amount(T, P, Y)
+    disapplies 24(i)(3)-under-6 for child_amount(T, P, Y)
+    when
+        qualifying_child_24(T, P, Y)
+        not tin_on_return_24(T, P, Y)
+
+rule 24(e)(1)-dependent "nor $500 under (h)(4)(C) for such a child"
+    cites 24(e)(1) "No credit shall be allowed under this section to a taxpayer with respect to any qualifying child unless"
+    disapplies 24(h)(4)(C) for other_dependent_amount(T, P, Y)
+    when
+        qualifying_child_24(T, P, Y)
+        not tin_on_return_24(T, P, Y)
+
+rule 24(e)(1)-late "nor for one whose number was issued after the return's due date"
+    cites 24(e)(1) "such taxpayer identification number was issued on or before the due date for filing such return"
+    disapplies 24(a) for child_amount(T, P, Y)
+    disapplies 24(h)(2) for child_amount(T, P, Y)
+    disapplies 24(i)(3) for child_amount(T, P, Y)
+    disapplies 24(i)(3)-under-6 for child_amount(T, P, Y)
+    when
+        qualifying_child_24(T, P, Y)
+        tin_issued_after_due_date(T, P, Y)
+
+rule 24(e)(1)-late-dependent "nor $500 under (h)(4)(C) for one whose number was issued late"
+    cites 24(e)(1) "such taxpayer identification number was issued on or before the due date for filing such return"
+    disapplies 24(h)(4)(C) for other_dependent_amount(T, P, Y)
+    when
+        qualifying_child_24(T, P, Y)
+        tin_issued_after_due_date(T, P, Y)
+
+rule 24(h)(7) "for 2018 through 2025, nothing for a qualifying child whose social security number is not on the return"
+    cites "No credit shall be allowed under this section to a taxpayer with respect to any qualifying child unless the taxpayer includes the social security number of such child on the return of tax for the taxable year"
+    cites 24(h)(7)(B) "before the due date for such return"
+    disapplies 24(a) for child_amount(T, P, Y)
+    disapplies 24(h)(2) for child_amount(T, P, Y)
+    disapplies 24(i)(3) for child_amount(T, P, Y)
+    disapplies 24(i)(3)-under-6 for child_amount(T, P, Y)
+    when
+        qualifying_child_24(T, P, Y)
+        Y >= 2018
+        Y <= 2025
+        not ssn_on_return_24h7(T, P, Y)
+
+# ---- (h)(4): $500 for each other dependent, 2018 through 2025
+
+rule 24(h)(4)(A) "$500 for each dependent who is not a qualifying child"
+    cites "shall be increased by $500 for each dependent of the taxpayer (as defined in section 152) other than a qualifying child described in subsection (c)"
+    cites 24(i)(2)(B) "by substituting ""described in subsection (c) (determined after the application of subsection (i)(2)(A))"" for ""described in subsection (c)"" in subsection (h)(4)(A)"
+    other_dependent_amount(T, P, Y) = $500
+    when
+        dependent(T, P, Y)
+        Y >= 2018
+        Y <= 2025
+        not qualifying_child_24(T, P, Y)
+
+rule 24(h)(4)(B) "not for one who would not be a dependent but for living in a country next to the United States"
+    cites "Subparagraph (A) shall not apply with respect to any individual who would not be a dependent if subparagraph (A) of section 152(b)(3) were applied without regard to all that follows ""resident of the United States"""
+    disapplies 24(h)(4)(A) for other_dependent_amount(T, P, Y)
+    when
+        not_citizen_national_or_resident_us(T, P, Y)
+
+rule 24(h)(4)(C) "a qualifying child denied the credit for want of a social security number is such a dependent"
+    cites "In the case of any qualifying child with respect to whom a credit is not allowed under this section by reason of paragraph (7), such child shall be treated as a dependent to whom subparagraph (A) applies"
+    other_dependent_amount(T, P, Y) = $500
+    when
+        qualifying_child_24(T, P, Y)
+        deduction_151(T, P, Y)
+        Y >= 2018
+        Y <= 2025
+        not ssn_on_return_24h7(T, P, Y)
+
+# ---- (b): the reduction for modified adjusted gross income
+
+rule 24(b)(1)-income "modified adjusted gross income: adjusted gross income, increased by what sections 911, 931 and 933 exclude"
+    cites 24(b)(1) "the term ""modified adjusted gross income"" means adjusted gross income increased by any amount excluded from gross income under section 911, 931, or 933"
+    modified_agi_24(T, Y) = Income + Excluded
+    when
+        claims_24(T, Y)
+        adjusted_gross_income(T, Y) = Income
+        Excluded = sum of excluded_911_931_933(T, Y, _)
+
+rule 24(b)(2)(A) "the threshold amount: $110,000 for a joint return"
+    cites "$110,000 in the case of a joint return"
+    threshold_24b(T, Y) = $110,000
+    when
+        modified_agi_24(T, Y) = _
+        joint_return(T, Y)
+
+rule 24(b)(2)(B) "$75,000 for an individual who is not married, as section 7703 determines"
+    cites "$75,000 in the case of an individual who is not married"
+    cites 24(b)(2) "For purposes of this paragraph, marital status shall be determined under section 7703"
+    threshold_24b(T, Y) = $75,000
+    when
+        modified_agi_24(T, Y) = _
+        not married(T, Y)
+        not joint_return(T, Y)
+
+rule 24(b)(2)(C) "$55,000 for a married individual filing a separate return"
+    cites "$55,000 in the case of a married individual filing a separate return"
+    threshold_24b(T, Y) = $55,000
+    when
+        modified_agi_24(T, Y) = _
+        married(T, Y)
+        not joint_return(T, Y)
+
+rule 24(h)(3) "for 2018 through 2025, $400,000 for a joint return"
+    overrides 24(b)(2)(A)
+    cites "In lieu of the amount determined under subsection (b)(2), the threshold amount shall be $400,000 in the case of a joint return"
+    threshold_24b(T, Y) = $400,000
+    when
+        modified_agi_24(T, Y) = _
+        joint_return(T, Y)
+        Y >= 2018
+        Y <= 2025
+
+rule 24(h)(3)-other "and $200,000 in any other case"
+    overrides 24(b)(2)(B) 24(b)(2)(C)
+    cites 24(h)(3) "($200,000 in any other case)"
+    threshold_24b(T, Y) = $200,000
+    when
+        modified_agi_24(T, Y) = _
+        not joint_return(T, Y)
+        Y >= 2018
+        Y <= 2025
+
+rule 24(b)(1) "$50 for each $1,000, or fraction of $1,000, by which modified adjusted gross income exceeds the threshold amount"
+    cites "shall be reduced (but not below zero) by $50 for each $1,000 (or fraction thereof) by which the taxpayer's modified adjusted gross income exceeds the threshold amount"
+    reduction_24b(T, Y) = $50 * Thousands
+    when
+        modified_agi_24(T, Y) = Income
+        threshold_24b(T, Y) = Threshold
+        Thousands = max(0, 0 - floor(Threshold - Income, $1,000) / $1,000)
+
+# ---- (i)(4): in 2021, the larger credit reduced first
+
+rule status-joint "a joint return"
+    cites 24(i)(4)(B)(i) "in the case of a joint return or surviving spouse (as defined in section 2(a))"
+    status_24(T, Y) = :joint
+    when
+        modified_agi_24(T, Y) = _
+        joint_return(T, Y)
+
+rule status-surviving-spouse "or a surviving spouse, are counted together"
+    cites 24(i)(4)(B)(i) "in the case of a joint return or surviving spouse (as defined in section 2(a))"
+    status_24(T, Y) = :joint
+    when
+        modified_agi_24(T, Y) = _
+        surviving_spouse(T, Y)
+        not joint_return(T, Y)
+
+rule status-head "a head of household"
+    cites 24(i)(4)(B)(ii) "in the case of a head of household (as defined in section 2(b))"
+    status_24(T, Y) = :head
+    when
+        modified_agi_24(T, Y) = _
+        head_of_household(T, Y)
+        not joint_return(T, Y)
+        not surviving_spouse(T, Y)
+
+rule status-other "and any other case"
+    cites 24(i)(4)(B)(iii) "in any other case"
+    status_24(T, Y) = :other
+    when
+        modified_agi_24(T, Y) = _
+        not joint_return(T, Y)
+        not surviving_spouse(T, Y)
+        not head_of_household(T, Y)
+
+table 24(i)(4)(B) "the applicable threshold amount"
+    applicable_threshold_24i4(Status) = Amount
+    row joint   $150,000    cites 24(i)(4)(B)(i) "$150,000"
+    row head    $112,500    cites 24(i)(4)(B)(ii) "$112,500"
+    row other    $75,000    cites 24(i)(4)(B)(iii) "$75,000"
+
+rule 24(i)(4)(C)(ii) "the applicable credit increase amount: the credit with paragraph (3), over the credit without it"
+    cites "the term ""applicable credit increase amount"" means the excess (if any) of"
+    cites 24(i)(4)(C)(ii)(I) "the amount of the credit allowable under this section for the taxable year determined without regard to this paragraph and subsection (b)"
+    cites 24(i)(4)(C)(ii)(II) "the amount of such credit as so determined and without regard to paragraph (3)"
+    credit_increase_24i4(T, Y) = max($0, Children - Counted * $2,000)
+    when
+        claims_24(T, Y)
+        Y = 2021
+        Children = sum of child_amount(T, _, Y)
+        Counted = count of child_amount(T, _, Y)
+
+rule 24(i)(4)(C)(iii) "the applicable phaseout threshold range: the threshold of (b), after (h)(3), over the applicable threshold amount"
+    cites "the term ""applicable phaseout threshold range"" means the excess of"
+    cites 24(i)(4)(C)(iii)(I) "the threshold amount applicable to the taxpayer under subsection (b) (determined after the application of subsection (h)(3))"
+    phaseout_range_24i4(T, Y) = Upper - Threshold
+    when
+        threshold_24b(T, Y) = Upper
+        Y = 2021
+        status_24(T, Y) = Status
+        applicable_threshold_24i4(Status) = Threshold
+
+rule 24(i)(4)(A) "in 2021, $50 for each $1,000, or fraction, over the applicable threshold amount; but not more than the increase, nor than 5 percent of the range"
+    cites "shall be reduced by $50 for each $1,000 (or fraction thereof) by which the taxpayer's modified adjusted gross income (as defined in subsection (b)) exceeds the applicable threshold amount"
+    cites 24(i)(4)(C)(i) "The amount of the reduction under subparagraph (A) shall not exceed the lesser of"
+    cites 24(i)(4)(C)(i)(II) "5 percent of the applicable phaseout threshold range"
+    reduction_24i4(T, Y) = min($50 * Thousands, min(Increase, Range * 5%))
+    when
+        modified_agi_24(T, Y) = Income
+        Y = 2021
+        status_24(T, Y) = Status
+        applicable_threshold_24i4(Status) = Threshold
+        Thousands = max(0, 0 - floor(Threshold - Income, $1,000) / $1,000)
+        credit_increase_24i4(T, Y) = Increase
+        phaseout_range_24i4(T, Y) = Range
+
+# ---- the credit
+
+rule 24(b)(1)-applied "the credit for the children and other dependents, less the reduction of (i)(4), and then that of (b), but not below zero"
+    cites 24(b)(1) "The amount of the credit allowable under subsection (a) shall be reduced (but not below zero)"
+    cites 24(h)(4)(A) "The credit determined under subsection (a) (after the application of paragraph (2)) shall be increased"
+    cites 24(i)(4)(D) "Subsection (b) shall be applied by substituting"
+    credit_figured_24(T, Y, :whole) = max($0, Children + Others - Earlier - Reduction)
+    when
+        reduction_24b(T, Y) = Reduction
+        Children = sum of child_amount(T, _, Y)
+        Others = sum of other_dependent_amount(T, _, Y)
+        Earlier = sum of reduction_24i4(T, Y)
+
+rule without-h4 "the same without the $500 of (h)(4), as (h)(5)(A) and (i)(1)(B) ask"
+    cites 24(h)(5)(A) "such subsection shall be applied without regard to paragraph (4) of this subsection"
+    cites 24(i)(1)(B) "the amount of such credit which would be so determined without regard to subsection (h)(4)"
+    credit_figured_24(T, Y, :without_h4) = max($0, Children - Earlier - Reduction)
+    when
+        reduction_24b(T, Y) = Reduction
+        Children = sum of child_amount(T, _, Y)
+        Earlier = sum of reduction_24i4(T, Y)
+
+rule 24(f) "none for a taxable year of less than 12 months, unless the taxpayer's death closed it"
+    cites "Except in the case of a taxable year closed by reason of the death of the taxpayer, no credit shall be allowable under this section in the case of a taxable year covering a period of less than 12 months"
+    barred_24(T, Y)
+    when
+        short_taxable_year(T, Y)
+        not closed_by_death(T, Y)
+
+rule 24(e)(2) "none where the taxpayer's own number was issued after the return's due date"
+    cites "No credit shall be allowed under this section if the taxpayer identification number of the taxpayer was issued after the due date for filing the return for the taxable year"
+    barred_24(T, Y)
+    when
+        tin_issued_after_due_date(T, T, Y)
+
+rule 24(g)(1)(B)(i) "none in the 10 taxable years after one whose claim was finally determined to be due to fraud"
+    cites 24(g)(1)(A) "No credit shall be allowed under this section for any taxable year in the disallowance period"
+    cites "the period of 10 taxable years after the most recent taxable year for which there was a final determination that the taxpayer's claim of credit under this section was due to fraud"
+    cites PL114-113.208(c) "shall apply to taxable years beginning after December 31, 2015"
+    barred_24(T, Y)
+    when
+        claims_24(T, Y)
+        final_determination_24g(T, Claimed, :fraud)
+        Y > Claimed
+        Y <= Claimed + 10
+
+rule 24(g)(1)(B)(ii) "none in the 2 after one whose claim was finally determined to be due to reckless or intentional disregard of the rules"
+    cites 24(g)(1)(A) "No credit shall be allowed under this section for any taxable year in the disallowance period"
+    cites "the period of 2 taxable years after the most recent taxable year for which there was a final determination that the taxpayer's claim of credit under this section was due to reckless or intentional disregard of rules and regulations (but not due to fraud)"
+    barred_24(T, Y)
+    when
+        claims_24(T, Y)
+        final_determination_24g(T, Claimed, :reckless)
+        Y > Claimed
+        Y <= Claimed + 2
+
+rule 24(g)(2) "none after a year the credit was denied by the deficiency procedures, until eligibility is shown"
+    cites "no credit shall be allowed under this section for any subsequent taxable year unless the taxpayer provides such information as the Secretary may require to demonstrate eligibility for such credit"
+    barred_24(T, Y)
+    when
+        claims_24(T, Y)
+        denied_24g2(T, Denied)
+        Y > Denied
+        not eligibility_shown_24g2(T, Y)
+
+rule 24(k)(1)(B) "from 2021, none for one allowed the credit against the taxes of a possession with a mirror code tax system"
+    cites "No credit shall be allowed under this section for any taxable year to any individual to whom a credit is allowable against taxes imposed by a possession of the United States with a mirror code tax system"
+    cites PL117-2.9612(b) "shall apply to taxable years beginning after December 31, 2020"
+    barred_24(T, Y)
+    when
+        mirror_code_credit_24(T, Y)
+        Y >= 2021
+
+rule 24(k)(3)(C)(i) "nor, where American Samoa's plan is approved, for one eligible for a distribution under it"
+    cites "In the case of a taxable year with respect to which a plan is approved under subparagraph (B), this section (other than this subsection) shall not apply to any individual eligible for a distribution under such plan"
+    barred_24(T, Y)
+    when
+        samoa_distribution_eligible(T, Y)
+        samoa_plan_approved(Y)
+        Y >= 2021
+
+rule allowed "the credit, where the section allows it"
+    credit_before_advance_24(T, Y) = Credit
+    when
+        credit_figured_24(T, Y, :whole) = Credit
+        not barred_24(T, Y)
+
+rule not-allowed "and nothing where it does not"
+    credit_before_advance_24(T, Y) = $0
+    when
+        credit_figured_24(T, Y, :whole) = _
+        barred_24(T, Y)
+
+rule 24(a)-not-settled "a credit for each qualifying child and, from 2018, other dependent: for a taxable year this edition does not settle, an open issue"
+    cites 24(a) "There shall be allowed as a credit against the tax imposed by this chapter for the taxable year"
+    credit(T, Y, :sec24) = unencoded
+    when
+        claims_24(T, Y)
+        adjusted_gross_income(T, Y) = _
+
+rule 24(a)-2016-2025 "for a taxable year beginning in 2016 through 2025: the credit, less the advance payments of (j)(1)"
+    overrides 24(a)-not-settled
+    cites PL114-113.101(c) "shall apply to taxable years beginning after the date of the enactment of this Act"
+    cites 24(h)(1) "In the case of a taxable year beginning after December 31, 2017, and before January 1, 2026"
+    cites 24(j)(1) "shall be reduced (but not below zero) by the aggregate amount of payments made under section 7527A to such taxpayer during such taxable year"
+    credit(T, Y, :sec24) = max($0, Credit - Advance)
+    when
+        credit_before_advance_24(T, Y) = Credit
+        Y >= 2016
+        Y <= 2025
+        Advance = sum of advance_payments_7527A(T, Y)
+
+# ---- (d): the refundable part
+
+rule 24(d)(1)(A) "the credit, without this subsection and without the limit of section 26(a)"
+    cites "the credit which would be allowed under this section without regard to this subsection and the limitation under section 26(a)"
+    amount_24d1A(T, Y) = Credit
+    when
+        credit_before_advance_24(T, Y) = Credit
+
+table 24(h)(5)-cap "the most of (d)(1)(A) for each qualifying child, as stated"
+    cap_stated_24h5(Year) = Amount
+    row 2018    $1,400    cites 24(h)(5)(A) "The amount determined under subsection (d)(1)(A) with respect to any qualifying child shall not exceed $1,400"
+
+rule 24(h)(5)(B) "after 2018, increased by the cost-of-living adjustment since 2017, the increase rounded down to $100"
+    cites "In the case of a taxable year beginning after 2018, the $1,400 amount in subparagraph (A) shall be increased by an amount equal to"
+    cites 24(h)(5)(B)(ii) "determined by substituting ""2017"" for ""2016"" in subparagraph (A)(ii) thereof"
+    cites 24(h)(5)(B) "If any increase under this clause is not a multiple of $100, such increase shall be rounded to the next lowest multiple of $100"
+    cap_24h5(Y) = $1,400 + floor($1,400 * Adjustment, $100)
+    when
+        credit_figured_24(_, Y, :without_h4) = _
+        Y > 2018
+        Y <= 2025
+        cost_of_living_adjustment(Y, 2017) = Adjustment
+
+rule 24(h)(5)(A)-2018 "in 2018, as stated"
+    cites 24(h)(5)(A) "shall not exceed $1,400"
+    cap_24h5(Y) = Cap
+    when
+        credit_figured_24(_, Y, :without_h4) = _
+        cap_stated_24h5(Y) = Cap
+
+rule 24(h)(5)(B)-not-on-record "after 2018, without the price indexes it is adjusted from: an open issue"
+    cites 24(h)(5)(B)(ii) "the cost-of-living adjustment determined under section 1(f)(3)"
+    cap_24h5(Y) = unencoded
+    when
+        credit_figured_24(_, Y, :without_h4) = _
+        Y > 2018
+        Y <= 2025
+        not cost_of_living_adjustment(Y, 2017) = _
+
+rule 24(h)(5)(A) "for 2018 through 2025, not more than the cap for each qualifying child, figured without the $500 of (h)(4)"
+    overrides 24(d)(1)(A)
+    cites "The amount determined under subsection (d)(1)(A) with respect to any qualifying child shall not exceed $1,400, and such subsection shall be applied without regard to paragraph (4) of this subsection"
+    amount_24d1A(T, Y) = min(Credit, Cap * Children)
+    when
+        credit_figured_24(T, Y, :without_h4) = Credit
+        not barred_24(T, Y)
+        Y >= 2018
+        Y <= 2025
+        cap_24h5(Y) = Cap
+        Children = count of child_amount(T, _, Y)
+
+rule 24(d)(1)(B)(i)-amount "the earned income over $3,000"
+    cites 24(d)(1)(B)(i) "as exceeds $3,000"
+    earned_income_floor_24(Y) = $3,000
+    when
+        claims_24(_, Y)
+
+rule 24(h)(6) "for 2018 through 2025, over $2,500"
+    overrides 24(d)(1)(B)(i)-amount
+    cites "Subsection (d)(1)(B)(i) shall be applied by substituting ""$2,500"" for ""$3,000"""
+    earned_income_floor_24(Y) = $2,500
+    when
+        claims_24(_, Y)
+        Y >= 2018
+        Y <= 2025
+
+rule 24(d)(1)(B)(i) "15 percent of the earned income, with what section 112 excludes, over that"
+    cites "15 percent of so much of the taxpayer's earned income (within the meaning of section 32) which is taken into account in computing taxable income for the taxable year as exceeds $3,000"
+    cites 24(d)(1) "any amount excluded from gross income by reason of section 112 shall be treated as earned income which is taken into account in computing taxable income for the taxable year"
+    raise_24d(T, Y, :earned) = max($0, Earned + Combat - Floor) * 15%
+    when
+        credit_figured_24(T, Y, :whole) = _
+        Earned = sum of earned_income_32(T, Y)
+        Combat = sum of combat_pay_112(T, Y)
+        earned_income_floor_24(Y) = Floor
+
+rule 24(d)(2) "social security taxes: those of sections 3101 and 3201(a), with what is paid under section 3121(l); half those of sections 1401 and 3211(a); less what is specially refunded"
+    cites 24(d)(2)(A)(i) "the amount of the taxes imposed by sections 3101 and 3201(a) on amounts received by the taxpayer during the calendar year in which the taxable year begins"
+    cites 24(d)(2)(A)(ii) "50 percent of the taxes imposed by section 1401 on the self-employment income of the taxpayer for the taxable year"
+    cites 24(d)(2)(A)(iii) "50 percent of the taxes imposed by section 3211(a) on amounts received by the taxpayer during the calendar year in which the taxable year begins"
+    cites 24(d)(2)(B) "shall not include any taxes to the extent the taxpayer is entitled to a special refund of such taxes under section 6413(c)"
+    cites 24(d)(2)(C) "shall be treated as taxes referred to in such subparagraph"
+    social_security_taxes_24(T, Y) = max($0, Employee + Agreement + SelfEmployed * 50% + Railroad * 50% - Refund)
+    when
+        credit_figured_24(T, Y, :whole) = _
+        Employee = sum of taxes_3101_3201a(T, Y)
+        Agreement = sum of paid_under_3121l(T, Y)
+        SelfEmployed = sum of taxes_1401(T, Y)
+        Railroad = sum of taxes_3211a(T, Y)
+        Refund = sum of special_refund_6413c(T, Y)
+
+rule 24(d)(1)(B)(ii) "with 3 or more qualifying children, the social security taxes over the credit of section 32"
+    cites "in the case of a taxpayer with 3 or more qualifying children, the excess (if any) of"
+    cites 24(d)(1)(B)(ii)(I) "the taxpayer's social security taxes for the taxable year, over"
+    cites 24(d)(1)(B)(ii)(II) "the credit allowed under section 32 for the taxable year"
+    raise_24d(T, Y, :social_security) = max($0, Taxes - Earned)
+    when
+        social_security_taxes_24(T, Y) = Taxes
+        Children = count of qualifying_child_24(T, _, Y)
+        Children >= 3
+        Earned = sum of credit_allowed_32(T, Y)
+
+rule 24(k)(2)(B)(ii) "after 2021, a bona fide resident of Puerto Rico has it with any number of qualifying children"
+    cites "subsection (d)(1)(B)(ii) shall be applied without regard to the phrase ""in the case of a taxpayer with 3 or more qualifying children"""
+    cites 24(k)(2)(B) "In the case of any bona fide resident of Puerto Rico (within the meaning of section 937(a)) for any taxable year beginning after December 31, 2021"
+    raise_24d(T, Y, :social_security) = max($0, Taxes - Earned)
+    when
+        social_security_taxes_24(T, Y) = Taxes
+        bona_fide_resident_937(T, Y, :puerto_rico)
+        Y >= 2022
+        Earned = sum of credit_allowed_32(T, Y)
+
+rule 24(k)(3)(C)(ii)(II) "and so has a bona fide resident of American Samoa, where no plan is approved"
+    cites "if such taxable year begins after December 31, 2021, rules similar to the rules of paragraph (2)(B) shall apply with respect to bona fide residents of American Samoa"
+    cites 24(k)(3)(C)(ii) "In the case of a taxable year with respect to which a plan is not approved under subparagraph (B)"
+    raise_24d(T, Y, :social_security) = max($0, Taxes - Earned)
+    when
+        social_security_taxes_24(T, Y) = Taxes
+        bona_fide_resident_937(T, Y, :american_samoa)
+        Y >= 2022
+        not samoa_plan_approved(Y)
+        Earned = sum of credit_allowed_32(T, Y)
+
+rule other-credits "the credits of the other sections of subpart A, before section 26 limits them"
+    cites 24(d)(1)(B) "the aggregate amount of credits allowed by this subpart (determined without regard to this subsection)"
+    other_credit_24d(T, Y, S) = Credit
+    when
+        credit(T, Y, S) = Credit
+        in_subpart_a(S)
+        S != :sec24
+
+rule 24(d)(1)(B) "how much more the credits of the subpart would be allowed, were the limit of section 26(a) raised by the greater of those"
+    cites "the amount by which the aggregate amount of credits allowed by this subpart (determined without regard to this subsection) would increase if the limitation imposed by section 26(a) were increased by the greater of"
+    amount_24d1B(T, Y) = min(Raise, max($0, Own + Others - Limit))
+    when
+        credit_before_advance_24(T, Y) = Own
+        Others = sum of other_credit_24d(T, Y, _)
+        limit_26(T, Y) = Limit
+        Raise = max of raise_24d(T, Y, _)
+
+rule 24(d)(1)(B)-25A "where section 25A treats part of its credit as one of subpart C, the credits of the subpart want that part, which is not read here: an open issue"
+    overrides 24(d)(1)(B)
+    cites 24(d)(1)(B) "the aggregate amount of credits allowed by this subpart (determined without regard to this subsection)"
+    amount_24d1B(T, Y) = unencoded
+    when
+        credit_before_advance_24(T, Y) = _
+        credit(T, Y, :sec25A) = _
+
+rule 24(d)(1) "the lesser of (A) and (B), allowed under subpart C and not under this subpart, less what is left of the advance payments"
+    cites "The aggregate credits allowed to a taxpayer under subpart C shall be increased by the lesser of"
+    cites 24(d)(1) "shall not be treated as a credit allowed under this subpart and shall reduce the amount of credit otherwise allowable under subsection (a) without regard to section 26(a)"
+    refundable_credit(T, Y, :sec24) = max($0, min(Capped, Raised) - Advance)
+    when
+        amount_24d1A(T, Y) = Capped
+        Y >= 2016
+        Y <= 2025
+        amount_24d1B(T, Y) = Raised
+        Advance = sum of advance_payments_7527A(T, Y)
+
+rule 24(d)(3) "not for a taxpayer who elects to exclude foreign earned income under section 911"
+    cites "Paragraph (1) shall not apply to any taxpayer for any taxable year if such taxpayer elects to exclude any amount from gross income under section 911 for such taxable year"
+    disapplies 24(d)(1) for refundable_credit(T, Y, :sec24)
+    when
+        excluded_911_931_933(T, Y, :sec911) = _
+
+rule 24(i)(1) "in 2021, a taxpayer with a principal place of abode in the United States for more than half the year"
+    cites "has a principal place of abode in the United States (determined as provided in section 32) for more than one-half of the taxable year"
+    refundable_whole_24i1(T, Y)
+    when
+        abode_in_us_over_half(T, Y)
+        Y = 2021
+
+rule 24(i)(1)-puerto-rico "or a bona fide resident of Puerto Rico"
+    cites 24(i)(1) "or is a bona fide resident of Puerto Rico (within the meaning of section 937(a)) for such taxable year"
+    refundable_whole_24i1(T, Y)
+    when
+        bona_fide_resident_937(T, Y, :puerto_rico)
+        Y = 2021
+
+rule 24(k)(3)(C)(ii)(I) "or, where no plan is approved, of American Samoa"
+    cites "if such taxable year begins in 2021, subsection (i)(1) shall be applied by substituting ""bona fide resident of Puerto Rico or American Samoa"" for ""bona fide resident of Puerto Rico"""
+    refundable_whole_24i1(T, Y)
+    when
+        bona_fide_resident_937(T, Y, :american_samoa)
+        Y = 2021
+        not samoa_plan_approved(Y)
+
+rule 24(i)(1)(B) "for such a taxpayer, (d) does not apply: the credit as it would be without (h)(4) is allowed under subpart C, less the advance payments"
+    overrides 24(d)(1)
+    cites 24(i)(1)(A) "subsection (d) shall not apply"
+    cites "so much of the credit determined under subsection (a) (after application of subparagraph (A)) as does not exceed the amount of such credit which would be so determined without regard to subsection (h)(4) shall be allowed under subpart C (and not allowed under this subpart)"
+    cites PL117-2.9611(c)(1) "shall apply to taxable years beginning after December 31, 2020"
+    refundable_credit(T, Y, :sec24) = max($0, min(Whole, Without) - Advance)
+    when
+        refundable_whole_24i1(T, Y)
+        credit_before_advance_24(T, Y) = Whole
+        credit_figured_24(T, Y, :without_h4) = Figured
+        Without = min(Whole, Figured)
+        Advance = sum of advance_payments_7527A(T, Y)
+
+rule 24(d)-not-settled "the refundable part, for a taxable year before 2016: an open issue"
+    cites 24(d)(1) "The aggregate credits allowed to a taxpayer under subpart C shall be increased by the lesser of"
+    refundable_credit(T, Y, :sec24) = unencoded
+    when
+        claims_24(T, Y)
+        adjusted_gross_income(T, Y) = _
+        Y < 2016
+
+rule 24(d)-after-2025 "the refundable part, for a taxable year after 2025: an open issue"
+    cites 24(d)(1) "The aggregate credits allowed to a taxpayer under subpart C shall be increased by the lesser of"
+    refundable_credit(T, Y, :sec24) = unencoded
+    when
+        claims_24(T, Y)
+        adjusted_gross_income(T, Y) = _
+        Y > 2025
+
+# ---- (j)(2): advance payments over the credit
+
+rule 24(j)(2)(A) "advance payments over the credit, figured without (j)(1), increase the tax by the excess"
+    cites "If the aggregate amount of payments under section 7527A to the taxpayer during the taxable year exceeds the amount of the credit allowed under this section to such taxpayer for such taxable year (determined without regard to paragraph (1))"
+    cites "shall be increased by the amount of such excess"
+    excess_advance_24j2(T, Y) = Advance - Credit
+    when
+        advance_payments_7527A(T, Y) = Advance
+        credit_before_advance_24(T, Y) = Credit
+        Advance > Credit
+
+table 24(j)(2)(B)(iii) "the applicable income threshold"
+    income_threshold_24j2(Status) = Amount
+    row joint   $60,000    cites 24(j)(2)(B)(iii)(I) "$60,000 in the case of a joint return or surviving spouse"
+    row head    $50,000    cites 24(j)(2)(B)(iii)(II) "$50,000 in the case of a head of household"
+    row other   $40,000    cites 24(j)(2)(B)(iii)(III) "$40,000 in any other case"
+
+rule 24(j)(2)(B)(iv) "the safe harbor amount: $2,000 for each qualified child the advance counted and the credit does not"
+    cites "the term ""safe harbor amount"" means, with respect to any taxable year, the product of"
+    cites 24(j)(2)(B)(iv)(I) "$2,000, multiplied by"
+    cites 24(j)(2)(B)(iv)(II) "the excess (if any) of the number of qualified children taken into account in determining the annual advance amount"
+    safe_harbor_24j2(T, Y) = $2,000 * max(0, Advanced - Counted)
+    when
+        excess_advance_24j2(T, Y) = _
+        children_in_advance_7527A(T, Y) = Advanced
+        Counted = count of child_amount(T, _, Y)
+
+rule 24(j)(2)(B)(i) "with modified adjusted gross income not over the threshold, the whole safe harbor amount"
+    cites "the amount of the increase determined under subparagraph (A) with respect to such taxpayer for such taxable year shall be reduced (but not below zero) by the safe harbor amount"
+    safe_harbor_left_24j2(T, Y) = Amount
+    when
+        safe_harbor_24j2(T, Y) = Amount
+        modified_agi_24(T, Y) = Income
+        status_24(T, Y) = Status
+        income_threshold_24j2(Status) = Threshold
+        Income <= Threshold
+
+rule 24(j)(2)(B)(ii) "over it, but not over twice it, less the share of it the excess is of the threshold"
+    cites "the safe harbor amount otherwise in effect under clause (i) shall be reduced by the amount which bears the same ratio to such amount as such excess bears to the applicable income threshold"
+    cites 24(j)(2)(B)(i) "does not exceed 200 percent of the applicable income threshold"
+    safe_harbor_left_24j2(T, Y) = Amount - Amount * ((Income - Threshold) / Threshold)
+    when
+        safe_harbor_24j2(T, Y) = Amount
+        modified_agi_24(T, Y) = Income
+        status_24(T, Y) = Status
+        income_threshold_24j2(Status) = Threshold
+        Income > Threshold
+        Income <= Threshold * 2
+
+rule 24(j)(2) "the increase in tax: the excess, less what is left of the safe harbor amount, but not below zero"
+    cites 24(j)(2)(A) "shall be increased by the amount of such excess"
+    tax_increase_24j2(T, Y) = max($0, Excess - Harbor)
+    when
+        excess_advance_24j2(T, Y) = Excess
+        Harbor = sum of safe_harbor_left_24j2(T, Y)

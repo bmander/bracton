@@ -1,0 +1,387 @@
+public sec25D "Residential clean energy credit: 26 U.S.C. 25D (United States Code, 2024 edition, pages 107 to 111)"
+# Section 25D of subpart A, as the 2024 edition prints it: an individual is allowed a credit of the
+# applicable percentage of what he spends during the year on solar electric, solar water heating,
+# fuel cell, small wind energy, geothermal heat pump and battery storage property for a home in the
+# United States. The applicable percentage turns on when the property is placed in service: 30
+# percent through 2032, 26 percent in 2033, 22 percent in 2034, and nothing after. What the limit of
+# section 26 does not let him use is carried to the next year.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. The credit is
+# concluded as `credit(T, Y, :sec25D)` (elsewhere.brac), before section 26 limits it; the credit
+# allowable under subsection (a) includes what (c) carries to the year.
+#
+# What is decided: the expenditures of a taxable year beginning after 2021. The amendments of 2022
+# that gave the section its present text apply to expenditures made after December 31, 2021, and
+# its battery storage paragraphs to those made after December 31, 2022 (the note on page 110); a
+# taxable year beginning in 2022 or later holds only expenditures made after the first of those days.
+# Left an open issue:
+#   - the expenditures of a taxable year beginning before 2022, when (a)(6), (d)(3), (g) and (h)
+#     read otherwise (the notes give some of the old words, not all);
+#   - battery storage in a taxable year beginning in 2022, which may hold expenditures made both
+#     before 2023, when (a)(6) spoke of biomass fuel instead, and after;
+#   - property placed in service before 2017, for which (g) gives no applicable percentage;
+#   - an excess under (c) of a year whose credit is more than nothing, where the limit that year is
+#     not stated, so that what is carried cannot be worked out.
+#
+# The carryforward: (c) carries the excess of the credit allowable under (a) over "the limitation
+# imposed by section 26(a) for such taxable year reduced by the sum of the credits allowable under
+# this subpart (other than this section)". That limitation rests on the credits of the subpart,
+# this one among them, so it is not read from sec26.brac, which would be circular here: the
+# taxpayer states it, as `limit_left_for_25D`. A carryforward from a year this file does not settle
+# (before 2022) may be stated too, as `clean_energy_carryforward_stated`.
+#
+# Read into the text, where it does not say so in words:
+#   - (b)(1)'s "$500 with respect to each half kilowatt of capacity", and (e)(4)(A)'s "$1,667 in
+#     the case of each half kilowatt", are taken in proportion to the capacity, a part of a half
+#     kilowatt counting for its part ($1,000 and $3,334 a kilowatt);
+#   - under (e)(7), the portion "properly allocable to use for nonbusiness purposes" is the
+#     expenditure times the part of the use that is nonbusiness;
+#   - where (e)(4) and (e)(7) both apply, (e)(7) is applied first, and (e)(4)'s fraction is of the
+#     expenditures so taken into account;
+#   - under (e)(4)(B), the taxable year "in which such calendar year ends" is the taxable year named
+#     by that calendar year: a taxable year of twelve months that begins in a calendar year takes in
+#     its last day;
+#   - one statement serves the several ways (d) has a dwelling unit "located in the United States and
+#     used as a residence by the taxpayer" (property "for use in" it, "in connection with" it,
+#     "installed on or in connection with" it);
+#   - qualified fuel cell property is stated with its capacity, on which (b)(1) turns.
+# Taken as the taxpayer states it: what kind of property an item is ((d), with (e)(2), which only
+# keeps a solar roof from failing to be such property), and the amount of the expenditures made in
+# the year, which (e)(1), (e)(3), (e)(5), (e)(6) and (e)(8) shape: when an expenditure is made, the
+# labor, piping and wiring it takes in, what a swimming pool or other storage medium takes out, and
+# the share of a cooperative's or condominium association's expenditures.
+# Not encoded: (f), the reduction of basis; section 48(c)(1), which defines fuel cell property; the
+# notes but for the effective dates of the 2022 amendments.
+
+use rules.title26.elsewhere
+use rules.title26.sec1
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/25D"
+
+types Taxpayer: party, Year: number, Amount: USD, Item: symbol, Day: date, Rate: number,
+    Kind: one of (:solar_electric, :solar_water_heating, :fuel_cell, :small_wind, :geothermal_heat_pump, :battery_storage)
+
+# ---- what the taxpayer states
+
+fact clean_energy_property(Taxpayer, Item) = Kind
+    "the item is property of that kind, as subsection (d) describes it: property which uses solar energy to generate electricity; property to heat water; qualified fuel cell property (section 48(c)(1), without regard to its subparagraph (D)); property which uses a wind turbine to generate electricity; equipment which uses the ground or ground water as a thermal energy source or sink to heat or cool the dwelling unit; or battery storage technology"
+    attested by Taxpayer
+fact clean_energy_placed_in_service(Taxpayer, Item) = Day "the day the property was placed in service"
+    attested by Taxpayer
+fact clean_energy_expenditure(Taxpayer, Item, Year) = Amount
+    "the expenditures for the property the taxpayer made during the taxable year: made when its original installation is completed, or, in the construction or reconstruction of a structure, when the taxpayer's original use of it begins (subsection (e)(8)); with labor costs for its onsite preparation, assembly or original installation and for piping or wiring to the dwelling unit (e)(1), and the taxpayer's share of a cooperative housing corporation's or condominium management association's expenditures (e)(5), (e)(6); without what is properly allocable to a swimming pool, hot tub or other storage medium with another function (e)(3)"
+    attested by Taxpayer
+fact clean_energy_residence(Taxpayer, Item)
+    "the property is for use in, or installed on or in connection with, a dwelling unit located in the United States and used as a residence by the taxpayer"
+    attested by Taxpayer
+fact clean_energy_principal_residence(Taxpayer, Item)
+    "the fuel cell property is installed on or in connection with a dwelling unit located in the United States and used as a principal residence (within the meaning of section 121) by the taxpayer"
+    attested by Taxpayer
+fact solar_water_heating_half_from_sun(Taxpayer, Item)
+    "at least half of the energy the property uses to heat water for use in the dwelling unit is derived from the sun"
+    attested by Taxpayer
+fact solar_water_heating_certified(Taxpayer, Item)
+    "the property is certified for performance by the non-profit Solar Rating Certification Corporation or a comparable entity endorsed by the government of the State in which it is installed"
+    attested by Taxpayer
+fact geothermal_heat_pump_energy_star(Taxpayer, Item)
+    "the equipment meets the requirements of the Energy Star program in effect at the time the expenditure for it is made"
+    attested by Taxpayer
+fact battery_storage_capacity(Taxpayer, Item) = KWh: number "the capacity of the battery storage technology, in kilowatt hours"
+    attested by Taxpayer
+fact fuel_cell_capacity(Taxpayer, Item) = KW: number "the capacity of the qualified fuel cell property (section 48(c)(1)), in kilowatts"
+    attested by Taxpayer
+fact clean_energy_nonbusiness_use(Taxpayer, Item) = Share: number
+    "the part of the use of the item that is for nonbusiness purposes, where some of it is not"
+    attested by Taxpayer
+fact fuel_cell_joint_occupancy_total(Taxpayer, Item, Year) = Amount
+    "the dwelling unit is jointly occupied and used during the calendar year as a residence by two or more individuals: the total qualified fuel cell property expenditures all of them made with respect to it during that calendar year"
+    attested by Taxpayer
+fact limit_left_for_25D(Taxpayer, Year) = Amount
+    "the limitation imposed by section 26(a) for the taxable year less the sum of the credits allowable under this subpart (other than this section)"
+    attested by Taxpayer
+fact clean_energy_carryforward_stated(Taxpayer, Year) = Amount
+    "the excess carried to the taxable year under subsection (c) from a taxable year this file does not work out: one beginning before 2022, or one the record does not hold"
+    attested by Taxpayer
+
+term clean_energy_credit_25D(Taxpayer, Year) = Amount over Year
+    "the credit allowable under subsection (a) for the taxable year, with the excess carried to it under subsection (c)"
+
+# ---- (d), with (b)(2): which property qualifies
+
+rule 25D(d)(1) "solar water heating property: to heat water for a home in the United States, at least half of its energy from the sun"
+    cites "an expenditure for property to heat water for use in a dwelling unit located in the United States and used as a residence by the taxpayer if at least half of the energy used by such property for such purpose is derived from the sun"
+    qualified_25D(T, Item)
+    when
+        clean_energy_property(T, Item) = :solar_water_heating
+        clean_energy_residence(T, Item)
+        solar_water_heating_half_from_sun(T, Item)
+
+rule 25D(b)(2) "but none unless it is certified for performance"
+    cites "No credit shall be allowed under this section for an item of property described in subsection (d)(1) unless such property is certified for performance by the non-profit Solar Rating Certification Corporation or a comparable entity endorsed by the government of the State in which such property is installed"
+    disapplies 25D(d)(1) for qualified_25D(T, Item)
+    when
+        clean_energy_property(T, Item) = :solar_water_heating
+        not solar_water_heating_certified(T, Item)
+
+rule 25D(d)(2) "solar electric property: to generate electricity from the sun for a home in the United States"
+    cites "an expenditure for property which uses solar energy to generate electricity for use in a dwelling unit located in the United States and used as a residence by the taxpayer"
+    qualified_25D(T, Item)
+    when
+        clean_energy_property(T, Item) = :solar_electric
+        clean_energy_residence(T, Item)
+
+rule 25D(d)(3) "fuel cell property: installed at a principal residence in the United States"
+    cites "an expenditure for qualified fuel cell property (as defined in section 48(c)(1), without regard to subparagraph (D) thereof) installed on or in connection with a dwelling unit located in the United States and used as a principal residence (within the meaning of section 121) by the taxpayer"
+    qualified_25D(T, Item)
+    when
+        clean_energy_property(T, Item) = :fuel_cell
+        clean_energy_principal_residence(T, Item)
+        fuel_cell_capacity(T, Item) = _
+
+rule 25D(d)(4) "small wind energy property: a wind turbine generating electricity for a home in the United States"
+    cites "an expenditure for property which uses a wind turbine to generate electricity for use in connection with a dwelling unit located in the United States and used as a residence by the taxpayer"
+    qualified_25D(T, Item)
+    when
+        clean_energy_property(T, Item) = :small_wind
+        clean_energy_residence(T, Item)
+
+rule 25D(d)(5) "geothermal heat pump property: for a home in the United States, meeting the Energy Star requirements"
+    cites 25D(d)(5)(A) "an expenditure for qualified geothermal heat pump property installed on or in connection with a dwelling unit located in the United States and used as a residence by the taxpayer"
+    cites 25D(d)(5)(B)(i) "uses the ground or ground water as a thermal energy source to heat the dwelling unit"
+    cites 25D(d)(5)(B)(ii) "meets the requirements of the Energy Star program which are in effect at the time that the expenditure for such equipment is made"
+    qualified_25D(T, Item)
+    when
+        clean_energy_property(T, Item) = :geothermal_heat_pump
+        clean_energy_residence(T, Item)
+        geothermal_heat_pump_energy_star(T, Item)
+
+rule 25D(d)(6) "battery storage technology: for a home in the United States, of at least 3 kilowatt hours"
+    cites "an expenditure for battery storage technology which"
+    cites 25D(d)(6)(A) "is installed in connection with a dwelling unit located in the United States and used as a residence by the taxpayer"
+    cites 25D(d)(6)(B) "has a capacity of not less than 3 kilowatt hours"
+    qualified_25D(T, Item)
+    when
+        clean_energy_property(T, Item) = :battery_storage
+        clean_energy_residence(T, Item)
+        battery_storage_capacity(T, Item) = KWh
+        KWh >= 3
+
+# ---- (e)(7) and (e)(4): how much of the expenditures is taken into account
+
+rule taken-whole "the expenditures, where at least 80 percent of the item's use is nonbusiness"
+    expenditure_counted_25D(T, Item, Y) = Spent
+    when
+        clean_energy_expenditure(T, Item, Y) = Spent
+        not clean_energy_nonbusiness_use(T, Item) = Share where Share < 80%
+
+rule 25D(e)(7) "where less than 80 percent of the item's use is nonbusiness, only the nonbusiness portion"
+    cites "If less than 80 percent of the use of an item is for nonbusiness purposes, only that portion of the expenditures for such item which is properly allocable to use for nonbusiness purposes shall be taken into account"
+    expenditure_counted_25D(T, Item, Y) = Spent * Share
+    when
+        clean_energy_expenditure(T, Item, Y) = Spent
+        clean_energy_nonbusiness_use(T, Item) = Share
+        Share < 80%
+
+rule taken "what is taken into account under subsection (a)"
+    expenditure_taken_25D(T, Item, Y) = Counted
+    when
+        expenditure_counted_25D(T, Item, Y) = Counted
+
+rule 25D(e)(4)(B) "fuel cell property in a home two or more individuals share: the lesser of one's own expenditures and one's share, by them, of $1,667 for each half kilowatt"
+    overrides taken
+    cites 25D(e)(4) "which is jointly occupied and used during any calendar year as a residence by two or more individuals"
+    cites 25D(e)(4)(A) "shall be $1,667 in the case of each half kilowatt of capacity of qualified fuel cell property"
+    cites "The expenditures allocated to any individual for the taxable year in which such calendar year ends shall be an amount equal to the lesser of"
+    cites 25D(e)(4)(B)(i) "the amount of expenditures made by such individual with respect to such dwelling during such calendar year"
+    cites 25D(e)(4)(B)(ii) "the maximum amount of such expenditures set forth in subparagraph (A) multiplied by a fraction"
+    cites 25D(e)(4)(B)(ii)(I) "the numerator of which is the amount of such expenditures with respect to such dwelling made by such individual during such calendar year"
+    cites 25D(e)(4)(B)(ii)(II) "the denominator of which is the total expenditures made by all such individuals with respect to such dwelling during such calendar year"
+    expenditure_taken_25D(T, Item, Y) = min(Counted, $1,667 * KW * 2 * (Counted / Total))
+    when
+        clean_energy_property(T, Item) = :fuel_cell
+        expenditure_counted_25D(T, Item, Y) = Counted
+        fuel_cell_joint_occupancy_total(T, Item, Y) = Total
+        fuel_cell_capacity(T, Item) = KW
+        Total > $0
+
+# ---- (g) and (h): the applicable percentage, by when the property is placed in service
+
+rule 25D(g)-before-2017 "property placed in service before 2017: (g) gives no applicable percentage, an open issue"
+    cites "the applicable percentage shall be"
+    applicable_percentage_25D(T, Item) = unencoded
+    when
+        clean_energy_placed_in_service(T, Item) = Day
+        Day <= 2016-12-31
+
+rule 25D(g)(1) "30 percent, for property placed in service in 2017 through 2019"
+    cites "in the case of property placed in service after December 31, 2016, and before January 1, 2020, 30 percent"
+    applicable_percentage_25D(T, Item) = 30%
+    when
+        clean_energy_placed_in_service(T, Item) = Day
+        Day > 2016-12-31
+        Day < 2020-01-01
+
+rule 25D(g)(2) "26 percent, for property placed in service in 2020 or 2021"
+    cites "in the case of property placed in service after December 31, 2019, and before January 1, 2022, 26 percent"
+    applicable_percentage_25D(T, Item) = 26%
+    when
+        clean_energy_placed_in_service(T, Item) = Day
+        Day > 2019-12-31
+        Day < 2022-01-01
+
+rule 25D(g)(3) "30 percent, for property placed in service in 2022 through 2032"
+    cites "in the case of property placed in service after December 31, 2021, and before January 1, 2033, 30 percent"
+    applicable_percentage_25D(T, Item) = 30%
+    when
+        clean_energy_placed_in_service(T, Item) = Day
+        Day > 2021-12-31
+        Day < 2033-01-01
+
+rule 25D(g)(4) "26 percent, for property placed in service in 2033"
+    cites "in the case of property placed in service after December 31, 2032, and before January 1, 2034, 26 percent"
+    applicable_percentage_25D(T, Item) = 26%
+    when
+        clean_energy_placed_in_service(T, Item) = Day
+        Day > 2032-12-31
+        Day < 2034-01-01
+
+rule 25D(g)(5) "22 percent, for property placed in service in 2034"
+    cites "in the case of property placed in service after December 31, 2033, and before January 1, 2035, 22 percent"
+    applicable_percentage_25D(T, Item) = 22%
+    when
+        clean_energy_placed_in_service(T, Item) = Day
+        Day > 2033-12-31
+        Day < 2035-01-01
+
+# ---- (a), with (b)(1) and (h): the credit for each item's expenditures of the year
+
+rule 25D(a)-before-2022 "the expenditures of a taxable year beginning before 2022, when the section read otherwise: an open issue"
+    cites PL117-169.13302(d)(1) "shall apply to expenditures made after December 31, 2021"
+    clean_energy_part(T, Y, Item) = unencoded
+    when
+        clean_energy_expenditure(T, Item, Y) = _
+        Y < 2022
+
+rule 25D(a) "the applicable percentage of the qualified expenditures the individual made during the year"
+    cites "In the case of an individual, there shall be allowed as a credit against the tax imposed by this chapter for the taxable year an amount equal to the sum of the applicable percentages of"
+    cites 25D(a)(1) "the qualified solar electric property expenditures"
+    cites 25D(a)(2) "the qualified solar water heating property expenditures"
+    cites 25D(a)(3) "the qualified fuel cell property expenditures"
+    cites 25D(a)(4) "the qualified small wind energy property expenditures"
+    cites 25D(a)(5) "the qualified geothermal heat pump property expenditures"
+    cites 25D(a)(6) "the qualified battery storage technology expenditures"
+    cites "made by the taxpayer during such year"
+    cites PL117-169.13302(d)(1) "shall apply to expenditures made after December 31, 2021"
+    clean_energy_part(T, Y, Item) = Rate * Taken
+    when
+        individual(T)
+        qualified_25D(T, Item)
+        expenditure_taken_25D(T, Item, Y) = Taken
+        Y >= 2022
+        applicable_percentage_25D(T, Item) = Rate
+
+rule 25D(b)(1) "for fuel cell property, not more than $500 for each half kilowatt of its capacity"
+    overrides 25D(a)
+    cites "the credit allowed under subsection (a) (determined without regard to subsection (c)) for any taxable year shall not exceed $500 with respect to each half kilowatt of capacity of the qualified fuel cell property"
+    clean_energy_part(T, Y, Item) = min(Rate * Taken, $500 * KW * 2)
+    when
+        individual(T)
+        clean_energy_property(T, Item) = :fuel_cell
+        qualified_25D(T, Item)
+        expenditure_taken_25D(T, Item, Y) = Taken
+        Y >= 2022
+        applicable_percentage_25D(T, Item) = Rate
+        fuel_cell_capacity(T, Item) = KW
+
+rule 25D(a)(6)-in-2022 "battery storage in a taxable year beginning in 2022: (a)(6) speaks of it only for expenditures made after 2022, an open issue"
+    overrides 25D(a)
+    cites PL117-169.13302(d)(2) "The amendments made by subsection (b)"
+    cites PL117-169.13302(d)(2) "shall apply to expenditures made after December 31, 2022"
+    clean_energy_part(T, Y, Item) = unencoded
+    when
+        clean_energy_property(T, Item) = :battery_storage
+        clean_energy_expenditure(T, Item, Y) = _
+        Y = 2022
+
+rule 25D(h) "nothing for property placed in service after 2034"
+    overrides 25D(a) 25D(b)(1) 25D(a)(6)-in-2022
+    cites "The credit allowed under this section shall not apply to property placed in service after December 31, 2034"
+    clean_energy_part(T, Y, Item) = $0
+    when
+        clean_energy_expenditure(T, Item, Y) = _
+        Y >= 2022
+        clean_energy_placed_in_service(T, Item) = Day
+        Day > 2034-12-31
+
+# ---- (c): the credit allowable for the year, with the excess of the year before carried to it
+
+rule year-25D "a year for which the credit is worked out: one with expenditures, or one after a year whose limit is stated, or one to which a carryforward is stated"
+    year_25D(T, Y)
+    when
+        clean_energy_expenditure(T, _, Y) = _
+
+rule year-25D-after "the year after one whose limit is stated"
+    year_25D(T, Y)
+    when
+        limit_left_for_25D(T, Before) = _
+        Y = Before + 1
+
+rule year-25D-stated "a year to which a carryforward is stated"
+    year_25D(T, Y)
+    when
+        clean_energy_carryforward_stated(T, Y) = _
+
+rule 25D(a)-sum "the sum for the year, where the year before left nothing to carry"
+    cites 25D(a) "an amount equal to the sum of the applicable percentages of"
+    clean_energy_credit_25D(T, Y) = Current
+    when
+        year_25D(T, Y)
+        Current = sum of clean_energy_part(T, Y, _)
+        Before = Y - 1
+        not clean_energy_credit_25D(T, Before) = Earlier where Earlier > $0
+
+rule 25D(c) "and the excess of the year before's credit over what the limit left for it, carried to this year"
+    cites "If the credit allowable under subsection (a) exceeds the limitation imposed by section 26(a) for such taxable year reduced by the sum of the credits allowable under this subpart (other than this section)"
+    cites "such excess shall be carried to the succeeding taxable year and added to the credit allowable under subsection (a) for such succeeding taxable year"
+    clean_energy_credit_25D(T, Y) = Current + max($0, Earlier - Left)
+    when
+        year_25D(T, Y)
+        Current = sum of clean_energy_part(T, Y, _)
+        Before = Y - 1
+        clean_energy_credit_25D(T, Before) = Earlier
+        limit_left_for_25D(T, Before) = Left
+
+rule 25D(c)-limit-unstated "where the limit of the year before is not stated, what is carried cannot be worked out: an open issue"
+    cites 25D(c) "the limitation imposed by section 26(a) for such taxable year reduced by the sum of the credits allowable under this subpart (other than this section)"
+    clean_energy_credit_25D(T, Y) = unencoded
+    when
+        year_25D(T, Y)
+        Before = Y - 1
+        clean_energy_credit_25D(T, Before) = Earlier
+        Earlier > $0
+        not limit_left_for_25D(T, Before) = _
+
+rule 25D(c)-stated "a carryforward from a year this file does not work out, as the taxpayer states it"
+    overrides 25D(a)-sum 25D(c)-limit-unstated
+    cites 25D(c) "such excess shall be carried to the succeeding taxable year and added to the credit allowable under subsection (a) for such succeeding taxable year"
+    clean_energy_credit_25D(T, Y) = Current + Carried
+    when
+        clean_energy_carryforward_stated(T, Y) = Carried
+        Current = sum of clean_energy_part(T, Y, _)
+
+rule 25D(c)-stated-before-2022 "and in place of what is worked out from a year beginning before 2022, which is not settled here"
+    overrides 25D(c)
+    cites 25D(c) "such excess shall be carried to the succeeding taxable year and added to the credit allowable under subsection (a) for such succeeding taxable year"
+    clean_energy_credit_25D(T, Y) = Current + Carried
+    when
+        clean_energy_carryforward_stated(T, Y) = Carried
+        Y <= 2022
+        Current = sum of clean_energy_part(T, Y, _)
+
+rule 25D-credit "the credit of section 25D for the taxable year, before section 26 limits it"
+    cites 25D(a) "there shall be allowed as a credit against the tax imposed by this chapter for the taxable year"
+    credit(T, Y, :sec25D) = Amount
+    when
+        clean_energy_credit_25D(T, Y) = Amount

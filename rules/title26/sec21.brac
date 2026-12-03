@@ -1,0 +1,636 @@
+public sec21 "Expenses for household and dependent care services necessary for gainful employment: 26 U.S.C. 21 (United States Code, 2024 edition, pages 68 to 72)"
+# The first credit of subpart A of part IV, as the 2024 edition prints it: a share of what an
+# individual pays for the care of a child under 13, or of a dependent or spouse who cannot care for
+# himself or herself, so that the individual can work. The credit is concluded as
+# `credit(T, Y, :sec21)` (elsewhere.brac), before section 26 limits it; for 2021, where subsection
+# (g)(1) makes it a credit of subpart C, it is also `refundable_credit(T, 2021, :sec21)`.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer: name the couple. What other sections define (a dependent and a qualifying child under
+# section 152, a deduction under section 151(c), adjusted gross income, the section 129 exclusion,
+# who is a custodial parent under section 152(e)) is taken as the taxpayer states it, until those
+# sections are encoded. Who is married at the close of the year is worked out here, by (e)(3) and
+# (e)(4), from what sec2.brac takes from the taxpayer (`spouse_at_close`, `legally_separated`).
+#
+# What is decided:
+#   - a taxable year beginning in 2005 through 2025, by the text as printed. Its percentages and
+#     dollar amounts are those of the amendments of 2001 and 2002, for taxable years beginning after
+#     2002; its (a)(1), (b)(1) and (e)(1), those of the amendment of 2004, for taxable years
+#     beginning after 2004 (the notes on pages 70 and 71);
+#   - 2021 as subsection (g) has it: 50 percent, the phaseout percentage, $8,000 and $16,000, and
+#     refundable for one whose principal place of abode is in the United States for more than half
+#     the year; and (h)(3), no credit for one a possession's mirror code credits or pays.
+# Left an open issue:
+#   - a taxable year beginning before 2005, when (a)(1), (b)(1) and (e)(1) read otherwise (they
+#     asked whether the individual maintained a household; the notes quote the old text) and, before
+#     2003, the percentages and dollar amounts were others;
+#   - a taxable year beginning after 2025, which this edition, current to January 2025, does not
+#     reach, as section 1 does not.
+#
+# Read into the text, where it does not say so in words:
+#   - "a dependent of the taxpayer (as defined in section 152(a)(1))" in (b)(1)(A) is a dependent
+#     who is a qualifying child. The qualifying child is read without section 152(e), as sec2.brac
+#     reads it: (e)(5) puts the custodial parent in the place section 152(e) would take from him;
+#   - a dependent under all of section 152 is one also when its subsections (b)(1), (b)(2) and
+#     (d)(1)(B) are disregarded, as (b)(1)(B) asks;
+#   - whether a person is a qualifying individual is asked of the taxable year: one who is under 13,
+#     or incapable of self-care, for part of it is one for the year, and counts in (c). That the
+#     expenses were for a period in which there was a qualifying individual, as (b)(2)(A) asks, is
+#     part of what the taxpayer states of the amounts paid;
+#   - "no credit ... with respect to any qualifying individual" without a TIN, in (e)(10), is read
+#     as: that individual is not counted in (c), and what was paid for his care is not taken into
+#     account. Household services count where some individual is counted;
+#   - expenses are taken as paid and incurred in the same taxable year;
+#   - the limit of (c), "reduced by" what section 129 excludes, is not taken below nothing;
+#   - in (d)(2), the spouse is deemed to earn, in each month it covers, the greater of what he
+#     earned that month and $250 or $500; "only one spouse for any one month" is kept by deeming
+#     only the one named as the spouse (`:spouse` in `earned_income_21`). The "educational
+#     institution" of (d)(2) is the "educational organization" of (e)(7) and (e)(8);
+#   - "earned income", which section 21 does not define, is taken as the taxpayer states it, and
+#     an earned income nobody states is none: on a joint return, the spouse's must be stated, or
+#     the limit of (d)(1)(B) is nothing;
+#   - (h)(3)'s "taxable year beginning in or with 2021" is the taxable year beginning in 2021.
+# Not encoded: (f), regulations; (h)(1), (2), (4) and (5), which are payments by the Secretary to
+# possessions. Of the notes: the amendments but for the effective dates, and the program of public
+# awareness of 1990, which decides nothing on facts.
+
+use rules.title26.elsewhere
+use rules.title26.sec1
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/21"
+
+types Taxpayer: party, Person: party, Provider: party, Household: symbol, Year: number, Month: number,
+    Amount: USD, Who: one of (:self, :spouse)
+
+# ---- what these pages take from the taxpayer, and from sections not yet encoded
+
+fact under_13_21(Taxpayer, Person, Year) "the person had not attained age 13 at some time during the taxable year"
+    attested by Taxpayer
+fact incapable_of_self_care(Taxpayer, Person, Year)
+    "the person is physically or mentally incapable of caring for himself or herself during the taxable year"
+    attested by Taxpayer
+fact dependent_without_152b1_b2_d1b(Taxpayer, Person, Year)
+    "a dependent of the taxpayer as section 152 defines one, determined without regard to its subsections (b)(1), (b)(2) and (d)(1)(B)"
+    attested by Taxpayer
+fact spouse_21(Taxpayer, Person, Year)
+    "the person is the taxpayer's spouse during the taxable year (on a joint return, the one of the two whose earned income is stated as the spouse's)"
+    attested by Taxpayer
+fact same_abode_over_half_21(Taxpayer, Person, Year)
+    "the person has the same principal place of abode as the taxpayer for more than one-half of the taxable year"
+    attested by Taxpayer
+fact relationship_violates_local_law(Taxpayer, Person, Year)
+    "at some time during the taxable year the relationship between the person and the taxpayer is in violation of local law"
+    attested by Taxpayer
+fact custodial_parent_152e(Taxpayer, Person, Year)
+    "section 152(e) applies to the child for the calendar year the taxable year begins in, and the taxpayer is the custodial parent (section 152(e)(4)(A))"
+    attested by Taxpayer
+fact noncustodial_parent_152e(Taxpayer, Person, Year)
+    "section 152(e) applies to the child for the calendar year the taxable year begins in, and the taxpayer is the noncustodial parent"
+    attested by Taxpayer
+
+fact household_services_paid_21(Taxpayer, Provider, Year) = Amount
+    "amounts paid during the taxable year to the provider for household services, incurred to enable the taxpayer to be gainfully employed for a period for which there were one or more qualifying individuals"
+    attested by Taxpayer
+fact care_paid_21(Taxpayer, Provider, Person, Year) = Amount
+    "amounts paid during the taxable year to the provider for the care of the person, incurred to enable the taxpayer to be gainfully employed for a period for which the person was a qualifying individual"
+    attested by Taxpayer
+fact outside_household_21(Taxpayer, Provider, Year) "the provider's services are provided outside the taxpayer's household"
+    attested by Taxpayer
+fact eight_hours_in_household(Taxpayer, Person, Year)
+    "the person regularly spends at least 8 hours each day in the taxpayer's household"
+    attested by Taxpayer
+fact cares_for_over_six(Taxpayer, Provider, Year)
+    "the provider is a facility that provides care for more than six individuals (other than individuals who reside at the facility)"
+    attested by Taxpayer
+fact paid_for_its_care(Taxpayer, Provider, Year)
+    "the facility receives a fee, payment, or grant for providing services for any of the individuals, whether or not it is operated for profit"
+    attested by Taxpayer
+fact complies_with_state_and_local_law(Taxpayer, Provider, Year)
+    "the facility complies with all applicable laws and regulations of a State or unit of local government"
+    attested by Taxpayer
+fact provider_dependent_151c(Taxpayer, Provider, Year)
+    "a deduction under section 151(c) for the provider is allowable, for the taxable year in which the service is performed, to the taxpayer or the taxpayer's spouse"
+    attested by Taxpayer
+fact provider_child_under_19(Taxpayer, Provider, Year)
+    "the provider is a child of the taxpayer (section 152(f)(1)) who has not attained the age of 19 at the close of the taxable year in which the service is performed"
+    attested by Taxpayer
+fact provider_named_on_return(Taxpayer, Provider, Year)
+    "the provider's name and address are included on the return claiming the credit"
+    attested by Taxpayer
+fact provider_exempt_501c3(Taxpayer, Provider, Year)
+    "the provider is an organization described in section 501(c)(3) and exempt from tax under section 501(a)"
+    attested by Taxpayer
+fact excludable_129(Taxpayer, Year) = Amount
+    "the aggregate amount excludable from gross income under section 129 for the taxable year"
+    attested by Taxpayer
+
+fact earned_income_21(Taxpayer, Who, Year) = Amount
+    "earned income for the taxable year, the term section 21(d) uses: the individual's (:self) or the spouse's (:spouse); on a joint return, each spouse's"
+    attested by Taxpayer
+fact spouse_full_time_student_21(Taxpayer, Year, Month)
+    "during the month (1 to 12) of the taxable year the spouse is a full-time student at an educational organization described in section 170(b)(1)(A)(ii)"
+    attested by Taxpayer
+fact spouse_incapable_in_month_21(Taxpayer, Year, Month)
+    "during the month the spouse is physically or mentally incapable of caring for himself or herself"
+    attested by Taxpayer
+fact spouse_earned_in_month_21(Taxpayer, Year, Month) = Amount
+    "the spouse's earned income for the month, part of what is stated for the year"
+    attested by Taxpayer
+fact spouse_not_member_last_6_months(Taxpayer, Household, Year)
+    "during the last 6 months of the taxable year the individual's spouse is not a member of the household"
+    attested by Taxpayer
+
+fact us_abode_over_half_21g(Taxpayer, Year)
+    "the taxpayer (on a joint return, either spouse) has a principal place of abode in the United States, determined as provided in section 32, for more than one-half of the taxable year"
+    attested by Taxpayer
+fact mirror_code_credit_21(Taxpayer, Year)
+    "a credit is allowable to the individual against taxes imposed by a possession of the United States with a mirror code tax system, by reason of section 21"
+    attested by Taxpayer
+fact possession_plan_payment_21(Taxpayer, Year)
+    "the individual is eligible for a payment under a plan of a possession without a mirror code tax system, as section 21(h)(2) describes one"
+    attested by Taxpayer
+
+judgment due_diligence_21e9(Taxpayer, Provider, Year)
+    "Has {Taxpayer} shown that it exercised due diligence in attempting to include on its return for {Year} the name, address and taxpayer identification number of {Provider}?"
+    answered by Taxpayer
+    open to :secretary
+    settled by :court
+
+# ---- (b)(1): qualifying individuals
+
+rule 21(b)(1)(A) "a dependent who is a qualifying child and has not attained age 13"
+    cites "a dependent of the taxpayer (as defined in section 152(a)(1)) who has not attained age 13"
+    qualifying_individual_21(T, P, Y, :a)
+    when
+        dependent(T, P, Y)
+        qualifying_child(T, P, Y)
+        under_13_21(T, P, Y)
+
+rule dependent-of-152 "a dependent under all of section 152 is one with some of it disregarded"
+    cites 21(b)(1)(B) "determined without regard to subsections (b)(1), (b)(2), and (d)(1)(B)"
+    dependent_for_21b1b(T, P, Y)
+    when
+        dependent(T, P, Y)
+
+rule dependent-disregarding "or as the taxpayer states it, with those subsections disregarded"
+    cites 21(b)(1)(B) "a dependent of the taxpayer (as defined in section 152, determined without regard to subsections (b)(1), (b)(2), and (d)(1)(B))"
+    dependent_for_21b1b(T, P, Y)
+    when
+        dependent_without_152b1_b2_d1b(T, P, Y)
+
+rule 21(b)(1)-abode "the same principal place of abode as the taxpayer for more than one-half of the year"
+    cites 21(b)(1)(B) "who has the same principal place of abode as the taxpayer for more than one-half of such taxable year"
+    cites 21(b)(1)(C) "who has the same principal place of abode as the taxpayer for more than one-half of such taxable year"
+    shares_abode_21(T, P, Y)
+    when
+        same_abode_over_half_21(T, P, Y)
+
+rule 21(e)(1) "but not one whose relationship with the taxpayer is in violation of local law"
+    cites "An individual shall not be treated as having the same principal place of abode of the taxpayer if at any time during the taxable year of the taxpayer the relationship between the individual and the taxpayer is in violation of local law"
+    disapplies 21(b)(1)-abode for shares_abode_21(T, P, Y)
+    when
+        same_abode_over_half_21(T, P, Y)
+        relationship_violates_local_law(T, P, Y)
+
+rule 21(b)(1)(B) "a dependent, so counted, incapable of caring for himself or herself, living with the taxpayer for more than half the year"
+    cites "who is physically or mentally incapable of caring for himself or herself"
+    qualifying_individual_21(T, P, Y, :b)
+    when
+        dependent_for_21b1b(T, P, Y)
+        incapable_of_self_care(T, P, Y)
+        shares_abode_21(T, P, Y)
+
+rule 21(b)(1)(C) "the spouse, if incapable of caring for himself or herself and living with the taxpayer for more than half the year"
+    cites "the spouse of the taxpayer, if the spouse is physically or mentally incapable of caring for himself or herself"
+    qualifying_individual_21(T, P, Y, :c)
+    when
+        spouse_21(T, P, Y)
+        incapable_of_self_care(T, P, Y)
+        shares_abode_21(T, P, Y)
+
+# (e)(5): a child of divorced or separated parents, to whom section 152(e) applies
+rule 21(e)(5)-custodial-under-13 "under 13: a qualifying individual described in (b)(1)(A), for the custodial parent"
+    cites 21(e)(5)(A) "section 152(e) applies to any child with respect to any calendar year"
+    cites 21(e)(5)(B) "such child is under the age of 13"
+    cites 21(e)(5) "such child shall be treated as a qualifying individual described in subparagraph (A) or (B) of subsection (b)(1) (whichever is appropriate) with respect to the custodial parent"
+    qualifying_individual_21(T, P, Y, :a)
+    when
+        custodial_parent_152e(T, P, Y)
+        under_13_21(T, P, Y)
+
+rule 21(e)(5)-custodial-incapable "incapable of self-care: one described in (b)(1)(B), for the custodial parent"
+    cites 21(e)(5)(B) "is physically or mentally incapable of caring for himself"
+    cites 21(e)(5) "such child shall be treated as a qualifying individual described in subparagraph (A) or (B) of subsection (b)(1) (whichever is appropriate) with respect to the custodial parent"
+    qualifying_individual_21(T, P, Y, :b)
+    when
+        custodial_parent_152e(T, P, Y)
+        incapable_of_self_care(T, P, Y)
+
+rule 21(e)(5)(B) "a child under 13"
+    cites "such child is under the age of 13"
+    child_described_21e5(T, P, Y)
+    when
+        under_13_21(T, P, Y)
+
+rule 21(e)(5)(B)-incapable "or incapable of caring for himself"
+    cites 21(e)(5)(B) "or is physically or mentally incapable of caring for himself"
+    child_described_21e5(T, P, Y)
+    when
+        incapable_of_self_care(T, P, Y)
+
+rule 21(e)(5)-noncustodial "and not a qualifying individual for the noncustodial parent"
+    cites 21(e)(5) "and shall not be treated as a qualifying individual with respect to the noncustodial parent"
+    disapplies 21(b)(1)(A) for qualifying_individual_21(T, P, Y, Which)
+    disapplies 21(b)(1)(B) for qualifying_individual_21(T, P, Y, Which)
+    when
+        noncustodial_parent_152e(T, P, Y)
+        child_described_21e5(T, P, Y)
+
+rule 21(e)(10) "a qualifying individual counts only if the return includes the individual's TIN"
+    cites "No credit shall be allowed under this section with respect to any qualifying individual unless the TIN of such individual is included on the return claiming the credit"
+    counted_individual_21(T, P, Y)
+    when
+        qualifying_individual_21(T, P, Y, _)
+        taxpayer_id(T, P, Y)
+
+rule 21(a)(1)-qualifying "the number of qualifying individuals, where there are one or more"
+    cites 21(a)(1) "In the case of an individual for which there are 1 or more qualifying individuals (as defined in subsection (b)(1)) with respect to such individual"
+    qualifying_count_21(T, Y) = N
+    when
+        counted_individual_21(T, _, Y)
+        N = count of counted_individual_21(T, _, Y)
+
+# ---- (b)(2): employment-related expenses
+
+rule 21(b)(2)(A)(i) "amounts paid for household services"
+    cites 21(b)(2)(A) "The term ""employment-related expenses"" means amounts paid for the following expenses, but only if such expenses are incurred to enable the taxpayer to be gainfully employed for any period for which there are 1 or more qualifying individuals with respect to the taxpayer"
+    cites "expenses for household services"
+    expense_21(T, Pr, :household_services, Y) = Paid
+    when
+        household_services_paid_21(T, Pr, Y) = Paid
+        qualifying_count_21(T, Y) = _
+
+rule 21(b)(2)(A)(ii) "amounts paid for the care of a qualifying individual"
+    cites "expenses for the care of a qualifying individual"
+    expense_21(T, Pr, P, Y) = Paid
+    when
+        care_paid_21(T, Pr, P, Y) = Paid
+        counted_individual_21(T, P, Y)
+
+rule 21(b)(2)(B)(i) "care outside the household of a qualifying individual described in (b)(1)(A)"
+    cites "a qualifying individual described in paragraph (1)(A)"
+    cared_for_outside_21(T, P, Y)
+    when
+        qualifying_individual_21(T, P, Y, :a)
+
+rule 21(b)(2)(B)(ii) "or of another who regularly spends at least 8 hours each day in the household"
+    cites "a qualifying individual (not described in paragraph (1)(A)) who regularly spends at least 8 hours each day in the taxpayer's household"
+    cared_for_outside_21(T, P, Y)
+    when
+        qualifying_individual_21(T, P, Y, _)
+        not qualifying_individual_21(T, P, Y, :a)
+        eight_hours_in_household(T, P, Y)
+
+rule 21(b)(2)(B) "care outside the household counts only for such an individual"
+    cites "Employment-related expenses described in subparagraph (A) which are incurred for services outside the taxpayer's household shall be taken into account only if incurred for the care of"
+    disapplies 21(b)(2)(A)(ii) for expense_21(T, Pr, P, Y)
+    when
+        care_paid_21(T, Pr, P, Y) = _
+        outside_household_21(T, Pr, Y)
+        not cared_for_outside_21(T, P, Y)
+
+rule 21(b)(2)(D) "a dependent care center: a facility caring for more than six who do not live there, for a fee, payment or grant"
+    cites "the term ""dependent care center"" means any facility which"
+    cites 21(b)(2)(D)(i) "provides care for more than six individuals (other than individuals who reside at the facility)"
+    cites 21(b)(2)(D)(ii) "receives a fee, payment, or grant for providing services for any of the individuals"
+    dependent_care_center_21(T, Pr, Y)
+    when
+        cares_for_over_six(T, Pr, Y)
+        paid_for_its_care(T, Pr, Y)
+
+rule 21(b)(2)(C) "a dependent care center's care counts only if the center complies with State and local law"
+    cites "which are incurred for services provided outside the taxpayer's household by a dependent care center (as defined in subparagraph (D)) shall be taken into account only if"
+    cites 21(b)(2)(C)(i) "such center complies with all applicable laws and regulations of a State or unit of local government"
+    disapplies 21(b)(2)(A)(ii) for expense_21(T, Pr, P, Y)
+    when
+        care_paid_21(T, Pr, P, Y) = _
+        outside_household_21(T, Pr, Y)
+        dependent_care_center_21(T, Pr, Y)
+        not complies_with_state_and_local_law(T, Pr, Y)
+
+# ---- (e)(6) and (e)(9): to whom the amounts are paid
+
+rule paid-for-services "a provider paid for household services"
+    provider_paid_21(T, Pr, Y)
+    when
+        household_services_paid_21(T, Pr, Y) = _
+
+rule paid-for-care "or for care"
+    provider_paid_21(T, Pr, Y)
+    when
+        care_paid_21(T, Pr, _, Y) = _
+
+rule 21(e)(6)(A) "nothing paid to one for whom the taxpayer or the spouse may take a deduction under section 151(c)"
+    cites 21(e)(6) "No credit shall be allowed under subsection (a) for any amount paid by the taxpayer to an individual"
+    cites "with respect to whom, for the taxable year, a deduction under section 151(c) (relating to deduction for personal exemptions for dependents) is allowable either to the taxpayer or his spouse"
+    disapplies 21(b)(2)(A)(i) for expense_21(T, Pr, For, Y)
+    disapplies 21(b)(2)(A)(ii) for expense_21(T, Pr, For, Y)
+    when
+        provider_dependent_151c(T, Pr, Y)
+
+rule 21(e)(6)(B) "nor to the taxpayer's child under 19 at the close of the year"
+    cites "who is a child of the taxpayer (within the meaning of section 152(f)(1)) who has not attained the age of 19 at the close of the taxable year"
+    cites 21(e)(6) "the term ""taxable year"" means the taxable year of the taxpayer in which the service is performed"
+    disapplies 21(b)(2)(A)(i) for expense_21(T, Pr, For, Y)
+    disapplies 21(b)(2)(A)(ii) for expense_21(T, Pr, For, Y)
+    when
+        provider_child_under_19(T, Pr, Y)
+
+rule 21(e)(9)(A) "a provider identified on the return by name, address and taxpayer identification number"
+    cites "the name, address, and taxpayer identification number of such person are included on the return claiming the credit"
+    provider_identified_21(T, Pr, Y)
+    when
+        provider_named_on_return(T, Pr, Y)
+        taxpayer_id(T, Pr, Y)
+
+rule 21(e)(9)(B) "or, for an organization exempt under section 501(c)(3), by name and address"
+    cites "if such person is an organization described in section 501(c)(3) and exempt from tax under section 501(a), the name and address of such person are included on the return claiming the credit"
+    provider_identified_21(T, Pr, Y)
+    when
+        provider_named_on_return(T, Pr, Y)
+        provider_exempt_501c3(T, Pr, Y)
+
+rule 21(e)(9) "nothing paid to a provider the return does not identify"
+    cites "No credit shall be allowed under subsection (a) for any amount paid to any person unless"
+    disapplies 21(b)(2)(A)(i) for expense_21(T, Pr, For, Y)
+    disapplies 21(b)(2)(A)(ii) for expense_21(T, Pr, For, Y)
+    when
+        provider_paid_21(T, Pr, Y)
+        not provider_identified_21(T, Pr, Y)
+
+rule 21(e)(9)-diligence "unless it is shown that the taxpayer exercised due diligence in attempting to provide the information"
+    cites 21(e)(9) "the preceding sentence shall not apply if it is shown that the taxpayer exercised due diligence in attempting to provide the information so required"
+    disapplies 21(e)(9) for expense_21(T, Pr, For, Y)
+    when
+        provider_paid_21(T, Pr, Y)
+        not provider_identified_21(T, Pr, Y)
+        judged due_diligence_21e9(T, Pr, Y)
+
+rule 21(b)(2) "the employment-related expenses paid during the year"
+    cites 21(a)(1) "the employment-related expenses (as defined in subsection (b)(2)) paid by such individual during the taxable year"
+    employment_related_expenses_21(T, Y) = Paid
+    when
+        qualifying_count_21(T, Y) = _
+        Paid = sum of expense_21(T, _, _, Y)
+
+# ---- (c): the dollar limit
+
+rule 21(c)(1) "$3,000 for one qualifying individual"
+    cites 21(c) "The amount of the employment-related expenses incurred during any taxable year which may be taken into account under subsection (a) shall not exceed"
+    cites "$3,000 if there is 1 qualifying individual with respect to the taxpayer for such taxable year"
+    dollar_limit_21(T, Y) = $3,000
+    when
+        qualifying_count_21(T, Y) = 1
+
+rule 21(c)(2) "$6,000 for two or more"
+    cites "$6,000 if there are 2 or more qualifying individuals with respect to the taxpayer for such taxable year"
+    dollar_limit_21(T, Y) = $6,000
+    when
+        qualifying_count_21(T, Y) = N
+        N >= 2
+
+rule 21(g)(2)(A) "for 2021, $8,000 for one"
+    overrides 21(c)(1)
+    cites 21(g) "In the case of any taxable year beginning after December 31, 2020, and before January 1, 2022"
+    cites "by substituting ""$8,000"" for ""$3,000"" in paragraph (1) thereof"
+    dollar_limit_21(T, 2021) = $8,000
+    when
+        qualifying_count_21(T, 2021) = 1
+
+rule 21(g)(2)(B) "and $16,000 for two or more"
+    overrides 21(c)(2)
+    cites 21(g) "In the case of any taxable year beginning after December 31, 2020, and before January 1, 2022"
+    cites "by substituting ""$16,000"" for ""$6,000"" in paragraph (2) thereof"
+    dollar_limit_21(T, 2021) = $16,000
+    when
+        qualifying_count_21(T, 2021) = N
+        N >= 2
+
+rule 21(c)-129 "reduced by what section 129 excludes from gross income for the year"
+    cites 21(c) "The amount determined under paragraph (1) or (2) (whichever is applicable) shall be reduced by the aggregate amount excludable from gross income under section 129 for the taxable year"
+    reduced_dollar_limit_21(T, Y) = max($0, Limit - Excluded)
+    when
+        dollar_limit_21(T, Y) = Limit
+        Excluded = sum of excludable_129(T, Y)
+
+# ---- (d): the earned income limit, and (e)(3) and (e)(4), who is married
+
+rule married-at-close "married at the close of the year: with a spouse then, and not legally separated under a decree"
+    cites 21(e)(3) "An individual legally separated from his spouse under a decree of divorce or of separate maintenance shall not be considered as married"
+    married_21(T, Y)
+    when
+        spouse_at_close(T, Y)
+        not legally_separated(T, Y)
+
+rule 21(e)(4) "nor one filing separately who keeps a home for a qualifying individual, paying over half its cost, which the spouse has not been a member of for the last 6 months of the year"
+    cites 21(e)(4)(A) "an individual who is married and who files a separate return"
+    cites 21(e)(4)(A)(i) "maintains as his home a household which constitutes for more than one-half of the taxable year the principal place of abode of a qualifying individual"
+    cites 21(e)(4)(A)(ii) "furnishes over half of the cost of maintaining such household during the taxable year"
+    cites 21(e)(4)(B) "during the last 6 months of such taxable year such individual's spouse is not a member of such household"
+    cites 21(e)(4) "such individual shall not be considered as married"
+    disapplies married-at-close for married_21(T, Y)
+    when
+        spouse_at_close(T, Y)
+        not joint_return(T, Y)
+        own_home(T, H, Y)
+        lives_over_half(T, H, P, Y)
+        qualifying_individual_21(T, P, Y, _)
+        maintains(T, H, Y)
+        spouse_not_member_last_6_months(T, H, Y)
+
+rule 21(d)(1)(A) "not married at the close of the year: the individual's earned income"
+    cites 21(d)(1) "the amount of the employment-related expenses incurred during any taxable year which may be taken into account under subsection (a) shall not exceed"
+    cites "in the case of an individual who is not married at the close of such year, such individual's earned income for such year"
+    earned_income_limit_21(T, Y) = Own
+    when
+        qualifying_count_21(T, Y) = _
+        not married_21(T, Y)
+        Own = sum of earned_income_21(T, :self, Y)
+
+rule 21(d)(1)(B) "married at the close of the year: the lesser of the individual's earned income and the spouse's"
+    cites "in the case of an individual who is married at the close of such year, the lesser of such individual's earned income or the earned income of his spouse for such year"
+    earned_income_limit_21(T, Y) = min(Own, Spouse)
+    when
+        qualifying_count_21(T, Y) = _
+        married_21(T, Y)
+        Own = sum of earned_income_21(T, :self, Y)
+        spouse_earned_income_21(T, Y) = Spouse
+
+rule 21(e)(7) "a student: a full-time student during each of 5 calendar months of the year"
+    cites "The term ""student"" means an individual who during each of 5 calendar months during the taxable year is a full-time student at an educational organization"
+    cites 21(e)(8) "The term ""educational organization"" means an educational organization described in section 170(b)(1)(A)(ii)"
+    spouse_student_21(T, Y)
+    when
+        qualifying_count_21(T, Y) = _
+        Months = count of spouse_full_time_student_21(T, Y, _)
+        Months >= 5
+
+rule 21(d)(2)-student "a month in which a spouse who is a student is a full-time student"
+    cites 21(d)(2) "In the case of a spouse who is a student"
+    cites 21(d)(2) "for each month during which such spouse is a full-time student at an educational institution"
+    deemed_month_21(T, Y, M)
+    when
+        spouse_student_21(T, Y)
+        spouse_full_time_student_21(T, Y, M)
+
+rule 21(d)(2)-incapable "a month in which the spouse is a qualifying individual described in (b)(1)(C)"
+    cites 21(d)(2) "or a qualifying individual described in subsection (b)(1)(C)"
+    cites 21(d)(2) "or is such a qualifying individual"
+    deemed_month_21(T, Y, M)
+    when
+        spouse_21(T, P, Y)
+        qualifying_individual_21(T, P, Y, :c)
+        spouse_incapable_in_month_21(T, Y, M)
+
+rule 21(d)(2)(A) "$250 a month, where (c)(1) applies"
+    cites "$250 if subsection (c)(1) applies for the taxable year"
+    deemed_monthly_21(T, Y) = $250
+    when
+        qualifying_count_21(T, Y) = 1
+
+rule 21(d)(2)(B) "$500 a month, where (c)(2) applies"
+    cites "$500 if subsection (c)(2) applies for the taxable year"
+    deemed_monthly_21(T, Y) = $500
+    when
+        qualifying_count_21(T, Y) = N
+        N >= 2
+
+rule 21(d)(2) "in each such month the spouse is deemed to have earned not less than that: what the month adds to what was earned"
+    cites "such spouse shall be deemed for each month during which such spouse is a full-time student at an educational institution, or is such a qualifying individual, to be gainfully employed and to have earned income of not less than"
+    cites "In the case of any husband and wife, this paragraph shall apply with respect to only one spouse for any one month"
+    deemed_more_21(T, Y, M) = max($0, Floor - Earned)
+    when
+        deemed_month_21(T, Y, M)
+        deemed_monthly_21(T, Y) = Floor
+        Earned = sum of spouse_earned_in_month_21(T, Y, M)
+
+rule 21(d)(1)(B)-spouse "the spouse's earned income: as stated, and what (d)(2) deems"
+    cites 21(d)(1)(B) "the earned income of his spouse for such year"
+    cites 21(d)(2) "for purposes of paragraph (1)"
+    spouse_earned_income_21(T, Y) = Stated + Deemed
+    when
+        married_21(T, Y)
+        qualifying_count_21(T, Y) = _
+        Stated = sum of earned_income_21(T, :spouse, Y)
+        Deemed = sum of deemed_more_21(T, Y, _)
+
+# ---- (a)(2): the applicable percentage
+
+rule 21(a)(2) "35 percent, less a point for each $2,000, or part of it, by which adjusted gross income exceeds $15,000, but not below 20 percent"
+    cites "the term ""applicable percentage"" means 35 percent reduced (but not below 20 percent) by 1 percentage point for each $2,000 (or fraction thereof) by which the taxpayer's adjusted gross income for the taxable year exceeds $15,000"
+    applicable_percentage_21(T, Y) = max(20%, 35% - Points * 1%)
+    when
+        qualifying_count_21(T, Y) = _
+        adjusted_gross_income(T, Y) = Income
+        Excess = max($0, Income - $15,000)
+        Points = -floor(-Excess, $2,000) / $2,000
+
+rule 21(g)(4)(B) "for 2021, the phaseout percentage: 20 percent, less a point for each $2,000, or part of it, by which adjusted gross income exceeds $400,000, but not below zero"
+    cites "The term ""phaseout percentage"" means 20 percent reduced (but not below zero) by 1 percentage point for each $2,000 (or fraction thereof) by which the taxpayer's adjusted gross income for the taxable year exceeds $400,000"
+    phaseout_percentage_21(T, 2021) = max(0, 20% - Points * 1%)
+    when
+        qualifying_count_21(T, 2021) = _
+        adjusted_gross_income(T, 2021) = Income
+        Excess = max($0, Income - $400,000)
+        Points = -floor(-Excess, $2,000) / $2,000
+
+rule 21(g)(3) "for 2021, 50 percent, less a point for each $2,000, or part of it, by which adjusted gross income exceeds $125,000, but not below the phaseout percentage"
+    overrides 21(a)(2)
+    cites 21(g) "In the case of any taxable year beginning after December 31, 2020, and before January 1, 2022"
+    cites 21(g)(3)(A) "by substituting ""50 percent"" for ""35 percent"""
+    cites 21(g)(3)(B) "by substituting ""$125,000"" for ""$15,000"""
+    cites 21(g)(4)(A) "Subsection (a)(2) shall be applied by substituting ""the phaseout percentage"" for ""20 percent"""
+    applicable_percentage_21(T, 2021) = max(Least, 50% - Points * 1%)
+    when
+        phaseout_percentage_21(T, 2021) = Least
+        adjusted_gross_income(T, 2021) = Income
+        Excess = max($0, Income - $125,000)
+        Points = -floor(-Excess, $2,000) / $2,000
+
+# ---- (a)(1): the credit
+
+rule claimant-individual "an individual"
+    cites 21(a)(1) "In the case of an individual"
+    claimant_21(T, Y)
+    when
+        provider_paid_21(T, _, Y)
+        individual(T)
+
+rule claimant-couple "or a couple making a joint return"
+    claimant_21(T, Y)
+    when
+        provider_paid_21(T, _, Y)
+        joint_return(T, Y)
+
+rule not-settled-before-2005 "before 2005, this edition does not settle it: (a)(1), (b)(1) and (e)(1) read otherwise until the amendments of 2004, and before 2003 the percentages and dollar amounts were others"
+    cites 21(a)(1) "there shall be allowed as a credit against the tax imposed by this chapter for the taxable year"
+    cites PL108-311 "applicable to taxable years beginning after Dec. 31, 2004"
+    credit(T, Y, :sec21) = unencoded
+    when
+        claimant_21(T, Y)
+        Y < 2005
+
+rule not-settled-after-2025 "after 2025, this edition, current to January 2025, does not reach"
+    cites 21(a)(1) "there shall be allowed as a credit against the tax imposed by this chapter for the taxable year"
+    credit(T, Y, :sec21) = unencoded
+    when
+        claimant_21(T, Y)
+        Y > 2025
+
+rule 21(a)(1) "the applicable percentage of the employment-related expenses paid during the year, so far as (c) and (d) let them be taken into account: for 2005 through 2025"
+    cites "there shall be allowed as a credit against the tax imposed by this chapter for the taxable year an amount equal to the applicable percentage of the employment-related expenses (as defined in subsection (b)(2)) paid by such individual during the taxable year"
+    cites PL107-16.204(c) "shall apply to taxable years beginning after December 31, 2002"
+    cites PL107-147.418(c) "shall take effect as if included in the provisions of the Economic Growth and Tax Relief Reconciliation Act of 2001"
+    cites PL108-311 "applicable to taxable years beginning after Dec. 31, 2004"
+    cites PL109-135.404(d) "shall take effect as if included in the provisions of the Working Families Tax Relief Act of 2004"
+    credit(T, Y, :sec21) = Rate * min(Paid, min(Dollars, Earned))
+    when
+        claimant_21(T, Y)
+        Y >= 2005
+        Y <= 2025
+        employment_related_expenses_21(T, Y) = Paid
+        reduced_dollar_limit_21(T, Y) = Dollars
+        earned_income_limit_21(T, Y) = Earned
+        applicable_percentage_21(T, Y) = Rate
+
+rule 21(e)(2) "married at the close of the year: only on a joint return"
+    cites "If the taxpayer is married at the close of the taxable year, the credit shall be allowed under subsection (a) only if the taxpayer and his spouse file a joint return for the taxable year"
+    disapplies 21(a)(1) for credit(T, Y, :sec21)
+    when
+        married_21(T, Y)
+        not joint_return(T, Y)
+
+rule 21(g)(1) "for 2021, with a principal place of abode in the United States for more than half the year: a credit of subpart C"
+    cites 21(g) "In the case of any taxable year beginning after December 31, 2020, and before January 1, 2022"
+    cites "If the taxpayer (in the case of a joint return, either spouse) has a principal place of abode in the United States (determined as provided in section 32) for more than one-half of the taxable year, the credit allowed under subsection (a) shall be treated as a credit allowed under subpart C (and not allowed under this subpart)"
+    cites PL117-2.9631(d) "shall apply to taxable years beginning after December 31, 2020"
+    refundable_credit(T, 2021, :sec21) = Credit
+    when
+        credit(T, 2021, :sec21) = Credit
+        us_abode_over_half_21g(T, 2021)
+
+rule 21(h)(3)(A) "for 2021, none to one whom a possession with a mirror code tax system allows a credit by reason of this section"
+    cites 21(h)(3) "In the case of any taxable year beginning in or with 2021, no credit shall be allowed under this section to any individual"
+    cites "to whom a credit is allowable against taxes imposed by a possession with a mirror code tax system by reason of this section"
+    disapplies 21(a)(1) for credit(T, 2021, :sec21)
+    when
+        mirror_code_credit_21(T, 2021)
+
+rule 21(h)(3)(B) "nor to one eligible for a payment under a possession's plan"
+    cites 21(h)(3) "In the case of any taxable year beginning in or with 2021, no credit shall be allowed under this section to any individual"
+    cites "who is eligible for a payment under a plan described in paragraph (2)"
+    disapplies 21(a)(1) for credit(T, 2021, :sec21)
+    when
+        possession_plan_payment_21(T, 2021)

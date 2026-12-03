@@ -1,0 +1,290 @@
+public sec25E "Previously-owned clean vehicles: 26 U.S.C. 25E (United States Code, 2024 edition, pages 111 and 112)"
+# Section 25E of subpart A, as the 2024 edition prints it: a qualified buyer who places in service a
+# previously-owned clean vehicle, bought from a dealer for no more than $25,000, is allowed a credit
+# of 30 percent of the sale price, but not more than $4,000; not where his modified adjusted gross
+# income is over the threshold of his filing status both for the year and the year before; and not
+# more than once in three years.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. The credit is
+# concluded as `credit(T, Y, :sec25E)` (elsewhere.brac), before section 26 limits it.
+#
+# What is decided: every vehicle, for the section has had one text. It applies to vehicles acquired
+# after December 31, 2022, and subsection (f) to those acquired after December 31, 2023 (the note
+# on page 111); under (g), to none acquired after December 31, 2032. Section 26 does not let the
+# credit be carried to another year, and this section does not either.
+# Left an open issue:
+#   - two or more sales in one taxable year that each would qualify: whether the credit for one is
+#     "allowed" before the next is made, under (c)(3)(D), and whether each spouse of a joint return
+#     is a buyer of his own, the text does not say; the first such sale of the year is settled;
+#   - the threshold test of (b)(1) where the modified adjusted gross income of the year is over the
+#     threshold, or not stated, and that of the year before is not stated.
+#
+# Read into the text, where it does not say so in words:
+#   - a vehicle is acquired on the date of its sale to the taxpayer: (c)(1)(A), (g) and the note
+#     speak of when it is acquired, (c)(3)(D) of "the date of the sale";
+#   - the threshold of (b)(2) is that of the taxable year for which the credit is claimed, also when
+#     it is tested against the modified adjusted gross income of the year before;
+#   - "the 3-year period ending on the date of the sale" begins the day after the same date three
+#     years before: a sale on that date, or earlier, is outside it;
+#   - a joint return is one taxpayer, so one buyer, under (c)(3)(D), as in section 1;
+#   - a credit transferred to the dealer under (f) is a credit "allowed under this section" for that
+#     sale, for (c)(3)(D), though (as section 30D(g)(1) has it) it is allowed to the dealer and not
+#     to the taxpayer;
+#   - of the rules of section 30D(f) that (e) applies, a vehicle is taken to comply with the Clean
+#     Air Act and the motor vehicle safety provisions of title 49 (30D(f)(7)) unless the taxpayer
+#     states it does not.
+# Taken as the taxpayer states it: what the vehicle is, under (c)(1)(D) and (c)(4), which turn on
+# sections 30D(d) and 30B(b)(3); whether the seller is a dealer (section 30D(g)(8)); whether the sale
+# is the first transfer since August 16, 2022 to a qualified buyer other than the person with whom
+# original use commenced ((c)(2)(C), which also does the work of 30D(f)(8), one credit per vehicle);
+# who is allowed a deduction under section 151 for whom (sec2.brac).
+# Not encoded, of the rules of section 30D(f) that (e) applies: (1) basis reduction, (2) no double
+# benefit, (5) recapture; of section 30D(g) that (f) applies: what the dealer is paid and is allowed,
+# and the recapture of (g)(10) where the threshold test fails after a transfer. The notes but for
+# the effective dates.
+
+use rules.title26.elsewhere
+use rules.title26.sec2
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/25E"
+
+types Taxpayer: party, Year: number, Amount: USD, Vehicle: symbol, Day: date,
+    Rule30D: one of (:used_outside_us, :elected_out, :not_compliant)
+
+# ---- what the taxpayer states
+
+fact used_clean_vehicle_bought(Taxpayer, Vehicle) = Day "the day of the sale of the vehicle to the taxpayer, on which he acquired it"
+    attested by Taxpayer
+fact used_clean_vehicle_placed_in_service(Taxpayer, Vehicle) = Year "the taxable year in which the taxpayer placed the vehicle in service"
+    attested by Taxpayer
+fact used_clean_vehicle_sale_price(Taxpayer, Vehicle) = Amount "the sale price of the vehicle"
+    attested by Taxpayer
+fact used_clean_vehicle_model_year(Taxpayer, Vehicle) = Model: number "the model year of the vehicle"
+    attested by Taxpayer
+fact used_clean_vehicle_original_use_by_other(Taxpayer, Vehicle)
+    "the original use of the vehicle commenced with a person other than the taxpayer"
+    attested by Taxpayer
+fact used_clean_vehicle_sold_by_dealer(Taxpayer, Vehicle)
+    "the vehicle was sold to the taxpayer by a dealer: a person licensed by a State, the District of Columbia, a territory or possession, an Indian tribal government or an Alaska Native Corporation to engage in the sale of vehicles (section 30D(g)(8))"
+    attested by Taxpayer
+fact used_clean_vehicle_first_transfer(Taxpayer, Vehicle)
+    "the sale is the first transfer since August 16, 2022 to a qualified buyer other than the person with whom the original use of the vehicle commenced"
+    attested by Taxpayer
+fact used_clean_vehicle_meets_30D(Taxpayer, Vehicle)
+    "the vehicle is a motor vehicle (section 30D(d)(2)) that meets the requirements of subparagraphs (C), (D), (E), (F) and (H), but for clause (iv), of section 30D(d)(1): made by a qualified manufacturer, treated as a motor vehicle under title II of the Clean Air Act, of a gross vehicle weight rating under 14,000 pounds, propelled to a significant extent by an electric motor drawing on a battery of at least 7 kilowatt hours that can be recharged from outside, and reported on by its seller"
+    attested by Taxpayer
+fact used_clean_vehicle_fuel_cell_30B(Taxpayer, Vehicle)
+    "the vehicle is a motor vehicle (section 30D(d)(2)) that satisfies the requirements of subparagraphs (A) and (B) of section 30B(b)(3)"
+    attested by Taxpayer
+fact used_clean_vehicle_weight_rating(Taxpayer, Vehicle) = Pounds: number "the gross vehicle weight rating, in pounds"
+    attested by Taxpayer
+fact used_clean_vehicle_for_use(Taxpayer, Vehicle) "the taxpayer purchased the vehicle for use and not for resale"
+    attested by Taxpayer
+fact used_clean_vehicle_vin_on_return(Taxpayer, Vehicle, Year)
+    "the taxpayer includes the vehicle identification number of the vehicle on the return of tax for the taxable year"
+    attested by Taxpayer
+fact used_clean_vehicle_30D_f(Taxpayer, Vehicle, Rule30D)
+    "a rule of section 30D(f) bars the credit for the vehicle: it is property used predominantly outside the United States (section 50(b)(1), 30D(f)(4)); the taxpayer elects not to have the section apply to it (30D(f)(6)); or it is not in compliance with the Clean Air Act or the motor vehicle safety provisions of title 49 (30D(f)(7))"
+    attested by Taxpayer
+fact used_clean_vehicle_credit_transferred(Taxpayer, Vehicle)
+    "the taxpayer elected to have the credit for the vehicle allowed to the dealer that sold it, under rules similar to those of section 30D(g)"
+    attested by Taxpayer
+fact excluded_911_931_933_25E(Taxpayer, Year) = Amount
+    "the amounts excluded from the taxpayer's gross income for the taxable year under section 911, 931 or 933"
+    attested by Taxpayer
+
+term used_clean_vehicle_credited(Taxpayer, Year, Vehicle) = Day over Year
+    "a credit under this section is allowed for the sale of the vehicle, on that day, placed in service in the taxable year: to the taxpayer, or under subsection (f) to the dealer"
+
+# ---- (c): a previously-owned clean vehicle, a qualified sale, a qualified buyer
+
+rule 25E(c)(1)(D)(i) "a vehicle that meets the requirements of section 30D(d)(1) it names"
+    cites "meets the requirements of subparagraphs (C), (D), (E), (F), and (H) (except for clause (iv) thereof) of section 30D(d)(1)"
+    clean_vehicle_25E(T, V)
+    when
+        used_clean_vehicle_meets_30D(T, V)
+
+rule 25E(c)(1)(D)(ii) "or a fuel cell vehicle of section 30B(b)(3) rated under 14,000 pounds"
+    cites 25E(c)(1)(D)(ii)(I) "satisfies the requirements under subparagraphs (A) and (B) of section 30B(b)(3)"
+    cites 25E(c)(1)(D)(ii)(II) "has a gross vehicle weight rating of less than 14,000 pounds"
+    clean_vehicle_25E(T, V)
+    when
+        used_clean_vehicle_fuel_cell_30B(T, V)
+        used_clean_vehicle_weight_rating(T, V) = Pounds
+        Pounds < 14,000
+
+rule 25E(c)(1) "previously-owned: a model year at least two years before the calendar year the taxpayer acquires it, first used by another, bought in a qualified sale"
+    cites "The term ""previously-owned clean vehicle"" means, with respect to a taxpayer, a motor vehicle"
+    cites 25E(c)(1)(A) "the model year of which is at least 2 years earlier than the calendar year in which the taxpayer acquires such vehicle"
+    cites 25E(c)(1)(B) "the original use of which commences with a person other than the taxpayer"
+    cites 25E(c)(1)(C) "which is acquired by the taxpayer in a qualified sale"
+    previously_owned_clean_vehicle(T, V)
+    when
+        used_clean_vehicle_bought(T, V) = Day
+        used_clean_vehicle_model_year(T, V) = Model
+        Model <= year(Day) - 2
+        used_clean_vehicle_original_use_by_other(T, V)
+        qualified_sale_25E(T, V)
+        clean_vehicle_25E(T, V)
+
+rule 25E(c)(2) "a qualified sale: by a dealer, for no more than $25,000, the first transfer since the section was enacted to a qualified buyer other than the first user"
+    cites "The term ""qualified sale"" means a sale of a motor vehicle"
+    cites 25E(c)(2)(A) "by a dealer (as defined in section 30D(g)(8))"
+    cites 25E(c)(2)(B) "for a sale price which does not exceed $25,000"
+    cites 25E(c)(2)(C) "which is the first transfer since the date of the enactment of this section to a qualified buyer other than the person with whom the original use of such vehicle commenced"
+    qualified_sale_25E(T, V)
+    when
+        used_clean_vehicle_sold_by_dealer(T, V)
+        used_clean_vehicle_sale_price(T, V) = Price
+        Price <= $25,000
+        used_clean_vehicle_first_transfer(T, V)
+
+rule 25E(c)(3) "a qualified buyer: an individual, buying for use, for whom no other taxpayer is allowed a deduction under section 151"
+    cites "The term ""qualified buyer"" means, with respect to a sale of a motor vehicle, a taxpayer"
+    cites 25E(c)(3)(A) "who is an individual"
+    cites 25E(c)(3)(B) "who purchases such vehicle for use and not for resale"
+    cites 25E(c)(3)(C) "with respect to whom no deduction is allowable with respect to another taxpayer under section 151"
+    buyer_25E(T, Y, V)
+    when
+        used_clean_vehicle_placed_in_service(T, V) = Y
+        individual(T)
+        used_clean_vehicle_for_use(T, V)
+        not deduction_151(_, T, Y)
+
+# ---- (a), with (d), (e) and (g): a vehicle that qualifies, but for (b) and (c)(3)(D)
+
+rule 25E(a)-vehicle "a previously-owned clean vehicle a qualified buyer places in service during the year, acquired after 2022"
+    cites 25E(a) "In the case of a qualified buyer who during a taxable year places in service a previously-owned clean vehicle"
+    cites PL117-169.13402(e)(1) "shall apply to vehicles acquired after December 31, 2022"
+    cites 25E(d) "No credit shall be allowed under subsection (a) with respect to any vehicle unless the taxpayer includes the vehicle identification number of such vehicle on the return of tax for the taxable year"
+    cites 25E(g) "No credit shall be allowed under this section with respect to any vehicle acquired after December 31, 2032"
+    qualifies_25E(T, Y, V, Day)
+    when
+        buyer_25E(T, Y, V)
+        previously_owned_clean_vehicle(T, V)
+        used_clean_vehicle_vin_on_return(T, V, Y)
+        used_clean_vehicle_bought(T, V) = Day
+        Day > 2022-12-31
+        Day <= 2032-12-31
+
+rule 25E(e) "rules similar to those of section 30D(f): no credit for property used outside the United States, where the taxpayer elects out, or for a vehicle not in compliance"
+    cites "rules similar to the rules of section 30D(f) (without regard to paragraph (10) or (11) thereof) shall apply for purposes of this section"
+    disapplies 25E(a)-vehicle for qualifies_25E(T, Y, V, Day)
+    when
+        used_clean_vehicle_30D_f(T, V, _)
+
+# ---- (b): the limitation based on modified adjusted gross income
+
+rule 25E(b)(3) "modified adjusted gross income: adjusted gross income increased by what sections 911, 931 and 933 exclude"
+    cites "the term ""modified adjusted gross income"" means adjusted gross income increased by any amount excluded from gross income under section 911, 931, or 933"
+    modified_agi_25E(T, Y) = Income + Excluded
+    when
+        adjusted_gross_income(T, Y) = Income
+        Excluded = sum of excluded_911_931_933_25E(T, Y)
+
+rule 25E(b)(2)(A) "$150,000 on a joint return"
+    cites "in the case of a joint return or a surviving spouse (as defined in section 2(a)), $150,000"
+    threshold_25E(T, Y) = $150,000
+    when
+        joint_return(T, Y)
+
+rule 25E(b)(2)(A)-surviving "and for a surviving spouse"
+    cites 25E(b)(2)(A) "in the case of a joint return or a surviving spouse (as defined in section 2(a)), $150,000"
+    threshold_25E(T, Y) = $150,000
+    when
+        surviving_spouse(T, Y)
+
+rule 25E(b)(2)(B) "$112,500 for a head of household"
+    cites "in the case of a head of household (as defined in section 2(b)), $112,500"
+    threshold_25E(T, Y) = $112,500
+    when
+        head_of_household(T, Y)
+
+rule 25E(b)(2)(C) "$75,000 for anyone else"
+    cites "in the case of a taxpayer not described in subparagraph (A) or (B), $75,000"
+    threshold_25E(T, Y) = $75,000
+    when
+        used_clean_vehicle_placed_in_service(T, _) = Y
+        not joint_return(T, Y)
+        not surviving_spouse(T, Y)
+        not head_of_household(T, Y)
+
+rule 25E(b)(1) "allowed where the lesser of the two years' modified adjusted gross income is not over the threshold: this year's is not"
+    cites "No credit shall be allowed under subsection (a) for any taxable year if"
+    cites 25E(b)(1)(A) "the lesser of"
+    cites 25E(b)(1)(A)(i) "the modified adjusted gross income of the taxpayer for such taxable year"
+    cites 25E(b)(1)(B) "the threshold amount"
+    within_limit_25E(T, Y)
+    when
+        threshold_25E(T, Y) = Threshold
+        modified_agi_25E(T, Y) = Income
+        Income <= Threshold
+
+rule 25E(b)(1)-preceding "or the year before's is not"
+    cites 25E(b)(1)(A)(ii) "the modified adjusted gross income of the taxpayer for the preceding taxable year"
+    within_limit_25E(T, Y)
+    when
+        threshold_25E(T, Y) = Threshold
+        Before = Y - 1
+        modified_agi_25E(T, Before) = Income
+        Income <= Threshold
+
+rule 25E(b)(1)-unstated "where this year's is over the threshold or not stated, and the year before's is not stated: an open issue"
+    cites 25E(b)(1)(A)(ii) "the modified adjusted gross income of the taxpayer for the preceding taxable year"
+    within_limit_25E(T, Y) = unencoded
+    when
+        threshold_25E(T, Y) = Threshold
+        not modified_agi_25E(T, Y) = Income where Income <= Threshold
+        Before = Y - 1
+        not modified_agi_25E(T, Before) = _
+
+# ---- (c)(3)(D): not more than once in three years
+
+rule 25E(c)(3)(D) "the first such sale of the year, where no credit was allowed for a sale in the three years ending on the day of this one"
+    cites "who has not been allowed a credit under this section for any sale during the 3-year period ending on the date of the sale of such vehicle"
+    used_clean_vehicle_credited(T, Y, V) = Day
+    when
+        qualifies_25E(T, Y, V, Day)
+        within_limit_25E(T, Y)
+        not used_clean_vehicle_credited(T, Before, _) = Earlier where Before < Y and add_months(Earlier, 36) > Day
+        Sales = count of qualifies_25E(T, Y, _, Other) where Other <= Day
+        Sales = 1
+
+rule 25E(c)(3)(D)-same-year "a sale after another, or on the same day as another, in the same taxable year: an open issue"
+    cites 25E(c)(3)(D) "who has not been allowed a credit under this section for any sale during the 3-year period ending on the date of the sale of such vehicle"
+    used_clean_vehicle_credited(T, Y, V) = unencoded
+    when
+        qualifies_25E(T, Y, V, Day)
+        within_limit_25E(T, Y)
+        not used_clean_vehicle_credited(T, Before, _) = Earlier where Before < Y and add_months(Earlier, 36) > Day
+        Sales = count of qualifies_25E(T, Y, _, Other) where Other <= Day
+        Sales > 1
+
+# ---- (a) and (f): the credit
+
+rule 25E(a) "the lesser of $4,000 and 30 percent of the sale price"
+    cites "there shall be allowed as a credit against the tax imposed by this chapter for the taxable year an amount equal to the lesser of"
+    cites 25E(a)(1) "$4,000"
+    cites 25E(a)(2) "the amount equal to 30 percent of the sale price with respect to such vehicle"
+    used_clean_vehicle_credit_25E(T, Y, V) = min($4,000, Price * 30%)
+    when
+        used_clean_vehicle_credited(T, Y, V) = _
+        used_clean_vehicle_sale_price(T, V) = Price
+
+rule 25E(f) "but not to the taxpayer, where he transferred the credit to the dealer, for a vehicle acquired after 2023"
+    cites "Rules similar to the rules of section 30D(g) shall apply"
+    cites PL117-169.13402(e)(2) "shall apply to vehicles acquired after December 31, 2023"
+    disapplies 25E(a) for used_clean_vehicle_credit_25E(T, Y, V)
+    when
+        used_clean_vehicle_credit_transferred(T, V)
+        used_clean_vehicle_bought(T, V) = Day
+        Day > 2023-12-31
+
+rule 25E-credit "the credit of section 25E for the taxable year, before section 26 limits it: the credits for the vehicles placed in service in it"
+    cites 25E(a) "there shall be allowed as a credit against the tax imposed by this chapter for the taxable year"
+    credit(T, Y, :sec25E) = $0 + Total
+    when
+        used_clean_vehicle_placed_in_service(T, _) = Y
+        Total = sum of used_clean_vehicle_credit_25E(T, Y, _)

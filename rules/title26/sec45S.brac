@@ -1,0 +1,67 @@
+public sec45S "Employer credit for paid family and medical leave: 26 U.S.C. 45S (United States Code, 2024 edition, pages 303 to 305)"
+# The paid family and medical leave credit, a business credit of section 38(b) and a specified
+# credit of section 38(c)(4), as the 2024 edition prints it: 12.5 percent of the wages paid to an
+# employee on family and medical leave, rising with the rate of pay to 25 percent.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+#
+# What is decided: wages paid in a taxable year beginning in 2018 (when Pub. L. 115-97, section
+# 13403, added the section) through 2025, after which (i) ends it.
+# Read into the text, where it does not say so in words: the rate of payment is a percentage of the
+# wages normally paid; (b)(1) limits the credit for an employee to the normal hourly wage times the
+# hours of leave, as it says.
+# Not encoded, and taken as stated: who is an eligible employer (the written policy of (c)) and a
+# qualifying employee ((d)), what is family and medical leave ((e)), the wages of (g) paid for it
+# (no more than 12 weeks, as (b)(3) limits), and the hourly rate of (b)(2).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45S"
+
+types Employer: party, Worker: party, Year: number, Amount: USD, Percent: number, Hours: number
+
+fact eligible_employer_45S(Employer, Year) "has in place a written policy that meets the requirements of subsection (c)"
+    attested by Employer
+fact leave_pay_rate_45S(Employer, Year) = Percent
+    "the rate of payment under the policy, as a percentage of the wages normally paid"
+    attested by Employer
+fact leave_wages_45S(Employer, Worker, Year) = Amount
+    "the wages paid to a qualifying employee while on family and medical leave, no more than 12 weeks of it, not counted for another credit of the subpart"
+    attested by Employer
+fact hourly_rate_45S(Employer, Worker, Year) = Amount "the employee's normal hourly wage rate"
+    attested by Employer
+fact leave_hours_45S(Employer, Worker, Year) = Hours "the hours of family and medical leave taken"
+    attested by Employer
+fact elects_out_45S(Employer, Year) "elects to have this section not apply for the taxable year"
+    attested by Employer
+
+rule 45S(a)(2) "12.5 percent, increased by 0.25 points for each point the rate of payment is over 50 percent, to no more than 25 percent"
+    cites "12.5 percent increased (but not above 25 percent) by 0.25 percentage points for each percentage point by which the rate of payment"
+    percentage_45S(E, Y) = min(12.5% + max(0, Rate - 50) * 0.25%, 25%)
+    when
+        eligible_employer_45S(E, Y)
+        leave_pay_rate_45S(E, Y) = Rate
+        Rate >= 50
+
+rule 45S(a)(1) "for each employee, the applicable percentage of the wages paid during leave, up to the normal hourly rate times the hours of leave"
+    cites "the applicable percentage of the amount of wages paid to qualifying employees during any period in which such employees are on family and medical leave"
+    cites 45S(b)(1) "shall not exceed an amount equal to the product of the normal hourly wage rate of such employee"
+    employee_credit_45S(E, Y, W) = min(Wages * Percentage, Rate * Hours)
+    when
+        leave_wages_45S(E, W, Y) = Wages
+        percentage_45S(E, Y) = Percentage
+        hourly_rate_45S(E, W, Y) = Rate
+        leave_hours_45S(E, W, Y) = Hours
+
+rule 45S "the credit, for wages paid in 2018 through 2025"
+    cites 45S(i) "This section shall not apply to wages paid in taxable years beginning after December 31, 2025"
+    cites 45S(h)(1) "A taxpayer may elect to have this section not apply for any taxable year"
+    business_credit(E, Y, :sec45S) = Total
+    when
+        employee_credit_45S(E, Y, _) = _
+        Y >= 2018
+        Y <= 2025
+        not elects_out_45S(E, Y)
+        Total = sum of employee_credit_45S(E, Y, _)

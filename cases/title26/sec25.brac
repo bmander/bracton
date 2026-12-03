@@ -1,0 +1,253 @@
+case sec25 "Section 25: the mortgage credit certificate, its $2,000 limit and its carryforward"
+# Each worked by hand from the words of the section: the credit is the certificate credit rate
+# times the interest paid or accrued during the year on the certified indebtedness, (a)(1); not
+# more than $2,000 where the rate exceeds 20 percent, (a)(2)(A), shared by the interests in the
+# residence, (a)(2)(B); and the excess over the applicable tax limit carried to each of the 3
+# succeeding years, each taking into account no more than its limit leaves, (e)(1).
+
+use rules.title26.sec25
+
+# The State housing finance agency's program for 2017, under which every certificate here is
+# issued but the last ones.
+event mcc_program(state_hfa, hfa_2017) = 2017 on 2017-01-15 attested by state_hfa
+
+# ---- (a)(1) at a rate of exactly 20 percent: 20% of $12,000 is $2,400, and a rate of 20 percent
+# does not "exceed 20 percent", so the $2,000 limit does not apply
+event mortgage_credit_certificate(state_hfa, ana, mcc_ana, hfa_2017) = 2018-03-01 on 2018-03-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_ana) = 20% on 2018-03-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_ana) = $250,000 on 2018-03-01 attested by state_hfa
+event certified_debt_incurred(ana, mcc_ana) = 2018-03-15 on 2019-04-15 attested by ana
+event certified_interest(ana, mcc_ana, 2018, first_bank, 2018-03-15, 2018-12-31) = $12,000 on 2019-04-15 attested by ana
+expect certificate_credit_25(ana, mcc_ana, 2018) = $2,400
+expect credit(ana, 2018, sec25) = $2,400
+
+# ---- (a)(2)(A): 40% of $9,000 is $3,600, but at a rate over 20 percent not more than $2,000
+event mortgage_credit_certificate(state_hfa, ben, mcc_ben, hfa_2017) = 2018-05-01 on 2018-05-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_ben) = 40% on 2018-05-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_ben) = $150,000 on 2018-05-01 attested by state_hfa
+event certified_debt_incurred(ben, mcc_ben) = 2018-05-10 on 2019-04-15 attested by ben
+event certified_interest(ben, mcc_ben, 2018, first_bank, 2018-05-10, 2018-12-31) = $9,000 on 2019-04-15 attested by ben
+expect certificate_credit_25(ben, mcc_ben, 2018) = $3,600
+expect credit(ben, 2018, sec25) = $2,000
+
+# ---- (a)(2)(B): two who hold interests of 60 and 40 percent in one residence, at a rate of 30%.
+# The $2,000 is allocated $1,200 and $800. Cal: 30% of $5,000 is $1,500, held to $1,200. Dee: 30%
+# of $2,500 is $750, under her $800.
+event mortgage_credit_certificate(state_hfa, cal, mcc_duplex, hfa_2017) = 2018-01-10 on 2018-01-10 attested by state_hfa
+event mortgage_credit_certificate(state_hfa, dee, mcc_duplex, hfa_2017) = 2018-01-10 on 2018-01-10 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_duplex) = 30% on 2018-01-10 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_duplex) = $200,000 on 2018-01-10 attested by state_hfa
+event certified_debt_incurred(cal, mcc_duplex) = 2018-02-01 on 2019-04-15 attested by cal
+event certified_debt_incurred(dee, mcc_duplex) = 2018-02-01 on 2019-04-15 attested by dee
+event residence_share(cal, mcc_duplex, 2018) = 60% on 2019-04-15 attested by cal
+event residence_share(dee, mcc_duplex, 2018) = 40% on 2019-04-15 attested by dee
+event certified_interest(cal, mcc_duplex, 2018, first_bank, 2018-02-01, 2018-12-31) = $5,000 on 2019-04-15 attested by cal
+event certified_interest(dee, mcc_duplex, 2018, first_bank, 2018-02-01, 2018-12-31) = $2,500 on 2019-04-15 attested by dee
+expect credit(cal, 2018, sec25) = $1,200
+expect credit(dee, 2018, sec25) = $750
+
+# ---- (e)(3)(A): Eve's residence ceased to be her principal residence on June 30, 2019, which
+# ends the period the certificate is in effect. Of her 2019 interest, the $4,000 attributable to
+# January through June counts and the $3,900 for July through December does not: 15% of $4,000 is
+# $600. In 2020 none of it counts. Her 2019 limit, $3,000, leaves nothing of 2019 unused to carry.
+event mortgage_credit_certificate(state_hfa, eve, mcc_eve, hfa_2017) = 2017-08-01 on 2017-08-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_eve) = 15% on 2017-08-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_eve) = $180,000 on 2017-08-01 attested by state_hfa
+event certified_debt_incurred(eve, mcc_eve) = 2017-08-20 on 2018-04-15 attested by eve
+event ceased_principal_residence(eve, mcc_eve) = 2019-06-30 on 2020-04-15 attested by eve
+event certified_interest(eve, mcc_eve, 2019, first_bank, 2019-01-01, 2019-06-30) = $4,000 on 2020-04-15 attested by eve
+event certified_interest(eve, mcc_eve, 2019, first_bank, 2019-07-01, 2019-12-31) = $3,900 on 2020-04-15 attested by eve
+event certified_interest(eve, mcc_eve, 2020, first_bank, 2020-01-01, 2020-12-31) = $7,600 on 2021-04-15 attested by eve
+event limitation_26a(eve, 2019) = $3,000 on 2020-04-15 attested by eve
+expect credit(eve, 2019, sec25) = $600
+expect credit(eve, 2020, sec25) = $0
+
+# (e)(3)(A)(ii)(I): Quinn's certificate was revoked on September 30, 2018. The $3,000 of interest
+# attributable to January through September counts and the $1,000 for the rest of the year does
+# not: 20% of $3,000 is $600.
+event mortgage_credit_certificate(state_hfa, quinn, mcc_quinn, hfa_2017) = 2017-12-01 on 2017-12-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_quinn) = 20% on 2017-12-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_quinn) = $90,000 on 2017-12-01 attested by state_hfa
+event certificate_revoked(state_hfa, mcc_quinn) = 2018-09-30 on 2018-09-30 attested by state_hfa
+event certified_debt_incurred(quinn, mcc_quinn) = 2017-12-15 on 2019-04-15 attested by quinn
+event certified_interest(quinn, mcc_quinn, 2018, first_bank, 2018-01-01, 2018-09-30) = $3,000 on 2019-04-15 attested by quinn
+event certified_interest(quinn, mcc_quinn, 2018, first_bank, 2018-10-01, 2018-12-31) = $1,000 on 2019-04-15 attested by quinn
+expect credit(quinn, 2018, sec25) = $600
+
+# ---- (e)(6): Finn's loan is from his mother, a related person: the $6,000 of interest paid to her
+# earns no credit
+event mortgage_credit_certificate(state_hfa, finn, mcc_finn, hfa_2017) = 2018-04-01 on 2018-04-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_finn) = 20% on 2018-04-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_finn) = $120,000 on 2018-04-01 attested by state_hfa
+event certified_debt_incurred(finn, mcc_finn) = 2018-04-02 on 2019-04-15 attested by finn
+event related_person_144(finn, finn_mother, 2018) on 2019-04-15 attested by finn
+event certified_interest(finn, mcc_finn, 2018, finn_mother, 2018-04-02, 2018-12-31) = $6,000 on 2019-04-15 attested by finn
+expect credit(finn, 2018, sec25) = $0
+
+# ---- (e)(3)(B): the election was for 2017, so debt incurred after December 31, 2019 is outside
+# the certificate. Gus's, incurred on December 31, 2019, is inside it (15% of $2,000 is $300);
+# Hal's, incurred on January 2, 2020, is not.
+event mortgage_credit_certificate(state_hfa, gus, mcc_gus, hfa_2017) = 2019-12-01 on 2019-12-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_gus) = 15% on 2019-12-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_gus) = $100,000 on 2019-12-01 attested by state_hfa
+event certified_debt_incurred(gus, mcc_gus) = 2019-12-31 on 2021-04-15 attested by gus
+event certified_interest(gus, mcc_gus, 2020, first_bank, 2020-01-01, 2020-12-31) = $2,000 on 2021-04-15 attested by gus
+expect credit(gus, 2020, sec25) = $300
+event mortgage_credit_certificate(state_hfa, hal, mcc_hal, hfa_2017) = 2019-12-01 on 2019-12-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_hal) = 15% on 2019-12-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_hal) = $100,000 on 2019-12-01 attested by state_hfa
+event certified_debt_incurred(hal, mcc_hal) = 2020-01-02 on 2021-04-15 attested by hal
+event certified_interest(hal, mcc_hal, 2020, first_bank, 2020-01-02, 2020-12-31) = $2,000 on 2021-04-15 attested by hal
+expect no certificate_credit_25(hal, mcc_hal, 2020)
+expect no credit(hal, 2020, sec25)
+
+# ---- (e)(2): the requirements were found not in fact met on Ida's debt, so (a) does not apply;
+# Jon's, also found not met, is saved by his certification under penalty of perjury (15% of
+# $4,000 is $600)
+event mortgage_credit_certificate(state_hfa, ida, mcc_ida, hfa_2017) = 2018-06-01 on 2018-06-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_ida) = 15% on 2018-06-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_ida) = $100,000 on 2018-06-01 attested by state_hfa
+event requirements_unmet_25(state_hfa, mcc_ida) on 2019-09-01 attested by secretary
+event certified_debt_incurred(ida, mcc_ida) = 2018-06-15 on 2019-04-15 attested by ida
+event certified_interest(ida, mcc_ida, 2018, first_bank, 2018-06-15, 2018-12-31) = $4,000 on 2019-04-15 attested by ida
+expect no credit(ida, 2018, sec25)
+event mortgage_credit_certificate(state_hfa, jon, mcc_jon, hfa_2017) = 2018-06-01 on 2018-06-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_jon) = 15% on 2018-06-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_jon) = $100,000 on 2018-06-01 attested by state_hfa
+event requirements_unmet_25(state_hfa, mcc_jon) on 2019-09-01 attested by secretary
+event perjury_certification_25(state_hfa, mcc_jon) on 2018-06-01 attested by state_hfa
+event certified_debt_incurred(jon, mcc_jon) = 2018-06-15 on 2019-04-15 attested by jon
+event certified_interest(jon, mcc_jon, 2018, first_bank, 2018-06-15, 2018-12-31) = $4,000 on 2019-04-15 attested by jon
+expect credit(jon, 2018, sec25) = $600
+
+# ---- the effective date: debt incurred in 1984 is not under the section at all; Rob's, incurred
+# in February 1985, is: 25% of $5,000 is $1,250, under the $2,000 limit
+event mcc_program(county_hfa, county_1984) = 1984 on 1984-01-15 attested by county_hfa
+event mortgage_credit_certificate(county_hfa, kim, mcc_kim, county_1984) = 1984-11-01 on 1984-11-01 attested by county_hfa
+event certificate_credit_rate(county_hfa, mcc_kim) = 15% on 1984-11-01 attested by county_hfa
+event certified_indebtedness_amount(county_hfa, mcc_kim) = $60,000 on 1984-11-01 attested by county_hfa
+event certified_debt_incurred(kim, mcc_kim) = 1984-12-01 on 1986-04-15 attested by kim
+event certified_interest(kim, mcc_kim, 1985, first_bank, 1985-01-01, 1985-12-31) = $6,000 on 1986-04-15 attested by kim
+expect no credit(kim, 1985, sec25)
+event mortgage_credit_certificate(county_hfa, rob, mcc_rob, county_1984) = 1985-01-15 on 1985-01-15 attested by county_hfa
+event certificate_credit_rate(county_hfa, mcc_rob) = 25% on 1985-01-15 attested by county_hfa
+event certified_indebtedness_amount(county_hfa, mcc_rob) = $70,000 on 1985-01-15 attested by county_hfa
+event certified_debt_incurred(rob, mcc_rob) = 1985-02-01 on 1986-04-15 attested by rob
+event certified_interest(rob, mcc_rob, 1985, first_bank, 1985-02-01, 1985-12-31) = $5,000 on 1986-04-15 attested by rob
+expect credit(rob, 1985, sec25) = $1,250
+
+# ---- (e)(1): Lou, at 15%, with an applicable tax limit too small in 2018.
+# 2018: 15% of $20,000 is $3,000. The limit: $1,000 less $400 of other credits, $600. The
+#   excess, $2,400, is carried to 2019, 2020 and 2021. The year's credit before section 26: $3,000.
+# 2019: 15% of $19,000 is $2,850; the limit is $3,500, which leaves $650 for the carryover.
+#   Credit $2,850 + $650 = $3,500; nothing unused.
+# 2020: carried, $2,400 less the $650 taken in 2019, $1,750. 15% of $18,000 is $2,700; the limit,
+#   $5,000 less $500, is $4,500, leaving $1,800: all $1,750 is taken. Credit $4,450.
+# 2021: nothing of 2018's credit is left to carry.
+event mortgage_credit_certificate(state_hfa, lou, mcc_lou, hfa_2017) = 2017-11-01 on 2017-11-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_lou) = 15% on 2017-11-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_lou) = $400,000 on 2017-11-01 attested by state_hfa
+event certified_debt_incurred(lou, mcc_lou) = 2017-12-01 on 2018-04-15 attested by lou
+event certified_interest(lou, mcc_lou, 2018, first_bank, 2018-01-01, 2018-12-31) = $20,000 on 2019-04-15 attested by lou
+event limitation_26a(lou, 2018) = $1,000 on 2019-04-15 attested by lou
+event other_subpart_a_credits_25(lou, 2018) = $400 on 2019-04-15 attested by lou
+event certified_interest(lou, mcc_lou, 2019, first_bank, 2019-01-01, 2019-12-31) = $19,000 on 2020-04-15 attested by lou
+event limitation_26a(lou, 2019) = $3,500 on 2020-04-15 attested by lou
+event certified_interest(lou, mcc_lou, 2020, first_bank, 2020-01-01, 2020-12-31) = $18,000 on 2021-04-15 attested by lou
+event limitation_26a(lou, 2020) = $5,000 on 2021-04-15 attested by lou
+event other_subpart_a_credits_25(lou, 2020) = $500 on 2021-04-15 attested by lou
+event limitation_26a(lou, 2021) = $5,000 on 2022-04-15 attested by lou
+expect credit(lou, 2018, sec25) = $3,000
+expect unused_credit(lou, 2018) = $2,400
+expect carryover_25(lou, 2018, 2019) = $2,400
+expect carryover_taken(lou, 2018, 2019) = $650
+expect credit(lou, 2019, sec25) = $3,500
+expect unused_credit(lou, 2019) = $0
+expect carryover_25(lou, 2018, 2020) = $1,750
+expect credit(lou, 2020, sec25) = $4,450
+expect carryover_25(lou, 2018, 2021) = $0
+
+# ---- (e)(1)(B)(ii): Mia's unused credits of two years, the earlier taken first, and the end of the
+# third succeeding year. At 15%:
+# 2018: $3,000 of credit, a limit of $1,000: $2,000 unused.
+# 2019: $3,000 of credit, a limit of $2,000: $1,000 unused. The year's own credit leaves no room:
+#   none of 2018's is taken.
+# 2020: $1,500 of credit, a limit of $4,000. 2018's $2,000 has room of $4,000 - $1,500 = $2,500:
+#   all taken. 2019's $1,000 has room of $4,000 - $1,500 - $2,000 carried from 2018 = $500.
+#   Credit $1,500 + $2,000 + $500 = $4,000.
+# 2021: 2018's carryover is used up; 2019's is $1,000 - $500 = $500. $1,500 of credit, a limit of
+#   $1,600: $100 taken. Credit $1,600.
+# 2022: 2019's carryover is $400. $1,500 of credit, a limit of $1,700: $200 taken. Credit $1,700.
+# 2023: 2022 was the last of the 3 years after 2019, and the $200 left lapses.
+event mortgage_credit_certificate(state_hfa, mia, mcc_mia, hfa_2017) = 2017-11-01 on 2017-11-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_mia) = 15% on 2017-11-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_mia) = $400,000 on 2017-11-01 attested by state_hfa
+event certified_debt_incurred(mia, mcc_mia) = 2017-12-01 on 2018-04-15 attested by mia
+event certified_interest(mia, mcc_mia, 2018, first_bank, 2018-01-01, 2018-12-31) = $20,000 on 2019-04-15 attested by mia
+event certified_interest(mia, mcc_mia, 2019, first_bank, 2019-01-01, 2019-12-31) = $20,000 on 2020-04-15 attested by mia
+event certified_interest(mia, mcc_mia, 2020, first_bank, 2020-01-01, 2020-12-31) = $10,000 on 2021-04-15 attested by mia
+event certified_interest(mia, mcc_mia, 2021, first_bank, 2021-01-01, 2021-12-31) = $10,000 on 2022-04-15 attested by mia
+event certified_interest(mia, mcc_mia, 2022, first_bank, 2022-01-01, 2022-12-31) = $10,000 on 2023-04-15 attested by mia
+event certified_interest(mia, mcc_mia, 2023, first_bank, 2023-01-01, 2023-12-31) = $10,000 on 2024-04-15 attested by mia
+event limitation_26a(mia, 2018) = $1,000 on 2019-04-15 attested by mia
+event limitation_26a(mia, 2019) = $2,000 on 2020-04-15 attested by mia
+event limitation_26a(mia, 2020) = $4,000 on 2021-04-15 attested by mia
+event limitation_26a(mia, 2021) = $1,600 on 2022-04-15 attested by mia
+event limitation_26a(mia, 2022) = $1,700 on 2023-04-15 attested by mia
+event limitation_26a(mia, 2023) = $9,000 on 2024-04-15 attested by mia
+expect carryover_taken(mia, 2018, 2019) = $0
+expect credit(mia, 2019, sec25) = $3,000
+expect carryover_taken(mia, 2018, 2020) = $2,000
+expect carryover_taken(mia, 2019, 2020) = $500
+expect credit(mia, 2020, sec25) = $4,000
+expect carryover_25(mia, 2019, 2021) = $500
+expect credit(mia, 2021, sec25) = $1,600
+expect carryover_25(mia, 2019, 2022) = $400
+expect credit(mia, 2022, sec25) = $1,700
+expect no carryover_25(mia, 2019, 2023)
+expect credit(mia, 2023, sec25) = $1,500
+
+# ---- (d)(2) and (f): a program for 2019 whose nonissued bond amount is $1,000,000 may certify
+# products of amount and rate up to 25% of it, $250,000. It issued $600,000 at 25% ($150,000) and
+# $500,000 at 30% ($150,000): $300,000, $50,000 over. The correction amount is $50,000 / 0.25 =
+# $200,000, and the State ceiling is reduced by 1.25 times that, $250,000, for 2022, the year
+# after the Secretary determined it. The program satisfied the procedural requirements, so the
+# limit is treated as met for the holders: Nan's 25% of $9,000 is $2,250, held to $2,000.
+event mcc_program(state_hfa, hfa_2019) = 2019 on 2019-01-15 attested by state_hfa
+event nonissued_bond_amount(state_hfa, hfa_2019) = $1,000,000 on 2019-01-15 attested by state_hfa
+event meets_volume_procedures_25(state_hfa, hfa_2019) on 2019-01-15 attested by state_hfa
+event mortgage_credit_certificate(state_hfa, nan, mcc_nan, hfa_2019) = 2019-03-01 on 2019-03-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_nan) = 25% on 2019-03-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_nan) = $600,000 on 2019-03-01 attested by state_hfa
+event mortgage_credit_certificate(state_hfa, oda, mcc_oda, hfa_2019) = 2019-04-01 on 2019-04-01 attested by state_hfa
+event certificate_credit_rate(state_hfa, mcc_oda) = 30% on 2019-04-01 attested by state_hfa
+event certified_indebtedness_amount(state_hfa, mcc_oda) = $500,000 on 2019-04-01 attested by state_hfa
+event correction_determined_25(state_hfa, hfa_2019) = 2021 on 2021-06-01 attested by secretary
+event certified_debt_incurred(nan, mcc_nan) = 2019-03-10 on 2020-04-15 attested by nan
+event certified_interest(nan, mcc_nan, 2019, first_bank, 2019-03-10, 2019-12-31) = $9,000 on 2020-04-15 attested by nan
+expect program_credit_amount(state_hfa, hfa_2019) = $300,000
+expect excess_credit_amount(state_hfa, hfa_2019) = $50,000
+expect correction_amount(state_hfa, hfa_2019) = $200,000
+expect state_ceiling_reduction(state_hfa, hfa_2019, 2022) = $250,000
+expect credit(nan, 2019, sec25) = $2,000
+
+# (f)(5): the same failure in a county's program, waived by the Secretary: no reduction
+event mcc_program(county_hfa, county_2019) = 2019 on 2019-01-15 attested by county_hfa
+event nonissued_bond_amount(county_hfa, county_2019) = $100,000 on 2019-01-15 attested by county_hfa
+event meets_volume_procedures_25(county_hfa, county_2019) on 2019-01-15 attested by county_hfa
+event mortgage_credit_certificate(county_hfa, pia, mcc_pia, county_2019) = 2019-03-01 on 2019-03-01 attested by county_hfa
+event certificate_credit_rate(county_hfa, mcc_pia) = 50% on 2019-03-01 attested by county_hfa
+event certified_indebtedness_amount(county_hfa, mcc_pia) = $60,000 on 2019-03-01 attested by county_hfa
+event correction_determined_25(county_hfa, county_2019) = 2020 on 2020-06-01 attested by secretary
+event ceiling_reduction_waived_25(county_hfa, county_2019) on 2020-06-01 attested by secretary
+expect excess_credit_amount(county_hfa, county_2019) = $5,000
+expect no state_ceiling_reduction(county_hfa, county_2019, 2021)
+
+# ---- (e)(10): a manufactured home of 400 square feet and 104 inches wide is a single family
+# residence; one only 102 inches wide is not, the width having to exceed 102 inches
+event manufactured_home_space(ana, mcc_ana) = 400 on 2019-04-15 attested by ana
+event manufactured_home_width(ana, mcc_ana) = 104 on 2019-04-15 attested by ana
+expect single_family_residence_25(ana, mcc_ana)
+event manufactured_home_space(ben, mcc_ben) = 720 on 2019-04-15 attested by ben
+event manufactured_home_width(ben, mcc_ben) = 102 on 2019-04-15 attested by ben
+expect no single_family_residence_25(ben, mcc_ben)

@@ -1,0 +1,20 @@
+case sec45A "Section 45A: the Indian employment credit"
+# Each worked by hand.
+
+use rules.title26.sec45A
+
+# 2019: three qualified employees, paid $25,000 (counted at $20,000), $18,000 and $12,000: $50,000.
+# In 1993 one of them was paid $15,000. 20 percent of $35,000 is $7,000.
+event indian_employment_costs_45A(mill, 2019, ana) = $25,000 on 2020-03-15 attested by mill
+event indian_employment_costs_45A(mill, 2019, ben) = $18,000 on 2020-03-15 attested by mill
+event indian_employment_costs_45A(mill, 2019, cal) = $12,000 on 2020-03-15 attested by mill
+event indian_employment_1993_45A(mill, ben) = $15,000 on 2020-03-15 attested by mill
+expect business_credit(mill, 2019, sec45A) = $7,000
+
+# a short year of 146 days, 2021: the 1993 base of $36,500 (counted at $20,000 + $10,000 = $30,000)
+# is taken at 146/365, $12,000; $20,000 of costs this year leaves $8,000: $1,600.
+event short_year_days_45A(clinic, 2021) = 146 on 2022-03-15 attested by clinic
+event indian_employment_costs_45A(clinic, 2021, dee) = $20,000 on 2022-03-15 attested by clinic
+event indian_employment_1993_45A(clinic, dee) = $26,500 on 2022-03-15 attested by clinic
+event indian_employment_1993_45A(clinic, eli) = $10,000 on 2022-03-15 attested by clinic
+expect business_credit(clinic, 2021, sec45A) = $1,600

@@ -1,0 +1,231 @@
+public sec38 "General business credit: 26 U.S.C. 38 (United States Code, 2024 edition, pages 169 to 181)"
+# The general business credit, the first section of subpart D of part IV, as the 2024 edition
+# prints it: the business credits of the year, with those carried to it, allowed up to the net
+# income tax over the greater of the tentative minimum tax and a quarter of the net regular tax
+# above $25,000; "specified credits" limited apart, as if there were no tentative minimum tax.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+#
+# What is decided: the current year business credit, from the sections that determine the credits
+# (b) lists: `business_credit(T, Y, :sec30C)` and the like where a section is encoded, and as stated
+# (`stated_business_credit`) where it is not; and the credit allowed for the year under (c)(1),
+# (c)(4) and (c)(6)(A) and (E), with the carryforwards and carrybacks section 39 works out
+# (sec39.brac).
+# The net income tax is figured from the regular tax liability of section 26(b) (sec26.brac), the
+# tax section 55 imposes, and the credits of subparts A (`subpart_a_allowed`) and B (section 27 and
+# the personal credit of section 30C) as encoded.
+#
+# Read into the text, where it does not say so in words: the specified credits are limited after
+# the others, so the general limit, "reduced by the credit allowed ... (other than the specified
+# credits)", is the limit for them; a credit determined under section 41 for an eligible small
+# business, or the part of a credit under sections 42, 45 and 46 that (c)(4)(B) names, is
+# specified as the taxpayer states.
+# Not encoded: the empowerment zone employment credit of (c)(2), which is taken as one of the
+# others; the ordering rules of (d), which say which credits a year's allowance uses up; the
+# apportionment of the $25,000 among a controlled group, a ratable share under former section 46(e),
+# and an estate's or trust's ratio, all taken as stated (`share_of_25000_38`); the eligible small
+# business of (c)(5), taken as stated; the subpart B credit of section 30B.
+
+use rules.title26.sec30C
+use rules.title26.sec39
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/38"
+
+types Taxpayer: party, Year: number, Amount: USD, Section: symbol, Kind: one of (:general, :specified)
+
+fact stated_business_credit(Taxpayer, Year, Section) = Amount
+    "a credit section 38(b) lists, determined for the taxable year by a section not encoded here"
+    attested by Taxpayer
+fact specified_portion_38(Taxpayer, Year, Section) = Amount
+    "of a credit under section 41 (for an eligible small business), 42, 45 or 46, the part subsection (c)(4)(B) makes a specified credit"
+    attested by Taxpayer
+fact spouse_without_business_credits(Taxpayer, Year)
+    "the spouse of a married taxpayer filing separately has no business credit carryforward or carryback to, and no current year business credit for, the spouse's taxable year ending within or with the taxpayer's"
+    attested by Taxpayer
+fact share_of_25000_38(Taxpayer, Year) = Amount
+    "the taxpayer's share of the $25,000 of (c)(1)(B), for a member of a controlled group, a person under former section 46(e), or an estate or trust"
+    attested by Taxpayer
+
+table 38(c)(4)(B) "the credits that are specified credits in whole"
+    specified_whole(Section)
+    row sec40   cites 38(c)(4)(B)(i) "for taxable years beginning after December 31, 2004, the credit determined under section 40"
+    row sec45B  cites 38(c)(4)(B)(vi) "the credit determined under section 45B"
+    row sec45G  cites 38(c)(4)(B)(vii) "the credit determined under section 45G"
+    row sec45R  cites 38(c)(4)(B)(viii) "the credit determined under section 45R"
+    row sec45S  cites 38(c)(4)(B)(ix) "the credit determined under section 45S"
+    row sec51   cites 38(c)(4)(B)(xii) "the credit determined under section 51"
+
+# ---- (b): the current year business credit
+
+rule stated "a credit determined by a section not encoded, as stated"
+    business_credit(T, Y, S) = Amount
+    when
+        stated_business_credit(T, Y, S) = Amount
+
+rule specified-whole "a credit that is a specified credit in whole"
+    specified_part_38(T, Y, S) = Amount
+    when
+        business_credit(T, Y, S) = Amount
+        specified_whole(S)
+
+rule specified-part "the part of another that is"
+    specified_part_38(T, Y, S) = Amount
+    when
+        specified_portion_38(T, Y, S) = Amount
+
+rule 38(b) "the current year business credit: the sum of the credits (b) lists"
+    cites "the amount of the current year business credit is the sum of the following credits determined for the taxable year"
+    current_business_credit(T, Y) = Total
+    when
+        business_credit(T, Y, _) = _
+        Total = sum of business_credit(T, Y, _)
+
+rule specified-total "of which the specified credits"
+    cites 38(c)(4)(B) "the term ""specified credits"" means"
+    specified_business_credit(T, Y) = Total
+    when
+        current_business_credit(T, Y) = _
+        Total = sum of specified_part_38(T, Y, _)
+
+rule specified-kind "the specified credits, kept apart"
+    current_business_credit_of(T, Y, :specified) = Specified
+    when
+        specified_business_credit(T, Y) = Specified
+
+rule general-total "and the rest"
+    current_business_credit_of(T, Y, :general) = All - Specified
+    when
+        current_business_credit(T, Y) = All
+        specified_business_credit(T, Y) = Specified
+
+rule 38(a) "the credits for the year: carryforwards, the current year business credit, and carrybacks"
+    cites "the business credit carryforwards carried to such taxable year"
+    cites 38(a)(3) "the business credit carrybacks carried to such taxable year"
+    cites 38(c)(4)(A)(i) "this section and section 39 shall be applied separately with respect to such credits"
+    business_credits_for(T, Y, K) = Forward + Current + Back
+    when
+        forward_39(T, Y, K) = Forward
+        Current = sum of current_business_credit_of(T, Y, K)
+        After = Y + 1
+        Back = sum of back_39(T, After, K)
+
+# ---- (c): the limit
+
+rule subpart-b "the credits of subpart B: section 27, and the personal credit of section 30C"
+    subpart_b_allowed(T, Y) = Foreign + Refueling
+    when
+        regular_tax_liability(T, Y) = _
+        Foreign = sum of credit(T, Y, :sec27)
+        Refueling = sum of personal_credit_30C(T, Y)
+
+rule 38(c)(1)-net-income-tax "the net income tax: the regular tax and the tax of section 55, less the credits of subparts A and B"
+    cites 38(c)(1) "the term ""net income tax"" means the sum of the regular tax liability and the tax imposed by section 55, reduced by the credits allowable under subparts A and B of this part"
+    net_income_tax(T, Y) = Regular + Minimum - SubpartA - SubpartB
+    when
+        regular_tax_liability(T, Y) = Regular
+        Minimum = sum of minimum_tax_55a(T, Y)
+        SubpartA = sum of subpart_a_allowed(T, Y)
+        subpart_b_allowed(T, Y) = SubpartB
+
+rule 38(c)(1)-net-regular "the net regular tax liability: the regular tax less the credits of subparts A and B"
+    cites 38(c)(1) "the term ""net regular tax liability"" means the regular tax liability reduced by the sum of the credits allowable under subparts A and B of this part"
+    net_regular_tax(T, Y) = Regular - SubpartA - SubpartB
+    when
+        regular_tax_liability(T, Y) = Regular
+        SubpartA = sum of subpart_a_allowed(T, Y)
+        subpart_b_allowed(T, Y) = SubpartB
+
+rule base-25000 "$25,000"
+    cites 38(c)(1)(B) "25 percent of so much of the taxpayer's net regular tax liability as exceeds $25,000"
+    base_38(T, Y) = $25,000
+    when
+        regular_tax_liability(T, Y) = _
+        not separate_38(T, Y)
+        not share_of_25000_38(T, Y) = _
+
+rule 38(c)(6)(A) "$12,500 for a husband or wife filing separately, unless the spouse has no business credits"
+    cites "the amount specified under subparagraph (B) of paragraph (1) shall be $12,500 in lieu of $25,000"
+    base_38(T, Y) = $12,500
+    when
+        separate_38(T, Y)
+        not share_of_25000_38(T, Y) = _
+
+rule separate "a married taxpayer filing separately whose spouse has business credits"
+    separate_38(T, Y)
+    when
+        married(T, Y)
+        not joint_return(T, Y)
+        not spouse_without_business_credits(T, Y)
+
+rule 38(c)(6)(B) "a share of it, as stated, for a controlled group, a former section 46(e) person, or an estate or trust"
+    cites 38(c)(6)(B) "the $25,000 amount specified under subparagraph (B) of paragraph (1) shall be reduced for each component member of such group"
+    cites 38(c)(6)(D) "shall be reduced to an amount which bears the same ratio to $25,000"
+    base_38(T, Y) = Share
+    when
+        share_of_25000_38(T, Y) = Share
+
+rule 38(c)(1) "the limit: the net income tax over the greater of the tentative minimum tax and 25 percent of the net regular tax over $25,000"
+    cites "shall not exceed the excess (if any) of the taxpayer's net income tax over the greater of"
+    cites 38(c)(1)(A) "the tentative minimum tax for the taxable year, or"
+    general_limit_38(T, Y) = max($0, Net - max(Minimum, max($0, Regular - Base) * 25%))
+    when
+        net_income_tax(T, Y) = Net
+        net_regular_tax(T, Y) = Regular
+        base_38(T, Y) = Base
+        not corporation(T)
+        Minimum = sum of tentative_minimum_tax(T, Y)
+
+rule 38(c)(6)(E) "for a corporation: the net income tax over 25 percent of it above $25,000"
+    cites "the first sentence of paragraph (1) shall be applied by substituting ""25 percent of the taxpayer's net income tax as exceeds $25,000"" for ""the greater of"" and all that follows"
+    general_limit_38(T, Y) = max($0, Net - max($0, Net - Base) * 25%)
+    when
+        net_income_tax(T, Y) = Net
+        base_38(T, Y) = Base
+        corporation(T)
+
+rule 38(c)(1)-general-allowed "the credits other than the specified credits, allowed up to the limit"
+    general_allowed_38(T, Y) = min(Credits, Limit)
+    when
+        business_credits_for(T, Y, :general) = Credits
+        general_limit_38(T, Y) = Limit
+
+rule 38(c)(4)(A)(ii) "the specified credits: the same limit with no tentative minimum tax (section 39 then takes off the other credits allowed)"
+    cites 38(c)(4)(A)(ii)(I) "the tentative minimum tax shall be treated as being zero"
+    specified_base_38(T, Y) = max($0, Net - max($0, Regular - Base) * 25%)
+    when
+        net_income_tax(T, Y) = Net
+        net_regular_tax(T, Y) = Regular
+        base_38(T, Y) = Base
+        not corporation(T)
+
+rule 38(c)(6)(E)(iii) "for a corporation, its own limit"
+    cites "paragraph (4)(A) shall be applied without regard to clause (ii)(I) thereof"
+    specified_base_38(T, Y) = max($0, Net - max($0, Net - Base) * 25%)
+    when
+        net_income_tax(T, Y) = Net
+        base_38(T, Y) = Base
+        corporation(T)
+
+rule specified-limit "the limit for the specified credits, less the other credits allowed, as section 39 works it out"
+    specified_limit_38(T, Y) = Limit
+    when
+        specified_limit_39(T, Y) = Limit
+
+rule 38(c)(4)-allowed "the specified credits, allowed up to their limit"
+    allowed_38(T, Y, :specified) = min(Credits, Limit)
+    when
+        business_credits_for(T, Y, :specified) = Credits
+        specified_limit_38(T, Y) = Limit
+
+rule general-allowed "the others allowed"
+    allowed_38(T, Y, :general) = Allowed
+    when
+        general_allowed_38(T, Y) = Allowed
+
+rule 38(a)-allowed "the general business credit allowed for the year"
+    cites 38(a) "There shall be allowed as a credit against the tax imposed by this chapter for the taxable year"
+    business_credit_allowed(T, Y) = Total
+    when
+        allowed_38(T, Y, _) = _
+        Total = sum of allowed_38(T, Y, _)

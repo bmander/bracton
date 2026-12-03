@@ -1,0 +1,84 @@
+public sec45I "Credit for producing oil and gas from marginal wells: 26 U.S.C. 45I (United States Code, 2024 edition, pages 281 and 282)"
+# The marginal well production credit, a business credit of section 38(b), as the 2024 edition
+# prints it: $3 a barrel of oil and 50 cents a thousand cubic feet of gas from a marginal well,
+# phased out as the reference price rises over $15 a barrel ($1.67 for gas) through the next $3
+# ($0.33), all adjusted for inflation since 2004.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+# What is decided: a taxable year beginning after 2004 (Pub. L. 108-357, section 341(e), the note on
+# page 176, under section 38), where the applicable reference prices and the GNP implicit price
+# deflators are on record (elsewhere.brac).
+#
+# Read into the text, where it does not say so in words: "each of the dollar amounts contained in
+# subparagraph (A)" are all six, the $3 and 50 cents of the credit amount among them, which (A)
+# names; the inflation adjustment factor for a calendar year is, as section 43(b)(3)(B) reads with
+# 2004 for 1990, the GNP implicit price deflator for the year before over 2004's; nothing is
+# rounded. The text does not say for which calendar year the "applicable reference price" is taken,
+# so it is the price the Secretary states for the taxable year.
+# Not encoded, and taken as stated: the qualified production attributable to the taxpayer, after the
+# limit of (c)(2) and the shares of (d)(1), from qualified marginal wells ((c)(1), (c)(3)) in which
+# it holds an operating interest ((d)(2)); (d)(3), the coordination with section 45K.
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45I"
+
+types Taxpayer: party, Year: number, Amount: USD, Kind: one of (:oil, :gas), Quantity: number,
+    Credit: USD, Start: USD, Span: USD
+
+fact qualified_production_45I(Taxpayer, Year, Kind) = Quantity
+    "the qualified crude oil production (in barrels) or qualified natural gas production (in thousands of cubic feet) attributable to the taxpayer for the taxable year"
+    attested by Taxpayer
+fact applicable_reference_price_45I(Year, Kind) = Amount
+    "the applicable reference price for taxable years beginning in the calendar year: for oil, under section 45K(d)(2)(C); for gas, the Secretary's estimate of the annual average wellhead price per 1,000 cubic feet for all domestic natural gas"
+    attested by :secretary
+
+table 45I(b) "the credit amount, the price it begins to phase out at, and the span it phases out over, before inflation"
+    amounts_45I(Kind, Credit, Start, Span)
+    row oil  $3     $15     $3     cites 45I(b)(1)(A) "$3 per barrel of qualified crude oil production, and"
+    row gas  $0.50  $1.67   $0.33  cites 45I(b)(1)(B) "50 cents per 1,000 cubic feet of qualified natural gas production"
+
+rule 45I(b)(2)(B) "for a year after 2005, last year's GNP implicit price deflator over 2004's"
+    cites "each of the dollar amounts contained in subparagraph (A) shall be increased to an amount equal to such dollar amount multiplied by the inflation adjustment factor for such calendar year"
+    cites 45I(b)(2)(B) "determined under section 43(b)(3)(B) by substituting ""2004"" for ""1990"""
+    inflation_factor_45I(Y) = Last / Base
+    when
+        qualified_production_45I(_, Y, _) = _
+        Y > 2005
+        Before = Y - 1
+        gnp_price_deflator(Before) = Last
+        gnp_price_deflator(2004) = Base
+
+rule 45I-2005 "and none for 2005"
+    inflation_factor_45I(2005) = 1
+    when
+        qualified_production_45I(_, 2005, _) = _
+
+rule 45I(b)(2)(A) "the credit amount, reduced in the ratio the reference price's excess over the start bears to the span"
+    cites 45I(b)(2)(A) "shall each be reduced (but not below zero) by an amount which bears the same ratio to such amount (determined without regard to this paragraph) as"
+    cites 45I(b)(2)(A)(i) "the excess (if any) of the applicable reference price over $15 ($1.67 for qualified natural gas production), bears to"
+    cites 45I(b)(2)(A)(ii) "$3 ($0.33 for qualified natural gas production)"
+    credit_amount_45I(Y, K) = max($0, Credit * Factor - Credit * Factor * (max($0, Price - Start * Factor) / (Span * Factor)))
+    when
+        inflation_factor_45I(Y) = Factor
+        amounts_45I(K, Credit, Start, Span)
+        applicable_reference_price_45I(Y, K) = Price
+
+rule 45I(a)-kind "the credit amount times the qualified production"
+    cites 45I(a)(1) "the credit amount, and"
+    cites 45I(a)(2) "the qualified crude oil production and the qualified natural gas production which is attributable to the taxpayer"
+    cites PL108-357.341(e) "shall apply to production in taxable years beginning after December 31, 2004"
+    production_credit_45I(T, Y, K) = Quantity * Amount
+    when
+        qualified_production_45I(T, Y, K) = Quantity
+        Y > 2004
+        credit_amount_45I(Y, K) = Amount
+
+rule 45I(a) "the credit: oil and gas together"
+    cites "the marginal well production credit for any taxable year is an amount equal to the product of"
+    business_credit(T, Y, :sec45I) = Total
+    when
+        production_credit_45I(T, Y, _) = _
+        Total = sum of production_credit_45I(T, Y, _)

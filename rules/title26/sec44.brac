@@ -1,0 +1,57 @@
+public sec44 "Expenditures to provide access to disabled individuals: 26 U.S.C. 44 (United States Code, 2024 edition, pages 245 and 246)"
+# The disabled access credit, a business credit of section 38(b), as the 2024 edition prints it:
+# half of what an eligible small business spends on access between $250 and $10,250 a year.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+#
+# What is decided: the credit for any taxable year, the section's amounts being those of its
+# enactment (Pub. L. 101-508, 1990).
+# Read into the text, where it does not say so in words: "so much of the eligible access
+# expenditures ... as exceed $250 but do not exceed $10,250" is the expenditures over $250, up to
+# $10,000 of them.
+# Not encoded, and taken as stated: what are eligible access expenditures under (c), including the
+# Secretary's standards of (c)(5); a full-time employee for (b)(1)(B); the controlled group and
+# partnership rules of (d)(2) and (d)(3), and short years under (d)(4).
+
+use rules.title26.elsewhere
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/44"
+
+types Taxpayer: party, Year: number, Amount: USD, Count: number
+
+fact access_expenditures(Taxpayer, Year) = Amount
+    "eligible access expenditures paid or incurred in the taxable year, as subsection (c) defines them"
+    attested by Taxpayer
+fact gross_receipts_44(Taxpayer, Year) = Amount "gross receipts for the taxable year, reduced by returns and allowances"
+    attested by Taxpayer
+fact full_time_employees_44(Taxpayer, Year) = Count "the number of full-time employees employed during the taxable year"
+    attested by Taxpayer
+fact elects_44(Taxpayer, Year) "elects the application of this section for the taxable year"
+    attested by Taxpayer
+
+rule 44(b)(1)(A) "an eligible small business: gross receipts last year of no more than $1,000,000"
+    cites "the gross receipts of such person for the preceding taxable year did not exceed $1,000,000"
+    cites 44(b)(2) "such person elects the application of this section for the taxable year"
+    small_business_44(T, Y)
+    when
+        elects_44(T, Y)
+        gross_receipts_44(T, Y - 1) = Receipts
+        Receipts <= $1,000,000
+
+rule 44(b)(1)(B) "or, with more, no more than 30 full-time employees last year"
+    cites "such person employed not more than 30 full-time employees during the preceding taxable year"
+    small_business_44(T, Y)
+    when
+        elects_44(T, Y)
+        gross_receipts_44(T, Y - 1) = Receipts
+        Receipts > $1,000,000
+        full_time_employees_44(T, Y - 1) = Count
+        Count <= 30
+
+rule 44(a) "half of the access expenditures over $250, up to $10,250"
+    cites "an amount equal to 50 percent of so much of the eligible access expenditures for the taxable year as exceed $250 but do not exceed $10,250"
+    business_credit(T, Y, :sec44) = max($0, min(Spent, $10,250) - $250) * 50%
+    when
+        small_business_44(T, Y)
+        access_expenditures(T, Y) = Spent

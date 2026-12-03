@@ -1,0 +1,130 @@
+public sec30C "Alternative fuel vehicle refueling property credit: 26 U.S.C. 30C (United States Code, 2024 edition, pages 125 to 129)"
+# The credit for alternative fuel vehicle refueling property, in subpart B of part IV, as the 2024
+# edition prints it: 30 percent of the cost of a charger or other refueling property in an eligible
+# census tract, up to $1,000 an item at home; for business property 6 percent, or five times that
+# for a project that meets the wage and apprenticeship requirements, up to $100,000 an item.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; an item of property
+# by a symbol.
+#
+# What is decided: property placed in service in 2023 through 2032, under the amendments of
+# Pub. L. 117-169, section 13404 (the note on page 128). Left an open issue: property placed in
+# service in 2022 or before, when the section read otherwise.
+# The part for depreciable property is a credit of the general business credit (section 38(b)),
+# given here as `business_credit(T, Y, :sec30C)` for section 38 to take up; the rest is the personal credit,
+# limited by (d)(2) to the regular tax less the credits of subpart A (sec26.brac) and of section 27,
+# over the tentative minimum tax.
+#
+# Read into the text, where it does not say so in words: the limits of (b) apply to each item's
+# credit after the increase of (g)(1).
+# Not encoded, and taken as stated: what is qualified alternative fuel vehicle refueling property
+# under (c)(1), (c)(2) and (f), through section 179A as it stood; the census tract of (c)(3); the
+# wage and apprenticeship requirements of (g)(2) and (g)(3); (e)(2), (e)(5) and (h).
+
+use rules.title26.sec26
+use rules.title26.sec27
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartB.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/30C"
+
+types Taxpayer: party, Item: symbol, Year: number, Amount: USD, Day: date
+
+fact refueling_property_placed(Taxpayer, Item) = Day
+    "the date the taxpayer placed in service an item of qualified alternative fuel vehicle refueling property"
+    attested by Taxpayer
+fact refueling_property_cost(Taxpayer, Item) = Amount "its cost, less any part taken into account under section 179"
+    attested by Taxpayer
+fact refueling_depreciable(Taxpayer, Item) "the item is of a character subject to an allowance for depreciation"
+    attested by Taxpayer
+fact eligible_census_tract_30C(Taxpayer, Item) "placed in service in an eligible census tract, as subsection (c)(3)(B) defines one"
+    attested by Taxpayer
+fact wage_requirements_30C(Taxpayer, Item)
+    "the item is part of a qualified alternative fuel vehicle refueling project that meets the requirements of subsection (g)(1)(C)"
+    attested by Taxpayer
+fact refueling_used_outside_us(Taxpayer, Item) "property referred to in section 50(b)(1)"
+    attested by Taxpayer
+fact refueling_elects_out(Taxpayer, Item) "the taxpayer elects not to have the section apply to the item"
+    attested by Taxpayer
+
+rule in-years "an item placed in service in 2023 through 2032, in an eligible census tract"
+    cites 30C(c)(3)(A) "Property shall not be treated as qualified alternative fuel vehicle refueling property unless such property is placed in service in an eligible census tract"
+    cites 30C(i) "This section shall not apply to any property placed in service after December 31, 2032"
+    cites PL117-169.13404(f) "shall apply to property placed in service after December 31, 2022"
+    counted_30C(T, I)
+    when
+        refueling_property_placed(T, I) = Day
+        Day > day(2022, 12, 31)
+        Day <= day(2032, 12, 31)
+        eligible_census_tract_30C(T, I)
+        not refueling_used_outside_us(T, I)
+        not refueling_elects_out(T, I)
+
+rule 30C(a) "30 percent of the cost of an item not subject to depreciation, up to $1,000"
+    cites "an amount equal to 30 percent"
+    cites 30C(b)(2) "$1,000 in any other case"
+    item_credit_30C(T, I) = min(Cost * 30%, $1,000)
+    when
+        counted_30C(T, I)
+        refueling_property_cost(T, I) = Cost
+        not refueling_depreciable(T, I)
+
+rule 30C(a)-depreciable "6 percent of the cost of depreciable property, up to $100,000"
+    cites 30C(a) "(6 percent in the case of property of a character subject to depreciation)"
+    cites 30C(b)(1) "$100,000 in the case of any such item of property of a character subject to an allowance for depreciation"
+    item_credit_30C(T, I) = min(Cost * 6%, $100,000)
+    when
+        counted_30C(T, I)
+        refueling_property_cost(T, I) = Cost
+        refueling_depreciable(T, I)
+        not wage_requirements_30C(T, I)
+
+rule 30C(g)(1)(A) "five times that for a project meeting the wage and apprenticeship requirements"
+    cites "shall be equal to such amount (determined without regard to this sentence) multiplied by 5"
+    cites 30C(b)(1) "$100,000 in the case of any such item of property of a character subject to an allowance for depreciation"
+    item_credit_30C(T, I) = min(Cost * 6% * 5, $100,000)
+    when
+        counted_30C(T, I)
+        refueling_property_cost(T, I) = Cost
+        refueling_depreciable(T, I)
+        wage_requirements_30C(T, I)
+
+rule item-year "an item's credit, in the year placed in service"
+    item_in_year_30C(T, Y, I) = Amount
+    when
+        item_credit_30C(T, I) = Amount
+        refueling_property_placed(T, I) = Day
+        Y = year(Day)
+
+rule 30C(d)(1) "the part for depreciable property is a credit of the general business credit"
+    cites "that is attributable to property of a character subject to an allowance for depreciation shall be treated as a credit listed in section 38(b)"
+    business_credit(T, Y, :sec30C) = Total
+    when
+        item_in_year_30C(T, Y, I) = _
+        refueling_depreciable(T, I)
+        Total = sum of business_item_30C(T, Y, _)
+
+rule business-item "a depreciable item's credit"
+    business_item_30C(T, Y, I) = Amount
+    when
+        item_in_year_30C(T, Y, I) = Amount
+        refueling_depreciable(T, I)
+
+rule personal-item "an item's credit that is not for depreciable property"
+    personal_item_30C(T, Y, I) = Amount
+    when
+        item_in_year_30C(T, Y, I) = Amount
+        not refueling_depreciable(T, I)
+
+rule 30C(d)(2) "the personal credit: no more than the regular tax less the credits of subpart A and section 27, over the tentative minimum tax"
+    cites "shall not exceed the excess (if any) of"
+    cites 30C(d)(2)(A) "the regular tax liability (as defined in section 26(b)) reduced by the sum of the credits allowable under subpart A and section 27, over"
+    cites 30C(d)(2)(B) "the tentative minimum tax for the taxable year"
+    personal_credit_30C(T, Y) = min(Total, max($0, Regular - SubpartA - Foreign - Minimum))
+    when
+        personal_item_30C(T, Y, _) = _
+        Total = sum of personal_item_30C(T, Y, _)
+        regular_tax_liability(T, Y) = Regular
+        SubpartA = sum of subpart_a_allowed(T, Y)
+        Foreign = sum of credit(T, Y, :sec27)
+        Minimum = sum of tentative_minimum_tax(T, Y)

@@ -1163,6 +1163,31 @@ rule not-settled "this edition does not settle it: before 2018 the text was not 
     tax_imposed(T, Y) = unencoded
     when
         taxable_income(T, Y) = _
+        taxed_by_section_1(T)
+
+rule an-individual "section 1 taxes individuals"
+    cites 1(c) "every individual"
+    taxed_by_section_1(T)
+    when
+        individual(T)
+
+rule an-estate "estates"
+    cites 1(e)(1) "every estate"
+    taxed_by_section_1(T)
+    when
+        estate(T)
+
+rule a-trust "and trusts"
+    cites 1(e)(2) "every trust"
+    taxed_by_section_1(T)
+    when
+        trust(T)
+
+rule a-couple "and married individuals, who make a joint return or file apart"
+    cites 1(a)(1) "every married individual"
+    taxed_by_section_1(T)
+    when
+        married(T, _)
 
 rule 1(j)(1) "for a taxable year beginning in 2018 through 2025: the tax as the section figures it, with the tables of subsection (j)"
     overrides not-settled

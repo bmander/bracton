@@ -1,0 +1,179 @@
+public sec45R "Employee health insurance expenses of small employers: 26 U.S.C. 45R (United States Code, 2024 edition, pages 301 to 303)"
+# The small employer health insurance credit, a business credit of section 38(b) and a specified
+# credit of section 38(c)(4), as the 2024 edition prints it: half (or 35 percent for a tax-exempt
+# employer) of what a small employer contributes to its employees' health plans, reduced as its
+# full-time equivalent employees rise past 10 and its average wages past a dollar amount, for two
+# years from the first year it offers plans through an Exchange.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+#
+# What is decided: a taxable year beginning in 2010 through 2013, as (g) modifies the section for
+# them (35 and 25 percent, no credit period, any health insurance), with the dollar amount of
+# (d)(3)(B) at $25,000; and a later year where the price indexes are on record, the dollar amount
+# being $25,000 increased by the cost-of-living adjustment of section 1(f)(3) from 2012
+# (sec1.brac). The credit of a tax-exempt employer is a credit of subpart C, up to its payroll
+# taxes, under (f).
+#
+# Read into the text, where it does not say so in words: the full-time equivalent employees and the
+# average annual wages are the quotients (d)(2) and (d)(3) give, unrounded; (d)(3)(B)(ii) puts no
+# rounding on the dollar amount.
+# Not encoded, and taken as stated: the hours of service and wages counted (with each employee's
+# hours over 2,080, seasonal workers and the people (e)(1) excludes left out); the contributions of
+# (b)(1) and the average premium of (b)(2); whether the arrangement of (d)(4) is in effect; the
+# payroll taxes of (f)(3); the aggregation of (e)(5).
+
+use rules.title26.sec1
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45R"
+
+types Employer: party, Year: number, Amount: USD, Hours: number
+
+fact hours_of_service_45R(Employer, Year) = Hours
+    "the total hours of service for which wages were paid to employees in the taxable year, counting no employee's hours over 2,080"
+    attested by Employer
+fact wages_45R(Employer, Year) = Amount "the aggregate wages paid to employees in the taxable year (section 3121(a), without its dollar limit)"
+    attested by Employer
+fact contributions_45R(Employer, Year) = Amount
+    "the nonelective contributions made for employees in the taxable year under the arrangement of (d)(4), for premiums for qualified health plans offered through an Exchange (from 2014) or for health insurance coverage (2010 to 2013)"
+    attested by Employer
+fact average_premium_contributions_45R(Employer, Year) = Amount
+    "the nonelective contributions the employer would have made had each such employee enrolled in a plan at the average premium the Secretary of Health and Human Services determines"
+    attested by Employer
+fact arrangement_45R(Employer, Year) "an arrangement described in subsection (d)(4) is in effect"
+    attested by Employer
+fact first_exchange_year_45R(Employer) = Year
+    "the first taxable year in which the employer, or a predecessor, offers qualified health plans to its employees through an Exchange"
+    attested by Employer
+fact tax_exempt_45R(Employer) "an organization described in section 501(c) and exempt under section 501(a)"
+    attested by Employer
+fact payroll_taxes_45R(Employer, Year) = Amount "the payroll taxes of subsection (f)(3) for the calendar year in which the taxable year begins"
+    attested by Employer
+
+rule 45R(d)(2) "full-time equivalent employees: the hours of service divided by 2,080"
+    cites 45R(d)(2)(A) "the total number of hours of service for which wages were paid by the employer to employees during the taxable year, by"
+    full_time_equivalents_45R(E, Y) = Hours / 2080
+    when
+        hours_of_service_45R(E, Y) = Hours
+
+rule 45R(d)(3)(A) "average annual wages: the wages divided by the full-time equivalent employees"
+    cites "the aggregate amount of wages which were paid by the employer to employees during the taxable year, by"
+    average_wages_45R(E, Y) = Wages / Count
+    when
+        wages_45R(E, Y) = Wages
+        full_time_equivalents_45R(E, Y) = Count
+        Count > 0
+
+rule 45R(d)(3)(B)(i) "$25,000 for 2010 through 2013"
+    cites "The dollar amount in effect under this paragraph for taxable years beginning in 2010, 2011, 2012, or 2013 is $25,000"
+    dollar_amount_45R(Y) = $25,000
+    when
+        wages_45R(_, Y) = _
+        Y >= 2010
+        Y <= 2013
+
+rule 45R(d)(3)(B)(ii) "after 2013, $25,000 multiplied by the cost-of-living adjustment from 2012"
+    cites "the dollar amount in effect under this paragraph shall be equal to $25,000, multiplied by the cost-of-living adjustment under section 1(f)(3) for the calendar year"
+    dollar_amount_45R(Y) = $25,000 + $25,000 * Adjustment
+    when
+        wages_45R(_, Y) = _
+        Y > 2013
+        cost_of_living_adjustment(Y, 2012) = Adjustment
+
+rule 45R(d)(1) "an eligible small employer: no more than 25 full-time equivalents, average wages no more than twice the dollar amount, and the arrangement in effect"
+    cites 45R(d)(1)(A) "which has no more than 25 full-time equivalent employees for the taxable year"
+    cites 45R(d)(1)(B) "the average annual wages of which do not exceed an amount equal to twice the dollar amount in effect under paragraph (3)(B)"
+    cites 45R(d)(1)(C) "which has in effect an arrangement described in paragraph (4)"
+    eligible_45R(E, Y)
+    when
+        full_time_equivalents_45R(E, Y) = Count
+        Count <= 25
+        average_wages_45R(E, Y) = Average
+        dollar_amount_45R(Y) = Amount
+        Average <= Amount * 2
+        arrangement_45R(E, Y)
+
+rule 45R(e)(2) "the credit period: two years from the first offering through an Exchange"
+    cites "the 2-consecutive-taxable year period beginning with the 1st taxable year in which the employer (or any predecessor) offers 1 or more qualified health plans"
+    in_credit_period_45R(E, Y)
+    when
+        first_exchange_year_45R(E) = First
+        eligible_45R(E, Y)
+        Y >= First
+        Y <= First + 1
+        Y > 2013
+
+rule 45R(g)(1) "2010 to 2013 need no credit period"
+    cites "The credit shall be determined without regard to whether the taxable year is in a credit period"
+    in_credit_period_45R(E, Y)
+    when
+        eligible_45R(E, Y)
+        Y <= 2013
+
+rule rate-50 "50 percent"
+    cites 45R(b) "is equal to 50 percent (35 percent in the case of a tax-exempt eligible small employer)"
+    rate_45R(E, Y) = 50%
+    when
+        in_credit_period_45R(E, Y)
+        Y > 2013
+        not tax_exempt_45R(E)
+
+rule rate-35 "35 percent for a tax-exempt employer"
+    cites 45R(b) "35 percent in the case of a tax-exempt eligible small employer"
+    rate_45R(E, Y) = 35%
+    when
+        in_credit_period_45R(E, Y)
+        Y > 2013
+        tax_exempt_45R(E)
+
+rule 45R(g)(2)(A) "35 and 25 percent, 2010 to 2013"
+    cites "by substituting ""35 percent (25 percent in the case of a tax-exempt eligible small employer)"""
+    rate_45R(E, Y) = 35%
+    when
+        in_credit_period_45R(E, Y)
+        Y <= 2013
+        not tax_exempt_45R(E)
+
+rule 45R(g)(2)(A)-exempt "25 percent, for a tax-exempt employer"
+    cites 45R(g)(2)(A) "25 percent in the case of a tax-exempt eligible small employer"
+    rate_45R(E, Y) = 25%
+    when
+        in_credit_period_45R(E, Y)
+        Y <= 2013
+        tax_exempt_45R(E)
+
+rule 45R(b) "the rate of the lesser of the contributions made and those at the average premium"
+    cites 45R(b)(1) "the aggregate amount of nonelective contributions the employer made on behalf of its employees during the taxable year"
+    cites 45R(b)(2) "the aggregate amount of nonelective contributions which the employer would have made"
+    before_phaseout_45R(E, Y) = Rate * min(Made, Average)
+    when
+        rate_45R(E, Y) = Rate
+        contributions_45R(E, Y) = Made
+        average_premium_contributions_45R(E, Y) = Average
+
+rule 45R(c) "reduced for full-time equivalents over 10 (in fifteenths) and average wages over the dollar amount (as a fraction of it)"
+    cites "shall be reduced (but not below zero) by the sum of the following amounts"
+    cites 45R(c)(1) "the numerator of which is the total number of full-time equivalent employees of the employer in excess of 10 and the denominator of which is 15"
+    cites 45R(c)(2) "the numerator of which is the average annual wages of the employer in excess of the dollar amount in effect under subsection (d)(3)(B) and the denominator of which is such dollar amount"
+    credit_45R(E, Y) = max($0, Base - Base * (max(0, Count - 10) / 15) - Base * (max($0, Average - Amount) / Amount))
+    when
+        before_phaseout_45R(E, Y) = Base
+        full_time_equivalents_45R(E, Y) = Count
+        average_wages_45R(E, Y) = Average
+        dollar_amount_45R(Y) = Amount
+
+rule 45R(a) "the credit for a taxable employer is a business credit"
+    cites "the small employer health insurance credit determined under this section for any taxable year in the credit period is the amount determined under subsection (b)"
+    business_credit(E, Y, :sec45R) = Credit
+    when
+        credit_45R(E, Y) = Credit
+        not tax_exempt_45R(E)
+
+rule 45R(f)(1) "for a tax-exempt employer, a credit of subpart C, up to its payroll taxes"
+    cites "there shall be treated as a credit allowable under subpart C (and not allowable under this subpart) the lesser of"
+    cites 45R(f)(1)(B) "the amount of the payroll taxes of the employer during the calendar year in which the taxable year begins"
+    credit(E, Y, :sec45R) = min(Credit, Taxes)
+    when
+        credit_45R(E, Y) = Credit
+        tax_exempt_45R(E)
+        payroll_taxes_45R(E, Y) = Taxes

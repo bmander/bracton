@@ -1,0 +1,20 @@
+public sec33 "Tax withheld at source on nonresident aliens and foreign corporations: 26 U.S.C. 33 (United States Code, 2024 edition, page 148)"
+# Subpart C of part IV: what is withheld at source under subchapter A of chapter 3 is a credit
+# against the income tax. Chapter 3 is not encoded: the amount withheld is taken as stated.
+
+use rules.title26.elsewhere
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/33"
+
+types Taxpayer: party, Year: number, Amount: USD
+
+fact withheld_chapter_3a(Taxpayer, Year) = Amount
+    "tax withheld at source under subchapter A of chapter 3 for the taxable year"
+    attested by Taxpayer
+
+rule 33 "tax withheld at source on nonresident aliens and foreign corporations is a credit"
+    cites "There shall be allowed as a credit against the tax imposed by this subtitle the amount of tax withheld at source under subchapter A of chapter 3"
+    credit(T, Y, :sec33) = Amount
+    when
+        withheld_chapter_3a(T, Y) = Amount

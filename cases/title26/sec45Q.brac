@@ -1,0 +1,33 @@
+case sec45Q "Section 45Q: the carbon oxide sequestration credit"
+# Each worked by hand. The deflators are chosen to give round numbers, not the published ones.
+
+use rules.title26.sec45Q
+
+event gnp_price_deflator(2008) = 100 on 2009-03-01 attested by department_of_commerce
+event gnp_price_deflator(2019) = 115 on 2020-03-01 attested by department_of_commerce
+event gnp_price_deflator(2025) = 130 on 2026-03-01 attested by department_of_commerce
+event gnp_price_deflator(2026) = 133.9 on 2027-03-01 attested by department_of_commerce
+
+# 2020, equipment from 2012, a factor of 1.15: 100,000 tons stored at $23, $2,300,000; 200,000 tons
+# used for oil recovery at $11.50, $2,300,000. $4,600,000.
+event capture_equipment_placed_45Q(ethanolco, scrubber) = 2012-05-01 on 2021-03-15 attested by ethanolco
+event carbon_oxide_45Q(ethanolco, 2020, scrubber, stored) = 100000 on 2021-03-15 attested by ethanolco
+event carbon_oxide_45Q(ethanolco, 2020, scrubber, used) = 200000 on 2021-03-15 attested by ethanolco
+expect business_credit(ethanolco, 2020, sec45Q) = $4,600,000
+
+# 2024, equipment placed in service in 2023, meeting the wage and apprenticeship requirements:
+# 100,000 tons stored at $17 x 5 = $85, $8,500,000. A direct air capture facility without them:
+# 10,000 tons stored at $36, $360,000.
+event capture_equipment_placed_45Q(gasco, absorber) = 2023-06-01 on 2025-03-15 attested by gasco
+event capture_wages_45Q(gasco, absorber) on 2025-03-15 attested by gasco
+event carbon_oxide_45Q(gasco, 2024, absorber, stored) = 100000 on 2025-03-15 attested by gasco
+expect business_credit(gasco, 2024, sec45Q) = $8,500,000
+event capture_equipment_placed_45Q(airco, dac) = 2024-01-15 on 2025-03-15 attested by airco
+event direct_air_capture_45Q(airco, dac) on 2025-03-15 attested by airco
+event carbon_oxide_45Q(airco, 2024, dac, stored) = 10000 on 2025-03-15 attested by airco
+expect business_credit(airco, 2024, sec45Q) = $360,000
+
+# 2027, a factor of 133.9 / 130 = 1.03: $12 becomes $12.36 for carbon oxide used. 10,000 tons is
+# $123,600, and with the wage and apprenticeship requirements five times that, $618,000
+event carbon_oxide_45Q(gasco, 2027, absorber, used) = 10000 on 2028-03-15 attested by gasco
+expect business_credit(gasco, 2027, sec45Q) = $618,000

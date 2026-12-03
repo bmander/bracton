@@ -1,0 +1,53 @@
+case sec45U "Section 45U: the zero-emission nuclear power production credit"
+# Each worked by hand. The deflators are chosen to give round numbers, not the published ones.
+
+use rules.title26.sec45U
+
+event gdp_price_deflator(2023) = 120 on 2024-03-14 attested by department_of_commerce
+event gdp_price_deflator(2024) = 123 on 2025-03-14 attested by department_of_commerce
+
+# 2024, a factor of 1: 10 billion kWh sold for $300 million. 0.3 cents a kWh is $30,000,000; the
+# receipts exceed 2.5 cents a kWh ($250,000,000) by $50,000,000, 16 percent of which is $8,000,000.
+# $22,000,000; with the prevailing wages, five times that, $110,000,000.
+event nuclear_facility_45U(utility, unit1) on 2025-03-15 attested by utility
+event nuclear_kwh_sold_45U(utility, 2024, unit1) = 10000000000 on 2025-03-15 attested by utility
+event nuclear_receipts_45U(utility, 2024, unit1) = $300,000,000 on 2025-03-15 attested by utility
+expect business_credit(utility, 2024, sec45U) = $22,000,000
+
+event nuclear_facility_45U(generator, unit2) on 2025-03-15 attested by generator
+event nuclear_kwh_sold_45U(generator, 2024, unit2) = 10000000000 on 2025-03-15 attested by generator
+event nuclear_receipts_45U(generator, 2024, unit2) = $300,000,000 on 2025-03-15 attested by generator
+event prevailing_wages_45U(generator, 2024, unit2) on 2025-03-15 attested by generator
+expect business_credit(generator, 2024, sec45U) = $110,000,000
+
+# 2024: receipts of $240 million and $20 million from a state zero-emission credit program,
+# $260,000,000, exceed $250,000,000 by $10,000,000: a reduction of $1,600,000, a credit of
+# $28,400,000. Where the full credit reduces the program's payments, they are left out and the
+# receipts exceed nothing: $30,000,000.
+event nuclear_facility_45U(merchant, unit3) on 2025-03-15 attested by merchant
+event nuclear_kwh_sold_45U(merchant, 2024, unit3) = 10000000000 on 2025-03-15 attested by merchant
+event nuclear_receipts_45U(merchant, 2024, unit3) = $240,000,000 on 2025-03-15 attested by merchant
+event zero_emission_payments_45U(merchant, 2024, unit3) = $20,000,000 on 2025-03-15 attested by merchant
+expect business_credit(merchant, 2024, sec45U) = $28,400,000
+
+event nuclear_facility_45U(coop, unit4) on 2025-03-15 attested by coop
+event nuclear_kwh_sold_45U(coop, 2024, unit4) = 10000000000 on 2025-03-15 attested by coop
+event nuclear_receipts_45U(coop, 2024, unit4) = $240,000,000 on 2025-03-15 attested by coop
+event zero_emission_payments_45U(coop, 2024, unit4) = $20,000,000 on 2025-03-15 attested by coop
+event zero_emission_program_reduced_45U(coop, 2024, unit4) on 2025-03-15 attested by coop
+expect business_credit(coop, 2024, sec45U) = $30,000,000
+
+# 2024, high prices: 1 billion kWh for $60 million. The reduction, 16 percent of $35,000,000, is
+# $5,600,000, but no more than the $3,000,000 of (a)(1): nothing.
+event nuclear_facility_45U(peaker, unit5) on 2025-03-15 attested by peaker
+event nuclear_kwh_sold_45U(peaker, 2024, unit5) = 1000000000 on 2025-03-15 attested by peaker
+event nuclear_receipts_45U(peaker, 2024, unit5) = $60,000,000 on 2025-03-15 attested by peaker
+expect business_credit(peaker, 2024, sec45U) = $0
+
+# 2025, a factor of 123/120 = 1.025: 0.3075 cents rounds to 0.3 cents, and 2.5625 cents to 2.6.
+# 1 billion kWh for $30 million: $3,000,000, less 16 percent of ($30,000,000 - $26,000,000),
+# $640,000: $2,360,000.
+event nuclear_facility_45U(utility, unit6) on 2026-03-15 attested by utility
+event nuclear_kwh_sold_45U(utility, 2025, unit6) = 1000000000 on 2026-03-15 attested by utility
+event nuclear_receipts_45U(utility, 2025, unit6) = $30,000,000 on 2026-03-15 attested by utility
+expect business_credit(utility, 2025, sec45U) = $2,360,000

@@ -1,0 +1,86 @@
+public sec45W "Credit for qualified commercial clean vehicles: 26 U.S.C. 45W (United States Code, 2024 edition, pages 309 and 310)"
+# The qualified commercial clean vehicle credit, a business credit of section 38(b), as the 2024
+# edition prints it: for each vehicle, the lesser of 15 percent of its basis (30 percent with no
+# gasoline or diesel engine) and its incremental cost, up to $7,500 under 14,000 pounds and $40,000
+# over.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a vehicle by a symbol.
+# What is decided: a vehicle acquired in 2023 (when Pub. L. 117-169, section 13403, added the
+# section, the note on page 310) through 2032, after which (g) ends it.
+# Not encoded, and taken as stated: whether a vehicle is a qualified commercial clean vehicle
+# ((c)); its basis, purchase price and a comparable vehicle's ((b)(2), (b)(3)); the rules of section
+# 30D(f) that (d)(1) applies but for the VIN of (e), the exempt entities of (d)(2), and (d)(3).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45W"
+
+types Taxpayer: party, Vehicle: symbol, Year: number, Amount: USD, Day: date
+
+fact commercial_vehicle_acquired(Taxpayer, Vehicle) = Day "the date the taxpayer acquired a qualified commercial clean vehicle, as subsection (c) defines one"
+    attested by Taxpayer
+fact commercial_vehicle_placed(Taxpayer, Vehicle) = Year "the taxable year it was placed in service"
+    attested by Taxpayer
+fact commercial_vehicle_basis(Taxpayer, Vehicle) = Amount "its basis"
+    attested by Taxpayer
+fact incremental_cost_45W(Taxpayer, Vehicle) = Amount "its purchase price over the price of a comparable vehicle"
+    attested by Taxpayer
+fact no_combustion_engine(Taxpayer, Vehicle) "it is not powered by a gasoline or diesel internal combustion engine"
+    attested by Taxpayer
+fact light_vehicle_45W(Taxpayer, Vehicle) "it has a gross vehicle weight rating of less than 14,000 pounds"
+    attested by Taxpayer
+fact vin_on_return_45W(Taxpayer, Vehicle) "the vehicle identification number is included on the return"
+    attested by Taxpayer
+
+rule rate-15 "15 percent of basis"
+    cites 45W(b)(1)(A) "15 percent of the basis of such vehicle"
+    rate_45W(T, V) = 15%
+    when
+        commercial_vehicle_acquired(T, V) = _
+        not no_combustion_engine(T, V)
+
+rule rate-30 "30 percent with no gasoline or diesel engine"
+    cites 45W(b)(1)(A) "(30 percent in the case of a vehicle not powered by a gasoline or diesel internal combustion engine)"
+    rate_45W(T, V) = 30%
+    when
+        no_combustion_engine(T, V)
+
+rule cap-light "$7,500 under 14,000 pounds"
+    cites 45W(b)(4)(A) "in the case of a vehicle which has a gross vehicle weight rating of less than 14,000 pounds, $7,500"
+    cap_45W(T, V) = $7,500
+    when
+        light_vehicle_45W(T, V)
+
+rule cap-heavy "$40,000 otherwise"
+    cites 45W(b)(4)(B) "in the case of a vehicle not described in subparagraph (A), $40,000"
+    cap_45W(T, V) = $40,000
+    when
+        commercial_vehicle_acquired(T, V) = _
+        not light_vehicle_45W(T, V)
+
+rule 45W(b)(1) "for each vehicle, the lesser of the percentage of basis and the incremental cost, up to the cap"
+    cites "shall be equal to the lesser of"
+    cites 45W(b)(1)(B) "the incremental cost of such vehicle"
+    cites 45W(e) "No credit shall be determined under subsection (a) with respect to any vehicle unless the taxpayer includes the vehicle identification number"
+    cites 45W(g) "No credit shall be determined under this section with respect to any vehicle acquired after December 31, 2032"
+    cites PL117-169.13403(c) "shall apply to vehicles acquired after December 31, 2022"
+    vehicle_amount_45W(T, Y, V) = min(min(Basis * Rate, Increment), Cap)
+    when
+        commercial_vehicle_acquired(T, V) = Day
+        Day > day(2022, 12, 31)
+        Day <= day(2032, 12, 31)
+        vin_on_return_45W(T, V)
+        commercial_vehicle_placed(T, V) = Y
+        commercial_vehicle_basis(T, V) = Basis
+        rate_45W(T, V) = Rate
+        incremental_cost_45W(T, V) = Increment
+        cap_45W(T, V) = Cap
+
+rule 45W(a) "the sum for the vehicles placed in service in the year"
+    cites "the sum of the credit amounts determined under subsection (b) with respect to each qualified commercial clean vehicle placed in service"
+    business_credit(T, Y, :sec45W) = Total
+    when
+        vehicle_amount_45W(T, Y, _) = _
+        Total = sum of vehicle_amount_45W(T, Y, _)

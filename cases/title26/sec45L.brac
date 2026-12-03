@@ -1,0 +1,30 @@
+case sec45L "Section 45L: the new energy efficient home credit"
+# Each worked by hand.
+
+use rules.title26.sec45L
+
+# 2024: two single-family homes meeting Energy Star ($2,500 each), one certified zero energy ready
+# ($5,000), and four multifamily units meeting Energy Star without the prevailing wages ($500 each)
+event home_acquired_45L(builder, lot1) = 2024-03-01 on 2025-03-15 attested by builder
+event home_program_45L(builder, lot1) = homes on 2025-03-15 attested by builder
+event home_level_45L(builder, lot1) = energy_star on 2025-03-15 attested by builder
+event home_acquired_45L(builder, lot2) = 2024-05-01 on 2025-03-15 attested by builder
+event home_program_45L(builder, lot2) = homes on 2025-03-15 attested by builder
+event home_level_45L(builder, lot2) = energy_star on 2025-03-15 attested by builder
+event home_acquired_45L(builder, lot3) = 2024-07-01 on 2025-03-15 attested by builder
+event home_program_45L(builder, lot3) = homes on 2025-03-15 attested by builder
+event home_level_45L(builder, lot3) = zero_energy_ready on 2025-03-15 attested by builder
+event home_acquired_45L(builder, apt1) = 2024-08-01 on 2025-03-15 attested by builder
+event home_program_45L(builder, apt1) = multifamily on 2025-03-15 attested by builder
+event home_level_45L(builder, apt1) = energy_star on 2025-03-15 attested by builder
+event home_acquired_45L(builder, apt2) = 2024-08-01 on 2025-03-15 attested by builder
+event home_program_45L(builder, apt2) = multifamily on 2025-03-15 attested by builder
+event home_level_45L(builder, apt2) = energy_star on 2025-03-15 attested by builder
+expect business_credit(builder, 2024, sec45L) = $11,000
+
+# multifamily units with the prevailing wages paid: $5,000 for one certified zero energy ready
+event home_acquired_45L(developer, unit9) = 2023-10-01 on 2024-03-15 attested by developer
+event home_program_45L(developer, unit9) = multifamily on 2024-03-15 attested by developer
+event home_level_45L(developer, unit9) = zero_energy_ready on 2024-03-15 attested by developer
+event prevailing_wages_45L(developer, unit9) on 2024-03-15 attested by developer
+expect business_credit(developer, 2023, sec45L) = $5,000

@@ -1,0 +1,316 @@
+public sec30D "Clean vehicle credit: 26 U.S.C. 30D (United States Code, 2024 edition, pages 129 to 135)"
+# The clean vehicle credit, in subpart B of part IV, as the 2024 edition prints it: $3,750 for a
+# new clean vehicle whose battery meets the critical minerals requirement and $3,750 for one that
+# meets the battery components requirement, for a buyer under the income limits, for a vehicle
+# under the price limits.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a vehicle by a
+# symbol (its vehicle identification number, as (f)(8) and (f)(9) key it).
+#
+# What is decided: a vehicle placed in service after April 17, 2023, when the proposed guidance of
+# (e)(3)(B) was issued and the amounts of (b) took effect (Pub. L. 117-169, section 13401(k)(3), the
+# note on page 133), and before 2033 ((h)). Left an open issue: a vehicle placed in service from
+# January 1 to April 17, 2023, whose amount was figured by (b) as it read before.
+# The part of the credit for depreciable property is a business credit under (c)(1) and is not
+# figured here; the rest is, by (c)(2), a credit of subpart A, and section 26 limits it with them.
+#
+# Read into the text, where it does not say so in words: a battery meets the requirement of
+# (e)(1)(A) or (e)(2)(A) when the percentage stated for it is at least the applicable percentage
+# for the year the vehicle was placed in service; the first applicable percentages, for a vehicle
+# placed in service after the proposed guidance and before 2024, are taken from April 18, 2023.
+# Not encoded, and taken as stated: whether a vehicle is a new clean vehicle under (d) (including a
+# fuel cell vehicle under (d)(6) and the seller's report under (d)(1)(H)); the percentages of value
+# certified under (e); whether a foreign entity of concern had a hand in the battery ((d)(7));
+# the classification of (f)(11)(C); the regulations of (e)(3), (f)(5) and (g); the dealer's
+# registration and payment under (g)(2), and (g)(7) to (g)(9).
+
+use rules.title26.elsewhere
+use rules.title26.sec2
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartB.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/30D"
+
+types Taxpayer: party, Dealer: party, Vehicle: symbol, Year: number, Amount: USD, Day: date, Percent: number,
+    Class: one of (:van, :suv, :pickup, :other), Part: one of (:critical_minerals, :battery_components)
+
+fact clean_vehicle_placed(Taxpayer, Vehicle) = Day
+    "the date the taxpayer placed in service a new clean vehicle, as subsection (d) defines one, bought for use or lease and not resale"
+    attested by Taxpayer
+fact battery_percent_30D(Taxpayer, Vehicle, Part) = Percent
+    "the percentage of the value of the battery's applicable critical minerals extracted or processed in the United States or a free trade partner, or recycled in North America; or of its components manufactured or assembled in North America; as certified"
+    attested by Taxpayer
+fact foreign_entity_minerals(Taxpayer, Vehicle) "applicable critical minerals in the battery were extracted, processed or recycled by a foreign entity of concern"
+    attested by Taxpayer
+fact foreign_entity_components(Taxpayer, Vehicle) "components in the battery were manufactured or assembled by a foreign entity of concern"
+    attested by Taxpayer
+fact msrp_30D(Taxpayer, Vehicle) = Amount "the manufacturer's suggested retail price"
+    attested by Taxpayer
+fact class_30D(Taxpayer, Vehicle) = Class "the vehicle's classification for subsection (f)(11)"
+    attested by Taxpayer
+fact modified_agi_30D(Taxpayer, Year) = Amount
+    "adjusted gross income for the taxable year increased by any amount excluded from gross income under section 911, 931 or 933"
+    attested by Taxpayer
+fact depreciable_30D(Taxpayer, Vehicle) "the vehicle is property of a character subject to an allowance for depreciation"
+    attested by Taxpayer
+fact vin_on_return_30D(Taxpayer, Vehicle) "the vehicle identification number is included on the return"
+    attested by Taxpayer
+fact elects_out_30D(Taxpayer, Vehicle) "the taxpayer elects not to have the section apply to the vehicle"
+    attested by Taxpayer
+fact used_outside_us_30D(Taxpayer, Vehicle) "property referred to in section 50(b)(1)"
+    attested by Taxpayer
+fact credited_before_30D(Taxpayer, Vehicle) "a credit under this section has already been allowed for the vehicle"
+    attested by Taxpayer
+fact transferred_30D(Taxpayer, Vehicle) = Dealer
+    "the taxpayer elected under subsection (g) to have the credit allowed to the dealer who sold the vehicle, and was paid it"
+    attested by Taxpayer
+
+rule placed-year "the year a vehicle was placed in service"
+    placed_year_30D(T, V) = year(Day)
+    when
+        clean_vehicle_placed(T, V) = Day
+
+# ---- (e): the applicable percentages, by when the vehicle is placed in service
+
+table 30D(e)(1)(B) "the applicable percentage for critical minerals, from the year placed in service"
+    critical_minerals_percentage(Year) = Percent
+    row 2023  40   cites 30D(e)(1)(B)(i) "before January 1, 2024, 40 percent"
+    row 2024  50   cites 30D(e)(1)(B)(ii) "in the case of a vehicle placed in service during calendar year 2024, 50 percent"
+    row 2025  60   cites 30D(e)(1)(B)(iii) "in the case of a vehicle placed in service during calendar year 2025, 60 percent"
+    row 2026  70   cites 30D(e)(1)(B)(iv) "in the case of a vehicle placed in service during calendar year 2026, 70 percent"
+    row 2027  80   cites 30D(e)(1)(B)(v) "in the case of a vehicle placed in service after December 31, 2026, 80 percent"
+    row 2028  80
+    row 2029  80
+    row 2030  80
+    row 2031  80
+    row 2032  80
+
+table 30D(e)(2)(B) "the applicable percentage for battery components, from the year placed in service"
+    battery_components_percentage(Year) = Percent
+    row 2023  50   cites 30D(e)(2)(B)(i) "before January 1, 2024, 50 percent"
+    row 2024  60   cites 30D(e)(2)(B)(ii) "in the case of a vehicle placed in service during calendar year 2024 or 2025, 60 percent"
+    row 2025  60   cites 30D(e)(2)(B)(ii) "in the case of a vehicle placed in service during calendar year 2024 or 2025, 60 percent"
+    row 2026  70   cites 30D(e)(2)(B)(iii) "in the case of a vehicle placed in service during calendar year 2026, 70 percent"
+    row 2027  80   cites 30D(e)(2)(B)(iv) "in the case of a vehicle placed in service during calendar year 2027, 80 percent"
+    row 2028  90   cites 30D(e)(2)(B)(v) "in the case of a vehicle placed in service during calendar year 2028, 90 percent"
+    row 2029  100  cites 30D(e)(2)(B)(vi) "in the case of a vehicle placed in service after December 31, 2028, 100 percent"
+    row 2030  100
+    row 2031  100
+    row 2032  100
+
+rule 30D(e)(1)(A) "the critical minerals requirement: at least the applicable percentage"
+    cites "the percentage of the value of the applicable critical minerals"
+    meets_30D(T, V, :critical_minerals)
+    when
+        placed_year_30D(T, V) = Y
+        battery_percent_30D(T, V, :critical_minerals) = Share
+        critical_minerals_percentage(Y) = Least
+        Share >= Least
+
+rule 30D(e)(2)(A) "the battery components requirement: at least the applicable percentage"
+    cites "is equal to or greater than the applicable percentage"
+    meets_30D(T, V, :battery_components)
+    when
+        placed_year_30D(T, V) = Y
+        battery_percent_30D(T, V, :battery_components) = Share
+        battery_components_percentage(Y) = Least
+        Share >= Least
+
+rule 30D(d)(7)(A) "not a vehicle placed in service after 2024 with minerals from a foreign entity of concern"
+    cites "any vehicle placed in service after December 31, 2024, with respect to which any of the applicable critical minerals contained in the battery of such vehicle"
+    excluded_30D(T, V)
+    when
+        clean_vehicle_placed(T, V) = Day
+        Day > day(2024, 12, 31)
+        foreign_entity_minerals(T, V)
+
+rule 30D(d)(7)(B) "nor one placed in service after 2023 with components from one"
+    cites "any vehicle placed in service after December 31, 2023, with respect to which any of the components contained in the battery of such vehicle"
+    excluded_30D(T, V)
+    when
+        clean_vehicle_placed(T, V) = Day
+        Day > day(2023, 12, 31)
+        foreign_entity_components(T, V)
+
+# ---- (b): the amount for a vehicle
+
+rule 30D(b)(2) "$3,750 for the critical minerals"
+    cites "the amount determined under this paragraph is $3,750"
+    vehicle_part_30D(T, V, :critical_minerals) = $3,750
+    when
+        meets_30D(T, V, :critical_minerals)
+
+rule 30D(b)(3) "$3,750 for the battery components"
+    cites "the amount determined under this paragraph is $3,750"
+    vehicle_part_30D(T, V, :battery_components) = $3,750
+    when
+        meets_30D(T, V, :battery_components)
+
+rule 30D(b)(1) "the sum of the two"
+    cites "is the sum of the amounts determined under paragraphs (2) and (3) with respect to such vehicle"
+    vehicle_amount_30D(T, V) = Total
+    when
+        clean_vehicle_placed(T, V) = Day
+        Day > day(2023, 4, 17)
+        Day <= day(2032, 12, 31)
+        Total = sum of vehicle_part_30D(T, V, _)
+
+# ---- (f): what bars the credit for a vehicle
+
+rule 30D(f)(10) "no credit if the lesser of this year's and last year's modified AGI exceeds the threshold"
+    cites 30D(f)(10)(A) "No credit shall be allowed under subsection (a) for any taxable year if"
+    cites 30D(f)(10)(A)(i) "the lesser of"
+    over_income_30D(T, Y)
+    when
+        modified_agi_30D(T, Y) = Now
+        modified_agi_30D(T, Y - 1) = Before
+        threshold_30D(T, Y) = Threshold
+        min(Now, Before) > Threshold
+
+rule 30D(f)(10)-one-year "and with only this year's on record, this year's"
+    cites 30D(f)(10)(A)(i)(I) "the modified adjusted gross income of the taxpayer for such taxable year"
+    over_income_30D(T, Y)
+    when
+        modified_agi_30D(T, Y) = Now
+        not modified_agi_30D(T, Y - 1) = _
+        threshold_30D(T, Y) = Threshold
+        Now > Threshold
+
+rule 30D(f)(10)(B)(i) "$300,000 for a joint return or a surviving spouse"
+    cites "in the case of a joint return or a surviving spouse (as defined in section 2(a)), $300,000"
+    threshold_30D(T, Y) = $300,000
+    when
+        modified_agi_30D(T, Y) = _
+        joint_or_surviving_30D(T, Y)
+
+rule joint "a joint return"
+    joint_or_surviving_30D(T, Y)
+    when
+        joint_return(T, Y)
+
+rule surviving "or a surviving spouse"
+    joint_or_surviving_30D(T, Y)
+    when
+        surviving_spouse(T, Y)
+
+rule 30D(f)(10)(B)(ii) "$225,000 for a head of household"
+    cites "in the case of a head of household (as defined in section 2(b)), $225,000"
+    threshold_30D(T, Y) = $225,000
+    when
+        head_of_household(T, Y)
+        not joint_or_surviving_30D(T, Y)
+
+rule 30D(f)(10)(B)(iii) "$150,000 for anyone else"
+    cites "in the case of a taxpayer not described in clause (i) or (ii), $150,000"
+    threshold_30D(T, Y) = $150,000
+    when
+        modified_agi_30D(T, Y) = _
+        not joint_or_surviving_30D(T, Y)
+        not head_of_household(T, Y)
+
+table 30D(f)(11)(B) "the most a vehicle's suggested retail price may be, by its classification"
+    price_limit_30D(Class) = Amount
+    row van     $80,000   cites 30D(f)(11)(B)(i) "In the case of a van, $80,000"
+    row suv     $80,000   cites 30D(f)(11)(B)(ii) "In the case of a sport utility vehicle, $80,000"
+    row pickup  $80,000   cites 30D(f)(11)(B)(iii) "In the case of a pickup truck, $80,000"
+    row other   $55,000   cites 30D(f)(11)(B)(iv) "In the case of any other vehicle, $55,000"
+
+rule 30D(f)(11)(A) "no credit for a vehicle priced over the limit for its class"
+    cites "No credit shall be allowed under subsection (a) for a vehicle with a manufacturer's suggested retail price in excess of the applicable limitation"
+    excluded_30D(T, V)
+    when
+        clean_vehicle_placed(T, V) = _
+        msrp_30D(T, V) = Price
+        class_30D(T, V) = Class
+        price_limit_30D(Class) = Limit
+        Price > Limit
+
+rule 30D(f)(4) "nor for property used outside the United States"
+    cites "No credit shall be allowable under subsection (a) with respect to any property referred to in section 50(b)(1)"
+    excluded_30D(T, V)
+    when
+        used_outside_us_30D(T, V)
+
+rule 30D(f)(6) "nor if the taxpayer elects out"
+    cites "No credit shall be allowed under subsection (a) for any vehicle if the taxpayer elects to not have this section apply to such vehicle"
+    excluded_30D(T, V)
+    when
+        elects_out_30D(T, V)
+
+rule 30D(f)(8) "nor a second time for the same vehicle"
+    cites "the credit described in subsection (a) shall only be allowed once with respect to such vehicle"
+    excluded_30D(T, V)
+    when
+        clean_vehicle_placed(T, V) = _
+        credited_before_30D(T, V)
+
+rule 30D(f)(9) "nor without the vehicle identification number on the return"
+    cites "No credit shall be allowed under this section with respect to any vehicle unless the taxpayer includes the vehicle identification number"
+    cites 30D(g)(6)(C) "the requirement of paragraph (9) of such subsection (f) shall be treated as satisfied if the eligible entity provides the vehicle identification number"
+    excluded_30D(T, V)
+    when
+        clean_vehicle_placed(T, V) = _
+        not vin_on_return_30D(T, V)
+        not transferred_30D(T, V) = _
+
+# ---- (a), (c) and (g): the credit
+
+rule 30D-not-settled "a vehicle placed in service from January 1 to April 17, 2023: an open issue"
+    vehicle_credit_30D(T, V) = unencoded
+    when
+        clean_vehicle_placed(T, V) = Day
+        Day > day(2022, 12, 31)
+        Day <= day(2023, 4, 17)
+        not excluded_30D(T, V)
+
+rule 30D(a)-vehicle "a vehicle's credit, where nothing bars it"
+    cites 30D(a) "the sum of the credit amounts determined under subsection (b) with respect to each new clean vehicle placed in service by the taxpayer during the taxable year"
+    cites PL117-169.13401(k) "shall apply to vehicles placed in service after the date on which the proposed guidance described in paragraph (3)(B)"
+    vehicle_credit_30D(T, V) = Amount
+    when
+        vehicle_amount_30D(T, V) = Amount
+        not excluded_30D(T, V)
+        placed_year_30D(T, V) = Y
+        not over_income_30D(T, Y)
+
+rule 30D(c)(2) "the personal part: what is not for depreciable property, and not transferred to a dealer"
+    cites 30D(c)(1) "that is attributable to property of a character subject to an allowance for depreciation shall be treated as a credit listed in section 38(b)"
+    cites 30D(c)(2) "shall be treated as a credit allowable under subpart A for such taxable year"
+    cites 30D(g)(1) "shall be allowed to the eligible entity specified in such election (and not to such taxpayer)"
+    personal_part_30D(T, Y, V) = Amount
+    when
+        vehicle_credit_30D(T, V) = Amount
+        placed_year_30D(T, V) = Y
+        not depreciable_30D(T, V)
+        not transferred_30D(T, V) = _
+
+rule 30D(a) "the credit for the year: the sum for the vehicles placed in service in it"
+    cites "There shall be allowed as a credit against the tax imposed by this chapter for the taxable year"
+    credit(T, Y, :sec30D) = Total
+    when
+        personal_part_30D(T, Y, _) = _
+        Total = sum of personal_part_30D(T, Y, _)
+
+rule 30D(g)(1) "the credit for a vehicle whose buyer elected to transfer it goes to the dealer"
+    cites 30D(g)(1) "the credit which would (but for this subsection) be allowed to such taxpayer with respect to such vehicle shall be allowed to the eligible entity"
+    dealer_credit_30D(D, V) = Amount
+    when
+        transferred_30D(T, V) = D
+        vehicle_amount_30D(T, V) = Amount
+        not excluded_30D(T, V)
+
+rule 30D(g)(10) "and if the buyer's income would have barred it, the buyer's tax is increased by what the dealer paid"
+    cites 30D(g)(10) "if the credit under subsection (a) would otherwise (but for this subsection) not be allowable to such taxpayer pursuant to the application of subsection (f)(10)"
+    recapture_30D(T, Y) = Total
+    when
+        transferred_30D(T, _) = _
+        over_income_30D(T, Y)
+        Total = sum of transferred_amount_30D(T, Y, _)
+
+rule transferred-amount "what a transferred vehicle's credit was"
+    transferred_amount_30D(T, Y, V) = Amount
+    when
+        transferred_30D(T, V) = _
+        placed_year_30D(T, V) = Y
+        vehicle_amount_30D(T, V) = Amount
+        not excluded_30D(T, V)

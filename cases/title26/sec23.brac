@@ -1,0 +1,356 @@
+case sec23 "Section 23: the credit for adoption expenses"
+# Each worked by hand from the words of the section. The price indexes at the foot are made up so
+# that the cost-of-living adjustment of (h)(2) for 2018 is 0.381 and for 2024 is 0.681: by (h),
+# for 2018 each $10,000 is $13,810 and $150,000 is $207,150; for 2019, $14,080; for 2024,
+# $16,810 and $252,150. The $40,000 of (b)(2)(A)(ii) is not among the amounts (h) adjusts.
+
+use rules.title26.sec23
+
+# (h): $10,000 x 1.681 = $16,810, and $150,000 x 1.681 = $252,150, each a multiple of $10
+event individual(ben) on 2025-04-15 attested by ben
+event adoption_expenses_23(ben, bo, 2024) = $20,000 on 2025-04-15 attested by ben
+event adoptee_under_18_23(ben, bo, 2024) on 2025-04-15 attested by ben
+event adoption_final_23(ben, bo) = 2024 on 2025-04-15 attested by ben
+event taxpayer_id(ben, bo, 2024) on 2025-04-15 attested by ben
+event adjusted_gross_income(ben, 2024) = $100,000 on 2025-04-15 attested by ben
+expect dollar_amount_23(2024, a3) = $16,810
+expect dollar_amount_23(2024, b1) = $16,810
+expect dollar_amount_23(2024, b2) = $252,150
+# (b)(1): $20,000 paid in the year the adoption became final, allowed that year by (a)(2)(B),
+# but not more than $16,810 taken into account
+expect credit(ben, 2024, sec23) = $16,810
+
+# (a)(1), (a)(2)(A) and (B): a couple, on a joint return, paid $4,000 in 2023 and $3,000 in
+# 2024, the year the adoption became final. The 2023 expenses were paid before that year, so
+# are allowed for the year after they were paid, 2024; the 2024 expenses for 2024. $7,000, under
+# $16,810, and adjusted gross income of $100,000 is not over $252,150. Nothing is allowed for 2023
+event married(the_alvarezes, 2023) on 2024-04-15 attested by the_alvarezes
+event joint_return(the_alvarezes, 2023) on 2024-04-15 attested by the_alvarezes
+event married(the_alvarezes, 2024) on 2025-04-15 attested by the_alvarezes
+event joint_return(the_alvarezes, 2024) on 2025-04-15 attested by the_alvarezes
+event adoption_expenses_23(the_alvarezes, ari, 2023) = $4,000 on 2024-04-15 attested by the_alvarezes
+event adoption_expenses_23(the_alvarezes, ari, 2024) = $3,000 on 2025-04-15 attested by the_alvarezes
+event adoptee_under_18_23(the_alvarezes, ari, 2023) on 2024-04-15 attested by the_alvarezes
+event adoptee_under_18_23(the_alvarezes, ari, 2024) on 2025-04-15 attested by the_alvarezes
+event adoption_final_23(the_alvarezes, ari) = 2024 on 2025-04-15 attested by the_alvarezes
+event taxpayer_id(the_alvarezes, ari, 2024) on 2025-04-15 attested by the_alvarezes
+event adjusted_gross_income(the_alvarezes, 2023) = $100,000 on 2024-04-15 attested by the_alvarezes
+event adjusted_gross_income(the_alvarezes, 2024) = $100,000 on 2025-04-15 attested by the_alvarezes
+expect credit(the_alvarezes, 2024, sec23) = $7,000
+expect no credit(the_alvarezes, 2023, sec23)
+
+# (b)(2): $20,000 of expenses, $16,810 taken into account. Adjusted gross income of $242,150,
+# with the $20,000 section 911 excludes added back by (b)(2)(B), is $262,150: $10,000 over
+# $252,150, a quarter of $40,000. $16,810 less a quarter of it, $4,202.50, is $12,607.50
+event individual(cat) on 2025-04-15 attested by cat
+event adoption_expenses_23(cat, cy, 2024) = $20,000 on 2025-04-15 attested by cat
+event adoptee_under_18_23(cat, cy, 2024) on 2025-04-15 attested by cat
+event adoption_final_23(cat, cy) = 2024 on 2025-04-15 attested by cat
+event taxpayer_id(cat, cy, 2024) on 2025-04-15 attested by cat
+event adjusted_gross_income(cat, 2024) = $242,150 on 2025-04-15 attested by cat
+event agi_addback_23(cat, 2024) = $20,000 on 2025-04-15 attested by cat
+expect credit(cat, 2024, sec23) = $12,607.50
+
+# (b)(2): adjusted gross income of $300,000 is $47,850 over $252,150, more than $40,000: the
+# reduction is more than the credit, which is reduced to zero and not below
+event individual(dan) on 2025-04-15 attested by dan
+event adoption_expenses_23(dan, di, 2024) = $8,000 on 2025-04-15 attested by dan
+event adoptee_under_18_23(dan, di, 2024) on 2025-04-15 attested by dan
+event adoption_final_23(dan, di) = 2024 on 2025-04-15 attested by dan
+event taxpayer_id(dan, di, 2024) on 2025-04-15 attested by dan
+event adjusted_gross_income(dan, 2024) = $300,000 on 2025-04-15 attested by dan
+expect credit(dan, 2024, sec23) = $0
+
+# (a)(3), (d)(3): a child with special needs, adopted in 2024, with $1,000 paid in 2023. The
+# taxpayer is treated as having paid in 2024 $16,810 - $1,000 = $15,810; with the $1,000, allowed
+# for 2024 by (a)(2)(A), that is $16,810
+event individual(eva) on 2025-04-15 attested by eva
+event adoption_expenses_23(eva, el, 2023) = $1,000 on 2024-04-15 attested by eva
+event adoptee_under_18_23(eva, el, 2023) on 2024-04-15 attested by eva
+event state_found_not_returnable_23(eva, el) on 2024-04-15 attested by eva
+event state_found_special_factor_23(eva, el) on 2024-04-15 attested by eva
+event adoption_final_23(eva, el) = 2024 on 2025-04-15 attested by eva
+event taxpayer_id(eva, el, 2024) on 2025-04-15 attested by eva
+event adjusted_gross_income(eva, 2023) = $60,000 on 2024-04-15 attested by eva
+event adjusted_gross_income(eva, 2024) = $60,000 on 2025-04-15 attested by eva
+expect deemed_paid_23(eva, el, 2024) = $15,810
+expect credit(eva, 2024, sec23) = $16,810
+
+# (e): a child who is not a citizen or resident, adopted in 2024, with $5,000 paid in 2022 and
+# $3,000 in 2023: those are taken into account as if paid in 2024, with the $2,000 paid in 2024:
+# $10,000 for 2024, and nothing for 2023
+event individual(fay) on 2025-04-15 attested by fay
+event foreign_adoptee_23(fay, fen) on 2023-04-15 attested by fay
+event adoption_expenses_23(fay, fen, 2022) = $5,000 on 2023-04-15 attested by fay
+event adoption_expenses_23(fay, fen, 2023) = $3,000 on 2024-04-15 attested by fay
+event adoption_expenses_23(fay, fen, 2024) = $2,000 on 2025-04-15 attested by fay
+event adoptee_under_18_23(fay, fen, 2022) on 2023-04-15 attested by fay
+event adoptee_under_18_23(fay, fen, 2023) on 2024-04-15 attested by fay
+event adoptee_under_18_23(fay, fen, 2024) on 2025-04-15 attested by fay
+event adoption_final_23(fay, fen) = 2024 on 2025-04-15 attested by fay
+event taxpayer_id(fay, fen, 2024) on 2025-04-15 attested by fay
+event adjusted_gross_income(fay, 2023) = $70,000 on 2024-04-15 attested by fay
+event adjusted_gross_income(fay, 2024) = $70,000 on 2025-04-15 attested by fay
+expect credit(fay, 2024, sec23) = $10,000
+expect no credit(fay, 2023, sec23)
+
+# (e)(1): a foreign adoption that has not become final: nothing, though a domestic one would
+# have its 2023 expenses allowed for 2024
+event individual(gus) on 2025-04-15 attested by gus
+event foreign_adoptee_23(gus, gia) on 2024-04-15 attested by gus
+event adoption_expenses_23(gus, gia, 2023) = $5,000 on 2024-04-15 attested by gus
+event adoptee_under_18_23(gus, gia, 2023) on 2024-04-15 attested by gus
+event taxpayer_id(gus, gia, 2024) on 2025-04-15 attested by gus
+event adjusted_gross_income(gus, 2024) = $70,000 on 2025-04-15 attested by gus
+expect no credit(gus, 2024, sec23)
+
+# the same, a domestic adoption, not yet final: the 2023 expenses are allowed for 2024
+event individual(ola) on 2025-04-15 attested by ola
+event adoption_expenses_23(ola, oz, 2023) = $4,000 on 2024-04-15 attested by ola
+event adoptee_under_18_23(ola, oz, 2023) on 2024-04-15 attested by ola
+event taxpayer_id(ola, oz, 2024) on 2025-04-15 attested by ola
+event adjusted_gross_income(ola, 2024) = $70,000 on 2025-04-15 attested by ola
+expect credit(ola, 2024, sec23) = $4,000
+
+# (d)(1)(D), (b)(3)(B): $5,000 of expenses, $500 of them reimbursed by an employer, so $4,500 of
+# qualified adoption expenses, of which $1,000 was paid with a State grant: a credit of $3,500
+event individual(lena) on 2025-04-15 attested by lena
+event adoption_expenses_23(lena, lu, 2024) = $5,000 on 2025-04-15 attested by lena
+event adoption_reimbursed_23(lena, lu, 2024) = $500 on 2025-04-15 attested by lena
+event adoption_grant_funded_23(lena, lu, 2024) = $1,000 on 2025-04-15 attested by lena
+event adoptee_under_18_23(lena, lu, 2024) on 2025-04-15 attested by lena
+event adoption_final_23(lena, lu) = 2024 on 2025-04-15 attested by lena
+event taxpayer_id(lena, lu, 2024) on 2025-04-15 attested by lena
+event adjusted_gross_income(lena, 2024) = $70,000 on 2025-04-15 attested by lena
+expect credit(lena, 2024, sec23) = $3,500
+
+# (d)(1)(C): adopting the child of one's spouse is not a qualified adoption expense: nothing
+event individual(ned) on 2025-04-15 attested by ned
+event spouses_child_23(ned, nia) on 2025-04-15 attested by ned
+event adoption_expenses_23(ned, nia, 2024) = $3,000 on 2025-04-15 attested by ned
+event adoptee_under_18_23(ned, nia, 2024) on 2025-04-15 attested by ned
+event adoption_final_23(ned, nia) = 2024 on 2025-04-15 attested by ned
+event taxpayer_id(ned, nia, 2024) on 2025-04-15 attested by ned
+event adjusted_gross_income(ned, 2024) = $70,000 on 2025-04-15 attested by ned
+expect no credit(ned, 2024, sec23)
+
+# (f)(2)(A): the return does not give the child's TIN, and it is not said to be unknown: no
+# credit for the child
+event individual(jill) on 2025-04-15 attested by jill
+event adoption_expenses_23(jill, jo, 2024) = $5,000 on 2025-04-15 attested by jill
+event adoptee_under_18_23(jill, jo, 2024) on 2025-04-15 attested by jill
+event adoption_final_23(jill, jo) = 2024 on 2025-04-15 attested by jill
+event adjusted_gross_income(jill, 2024) = $70,000 on 2025-04-15 attested by jill
+expect credit(jill, 2024, sec23) = $0
+
+# (f)(1), by section 21(e)(2): married at the close of the year, on a separate return, and not
+# living apart: no credit
+event individual(kent) on 2025-04-15 attested by kent
+event married(kent, 2024) on 2025-04-15 attested by kent
+event adoption_expenses_23(kent, kip, 2024) = $5,000 on 2025-04-15 attested by kent
+event adoptee_under_18_23(kent, kip, 2024) on 2025-04-15 attested by kent
+event adoption_final_23(kent, kip) = 2024 on 2025-04-15 attested by kent
+event taxpayer_id(kent, kip, 2024) on 2025-04-15 attested by kent
+event adjusted_gross_income(kent, 2024) = $70,000 on 2025-04-15 attested by kent
+expect no credit(kent, 2024, sec23)
+
+# (b)(1) across years: an adoption final in 2018, with $13,000 paid in 2018, under the $13,810
+# of 2018; and $2,000 paid in 2019, after it became final, allowed for 2019 by (a)(2)(B). The
+# limitation for 2019 is $14,080, less the $13,000 taken into account for 2018: $1,080. The tax
+# for 2018 on taxable income of $82,500 (section 1(j)(2)(C)) is $14,089.50, more than $13,000,
+# so nothing is carried
+event individual(mo) on 2019-04-15 attested by mo
+event adoption_expenses_23(mo, mia, 2018) = $13,000 on 2019-04-15 attested by mo
+event adoption_expenses_23(mo, mia, 2019) = $2,000 on 2020-04-15 attested by mo
+event adoptee_under_18_23(mo, mia, 2018) on 2019-04-15 attested by mo
+event adoptee_under_18_23(mo, mia, 2019) on 2020-04-15 attested by mo
+event adoption_final_23(mo, mia) = 2018 on 2019-04-15 attested by mo
+event taxpayer_id(mo, mia, 2018) on 2019-04-15 attested by mo
+event taxpayer_id(mo, mia, 2019) on 2020-04-15 attested by mo
+event adjusted_gross_income(mo, 2018) = $100,000 on 2019-04-15 attested by mo
+event adjusted_gross_income(mo, 2019) = $100,000 on 2020-04-15 attested by mo
+event taxable_income(mo, 2018) = $82,500 on 2019-04-15 attested by mo
+expect dollar_amount_23(2018, b1) = $13,810
+expect dollar_amount_23(2019, b1) = $14,080
+expect credit(mo, 2018, sec23) = $13,000
+expect no adoption_credit_unused_23(mo, 2018, 2018)
+expect credit(mo, 2019, sec23) = $1,080
+
+# (c): a credit of $6,000 for 2018. The limitation of section 26(a) for 2018 is the tax on
+# taxable income of $9,525, $952.50 (10%, section 1(j)(2)(C)), less $200 of other credits of the
+# subpart: $752.50. $6,000 - $752.50 = $5,247.50 is carried to 2019.
+# In 2019 a second adoption, final that year, adds $2,000: the credit for 2019 is $5,247.50 +
+# $2,000 = $7,247.50. The tax for 2019 on taxable income of $5,000 is $500 (10%), and there are
+# no other credits. First in, first out: the $500 is taken from the credit of 2018, leaving
+# $4,747.50, and none of the $2,000 of 2019. Both are carried to 2020: $6,747.50
+event individual(hana) on 2019-04-15 attested by hana
+event adoption_expenses_23(hana, hal, 2018) = $6,000 on 2019-04-15 attested by hana
+event adoptee_under_18_23(hana, hal, 2018) on 2019-04-15 attested by hana
+event adoption_final_23(hana, hal) = 2018 on 2019-04-15 attested by hana
+event taxpayer_id(hana, hal, 2018) on 2019-04-15 attested by hana
+event adjusted_gross_income(hana, 2018) = $40,000 on 2019-04-15 attested by hana
+event taxable_income(hana, 2018) = $9,525 on 2019-04-15 attested by hana
+event other_credits_23c(hana, 2018) = $200 on 2019-04-15 attested by hana
+event adoption_expenses_23(hana, hugo, 2019) = $2,000 on 2020-04-15 attested by hana
+event adoptee_under_18_23(hana, hugo, 2019) on 2020-04-15 attested by hana
+event adoption_final_23(hana, hugo) = 2019 on 2020-04-15 attested by hana
+event taxpayer_id(hana, hugo, 2019) on 2020-04-15 attested by hana
+event adjusted_gross_income(hana, 2019) = $40,000 on 2020-04-15 attested by hana
+event taxable_income(hana, 2019) = $5,000 on 2020-04-15 attested by hana
+expect credit(hana, 2018, sec23) = $6,000
+expect adoption_credit_unused_23(hana, 2018, 2018) = $5,247.50
+expect credit(hana, 2019, sec23) = $7,247.50
+expect adoption_credit_unused_23(hana, 2018, 2019) = $4,747.50
+expect adoption_credit_unused_23(hana, 2019, 2019) = $2,000
+expect credit(hana, 2020, sec23) = $6,747.50
+
+# (c)(2): a credit of $3,000 for 2018, and no tax in 2018 to 2023 to take any of it. It is carried
+# to 2019, 2020, 2021, 2022 and 2023, the fifth year after it arose, and not to 2024
+event individual(ivan) on 2019-04-15 attested by ivan
+event adoption_expenses_23(ivan, ike, 2018) = $3,000 on 2019-04-15 attested by ivan
+event adoptee_under_18_23(ivan, ike, 2018) on 2019-04-15 attested by ivan
+event adoption_final_23(ivan, ike) = 2018 on 2019-04-15 attested by ivan
+event taxpayer_id(ivan, ike, 2018) on 2019-04-15 attested by ivan
+event adjusted_gross_income(ivan, 2018) = $5,000 on 2019-04-15 attested by ivan
+event taxable_income(ivan, 2018) = $0 on 2019-04-15 attested by ivan
+event taxable_income(ivan, 2019) = $0 on 2020-04-15 attested by ivan
+event taxable_income(ivan, 2020) = $0 on 2021-04-15 attested by ivan
+event taxable_income(ivan, 2021) = $0 on 2022-04-15 attested by ivan
+event taxable_income(ivan, 2022) = $0 on 2023-04-15 attested by ivan
+event taxable_income(ivan, 2023) = $0 on 2024-04-15 attested by ivan
+expect credit(ivan, 2018, sec23) = $3,000
+expect credit(ivan, 2019, sec23) = $3,000
+expect credit(ivan, 2023, sec23) = $3,000
+expect no credit(ivan, 2024, sec23)
+
+# The price indexes, made up so that the arithmetic is plain: the CPI averages 100 in the twelve
+# months to August 2001 and 130 in those to August 2016, and the chained index 130 in those to
+# August 2016, so that section 1(f)(3)(B) comes to 1, and the cost-of-living adjustment of (h)(2)
+# for a year is the chained index for the year before, over 100, less 1.
+event consumer_price_index(2000-09) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2000-10) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2000-11) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2000-12) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2001-01) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2001-02) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2001-03) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2001-04) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2001-05) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2001-06) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2001-07) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2001-08) = 100 on 2001-09-14 attested by department_of_labor
+event consumer_price_index(2015-09) = 130 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2015-10) = 130 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2015-11) = 130 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2015-12) = 130 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-01) = 130 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-02) = 130 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-03) = 130 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-04) = 130 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-05) = 130 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-06) = 130 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-07) = 130 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-08) = 130 on 2016-09-14 attested by department_of_labor
+event chained_consumer_price_index(2015-09) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2015-10) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2015-11) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2015-12) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-01) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-02) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-03) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-04) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-05) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-06) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-07) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-08) = 130 on 2016-09-14 attested by bureau_of_labor_statistics
+# the chained index averages 138.1 in the twelve months to August 2017: the adjustment for 2018 is 0.381
+event chained_consumer_price_index(2016-09) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-10) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-11) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-12) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-01) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-02) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-03) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-04) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-05) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-06) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-07) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-08) = 138.1 on 2017-09-14 attested by bureau_of_labor_statistics
+# the chained index averages 140.8 in the twelve months to August 2018: the adjustment for 2019 is 0.408
+event chained_consumer_price_index(2017-09) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-10) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-11) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-12) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2018-01) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2018-02) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2018-03) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2018-04) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2018-05) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2018-06) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2018-07) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2018-08) = 140.8 on 2018-09-14 attested by bureau_of_labor_statistics
+# the chained index averages 143.0 in the twelve months to August 2019: the adjustment for 2020 is 0.43
+event chained_consumer_price_index(2018-09) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2018-10) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2018-11) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2018-12) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2019-01) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2019-02) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2019-03) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2019-04) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2019-05) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2019-06) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2019-07) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2019-08) = 143.0 on 2019-09-14 attested by bureau_of_labor_statistics
+# the chained index averages 144.4 in the twelve months to August 2020: the adjustment for 2021 is 0.444
+event chained_consumer_price_index(2019-09) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2019-10) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2019-11) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2019-12) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2020-01) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2020-02) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2020-03) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2020-04) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2020-05) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2020-06) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2020-07) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2020-08) = 144.4 on 2020-09-14 attested by bureau_of_labor_statistics
+# the chained index averages 148.9 in the twelve months to August 2021: the adjustment for 2022 is 0.489
+event chained_consumer_price_index(2020-09) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2020-10) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2020-11) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2020-12) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2021-01) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2021-02) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2021-03) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2021-04) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2021-05) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2021-06) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2021-07) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2021-08) = 148.9 on 2021-09-14 attested by bureau_of_labor_statistics
+# the chained index averages 159.5 in the twelve months to August 2022: the adjustment for 2023 is 0.595
+event chained_consumer_price_index(2021-09) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2021-10) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2021-11) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2021-12) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-01) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-02) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-03) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-04) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-05) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-06) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-07) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-08) = 159.5 on 2022-09-14 attested by bureau_of_labor_statistics
+# the chained index averages 168.1 in the twelve months to August 2023: the adjustment for 2024 is 0.681
+event chained_consumer_price_index(2022-09) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-10) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-11) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-12) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-01) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-02) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-03) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-04) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-05) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-06) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-07) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-08) = 168.1 on 2023-09-14 attested by bureau_of_labor_statistics

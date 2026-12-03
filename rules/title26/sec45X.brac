@@ -1,0 +1,172 @@
+public sec45X "Advanced manufacturing production credit: 26 U.S.C. 45X (United States Code, 2024 edition, pages 310 to 315)"
+# The advanced manufacturing production credit, a business credit of section 38(b), as the 2024
+# edition prints it: an amount for each solar, wind, inverter or battery component, or critical
+# mineral, a taxpayer produces and sells to an unrelated person: so much a watt, square meter,
+# kilogram or kilowatt hour, or 10 percent of a cost; phased out for components sold from 2030, all
+# but critical minerals, to nothing after 2032.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a lot of components by
+# a symbol, and the year a lot is sold in is the calendar year of its sale.
+# What is decided: components produced and sold after 2022 (Pub. L. 117-169, section 13502(c), the
+# note on page 315).
+#
+# Read into the text, where it does not say so in words: each lot is of one kind of component, stated
+# with its quantity in the unit (b)(1) measures it by, the wind energy components by the rated
+# capacity of the turbine they are designed for; a credit amount "including any eligible component
+# it incorporates" is the lot's own amount, the incorporated components being stated as lots of
+# their own where they are produced and sold.
+# Not encoded, and taken as stated: whether a component is an eligible component of its kind ((c)),
+# produced and sold in a trade or business ((a)(2)) to an unrelated person ((a)(3)); the costs of
+# (b)(1)(J) and (M) and the sales price of (b)(1)(F)(i); the bar of (c)(1)(B) for facilities credited
+# under section 48C; (d).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45X"
+
+types Taxpayer: party, Lot: symbol, Kind: symbol, Year: number, Amount: USD, Day: date,
+    Quantity: number, Rate: number, Power: number
+
+fact component_kind_45X(Taxpayer, Lot) = Kind
+    "the kind of eligible component in a lot the taxpayer produced and sold: pv_cell, pv_wafer, polysilicon, backsheet, solar_module, torque_tube, structural_fastener, blade, nacelle, tower, fixed_foundation, floating_foundation, offshore_wind_vessel, central_inverter, utility_inverter, commercial_inverter, residential_inverter, microinverter, distributed_wind_inverter, electrode_active_materials, battery_cell, battery_module, cell_free_battery_module or critical_mineral"
+    attested by Taxpayer
+fact component_sold_45X(Taxpayer, Lot) = Day "the date the taxpayer sold the lot to an unrelated person"
+    attested by Taxpayer
+fact component_quantity_45X(Taxpayer, Lot) = Quantity
+    "how much of it there is, in the unit its credit amount is measured by: direct current watts of cells and modules, square meters of wafers and backsheets, kilograms of polysilicon, torque tubes and fasteners, watts of rated capacity of the turbines wind components are designed for, alternating current watts of inverters, kilowatt hours of batteries"
+    attested by Taxpayer
+fact component_cost_45X(Taxpayer, Lot) = Amount
+    "for an offshore wind vessel, its sales price; for electrode active materials or a critical mineral, the costs the taxpayer incurred to produce them"
+    attested by Taxpayer
+fact battery_power_45X(Taxpayer, Lot) = Power "for battery cells or modules, their maximum discharge amount, in kilowatts"
+    attested by Taxpayer
+
+table 45X(b) "the credit amount for each unit of a kind of component"
+    unit_amount_45X(Kind) = Amount
+    row pv_cell                    $0.04    cites 45X(b)(1)(A)(i) "4 cents, multiplied by"
+    row pv_wafer                   $12      cites 45X(b)(1)(B) "in the case of a photovoltaic wafer, $12 per square meter"
+    row polysilicon                $3       cites 45X(b)(1)(C) "in the case of solar grade polysilicon, $3 per kilogram"
+    row backsheet                  $0.40    cites 45X(b)(1)(D) "in the case of a polymeric backsheet, 40 cents per square meter"
+    row solar_module               $0.07    cites 45X(b)(1)(E)(i) "7 cents, multiplied by"
+    row torque_tube                $0.87    cites 45X(b)(1)(G) "in the case of a torque tube, 87 cents per kilogram"
+    row structural_fastener        $2.28    cites 45X(b)(1)(H) "in the case of a structural fastener, $2.28 per kilogram"
+    row blade                      $0.02    cites 45X(b)(2)(A)(i) "in the case of a blade, 2 cents"
+    row nacelle                    $0.05    cites 45X(b)(2)(A)(ii) "in the case of a nacelle, 5 cents"
+    row tower                      $0.03    cites 45X(b)(2)(A)(iii) "in the case of a tower, 3 cents, and"
+    row fixed_foundation           $0.02    cites 45X(b)(2)(A)(iv)(I) "which uses a fixed platform, 2 cents, or"
+    row floating_foundation        $0.04    cites 45X(b)(2)(A)(iv)(II) "which uses a floating platform, 4 cents"
+    row central_inverter           $0.0025  cites 45X(b)(2)(B)(i) "in the case of a central inverter, 0.25 cents"
+    row utility_inverter           $0.015   cites 45X(b)(2)(B)(ii) "in the case of a utility inverter, 1.5 cents"
+    row commercial_inverter        $0.02    cites 45X(b)(2)(B)(iii) "in the case of a commercial inverter, 2 cents"
+    row residential_inverter       $0.065   cites 45X(b)(2)(B)(iv) "in the case of a residential inverter, 6.5 cents, and"
+    row microinverter              $0.11    cites 45X(b)(2)(B)(v) "in the case of a microinverter or a distributed wind inverter, 11 cents"
+    row distributed_wind_inverter  $0.11    cites 45X(b)(2)(B)(v) "in the case of a microinverter or a distributed wind inverter, 11 cents"
+    row battery_cell               $35      cites 45X(b)(1)(K)(i) "$35, multiplied by"
+    row battery_module             $10      cites 45X(b)(1)(L)(i) "$10 (or, in the case of a battery module which does not use battery cells, $45), multiplied by"
+    row cell_free_battery_module   $45      cites 45X(b)(1)(L)(i) "$10 (or, in the case of a battery module which does not use battery cells, $45), multiplied by"
+
+table 45X(b)(1)-costs "the kinds whose credit amount is 10 percent of a price or cost"
+    cost_share_45X(Kind) = Rate
+    row offshore_wind_vessel        10%  cites 45X(b)(1)(F)(i) "if such component is a related offshore wind vessel, an amount equal to 10 percent of the sales price of such vessel, and"
+    row electrode_active_materials  10%  cites 45X(b)(1)(J) "in the case of electrode active materials, an amount equal to 10 percent of the costs incurred by the taxpayer with respect to production of such materials"
+    row critical_mineral            10%  cites 45X(b)(1)(M) "in the case of any applicable critical mineral, an amount equal to 10 percent of the costs incurred by the taxpayer with respect to production of such mineral"
+
+table batteries "the kinds measured by kilowatt hours"
+    battery_kind_45X(Kind)
+    row battery_cell
+    row battery_module
+    row cell_free_battery_module
+
+table 45X(b)(3)(B) "the phase out percentage, by the year a component is sold"
+    phase_out_45X(Year) = Rate
+    row 2030  75%  cites 45X(b)(3)(B)(i) "in the case of an eligible component sold during calendar year 2030, 75 percent"
+    row 2031  50%  cites 45X(b)(3)(B)(ii) "in the case of an eligible component sold during calendar year 2031, 50 percent"
+    row 2032  25%  cites 45X(b)(3)(B)(iii) "in the case of an eligible component sold during calendar year 2032, 25 percent"
+
+rule counted "the quantity counted, for any but a battery"
+    counted_45X(T, L) = Quantity
+    when
+        component_kind_45X(T, L) = Kind
+        not battery_kind_45X(Kind)
+        component_quantity_45X(T, L) = Quantity
+
+rule 45X(b)(4) "for a battery, its capacity, but no more than 100 times its power"
+    cites 45X(b)(4)(A) "shall not exceed a capacity-to-power ratio of 100:1"
+    cites 45X(b)(4)(B) "the ratio of the capacity of such cell or module to the maximum discharge amount of such cell or module"
+    counted_45X(T, L) = min(Quantity, Power * 100)
+    when
+        component_kind_45X(T, L) = Kind
+        battery_kind_45X(Kind)
+        component_quantity_45X(T, L) = Quantity
+        battery_power_45X(T, L) = Power
+
+rule 45X(b)(1) "the amount for each unit, times the units"
+    cites "the amount determined under this subsection with respect to any eligible component, including any eligible component it incorporates, shall be equal to"
+    cites 45X(b)(1)(F)(ii)(II) "the total rated capacity (expressed on a per watt basis) of the completed wind turbine for which such component is designed"
+    before_phase_out_45X(T, L) = Quantity * Amount
+    when
+        component_kind_45X(T, L) = Kind
+        unit_amount_45X(Kind) = Amount
+        counted_45X(T, L) = Quantity
+
+rule 45X(b)(1)-cost "or 10 percent of the price or cost"
+    before_phase_out_45X(T, L) = Cost * Share
+    when
+        component_kind_45X(T, L) = Kind
+        cost_share_45X(Kind) = Share
+        component_cost_45X(T, L) = Cost
+
+rule not-phased "a component sold before 2030, or a critical mineral, in full"
+    cites 45X(b)(3)(C) "For purposes of determining the amount under this subsection with respect to any applicable critical mineral, this paragraph shall not apply"
+    lot_credit_45X(T, Y, L) = Amount
+    when
+        before_phase_out_45X(T, L) = Amount
+        component_sold_45X(T, L) = Day
+        Y = year(Day)
+        unphased_45X(T, L, Y)
+
+rule unphased-early "sold before 2030"
+    unphased_45X(T, L, Y)
+    when
+        component_sold_45X(T, L) = Day
+        Y = year(Day)
+        Y < 2030
+
+rule unphased-mineral "or a critical mineral"
+    unphased_45X(T, L, Y)
+    when
+        component_kind_45X(T, L) = :critical_mineral
+        component_sold_45X(T, L) = Day
+        Y = year(Day)
+
+rule 45X(b)(3)(A) "from 2030, the amount times the phase out percentage"
+    cites "in the case of any eligible component sold after December 31, 2029, the amount determined under this subsection with respect to such component shall be equal to the product of"
+    lot_credit_45X(T, Y, L) = Amount * Rate
+    when
+        before_phase_out_45X(T, L) = Amount
+        component_sold_45X(T, L) = Day
+        Y = year(Day)
+        not unphased_45X(T, L, Y)
+        phase_out_45X(Y) = Rate
+
+rule 45X(b)(3)(B)(iv) "and after 2032, nothing"
+    cites "in the case of an eligible component sold after December 31, 2032, 0 percent"
+    lot_credit_45X(T, Y, L) = $0
+    when
+        before_phase_out_45X(T, L) = _
+        component_sold_45X(T, L) = Day
+        Y = year(Day)
+        not unphased_45X(T, L, Y)
+        Y > 2032
+
+rule 45X(a)(1) "the credit: the sum of the credit amounts for the components sold in the year"
+    cites "the advanced manufacturing production credit for any taxable year is an amount equal to the sum of the credit amounts determined under subsection (b) with respect to each eligible component which is"
+    cites 45X(a)(1)(B) "during the taxable year, sold by such taxpayer to an unrelated person"
+    cites PL117-169.13502(c) "shall apply to components produced and sold after December 31, 2022"
+    business_credit(T, Y, :sec45X) = Total
+    when
+        lot_credit_45X(T, Y, _) = _
+        Y >= 2023
+        Total = sum of lot_credit_45X(T, Y, _)

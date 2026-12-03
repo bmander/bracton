@@ -1,0 +1,13 @@
+case sec40 "Section 40: the second generation biofuel producer credit"
+# Each worked by hand.
+
+use rules.title26.sec40
+
+# 2020: 2,000,000 gallons of cellulosic ethanol at $1.01: $2,020,000
+event second_generation_biofuel_40(cellulose, 2020) = 2000000 on 2021-03-15 attested by cellulose
+expect business_credit(cellulose, 2020, sec40) = $2,020,000
+
+# 2024: 100,000 gallons of algae-based diesel, less $20,000 of excise benefit: $81,000
+event second_generation_biofuel_40(algae, 2024) = 100000 on 2025-03-15 attested by algae
+event alcohol_excise_benefit_40(algae, 2024) = $20,000 on 2025-03-15 attested by algae
+expect business_credit(algae, 2024, sec40) = $81,000

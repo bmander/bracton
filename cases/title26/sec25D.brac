@@ -1,0 +1,160 @@
+case sec25D "Section 25D: the residential clean energy credit"
+# Each worked by hand from the words of the section: the applicable percentage of (g) by the day
+# the property is placed in service, the limits on fuel cells in (b)(1) and (e)(4), the conditions
+# of (d) and (b)(2), the nonbusiness portion of (e)(7), and the carryforward of (c).
+
+use rules.title26.sec25D
+
+# 2024, solar panels on a home, placed in service June 1, 2024, $20,000: (g)(3), 30 percent of it
+event individual(ada) on 2025-04-15 attested by ada
+event clean_energy_property(ada, ada_panels) = solar_electric on 2025-04-15 attested by ada
+event clean_energy_residence(ada, ada_panels) on 2025-04-15 attested by ada
+event clean_energy_placed_in_service(ada, ada_panels) = 2024-06-01 on 2025-04-15 attested by ada
+event clean_energy_expenditure(ada, ada_panels, 2024) = $20,000 on 2025-04-15 attested by ada
+expect credit(ada, 2024, sec25D) = $6,000
+
+# 2033 and 2034, $10,000 each year on a small wind turbine and a geothermal heat pump placed in
+# service those years: (g)(4), 26 percent, $2,600; (g)(5), 22 percent, $2,200. Nothing is carried:
+# the limit of 2033 ($5,000) is more than its credit.
+event individual(bo) on 2034-04-15 attested by bo
+event clean_energy_property(bo, bo_turbine) = small_wind on 2034-04-15 attested by bo
+event clean_energy_residence(bo, bo_turbine) on 2034-04-15 attested by bo
+event clean_energy_placed_in_service(bo, bo_turbine) = 2033-07-04 on 2034-04-15 attested by bo
+event clean_energy_expenditure(bo, bo_turbine, 2033) = $10,000 on 2034-04-15 attested by bo
+event limit_left_for_25D(bo, 2033) = $5,000 on 2034-04-15 attested by bo
+event clean_energy_property(bo, bo_heat_pump) = geothermal_heat_pump on 2035-04-15 attested by bo
+event clean_energy_residence(bo, bo_heat_pump) on 2035-04-15 attested by bo
+event geothermal_heat_pump_energy_star(bo, bo_heat_pump) on 2035-04-15 attested by bo
+event clean_energy_placed_in_service(bo, bo_heat_pump) = 2034-03-01 on 2035-04-15 attested by bo
+event clean_energy_expenditure(bo, bo_heat_pump, 2034) = $10,000 on 2035-04-15 attested by bo
+expect credit(bo, 2033, sec25D) = $2,600
+expect credit(bo, 2034, sec25D) = $2,200
+
+# 2035: placed in service January 2, 2035, after December 31, 2034: (h), nothing
+event individual(cy) on 2036-04-15 attested by cy
+event clean_energy_property(cy, cy_panels) = solar_electric on 2036-04-15 attested by cy
+event clean_energy_residence(cy, cy_panels) on 2036-04-15 attested by cy
+event clean_energy_placed_in_service(cy, cy_panels) = 2035-01-02 on 2036-04-15 attested by cy
+event clean_energy_expenditure(cy, cy_panels, 2035) = $15,000 on 2036-04-15 attested by cy
+expect credit(cy, 2035, sec25D) = $0
+
+# 2022: panels placed in service in November 2021 on a house being built, whose original use by
+# the taxpayer began in 2022, so the expenditure is made in 2022 ((e)(8)(B)): the text of 2022
+# applies, and by (g)(2), property placed in service in 2021 has 26 percent. 26% of $10,000.
+event individual(di) on 2023-04-15 attested by di
+event clean_energy_property(di, di_panels) = solar_electric on 2023-04-15 attested by di
+event clean_energy_residence(di, di_panels) on 2023-04-15 attested by di
+event clean_energy_placed_in_service(di, di_panels) = 2021-11-01 on 2023-04-15 attested by di
+event clean_energy_expenditure(di, di_panels, 2022) = $10,000 on 2023-04-15 attested by di
+expect credit(di, 2022, sec25D) = $2,600
+
+# 2024, a fuel cell of 1.5 kilowatts at the principal residence, $20,000: 30 percent is $6,000, but
+# (b)(1) allows no more than $500 for each of its 3 half kilowatts, $1,500
+event individual(ed) on 2025-04-15 attested by ed
+event clean_energy_property(ed, ed_cell) = fuel_cell on 2025-04-15 attested by ed
+event clean_energy_principal_residence(ed, ed_cell) on 2025-04-15 attested by ed
+event fuel_cell_capacity(ed, ed_cell) = 1.5 on 2025-04-15 attested by ed
+event clean_energy_placed_in_service(ed, ed_cell) = 2024-05-01 on 2025-04-15 attested by ed
+event clean_energy_expenditure(ed, ed_cell, 2024) = $20,000 on 2025-04-15 attested by ed
+expect credit(ed, 2024, sec25D) = $1,500
+
+# 2024, a fuel cell of 1 kilowatt in a home two individuals share; this one spent $6,000 of the
+# $10,000 they both spent. (e)(4)(A): at most $1,667 for each of 2 half kilowatts, $3,334, among
+# them; (e)(4)(B): the lesser of $6,000 and $3,334 x 6,000/10,000 = $2,000.40. 30 percent of that is
+# $600.12, under the (b)(1) cap of $1,000.
+event individual(flo) on 2025-04-15 attested by flo
+event clean_energy_property(flo, flo_cell) = fuel_cell on 2025-04-15 attested by flo
+event clean_energy_principal_residence(flo, flo_cell) on 2025-04-15 attested by flo
+event fuel_cell_capacity(flo, flo_cell) = 1 on 2025-04-15 attested by flo
+event clean_energy_placed_in_service(flo, flo_cell) = 2024-09-01 on 2025-04-15 attested by flo
+event clean_energy_expenditure(flo, flo_cell, 2024) = $6,000 on 2025-04-15 attested by flo
+event fuel_cell_joint_occupancy_total(flo, flo_cell, 2024) = $10,000 on 2025-04-15 attested by flo
+expect credit(flo, 2024, sec25D) = $600.12
+
+# 2023, two batteries: one of 13.5 kilowatt hours, $12,000, at 30 percent $3,600; one of 2.5
+# kilowatt hours, under the 3 of (d)(6)(B), $4,000, nothing
+event individual(gus) on 2024-04-15 attested by gus
+event clean_energy_property(gus, gus_wall) = battery_storage on 2024-04-15 attested by gus
+event clean_energy_residence(gus, gus_wall) on 2024-04-15 attested by gus
+event battery_storage_capacity(gus, gus_wall) = 13.5 on 2024-04-15 attested by gus
+event clean_energy_placed_in_service(gus, gus_wall) = 2023-03-01 on 2024-04-15 attested by gus
+event clean_energy_expenditure(gus, gus_wall, 2023) = $12,000 on 2024-04-15 attested by gus
+event clean_energy_property(gus, gus_small) = battery_storage on 2024-04-15 attested by gus
+event clean_energy_residence(gus, gus_small) on 2024-04-15 attested by gus
+event battery_storage_capacity(gus, gus_small) = 2.5 on 2024-04-15 attested by gus
+event clean_energy_placed_in_service(gus, gus_small) = 2023-03-01 on 2024-04-15 attested by gus
+event clean_energy_expenditure(gus, gus_small, 2023) = $4,000 on 2024-04-15 attested by gus
+expect credit(gus, 2023, sec25D) = $3,600
+
+# 2024, solar water heating, more than half its energy from the sun, $5,000: certified, 30 percent,
+# $1,500; the same uncertified, nothing by (b)(2)
+event individual(hal) on 2025-04-15 attested by hal
+event clean_energy_property(hal, hal_heater) = solar_water_heating on 2025-04-15 attested by hal
+event clean_energy_residence(hal, hal_heater) on 2025-04-15 attested by hal
+event solar_water_heating_half_from_sun(hal, hal_heater) on 2025-04-15 attested by hal
+event solar_water_heating_certified(hal, hal_heater) on 2025-04-15 attested by hal
+event clean_energy_placed_in_service(hal, hal_heater) = 2024-04-01 on 2025-04-15 attested by hal
+event clean_energy_expenditure(hal, hal_heater, 2024) = $5,000 on 2025-04-15 attested by hal
+expect credit(hal, 2024, sec25D) = $1,500
+event individual(ivy) on 2025-04-15 attested by ivy
+event clean_energy_property(ivy, ivy_heater) = solar_water_heating on 2025-04-15 attested by ivy
+event clean_energy_residence(ivy, ivy_heater) on 2025-04-15 attested by ivy
+event solar_water_heating_half_from_sun(ivy, ivy_heater) on 2025-04-15 attested by ivy
+event clean_energy_placed_in_service(ivy, ivy_heater) = 2024-04-01 on 2025-04-15 attested by ivy
+event clean_energy_expenditure(ivy, ivy_heater, 2024) = $5,000 on 2025-04-15 attested by ivy
+expect credit(ivy, 2024, sec25D) = $0
+
+# 2024, panels on a home used 60 percent for nonbusiness: (e)(7) takes only 60 percent of $10,000,
+# and 30 percent of $6,000 is $1,800. At 85 percent, at least 80, all of it: $3,000.
+event individual(jo) on 2025-04-15 attested by jo
+event clean_energy_property(jo, jo_panels) = solar_electric on 2025-04-15 attested by jo
+event clean_energy_residence(jo, jo_panels) on 2025-04-15 attested by jo
+event clean_energy_nonbusiness_use(jo, jo_panels) = 60% on 2025-04-15 attested by jo
+event clean_energy_placed_in_service(jo, jo_panels) = 2024-08-01 on 2025-04-15 attested by jo
+event clean_energy_expenditure(jo, jo_panels, 2024) = $10,000 on 2025-04-15 attested by jo
+expect credit(jo, 2024, sec25D) = $1,800
+event individual(kai) on 2025-04-15 attested by kai
+event clean_energy_property(kai, kai_panels) = solar_electric on 2025-04-15 attested by kai
+event clean_energy_residence(kai, kai_panels) on 2025-04-15 attested by kai
+event clean_energy_nonbusiness_use(kai, kai_panels) = 85% on 2025-04-15 attested by kai
+event clean_energy_placed_in_service(kai, kai_panels) = 2024-08-01 on 2025-04-15 attested by kai
+event clean_energy_expenditure(kai, kai_panels, 2024) = $10,000 on 2025-04-15 attested by kai
+expect credit(kai, 2024, sec25D) = $3,000
+
+# (c): 2023, $30,000 of panels, a credit of $9,000, but the limit of section 26 less the other
+# credits leaves $4,000: $5,000 is carried to 2024, which has no expenditures, so its credit is
+# $5,000. 2024 leaves $3,000: $2,000 is carried to 2025, added to 30% of $1,000 of a 2025 battery.
+event individual(lu) on 2024-04-15 attested by lu
+event clean_energy_property(lu, lu_panels) = solar_electric on 2024-04-15 attested by lu
+event clean_energy_residence(lu, lu_panels) on 2024-04-15 attested by lu
+event clean_energy_placed_in_service(lu, lu_panels) = 2023-05-01 on 2024-04-15 attested by lu
+event clean_energy_expenditure(lu, lu_panels, 2023) = $30,000 on 2024-04-15 attested by lu
+event limit_left_for_25D(lu, 2023) = $4,000 on 2024-04-15 attested by lu
+event limit_left_for_25D(lu, 2024) = $3,000 on 2025-04-15 attested by lu
+event clean_energy_property(lu, lu_battery) = battery_storage on 2026-04-15 attested by lu
+event clean_energy_residence(lu, lu_battery) on 2026-04-15 attested by lu
+event battery_storage_capacity(lu, lu_battery) = 5 on 2026-04-15 attested by lu
+event clean_energy_placed_in_service(lu, lu_battery) = 2025-02-01 on 2026-04-15 attested by lu
+event clean_energy_expenditure(lu, lu_battery, 2025) = $1,000 on 2026-04-15 attested by lu
+expect credit(lu, 2023, sec25D) = $9,000
+expect credit(lu, 2024, sec25D) = $5,000
+expect credit(lu, 2025, sec25D) = $2,300
+
+# (c), from a year this file does not settle: $700 carried from 2021, as stated, added to 30% of
+# $2,000 of panels in 2022
+event individual(mo) on 2023-04-15 attested by mo
+event clean_energy_carryforward_stated(mo, 2022) = $700 on 2023-04-15 attested by mo
+event clean_energy_property(mo, mo_panels) = solar_electric on 2023-04-15 attested by mo
+event clean_energy_residence(mo, mo_panels) on 2023-04-15 attested by mo
+event clean_energy_placed_in_service(mo, mo_panels) = 2022-06-01 on 2023-04-15 attested by mo
+event clean_energy_expenditure(mo, mo_panels, 2022) = $2,000 on 2023-04-15 attested by mo
+expect credit(mo, 2022, sec25D) = $1,300
+
+# a geothermal heat pump that does not meet the Energy Star requirements is not qualified property
+# ((d)(5)(B)(ii)): nothing
+event individual(ned) on 2025-04-15 attested by ned
+event clean_energy_property(ned, ned_pump) = geothermal_heat_pump on 2025-04-15 attested by ned
+event clean_energy_residence(ned, ned_pump) on 2025-04-15 attested by ned
+event clean_energy_placed_in_service(ned, ned_pump) = 2024-10-01 on 2025-04-15 attested by ned
+event clean_energy_expenditure(ned, ned_pump, 2024) = $25,000 on 2025-04-15 attested by ned
+expect credit(ned, 2024, sec25D) = $0

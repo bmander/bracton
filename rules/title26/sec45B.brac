@@ -1,0 +1,75 @@
+public sec45B "Credit for portion of employer social security taxes paid with respect to employee cash tips: 26 U.S.C. 45B (United States Code, 2024 edition, pages 265 and 266)"
+# The employer social security credit, a business credit of section 38(b) and a specified credit of
+# section 38(c)(4), as the 2024 edition prints it: the employer's tax under section 3111 on food and
+# beverage tips, beyond the tips that bring an employee's wages up to the federal minimum wage as it
+# was on January 1, 2007, $5.15 an hour.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a month is a period.
+#
+# What is decided: the credit for the months of a taxable year, the tax of section 3111 on a month's
+# excess tips being 6.2 percent and 1.45 percent of them (section 3111(a) and (b), as rules/fica.brac
+# has them).
+# Read into the text, where it does not say so in words: the minimum wage "applicable to such
+# individual under section 6(a)(1)" of the Fair Labor Standards Act as in effect on January 1, 2007
+# is $5.15 an hour; the tax "paid ... with respect to tips" counts the tips in the order paid, so a
+# month's excess tips above the social security wage base bear only the 1.45 percent.
+# Not encoded, and taken as stated: which tips (b)(2) counts, the hours of the month, and whether
+# the excess tips are under the wage base of section 3121(a)(1).
+
+use rules.title26.elsewhere
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45B"
+
+types Employer: party, Worker: party, Year: number, Amount: USD, Month: period, Hours: number
+
+fact food_beverage_tips(Employer, Worker, Month) = Amount
+    "tips received by the employee in the month from customers for providing, delivering or serving food or beverages, where tipping is customary, deemed paid by the employer under section 3121(q)"
+    attested by Employer
+fact wages_excluding_tips(Employer, Worker, Month) = Amount "the wages, excluding tips, the employer paid the employee in the month"
+    attested by Employer
+fact hours_45B(Employer, Worker, Month) = Hours "the hours of the employee's employment in the month"
+    attested by Employer
+fact over_wage_base_45B(Employer, Worker, Month)
+    "the month's excess tips are wages over the contribution and benefit base, on which section 3111(a) imposes no tax"
+    attested by Employer
+fact elects_out_45B(Employer, Year) "elects to have this section not apply for the taxable year"
+    attested by Employer
+
+rule 45B(b)(1)(B) "the tips over what it takes to bring wages up to $5.15 an hour"
+    cites "exceed the amount by which the wages (excluding tips) paid by the employer to the employee during such month are less than the total amount which would be payable"
+    cites "at the minimum wage rate applicable to such individual under section 6(a)(1) of the Fair Labor Standards Act of 1938 (as in effect on January 1, 2007"
+    excess_tips_45B(E, W, M) = max($0, Tips - max($0, Hours * $5.15 - Wages))
+    when
+        food_beverage_tips(E, W, M) = Tips
+        hours_45B(E, W, M) = Hours
+        wages_excluding_tips(E, W, M) = Wages
+
+rule 45B(b)(1) "the employer's tax under section 3111 on them: 6.2 and 1.45 percent"
+    cites "any tax paid by an employer under section 3111 with respect to tips received by an employee during any month"
+    excess_tax_45B(E, W, M) = Excess * 7.65%
+    when
+        excess_tips_45B(E, W, M) = Excess
+        not over_wage_base_45B(E, W, M)
+
+rule 45B(b)(1)-over-base "and only the 1.45 percent above the wage base"
+    cites 45B(b)(1) "any tax paid by an employer under section 3111"
+    excess_tax_45B(E, W, M) = Excess * 1.45%
+    when
+        excess_tips_45B(E, W, M) = Excess
+        over_wage_base_45B(E, W, M)
+
+rule in-year "a month's excess tax, in the taxable year it falls in"
+    excess_tax_in_45B(E, Y, W, M) = Tax
+    when
+        excess_tax_45B(E, W, M) = Tax
+        Y = year(start(M))
+
+rule 45B(a) "the credit: the excess employer social security tax of the year"
+    cites "an amount equal to the excess employer social security tax paid or incurred by the taxpayer during the taxable year"
+    cites 45B(d) "This section shall not apply to a taxpayer for any taxable year if such taxpayer elects to have this section not apply"
+    business_credit(E, Y, :sec45B) = Total
+    when
+        excess_tax_in_45B(E, Y, _, _) = _
+        not elects_out_45B(E, Y)
+        Total = sum of excess_tax_in_45B(E, Y, _, _)

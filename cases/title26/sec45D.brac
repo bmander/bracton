@@ -1,0 +1,27 @@
+case sec45D "Section 45D: the new markets tax credit"
+# Each worked by hand.
+
+use rules.title26.sec45D
+
+# A bank buys $10,000,000 of a community development entity's stock at original issue on
+# March 1, 2018: 5 percent, $500,000, in each of 2018, 2019 and 2020; 6 percent, $600,000, in each
+# of 2021 to 2024; and nothing in 2025.
+event equity_investment_made_45D(bank, cde1) = 2018-03-01 on 2019-03-15 attested by bank
+event equity_investment_paid_45D(bank, cde1) = $10,000,000 on 2019-03-15 attested by bank
+expect business_credit(bank, 2018, sec45D) = $500,000
+expect business_credit(bank, 2020, sec45D) = $500,000
+expect business_credit(bank, 2021, sec45D) = $600,000
+expect business_credit(bank, 2024, sec45D) = $600,000
+
+# An insurer buys $1,000,000 of another's investment, made June 1, 2019, from its first holder on
+# January 15, 2021: it holds it on the anniversaries of 2021 to 2025, $50,000 in 2021 and $60,000
+# a year after; the first holder sells it before the 2021 date, and has $50,000 in 2019 and 2020.
+event equity_investment_made_45D(insurer, cde2) = 2019-06-01 on 2022-03-15 attested by insurer
+event equity_investment_paid_45D(insurer, cde2) = $1,000,000 on 2022-03-15 attested by insurer
+event equity_investment_acquired_45D(insurer, cde2) = 2021-01-15 on 2022-03-15 attested by insurer
+expect business_credit(insurer, 2021, sec45D) = $50,000
+expect business_credit(insurer, 2022, sec45D) = $60,000
+event equity_investment_made_45D(fund, cde2) = 2019-06-01 on 2022-03-15 attested by fund
+event equity_investment_paid_45D(fund, cde2) = $1,000,000 on 2022-03-15 attested by fund
+event equity_investment_disposed_45D(fund, cde2) = 2021-01-15 on 2022-03-15 attested by fund
+expect business_credit(fund, 2020, sec45D) = $50,000

@@ -1,0 +1,30 @@
+case sec35 "Section 35: the health coverage tax credit"
+# Each worked by hand: 72.5 percent of what was paid for eligible coverage months, less advance payments.
+
+use rules.title26.sec35
+
+# 2021: $500 a month for March to May, all eligible months: 72.5% of $1,500
+event hctc_eligible_month(ana, 2021-03) on 2022-04-15 attested by ana
+event hctc_eligible_month(ana, 2021-04) on 2022-04-15 attested by ana
+event hctc_eligible_month(ana, 2021-05) on 2022-04-15 attested by ana
+event hctc_premium_paid(ana, 2021-03) = $500 on 2022-04-15 attested by ana
+event hctc_premium_paid(ana, 2021-04) = $500 on 2022-04-15 attested by ana
+event hctc_premium_paid(ana, 2021-05) = $500 on 2022-04-15 attested by ana
+event hctc_premium_paid(ana, 2021-06) = $500 on 2022-04-15 attested by ana
+expect credit(ana, 2021, sec35) = $1,087.50
+
+# less $800 paid in advance under section 7527: $1,087.50 - $800
+event hctc_eligible_month(ben, 2021-03) on 2022-04-15 attested by ben
+event hctc_eligible_month(ben, 2021-04) on 2022-04-15 attested by ben
+event hctc_eligible_month(ben, 2021-05) on 2022-04-15 attested by ben
+event hctc_premium_paid(ben, 2021-03) = $500 on 2022-04-15 attested by ben
+event hctc_premium_paid(ben, 2021-04) = $500 on 2022-04-15 attested by ben
+event hctc_premium_paid(ben, 2021-05) = $500 on 2022-04-15 attested by ben
+event advance_7527(ben, 2021) = $800 on 2022-04-15 attested by ben
+expect credit(ben, 2021, sec35) = $287.50
+
+# and not below nothing, if more was paid in advance than the credit
+event hctc_eligible_month(cy, 2015-01) on 2016-04-15 attested by cy
+event hctc_premium_paid(cy, 2015-01) = $400 on 2016-04-15 attested by cy
+event advance_7527(cy, 2015) = $350 on 2016-04-15 attested by cy
+expect credit(cy, 2015, sec35) = $0

@@ -1,0 +1,109 @@
+public sec45J "Credit for production from advanced nuclear power facilities: 26 U.S.C. 45J (United States Code, 2024 edition, pages 282 to 284)"
+# The advanced nuclear power facility production credit, a business credit of section 38(b), as the
+# 2024 edition prints it: 1.8 cents for each kilowatt hour an advanced nuclear power facility
+# produces in its first eight years and sells, in the share of its nameplate capacity the
+# Secretary has allocated it out of 6,000 national megawatts; phased out as the reference price of
+# nuclear electricity rises over 8 cents, adjusted for inflation since 1992, through the next 3
+# cents; and no more than $125,000,000 a year for each 1,000 megawatts allocated.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a facility by a symbol.
+# What is decided: a taxable year beginning after 2005 (Pub. L. 109-58, section 1306(d), the note on
+# page 176, under section 38), where the reference price and the GDP implicit price deflators are on
+# record (elsewhere.brac). Left an open issue: a taxable year beginning in 2005, which the section
+# reaches if it begins after August 8.
+#
+# Read into the text, where it does not say so in words: the electricity is stated for each facility
+# and taxable year, and the reference price and inflation adjustment factor taken for the calendar
+# year the taxable year begins in, "the calendar year in which the sale occurs"; the phaseout of
+# (c)(2) takes the credit no lower than nothing, and comes before the annual limitation of (c)(1);
+# a taxable year is in the 8-year period if it begins before the eighth anniversary of the
+# facility's placing in service, the electricity stated being only what was produced within the
+# period.
+# Not encoded, and taken as stated: whether a facility is an advanced nuclear power facility ((d), or
+# one (b)(5)(C)(ii) frees from (d)(1)(B)); the megawatts the Secretary allocates it under (b)(3) and
+# (b)(5); the transfer of the credit by a qualified public entity under (e); the rules of section
+# 45(e) that (f) applies.
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45J"
+
+types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Day: date, Hours: number, Megawatts: number
+
+fact advanced_nuclear_placed_45J(Taxpayer, Facility) = Day
+    "the date an advanced nuclear power facility of the taxpayer, as subsection (d) defines one, was originally placed in service"
+    attested by Taxpayer
+fact advanced_nuclear_kwh_45J(Taxpayer, Year, Facility) = Hours
+    "the kilowatt hours of electricity the taxpayer produced at the facility during the 8-year period beginning when it was placed in service, and sold to an unrelated person during the taxable year"
+    attested by Taxpayer
+fact megawatts_allocated_45J(Taxpayer, Facility) = Megawatts "the national megawatt capacity limitation the Secretary has allocated to the facility"
+    attested by Taxpayer
+fact nameplate_megawatts_45J(Taxpayer, Facility) = Megawatts "the total megawatt nameplate capacity of the facility"
+    attested by Taxpayer
+
+rule 45J(c)(2)(B) "8 cents, times last year's GDP implicit price deflator over 1992's, to the tenth of a cent"
+    cites "The 8 cent amount in subparagraph (A) shall be adjusted by multiplying such amount by the inflation adjustment factor"
+    cites "If any amount as increased under the preceding sentence is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent"
+    cites 45(e)(2)(B) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year and the denominator of which is the GDP implicit price deflator for the calendar year 1992"
+    phaseout_start_45J(Y) = nearest($0.08 * Last / Base, $0.001)
+    when
+        advanced_nuclear_kwh_45J(_, Y, _) = _
+        Before = Y - 1
+        gdp_price_deflator(Before) = Last
+        gdp_price_deflator(1992) = Base
+
+rule 45J(a) "1.8 cents a kilowatt hour produced in the facility's first eight years and sold"
+    cites "the advanced nuclear power facility production credit of any taxpayer for any taxable year is equal to the product of"
+    cites 45J(a)(1) "1.8 cents, multiplied by"
+    cites 45J(a)(2)(A) "produced by the taxpayer at an advanced nuclear power facility during the 8-year period beginning on the date the facility was originally placed in service, and"
+    cites 45J(a)(2)(B) "sold by the taxpayer to an unrelated person during the taxable year"
+    cites PL109-58.1306(d) "shall apply to production in taxable years beginning after the date of the enactment of this Act [Aug. 8, 2005]"
+    gross_45J(T, Y, F) = Hours * $0.018
+    when
+        advanced_nuclear_kwh_45J(T, Y, F) = Hours
+        Y >= 2006
+        advanced_nuclear_placed_45J(T, F) = Day
+        Y >= year(Day)
+        Y < year(Day) + 8
+
+rule 45J-2005 "a taxable year beginning in 2005: an open issue"
+    gross_45J(T, 2005, F) = unencoded
+    when
+        advanced_nuclear_kwh_45J(T, 2005, F) = _
+
+rule 45J(b)(1) "in the share of its nameplate capacity allocated to it"
+    cites "shall not exceed the amount which bears the same ratio to such amount of credit as"
+    cites 45J(b)(1)(A) "the national megawatt capacity limitation allocated to the facility, bears to"
+    cites 45J(b)(1)(B) "the total megawatt nameplate capacity of such facility"
+    allocated_45J(T, Y, F) = Gross * min(1, Allocated / Nameplate)
+    when
+        gross_45J(T, Y, F) = Gross
+        megawatts_allocated_45J(T, F) = Allocated
+        nameplate_megawatts_45J(T, F) = Nameplate
+
+rule 45J(c)(2)(A) "reduced as the reference price exceeds 8 cents, adjusted, by a third for each cent"
+    cites "shall be reduced by an amount which bears the same ratio to the amount of the credit (determined without regard to this paragraph) as"
+    cites 45J(c)(2)(A)(i) "the amount by which the reference price (as defined in section 45(e)(2)(C)) for the calendar year in which the sale occurs exceeds 8 cents, bears to"
+    cites 45J(c)(2)(A)(ii) "3 cents"
+    phased_45J(T, Y, F) = Credit - Credit * min(1, max($0, Price - Start) / $0.03)
+    when
+        allocated_45J(T, Y, F) = Credit
+        electricity_reference_price(Y, :nuclear) = Price
+        phaseout_start_45J(Y) = Start
+
+rule 45J(c)(1) "no more than $125,000,000 for each 1,000 megawatts allocated"
+    cites "shall not exceed an amount which bears the same ratio to $125,000,000 as"
+    cites 45J(c)(1)(A) "the national megawatt capacity limitation allocated under subsection (b) to the facility, bears to"
+    cites 45J(c)(1)(B) "1,000"
+    facility_credit_45J(T, Y, F) = min(Credit, $125,000,000 * Allocated / 1000)
+    when
+        phased_45J(T, Y, F) = Credit
+        megawatts_allocated_45J(T, F) = Allocated
+
+rule 45J-sum "the credit: the sum for the taxpayer's facilities"
+    business_credit(T, Y, :sec45J) = Total
+    when
+        facility_credit_45J(T, Y, _) = _
+        Total = sum of facility_credit_45J(T, Y, _)

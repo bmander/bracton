@@ -1,0 +1,43 @@
+case plan_and_leave_credits "Sections 45E and 45S: plan startup costs and paid family leave"
+# Each worked by hand.
+
+use rules.title26.sec45E
+use rules.title26.sec45S
+
+# section 45E, 2023, an employer of 50 or fewer: $4,000 of startup costs at 100%, capped at the
+# greater of $500 and $250 x 12 eligible rank-and-file employees ($3,000): $3,000. Contributions in
+# the year the plan is established, at 100%: $1,500 for one employee, capped at $1,000; another
+# earned $120,000, over $100,000, and does not count
+event eligible_employer_408p(bakery, 2023) on 2024-04-15 attested by bakery
+event fifty_or_fewer_45E(bakery, 2023) on 2024-04-15 attested by bakery
+event startup_costs_45E(bakery, 2023) = $4,000 on 2024-04-15 attested by bakery
+event first_credit_year_45E(bakery) = 2023 on 2024-04-15 attested by bakery
+event rank_and_file_eligible_45E(bakery, 2023) = 12 on 2024-04-15 attested by bakery
+event plan_established_45E(bakery) = 2023 on 2024-04-15 attested by bakery
+event employees_45E(bakery, 2022) = 30 on 2023-04-15 attested by bakery
+event contributions_45E(bakery, ann, 2023) = $1,500 on 2024-04-15 attested by bakery
+event wages_45E(bakery, ann, 2023) = $60,000 on 2024-04-15 attested by bakery
+event contributions_45E(bakery, bob, 2023) = $600 on 2024-04-15 attested by bakery
+event wages_45E(bakery, bob, 2023) = $120,000 on 2024-04-15 attested by bakery
+expect startup_credit_45E(bakery, 2023) = $3,000
+expect contribution_credit_45E(bakery, 2023) = $1,000
+expect business_credit(bakery, 2023, sec45E) = $4,000
+
+# 2021, a larger employer: 50% of $3,000, capped at the greater of $500 and $250 x 4 = $1,000
+event eligible_employer_408p(mill, 2021) on 2022-04-15 attested by mill
+event startup_costs_45E(mill, 2021) = $3,000 on 2022-04-15 attested by mill
+event first_credit_year_45E(mill) = 2021 on 2022-04-15 attested by mill
+event rank_and_file_eligible_45E(mill, 2021) = 4 on 2022-04-15 attested by mill
+expect business_credit(mill, 2021, sec45E) = $1,000
+
+# section 45S, 2024, leave paid at 75% of normal wages: 12.5% + 0.25 x 25 points = 18.75%. One
+# employee paid $4,000 during leave: $750, under $25 an hour x 160 hours; another $10,000: $1,875
+event eligible_employer_45S(bakery, 2024) on 2025-04-15 attested by bakery
+event leave_pay_rate_45S(bakery, 2024) = 75 on 2025-04-15 attested by bakery
+event leave_wages_45S(bakery, ann, 2024) = $4,000 on 2025-04-15 attested by bakery
+event hourly_rate_45S(bakery, ann, 2024) = $25 on 2025-04-15 attested by bakery
+event leave_hours_45S(bakery, ann, 2024) = 160 on 2025-04-15 attested by bakery
+event leave_wages_45S(bakery, cat, 2024) = $10,000 on 2025-04-15 attested by bakery
+event hourly_rate_45S(bakery, cat, 2024) = $40 on 2025-04-15 attested by bakery
+event leave_hours_45S(bakery, cat, 2024) = 240 on 2025-04-15 attested by bakery
+expect business_credit(bakery, 2024, sec45S) = $2,625

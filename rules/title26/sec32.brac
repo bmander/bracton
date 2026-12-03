@@ -1,0 +1,532 @@
+public sec32 "Earned income: 26 U.S.C. 32 (United States Code, 2024 edition, pages 136 to 148)"
+# The earned income credit, as the 2024 edition prints it: a refundable credit of subpart C of part
+# IV, a percentage of earned income up to an amount, reduced as adjusted gross income (or earned
+# income, if greater) rises past another.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1; where the text asks about the individual's spouse, it is
+# asked of the couple.
+#
+# What is decided: a taxable year beginning after 2020, when the amendments of the American Rescue
+# Plan Act (Pub. L. 117-2, sections 9621 to 9624; the notes on page 143) gave the section its
+# present text. The dollar amounts are increased under (j) by the cost-of-living adjustment of
+# section 1(f)(3) (sec1.brac), from 1995, 2008 and 2020, so a year is decided where the price
+# indexes are on record; but 2021 for an individual with no qualifying child, whose amounts (n)
+# fixes and (j) leaves alone, is decided without them, unless a joint return's $5,000 is in play.
+# Left an open issue: a year beginning before 2021, when the text read otherwise.
+#
+# Read into the text, where it does not say so in words:
+#   - the credit is figured as (a) and (b) say. Subsection (f) has the Secretary's tables, in income
+#     brackets of not more than $50, give the amount; those tables "shall reflect" (a) and (b), and
+#     differ from them only within a bracket. The tables are not encoded;
+#   - "married" is as section 1's `married` has it (section 7703), where (d)(2)(A) says section
+#     7703(a);
+#   - an individual is "the qualifying child of a taxpayer" under (c)(1)(B), "a dependent for whom
+#     a deduction is allowable ... to another taxpayer" under (c)(1)(A)(ii)(III), and listed with a
+#     social security number as (m) means one, as the taxpayer states.
+# Not encoded: the meaning of qualifying child in section 152(c), of net earnings from
+# self-employment in section 1402(a), of passive activities in section 469, and the other sections
+# the text names, all taken as stated; (c)(2)(B)(i) (community property, which the stated earned
+# income is taken to disregard); (c)(4) (the abode of military personnel, taken as stated within
+# the facts about abode); (k)(2)'s information, taken as stated; (l), which speaks of other laws.
+
+use rules.title26.elsewhere
+use rules.title26.sec2
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartC.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/32"
+
+types Taxpayer: party, Person: party, Year: number, Amount: USD, Rate: number, Children: number,
+    Column: symbol, Kind: symbol, Age: number, Credit: number, Phaseout: number, Earned: USD, Threshold: USD
+
+# ---- what the section takes as stated
+
+fact qualifying_child_32(Taxpayer, Person, Year)
+    "a qualifying child of the taxpayer as section 152(c) defines one, read without its paragraph (1)(D) and section 152(e), whose principal place of abode is in the United States"
+    attested by Taxpayer
+fact deduction_151_but_for_152e(Taxpayer, Person, Year)
+    "the taxpayer would be entitled to a deduction under section 151 for the individual but for section 152(e)"
+    attested by Taxpayer
+fact listed_on_return_32(Taxpayer, Person, Year)
+    "the return includes the child's name, age and taxpayer identification number, a social security number as subsection (m) means one"
+    attested by Taxpayer
+fact tins_on_return_32(Taxpayer, Year)
+    "the return includes the individual's taxpayer identification number and, if the individual is married, the spouse's, each a social security number as subsection (m) means one"
+    attested by Taxpayer
+fact spouse_age_at_close(Taxpayer, Year) = Age "the age the individual's spouse has attained before the close of the taxable year"
+    attested by Taxpayer
+fact qualifying_child_of_another(Taxpayer, Year)
+    "the qualifying child of a taxpayer for a taxable year of that taxpayer beginning in the same calendar year"
+    attested by Taxpayer
+fact claims_911(Taxpayer, Year) "claims the benefits of section 911 for the taxable year"
+    attested by Taxpayer
+fact resident_by_election_6013(Taxpayer, Year)
+    "treated for the taxable year as a resident of the United States by reason of an election under section 6013(g) or (h)"
+    attested by Taxpayer
+fact wages_includible(Taxpayer, Year) = Amount
+    "wages, salaries, tips and other employee compensation includible in gross income for the taxable year"
+    attested by Taxpayer
+fact self_employment_earnings(Taxpayer, Year) = Amount
+    "net earnings from self-employment for the taxable year (section 1402(a)), determined with regard to the deduction section 164(f) allows"
+    attested by Taxpayer
+fact not_earned_32(Taxpayer, Year, Kind) = Amount
+    "of those, an amount (c)(2)(B) leaves out: a pension or annuity, income section 871(a) applies to, pay for services while an inmate, or subsidized pay for work activities"
+    attested by Taxpayer
+fact combat_pay_elected(Taxpayer, Year) = Amount "amounts section 112 excludes, which the taxpayer elects to treat as earned income"
+    attested by Taxpayer
+fact with_qualifying_child_over_half(Taxpayer, Year) "resides with a qualifying child of the individual for more than one-half of the taxable year"
+    attested by Taxpayer
+fact apart_last_six_months(Taxpayer, Year)
+    "during the last 6 months of the taxable year, does not have the same principal place of abode as the spouse"
+    attested by Taxpayer
+fact separation_instrument_apart(Taxpayer, Year)
+    "has a decree, instrument or agreement (other than a decree of divorce) described in section 121(d)(3)(C) with respect to the spouse, and is not a member of the same household as the spouse by the end of the taxable year"
+    attested by Taxpayer
+fact short_year_not_death(Taxpayer, Year) "the taxable year covers less than 12 months, and was not closed by the taxpayer's death"
+    attested by Taxpayer
+fact disqualified_item(Taxpayer, Year, Kind) = Amount
+    "an amount (i)(2) counts toward disqualified income, or sets against it"
+    attested by Taxpayer
+fact fraud_determination_32(Taxpayer, Year) "a final determination that the claim of credit under this section for the year was due to fraud"
+    attested by Taxpayer
+fact reckless_determination_32(Taxpayer, Year)
+    "a final determination that the claim of credit under this section for the year was due to reckless or intentional disregard of rules and regulations, but not to fraud"
+    attested by Taxpayer
+fact denied_by_deficiency_32(Taxpayer, Year)
+    "the credit was denied for the year as a result of the deficiency procedures of subchapter B of chapter 63"
+    attested by Taxpayer
+fact eligibility_shown_32(Taxpayer, Year) "the taxpayer provides the information the Secretary requires to show eligibility for the year"
+    attested by Taxpayer
+fact specified_student(Taxpayer, Year) "an eligible student (section 25A(b)(3)) during at least 5 calendar months of the taxable year"
+    attested by Taxpayer
+fact former_foster_youth(Taxpayer, Year) "a qualified former foster youth, as subsection (n)(1)(D) defines one"
+    attested by Taxpayer
+fact homeless_youth(Taxpayer, Year) "a qualified homeless youth, as subsection (n)(1)(E) defines one"
+    attested by Taxpayer
+
+# ---- (c)(3): qualifying children
+
+rule 32(c)(3)(A) "a qualifying child, as section 152(c) has it without its support test and section 152(e), and listed on the return"
+    cites "a qualifying child of the taxpayer (as defined in section 152(c), determined without regard to paragraph (1)(D) thereof and section 152(e))"
+    cites 32(c)(3)(C) "the requirements of section 152(c)(1)(B) shall be met only if the principal place of abode is in the United States"
+    cites 32(c)(3)(D)(i) "A qualifying child shall not be taken into account under subsection (b) unless the taxpayer includes the name, age, and TIN of the qualifying child on the return"
+    counted_child(T, Y, P)
+    when
+        qualifying_child_32(T, P, Y)
+        listed_on_return_32(T, P, Y)
+        not married_child_left_out(T, P, Y)
+
+rule 32(c)(3)(B) "but not one married at the close of the year, unless the taxpayer may take a deduction for the child under section 151"
+    cites "shall not include an individual who is married as of the close of the taxpayer's taxable year unless the taxpayer is entitled to a deduction under section 151"
+    married_child_left_out(T, P, Y)
+    when
+        child_married(T, P, Y)
+        not deduction_151(T, P, Y)
+        not deduction_151_but_for_152e(T, P, Y)
+
+rule children "how many qualifying children are taken into account"
+    children_32(T, Y) = N
+    when
+        adjusted_gross_income(T, Y) = _
+        N = count of counted_child(T, Y, _)
+
+table 32(b)(1)-columns "the column of the tables of (b) an individual falls in, by qualifying children"
+    column_for(Children) = Column
+    row 0 none
+    row 1 one
+    row 2 two
+    row 3 three
+
+rule column "three or more children are the last column"
+    column_32(T, Y) = Column
+    when
+        children_32(T, Y) = N
+        column_for(min(N, 3)) = Column
+
+# ---- (b): the percentages and amounts
+
+table 32(b)(1) "the credit percentage and the phaseout percentage"
+    cites 32(b)(1) "The credit percentage and the phaseout percentage shall be determined as follows"
+    cites 32(b)(1) "34 40 45 15.98 21.06 21.06 7.65 7.65"
+    percentages(Column, Credit, Phaseout)
+    row one    34%    15.98%   cites 32(b)(1) "1 qualifying child"
+    row two    40%    21.06%   cites 32(b)(1) "2 qualifying children"
+    row three  45%    21.06%   cites 32(b)(1) "3 or more qualifying children"
+    row none   7.65%  7.65%    cites 32(b)(1) "No qualifying children"
+
+table 32(b)(2)(A) "the earned income amount and the phaseout amount, before (j) increases them"
+    cites 32(b)(2)(A) "the earned income amount and the phaseout amount shall be determined as follows"
+    cites 32(b)(2)(A) "$6,330 $8,890 $11,610 $11,610 $4,220 $5,280"
+    base_amounts(Column, Earned, Threshold)
+    row one    $6,330  $11,610   cites 32(b)(2)(A) "1 qualifying child"
+    row two    $8,890  $11,610   cites 32(b)(2)(A) "2 or more qualifying children"
+    row three  $8,890  $11,610   cites 32(b)(2)(A) "2 or more qualifying children"
+    row none   $4,220  $5,280    cites 32(b)(2)(A) "No qualifying children"
+
+rule rates "the percentages for the individual's column"
+    credit_percentage(T, Y) = Credit
+    when
+        column_32(T, Y) = Column
+        percentages(Column, Credit, _)
+
+rule phaseout-rate "and the phaseout percentage"
+    phaseout_percentage(T, Y) = Phaseout
+    when
+        column_32(T, Y) = Column
+        percentages(Column, _, Phaseout)
+
+rule 32(n)(3) "in 2021, for no qualifying children, 15.3 percent each"
+    overrides rates
+    cites 32(n) "In the case of any taxable year beginning after December 31, 2020, and before January 1, 2022"
+    cites 32(n)(3) "by substituting ""15.3"" for ""7.65"" each place it appears therein"
+    credit_percentage(T, Y) = 15.3%
+    when
+        column_32(T, Y) = :none
+        Y = 2021
+
+rule 32(n)(3)-phaseout "and the phaseout percentage"
+    overrides phaseout-rate
+    cites 32(n)(3) "by substituting ""15.3"" for ""7.65"" each place it appears therein"
+    phaseout_percentage(T, Y) = 15.3%
+    when
+        column_32(T, Y) = :none
+        Y = 2021
+
+rule 32(j)(1)-earned "the earned income amount, increased by the cost-of-living adjustment from 1995, to the nearest $10"
+    cites 32(j)(1) "each of the dollar amounts in subsections (b)(2) and (i)(1) shall be increased by an amount equal to"
+    cites 32(j)(1)(B)(i) "in the case of amounts in subsection (b)(2)(A), ""calendar year 1995"" for ""calendar year 2016"""
+    cites 32(j)(2)(A) "shall be rounded to the nearest multiple of $10"
+    earned_income_amount(T, Y) = nearest(Earned + Earned * Adjustment, $10)
+    when
+        column_32(T, Y) = Column
+        base_amounts(Column, Earned, _)
+        cost_of_living_adjustment(Y, 1995) = Adjustment
+
+rule 32(j)(1)-phaseout "the phaseout amount, increased the same way, with a joint return's $5,000 increased from 2008, to the nearest $10"
+    cites 32(j)(1)(B)(ii) "in the case of the $5,000 amount in subsection (b)(2)(B), ""calendar year 2008"" for ""calendar year 2016"""
+    cites 32(b)(2)(B) "In the case of a joint return filed by an eligible individual and such individual's spouse, the phaseout amount determined under subparagraph (A) shall be increased by $5,000"
+    cites 32(j)(2)(A) "(after being increased under subparagraph (B) thereof)"
+    phaseout_amount(T, Y) = nearest(Threshold + Threshold * Adjustment + Joint, $10)
+    when
+        column_32(T, Y) = Column
+        base_amounts(Column, _, Threshold)
+        cost_of_living_adjustment(Y, 1995) = Adjustment
+        joint_increase(T, Y) = Joint
+
+rule 32(b)(2)(B) "a joint return's $5,000, increased from 2008"
+    joint_increase(T, Y) = $5,000 + $5,000 * Adjustment
+    when
+        joint_return(T, Y)
+        adjusted_gross_income(T, Y) = _
+        cost_of_living_adjustment(Y, 2008) = Adjustment
+
+rule not-joint "nothing, for any other return"
+    joint_increase(T, Y) = $0
+    when
+        adjusted_gross_income(T, Y) = _
+        not joint_return(T, Y)
+
+rule 32(n)(4) "in 2021, for no qualifying children, $9,820 and $11,610, which (j) does not increase"
+    overrides 32(j)(1)-earned
+    cites 32(n)(4)(A)(i) "by substituting ""$9,820"" for ""$4,220"""
+    cites 32(n)(4)(B) "Subsection (j) shall not apply to any dollar amount specified in this paragraph"
+    earned_income_amount(T, Y) = $9,820
+    when
+        column_32(T, Y) = :none
+        Y = 2021
+
+rule 32(n)(4)-phaseout "and the phaseout amount, but for a joint return's $5,000"
+    overrides 32(j)(1)-phaseout
+    cites 32(n)(4)(A)(ii) "by substituting ""$11,610"" for ""$5,280"""
+    phaseout_amount(T, Y) = nearest($11,610 + Joint, $10)
+    when
+        column_32(T, Y) = :none
+        Y = 2021
+        joint_increase(T, Y) = Joint
+
+# ---- (c)(2): earned income
+
+rule 32(c)(2) "earned income: wages includible in gross income and net earnings from self-employment, less what (c)(2)(B) leaves out"
+    cites 32(c)(2)(A)(i) "wages, salaries, tips, and other employee compensation, but only if such amounts are includible in gross income for the taxable year"
+    cites 32(c)(2)(A)(ii) "the amount of the taxpayer's net earnings from self-employment for the taxable year"
+    cites 32(c)(2)(B)(ii) "no amount received as a pension or annuity shall be taken into account"
+    cites 32(c)(2)(B)(vi) "a taxpayer may elect to treat amounts excluded from gross income by reason of section 112 as earned income"
+    earned_income_figured(T, Y) = Wages + Self + Combat - Left
+    when
+        adjusted_gross_income(T, Y) = _
+        Wages = sum of wages_includible(T, Y)
+        Self = sum of self_employment_earnings(T, Y)
+        Combat = sum of combat_pay_elected(T, Y)
+        Left = sum of not_earned_32(T, Y, _)
+
+rule earned-figured "the earned income the credit uses, as figured"
+    earned_income_used(T, Y) = Earned
+    when
+        earned_income_figured(T, Y) = Earned
+        not earned_income_32(T, Y) = _
+
+rule earned-stated "or as the taxpayer states it"
+    earned_income_used(T, Y) = Earned
+    when
+        earned_income_32(T, Y) = Earned
+
+# ---- (c)(1): who is an eligible individual
+
+rule 32(c)(1)(A)(i) "an individual with a qualifying child"
+    cites "any individual who has a qualifying child for the taxable year"
+    eligible_32(T, Y)
+    when
+        individual(T)
+        children_32(T, Y) = N
+        N > 0
+
+rule 32(c)(1)(A)(ii) "or with none: living in the United States more than half the year, aged 25 to 64, and nobody's dependent"
+    cites "any other individual who does not have a qualifying child for the taxable year"
+    cites 32(c)(1)(A)(ii)(I) "such individual's principal place of abode is in the United States for more than one-half of such taxable year"
+    cites 32(c)(1)(A)(ii)(III) "such individual is not a dependent for whom a deduction is allowable under section 151 to another taxpayer"
+    eligible_32(T, Y)
+    when
+        individual(T)
+        children_32(T, Y) = 0
+        abode_in_us_over_half(T, Y)
+        of_age_32(T, Y)
+        not dependent_of_another(T, Y)
+
+rule 32(c)(1)(A)(ii)(II) "the individual, or the spouse, has attained age 25 but not age 65"
+    cites "has attained age 25 but not attained age 65 before the close of the taxable year"
+    of_age_32(T, Y)
+    when
+        some_age_32(T, Y, Age)
+        Age >= 25
+        Age < 65
+
+rule own-age "the individual's age"
+    some_age_32(T, Y, Age)
+    when
+        age_at_close(T, Y) = Age
+
+rule spouse-age "or, if the individual is married, the spouse's"
+    cites 32(c)(1)(A)(ii)(II) "or, if the individual is married, either the individual or the individual's spouse"
+    some_age_32(T, Y, Age)
+    when
+        married(T, Y)
+        spouse_age_at_close(T, Y) = Age
+
+rule 32(n)(1) "in 2021: the applicable minimum age, and no maximum"
+    overrides 32(c)(1)(A)(ii)(II)
+    cites 32(n)(1)(A) "shall be applied by substituting ""the applicable minimum age"" for ""age 25"""
+    cites 32(n)(2) "shall be applied without regard to the phrase ""but not attained age 65"""
+    of_age_32(T, Y)
+    when
+        some_age_32(T, Y, Age)
+        Y = 2021
+        minimum_age_2021(T) = Least
+        Age >= Least
+
+rule 32(n)(1)(B)(i) "age 19"
+    cites "except as otherwise provided in this subparagraph, age 19"
+    minimum_age_2021(T) = 19
+    when
+        individual(T)
+        not specified_student(T, 2021)
+        not former_foster_youth(T, 2021)
+        not homeless_youth(T, 2021)
+
+rule 32(n)(1)(B)(ii) "age 24 for a specified student"
+    cites "in the case of a specified student (other than a qualified former foster youth or a qualified homeless youth), age 24"
+    minimum_age_2021(T) = 24
+    when
+        specified_student(T, 2021)
+        not former_foster_youth(T, 2021)
+        not homeless_youth(T, 2021)
+
+rule 32(n)(1)(B)(iii) "age 18 for a former foster youth or a homeless youth"
+    cites "in the case of a qualified former foster youth or a qualified homeless youth, age 18"
+    minimum_age_2021(T) = 18
+    when
+        individual(T)
+        youth_2021(T)
+
+rule foster "a qualified former foster youth"
+    youth_2021(T)
+    when
+        former_foster_youth(T, 2021)
+
+rule homeless "or a qualified homeless youth"
+    youth_2021(T)
+    when
+        homeless_youth(T, 2021)
+
+# ---- what bars the credit
+
+rule 32(c)(1)(B) "the qualifying child of another taxpayer is not an eligible individual"
+    cites "such individual shall not be treated as an eligible individual for any taxable year of such individual beginning in such calendar year"
+    barred_32(T, Y)
+    when
+        qualifying_child_of_another(T, Y)
+
+rule 32(c)(1)(C) "nor one who claims the benefits of section 911"
+    cites "does not include any individual who claims the benefits of section 911"
+    barred_32(T, Y)
+    when
+        claims_911(T, Y)
+
+rule 32(c)(1)(D) "nor a nonresident alien for any part of the year, unless treated as a resident by election"
+    cites "shall not include any individual who is a nonresident alien individual for any portion of the taxable year unless such individual is treated for such taxable year as a resident"
+    barred_32(T, Y)
+    when
+        nonresident_alien(T, Y)
+        not resident_by_election_6013(T, Y)
+
+rule 32(c)(1)(E) "nor one whose return does not show the taxpayer identification numbers"
+    cites "No credit shall be allowed under this section to an eligible individual who does not include on the return of tax for the taxable year"
+    barred_32(T, Y)
+    when
+        eligible_32(T, Y)
+        not tins_on_return_32(T, Y)
+
+rule 32(d)(1) "a married individual only on a joint return"
+    cites "In the case of an individual who is married, this section shall apply only if a joint return is filed for the taxable year under section 6013"
+    barred_32(T, Y)
+    when
+        married(T, Y)
+        not joint_return(T, Y)
+        not separated_32(T, Y)
+
+rule 32(d)(2)(B) "not treated as married: married, no joint return, living with a qualifying child more than half the year, and apart from the spouse"
+    cites "An individual shall not be treated as married if such individual"
+    cites 32(d)(2)(B)(ii) "resides with a qualifying child of the individual for more than one-half of such taxable year"
+    separated_32(T, Y)
+    when
+        married(T, Y)
+        not joint_return(T, Y)
+        with_qualifying_child_over_half(T, Y)
+        apart_32(T, Y)
+
+rule 32(d)(2)(B)(iii)(I) "apart from the spouse the last 6 months of the year"
+    cites "during the last 6 months of such taxable year, does not have the same principal place of abode as the individual's spouse"
+    apart_32(T, Y)
+    when
+        apart_last_six_months(T, Y)
+
+rule 32(d)(2)(B)(iii)(II) "or under a separation instrument and not in the same household by the year's end"
+    cites "is not a member of the same household with the individual's spouse by the end of the taxable year"
+    apart_32(T, Y)
+    when
+        separation_instrument_apart(T, Y)
+
+rule 32(e) "no credit for a taxable year of less than 12 months, unless closed by death"
+    cites "no credit shall be allowable under this section in the case of a taxable year covering a period of less than 12 months"
+    barred_32(T, Y)
+    when
+        short_year_not_death(T, Y)
+
+rule 32(i)(1) "no credit where disqualified income is over the limit"
+    cites "No credit shall be allowed under subsection (a) for the taxable year if the aggregate amount of disqualified income of the taxpayer for the taxable year exceeds $10,000"
+    barred_32(T, Y)
+    when
+        disqualified_income(T, Y) = Income
+        disqualified_limit(Y) = Limit
+        Income > Limit
+
+rule 32(i)(2) "disqualified income: interest, dividends, tax-exempt interest, net rents and royalties, capital gain net income, and net passive income"
+    cites 32(i)(2)(A) "interest or dividends to the extent includible in gross income for the taxable year"
+    cites 32(i)(2)(B) "interest received or accrued during the taxable year which is exempt from tax imposed by this chapter"
+    cites 32(i)(2)(C) "the excess (if any) of"
+    cites 32(i)(2)(D) "the capital gain net income (as defined in section 1222) of the taxpayer for such taxable year"
+    cites 32(i)(2)(E) "the excess (if any) of"
+    disqualified_income(T, Y) = Interest + Exempt + max($0, Rents - RentCosts) + Gains + max($0, Passive - PassiveLosses)
+    when
+        disqualified_item(T, Y, _) = _
+        Interest = sum of disqualified_item(T, Y, :interest_dividends)
+        Exempt = sum of disqualified_item(T, Y, :exempt_interest)
+        Rents = sum of disqualified_item(T, Y, :rents_royalties)
+        RentCosts = sum of disqualified_item(T, Y, :rent_deductions)
+        Gains = sum of disqualified_item(T, Y, :capital_gain_net_income)
+        Passive = sum of disqualified_item(T, Y, :passive_income)
+        PassiveLosses = sum of disqualified_item(T, Y, :passive_losses)
+
+rule 32(i)(1)-2021 "$10,000, in 2021"
+    cites 32(i)(1) "exceeds $10,000"
+    cites 32(j)(1) "(2021 in the case of the dollar amount in subsection (i)(1))"
+    disqualified_limit(2021) = $10,000
+    when
+        2021 = 2021
+
+rule 32(j)(1)-disqualified "and after 2021, increased by the cost-of-living adjustment from 2020, down to a multiple of $50"
+    cites 32(j)(1)(B)(iii) "in the case of the $10,000 amount in subsection (i)(1), ""calendar year 2020"" for ""calendar year 2016"""
+    cites 32(j)(2)(B) "such amount shall be rounded to the next lowest multiple of $50"
+    disqualified_limit(Y) = floor($10,000 + $10,000 * Adjustment, $50)
+    when
+        cost_of_living_adjustment(Y, 2020) = Adjustment
+        Y > 2021
+
+rule 32(k)(1) "no credit in the 10 years after a claim found fraudulent, or the 2 years after one found reckless"
+    cites 32(k)(1)(A) "No credit shall be allowed under this section for any taxable year in the disallowance period"
+    cites 32(k)(1)(B)(i) "the period of 10 taxable years after the most recent taxable year for which there was a final determination that the taxpayer's claim of credit under this section was due to fraud"
+    barred_32(T, Y)
+    when
+        fraud_determination_32(T, Then)
+        adjusted_gross_income(T, Y) = _
+        Y > Then
+        Y <= Then + 10
+
+rule 32(k)(1)(B)(ii) "the 2 years after a claim found reckless"
+    cites "the period of 2 taxable years after the most recent taxable year for which there was a final determination"
+    barred_32(T, Y)
+    when
+        reckless_determination_32(T, Then)
+        adjusted_gross_income(T, Y) = _
+        Y > Then
+        Y <= Then + 2
+
+rule 32(k)(2) "after a denial by deficiency procedures, no credit until eligibility is shown"
+    cites "no credit shall be allowed under this section for any subsequent taxable year unless the taxpayer provides such information as the Secretary may require to demonstrate eligibility"
+    barred_32(T, Y)
+    when
+        denied_by_deficiency_32(T, Then)
+        adjusted_gross_income(T, Y) = _
+        Y > Then
+        not eligibility_shown_32(T, Y)
+
+# ---- (a): the credit
+
+rule 32(a)(1) "the credit percentage of earned income up to the earned income amount"
+    cites "an amount equal to the credit percentage of so much of the taxpayer's earned income for the taxable year as does not exceed the earned income amount"
+    tentative_32(T, Y) = Rate * min(Earned, Amount)
+    when
+        credit_percentage(T, Y) = Rate
+        earned_income_used(T, Y) = Earned
+        earned_income_amount(T, Y) = Amount
+
+rule 32(a)(2) "not more than the credit percentage of the earned income amount, less the phaseout percentage of adjusted gross income (or earned income, if greater) over the phaseout amount"
+    cites "shall not exceed the excess (if any) of"
+    cites 32(a)(2)(A) "the credit percentage of the earned income amount, over"
+    cites 32(a)(2)(B) "the phaseout percentage of so much of the adjusted gross income (or, if greater, the earned income) of the taxpayer for the taxable year as exceeds the phaseout amount"
+    limit_32(T, Y) = max($0, Rate * Amount - Phaseout * max($0, max(Income, Earned) - Threshold))
+    when
+        credit_percentage(T, Y) = Rate
+        earned_income_amount(T, Y) = Amount
+        phaseout_percentage(T, Y) = Phaseout
+        phaseout_amount(T, Y) = Threshold
+        adjusted_gross_income(T, Y) = Income
+        earned_income_used(T, Y) = Earned
+
+rule 32-not-settled "for a year this edition does not settle: before 2021, when the text read otherwise, or where the price indexes (j) needs are not on record: an open issue"
+    credit(T, Y, :sec32) = unencoded
+    when
+        eligible_32(T, Y)
+        not barred_32(T, Y)
+
+rule 32(a) "the earned income credit: the lesser of the two, for an eligible individual nothing bars"
+    overrides 32-not-settled
+    cites 32(a)(1) "In the case of an eligible individual, there shall be allowed as a credit against the tax imposed by this subtitle"
+    cites PL117-2.9621(c) "shall apply to taxable years beginning after December 31, 2020"
+    credit(T, Y, :sec32) = min(Tentative, Limit)
+    when
+        eligible_32(T, Y)
+        Y >= 2021
+        not barred_32(T, Y)
+        tentative_32(T, Y) = Tentative
+        limit_32(T, Y) = Limit

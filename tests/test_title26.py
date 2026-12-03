@@ -329,3 +329,77 @@ class AfterSection1(Section1):
         self.assertEqual(self.of(m, "surviving_spouse", "ana", 2019), None)
         m = self.run_model(*self.single("ana", "60,000", 2018), *self.HOME, *widowed[:1], *widowed[2:])
         self.assertEqual(self.of(m, "table_for", "ana", 2018), Symbol("b"))     # no joint return could have been made
+
+
+SEC32 = ROOT / "rules" / "title26" / "sec32.brac"
+
+
+class EarnedIncomeCredit(Section1):
+    """Section 32. 2022's amounts against Rev. Proc. 2021-45, section 3.06, from made-up price indexes
+    in the narrow range that yields every one of them: an adjustment of 0.733935 from 1995, of
+    0.226392 from 2008 for a joint return's $5,000, and of 0.0321 from 2020 for (i)(1)."""
+
+    def run_model(self, *events):
+        text = f'ledger books\nuse "{SEC32}"\n' + "".join(
+            f"event {e} on 2023-04-15 attested by {who}\n" for who, e in events)
+        return Model(lang.load(self.write("ledger.brac", text)))
+
+    INDEXES = [*Section1.index("consumer_price_index", 1995, 100), *Section1.index("consumer_price_index", 2008, "141.385"),
+               *Section1.index("consumer_price_index", 2016, 200), *Section1.index("chained_consumer_price_index", 2016, 200),
+               *Section1.index("chained_consumer_price_index", 2020, 168), *Section1.index("chained_consumer_price_index", 2021, "173.3935")]
+
+    def worker(self, who, year, earned, agi=None, age=40):
+        return [(who, f"individual({who})"), (who, f"age_at_close({who}, {year}) = {age}"),
+                (who, f"abode_in_us_over_half({who}, {year})"), (who, f"tins_on_return_32({who}, {year})"),
+                (who, f"wages_includible({who}, {year}) = ${earned}"),
+                (who, f"adjusted_gross_income({who}, {year}) = ${agi or earned}")]
+
+    def children(self, who, year, *kids):
+        return [e for kid in kids for e in ((who, f"qualifying_child_32({who}, {kid}, {year})"),
+                                            (who, f"listed_on_return_32({who}, {kid}, {year})"))]
+
+    def test_the_2022_amounts(self):
+        # (earned income amount, phaseout amount, joint phaseout amount) as published
+        published = {0: ("7320", "9160", "15290"), 1: ("10980", "20130", "26260"),
+                     2: ("15410", "20130", "26260"), 3: ("15410", "20130", "26260")}
+        for n, (earned, single, joint) in published.items():
+            kids = [f"kid{i}" for i in range(n)]
+            m = self.run_model(*self.INDEXES, *self.worker("ana", 2022, "1"), *self.children("ana", 2022, *kids),
+                               *self.worker("the_bos", 2022, "1"), *self.children("the_bos", 2022, *kids),
+                               ("the_bos", "married(the_bos, 2022)"), ("the_bos", "joint_return(the_bos, 2022)"))
+            self.assertEqual(self.of(m, "earned_income_amount", "ana", 2022), usd(earned), n)
+            self.assertEqual(self.of(m, "phaseout_amount", "ana", 2022), usd(single), n)
+            self.assertEqual(self.of(m, "phaseout_amount", "the_bos", 2022), usd(joint), n)
+        m = self.run_model(*self.INDEXES, *self.worker("ana", 2022, "1"))
+        self.assertEqual(self.value(m, "disqualified_limit", 2022), usd("10300"))
+
+    def test_the_2022_credit(self):
+        m = self.run_model(*self.INDEXES, *self.worker("ana", 2022, "10,980"), *self.children("ana", 2022, "kid"),
+                           *self.worker("the_bos", 2022, "30,000"), *self.children("the_bos", 2022, "kid", "sis"),
+                           ("the_bos", "married(the_bos, 2022)"), ("the_bos", "joint_return(the_bos, 2022)"))
+        # the most for one child, 34% of $10,980, which the Rev. Proc. gives as $3,733
+        self.assertEqual(self.of(m, "credit", "ana", 2022, Symbol("sec32")), usd("3733.20"))
+        # two children, joint: 40% of $15,410, less 21.06% of the $3,740 over $26,260
+        self.assertEqual(self.of(m, "credit", "the_bos", 2022, Symbol("sec32")), usd("5376.356"))
+
+    def test_without_the_indexes_undecided(self):
+        m = self.run_model(*self.worker("ana", 2022, "10,980"), *self.children("ana", 2022, "kid"))
+        self.assertEqual(self.of(m, "credit", "ana", 2022, Symbol("sec32")), "undecided")
+
+    def test_what_bars_it(self):
+        none = lambda m, who: self.of(m, "credit", who, 2021, Symbol("sec32"))
+        # a specified student must be 24 in 2021; a married person who files apart; disqualified income over $10,000
+        m = self.run_model(*self.worker("stu", 2021, "9,000", age=22), ("stu", "specified_student(stu, 2021)"),
+                           *self.worker("mo", 2021, "9,000"), ("mo", "married(mo, 2021)"),
+                           *self.worker("rich", 2021, "9,000"), ("rich", "disqualified_item(rich, 2021, interest_dividends) = $10,001"),
+                           *self.worker("ok", 2021, "9,000"))
+        self.assertEqual([none(m, w) for w in ("stu", "mo", "rich")], [None, None, None])
+        self.assertEqual(none(m, "ok"), usd("1377"))
+        # but one apart from the spouse, with a qualifying child, is not treated as married
+        m = self.run_model(*self.worker("mo", 2021, "9,000"), ("mo", "married(mo, 2021)"),
+                           ("mo", "with_qualifying_child_over_half(mo, 2021)"), ("mo", "apart_last_six_months(mo, 2021)"))
+        self.assertEqual(none(m, "mo"), usd("1377"))
+
+    def test_before_2021_open(self):
+        m = self.run_model(*self.worker("ana", 2020, "9,000"))
+        self.assertEqual(self.of(m, "credit", "ana", 2020, Symbol("sec32")), "undecided")

@@ -1,0 +1,339 @@
+case sec21 "Section 21: the credit for household and dependent care, from 2005, with 2021 under subsection (g)"
+# Each worked by hand from the words of the section. Points of the applicable percentage are 1 for
+# each $2,000 "or fraction thereof" of the excess, so a part of $2,000 counts as a whole point.
+
+use rules.title26.sec21
+
+# ---- the main computation: one child at a day care center, 2019
+# A dependent qualifying child under 13: (b)(1)(A). One, so (c)(1): $3,000. Not married: (d)(1)(A),
+# her earned income, $30,000. The center is outside the household, but care of a (b)(1)(A)
+# individual counts there ((b)(2)(B)(i)); it cares for more than six for a fee, so it is a
+# dependent care center ((b)(2)(D)), and it complies with the law ((b)(2)(C)(i)).
+# AGI $30,000 exceeds $15,000 by $15,000: 7 whole $2,000 and a fraction, 8 points: 35% - 8% = 27%.
+# 27% of the least of $4,000 paid, $3,000 and $30,000: 27% of $3,000 = $810. Not refundable.
+event individual(ann) on 2020-04-15 attested by ann
+event dependent(ann, bo, 2019) on 2020-04-15 attested by ann
+event qualifying_child(ann, bo, 2019) on 2020-04-15 attested by ann
+event under_13_21(ann, bo, 2019) on 2020-04-15 attested by ann
+event taxpayer_id(ann, bo, 2019) on 2020-04-15 attested by ann
+event care_paid_21(ann, sunrise_center, bo, 2019) = $4,000 on 2020-04-15 attested by ann
+event outside_household_21(ann, sunrise_center, 2019) on 2020-04-15 attested by ann
+event cares_for_over_six(ann, sunrise_center, 2019) on 2020-04-15 attested by ann
+event paid_for_its_care(ann, sunrise_center, 2019) on 2020-04-15 attested by ann
+event complies_with_state_and_local_law(ann, sunrise_center, 2019) on 2020-04-15 attested by ann
+event provider_named_on_return(ann, sunrise_center, 2019) on 2020-04-15 attested by ann
+event taxpayer_id(ann, sunrise_center, 2019) on 2020-04-15 attested by ann
+event adjusted_gross_income(ann, 2019) = $30,000 on 2020-04-15 attested by ann
+event earned_income_21(ann, self, 2019) = $30,000 on 2020-04-15 attested by ann
+expect credit(ann, 2019, sec21) = $810
+expect no refundable_credit(ann, 2019, sec21)
+
+# ---- two children, a joint return, and what section 129 excludes, 2022
+# Two qualifying individuals: (c)(2), $6,000, reduced by the $2,000 section 129 excludes: $4,000.
+# Married at the close of the year, on a joint return ((e)(2) is met): (d)(1)(B), the lesser of
+# $70,000 and $50,000, $50,000. AGI $120,000 exceeds $15,000 by $105,000: 52.5, so 53 points, and
+# 35% - 53% is below 20%: 20%. 20% of the least of $7,500, $4,000 and $50,000 = $800.
+event joint_return(cy_and_di, 2022) on 2023-04-15 attested by cy_and_di
+event spouse_at_close(cy_and_di, 2022) on 2023-04-15 attested by cy_and_di
+event dependent(cy_and_di, ed, 2022) on 2023-04-15 attested by cy_and_di
+event qualifying_child(cy_and_di, ed, 2022) on 2023-04-15 attested by cy_and_di
+event under_13_21(cy_and_di, ed, 2022) on 2023-04-15 attested by cy_and_di
+event taxpayer_id(cy_and_di, ed, 2022) on 2023-04-15 attested by cy_and_di
+event dependent(cy_and_di, fay, 2022) on 2023-04-15 attested by cy_and_di
+event qualifying_child(cy_and_di, fay, 2022) on 2023-04-15 attested by cy_and_di
+event under_13_21(cy_and_di, fay, 2022) on 2023-04-15 attested by cy_and_di
+event taxpayer_id(cy_and_di, fay, 2022) on 2023-04-15 attested by cy_and_di
+event care_paid_21(cy_and_di, gus, ed, 2022) = $4,000 on 2023-04-15 attested by cy_and_di
+event care_paid_21(cy_and_di, gus, fay, 2022) = $3,500 on 2023-04-15 attested by cy_and_di
+event provider_named_on_return(cy_and_di, gus, 2022) on 2023-04-15 attested by cy_and_di
+event taxpayer_id(cy_and_di, gus, 2022) on 2023-04-15 attested by cy_and_di
+event excludable_129(cy_and_di, 2022) = $2,000 on 2023-04-15 attested by cy_and_di
+event adjusted_gross_income(cy_and_di, 2022) = $120,000 on 2023-04-15 attested by cy_and_di
+event earned_income_21(cy_and_di, self, 2022) = $70,000 on 2023-04-15 attested by cy_and_di
+event earned_income_21(cy_and_di, spouse, 2022) = $50,000 on 2023-04-15 attested by cy_and_di
+expect qualifying_count_21(cy_and_di, 2022) = 2
+expect reduced_dollar_limit_21(cy_and_di, 2022) = $4,000
+expect credit(cy_and_di, 2022, sec21) = $800
+
+# ---- 2021, subsection (g): refundable, at 50 percent less the points over $125,000
+# One qualifying individual: $8,000 for $3,000 ((g)(2)(A)). AGI $130,000 exceeds $125,000 by
+# $5,000: 2.5, so 3 points: 50% - 3% = 47%. The floor is the phaseout percentage ((g)(4)(A)): AGI
+# does not exceed $400,000, so 20%, and 47% is above it. 47% of the least of $9,000, $8,000 and
+# $130,000 = $3,760. His home is in the United States for more than half the year: under (g)(1)
+# all of it is a credit of subpart C.
+event individual(hal) on 2022-04-15 attested by hal
+event dependent(hal, ivy, 2021) on 2022-04-15 attested by hal
+event qualifying_child(hal, ivy, 2021) on 2022-04-15 attested by hal
+event under_13_21(hal, ivy, 2021) on 2022-04-15 attested by hal
+event taxpayer_id(hal, ivy, 2021) on 2022-04-15 attested by hal
+event care_paid_21(hal, kids_club, ivy, 2021) = $9,000 on 2022-04-15 attested by hal
+event provider_named_on_return(hal, kids_club, 2021) on 2022-04-15 attested by hal
+event taxpayer_id(hal, kids_club, 2021) on 2022-04-15 attested by hal
+event adjusted_gross_income(hal, 2021) = $130,000 on 2022-04-15 attested by hal
+event earned_income_21(hal, self, 2021) = $130,000 on 2022-04-15 attested by hal
+event us_abode_over_half_21g(hal, 2021) on 2022-04-15 attested by hal
+expect applicable_percentage_21(hal, 2021) = 47%
+expect credit(hal, 2021, sec21) = $3,760
+expect refundable_credit(hal, 2021, sec21) = $3,760
+
+# ---- 2021, over $400,000: the phaseout percentage is the floor
+# Two qualifying individuals: $16,000 ((g)(2)(B)). AGI $410,500 exceeds $400,000 by $10,500: 5.25,
+# so 6 points: the phaseout percentage is 20% - 6% = 14%. 50% less the points over $125,000
+# ($285,500, 143 points) is far below it: 14%. 14% of the least of $20,000, $16,000 and $205,250 =
+# $2,240. No home in the United States for more than half the year is stated: not refundable.
+event joint_return(jo_and_kai, 2021) on 2022-04-15 attested by jo_and_kai
+event spouse_at_close(jo_and_kai, 2021) on 2022-04-15 attested by jo_and_kai
+event dependent(jo_and_kai, lin, 2021) on 2022-04-15 attested by jo_and_kai
+event qualifying_child(jo_and_kai, lin, 2021) on 2022-04-15 attested by jo_and_kai
+event under_13_21(jo_and_kai, lin, 2021) on 2022-04-15 attested by jo_and_kai
+event taxpayer_id(jo_and_kai, lin, 2021) on 2022-04-15 attested by jo_and_kai
+event dependent(jo_and_kai, mia, 2021) on 2022-04-15 attested by jo_and_kai
+event qualifying_child(jo_and_kai, mia, 2021) on 2022-04-15 attested by jo_and_kai
+event under_13_21(jo_and_kai, mia, 2021) on 2022-04-15 attested by jo_and_kai
+event taxpayer_id(jo_and_kai, mia, 2021) on 2022-04-15 attested by jo_and_kai
+event household_services_paid_21(jo_and_kai, nora, 2021) = $20,000 on 2022-04-15 attested by jo_and_kai
+event provider_named_on_return(jo_and_kai, nora, 2021) on 2022-04-15 attested by jo_and_kai
+event taxpayer_id(jo_and_kai, nora, 2021) on 2022-04-15 attested by jo_and_kai
+event adjusted_gross_income(jo_and_kai, 2021) = $410,500 on 2022-04-15 attested by jo_and_kai
+event earned_income_21(jo_and_kai, self, 2021) = $205,250 on 2022-04-15 attested by jo_and_kai
+event earned_income_21(jo_and_kai, spouse, 2021) = $205,250 on 2022-04-15 attested by jo_and_kai
+expect phaseout_percentage_21(jo_and_kai, 2021) = 14%
+expect credit(jo_and_kai, 2021, sec21) = $2,240
+expect no refundable_credit(jo_and_kai, 2021, sec21)
+
+# 2021, (h)(3)(A): one whom a possession's mirror code allows the credit gets none here
+event individual(otto) on 2022-04-15 attested by otto
+event dependent(otto, pam, 2021) on 2022-04-15 attested by otto
+event qualifying_child(otto, pam, 2021) on 2022-04-15 attested by otto
+event under_13_21(otto, pam, 2021) on 2022-04-15 attested by otto
+event taxpayer_id(otto, pam, 2021) on 2022-04-15 attested by otto
+event care_paid_21(otto, kids_club, pam, 2021) = $5,000 on 2022-04-15 attested by otto
+event provider_named_on_return(otto, kids_club, 2021) on 2022-04-15 attested by otto
+event taxpayer_id(otto, kids_club, 2021) on 2022-04-15 attested by otto
+event adjusted_gross_income(otto, 2021) = $50,000 on 2022-04-15 attested by otto
+event earned_income_21(otto, self, 2021) = $50,000 on 2022-04-15 attested by otto
+event mirror_code_credit_21(otto, 2021) on 2022-04-15 attested by otto
+expect no credit(otto, 2021, sec21)
+
+# ---- (d)(2): a spouse who is a student, 2023
+# The spouse is a full-time student in January to May and September to December, 9 months: a
+# student ((e)(7), 5 months or more). One qualifying individual, so (c)(1) applies and the spouse is
+# deemed to earn not less than $250 in each of those 9 months ((d)(2)(A)). She earned $100 in October
+# and $600 in July, when she was not a student. Her earned income: 8 months at $250, $2,000;
+# October, not less than $250, $250; July, $600: $2,850. The lesser of $40,000 and $2,850: $2,850.
+# AGI $40,700 exceeds $15,000 by $25,700: 12.85, so 13 points: 22%. 22% of the least of $3,000,
+# $3,000 and $2,850 = $627.
+event joint_return(max_and_ned, 2023) on 2024-04-15 attested by max_and_ned
+event spouse_at_close(max_and_ned, 2023) on 2024-04-15 attested by max_and_ned
+event dependent(max_and_ned, ola, 2023) on 2024-04-15 attested by max_and_ned
+event qualifying_child(max_and_ned, ola, 2023) on 2024-04-15 attested by max_and_ned
+event under_13_21(max_and_ned, ola, 2023) on 2024-04-15 attested by max_and_ned
+event taxpayer_id(max_and_ned, ola, 2023) on 2024-04-15 attested by max_and_ned
+event care_paid_21(max_and_ned, pat, ola, 2023) = $3,000 on 2024-04-15 attested by max_and_ned
+event provider_named_on_return(max_and_ned, pat, 2023) on 2024-04-15 attested by max_and_ned
+event taxpayer_id(max_and_ned, pat, 2023) on 2024-04-15 attested by max_and_ned
+event adjusted_gross_income(max_and_ned, 2023) = $40,700 on 2024-04-15 attested by max_and_ned
+event earned_income_21(max_and_ned, self, 2023) = $40,000 on 2024-04-15 attested by max_and_ned
+event earned_income_21(max_and_ned, spouse, 2023) = $700 on 2024-04-15 attested by max_and_ned
+event spouse_earned_in_month_21(max_and_ned, 2023, 7) = $600 on 2024-04-15 attested by max_and_ned
+event spouse_earned_in_month_21(max_and_ned, 2023, 10) = $100 on 2024-04-15 attested by max_and_ned
+event spouse_full_time_student_21(max_and_ned, 2023, 1) on 2024-04-15 attested by max_and_ned
+event spouse_full_time_student_21(max_and_ned, 2023, 2) on 2024-04-15 attested by max_and_ned
+event spouse_full_time_student_21(max_and_ned, 2023, 3) on 2024-04-15 attested by max_and_ned
+event spouse_full_time_student_21(max_and_ned, 2023, 4) on 2024-04-15 attested by max_and_ned
+event spouse_full_time_student_21(max_and_ned, 2023, 5) on 2024-04-15 attested by max_and_ned
+event spouse_full_time_student_21(max_and_ned, 2023, 9) on 2024-04-15 attested by max_and_ned
+event spouse_full_time_student_21(max_and_ned, 2023, 10) on 2024-04-15 attested by max_and_ned
+event spouse_full_time_student_21(max_and_ned, 2023, 11) on 2024-04-15 attested by max_and_ned
+event spouse_full_time_student_21(max_and_ned, 2023, 12) on 2024-04-15 attested by max_and_ned
+expect spouse_earned_income_21(max_and_ned, 2023) = $2,850
+expect credit(max_and_ned, 2023, sec21) = $627
+
+# ---- (b)(1)(C) and (d)(2): a spouse who cannot care for himself, 2023
+# The spouse is incapable of self-care all year and lives with the taxpayer: a qualifying
+# individual under (b)(1)(C), the only one, so $3,000 and $250 a month. Deemed to earn $250 in each
+# of 12 months: $3,000. The lesser of $50,000 and $3,000: $3,000. AGI $50,000: 20%. 20% of the
+# least of $5,000 for household services, $3,000 and $3,000 = $600.
+event joint_return(jay_and_kim, 2023) on 2024-04-15 attested by jay_and_kim
+event spouse_at_close(jay_and_kim, 2023) on 2024-04-15 attested by jay_and_kim
+event spouse_21(jay_and_kim, kim, 2023) on 2024-04-15 attested by jay_and_kim
+event incapable_of_self_care(jay_and_kim, kim, 2023) on 2024-04-15 attested by jay_and_kim
+event same_abode_over_half_21(jay_and_kim, kim, 2023) on 2024-04-15 attested by jay_and_kim
+event taxpayer_id(jay_and_kim, kim, 2023) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 1) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 2) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 3) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 4) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 5) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 6) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 7) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 8) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 9) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 10) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 11) on 2024-04-15 attested by jay_and_kim
+event spouse_incapable_in_month_21(jay_and_kim, 2023, 12) on 2024-04-15 attested by jay_and_kim
+event household_services_paid_21(jay_and_kim, lea, 2023) = $5,000 on 2024-04-15 attested by jay_and_kim
+event provider_named_on_return(jay_and_kim, lea, 2023) on 2024-04-15 attested by jay_and_kim
+event taxpayer_id(jay_and_kim, lea, 2023) on 2024-04-15 attested by jay_and_kim
+event adjusted_gross_income(jay_and_kim, 2023) = $50,000 on 2024-04-15 attested by jay_and_kim
+event earned_income_21(jay_and_kim, self, 2023) = $50,000 on 2024-04-15 attested by jay_and_kim
+expect credit(jay_and_kim, 2023, sec21) = $600
+
+# ---- (e)(2) and (e)(4): married, filing separately, 2020
+# Married at the close of the year and no joint return: no credit.
+event individual(quinn) on 2021-04-15 attested by quinn
+event spouse_at_close(quinn, 2020) on 2021-04-15 attested by quinn
+event dependent(quinn, rex, 2020) on 2021-04-15 attested by quinn
+event qualifying_child(quinn, rex, 2020) on 2021-04-15 attested by quinn
+event under_13_21(quinn, rex, 2020) on 2021-04-15 attested by quinn
+event taxpayer_id(quinn, rex, 2020) on 2021-04-15 attested by quinn
+event care_paid_21(quinn, sunrise_center, rex, 2020) = $2,000 on 2021-04-15 attested by quinn
+event provider_named_on_return(quinn, sunrise_center, 2020) on 2021-04-15 attested by quinn
+event taxpayer_id(quinn, sunrise_center, 2020) on 2021-04-15 attested by quinn
+event adjusted_gross_income(quinn, 2020) = $25,000 on 2021-04-15 attested by quinn
+event earned_income_21(quinn, self, 2020) = $25,000 on 2021-04-15 attested by quinn
+expect no credit(quinn, 2020, sec21)
+
+# The same, but she keeps her home for her child all year, pays $15,000 of its $20,000 cost, and
+# her spouse has not lived there in the last 6 months of the year: by (e)(4) not married, so
+# (e)(2) does not bar her, and (d)(1)(A) takes her own earned income, $25,000. AGI $25,000 exceeds
+# $15,000 by $10,000: 5 points, 30%. 30% of the least of $2,000, $3,000 and $25,000 = $600.
+event individual(sal) on 2021-04-15 attested by sal
+event spouse_at_close(sal, 2020) on 2021-04-15 attested by sal
+event own_home(sal, sal_home, 2020) on 2021-04-15 attested by sal
+event household_cost(sal, sal_home, 2020) = $20,000 on 2021-04-15 attested by sal
+event cost_furnished(sal, sal_home, 2020) = $15,000 on 2021-04-15 attested by sal
+event abode_over_half(sal, sal_home, tia, 2020) on 2021-04-15 attested by sal
+event spouse_not_member_last_6_months(sal, sal_home, 2020) on 2021-04-15 attested by sal
+event dependent(sal, tia, 2020) on 2021-04-15 attested by sal
+event qualifying_child(sal, tia, 2020) on 2021-04-15 attested by sal
+event under_13_21(sal, tia, 2020) on 2021-04-15 attested by sal
+event taxpayer_id(sal, tia, 2020) on 2021-04-15 attested by sal
+event care_paid_21(sal, sunrise_center, tia, 2020) = $2,000 on 2021-04-15 attested by sal
+event provider_named_on_return(sal, sunrise_center, 2020) on 2021-04-15 attested by sal
+event taxpayer_id(sal, sunrise_center, 2020) on 2021-04-15 attested by sal
+event adjusted_gross_income(sal, 2020) = $25,000 on 2021-04-15 attested by sal
+event earned_income_21(sal, self, 2020) = $25,000 on 2021-04-15 attested by sal
+expect credit(sal, 2020, sec21) = $600
+
+# ---- (b)(2)(B) and (e)(6): what is paid, and to whom, 2024
+# Two qualifying individuals: a child under 13, and her mother, a dependent who cannot care for
+# herself and lives with her: (c)(2), $6,000. Of what she paid: $2,500 to a center for the child,
+# which counts; $3,000 to an adult day center for her mother, who is not described in (b)(1)(A)
+# and does not spend 8 hours a day at home, so outside the household it does not count
+# ((b)(2)(B)); $1,000 to her own son of 17, which (e)(6)(B) bars. $2,500 in all. AGI $60,000
+# exceeds $15,000 by $45,000: 22.5, so 23 points: 20%. 20% of the least of $2,500, $6,000 and
+# $60,000 = $500.
+event individual(uma) on 2025-04-15 attested by uma
+event dependent(uma, val, 2024) on 2025-04-15 attested by uma
+event qualifying_child(uma, val, 2024) on 2025-04-15 attested by uma
+event under_13_21(uma, val, 2024) on 2025-04-15 attested by uma
+event taxpayer_id(uma, val, 2024) on 2025-04-15 attested by uma
+event dependent(uma, wyn, 2024) on 2025-04-15 attested by uma
+event incapable_of_self_care(uma, wyn, 2024) on 2025-04-15 attested by uma
+event same_abode_over_half_21(uma, wyn, 2024) on 2025-04-15 attested by uma
+event taxpayer_id(uma, wyn, 2024) on 2025-04-15 attested by uma
+event care_paid_21(uma, little_school, val, 2024) = $2,500 on 2025-04-15 attested by uma
+event outside_household_21(uma, little_school, 2024) on 2025-04-15 attested by uma
+event cares_for_over_six(uma, little_school, 2024) on 2025-04-15 attested by uma
+event paid_for_its_care(uma, little_school, 2024) on 2025-04-15 attested by uma
+event complies_with_state_and_local_law(uma, little_school, 2024) on 2025-04-15 attested by uma
+event provider_named_on_return(uma, little_school, 2024) on 2025-04-15 attested by uma
+event taxpayer_id(uma, little_school, 2024) on 2025-04-15 attested by uma
+event care_paid_21(uma, elder_day, wyn, 2024) = $3,000 on 2025-04-15 attested by uma
+event outside_household_21(uma, elder_day, 2024) on 2025-04-15 attested by uma
+event provider_named_on_return(uma, elder_day, 2024) on 2025-04-15 attested by uma
+event taxpayer_id(uma, elder_day, 2024) on 2025-04-15 attested by uma
+event care_paid_21(uma, xia, val, 2024) = $1,000 on 2025-04-15 attested by uma
+event provider_child_under_19(uma, xia, 2024) on 2025-04-15 attested by uma
+event provider_named_on_return(uma, xia, 2024) on 2025-04-15 attested by uma
+event taxpayer_id(uma, xia, 2024) on 2025-04-15 attested by uma
+event adjusted_gross_income(uma, 2024) = $60,000 on 2025-04-15 attested by uma
+event earned_income_21(uma, self, 2024) = $60,000 on 2025-04-15 attested by uma
+expect qualifying_count_21(uma, 2024) = 2
+expect employment_related_expenses_21(uma, 2024) = $2,500
+expect credit(uma, 2024, sec21) = $500
+
+# (e)(10): a child whose TIN is not on the return is not counted, and with no one else, no credit
+event individual(yan) on 2025-04-15 attested by yan
+event dependent(yan, zed, 2024) on 2025-04-15 attested by yan
+event qualifying_child(yan, zed, 2024) on 2025-04-15 attested by yan
+event under_13_21(yan, zed, 2024) on 2025-04-15 attested by yan
+event care_paid_21(yan, sunrise_center, zed, 2024) = $2,000 on 2025-04-15 attested by yan
+event provider_named_on_return(yan, sunrise_center, 2024) on 2025-04-15 attested by yan
+event taxpayer_id(yan, sunrise_center, 2024) on 2025-04-15 attested by yan
+event adjusted_gross_income(yan, 2024) = $40,000 on 2025-04-15 attested by yan
+event earned_income_21(yan, self, 2024) = $40,000 on 2025-04-15 attested by yan
+expect no credit(yan, 2024, sec21)
+
+# (c): $5,000 excluded under section 129 takes the $3,000 limit down to nothing: 20% of $0 = $0
+event individual(abe) on 2025-04-15 attested by abe
+event dependent(abe, bea_jr, 2024) on 2025-04-15 attested by abe
+event qualifying_child(abe, bea_jr, 2024) on 2025-04-15 attested by abe
+event under_13_21(abe, bea_jr, 2024) on 2025-04-15 attested by abe
+event taxpayer_id(abe, bea_jr, 2024) on 2025-04-15 attested by abe
+event care_paid_21(abe, sunrise_center, bea_jr, 2024) = $4,000 on 2025-04-15 attested by abe
+event provider_named_on_return(abe, sunrise_center, 2024) on 2025-04-15 attested by abe
+event taxpayer_id(abe, sunrise_center, 2024) on 2025-04-15 attested by abe
+event excludable_129(abe, 2024) = $5,000 on 2025-04-15 attested by abe
+event adjusted_gross_income(abe, 2024) = $80,000 on 2025-04-15 attested by abe
+event earned_income_21(abe, self, 2024) = $80,000 on 2025-04-15 attested by abe
+expect credit(abe, 2024, sec21) = $0
+
+# ---- (e)(9): a provider the return does not identify, 2024
+# Without the provider's TIN, nothing paid to her counts, unless due diligence is shown: open.
+event individual(bea) on 2025-04-15 attested by bea
+event dependent(bea, cal, 2024) on 2025-04-15 attested by bea
+event qualifying_child(bea, cal, 2024) on 2025-04-15 attested by bea
+event under_13_21(bea, cal, 2024) on 2025-04-15 attested by bea
+event taxpayer_id(bea, cal, 2024) on 2025-04-15 attested by bea
+event care_paid_21(bea, dot, cal, 2024) = $2,000 on 2025-04-15 attested by bea
+event provider_named_on_return(bea, dot, 2024) on 2025-04-15 attested by bea
+event adjusted_gross_income(bea, 2024) = $14,000 on 2025-04-15 attested by bea
+event earned_income_21(bea, self, 2024) = $14,000 on 2025-04-15 attested by bea
+expect asks due_diligence_21e9(bea, dot, 2024)
+
+# The same, where a court has found she was diligent: the $2,000 counts. AGI $14,000 does not
+# exceed $15,000: 35%. 35% of the least of $2,000, $3,000 and $14,000 = $700.
+event individual(eli) on 2025-04-15 attested by eli
+event dependent(eli, cam, 2024) on 2025-04-15 attested by eli
+event qualifying_child(eli, cam, 2024) on 2025-04-15 attested by eli
+event under_13_21(eli, cam, 2024) on 2025-04-15 attested by eli
+event taxpayer_id(eli, cam, 2024) on 2025-04-15 attested by eli
+event care_paid_21(eli, fern, cam, 2024) = $2,000 on 2025-04-15 attested by eli
+event provider_named_on_return(eli, fern, 2024) on 2025-04-15 attested by eli
+event adjusted_gross_income(eli, 2024) = $14,000 on 2025-04-15 attested by eli
+event earned_income_21(eli, self, 2024) = $14,000 on 2025-04-15 attested by eli
+answer due_diligence_21e9(eli, fern, 2024) is yes on 2026-02-01
+    by tax_court for court because "she asked for the number in writing three times"
+expect credit(eli, 2024, sec21) = $700
+
+# ---- (e)(5): divorced parents, 2024
+# The custodial mother has released the dependency to the father under section 152(e), so the
+# child is not her dependent; (e)(5) still makes him a qualifying individual described in
+# (b)(1)(A) for her. AGI $50,000: 20%. 20% of the least of $3,500, $3,000 and $50,000 = $600.
+event individual(gia) on 2025-04-15 attested by gia
+event custodial_parent_152e(gia, hap, 2024) on 2025-04-15 attested by gia
+event under_13_21(gia, hap, 2024) on 2025-04-15 attested by gia
+event taxpayer_id(gia, hap, 2024) on 2025-04-15 attested by gia
+event care_paid_21(gia, sunrise_center, hap, 2024) = $3,500 on 2025-04-15 attested by gia
+event provider_named_on_return(gia, sunrise_center, 2024) on 2025-04-15 attested by gia
+event taxpayer_id(gia, sunrise_center, 2024) on 2025-04-15 attested by gia
+event adjusted_gross_income(gia, 2024) = $50,000 on 2025-04-15 attested by gia
+event earned_income_21(gia, self, 2024) = $50,000 on 2025-04-15 attested by gia
+expect credit(gia, 2024, sec21) = $600
+
+# The father, the noncustodial parent, may take the child as his dependent, but (e)(5) says the
+# child is not a qualifying individual for him, whatever else he states: no credit.
+event individual(ian) on 2025-04-15 attested by ian
+event noncustodial_parent_152e(ian, hap, 2024) on 2025-04-15 attested by ian
+event dependent(ian, hap, 2024) on 2025-04-15 attested by ian
+event qualifying_child(ian, hap, 2024) on 2025-04-15 attested by ian
+event under_13_21(ian, hap, 2024) on 2025-04-15 attested by ian
+event taxpayer_id(ian, hap, 2024) on 2025-04-15 attested by ian
+event care_paid_21(ian, sunrise_center, hap, 2024) = $1,000 on 2025-04-15 attested by ian
+event provider_named_on_return(ian, sunrise_center, 2024) on 2025-04-15 attested by ian
+event taxpayer_id(ian, sunrise_center, 2024) on 2025-04-15 attested by ian
+event adjusted_gross_income(ian, 2024) = $50,000 on 2025-04-15 attested by ian
+event earned_income_21(ian, self, 2024) = $50,000 on 2025-04-15 attested by ian
+expect no credit(ian, 2024, sec21)

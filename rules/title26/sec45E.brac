@@ -1,0 +1,164 @@
+public sec45E "Small employer pension plan startup costs: 26 U.S.C. 45E (United States Code, 2024 edition, pages 273 to 275)"
+# The small employer pension plan startup cost credit, a business credit of section 38(b), as the
+# 2024 edition prints it: half (or all, for an employer of 50 or fewer) of the costs of starting a
+# retirement plan, up to the greater of $500 and $250 for each rank-and-file employee who may join,
+# but not more than $5,000, for three years; and from 2023 a share of the employer's contributions,
+# up to $1,000 an employee, for five years.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+#
+# What is decided: the startup cost credit for a taxable year beginning after 2019, under the
+# amendment of Pub. L. 116-94 that gave (b) its present form (the note on page 275), at 50 percent
+# before 2023 and as (e)(4) has it after; the credit for contributions of (f), added for taxable
+# years beginning after 2022 (Pub. L. 117-328, section 102(d)), for 2023, and for later years where
+# the price indexes that increase (f)(2)(C)'s $100,000 are on record. Left an open issue: the
+# startup cost credit for an earlier year.
+#
+# Read into the text, where it does not say so in words: an employer "which would be an eligible
+# employer ... if section 408(p)(2)(C)(i) was applied by substituting 50 employees" is one the
+# taxpayer states had no more than 50 employees, among those an eligible employer counts. The table
+# of (f)(3) gives "any taxable year thereafter" 0 percent, which is no credit.
+# Not encoded, and taken as stated: who is an eligible employer, including (c)(2)'s requirement that
+# the plan be new; the qualified startup costs of (d)(1); the employees who are not highly
+# compensated and may take part; the aggregation of (e)(1).
+
+use rules.title26.sec1
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45E"
+
+types Employer: party, Worker: party, Year: number, Amount: USD, Count: number, Nth: number, Rate: number
+
+fact startup_costs_45E(Employer, Year) = Amount "qualified startup costs paid or incurred in the taxable year"
+    attested by Employer
+fact first_credit_year_45E(Employer) = Year
+    "the first credit year: the taxable year that includes the date the plan becomes effective, or at the employer's election the one before"
+    attested by Employer
+fact rank_and_file_eligible_45E(Employer, Year) = Count
+    "the number of employees, not highly compensated (section 414(q)), eligible to participate in the plan"
+    attested by Employer
+fact fifty_or_fewer_45E(Employer, Year) "an eligible employer counted with 50 employees in place of 100, as subsection (e)(4) has it"
+    attested by Employer
+fact plan_established_45E(Employer) = Year "the taxable year during which the plan is established"
+    attested by Employer
+fact employees_45E(Employer, Year) = Count "the number of employees, counted as subsection (c) counts them"
+    attested by Employer
+fact contributions_45E(Employer, Worker, Year) = Amount
+    "the employer's contributions for the employee to the plan, a plan other than a defined benefit plan, other than elective deferrals"
+    attested by Employer
+fact wages_45E(Employer, Worker, Year) = Amount "the employee's wages from the employer for the taxable year, as section 3121(a) defines them"
+    attested by Employer
+fact elects_out_45E(Employer, Year) "elects to have this section not apply for the taxable year"
+    attested by Employer
+
+# ---- (a) and (b): startup costs
+
+rule rate-half "50 percent"
+    cites 45E(a) "an amount equal to 50 percent of the qualified startup costs"
+    startup_rate_45E(E, Y) = 50%
+    when
+        startup_costs_45E(E, Y) = _
+        not fifty_or_fewer_45E(E, Y)
+
+rule 45E(e)(4) "all of it, after 2022, for an employer of 50 or fewer"
+    cites "subsection (a) shall be applied by substituting ""100 percent"" for ""50 percent"""
+    cites PL117-328.102(d) "shall apply to taxable years beginning after December 31, 2022"
+    startup_rate_45E(E, Y) = 100%
+    when
+        startup_costs_45E(E, Y) = _
+        fifty_or_fewer_45E(E, Y)
+        Y >= 2023
+
+rule rate-before-2023 "50 percent before 2023"
+    startup_rate_45E(E, Y) = 50%
+    when
+        startup_costs_45E(E, Y) = _
+        fifty_or_fewer_45E(E, Y)
+        Y < 2023
+
+rule 45E(b)(1) "for the first credit year and the two after: the greater of $500 and $250 for each rank-and-file employee who may join, up to $5,000"
+    cites "for the first credit year and each of the 2 taxable years immediately following the first credit year, the greater of"
+    cites 45E(b)(1)(B)(i) "$250 for each employee of the eligible employer who is not a highly compensated employee"
+    cites 45E(b)(1)(B)(ii) "$5,000"
+    startup_cap_45E(E, Y) = max($500, min($250 * Count, $5,000))
+    when
+        first_credit_year_45E(E) = First
+        startup_costs_45E(E, Y) = _
+        Y >= First
+        Y <= First + 2
+        rank_and_file_eligible_45E(E, Y) = Count
+
+rule 45E-not-settled "the startup credit for a year before 2020: an open issue"
+    startup_credit_45E(E, Y) = unencoded
+    when
+        startup_costs_45E(E, Y) = _
+        eligible_employer_408p(E, Y)
+        Y < 2020
+
+rule 45E(a) "the startup cost credit"
+    overrides 45E-not-settled
+    cites PL116-94.104(b) "shall apply to taxable years beginning after December 31, 2019"
+    startup_credit_45E(E, Y) = min(Costs * Rate, Cap)
+    when
+        startup_costs_45E(E, Y) = Costs
+        eligible_employer_408p(E, Y)
+        Y >= 2020
+        startup_rate_45E(E, Y) = Rate
+        startup_cap_45E(E, Y) = Cap
+
+# ---- (f): employer contributions
+
+table 45E(f)(3) "the applicable percentage, by the taxable year after the plan's establishment"
+    cites 45E(f)(3) "2nd 3rd 4th Any taxable year thereafter 75% 50% 25% 0%"
+    percentage_after_45E(Nth) = Rate
+    row 0  100%   cites 45E(f)(3) "the applicable percentage for the taxable year during which the eligible employer plan is established with respect to the eligible employer shall be 100 percent"
+    row 1  100%   cites 45E(f)(3) "1st 100%"
+    row 2  75%
+    row 3  50%
+    row 4  25%
+
+rule 45E(f)(2)(C)-2023 "wages of no more than $100,000"
+    cites 45E(f)(2)(C)(i) "No contributions with respect to any employee who receives wages from the employer for the taxable year in excess of $100,000 may be taken into account"
+    wage_limit_45E(2023) = $100,000
+    when
+        2023 = 2023
+
+rule 45E(f)(2)(C)(iii) "after 2023, increased by the cost-of-living adjustment from 2007, down to a multiple of $5,000"
+    cites "determined by substituting ""calendar year 2007"" for ""calendar year 2016"""
+    cites 45E(f) "such amount shall be rounded to the next lowest multiple of $5,000"
+    wage_limit_45E(Y) = floor($100,000 + $100,000 * Adjustment, $5,000)
+    when
+        cost_of_living_adjustment(Y, 2007) = Adjustment
+        Y > 2023
+
+rule 45E(f)(2)(A) "for each employee, the applicable percentage of the contributions, up to $1,000"
+    cites "with respect to any employee of the employer shall not exceed $1,000"
+    cites 45E(f)(1) "shall be increased by an amount equal to the applicable percentage of employer contributions"
+    contribution_part_45E(E, Y, W) = min(Contributed * Rate, $1,000)
+    when
+        contributions_45E(E, W, Y) = Contributed
+        Y >= 2023
+        plan_established_45E(E) = Established
+        percentage_after_45E(Y - Established) = Rate
+        wages_45E(E, W, Y) = Wages
+        wage_limit_45E(Y) = Limit
+        Wages <= Limit
+
+rule 45E(f)(2)(B) "reduced by 2 percentage points for each employee over 50 last year"
+    cites "a percentage equal to 2 percentage points for each employee of the employer for the preceding taxable year in excess of 50 employees"
+    contribution_credit_45E(E, Y) = max($0, Total - Total * (max(0, Employees - 50) * 2%))
+    when
+        contribution_part_45E(E, Y, _) = _
+        Total = sum of contribution_part_45E(E, Y, _)
+        employees_45E(E, Y - 1) = Employees
+
+rule 45E-credit "the credit: startup costs and contributions"
+    cites 45E(f)(1) "the credit allowed for the taxable year under subsection (a) (determined without regard to this subsection) shall be increased"
+    cites 45E(e)(3) "This section shall not apply to a taxpayer for any taxable year if such taxpayer elects to have this section not apply"
+    business_credit(E, Y, :sec45E) = Startup + Contributions
+    when
+        eligible_employer_408p(E, Y)
+        not elects_out_45E(E, Y)
+        Startup = sum of startup_credit_45E(E, Y)
+        Contributions = sum of contribution_credit_45E(E, Y)

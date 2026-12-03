@@ -1,0 +1,289 @@
+case sec25B "Section 25B: the saver's credit, by adjusted gross income, filing status and the testing period"
+# Each worked by hand from the words of the section. The price indexes at the end are made up, so
+# that the cost-of-living adjustment of (b)(3) comes out at 53.2 percent for 2024 through 2027:
+# the C-CPI-U of the year before, 153.2, over the CPI of 2005, 100, times the C-CPI-U of 2016 over
+# its CPI, 120 over 120. Then the dollar amounts of (b)(1) are increased by
+#     $30,000 x 53.2% = $15,960, to the nearest $500 $16,000:  $46,000
+#     $32,500 x 53.2% = $17,290, to the nearest $500 $17,500:  $50,000
+#     $50,000 x 53.2% = $26,600, to the nearest $500 $26,500:  $76,500
+# which are the amounts announced for 2024. For a head of household, 75 percent of each: $34,500,
+# $37,500 and $57,375. For any other taxpayer, 50 percent: $23,000, $25,000 and $38,250.
+
+use rules.title26.sec25B
+
+# (b)(2)(B), single, $20,000: not over $23,000, so 50 percent, of an IRA contribution of $1,500: $750
+event individual(ana) on 2025-04-15 attested by ana
+event adjusted_gross_income(ana, 2024) = $20,000 on 2025-04-15 attested by ana
+event age_at_close(ana, 2024) = 30 on 2025-04-15 attested by ana
+event retirement_contribution_25B(ana, ana, 2024, sec219e) = $1,500 on 2025-04-15 attested by ana
+expect applicable_percentage_25B(ana, 2024) = 50%
+expect credit(ana, 2024, sec25B) = $750
+
+# (a), the $2,000 cap: single, $24,000 is over $23,000 but not over $25,000, so 20 percent; of
+# elective deferrals of $3,000 only $2,000 count: 20% x $2,000 = $400
+event individual(ben) on 2025-04-15 attested by ben
+event adjusted_gross_income(ben, 2024) = $24,000 on 2025-04-15 attested by ben
+event age_at_close(ben, 2024) = 45 on 2025-04-15 attested by ben
+event retirement_contribution_25B(ben, ben, 2024, sec402g3) = $3,000 on 2025-04-15 attested by ben
+expect applicable_percentage_25B(ben, 2024) = 20%
+expect credit(ben, 2024, sec25B) = $400
+
+# the edge of (b)(1)(A): exactly $23,000 is "not over" it, so still 50 percent: 50% x $2,000 of
+# deferrals to a governmental 457(b) plan = $1,000
+event individual(cal) on 2025-04-15 attested by cal
+event adjusted_gross_income(cal, 2024) = $23,000 on 2025-04-15 attested by cal
+event age_at_close(cal, 2024) = 52 on 2025-04-15 attested by cal
+event retirement_contribution_25B(cal, cal, 2024, sec457b) = $2,000 on 2025-04-15 attested by cal
+expect credit(cal, 2024, sec25B) = $1,000
+
+# the edge of (b)(1)(C): exactly $38,250 is not over it, 10 percent: 10% x $2,000 = $200
+event individual(dee) on 2025-04-15 attested by dee
+event adjusted_gross_income(dee, 2024) = $38,250 on 2025-04-15 attested by dee
+event age_at_close(dee, 2024) = 33 on 2025-04-15 attested by dee
+event retirement_contribution_25B(dee, dee, 2024, sec219e) = $2,000 on 2025-04-15 attested by dee
+expect applicable_percentage_25B(dee, 2024) = 10%
+expect credit(dee, 2024, sec25B) = $200
+
+# and a dollar more is over it: (b)(1)(D), zero percent, so the credit is nothing
+event individual(eve) on 2025-04-15 attested by eve
+event adjusted_gross_income(eve, 2024) = $38,251 on 2025-04-15 attested by eve
+event age_at_close(eve, 2024) = 33 on 2025-04-15 attested by eve
+event retirement_contribution_25B(eve, eve, 2024, sec219e) = $2,000 on 2025-04-15 attested by eve
+expect applicable_percentage_25B(eve, 2024) = 0%
+expect credit(eve, 2024, sec25B) = $0
+
+# (b)(2)(A), a head of household (section 2: paying most of the cost of a home where a qualifying
+# child lives): $36,000 is over $34,500 but not over $37,500, so 20 percent of $1,000 of voluntary
+# employee contributions: $200. Under (b)(2)(B) it would have been over $25,000 and so 10 percent.
+event individual(ruiz) on 2025-04-15 attested by ruiz
+event household_cost(ruiz, ruiz_home, 2024) = $24,000 on 2025-04-15 attested by ruiz
+event cost_furnished(ruiz, ruiz_home, 2024) = $15,000 on 2025-04-15 attested by ruiz
+event own_home(ruiz, ruiz_home, 2024) on 2025-04-15 attested by ruiz
+event abode_over_half(ruiz, ruiz_home, sol_ruiz, 2024) on 2025-04-15 attested by ruiz
+event qualifying_child(ruiz, sol_ruiz, 2024) on 2025-04-15 attested by ruiz
+event adjusted_gross_income(ruiz, 2024) = $36,000 on 2025-04-15 attested by ruiz
+event age_at_close(ruiz, 2024) = 38 on 2025-04-15 attested by ruiz
+event retirement_contribution_25B(ruiz, ruiz, 2024, sec4974c) = $1,000 on 2025-04-15 attested by ruiz
+expect head_of_household(ruiz, 2024)
+expect applicable_percentage_25B(ruiz, 2024) = 20%
+expect credit(ruiz, 2024, sec25B) = $200
+
+# (b)(1), a joint return: $48,000 is over $46,000 but not over $50,000, so 20 percent. Each spouse
+# counts that spouse's own contributions, each up to $2,000: Pat's IRA contribution of $2,500 counts
+# as $2,000, Quinn's deferrals of $1,000 in full. 20% x $2,000 = $400, and 20% x $1,000 = $200
+event married(the_parks, 2024) on 2025-04-15 attested by the_parks
+event joint_return(the_parks, 2024) on 2025-04-15 attested by the_parks
+event spouse_on_return(the_parks, pat, 2024) on 2025-04-15 attested by the_parks
+event spouse_on_return(the_parks, quinn, 2024) on 2025-04-15 attested by the_parks
+event adjusted_gross_income(the_parks, 2024) = $48,000 on 2025-04-15 attested by the_parks
+event age_at_close(pat, 2024) = 41 on 2025-04-15 attested by pat
+event age_at_close(quinn, 2024) = 39 on 2025-04-15 attested by quinn
+event retirement_contribution_25B(the_parks, pat, 2024, sec219e) = $2,500 on 2025-04-15 attested by the_parks
+event retirement_contribution_25B(the_parks, quinn, 2024, sec402g3) = $1,000 on 2025-04-15 attested by the_parks
+expect applicable_percentage_25B(the_parks, 2024) = 20%
+expect credit_25B(the_parks, pat, 2024) = $400
+expect credit_25B(the_parks, quinn, 2024) = $200
+expect credit(the_parks, 2024, sec25B) = $600
+
+# (c)(2)(B), a joint return on which one spouse is a full-time student: $30,000 is not over $46,000,
+# 50 percent, but only of Lin's $2,000; Mo is not an eligible individual, so Mo's $1,000 counts for
+# nothing. 50% x $2,000 = $1,000
+event married(the_lims, 2024) on 2025-04-15 attested by the_lims
+event joint_return(the_lims, 2024) on 2025-04-15 attested by the_lims
+event spouse_on_return(the_lims, lin, 2024) on 2025-04-15 attested by the_lims
+event spouse_on_return(the_lims, mo, 2024) on 2025-04-15 attested by the_lims
+event adjusted_gross_income(the_lims, 2024) = $30,000 on 2025-04-15 attested by the_lims
+event age_at_close(lin, 2024) = 27 on 2025-04-15 attested by lin
+event age_at_close(mo, 2024) = 24 on 2025-04-15 attested by mo
+event student_152f2(the_lims, mo, 2024) on 2025-04-15 attested by the_lims
+event retirement_contribution_25B(the_lims, lin, 2024, sec402g3) = $2,000 on 2025-04-15 attested by the_lims
+event retirement_contribution_25B(the_lims, mo, 2024, sec219e) = $1,000 on 2025-04-15 attested by the_lims
+expect eligible_individual_25B(the_lims, lin, 2024)
+expect no eligible_individual_25B(the_lims, mo, 2024)
+expect credit(the_lims, 2024, sec25B) = $1,000
+
+# (c)(2)(A), a 19-year-old for whom a parent is allowed a deduction under section 151: not an
+# eligible individual, so nothing, though $10,000 would be 50 percent
+event individual(fay) on 2025-04-15 attested by fay
+event adjusted_gross_income(fay, 2024) = $10,000 on 2025-04-15 attested by fay
+event age_at_close(fay, 2024) = 19 on 2025-04-15 attested by fay
+event retirement_contribution_25B(fay, fay, 2024, sec219e) = $1,000 on 2025-04-15 attested by fay
+event deduction_151(gus, fay, 2024) on 2025-04-15 attested by gus
+expect no eligible_individual_25B(fay, fay, 2024)
+expect credit(fay, 2024, sec25B) = $0
+
+# (c)(1), 17 at the close of the year: not yet 18, so nothing
+event individual(hal) on 2025-04-15 attested by hal
+event adjusted_gross_income(hal, 2024) = $8,000 on 2025-04-15 attested by hal
+event age_at_close(hal, 2024) = 17 on 2025-04-15 attested by hal
+event retirement_contribution_25B(hal, hal, 2024, sec402g3) = $500 on 2025-04-15 attested by hal
+expect no eligible_individual_25B(hal, hal, 2024)
+expect credit(hal, 2024, sec25B) = $0
+
+# (d)(2), the testing period for 2024 is 2022, 2023, 2024 and the time after 2024 until the return is
+# due. Of Ivy's distributions: $1,000 in 2021 falls outside it; $300 in 2022 counts; $200 rolled
+# over in 2023 does not (A); a $100 loan treated as a distribution under section 72(p) in 2024 does
+# not (C)(i); $400 taken in February 2025, before the return was due, counts (B)(iii). So $2,000 is
+# reduced by $700 to $1,300, and 50% x $1,300 = $650
+event individual(ivy) on 2025-04-15 attested by ivy
+event adjusted_gross_income(ivy, 2024) = $20,000 on 2025-04-15 attested by ivy
+event age_at_close(ivy, 2024) = 50 on 2025-04-15 attested by ivy
+event retirement_contribution_25B(ivy, ivy, 2024, sec219e) = $2,000 on 2025-04-15 attested by ivy
+event retirement_distribution_25B(ivy, ivy, 2021, in_year, other) = $1,000 on 2025-04-15 attested by ivy
+event retirement_distribution_25B(ivy, ivy, 2022, in_year, other) = $300 on 2025-04-15 attested by ivy
+event retirement_distribution_25B(ivy, ivy, 2023, in_year, rollover) = $200 on 2025-04-15 attested by ivy
+event retirement_distribution_25B(ivy, ivy, 2024, in_year, sec72p) = $100 on 2025-04-15 attested by ivy
+event retirement_distribution_25B(ivy, ivy, 2024, after_year, other) = $400 on 2025-04-15 attested by ivy
+expect reduced_contributions_25B(ivy, ivy, 2024) = $1,300
+expect credit(ivy, 2024, sec25B) = $650
+
+# (d)(2)(A), not below zero: $500 of contributions less $900 taken out in 2023 is nothing
+event individual(jan) on 2025-04-15 attested by jan
+event adjusted_gross_income(jan, 2024) = $15,000 on 2025-04-15 attested by jan
+event age_at_close(jan, 2024) = 60 on 2025-04-15 attested by jan
+event retirement_contribution_25B(jan, jan, 2024, sec219e) = $500 on 2025-04-15 attested by jan
+event retirement_distribution_25B(jan, jan, 2023, in_year, other) = $900 on 2025-04-15 attested by jan
+expect reduced_contributions_25B(jan, jan, 2024) = $0
+expect credit(jan, 2024, sec25B) = $0
+
+# (d)(2)(D), a spouse's distributions. The Okafors file jointly for 2023, 2024 and 2025, but not for
+# 2022; $40,000 is not over $46,000, so 50 percent. Bisi took out $600 in 2022, $500 in 2023 and $200
+# after 2024 but before its return was due (in the taxable year 2025). All three are Bisi's own:
+# $1,800 less $1,300 is $500. Ade is treated as having received those of a year for which they file
+# jointly, both 2024 and the year of the distribution: the $500 of 2023 and the $200 of 2025, not
+# the $600 of 2022. $2,000 less $700 is $1,300. 50% x ($1,300 + $500) = $900
+event married(the_okafors, 2024) on 2025-04-15 attested by the_okafors
+event joint_return(the_okafors, 2023) on 2025-04-15 attested by the_okafors
+event joint_return(the_okafors, 2024) on 2025-04-15 attested by the_okafors
+event joint_return(the_okafors, 2025) on 2026-04-15 attested by the_okafors
+event spouse_on_return(the_okafors, ade, 2024) on 2025-04-15 attested by the_okafors
+event spouse_on_return(the_okafors, bisi, 2024) on 2025-04-15 attested by the_okafors
+event adjusted_gross_income(the_okafors, 2024) = $40,000 on 2025-04-15 attested by the_okafors
+event age_at_close(ade, 2024) = 44 on 2025-04-15 attested by ade
+event age_at_close(bisi, 2024) = 42 on 2025-04-15 attested by bisi
+event retirement_contribution_25B(the_okafors, ade, 2024, sec219e) = $2,000 on 2025-04-15 attested by the_okafors
+event retirement_contribution_25B(the_okafors, bisi, 2024, sec402g3) = $1,800 on 2025-04-15 attested by the_okafors
+event retirement_distribution_25B(the_okafors, bisi, 2022, in_year, other) = $600 on 2025-04-15 attested by the_okafors
+event retirement_distribution_25B(the_okafors, bisi, 2023, in_year, other) = $500 on 2025-04-15 attested by the_okafors
+event retirement_distribution_25B(the_okafors, bisi, 2024, after_year, other) = $200 on 2025-04-15 attested by the_okafors
+expect reduced_contributions_25B(the_okafors, ade, 2024) = $1,300
+expect reduced_contributions_25B(the_okafors, bisi, 2024) = $500
+expect credit(the_okafors, 2024, sec25B) = $900
+
+# (e): adjusted gross income without regard to section 911. Jo's is $22,000, but $2,000 more but for
+# the foreign earned income exclusion: $24,000 is over $23,000, so 20 percent, not 50: $400
+event individual(jo) on 2025-04-15 attested by jo
+event adjusted_gross_income(jo, 2024) = $22,000 on 2025-04-15 attested by jo
+event agi_increase_without_911_931_933(jo, 2024) = $2,000 on 2025-04-15 attested by jo
+event age_at_close(jo, 2024) = 31 on 2025-04-15 attested by jo
+event retirement_contribution_25B(jo, jo, 2024, sec219e) = $2,000 on 2025-04-15 attested by jo
+expect applicable_percentage_25B(jo, 2024) = 20%
+expect credit(jo, 2024, sec25B) = $400
+
+# (d)(1)(D): a taxable year beginning July 1, 2025. Of Lu's contributions to Lu's own ABLE account,
+# $500 on October 1, 2025 counts, $700 on February 1, 2026 does not: not "made before January 1,
+# 2026". $20,000 is not over $23,000: 50% x $500 = $250
+event individual(lu) on 2026-10-15 attested by lu
+event adjusted_gross_income(lu, 2025) = $20,000 on 2026-10-15 attested by lu
+event age_at_close(lu, 2025) = 26 on 2026-10-15 attested by lu
+event able_contribution_25B(lu, lu, 2025, 2025-10-01) = $500 on 2026-10-15 attested by lu
+event able_contribution_25B(lu, lu, 2025, 2026-02-01) = $700 on 2026-10-15 attested by lu
+expect credit(lu, 2025, sec25B) = $250
+
+# after 2026, (d)(1) as Pub. L. 117-328 amends it: only contributions to an ABLE account made before
+# January 1, 2026. In a taxable year beginning in 2027 there can be none: $2,000 of elective
+# deferrals and $500 to an ABLE account in March 2027 count for nothing, and so does the credit
+event individual(kim) on 2028-04-15 attested by kim
+event adjusted_gross_income(kim, 2027) = $20,000 on 2028-04-15 attested by kim
+event age_at_close(kim, 2027) = 40 on 2028-04-15 attested by kim
+event retirement_contribution_25B(kim, kim, 2027, sec402g3) = $2,000 on 2028-04-15 attested by kim
+event able_contribution_25B(kim, kim, 2027, 2027-03-01) = $500 on 2028-04-15 attested by kim
+expect applicable_percentage_25B(kim, 2027) = 50%
+expect credit(kim, 2027, sec25B) = $0
+
+# the price indexes, made up: the CPI of 2005 and 2016, the C-CPI-U of 2016 and of 2023 to 2026, each
+# the average of the 12 months ending with August
+event consumer_price_index(2004-09) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2004-10) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2004-11) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2004-12) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2005-01) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2005-02) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2005-03) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2005-04) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2005-05) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2005-06) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2005-07) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2005-08) = 100 on 2005-09-15 attested by department_of_labor
+event consumer_price_index(2015-09) = 120 on 2016-09-15 attested by department_of_labor
+event consumer_price_index(2015-10) = 120 on 2016-09-15 attested by department_of_labor
+event consumer_price_index(2015-11) = 120 on 2016-09-15 attested by department_of_labor
+event consumer_price_index(2015-12) = 120 on 2016-09-15 attested by department_of_labor
+event consumer_price_index(2016-01) = 120 on 2016-09-15 attested by department_of_labor
+event consumer_price_index(2016-02) = 120 on 2016-09-15 attested by department_of_labor
+event consumer_price_index(2016-03) = 120 on 2016-09-15 attested by department_of_labor
+event consumer_price_index(2016-04) = 120 on 2016-09-15 attested by department_of_labor
+event consumer_price_index(2016-05) = 120 on 2016-09-15 attested by department_of_labor
+event consumer_price_index(2016-06) = 120 on 2016-09-15 attested by department_of_labor
+event consumer_price_index(2016-07) = 120 on 2016-09-15 attested by department_of_labor
+event consumer_price_index(2016-08) = 120 on 2016-09-15 attested by department_of_labor
+event chained_consumer_price_index(2015-09) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2015-10) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2015-11) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2015-12) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-01) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-02) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-03) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-04) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-05) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-06) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-07) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-08) = 120 on 2016-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-09) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-10) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-11) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2022-12) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-01) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-02) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-03) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-04) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-05) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-06) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-07) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-08) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-09) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-10) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-11) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2023-12) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-01) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-02) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-03) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-04) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-05) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-06) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-07) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-08) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-09) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-10) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-11) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2024-12) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-01) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-02) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-03) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-04) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-05) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-06) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-07) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-08) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-09) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-10) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-11) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2025-12) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2026-01) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2026-02) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2026-03) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2026-04) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2026-05) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2026-06) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2026-07) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2026-08) = 153.2 on 2026-09-15 attested by bureau_of_labor_statistics

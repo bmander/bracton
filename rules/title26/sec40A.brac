@@ -1,0 +1,71 @@
+public sec40A "Biodiesel and renewable diesel used as fuel: 26 U.S.C. 40A (United States Code, 2024 edition, pages 192 to 196)"
+# The biodiesel fuels credit, a business credit of section 38(b), as the 2024 edition prints it:
+# $1.00 a gallon of biodiesel or renewable diesel the taxpayer blends into diesel fuel, uses as fuel
+# in its business, or sells at retail into a vehicle's tank, and 10 cents a gallon of the first
+# 15,000,000 gallons of agri-biodiesel a small producer makes and sells for those uses.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+# What is decided: a taxable year beginning in 2009 (fuel sold or used after 2008, when Pub. L.
+# 110-343, section 202(g), made the amounts $1.00 whatever the biodiesel, the note on page 195)
+# through 2024, after which (g) ends the section; the gallons stated are only those sold or used
+# before 2025.
+#
+# Not encoded, and taken as stated: what is biodiesel, agri-biodiesel and renewable diesel ((d)(1),
+# (d)(2), (f)(3)), a qualified biodiesel mixture ((b)(1)(B) to (D)) and qualified agri-biodiesel
+# production ((b)(4)(B)); the certification of (b)(3); who is an eligible small agri-biodiesel
+# producer ((e)(1) to (e)(4)); the reduction of (c) for the benefit of sections 6426 and 6427(e),
+# which is stated as an amount; the taxes of (d)(3); (d)(4), (d)(5) and (e)(6).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/40A"
+
+types Taxpayer: party, Year: number, Amount: USD, Gallons: number
+
+fact biodiesel_in_mixtures_40A(Taxpayer, Year) = Gallons
+    "the gallons of biodiesel and renewable diesel the taxpayer used in producing qualified biodiesel mixtures it sold or used during the taxable year in its trade or business, with the certification of subsection (b)(3)"
+    attested by Taxpayer
+fact biodiesel_straight_40A(Taxpayer, Year) = Gallons
+    "the gallons of biodiesel and renewable diesel not in a mixture that during the taxable year the taxpayer used as a fuel in its trade or business (not sold at retail) or sold at retail into a buyer's fuel tank, with the certification of subsection (b)(3)"
+    attested by Taxpayer
+fact agri_biodiesel_production_40A(Taxpayer, Year) = Gallons
+    "the qualified agri-biodiesel production of an eligible small agri-biodiesel producer for the taxable year, as subsection (b)(4)(B) defines it"
+    attested by Taxpayer
+fact biodiesel_excise_benefit_40A(Taxpayer, Year) = Amount
+    "the benefit provided for the biodiesel solely by reason of section 6426 or 6427(e), by which subsection (c) reduces the credit"
+    attested by Taxpayer
+
+rule 40A(b)(1)(A) "the biodiesel mixture credit: $1.00 a gallon"
+    cites "The biodiesel mixture credit of any taxpayer for any taxable year is $1.00 for each gallon of biodiesel used by the taxpayer in the production of a qualified biodiesel mixture"
+    cites 40A(f)(1) "renewable diesel shall be treated in the same manner as biodiesel"
+    part_40A(T, Y, :mixture) = Gallons * $1.00
+    when
+        biodiesel_in_mixtures_40A(T, Y) = Gallons
+
+rule 40A(b)(2)(A) "the biodiesel credit: $1.00 a gallon"
+    cites "The biodiesel credit of any taxpayer for any taxable year is $1.00 for each gallon of biodiesel which is not in a mixture with diesel fuel and which during the taxable year"
+    part_40A(T, Y, :straight) = Gallons * $1.00
+    when
+        biodiesel_straight_40A(T, Y) = Gallons
+
+rule 40A(b)(4) "the small agri-biodiesel producer credit: 10 cents a gallon, up to 15,000,000 gallons"
+    cites 40A(b)(4)(A) "is 10 cents for each gallon of qualified agri-biodiesel production of such producer"
+    cites 40A(b)(4)(C) "The qualified agri-biodiesel production of any producer for any taxable year shall not exceed 15,000,000 gallons"
+    part_40A(T, Y, :small_producer) = min(Gallons, 15000000) * $0.10
+    when
+        agri_biodiesel_production_40A(T, Y) = Gallons
+
+rule 40A(a) "the credit: the three together, less the benefit of the excise tax credit"
+    cites "the biodiesel fuels credit determined under this section for the taxable year is an amount equal to the sum of"
+    cites 40A(c) "shall be properly reduced to take into account any benefit provided with respect to such biodiesel solely by reason of the application of section 6426 or 6427(e)"
+    cites 40A(g) "This section shall not apply to any sale or use after December 31, 2024"
+    cites PL110-343.202(g) "shall apply to fuel produced, and sold or used, after December 31, 2008"
+    business_credit(T, Y, :sec40A) = max($0, Total - Benefit)
+    when
+        part_40A(T, Y, _) = _
+        Y >= 2009
+        Y <= 2024
+        Total = sum of part_40A(T, Y, _)
+        Benefit = sum of biodiesel_excise_benefit_40A(T, Y)

@@ -1,0 +1,385 @@
+public sec36 "First-time homebuyer credit: 26 U.S.C. 36 (United States Code, 2024 edition, pages 158 to 161)"
+# The first-time homebuyer credit, a refundable credit of subpart C of part IV, as the 2024 edition
+# prints it: 10 percent of the price of a first principal residence bought from April 9, 2008 to
+# 2010, up to $8,000, and its repayment when the home is sold or for a 2008 purchase over 15 years.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A residence is named
+# by a symbol.
+#
+# What is decided:
+#   - the credit for a residence purchased after November 30, 2009, when the amendments of
+#     Pub. L. 111-92 (the notes on page 160) had all taken effect, through the end (h) puts on the
+#     section. For a purchase before then (h)(1)'s start, (b), (c) and (g) read otherwise, and the
+#     credit is an open issue;
+#   - the recapture of (f) for any purchase, the credit allowed being taken as stated where it is
+#     not worked out here: 6 2/3 percent of it a year for 15 years from the second year after a
+#     purchase before 2009; and on a disposition before the recapture period ends (within 36 months,
+#     for a purchase after 2008), what has not been repaid, but not more than the gain on a sale to
+#     an unrelated person.
+#
+# Read into the text, where it does not say so in words: the credit is allowed for the taxable year
+# of the purchase, or, under the election of (g), for the year before; a residence the taxpayer
+# builds is purchased on the day first occupied, as (c)(3)(B) says, which the purchase date stated
+# is taken to be.
+# Not encoded, and taken as stated: who is a first-time homebuyer and a long-time resident ((c)(1),
+# (c)(6)), what is a principal residence and a purchase from an unrelated person ((c)(2), (c)(3),
+# (c)(5)); the allocation between unmarried buyers in (b)(1)(C), which the Secretary prescribes;
+# (e) and (f)(6), on reporting and returns; (f)(4)(B), (C), (E) and (f)(5), the exceptions for
+# conversions, transfers between spouses and service abroad and the halving on a joint return; the
+# extensions of (h)(3) for service abroad.
+
+use rules.title26.elsewhere
+use rules.title26.sec1
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartC.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/36"
+
+types Taxpayer: party, Residence: symbol, Year: number, Amount: USD, Day: date, Separate: yes_or_no, Long: yes_or_no
+
+fact homebuyer_purchase(Taxpayer, Residence) = Day
+    "the date the taxpayer purchased the principal residence in the United States, as a first-time homebuyer (subsection (c)(1)) or a long-time resident (subsection (c)(6))"
+    attested by Taxpayer
+fact long_time_resident(Taxpayer, Residence) "treated as a first-time homebuyer only by reason of subsection (c)(6)"
+    attested by Taxpayer
+fact purchase_price_36(Taxpayer, Residence) = Amount "the adjusted basis of the residence on the date it is purchased"
+    attested by Taxpayer
+fact modified_agi_36(Taxpayer, Year) = Amount
+    "adjusted gross income for the taxable year increased by any amount excluded from gross income under section 911, 931 or 933"
+    attested by Taxpayer
+fact binding_contract_36(Taxpayer, Residence)
+    "the taxpayer entered into a written binding contract before May 1, 2010 to close on the purchase before July 1, 2010"
+    attested by Taxpayer
+fact eighteen_at_purchase(Taxpayer, Residence) "the taxpayer, or a married taxpayer's spouse, had attained age 18 on the date of the purchase"
+    attested by Taxpayer
+fact elects_prior_year_36(Taxpayer, Residence) "elects under subsection (g) to treat the purchase as made on December 31 of the year before"
+    attested by Taxpayer
+fact gone_before_year_end(Taxpayer, Residence)
+    "disposed of the residence, or it ceased to be the principal residence, before the close of the taxable year of the credit"
+    attested by Taxpayer
+fact settlement_statement_attached(Taxpayer, Residence)
+    "a properly executed copy of the settlement statement used to complete the purchase is attached to the return"
+    attested by Taxpayer
+fact credit_36_allowed(Taxpayer, Residence) = Amount "the credit allowed under subsection (a) for the residence, where it is not worked out here"
+    attested by Taxpayer
+fact disposed_36(Taxpayer, Residence) = Day
+    "the date the taxpayer disposed of the residence, or it ceased to be the principal residence"
+    attested by Taxpayer
+fact sale_gain_36(Taxpayer, Residence) = Amount
+    "the gain on the sale to a person not related to the taxpayer, figured with the adjusted basis reduced by the credit not already recaptured"
+    attested by Taxpayer
+fact died_36(Taxpayer) = Day "the date of the taxpayer's death"
+    attested by Taxpayer
+
+# ---- when a purchase counts
+
+rule 36(h)(1) "a residence purchased on or after April 9, 2008, and before May 1, 2010"
+    cites "This section shall only apply to a principal residence purchased by the taxpayer on or after April 9, 2008, and before May 1, 2010"
+    in_window_36(T, R)
+    when
+        homebuyer_purchase(T, R) = Day
+        Day >= day(2008, 4, 9)
+        Day < day(2010, 5, 1)
+
+rule 36(h)(2) "or before October 1, 2010, under a binding contract"
+    cites "who enters into a written binding contract before May 1, 2010, to close on the purchase of a principal residence before July 1, 2010, and who purchases such residence before October 1, 2010"
+    in_window_36(T, R)
+    when
+        homebuyer_purchase(T, R) = Day
+        binding_contract_36(T, R)
+        Day >= day(2010, 5, 1)
+        Day < day(2010, 10, 1)
+
+rule 36(g) "the year of the credit: that of the purchase, or the one before, if the taxpayer so elects"
+    cites 36(a) "during a taxable year"
+    credit_year_36(T, R) = year(Day)
+    when
+        homebuyer_purchase(T, R) = Day
+        not elects_prior_year_36(T, R)
+
+rule 36(g)-elected "a purchase after 2008 may be treated as made on December 31 of the year before"
+    cites "a taxpayer may elect to treat such purchase as made on December 31 of the calendar year preceding such purchase"
+    credit_year_36(T, R) = year(Day) - 1
+    when
+        homebuyer_purchase(T, R) = Day
+        elects_prior_year_36(T, R)
+        Day > day(2008, 12, 31)
+
+# ---- (a) and (b): the credit for a purchase after November 30, 2009
+
+table 36(b)(1) "the most the credit may be: $8,000, $4,000 married filing separately; $6,500 and $3,250 for a long-time resident"
+    cap_36(Separate, Long) = Amount
+    row no  no   $8,000  cites 36(b)(1)(A) "the credit allowed under subsection (a) shall not exceed $8,000"
+    row yes no   $4,000  cites 36(b)(1)(B) "In the case of a married individual filing a separate return, subparagraph (A) shall be applied by substituting ""$4,000"" for ""$8,000"""
+    row no  yes  $6,500  cites 36(b)(1)(D) "shall be applied by substituting ""$6,500"" for ""$8,000"" and ""$3,250"" for ""$4,000"""
+    row yes yes  $3,250  cites 36(b)(1)(D) "shall be applied by substituting ""$6,500"" for ""$8,000"" and ""$3,250"" for ""$4,000"""
+
+rule separate-yes "married filing separately"
+    separate_36(T, Y) = yes
+    when
+        married(T, Y)
+        not joint_return(T, Y)
+
+rule separate-no "or not"
+    separate_36(T, Y) = no
+    when
+        modified_agi_36(T, Y) = _
+        not separate_return_36(T, Y)
+
+rule separate-return "a married individual's own return"
+    separate_return_36(T, Y)
+    when
+        married(T, Y)
+        not joint_return(T, Y)
+
+rule long-yes "a long-time resident"
+    long_36(T, R) = yes
+    when
+        long_time_resident(T, R)
+
+rule long-no "or not"
+    long_36(T, R) = no
+    when
+        homebuyer_purchase(T, R) = _
+        not long_time_resident(T, R)
+
+rule 36(a)-tentative "10 percent of the purchase price, up to the cap"
+    cites 36(a) "an amount equal to 10 percent of the purchase price of the residence"
+    tentative_36(T, R) = min(Price * 10%, Cap)
+    when
+        purchase_price_36(T, R) = Price
+        credit_year_36(T, R) = Y
+        separate_36(T, Y) = Separate
+        long_36(T, R) = Long
+        cap_36(Separate, Long) = Cap
+
+rule 36(b)(2) "reduced in the ratio of modified AGI over $125,000 ($225,000 on a joint return) to $20,000"
+    cites 36(b)(2)(A) "shall be reduced (but not below zero) by the amount which bears the same ratio to the amount which is so allowable as"
+    cites 36(b)(2)(A)(i)(II) "$125,000 ($225,000 in the case of a joint return), bears to"
+    cites 36(b)(2)(A)(ii) "$20,000"
+    after_phaseout_36(T, R) = max($0, Tentative - Tentative * (max($0, Income - Threshold) / $20,000))
+    when
+        tentative_36(T, R) = Tentative
+        credit_year_36(T, R) = Y
+        modified_agi_36(T, Y) = Income
+        threshold_36(T, Y) = Threshold
+
+rule threshold-joint "$225,000 on a joint return"
+    threshold_36(T, Y) = $225,000
+    when
+        joint_return(T, Y)
+
+rule threshold "$125,000 otherwise"
+    threshold_36(T, Y) = $125,000
+    when
+        modified_agi_36(T, Y) = _
+        not joint_return(T, Y)
+
+rule 36(b)(3) "no credit for a residence costing more than $800,000"
+    cites "No credit shall be allowed under subsection (a) for the purchase of any residence if the purchase price of such residence exceeds $800,000"
+    barred_36(T, R)
+    when
+        purchase_price_36(T, R) = Price
+        Price > $800,000
+
+rule 36(b)(4) "nor unless the taxpayer, or a married taxpayer's spouse, was 18 at the purchase"
+    cites "No credit shall be allowed under subsection (a) with respect to the purchase of any residence unless the taxpayer has attained age 18 as of the date of such purchase"
+    barred_36(T, R)
+    when
+        homebuyer_purchase(T, R) = _
+        not eighteen_at_purchase(T, R)
+
+rule 36(d)(1) "nor to a nonresident alien"
+    cites "the taxpayer is a nonresident alien"
+    barred_36(T, R)
+    when
+        credit_year_36(T, R) = Y
+        nonresident_alien(T, Y)
+
+rule 36(d)(2) "nor if the home was disposed of, or ceased to be the principal residence, before the year ended"
+    cites "the taxpayer disposes of such residence (or such residence ceases to be the principal residence of the taxpayer"
+    barred_36(T, R)
+    when
+        gone_before_year_end(T, R)
+
+rule 36(d)(3) "nor to another's dependent"
+    cites "a deduction under section 151 with respect to such taxpayer is allowable to another taxpayer for such taxable year"
+    barred_36(T, R)
+    when
+        credit_year_36(T, R) = Y
+        dependent_of_another(T, Y)
+
+rule 36(d)(4) "nor without the settlement statement attached"
+    cites "the taxpayer fails to attach to the return of tax for such taxable year a properly executed copy of the settlement statement"
+    barred_36(T, R)
+    when
+        homebuyer_purchase(T, R) = _
+        not settlement_statement_attached(T, R)
+
+rule 36-not-settled "for a purchase before December 2009, when the section read otherwise: an open issue"
+    homebuyer_credit(T, R) = unencoded
+    when
+        in_window_36(T, R)
+        not barred_36(T, R)
+
+rule 36(a) "the credit for a residence bought after November 30, 2009"
+    overrides 36-not-settled
+    cites "there shall be allowed as a credit against the tax imposed by this subtitle for such taxable year"
+    cites PL111-92.11(j) "shall apply to residences purchased after November 30, 2009"
+    homebuyer_credit(T, R) = Credit
+    when
+        in_window_36(T, R)
+        homebuyer_purchase(T, R) = Day
+        Day > day(2009, 11, 30)
+        not barred_36(T, R)
+        after_phaseout_36(T, R) = Credit
+
+rule credit-36 "the credits for the year's purchases"
+    credit(T, Y, :sec36) = Total
+    when
+        credit_year_36(T, _) = Y
+        homebuyer_credit(T, _) = _
+        Total = sum of credit_this_year_36(T, Y, _)
+
+rule credit-this-year "a purchase's credit, in the year it is taken"
+    credit_this_year_36(T, Y, R) = Credit
+    when
+        homebuyer_credit(T, R) = Credit
+        credit_year_36(T, R) = Y
+
+# ---- (f): recapture
+
+rule allowed-worked "the credit allowed, as worked out here"
+    allowed_36(T, R) = Credit
+    when
+        homebuyer_credit(T, R) = Credit
+        not credit_36_allowed(T, R) = _
+
+rule allowed-stated "or as stated"
+    allowed_36(T, R) = Credit
+    when
+        credit_36_allowed(T, R) = Credit
+
+rule 36(f)(7) "the recapture period: 15 years from the second after the year of purchase"
+    cites "the 15 taxable years beginning with the second taxable year following the taxable year in which the purchase of the principal residence"
+    recapture_years_36(T, R) = First
+    when
+        allowed_36(T, R) = _
+        homebuyer_purchase(T, R) = Day
+        First = year(Day) + 2
+
+rule 36(f)(1) "6 2/3 percent of the credit for each year of the recapture period, for a purchase before 2009"
+    cites "the tax imposed by this chapter shall be increased by 62/3 percent of the amount of such credit for each taxable year in the recapture period"
+    cites 36(f)(4)(D)(i) "paragraph (1) shall not apply"
+    annual_recapture_36(T, R, Y) = Credit / 15
+    when
+        allowed_36(T, R) = Credit
+        homebuyer_purchase(T, R) = Day
+        Day <= day(2008, 12, 31)
+        in_recapture_year_36(T, R, Y)
+
+rule recapture-year "a year of the period before any disposition and while the taxpayer lives"
+    in_recapture_year_36(T, R, Y)
+    when
+        recapture_years_36(T, R) = First
+        recapture_year(Y)
+        Y >= First
+        Y < First + 15
+        not ended_before_36(T, R, Y)
+
+table recapture-years "the taxable years in which a recapture period can fall"
+    recapture_year(Year)
+    row 2010
+    row 2011
+    row 2012
+    row 2013
+    row 2014
+    row 2015
+    row 2016
+    row 2017
+    row 2018
+    row 2019
+    row 2020
+    row 2021
+    row 2022
+    row 2023
+    row 2024
+    row 2025
+    row 2026
+
+rule 36(f)(2)(B) "no annual recapture in or after the year of a disposition"
+    cites "paragraph (1) shall not apply with respect to such credit for such taxable year or any subsequent taxable year"
+    ended_before_36(T, R, Y)
+    when
+        disposed_36(T, R) = Gone
+        recapture_year(Y)
+        Y >= year(Gone)
+
+rule 36(f)(4)(A) "nor in any year ending after the taxpayer's death"
+    cites "Paragraphs (1) and (2) shall not apply to any taxable year ending after the date of the taxpayer's death"
+    ended_before_36(T, R, Y)
+    when
+        died_36(T) = Died
+        allowed_36(T, R) = _
+        recapture_year(Y)
+        Y > year(Died)
+
+rule 36(f)(2) "on a disposition before the period ends: the credit not yet repaid"
+    cites "the tax imposed by this chapter for the taxable year of such disposition or cessation shall be increased by the excess of the amount of the credit allowed over the amounts of tax imposed by paragraph (1) for preceding taxable years"
+    accelerated_36(T, R, Y) = max($0, Credit - Repaid)
+    when
+        disposed_36(T, R) = Gone
+        allowed_36(T, R) = Credit
+        recapture_years_36(T, R) = First
+        Y = year(Gone)
+        Y < First + 15
+        accelerates_36(T, R)
+        Repaid = sum of annual_recapture_36(T, R, Earlier) where Earlier < Y
+
+rule pre-2009 "for a purchase before 2009, any disposition in the period"
+    accelerates_36(T, R)
+    when
+        homebuyer_purchase(T, R) = Day
+        Day <= day(2008, 12, 31)
+        disposed_36(T, R) = _
+
+rule 36(f)(4)(D)(ii) "for a later purchase, only one within 36 months of it"
+    cites "paragraph (2) shall apply only if the disposition or cessation described in paragraph (2) with respect to such residence occurs during the 36-month period beginning on the date of the purchase"
+    accelerates_36(T, R)
+    when
+        homebuyer_purchase(T, R) = Day
+        Day > day(2008, 12, 31)
+        disposed_36(T, R) = Gone
+        Gone < add_months(Day, 36)
+
+rule 36(f)(3) "but on a sale to an unrelated person, not more than the gain"
+    overrides 36(f)(2)
+    cites "the increase in tax determined under paragraph (2) shall not exceed the amount of gain (if any) on such sale"
+    accelerated_36(T, R, Y) = min(max($0, Credit - Repaid), max($0, Gain))
+    when
+        disposed_36(T, R) = Gone
+        allowed_36(T, R) = Credit
+        recapture_years_36(T, R) = First
+        Y = year(Gone)
+        Y < First + 15
+        accelerates_36(T, R)
+        sale_gain_36(T, R) = Gain
+        Repaid = sum of annual_recapture_36(T, R, Earlier) where Earlier < Y
+
+rule 36(f) "the year's increase in tax: annual recapture and any acceleration"
+    cites 36(f)(1) "if a credit under subsection (a) is allowed to a taxpayer, the tax imposed by this chapter shall be increased"
+    recapture_36(T, Y) = Annual + Accelerated
+    when
+        recapture_due_36(T, Y)
+        Annual = sum of annual_recapture_36(T, _, Y)
+        Accelerated = sum of accelerated_36(T, _, Y)
+
+rule due-annual "a year with annual recapture"
+    recapture_due_36(T, Y)
+    when
+        annual_recapture_36(T, _, Y) = _
+
+rule due-accelerated "or with an acceleration"
+    recapture_due_36(T, Y)
+    when
+        accelerated_36(T, _, Y) = _

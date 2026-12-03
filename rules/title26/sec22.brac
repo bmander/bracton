@@ -1,0 +1,301 @@
+public sec22 "Credit for the elderly and the permanently and totally disabled: 26 U.S.C. 22 (United States Code, 2024 edition, pages 72 to 75)"
+# Section 22 of the income tax, as the 2024 edition prints it: 15 percent of the section 22 amount
+# of an individual who is 65, or who retired on disability. The credit is concluded as
+# `credit(T, Y, :sec22)` (elsewhere.brac), before section 26 limits it with the other credits of
+# subpart A. Since 1984 the section has had no limit of its own by the tax (the note on the 1984
+# amendment, page 74), and its amounts are not adjusted for inflation.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1; each spouse is named as a person on it (`spouse_22`). On
+# any other return the individual is the only person on it. Who is married, who makes a joint
+# return and who is an individual are read from section 1; a person's age from section 1's
+# `age_at_close`; who is a nonresident alien from section 2.
+#
+# What is decided: a taxable year beginning after 1983, when the section took its present form
+# (Pub. L. 98-21, section 122(d)(1), page 74; the later amendments, of 1984, 1986 and 2018, change
+# names and cross references and not what the section decides). Before 1984 the credit is an open
+# issue: the section read otherwise (the amendment notes, page 74).
+#
+# Read into the text, where it does not say so in words:
+#   - a "single individual" in (c)(2)(A)(i) and (d)(1) is an individual who is not married
+#     (section 7703, by (e)(2)) and so does not make a joint return: a head of household or a
+#     surviving spouse is one;
+#   - the section 22 amount, "reduced" by (c)(3) and (d), is not taken below nothing;
+#   - in (c)(2)(B)(i), "a qualified individual who has not attained age 65" on a joint return where
+#     only one spouse is a qualified individual is that spouse, and the initial amount is limited
+#     by that spouse's disability income;
+#   - a person with no disability income stated has none, and one with no excluded pension,
+#     annuity or disability benefit stated received none;
+#   - section 2's statement that the taxpayer was a nonresident alien at some time during the year
+#     is what (f) asks; for a couple who elect under section 6013(g) or (h) to be treated as
+#     residents, it is not stated;
+#   - the credit is not rounded: the text does not say to.
+# Taken as stated: whether a person retired on disability and was then permanently and totally
+# disabled, as (e)(3) defines it (a question of medical fact and of the proof the Secretary
+# requires); disability income, as (c)(2)(B)(iii) defines it, under sections 72 and 105(a); which
+# benefits are excluded from gross income, and under what law; the amounts section 86(d)(3)
+# treats as social security benefits; which veterans' benefits section 104(a)(4) describes;
+# adjusted gross income (section 62).
+# Not encoded: the notes, but for the effective date of the 1983 amendment; the election of 1977
+# to figure the credit for 1976 under the section as it stood before 1976 (page 75), and the
+# transitional rule for an annuity starting date deferred under former section 105(d)(6), which
+# concern years before those decided here.
+
+use rules.title26.elsewhere
+use rules.title26.sec2
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/22"
+
+types Taxpayer: party, Person: party, Year: number, Amount: USD, Count: number,
+    Filing: one of (:single, :joint, :separate),
+    Source: one of (:social_security, :railroad_retirement, :veterans_affairs, :other_law, :workmens_compensation)
+
+# ---- what these pages take from the taxpayer, and from sections not yet encoded
+
+fact spouse_22(Taxpayer, Person, Year) "one of the two spouses who make the joint return for the taxable year"
+    attested by Taxpayer
+fact retired_disabled_22(Taxpayer, Person, Year)
+    "retired on disability before the close of the taxable year and, when he retired, was permanently and totally disabled: unable to engage in any substantial gainful activity by reason of a medically determinable impairment expected to result in death or to last 12 months or more, and proved so as the Secretary requires (section 22(e)(3))"
+    attested by Taxpayer
+fact disability_income_22(Taxpayer, Person, Year) = Amount
+    "disability income: what is includable in the person's gross income for the taxable year under section 72 or 105(a) as wages, or payments in lieu of wages, for a period of absence from work on account of permanent and total disability"
+    attested by Taxpayer
+fact excluded_benefits_22(Taxpayer, Person, Year, Source) = Amount
+    "amounts the person received in the taxable year as a pension or annuity or as a disability benefit, excluded from gross income: payable under title II of the Social Security Act, the Railroad Retirement Act of 1974, or a law administered by the Department of Veterans Affairs; excluded under a law outside Title 26; or treated as a social security benefit by section 86(d)(3) (workmen's compensation)"
+    attested by Taxpayer
+fact benefits_104a4_22(Taxpayer, Person, Year) = Amount
+    "of the veterans' benefits so received, the amount described in section 104(a)(4)"
+    attested by Taxpayer
+fact lived_apart_22(Taxpayer, Year) "the taxpayer and his spouse lived apart at all times during the taxable year"
+    attested by Taxpayer
+
+# ---- who is on the return, and who of them is a qualified individual
+
+rule on-return-alone "on a return that is not a joint return, the individual alone"
+    on_return_22(T, T, Y)
+    when
+        adjusted_gross_income(T, Y) = _
+        individual(T)
+        not joint_return(T, Y)
+
+rule on-return-joint "on a joint return, each spouse"
+    on_return_22(T, P, Y)
+    when
+        joint_return(T, Y)
+        spouse_22(T, P, Y)
+
+rule 22(b)(1) "one who has attained age 65 before the close of the taxable year"
+    cites "who has attained age 65 before the close of the taxable year"
+    attained_65_22(P, Y)
+    when
+        age_at_close(P, Y) = Age
+        Age >= 65
+
+rule 22(b) "a qualified individual: any individual 65 or over"
+    cites "the term ""qualified individual"" means any individual"
+    qualified_22(T, P, Y)
+    when
+        on_return_22(T, P, Y)
+        attained_65_22(P, Y)
+
+rule 22(b)(2) "or who retired on disability before the close of the year, and was then permanently and totally disabled"
+    cites "who retired on disability before the close of the taxable year and who, when he retired, was permanently and totally disabled"
+    qualified_22(T, P, Y)
+    when
+        on_return_22(T, P, Y)
+        retired_disabled_22(T, P, Y)
+
+rule under-65 "a qualified individual who has not attained age 65 before the close of the year"
+    cites 22(c)(2)(B)(i) "In the case of a qualified individual who has not attained age 65 before the close of the taxable year"
+    qualified_under_65_22(T, P, Y)
+    when
+        qualified_22(T, P, Y)
+        not attained_65_22(P, Y)
+
+# ---- how the return is made
+
+rule single "a single individual: one who is not married"
+    cites 22(e)(2) "Marital status shall be determined under section 7703"
+    filing_22(T, Y) = :single
+    when
+        on_return_22(T, T, Y)
+        not married(T, Y)
+
+rule joint "a joint return"
+    filing_22(T, Y) = :joint
+    when
+        joint_return(T, Y)
+        adjusted_gross_income(T, Y) = _
+
+rule separate "a married individual filing a separate return"
+    filing_22(T, Y) = :separate
+    when
+        on_return_22(T, T, Y)
+        married(T, Y)
+
+# ---- (c)(2): the initial amount
+
+table 22(c)(2)(A)-amounts "the initial amount, by the return and how many on it are qualified individuals"
+    cites "Except as provided in subparagraph (B), the initial amount shall be"
+    initial_stated_22(Filing, Count) = Amount
+    row single    1  $5,000    cites 22(c)(2)(A)(i) "$5,000 in the case of a single individual"
+    row joint     1  $5,000    cites 22(c)(2)(A)(i) "or a joint return where only one spouse is a qualified individual"
+    row joint     2  $7,500    cites 22(c)(2)(A)(ii) "$7,500 in the case of a joint return where both spouses are qualified individuals"
+    row separate  1  $3,750    cites 22(c)(2)(A)(iii) "$3,750 in the case of a married individual filing a separate return"
+
+rule qualified-count "how many on the return are qualified individuals"
+    qualified_count_22(T, Y) = N
+    when
+        qualified_22(T, _, Y)
+        N = count of qualified_22(T, _, Y)
+
+rule under-65-count "and how many of those have not attained age 65"
+    under_65_count_22(T, Y) = N
+    when
+        qualified_count_22(T, Y) = _
+        N = count of qualified_under_65_22(T, _, Y)
+
+rule disability-income-counted "the disability income of a qualified individual under 65"
+    cites 22(c)(2)(B)(iii) "the term ""disability income"" means the aggregate amount includable in the gross income of the individual for the taxable year under section 72 or 105(a)"
+    counted_disability_income_22(T, P, Y) = Amount
+    when
+        qualified_under_65_22(T, P, Y)
+        disability_income_22(T, P, Y) = Amount
+
+rule 22(c)(2)(A) "the initial amount, as stated"
+    initial_amount_22(T, Y) = Amount
+    when
+        filing_22(T, Y) = Filing
+        qualified_count_22(T, Y) = N
+        initial_stated_22(Filing, N) = Amount
+
+rule 22(c)(2)(B)(i) "a qualified individual under 65: not more than his disability income"
+    overrides 22(c)(2)(A)
+    cites "the initial amount shall not exceed the disability income for the taxable year"
+    initial_amount_22(T, Y) = min(Stated, Income)
+    when
+        filing_22(T, Y) = Filing
+        qualified_count_22(T, Y) = 1
+        initial_stated_22(Filing, 1) = Stated
+        under_65_count_22(T, Y) = 1
+        Income = sum of counted_disability_income_22(T, _, Y)
+
+rule 22(c)(2)(B)(ii)(I) "a joint return of two qualified individuals, neither 65: not more than their disability income together"
+    overrides 22(c)(2)(A)
+    cites 22(c)(2)(B)(ii) "In the case of a joint return where both spouses are qualified individuals and at least one spouse has not attained age 65 before the close of the taxable year"
+    cites "if both spouses have not attained age 65 before the close of the taxable year, the initial amount shall not exceed the sum of such spouses' disability income"
+    initial_amount_22(T, Y) = min(Stated, Income)
+    when
+        filing_22(T, Y) = :joint
+        qualified_count_22(T, Y) = 2
+        initial_stated_22(:joint, 2) = Stated
+        under_65_count_22(T, Y) = 2
+        Income = sum of counted_disability_income_22(T, _, Y)
+
+rule 22(c)(2)(B)(ii)(II) "one of them 65: not more than $5,000 and the other's disability income"
+    overrides 22(c)(2)(A)
+    cites "if one spouse has attained age 65 before the close of the taxable year, the initial amount shall not exceed the sum of $5,000 plus the disability income for the taxable year of the spouse who has not attained age 65"
+    initial_amount_22(T, Y) = min(Stated, $5,000 + Income)
+    when
+        filing_22(T, Y) = :joint
+        qualified_count_22(T, Y) = 2
+        initial_stated_22(:joint, 2) = Stated
+        under_65_count_22(T, Y) = 1
+        Income = sum of counted_disability_income_22(T, _, Y)
+
+# ---- (c)(3): the reduction for pensions, annuities and disability benefits excluded from gross income
+
+table 22(c)(3)(A)-sources "the excluded pensions, annuities and disability benefits that reduce the section 22 amount"
+    cites "the sum of the amounts received by the individual (or, in the case of a joint return, by either spouse) as a pension or annuity or as a disability benefit"
+    reduces_22(Source)
+    row social_security        cites 22(c)(3)(A)(i)(I) "title II of the Social Security Act"
+    row railroad_retirement    cites 22(c)(3)(A)(i)(II) "the Railroad Retirement Act of 1974"
+    row veterans_affairs       cites 22(c)(3)(A)(i)(III) "a law administered by the Department of Veterans Affairs"
+    row other_law              cites 22(c)(3)(A)(ii) "which is excluded from gross income under any provision of law not contained in this title"
+    row workmens_compensation  cites 22(c)(3)(B) "any amount treated as a social security benefit under section 86(d)(3) shall be treated as a disability benefit received under title II of the Social Security Act"
+
+rule 22(c)(3)(A) "each such amount received by anyone on the return"
+    cites 22(c)(3)(A)(i) "which is excluded from gross income and payable under"
+    reduction_part_22(T, Y, P, Source) = Amount
+    when
+        on_return_22(T, P, Y)
+        excluded_benefits_22(T, P, Y, Source) = Amount
+        reduces_22(Source)
+
+rule 22(c)(3)(A)-104(a)(4) "but no reduction for a veterans' benefit section 104(a)(4) describes"
+    overrides 22(c)(3)(A)
+    cites 22(c)(3)(A) "No reduction shall be made under clause (i)(III) for any amount described in section 104(a)(4)"
+    reduction_part_22(T, Y, P, :veterans_affairs) = max($0, Amount - Described)
+    when
+        on_return_22(T, P, Y)
+        excluded_benefits_22(T, P, Y, :veterans_affairs) = Amount
+        benefits_104a4_22(T, P, Y) = Described
+
+rule 22(c)(3) "the reduction: the sum of them"
+    cites 22(c)(3)(A) "The reduction under this paragraph is an amount equal to the sum of the amounts received"
+    reduction_22(T, Y) = Sum
+    when
+        initial_amount_22(T, Y) = _
+        Sum = sum of reduction_part_22(T, Y, _, _)
+
+# ---- (d): the reduction for adjusted gross income
+
+table 22(d)-amounts "the adjusted gross income over which the section 22 amount is reduced"
+    agi_threshold_22(Filing) = Amount
+    row single    $7,500     cites 22(d)(1) "$7,500 in the case of a single individual"
+    row joint     $10,000    cites 22(d)(2) "$10,000 in the case of a joint return"
+    row separate  $5,000     cites 22(d)(3) "$5,000 in the case of a married individual filing a separate return"
+
+rule 22(d) "one-half of the excess of adjusted gross income over that"
+    cites "the section 22 amount shall be reduced by one-half of the excess of the adjusted gross income over $7,500, $10,000, or $5,000, as the case may be"
+    agi_reduction_22(T, Y) = max($0, Income - Threshold) / 2
+    when
+        initial_amount_22(T, Y) = _
+        filing_22(T, Y) = Filing
+        adjusted_gross_income(T, Y) = Income
+        agi_threshold_22(Filing) = Threshold
+
+# ---- (c)(1) and (a): the section 22 amount, and the credit
+
+rule 22(c)(1) "the section 22 amount: the initial amount, reduced by (c)(3) and (d)"
+    cites "An individual's section 22 amount for the taxable year shall be the applicable initial amount determined under paragraph (2), reduced as provided in paragraph (3) and in subsection (d)"
+    section_22_amount(T, Y) = max($0, Initial - Pensions - Income)
+    when
+        initial_amount_22(T, Y) = Initial
+        reduction_22(T, Y) = Pensions
+        agi_reduction_22(T, Y) = Income
+
+rule 22(a)-not-settled "the credit for a year this edition does not settle: before 1984 the section read otherwise"
+    cites "there shall be allowed as a credit against the tax imposed by this chapter for the taxable year"
+    credit(T, Y, :sec22) = unencoded
+    when
+        section_22_amount(T, Y) = _
+
+rule 22(a) "15 percent of the section 22 amount, for a taxable year beginning after 1983"
+    overrides 22(a)-not-settled
+    cites "In the case of a qualified individual, there shall be allowed as a credit against the tax imposed by this chapter for the taxable year an amount equal to 15 percent of such individual's section 22 amount for such taxable year"
+    cites PL98-21.122(d)(1) "shall apply to taxable years beginning after December 31, 1983"
+    credit(T, Y, :sec22) = Amount * 15%
+    when
+        section_22_amount(T, Y) = Amount
+        Y >= 1984
+
+# ---- (e)(1) and (f): who may not have it
+
+rule 22(e)(1) "a married taxpayer has it only on a joint return, unless the spouses lived apart all year"
+    cites "Except in the case of a husband and wife who live apart at all times during the taxable year, if the taxpayer is married at the close of the taxable year, the credit provided by this section shall be allowed only if the taxpayer and his spouse file a joint return for the taxable year"
+    disapplies 22(a) for credit(T, Y, :sec22)
+    disapplies 22(a)-not-settled for credit(T, Y, :sec22)
+    when
+        married(T, Y)
+        not joint_return(T, Y)
+        not lived_apart_22(T, Y)
+
+rule 22(f) "nor a nonresident alien"
+    cites "No credit shall be allowed under this section to any nonresident alien"
+    disapplies 22(a) for credit(T, Y, :sec22)
+    disapplies 22(a)-not-settled for credit(T, Y, :sec22)
+    when
+        nonresident_alien(T, Y)

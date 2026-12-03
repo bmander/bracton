@@ -1,0 +1,35 @@
+case sec45V "Section 45V: the clean hydrogen production credit"
+# Each worked by hand. The deflators are chosen to give round numbers, not the published ones.
+
+use rules.title26.sec45V
+
+event gdp_price_deflator(2022) = 100 on 2023-03-14 attested by department_of_commerce
+event gdp_price_deflator(2023) = 104 on 2024-03-14 attested by department_of_commerce
+
+# 2023, a factor of 1: 1,000,000 kg at 3 kg CO2e is 20 percent of 60 cents, 12 cents: $120,000;
+# 1,000,000 kg at 1.0 is 33.4 percent, 20.04 cents, rounded to 20.0: $200,000.
+event hydrogen_facility_placed_45V(electrolyzer, plant1) = 2023-01-15 on 2024-03-15 attested by electrolyzer
+event hydrogen_produced_45V(electrolyzer, 2023, plant1) = 1000000 on 2024-03-15 attested by electrolyzer
+event hydrogen_emissions_45V(electrolyzer, 2023, plant1) = 3 on 2024-03-15 attested by electrolyzer
+event hydrogen_facility_placed_45V(electrolyzer, plant2) = 2023-01-15 on 2024-03-15 attested by electrolyzer
+event hydrogen_produced_45V(electrolyzer, 2023, plant2) = 1000000 on 2024-03-15 attested by electrolyzer
+event hydrogen_emissions_45V(electrolyzer, 2023, plant2) = 1.0 on 2024-03-15 attested by electrolyzer
+expect business_credit(electrolyzer, 2023, sec45V) = $320,000
+
+# 2024, a factor of 1.04: 62.4 cents. At 0.2 kg, all of it, and with the wage requirements met, five
+# times: 100,000 kg x $3.12 = $312,000. At 2.0 kg, 25 percent, 15.6 cents: 100,000 kg, $15,600.
+event hydrogen_facility_placed_45V(green, plant3) = 2023-06-01 on 2025-03-15 attested by green
+event hydrogen_produced_45V(green, 2024, plant3) = 100000 on 2025-03-15 attested by green
+event hydrogen_emissions_45V(green, 2024, plant3) = 0.2 on 2025-03-15 attested by green
+event hydrogen_wages_45V(green, plant3) on 2025-03-15 attested by green
+event hydrogen_facility_placed_45V(green, plant4) = 2023-06-01 on 2025-03-15 attested by green
+event hydrogen_produced_45V(green, 2024, plant4) = 100000 on 2025-03-15 attested by green
+event hydrogen_emissions_45V(green, 2024, plant4) = 2.0 on 2025-03-15 attested by green
+expect business_credit(green, 2024, sec45V) = $327,600
+
+# a facility with carbon capture credited under section 45Q: nothing
+event hydrogen_facility_placed_45V(blue, plant5) = 2023-06-01 on 2024-03-15 attested by blue
+event hydrogen_produced_45V(blue, 2023, plant5) = 100000 on 2024-03-15 attested by blue
+event hydrogen_emissions_45V(blue, 2023, plant5) = 3.5 on 2024-03-15 attested by blue
+event carbon_capture_45Q(blue, plant5) on 2024-03-15 attested by blue
+expect business_credit(blue, 2023, sec45V) = $0

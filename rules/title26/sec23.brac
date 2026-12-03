@@ -1,0 +1,428 @@
+public sec23 "Adoption expenses: 26 U.S.C. 23 (United States Code, 2024 edition, pages 75 to 80)"
+# Section 23 of the income tax, as the 2024 edition prints it: a credit for the qualified adoption
+# expenses of an individual, up to a dollar limitation for each adoption, reduced at higher incomes,
+# and carried forward for five years where the tax will not take it. The credit is concluded as
+# `credit(T, Y, :sec23)` (elsewhere.brac): the credit "allowable under subsection (a)" for the
+# year, the year's own credit with what (c) carries into it. Section 26 then limits it with the
+# other credits of subpart A. Section 23 does not cap its own credit by the tax: (c) only says how
+# much of it is carried to the next year, which is what is left over when the limitation of
+# section 26(a) (`limit_26`, sec26.brac), less the other credits of the subpart but section 25D,
+# is used up. So where section 26 limits this credit, the part it does not allow is what (c)
+# carries forward.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1. An adoption is named by the child.
+#
+# What is decided: a taxable year beginning after 2017, when (h) took its present form and adjusts
+# the dollar amounts by the chained index (Pub. L. 115-97, page 78), where the price indexes are on
+# record for section 1's cost-of-living adjustment. For 2012 to 2017 the section read as it does
+# now but for (h)(2), which adjusted by the Consumer Price Index alone, and for (c)(1), which also
+# left out section 1400C; before 2012 it read otherwise (the amendment notes, pages 77 and 78; the
+# note on 2010 to 2011). For those years, and where the indexes are not on record, the dollar
+# amounts are an open issue, and so is all that rests on them.
+#
+# Read into the text, where it does not say so in words:
+#   - an expense paid or incurred while the adoption is not yet final is one "paid or incurred
+#     before the taxable year in which such adoption becomes final", so that a domestic adoption
+#     that has not become final, or never does, is allowed its expenses the year after they were
+#     paid (as (e)(1) implies by denying this only for a foreign adoption);
+#   - the dollar limitation of (b)(1) for a year is the year's amount, as (h) adjusts it, less what
+#     the years before took into account for the same adoption, though those were taken under
+#     lower amounts;
+#   - expenses for which no credit is allowed under (b)(3) are still qualified adoption expenses
+#     "actually paid or incurred" under (a)(3), and so reduce the amount a special needs adoption
+#     is treated as having paid;
+#   - (a)(3) is read for any child with special needs, as (d)(3) defines one, without asking
+#     whether the child is also an eligible child under (d)(2);
+#   - whether a child "has not attained age 18" is asked of the year an expense was paid: a year in
+#     which the child attains 18 is not told apart;
+#   - "reduced (but not below zero)" in (b)(2) is applied to the year's credit for all adoptions
+#     together, and not rounded: the text does not say to;
+#   - the limitation of section 26(a) "reduced by" the other credits is not taken below nothing,
+#     and a year whose taxable income is not on record, and so has no such limitation, carries
+#     nothing further; a year whose adjusted gross income is not on record has no credit worked
+#     out, since (b)(2) cannot be applied;
+#   - credits are used first-in first-out, the year's own credit last, being the newest;
+#   - (f)(1) by "rules similar to" section 21(e)(2) to (4): a taxpayer married at the close of the
+#     year (section 7703; and as 21(e)(3) says, not one legally separated) has the
+#     credit only on a joint return, unless living apart as 21(e)(4) describes. What becomes of
+#     credits carried into a year the credit is so denied is an open issue; the year's own credit
+#     does not arise.
+# Taken as stated: whether expenses are reasonable and necessary, directly related to the
+# adoption, lawful and not for a surrogate parenting arrangement ((d)(1)(A) and (B)); what of them
+# is reimbursed, allowed as a deduction or credit elsewhere, or paid with public funds; the State's
+# determinations of (d)(3); whether the child is a citizen or resident (section 217(h)(3)); the year
+# an adoption becomes final; the amounts sections 911, 931 and 933 exclude; adjusted gross income;
+# and, because they rest on this credit through section 26 and so cannot be derived here without a
+# circle, the other credits of subpart A that (c)(1) subtracts.
+# Not encoded: (g), the basis of property, which is not this credit; (i), the regulations,
+# including those that treat unmarried individuals adopting the same child as one taxpayer; the
+# rule noted on page 79 for expenses paid in a taxable year beginning before 2002, and the other
+# notes but for the effective date of the 2017 amendment.
+
+use rules.title26.elsewhere
+use rules.title26.sec2
+use rules.title26.sec26
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/23"
+
+types Taxpayer: party, Child: party, Year: number, Paid: number, Origin: number, Amount: USD,
+    Which: one of (:a3, :b1, :b2)
+
+# ---- what these pages take from the taxpayer, and from sections not yet encoded
+
+fact adoption_expenses_23(Taxpayer, Child, Year) = Amount
+    "reasonable and necessary adoption fees, court costs, attorney fees, and other expenses paid or incurred in the taxable year, directly related to, and for the principal purpose of, the taxpayer's legal adoption of the child, and not incurred in violation of State or Federal law or in carrying out any surrogate parenting arrangement"
+    attested by Taxpayer
+fact adoption_reimbursed_23(Taxpayer, Child, Year) = Amount
+    "of those expenses, what is reimbursed under an employer program or otherwise"
+    attested by Taxpayer
+fact adoption_allowed_elsewhere_23(Taxpayer, Child, Year) = Amount
+    "of those expenses, what a deduction or credit is allowed for under any other provision of chapter 1"
+    attested by Taxpayer
+fact adoption_grant_funded_23(Taxpayer, Child, Year) = Amount
+    "of those expenses, what is paid with funds received under any Federal, State, or local program"
+    attested by Taxpayer
+fact spouses_child_23(Taxpayer, Child) "the child is the child of the taxpayer's spouse"
+    attested by Taxpayer
+fact adoptee_under_18_23(Taxpayer, Child, Year) "the child had not attained age 18 when the year's expenses were paid or incurred"
+    attested by Taxpayer
+fact adoptee_incapable_23(Taxpayer, Child, Year) "the child is physically or mentally incapable of caring for himself"
+    attested by Taxpayer
+fact adoption_final_23(Taxpayer, Child) = Year "the taxable year in which the adoption becomes final"
+    attested by Taxpayer
+fact foreign_adoptee_23(Taxpayer, Child)
+    "the child is not a citizen or resident of the United States (as defined in section 217(h)(3))"
+    attested by Taxpayer
+fact state_found_not_returnable_23(Taxpayer, Child)
+    "a State has determined that the child cannot or should not be returned to the home of his parents"
+    attested by Taxpayer
+fact state_found_special_factor_23(Taxpayer, Child)
+    "the State has determined that there is a specific factor or condition with respect to the child because of which it is reasonable to conclude that the child cannot be placed with adoptive parents without providing adoption assistance"
+    attested by Taxpayer
+fact adoptee_tin_unknown_23(Taxpayer, Child, Year)
+    "the child's TIN is not known to the taxpayer, and the return for the year gives the child's name and age, or what the Secretary requires in their place under subsection (f)(2)(B)"
+    attested by Taxpayer
+fact apart_21e4_23(Taxpayer, Year)
+    "a married individual filing a separate return who, by rules similar to section 21(e)(4), is not considered married: keeps as home a household that is for more than half the year the principal place of abode of an eligible child, furnishes over half its cost, and whose spouse was not a member of it during the last 6 months of the year"
+    attested by Taxpayer
+fact agi_addback_23(Taxpayer, Year) = Amount
+    "the amounts excluded from gross income for the taxable year under sections 911, 931 and 933"
+    attested by Taxpayer
+fact other_credits_23c(Taxpayer, Year) = Amount
+    "the sum of the credits allowable under subpart A for the taxable year, other than sections 23 and 25D"
+    attested by Taxpayer
+
+term adoption_expenses_taken_23(Taxpayer, Child, Year) = Amount over Year
+    "the qualified adoption expenses taken into account under subsection (a) for the taxable year, for the adoption of the child"
+term adoption_credit_unused_23(Taxpayer, Origin, Year) = Amount over Year
+    "what is left, at the close of the taxable year, of the credit that arose in the year Origin, to be carried to the next"
+
+# ---- (d): the words the section defines
+
+rule 23(d)(2)(A) "an eligible child: one who has not attained age 18"
+    cites 23(d)(2) "The term ""eligible child"" means any individual who"
+    cites "has not attained age 18"
+    eligible_child_23(T, C, Y)
+    when
+        adoptee_under_18_23(T, C, Y)
+
+rule 23(d)(2)(B) "or is incapable of caring for himself"
+    cites "is physically or mentally incapable of caring for himself"
+    eligible_child_23(T, C, Y)
+    when
+        adoptee_incapable_23(T, C, Y)
+
+rule 23(d)(3) "a child with special needs: one the State finds cannot be returned home nor placed without adoption assistance, and who is a citizen or resident"
+    cites "The term ""child with special needs"" means any child if"
+    cites 23(d)(3)(A) "a State has determined that the child cannot or should not be returned to the home of his parents"
+    cites 23(d)(3)(B) "because of which it is reasonable to conclude that such child cannot be placed with adoptive parents without providing adoption assistance"
+    cites 23(d)(3)(C) "such child is a citizen or resident of the United States"
+    special_needs_23(T, C)
+    when
+        state_found_not_returnable_23(T, C)
+        state_found_special_factor_23(T, C)
+        not foreign_adoptee_23(T, C)
+
+rule 23(d)(1) "qualified adoption expenses: adoption expenses for an eligible child, but not what is reimbursed"
+    cites "The term ""qualified adoption expenses"" means reasonable and necessary adoption fees, court costs, attorney fees, and other expenses"
+    cites 23(d)(1)(A) "which are directly related to, and the principal purpose of which is for, the legal adoption of an eligible child by the taxpayer"
+    cites 23(d)(1)(B) "which are not incurred in violation of State or Federal law or in carrying out any surrogate parenting arrangement"
+    cites 23(d)(1)(D) "which are not reimbursed under an employer program or otherwise"
+    qualified_adoption_expenses_23(T, C, Y) = max($0, Paid - Reimbursed)
+    when
+        adoption_expenses_23(T, C, Y) = Paid
+        eligible_child_23(T, C, Y)
+        Reimbursed = sum of adoption_reimbursed_23(T, C, Y)
+
+rule 23(d)(1)(C) "nor any for adopting a child of one's spouse"
+    cites "which are not expenses in connection with the adoption by an individual of a child who is the child of such individual's spouse"
+    disapplies 23(d)(1) for qualified_adoption_expenses_23(T, C, Y)
+    when
+        spouses_child_23(T, C)
+
+rule 23(b)(3) "no credit for an expense a deduction or credit is allowed for elsewhere, nor to the extent public funds paid it"
+    cites 23(b)(3)(A) "No credit shall be allowed under subsection (a) for any expense for which a deduction or credit is allowed under any other provision of this chapter"
+    cites 23(b)(3)(B) "No credit shall be allowed under subsection (a) for any expense to the extent that funds for such expense are received under any Federal, State, or local program"
+    creditable_expenses_23(T, C, Y) = max($0, Qualified - Elsewhere - Grants)
+    when
+        qualified_adoption_expenses_23(T, C, Y) = Qualified
+        Elsewhere = sum of adoption_allowed_elsewhere_23(T, C, Y)
+        Grants = sum of adoption_grant_funded_23(T, C, Y)
+
+# ---- (a)(2) and (e): the year for which each year's expenses are allowed
+
+rule 23(a)(2)(A) "an expense paid before the year the adoption becomes final: the year after it was paid"
+    cites 23(a)(2) "The credit under paragraph (1) with respect to any expense shall be allowed"
+    cites "in the case of any expense paid or incurred before the taxable year in which such adoption becomes final, for the taxable year following the taxable year during which such expense is paid or incurred"
+    allowed_for_23(T, C, Next, Paid) = Amount
+    when
+        creditable_expenses_23(T, C, Paid) = Amount
+        not foreign_adoptee_23(T, C)
+        adoption_final_23(T, C) = Final
+        Paid < Final
+        Next = Paid + 1
+
+rule 23(a)(2)(A)-not-final "the same for a domestic adoption not yet final"
+    cites 23(e)(1) "subsection (a) shall not apply to any qualified adoption expense with respect to such adoption unless such adoption becomes final"
+    allowed_for_23(T, C, Next, Paid) = Amount
+    when
+        creditable_expenses_23(T, C, Paid) = Amount
+        not foreign_adoptee_23(T, C)
+        not adoption_final_23(T, C) = _
+        Next = Paid + 1
+
+rule 23(a)(2)(B) "an expense paid in or after the year it becomes final: that year"
+    cites "in the case of an expense paid or incurred during or after the taxable year in which such adoption becomes final, for the taxable year in which such expense is paid or incurred"
+    allowed_for_23(T, C, Paid, Paid) = Amount
+    when
+        creditable_expenses_23(T, C, Paid) = Amount
+        adoption_final_23(T, C) = Final
+        Paid >= Final
+
+rule 23(e)(2) "a foreign adoption, only once final: its earlier expenses as if paid in the year it becomes final"
+    cites 23(e) "In the case of an adoption of a child who is not a citizen or resident of the United States"
+    cites "any such expense which is paid or incurred before the taxable year in which such adoption becomes final shall be taken into account under this section as if such expense were paid or incurred during such year"
+    allowed_for_23(T, C, Final, Paid) = Amount
+    when
+        creditable_expenses_23(T, C, Paid) = Amount
+        foreign_adoptee_23(T, C)
+        adoption_final_23(T, C) = Final
+        Paid < Final
+
+rule claim-expenses "a year for which expenses for the adoption are allowed"
+    adoption_claim_23(T, C, Y)
+    when
+        allowed_for_23(T, C, Y, _) = _
+
+rule claim-special-needs "and the year a special needs adoption becomes final"
+    adoption_claim_23(T, C, Final)
+    when
+        special_needs_23(T, C)
+        adoption_final_23(T, C) = Final
+
+# ---- (h): the dollar amounts
+
+table 23(h)-amounts "the dollar amounts subsection (h) adjusts, as the text states them"
+    stated_amount_23(Which) = Amount
+    row a3  $10,000   cites 23(a)(3) "in an amount equal to the excess (if any) of $10,000 over the aggregate qualified adoption expenses"
+    row b1  $10,000   cites 23(b)(1) "shall not exceed $10,000"
+    row b2  $150,000  cites 23(b)(2)(A)(i) "the amount (if any) by which the taxpayer's adjusted gross income exceeds $150,000"
+
+rule 23(h)-not-settled "the dollar amounts for a year this edition does not settle: before 2018 (h) adjusted them otherwise, and before 2012 the section read otherwise; or the price indexes are not on record"
+    dollar_amount_23(Y, W) = unencoded
+    when
+        adoption_claim_23(_, _, Y)
+        stated_amount_23(W) = _
+
+rule 23(h) "after 2017, each increased by the cost-of-living adjustment since 2001, to the nearest multiple of $10"
+    overrides 23(h)-not-settled
+    cites "In the case of a taxable year beginning after December 31, 2002, each of the dollar amounts in subsection (a)(3) and paragraphs (1) and (2)(A)(i) of subsection (b) shall be increased by an amount equal to"
+    cites 23(h)(1) "such dollar amount, multiplied by"
+    cites 23(h)(2) "the cost-of-living adjustment determined under section 1(f)(3) for the calendar year in which the taxable year begins, determined by substituting ""calendar year 2001"" for ""calendar year 2016"" in subparagraph (A)(ii) thereof"
+    cites "If any amount as increased under the preceding sentence is not a multiple of $10, such amount shall be rounded to the nearest multiple of $10"
+    cites PL115-97.11002(e) "applicable to taxable years beginning after Dec. 31, 2017"
+    dollar_amount_23(Y, W) = nearest(Stated + Stated * Adjustment, $10)
+    when
+        cost_of_living_adjustment(Y, 2001) = Adjustment
+        Y >= 2018
+        stated_amount_23(W) = Stated
+
+# ---- (a)(3): a special needs adoption
+
+rule 23(a)(3) "a special needs adoption is treated as having paid, in the year it becomes final, the dollar amount less what was actually paid"
+    cites "In the case of an adoption of a child with special needs which becomes final during a taxable year, the taxpayer shall be treated as having paid during such year qualified adoption expenses with respect to such adoption in an amount equal to the excess (if any) of $10,000 over the aggregate qualified adoption expenses actually paid or incurred by the taxpayer with respect to such adoption during such taxable year and all prior taxable years"
+    deemed_paid_23(T, C, Final) = max($0, Limit - Actual)
+    when
+        special_needs_23(T, C)
+        adoption_final_23(T, C) = Final
+        dollar_amount_23(Final, :a3) = Limit
+        Actual = sum of qualified_adoption_expenses_23(T, C, P) where P <= Final
+
+rule 23(a)(1)-expenses "the qualified adoption expenses the year allows for the adoption: those paid, and those treated as paid"
+    cites 23(a)(1) "the amount of the qualified adoption expenses paid or incurred by the taxpayer"
+    adoption_expenses_allowed_23(T, C, Y) = Actual + Deemed
+    when
+        adoption_claim_23(T, C, Y)
+        Actual = sum of allowed_for_23(T, C, Y, _)
+        Deemed = sum of deemed_paid_23(T, C, Y)
+
+# ---- (b)(1) and (f)(2): what each year takes into account for each adoption
+
+rule 23(b)(1) "taken into account: what the year allows, up to the dollar limitation less what earlier years took for the adoption"
+    cites "The aggregate amount of qualified adoption expenses which may be taken into account under subsection (a) for all taxable years with respect to the adoption of a child by the taxpayer shall not exceed $10,000"
+    adoption_expenses_taken_23(T, C, Y) = min(Allowed, max($0, Limit - Earlier))
+    when
+        adoption_expenses_allowed_23(T, C, Y) = Allowed
+        dollar_amount_23(Y, :b1) = Limit
+        Earlier = sum of adoption_expenses_taken_23(T, C, E) where E < Y
+
+rule 23(f)(2)-tin "the return gives the child's TIN"
+    cites 23(f)(2)(A) "the taxpayer includes (if known) the name, age, and TIN of such child on the return of tax for the taxable year"
+    identified_23(T, C, Y)
+    when
+        taxpayer_id(T, C, Y)
+
+rule 23(f)(2)-unknown "or the TIN is not known, and the return gives what it must in its place"
+    cites 23(f)(2)(B) "The Secretary may, in lieu of the information referred to in subparagraph (A), require other information meeting the purposes of subparagraph (A)"
+    identified_23(T, C, Y)
+    when
+        adoptee_tin_unknown_23(T, C, Y)
+
+rule 23(f)(2)(A) "no credit for a child the return does not identify"
+    overrides 23(b)(1)
+    cites "No credit shall be allowed under this section with respect to any eligible child unless"
+    adoption_expenses_taken_23(T, C, Y) = $0
+    when
+        adoption_expenses_allowed_23(T, C, Y) = _
+        not identified_23(T, C, Y)
+
+# ---- (b)(2): the income limitation
+
+rule 23(a)(1)-individual "an individual"
+    cites 23(a)(1) "In the case of an individual"
+    adoption_individual_23(T, Y)
+    when
+        adjusted_gross_income(T, Y) = _
+        individual(T)
+
+rule 23(a)(1)-joint "or a couple making a joint return"
+    adoption_individual_23(T, Y)
+    when
+        adjusted_gross_income(T, Y) = _
+        joint_return(T, Y)
+
+rule 23(b)(2)(B) "adjusted gross income, without the exclusions of sections 911, 931 and 933"
+    cites "adjusted gross income shall be determined without regard to sections 911, 931, and 933"
+    adoption_agi_23(T, Y) = Income + Excluded
+    when
+        adjusted_gross_income(T, Y) = Income
+        Excluded = sum of agi_addback_23(T, Y)
+
+rule 23(b)(2)(A) "the year's credit, before carryforwards: the expenses taken into account, reduced in the ratio adjusted gross income over $150,000 bears to $40,000"
+    cites "The amount allowable as a credit under subsection (a) for any taxable year (determined without regard to subsection (c)) shall be reduced (but not below zero) by an amount which bears the same ratio to the amount so allowable (determined without regard to this paragraph but with regard to paragraph (1)) as"
+    cites 23(b)(2)(A)(i) "the amount (if any) by which the taxpayer's adjusted gross income exceeds $150,000, bears to"
+    cites 23(b)(2)(A)(ii) "$40,000"
+    adoption_credit_arising_23(T, Y) = max($0, Total - Total * (Excess / $40,000))
+    when
+        adoption_individual_23(T, Y)
+        adoption_expenses_taken_23(T, _, Y) = _
+        Total = sum of adoption_expenses_taken_23(T, _, Y)
+        adoption_agi_23(T, Y) = Income
+        dollar_amount_23(Y, :b2) = Threshold
+        Excess = max($0, Income - Threshold)
+
+# ---- (c): carryforwards
+
+rule 23(c)(1)-room "the room the tax leaves for this credit: the limitation of section 26(a), less the other credits of the subpart but section 25D"
+    cites 23(c)(1) "the limitation imposed by section 26(a) for such taxable year reduced by the sum of the credits allowable under this subpart (other than this section and section 25D)"
+    adoption_room_23(T, Y) = max($0, Limit - Others)
+    when
+        limit_26(T, Y) = Limit
+        Others = sum of other_credits_23c(T, Y)
+
+rule 23(c)(1) "what of the year's own credit the room does not take, after the credits carried into the year, is carried to the next"
+    cites "If the credit allowable under subsection (a) for any taxable year exceeds"
+    cites "such excess shall be carried to the succeeding taxable year"
+    cites 23(c)(2) "credits shall be treated as used on a first-in first-out basis"
+    adoption_credit_unused_23(T, Y, Y) = Left
+    when
+        adoption_credit_arising_23(T, Y) = Arising
+        adoption_room_23(T, Y) = Room
+        Prev = Y - 1
+        Carried = sum of adoption_credit_unused_23(T, _, Prev)
+        Left = Arising - min(Arising, max($0, Room - Carried))
+        Left > $0
+
+rule 23(c)(2) "and what the room does not take of a credit carried into the year, oldest first, until the fifth year after it arose"
+    cites "No credit may be carried forward under this subsection to any taxable year following the fifth taxable year after the taxable year in which the credit arose"
+    cites "credits shall be treated as used on a first-in first-out basis"
+    adoption_credit_unused_23(T, O, Y) = Left
+    when
+        adoption_room_23(T, Y) = Room
+        Prev = Y - 1
+        adoption_credit_unused_23(T, O, Prev) = Avail
+        O >= Y - 4
+        Older = sum of adoption_credit_unused_23(T, Earlier, Prev) where Earlier < O
+        Left = Avail - min(Avail, max($0, Room - Older))
+        Left > $0
+
+rule 23(c)(1)-carried "carried into a year: what was left at the close of the year before"
+    cites "and added to the credit allowable under subsection (a) for such taxable year"
+    adoption_credit_carried_23(T, Y) = Sum
+    when
+        adoption_credit_unused_23(T, _, Prev) = _
+        Y = Prev + 1
+        Sum = sum of adoption_credit_unused_23(T, _, Prev)
+
+# ---- (a)(1): the credit
+
+rule 23(a)(1) "the credit for the year: its own, and what is carried into it"
+    cites "there shall be allowed as a credit against the tax imposed by this chapter the amount of the qualified adoption expenses paid or incurred by the taxpayer"
+    credit(T, Y, :sec23) = Arising + Carried
+    when
+        adoption_credit_arising_23(T, Y) = Arising
+        Carried = sum of adoption_credit_carried_23(T, Y)
+
+rule 23(a)(1)-carried-only "a year with only a credit carried into it"
+    cites 23(c)(1) "added to the credit allowable under subsection (a) for such taxable year"
+    credit(T, Y, :sec23) = Carried
+    when
+        adoption_credit_carried_23(T, Y) = Carried
+        not adoption_claim_23(T, _, Y)
+
+# ---- (f)(1): married couples must file joint returns
+
+rule 23(f)(1)-married "married at the close of the year, without a joint return, neither legally separated nor living apart as section 21(e)(4) describes"
+    cites 23(f)(1) "Rules similar to the rules of paragraphs (2), (3), and (4) of section 21(e) shall apply for purposes of this section"
+    cites 21(e)(3) "An individual legally separated from his spouse under a decree of divorce or of separate maintenance shall not be considered as married"
+    cites 21(e)(4) "such individual shall not be considered as married"
+    adoption_denied_23(T, Y)
+    when
+        married(T, Y)
+        not joint_return(T, Y)
+        not legally_separated(T, Y)
+        not apart_21e4_23(T, Y)
+
+rule 23(f)(1) "the credit is allowed only on a joint return"
+    cites 21(e)(2) "If the taxpayer is married at the close of the taxable year, the credit shall be allowed under subsection (a) only if the taxpayer and his spouse file a joint return for the taxable year"
+    disapplies 23(a)(1) for credit(T, Y, :sec23)
+    disapplies 23(a)(1)-carried-only for credit(T, Y, :sec23)
+    when
+        adoption_denied_23(T, Y)
+
+rule 23(f)(1)-own "so the year's own credit does not arise, to be carried"
+    disapplies 23(c)(1) for adoption_credit_unused_23(T, Y, Y)
+    when
+        adoption_denied_23(T, Y)
+
+rule 23(f)(1)-carried "and what becomes of a credit carried into such a year is an open issue"
+    overrides 23(c)(2)
+    adoption_credit_unused_23(T, O, Y) = unencoded
+    when
+        adoption_denied_23(T, Y)
+        Prev = Y - 1
+        adoption_credit_unused_23(T, O, Prev) = _
+        O >= Y - 4

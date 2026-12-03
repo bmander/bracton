@@ -1,0 +1,20 @@
+public sec26_credits "A stand-in for the sections of subpart A, for the cases of section 26 alone"
+
+use rules.title26.elsewhere
+
+types Taxpayer: party, Year: number, Amount: USD, Section: symbol
+
+fact stated_credit(Taxpayer, Year, Section) = Amount "a credit as the case states it"
+    attested by Taxpayer
+fact stated_refundable(Taxpayer, Year, Section) = Amount "the part of it treated as a credit of subpart C"
+    attested by Taxpayer
+
+rule stated "the credit as stated"
+    credit(T, Y, S) = Amount
+    when
+        stated_credit(T, Y, S) = Amount
+
+rule stated-refundable "and its refundable part"
+    refundable_credit(T, Y, S) = Amount
+    when
+        stated_refundable(T, Y, S) = Amount

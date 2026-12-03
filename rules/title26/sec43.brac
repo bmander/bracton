@@ -1,0 +1,59 @@
+public sec43 "Enhanced oil recovery credit: 26 U.S.C. 43 (United States Code, 2024 edition, pages 243 to 245)"
+# The enhanced oil recovery credit, a business credit of section 38(b), as the 2024 edition prints
+# it: 15 percent of the costs of a qualified enhanced oil recovery project, phased out as the
+# reference price of crude oil for the year before rises over $28, adjusted for inflation since
+# 1990, by a sixth for each dollar.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+# What is decided: a taxable year beginning after 1990 (Pub. L. 101-508, section 11511(d), the note
+# on page 245), where the reference price and the GNP implicit price deflators are on record
+# (elsewhere.brac). Subsection (b) has read as it does since.
+#
+# Read into the text, where it does not say so in words: the reduction of (b)(1) takes the credit no
+# lower than nothing; the $28 as adjusted is not rounded.
+# Not encoded, and taken as stated: which costs are qualified enhanced oil recovery costs ((c)),
+# with the at-risk rules of (c)(3); (d), the deductions and basis the credit reduces.
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/43"
+
+types Taxpayer: party, Year: number, Amount: USD
+
+fact recovery_costs_43(Taxpayer, Year) = Amount
+    "the taxpayer's qualified enhanced oil recovery costs for the taxable year, as subsection (c) defines them"
+    attested by Taxpayer
+fact elects_out_43(Taxpayer, Year) "the taxpayer elects to have the section not apply for the taxable year"
+    attested by Taxpayer
+
+rule 43(b)(3) "$28, multiplied by last year's GNP implicit price deflator over 1990's"
+    cites 43(b)(3)(A) "there shall be substituted for the $28 amount under paragraph (1)(A) an amount equal to the product of"
+    cites 43(b)(3)(B) "a fraction the numerator of which is the GNP implicit price deflator for the preceding calendar year and the denominator of which is the GNP implicit price deflator for 1990"
+    threshold_43(Y) = $28 * Last / Base
+    when
+        recovery_costs_43(_, Y) = _
+        Y > 1991
+        gnp_price_deflator(Y - 1) = Last
+        gnp_price_deflator(1990) = Base
+
+rule 43(b)(1)-1991 "$28 for 1991"
+    cites 43(b)(1)(A) "the amount by which the reference price for the calendar year preceding the calendar year in which the taxable year begins exceeds $28, bears to"
+    threshold_43(1991) = $28
+    when
+        recovery_costs_43(_, 1991) = _
+
+rule 43(a) "15 percent of the costs, reduced as last year's reference price exceeds the threshold, by a sixth for each dollar"
+    cites "an amount equal to 15 percent of the taxpayer's qualified enhanced oil recovery costs for such taxable year"
+    cites 43(b)(1) "shall be reduced by an amount which bears the same ratio to the amount of such credit (determined without regard to this paragraph) as"
+    cites 43(b)(1)(B) "$6"
+    cites PL101-508.11511(d) "shall apply to costs paid or incurred in taxable years beginning after December 31, 1990"
+    business_credit(T, Y, :sec43) = Credit - Credit * min(1, max($0, Price - Threshold) / $6)
+    when
+        recovery_costs_43(T, Y) = Costs
+        Y > 1990
+        not elects_out_43(T, Y)
+        Credit = Costs * 15%
+        oil_reference_price(Y - 1) = Price
+        threshold_43(Y) = Threshold

@@ -1,0 +1,33 @@
+case sec45R "Section 45R: the small employer health insurance credit, 2010 to 2013"
+# Each worked by hand. The dollar amount for these years is $25,000.
+
+use rules.title26.sec45R
+
+# 2012: 10,400 hours, 5 full-time equivalents, $100,000 of wages, $20,000 a head; contributions of
+# $30,000 against $28,000 at the average premium: 35% of $28,000 = $9,800, and no reduction
+event wages_45R(diner, 2012) = $100,000 on 2013-03-15 attested by diner
+event hours_of_service_45R(diner, 2012) = 10,400 on 2013-03-15 attested by diner
+event arrangement_45R(diner, 2012) on 2013-03-15 attested by diner
+event contributions_45R(diner, 2012) = $30,000 on 2013-03-15 attested by diner
+event average_premium_contributions_45R(diner, 2012) = $28,000 on 2013-03-15 attested by diner
+expect business_credit(diner, 2012, sec45R) = $9,800
+
+# 2013: 16 full-time equivalents (33,280 hours), $480,000 of wages, $30,000 a head; $40,000 of
+# contributions at 35% = $14,000; reduced by 6/15 ($5,600) and by $5,000/$25,000 ($2,800): $5,600
+event wages_45R(garage, 2013) = $480,000 on 2014-03-15 attested by garage
+event hours_of_service_45R(garage, 2013) = 33,280 on 2014-03-15 attested by garage
+event arrangement_45R(garage, 2013) on 2014-03-15 attested by garage
+event contributions_45R(garage, 2013) = $40,000 on 2014-03-15 attested by garage
+event average_premium_contributions_45R(garage, 2013) = $45,000 on 2014-03-15 attested by garage
+expect business_credit(garage, 2013, sec45R) = $5,600
+
+# a tax-exempt employer in 2011, 4 full-time equivalents at $22,000: 25% of $20,000 = $5,000, but
+# its payroll taxes for 2011 were $4,000, so a credit of subpart C of $4,000
+event tax_exempt_45R(charity) on 2012-05-15 attested by charity
+event wages_45R(charity, 2011) = $88,000 on 2012-05-15 attested by charity
+event hours_of_service_45R(charity, 2011) = 8,320 on 2012-05-15 attested by charity
+event arrangement_45R(charity, 2011) on 2012-05-15 attested by charity
+event contributions_45R(charity, 2011) = $20,000 on 2012-05-15 attested by charity
+event average_premium_contributions_45R(charity, 2011) = $25,000 on 2012-05-15 attested by charity
+event payroll_taxes_45R(charity, 2011) = $4,000 on 2012-05-15 attested by charity
+expect credit(charity, 2011, sec45R) = $4,000

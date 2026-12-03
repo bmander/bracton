@@ -1,0 +1,78 @@
+public sec45F "Employer-provided child care credit: 26 U.S.C. 45F (United States Code, 2024 edition, pages 275 to 277)"
+# The employer-provided child care credit, a business credit of section 38(b), as the 2024 edition
+# prints it: 25 percent of qualified child care expenditures and 10 percent of resource and referral
+# expenditures, up to $150,000 a year; and the recapture of the credit for a facility that ceases
+# to be one within ten years.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+#
+# What is decided: the credit for any taxable year, the rates and limit being those the section
+# has had since it was enacted (Pub. L. 107-16, 2001); and the increase in tax on a recapture event,
+# from the credit for the facility's acquisition and construction that reduced tax, taken as stated.
+# Not encoded, and taken as stated: what are qualified child care expenditures, a qualified child
+# care facility, and resource and referral expenditures ((c)); whether an event is a recapture
+# event, and the casualty loss exception of (d)(4)(C); how much the credit for acquisition and
+# construction reduced tax ((d)(1)(B) and (d)(4)(A)); the aggregation and allocation of (e).
+
+use rules.title26.elsewhere
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45F"
+
+types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Nth: number, Rate: number
+
+fact child_care_expenditures(Taxpayer, Year) = Amount "qualified child care expenditures paid or incurred in the taxable year"
+    attested by Taxpayer
+fact referral_expenditures(Taxpayer, Year) = Amount "qualified child care resource and referral expenditures paid or incurred in the taxable year"
+    attested by Taxpayer
+fact facility_placed_45F(Taxpayer, Facility) = Year "the taxable year in which the qualified child care facility was placed in service"
+    attested by Taxpayer
+fact recapture_event_45F(Taxpayer, Facility) = Year "the taxable year at whose close there is a recapture event for the facility"
+    attested by Taxpayer
+fact construction_credit_used_45F(Taxpayer, Facility) = Amount
+    "the aggregate decrease in the credits allowed under section 38 for prior years, and used to reduce tax, had the facility's acquisition and construction expenditures been zero"
+    attested by Taxpayer
+
+rule 45F(a) "25 percent of qualified child care expenditures and 10 percent of resource and referral expenditures, up to $150,000"
+    cites 45F(a)(1) "25 percent of the qualified child care expenditures"
+    cites 45F(a)(2) "10 percent of the qualified child care resource and referral expenditures"
+    cites 45F(b) "The credit allowable under subsection (a) for any taxable year shall not exceed $150,000"
+    business_credit(T, Y, :sec45F) = min(Care * 25% + Referral * 10%, $150,000)
+    when
+        child_care_spending_45F(T, Y)
+        Care = sum of child_care_expenditures(T, Y)
+        Referral = sum of referral_expenditures(T, Y)
+
+rule care "a year of child care expenditures"
+    child_care_spending_45F(T, Y)
+    when
+        child_care_expenditures(T, Y) = _
+
+rule referral "or of resource and referral expenditures"
+    child_care_spending_45F(T, Y)
+    when
+        referral_expenditures(T, Y) = _
+
+table 45F(d)(2)(A) "the applicable recapture percentage, by the year of the recapture event, year 1 being the year the facility was placed in service"
+    cites 45F(d)(2)(A) "If the recapture event occurs in years 1-3 Year 4 Year 5 Year 6 Year 7 Year 8 Years 9 and 10 Years 11 and thereafter The applicable recapture percentage is 100 85 70 55 40 25 10 0"
+    recapture_percentage_45F(Nth) = Rate
+    row 1   100%
+    row 2   100%
+    row 3   100%
+    row 4   85%
+    row 5   70%
+    row 6   55%
+    row 7   40%
+    row 8   25%
+    row 9   10%
+    row 10  10%
+
+rule 45F(d)(1) "on a recapture event, the tax increases by the applicable recapture percentage of the credit for acquisition and construction"
+    cites "the tax of the taxpayer under this chapter for such taxable year shall be increased by an amount equal to the product of"
+    cites 45F(d)(2)(B) "year 1 shall begin on the first day of the taxable year in which the qualified child care facility is placed in service"
+    recapture_45F(T, Y) = Rate * Used
+    when
+        recapture_event_45F(T, F) = Y
+        facility_placed_45F(T, F) = Placed
+        recapture_percentage_45F(Y - Placed + 1) = Rate
+        construction_credit_used_45F(T, F) = Used

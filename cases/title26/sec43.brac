@@ -1,0 +1,31 @@
+case sec43 "Section 43: the enhanced oil recovery credit"
+# Each worked by hand. The deflators and prices are chosen to give round numbers, not the published
+# ones.
+
+use rules.title26.sec43
+
+event gnp_price_deflator(1990) = 100 on 1991-03-01 attested by department_of_commerce
+event gnp_price_deflator(1999) = 125 on 2000-03-01 attested by department_of_commerce
+event gnp_price_deflator(2005) = 150 on 2006-03-01 attested by department_of_commerce
+event gnp_price_deflator(2006) = 155 on 2007-03-01 attested by department_of_commerce
+event oil_reference_price(1990) = $28.50 on 1991-04-01 attested by secretary
+event oil_reference_price(1999) = $17 on 2000-04-01 attested by secretary
+event oil_reference_price(2005) = $45 on 2006-04-01 attested by secretary
+event oil_reference_price(2006) = $60 on 2007-04-01 attested by secretary
+
+# 1991: 15 percent of $120,000 is $18,000; 1990's price is 50 cents over $28, a twelfth of $6:
+# $18,000 - $1,500 = $16,500
+event recovery_costs_43(operator, 1991) = $120,000 on 1992-03-15 attested by operator
+expect business_credit(operator, 1991, sec43) = $16,500
+
+# 2000: $28 x 125/100 = $35; 1999's price of $17 is under it: 15 percent of $1,000,000, $150,000
+event recovery_costs_43(operator, 2000) = $1,000,000 on 2001-03-15 attested by operator
+expect business_credit(operator, 2000, sec43) = $150,000
+
+# 2006: $28 x 150/100 = $42; 2005's $45 is $3 over, half of $6: $75,000
+event recovery_costs_43(operator, 2006) = $1,000,000 on 2007-03-15 attested by operator
+expect business_credit(operator, 2006, sec43) = $75,000
+
+# 2007: $28 x 155/100 = $43.40; 2006's $60 is more than $6 over: nothing
+event recovery_costs_43(operator, 2007) = $1,000,000 on 2008-03-15 attested by operator
+expect business_credit(operator, 2007, sec43) = $0

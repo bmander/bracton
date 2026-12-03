@@ -1,0 +1,48 @@
+case three_more_credits "Sections 45C, 45G and 45W: orphan drugs, railroad track, commercial clean vehicles"
+# Each worked by hand.
+
+use rules.title26.sec45C
+use rules.title26.sec45G
+use rules.title26.sec45W
+
+# section 45C, 2024: 25% of $2,000,000 of clinical testing expenses
+event clinical_testing_expenses(pharma, 2024) = $2,000,000 on 2025-04-15 attested by pharma
+event elects_45C(pharma, 2024) on 2025-04-15 attested by pharma
+expect business_credit(pharma, 2024, sec45C) = $500,000
+
+# section 45G, 2024: 40% of $500,000 is $200,000, but 30 miles x $3,500 = $105,000
+event track_expenditures(shortline, 2024) = $500,000 on 2025-04-15 attested by shortline
+event track_miles_45G(shortline, 2024) = 30 on 2025-04-15 attested by shortline
+expect business_credit(shortline, 2024, sec45G) = $105,000
+
+# 2022: 50% of $100,000, under 30 miles x $3,500
+event track_expenditures(shortline, 2022) = $100,000 on 2023-04-15 attested by shortline
+event track_miles_45G(shortline, 2022) = 30 on 2023-04-15 attested by shortline
+expect business_credit(shortline, 2022, sec45G) = $50,000
+
+# section 45W, 2024: an electric van, basis $60,000, 30% = $18,000, incremental cost $12,000,
+# capped at $7,500 under 14,000 pounds; and an electric truck, basis $300,000, 30% = $90,000,
+# incremental cost $150,000, capped at $40,000
+event commercial_vehicle_acquired(fleet, van1) = 2024-02-01 on 2025-04-15 attested by fleet
+event commercial_vehicle_placed(fleet, van1) = 2024 on 2025-04-15 attested by fleet
+event commercial_vehicle_basis(fleet, van1) = $60,000 on 2025-04-15 attested by fleet
+event incremental_cost_45W(fleet, van1) = $12,000 on 2025-04-15 attested by fleet
+event no_combustion_engine(fleet, van1) on 2025-04-15 attested by fleet
+event light_vehicle_45W(fleet, van1) on 2025-04-15 attested by fleet
+event vin_on_return_45W(fleet, van1) on 2025-04-15 attested by fleet
+event commercial_vehicle_acquired(fleet, truck1) = 2024-03-01 on 2025-04-15 attested by fleet
+event commercial_vehicle_placed(fleet, truck1) = 2024 on 2025-04-15 attested by fleet
+event commercial_vehicle_basis(fleet, truck1) = $300,000 on 2025-04-15 attested by fleet
+event incremental_cost_45W(fleet, truck1) = $150,000 on 2025-04-15 attested by fleet
+event no_combustion_engine(fleet, truck1) on 2025-04-15 attested by fleet
+event vin_on_return_45W(fleet, truck1) on 2025-04-15 attested by fleet
+expect business_credit(fleet, 2024, sec45W) = $47,500
+
+# a plug-in hybrid van, basis $50,000: 15% = $7,500, but its incremental cost is $5,000
+event commercial_vehicle_acquired(plumber, van2) = 2023-05-01 on 2024-04-15 attested by plumber
+event commercial_vehicle_placed(plumber, van2) = 2023 on 2024-04-15 attested by plumber
+event commercial_vehicle_basis(plumber, van2) = $50,000 on 2024-04-15 attested by plumber
+event incremental_cost_45W(plumber, van2) = $5,000 on 2024-04-15 attested by plumber
+event light_vehicle_45W(plumber, van2) on 2024-04-15 attested by plumber
+event vin_on_return_45W(plumber, van2) on 2024-04-15 attested by plumber
+expect business_credit(plumber, 2023, sec45W) = $5,000

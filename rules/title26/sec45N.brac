@@ -1,0 +1,37 @@
+public sec45N "Mine rescue team training credit: 26 U.S.C. 45N (United States Code, 2024 edition, pages 292 and 293)"
+# The mine rescue team training credit, a business credit of section 38(b), as the 2024 edition
+# prints it: for each qualified mine rescue team employee, the lesser of 20 percent of the training
+# program costs and $10,000.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+# What is decided: a taxable year beginning in 2007 (when Pub. L. 109-432 added the section, for
+# taxable years beginning after December 31, 2006) through 2021, after which (e) ends it.
+# Not encoded, and taken as stated: who is a qualified mine rescue team employee ((b)) and an
+# eligible employer ((c)).
+
+use rules.title26.elsewhere
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45N"
+
+types Employer: party, Worker: party, Year: number, Amount: USD
+
+fact mine_rescue_training_costs(Employer, Worker, Year) = Amount
+    "training program costs paid or incurred for a qualified mine rescue team employee of an eligible employer, including wages while attending"
+    attested by Employer
+
+rule 45N(a) "for each employee, the lesser of 20 percent of the training costs and $10,000"
+    cites 45N(a)(1) "20 percent of the amount paid or incurred by the taxpayer during the taxable year with respect to the training program costs"
+    cites 45N(a) "including wages of such employee while attending such program), or (2) $10,000"
+    per_employee_45N(E, Y, W) = min(Costs * 20%, $10,000)
+    when
+        mine_rescue_training_costs(E, W, Y) = Costs
+
+rule 45N "the credit, for a year beginning in 2007 through 2021"
+    cites 45N(e) "This section shall not apply to taxable years beginning after December 31, 2021"
+    business_credit(E, Y, :sec45N) = Total
+    when
+        per_employee_45N(E, Y, _) = _
+        Y >= 2007
+        Y <= 2021
+        Total = sum of per_employee_45N(E, Y, _)

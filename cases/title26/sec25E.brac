@@ -1,0 +1,356 @@
+case sec25E "Section 25E: the credit for a previously-owned clean vehicle"
+# Each worked by hand from the words of the section: 30 percent of the sale price, not more than
+# $4,000; a sale price of no more than $25,000; the threshold of modified adjusted gross income by
+# filing status, tested on the lesser of the year's and the year before's; not more than once in
+# three years; the model year; the effective date and the transfer to the dealer.
+
+use rules.title26.sec25E
+
+# 2024, single, modified adjusted gross income $60,000, under $75,000: 30 percent of a $20,000
+# sale price is $6,000, more than $4,000, so $4,000 ((a)(1))
+event individual(ana) on 2025-04-15 attested by ana
+event adjusted_gross_income(ana, 2024) = $60,000 on 2025-04-15 attested by ana
+event used_clean_vehicle_bought(ana, ana_car) = 2024-03-10 on 2025-04-15 attested by ana
+event used_clean_vehicle_placed_in_service(ana, ana_car) = 2024 on 2025-04-15 attested by ana
+event used_clean_vehicle_sale_price(ana, ana_car) = $20,000 on 2025-04-15 attested by ana
+event used_clean_vehicle_model_year(ana, ana_car) = 2020 on 2025-04-15 attested by ana
+event used_clean_vehicle_original_use_by_other(ana, ana_car) on 2025-04-15 attested by ana
+event used_clean_vehicle_sold_by_dealer(ana, ana_car) on 2025-04-15 attested by ana
+event used_clean_vehicle_first_transfer(ana, ana_car) on 2025-04-15 attested by ana
+event used_clean_vehicle_meets_30D(ana, ana_car) on 2025-04-15 attested by ana
+event used_clean_vehicle_for_use(ana, ana_car) on 2025-04-15 attested by ana
+event used_clean_vehicle_vin_on_return(ana, ana_car, 2024) on 2025-04-15 attested by ana
+expect credit(ana, 2024, sec25E) = $4,000
+
+# 2024, single, $50,000: 30 percent of a $10,000 sale price, $3,000 ((a)(2))
+event individual(ben) on 2025-04-15 attested by ben
+event adjusted_gross_income(ben, 2024) = $50,000 on 2025-04-15 attested by ben
+event used_clean_vehicle_bought(ben, ben_car) = 2024-05-01 on 2025-04-15 attested by ben
+event used_clean_vehicle_placed_in_service(ben, ben_car) = 2024 on 2025-04-15 attested by ben
+event used_clean_vehicle_sale_price(ben, ben_car) = $10,000 on 2025-04-15 attested by ben
+event used_clean_vehicle_model_year(ben, ben_car) = 2019 on 2025-04-15 attested by ben
+event used_clean_vehicle_original_use_by_other(ben, ben_car) on 2025-04-15 attested by ben
+event used_clean_vehicle_sold_by_dealer(ben, ben_car) on 2025-04-15 attested by ben
+event used_clean_vehicle_first_transfer(ben, ben_car) on 2025-04-15 attested by ben
+event used_clean_vehicle_meets_30D(ben, ben_car) on 2025-04-15 attested by ben
+event used_clean_vehicle_for_use(ben, ben_car) on 2025-04-15 attested by ben
+event used_clean_vehicle_vin_on_return(ben, ben_car, 2024) on 2025-04-15 attested by ben
+expect credit(ben, 2024, sec25E) = $3,000
+
+# 2024: a sale price of $25,500 is over $25,000, so the sale is not a qualified sale ((c)(2)(B)):
+# nothing
+event individual(cam) on 2025-04-15 attested by cam
+event adjusted_gross_income(cam, 2024) = $50,000 on 2025-04-15 attested by cam
+event used_clean_vehicle_bought(cam, cam_car) = 2024-05-01 on 2025-04-15 attested by cam
+event used_clean_vehicle_placed_in_service(cam, cam_car) = 2024 on 2025-04-15 attested by cam
+event used_clean_vehicle_sale_price(cam, cam_car) = $25,500 on 2025-04-15 attested by cam
+event used_clean_vehicle_model_year(cam, cam_car) = 2019 on 2025-04-15 attested by cam
+event used_clean_vehicle_original_use_by_other(cam, cam_car) on 2025-04-15 attested by cam
+event used_clean_vehicle_sold_by_dealer(cam, cam_car) on 2025-04-15 attested by cam
+event used_clean_vehicle_first_transfer(cam, cam_car) on 2025-04-15 attested by cam
+event used_clean_vehicle_meets_30D(cam, cam_car) on 2025-04-15 attested by cam
+event used_clean_vehicle_for_use(cam, cam_car) on 2025-04-15 attested by cam
+event used_clean_vehicle_vin_on_return(cam, cam_car, 2024) on 2025-04-15 attested by cam
+expect credit(cam, 2024, sec25E) = $0
+
+# 2024, head of household: $120,000 this year is over $112,500, but the year before's $100,000 is
+# not, and the lesser of the two decides ((b)(1)(A)): 30 percent of $12,000, $3,600
+event individual(dot) on 2025-04-15 attested by dot
+event adjusted_gross_income(dot, 2024) = $120,000 on 2025-04-15 attested by dot
+event adjusted_gross_income(dot, 2023) = $100,000 on 2025-04-15 attested by dot
+event household_cost(dot, dot_home, 2024) = $30,000 on 2025-04-15 attested by dot
+event cost_furnished(dot, dot_home, 2024) = $30,000 on 2025-04-15 attested by dot
+event own_home(dot, dot_home, 2024) on 2025-04-15 attested by dot
+event abode_over_half(dot, dot_home, dot_son, 2024) on 2025-04-15 attested by dot
+event qualifying_child(dot, dot_son, 2024) on 2025-04-15 attested by dot
+event used_clean_vehicle_bought(dot, dot_car) = 2024-07-01 on 2025-04-15 attested by dot
+event used_clean_vehicle_placed_in_service(dot, dot_car) = 2024 on 2025-04-15 attested by dot
+event used_clean_vehicle_sale_price(dot, dot_car) = $12,000 on 2025-04-15 attested by dot
+event used_clean_vehicle_model_year(dot, dot_car) = 2021 on 2025-04-15 attested by dot
+event used_clean_vehicle_original_use_by_other(dot, dot_car) on 2025-04-15 attested by dot
+event used_clean_vehicle_sold_by_dealer(dot, dot_car) on 2025-04-15 attested by dot
+event used_clean_vehicle_first_transfer(dot, dot_car) on 2025-04-15 attested by dot
+event used_clean_vehicle_meets_30D(dot, dot_car) on 2025-04-15 attested by dot
+event used_clean_vehicle_for_use(dot, dot_car) on 2025-04-15 attested by dot
+event used_clean_vehicle_vin_on_return(dot, dot_car, 2024) on 2025-04-15 attested by dot
+expect head_of_household(dot, 2024)
+expect credit(dot, 2024, sec25E) = $3,600
+
+# 2024, a joint return: $160,000 this year and $155,000 the year before are both over $150,000
+# ((b)(2)(A)): nothing
+event individual(eli_and_fay) on 2025-04-15 attested by eli_and_fay
+event married(eli_and_fay, 2024) on 2025-04-15 attested by eli_and_fay
+event joint_return(eli_and_fay, 2024) on 2025-04-15 attested by eli_and_fay
+event adjusted_gross_income(eli_and_fay, 2024) = $160,000 on 2025-04-15 attested by eli_and_fay
+event adjusted_gross_income(eli_and_fay, 2023) = $155,000 on 2025-04-15 attested by eli_and_fay
+event used_clean_vehicle_bought(eli_and_fay, ef_car) = 2024-02-01 on 2025-04-15 attested by eli_and_fay
+event used_clean_vehicle_placed_in_service(eli_and_fay, ef_car) = 2024 on 2025-04-15 attested by eli_and_fay
+event used_clean_vehicle_sale_price(eli_and_fay, ef_car) = $20,000 on 2025-04-15 attested by eli_and_fay
+event used_clean_vehicle_model_year(eli_and_fay, ef_car) = 2020 on 2025-04-15 attested by eli_and_fay
+event used_clean_vehicle_original_use_by_other(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
+event used_clean_vehicle_sold_by_dealer(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
+event used_clean_vehicle_first_transfer(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
+event used_clean_vehicle_meets_30D(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
+event used_clean_vehicle_for_use(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
+event used_clean_vehicle_vin_on_return(eli_and_fay, ef_car, 2024) on 2025-04-15 attested by eli_and_fay
+expect credit(eli_and_fay, 2024, sec25E) = $0
+
+# 2024, a joint return at $140,000, under $150,000: 30 percent of $8,000, $2,400
+event individual(gil_and_hope) on 2025-04-15 attested by gil_and_hope
+event married(gil_and_hope, 2024) on 2025-04-15 attested by gil_and_hope
+event joint_return(gil_and_hope, 2024) on 2025-04-15 attested by gil_and_hope
+event adjusted_gross_income(gil_and_hope, 2024) = $140,000 on 2025-04-15 attested by gil_and_hope
+event used_clean_vehicle_bought(gil_and_hope, gh_car) = 2024-02-01 on 2025-04-15 attested by gil_and_hope
+event used_clean_vehicle_placed_in_service(gil_and_hope, gh_car) = 2024 on 2025-04-15 attested by gil_and_hope
+event used_clean_vehicle_sale_price(gil_and_hope, gh_car) = $8,000 on 2025-04-15 attested by gil_and_hope
+event used_clean_vehicle_model_year(gil_and_hope, gh_car) = 2018 on 2025-04-15 attested by gil_and_hope
+event used_clean_vehicle_original_use_by_other(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
+event used_clean_vehicle_sold_by_dealer(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
+event used_clean_vehicle_first_transfer(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
+event used_clean_vehicle_meets_30D(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
+event used_clean_vehicle_for_use(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
+event used_clean_vehicle_vin_on_return(gil_and_hope, gh_car, 2024) on 2025-04-15 attested by gil_and_hope
+expect credit(gil_and_hope, 2024, sec25E) = $2,400
+
+# 2024, single: adjusted gross income of $70,000 and $10,000 excluded under section 911 make a
+# modified adjusted gross income of $80,000 ((b)(3)), over $75,000; the year before's $90,000 is
+# over too: nothing
+event individual(ike) on 2025-04-15 attested by ike
+event adjusted_gross_income(ike, 2024) = $70,000 on 2025-04-15 attested by ike
+event excluded_911_931_933_25E(ike, 2024) = $10,000 on 2025-04-15 attested by ike
+event adjusted_gross_income(ike, 2023) = $90,000 on 2025-04-15 attested by ike
+event used_clean_vehicle_bought(ike, ike_car) = 2024-02-01 on 2025-04-15 attested by ike
+event used_clean_vehicle_placed_in_service(ike, ike_car) = 2024 on 2025-04-15 attested by ike
+event used_clean_vehicle_sale_price(ike, ike_car) = $20,000 on 2025-04-15 attested by ike
+event used_clean_vehicle_model_year(ike, ike_car) = 2020 on 2025-04-15 attested by ike
+event used_clean_vehicle_original_use_by_other(ike, ike_car) on 2025-04-15 attested by ike
+event used_clean_vehicle_sold_by_dealer(ike, ike_car) on 2025-04-15 attested by ike
+event used_clean_vehicle_first_transfer(ike, ike_car) on 2025-04-15 attested by ike
+event used_clean_vehicle_meets_30D(ike, ike_car) on 2025-04-15 attested by ike
+event used_clean_vehicle_for_use(ike, ike_car) on 2025-04-15 attested by ike
+event used_clean_vehicle_vin_on_return(ike, ike_car, 2024) on 2025-04-15 attested by ike
+expect modified_agi_25E(ike, 2024) = $80,000
+expect credit(ike, 2024, sec25E) = $0
+
+# a credit for a sale on March 1, 2023, then another sale on June 1, 2025, within the three years
+# ending on that day ((c)(3)(D)): $3,000 in 2023, nothing in 2025
+event individual(jan) on 2024-04-15 attested by jan
+event adjusted_gross_income(jan, 2023) = $40,000 on 2024-04-15 attested by jan
+event used_clean_vehicle_bought(jan, jan_first) = 2023-03-01 on 2024-04-15 attested by jan
+event used_clean_vehicle_placed_in_service(jan, jan_first) = 2023 on 2024-04-15 attested by jan
+event used_clean_vehicle_sale_price(jan, jan_first) = $10,000 on 2024-04-15 attested by jan
+event used_clean_vehicle_model_year(jan, jan_first) = 2019 on 2024-04-15 attested by jan
+event used_clean_vehicle_original_use_by_other(jan, jan_first) on 2024-04-15 attested by jan
+event used_clean_vehicle_sold_by_dealer(jan, jan_first) on 2024-04-15 attested by jan
+event used_clean_vehicle_first_transfer(jan, jan_first) on 2024-04-15 attested by jan
+event used_clean_vehicle_meets_30D(jan, jan_first) on 2024-04-15 attested by jan
+event used_clean_vehicle_for_use(jan, jan_first) on 2024-04-15 attested by jan
+event used_clean_vehicle_vin_on_return(jan, jan_first, 2023) on 2024-04-15 attested by jan
+event adjusted_gross_income(jan, 2025) = $40,000 on 2026-04-15 attested by jan
+event used_clean_vehicle_bought(jan, jan_second) = 2025-06-01 on 2026-04-15 attested by jan
+event used_clean_vehicle_placed_in_service(jan, jan_second) = 2025 on 2026-04-15 attested by jan
+event used_clean_vehicle_sale_price(jan, jan_second) = $10,000 on 2026-04-15 attested by jan
+event used_clean_vehicle_model_year(jan, jan_second) = 2020 on 2026-04-15 attested by jan
+event used_clean_vehicle_original_use_by_other(jan, jan_second) on 2026-04-15 attested by jan
+event used_clean_vehicle_sold_by_dealer(jan, jan_second) on 2026-04-15 attested by jan
+event used_clean_vehicle_first_transfer(jan, jan_second) on 2026-04-15 attested by jan
+event used_clean_vehicle_meets_30D(jan, jan_second) on 2026-04-15 attested by jan
+event used_clean_vehicle_for_use(jan, jan_second) on 2026-04-15 attested by jan
+event used_clean_vehicle_vin_on_return(jan, jan_second, 2025) on 2026-04-15 attested by jan
+expect credit(jan, 2023, sec25E) = $3,000
+expect credit(jan, 2025, sec25E) = $0
+
+# a credit for a sale on March 1, 2023, then another sale on March 15, 2026, more than three years
+# after: 30 percent of $10,000 each time
+event individual(kit) on 2024-04-15 attested by kit
+event adjusted_gross_income(kit, 2023) = $40,000 on 2024-04-15 attested by kit
+event used_clean_vehicle_bought(kit, kit_first) = 2023-03-01 on 2024-04-15 attested by kit
+event used_clean_vehicle_placed_in_service(kit, kit_first) = 2023 on 2024-04-15 attested by kit
+event used_clean_vehicle_sale_price(kit, kit_first) = $10,000 on 2024-04-15 attested by kit
+event used_clean_vehicle_model_year(kit, kit_first) = 2019 on 2024-04-15 attested by kit
+event used_clean_vehicle_original_use_by_other(kit, kit_first) on 2024-04-15 attested by kit
+event used_clean_vehicle_sold_by_dealer(kit, kit_first) on 2024-04-15 attested by kit
+event used_clean_vehicle_first_transfer(kit, kit_first) on 2024-04-15 attested by kit
+event used_clean_vehicle_meets_30D(kit, kit_first) on 2024-04-15 attested by kit
+event used_clean_vehicle_for_use(kit, kit_first) on 2024-04-15 attested by kit
+event used_clean_vehicle_vin_on_return(kit, kit_first, 2023) on 2024-04-15 attested by kit
+event adjusted_gross_income(kit, 2026) = $40,000 on 2027-04-15 attested by kit
+event used_clean_vehicle_bought(kit, kit_second) = 2026-03-15 on 2027-04-15 attested by kit
+event used_clean_vehicle_placed_in_service(kit, kit_second) = 2026 on 2027-04-15 attested by kit
+event used_clean_vehicle_sale_price(kit, kit_second) = $10,000 on 2027-04-15 attested by kit
+event used_clean_vehicle_model_year(kit, kit_second) = 2022 on 2027-04-15 attested by kit
+event used_clean_vehicle_original_use_by_other(kit, kit_second) on 2027-04-15 attested by kit
+event used_clean_vehicle_sold_by_dealer(kit, kit_second) on 2027-04-15 attested by kit
+event used_clean_vehicle_first_transfer(kit, kit_second) on 2027-04-15 attested by kit
+event used_clean_vehicle_meets_30D(kit, kit_second) on 2027-04-15 attested by kit
+event used_clean_vehicle_for_use(kit, kit_second) on 2027-04-15 attested by kit
+event used_clean_vehicle_vin_on_return(kit, kit_second, 2026) on 2027-04-15 attested by kit
+expect credit(kit, 2023, sec25E) = $3,000
+expect credit(kit, 2026, sec25E) = $3,000
+
+# a sale on March 1, 2023 in a year whose modified adjusted gross income, and the year before's,
+# are over $75,000: no credit was allowed for it, so it does not bar a sale on June 1, 2025: $3,000
+event individual(lee) on 2024-04-15 attested by lee
+event adjusted_gross_income(lee, 2022) = $95,000 on 2024-04-15 attested by lee
+event adjusted_gross_income(lee, 2023) = $90,000 on 2024-04-15 attested by lee
+event used_clean_vehicle_bought(lee, lee_first) = 2023-03-01 on 2024-04-15 attested by lee
+event used_clean_vehicle_placed_in_service(lee, lee_first) = 2023 on 2024-04-15 attested by lee
+event used_clean_vehicle_sale_price(lee, lee_first) = $10,000 on 2024-04-15 attested by lee
+event used_clean_vehicle_model_year(lee, lee_first) = 2019 on 2024-04-15 attested by lee
+event used_clean_vehicle_original_use_by_other(lee, lee_first) on 2024-04-15 attested by lee
+event used_clean_vehicle_sold_by_dealer(lee, lee_first) on 2024-04-15 attested by lee
+event used_clean_vehicle_first_transfer(lee, lee_first) on 2024-04-15 attested by lee
+event used_clean_vehicle_meets_30D(lee, lee_first) on 2024-04-15 attested by lee
+event used_clean_vehicle_for_use(lee, lee_first) on 2024-04-15 attested by lee
+event used_clean_vehicle_vin_on_return(lee, lee_first, 2023) on 2024-04-15 attested by lee
+event adjusted_gross_income(lee, 2025) = $40,000 on 2026-04-15 attested by lee
+event used_clean_vehicle_bought(lee, lee_second) = 2025-06-01 on 2026-04-15 attested by lee
+event used_clean_vehicle_placed_in_service(lee, lee_second) = 2025 on 2026-04-15 attested by lee
+event used_clean_vehicle_sale_price(lee, lee_second) = $10,000 on 2026-04-15 attested by lee
+event used_clean_vehicle_model_year(lee, lee_second) = 2020 on 2026-04-15 attested by lee
+event used_clean_vehicle_original_use_by_other(lee, lee_second) on 2026-04-15 attested by lee
+event used_clean_vehicle_sold_by_dealer(lee, lee_second) on 2026-04-15 attested by lee
+event used_clean_vehicle_first_transfer(lee, lee_second) on 2026-04-15 attested by lee
+event used_clean_vehicle_meets_30D(lee, lee_second) on 2026-04-15 attested by lee
+event used_clean_vehicle_for_use(lee, lee_second) on 2026-04-15 attested by lee
+event used_clean_vehicle_vin_on_return(lee, lee_second, 2025) on 2026-04-15 attested by lee
+expect credit(lee, 2023, sec25E) = $0
+expect credit(lee, 2025, sec25E) = $3,000
+
+# bought in 2024, of model year 2023, not at least two years earlier ((c)(1)(A)): nothing; of
+# model year 2022 it would be, in nob's case: $3,000
+event individual(max) on 2025-04-15 attested by max
+event adjusted_gross_income(max, 2024) = $40,000 on 2025-04-15 attested by max
+event used_clean_vehicle_bought(max, max_car) = 2024-02-01 on 2025-04-15 attested by max
+event used_clean_vehicle_placed_in_service(max, max_car) = 2024 on 2025-04-15 attested by max
+event used_clean_vehicle_sale_price(max, max_car) = $10,000 on 2025-04-15 attested by max
+event used_clean_vehicle_model_year(max, max_car) = 2023 on 2025-04-15 attested by max
+event used_clean_vehicle_original_use_by_other(max, max_car) on 2025-04-15 attested by max
+event used_clean_vehicle_sold_by_dealer(max, max_car) on 2025-04-15 attested by max
+event used_clean_vehicle_first_transfer(max, max_car) on 2025-04-15 attested by max
+event used_clean_vehicle_meets_30D(max, max_car) on 2025-04-15 attested by max
+event used_clean_vehicle_for_use(max, max_car) on 2025-04-15 attested by max
+event used_clean_vehicle_vin_on_return(max, max_car, 2024) on 2025-04-15 attested by max
+event individual(nob) on 2025-04-15 attested by nob
+event adjusted_gross_income(nob, 2024) = $40,000 on 2025-04-15 attested by nob
+event used_clean_vehicle_bought(nob, nob_car) = 2024-02-01 on 2025-04-15 attested by nob
+event used_clean_vehicle_placed_in_service(nob, nob_car) = 2024 on 2025-04-15 attested by nob
+event used_clean_vehicle_sale_price(nob, nob_car) = $10,000 on 2025-04-15 attested by nob
+event used_clean_vehicle_model_year(nob, nob_car) = 2022 on 2025-04-15 attested by nob
+event used_clean_vehicle_original_use_by_other(nob, nob_car) on 2025-04-15 attested by nob
+event used_clean_vehicle_sold_by_dealer(nob, nob_car) on 2025-04-15 attested by nob
+event used_clean_vehicle_first_transfer(nob, nob_car) on 2025-04-15 attested by nob
+event used_clean_vehicle_meets_30D(nob, nob_car) on 2025-04-15 attested by nob
+event used_clean_vehicle_for_use(nob, nob_car) on 2025-04-15 attested by nob
+event used_clean_vehicle_vin_on_return(nob, nob_car, 2024) on 2025-04-15 attested by nob
+expect credit(max, 2024, sec25E) = $0
+expect credit(nob, 2024, sec25E) = $3,000
+
+# bought December 15, 2022, placed in service in 2023: the section applies only to vehicles
+# acquired after December 31, 2022 (the note): nothing
+event individual(oli) on 2024-04-15 attested by oli
+event adjusted_gross_income(oli, 2023) = $40,000 on 2024-04-15 attested by oli
+event used_clean_vehicle_bought(oli, oli_car) = 2022-12-15 on 2024-04-15 attested by oli
+event used_clean_vehicle_placed_in_service(oli, oli_car) = 2023 on 2024-04-15 attested by oli
+event used_clean_vehicle_sale_price(oli, oli_car) = $10,000 on 2024-04-15 attested by oli
+event used_clean_vehicle_model_year(oli, oli_car) = 2019 on 2024-04-15 attested by oli
+event used_clean_vehicle_original_use_by_other(oli, oli_car) on 2024-04-15 attested by oli
+event used_clean_vehicle_sold_by_dealer(oli, oli_car) on 2024-04-15 attested by oli
+event used_clean_vehicle_first_transfer(oli, oli_car) on 2024-04-15 attested by oli
+event used_clean_vehicle_meets_30D(oli, oli_car) on 2024-04-15 attested by oli
+event used_clean_vehicle_for_use(oli, oli_car) on 2024-04-15 attested by oli
+event used_clean_vehicle_vin_on_return(oli, oli_car, 2023) on 2024-04-15 attested by oli
+expect credit(oli, 2023, sec25E) = $0
+
+# bought March 1, 2024, the credit transferred to the dealer under (f): nothing to the taxpayer;
+# and a sale on May 1, 2025 is within three years of one for which a credit was allowed: nothing
+event individual(pam) on 2025-04-15 attested by pam
+event adjusted_gross_income(pam, 2024) = $40,000 on 2025-04-15 attested by pam
+event used_clean_vehicle_bought(pam, pam_first) = 2024-03-01 on 2025-04-15 attested by pam
+event used_clean_vehicle_placed_in_service(pam, pam_first) = 2024 on 2025-04-15 attested by pam
+event used_clean_vehicle_sale_price(pam, pam_first) = $10,000 on 2025-04-15 attested by pam
+event used_clean_vehicle_model_year(pam, pam_first) = 2019 on 2025-04-15 attested by pam
+event used_clean_vehicle_original_use_by_other(pam, pam_first) on 2025-04-15 attested by pam
+event used_clean_vehicle_sold_by_dealer(pam, pam_first) on 2025-04-15 attested by pam
+event used_clean_vehicle_first_transfer(pam, pam_first) on 2025-04-15 attested by pam
+event used_clean_vehicle_meets_30D(pam, pam_first) on 2025-04-15 attested by pam
+event used_clean_vehicle_for_use(pam, pam_first) on 2025-04-15 attested by pam
+event used_clean_vehicle_vin_on_return(pam, pam_first, 2024) on 2025-04-15 attested by pam
+event used_clean_vehicle_credit_transferred(pam, pam_first) on 2025-04-15 attested by pam
+event adjusted_gross_income(pam, 2025) = $40,000 on 2026-04-15 attested by pam
+event used_clean_vehicle_bought(pam, pam_second) = 2025-05-01 on 2026-04-15 attested by pam
+event used_clean_vehicle_placed_in_service(pam, pam_second) = 2025 on 2026-04-15 attested by pam
+event used_clean_vehicle_sale_price(pam, pam_second) = $10,000 on 2026-04-15 attested by pam
+event used_clean_vehicle_model_year(pam, pam_second) = 2020 on 2026-04-15 attested by pam
+event used_clean_vehicle_original_use_by_other(pam, pam_second) on 2026-04-15 attested by pam
+event used_clean_vehicle_sold_by_dealer(pam, pam_second) on 2026-04-15 attested by pam
+event used_clean_vehicle_first_transfer(pam, pam_second) on 2026-04-15 attested by pam
+event used_clean_vehicle_meets_30D(pam, pam_second) on 2026-04-15 attested by pam
+event used_clean_vehicle_for_use(pam, pam_second) on 2026-04-15 attested by pam
+event used_clean_vehicle_vin_on_return(pam, pam_second, 2025) on 2026-04-15 attested by pam
+expect used_clean_vehicle_credited(pam, 2024, pam_first) = 2024-03-01
+expect credit(pam, 2024, sec25E) = $0
+expect credit(pam, 2025, sec25E) = $0
+
+# 2024: a student for whom a parent is allowed a deduction under section 151 is not a qualified
+# buyer ((c)(3)(C)): nothing
+event individual(quin) on 2025-04-15 attested by quin
+event adjusted_gross_income(quin, 2024) = $20,000 on 2025-04-15 attested by quin
+event deduction_151(rae, quin, 2024) on 2025-04-15 attested by rae
+event used_clean_vehicle_bought(quin, quin_car) = 2024-02-01 on 2025-04-15 attested by quin
+event used_clean_vehicle_placed_in_service(quin, quin_car) = 2024 on 2025-04-15 attested by quin
+event used_clean_vehicle_sale_price(quin, quin_car) = $10,000 on 2025-04-15 attested by quin
+event used_clean_vehicle_model_year(quin, quin_car) = 2019 on 2025-04-15 attested by quin
+event used_clean_vehicle_original_use_by_other(quin, quin_car) on 2025-04-15 attested by quin
+event used_clean_vehicle_sold_by_dealer(quin, quin_car) on 2025-04-15 attested by quin
+event used_clean_vehicle_first_transfer(quin, quin_car) on 2025-04-15 attested by quin
+event used_clean_vehicle_meets_30D(quin, quin_car) on 2025-04-15 attested by quin
+event used_clean_vehicle_for_use(quin, quin_car) on 2025-04-15 attested by quin
+event used_clean_vehicle_vin_on_return(quin, quin_car, 2024) on 2025-04-15 attested by quin
+expect credit(quin, 2024, sec25E) = $0
+
+# 2024: a fuel cell vehicle of section 30B(b)(3) rated at 6,000 pounds ((c)(1)(D)(ii)): 30 percent of
+# $9,000, $2,700
+event individual(sam) on 2025-04-15 attested by sam
+event adjusted_gross_income(sam, 2024) = $40,000 on 2025-04-15 attested by sam
+event used_clean_vehicle_bought(sam, sam_car) = 2024-02-01 on 2025-04-15 attested by sam
+event used_clean_vehicle_placed_in_service(sam, sam_car) = 2024 on 2025-04-15 attested by sam
+event used_clean_vehicle_sale_price(sam, sam_car) = $9,000 on 2025-04-15 attested by sam
+event used_clean_vehicle_model_year(sam, sam_car) = 2019 on 2025-04-15 attested by sam
+event used_clean_vehicle_original_use_by_other(sam, sam_car) on 2025-04-15 attested by sam
+event used_clean_vehicle_sold_by_dealer(sam, sam_car) on 2025-04-15 attested by sam
+event used_clean_vehicle_first_transfer(sam, sam_car) on 2025-04-15 attested by sam
+event used_clean_vehicle_fuel_cell_30B(sam, sam_car) on 2025-04-15 attested by sam
+event used_clean_vehicle_weight_rating(sam, sam_car) = 6,000 on 2025-04-15 attested by sam
+event used_clean_vehicle_for_use(sam, sam_car) on 2025-04-15 attested by sam
+event used_clean_vehicle_vin_on_return(sam, sam_car, 2024) on 2025-04-15 attested by sam
+expect credit(sam, 2024, sec25E) = $2,700
+
+# 2024: the vehicle identification number not on the return ((d)): nothing
+event individual(tess) on 2025-04-15 attested by tess
+event adjusted_gross_income(tess, 2024) = $40,000 on 2025-04-15 attested by tess
+event used_clean_vehicle_bought(tess, tess_car) = 2024-02-01 on 2025-04-15 attested by tess
+event used_clean_vehicle_placed_in_service(tess, tess_car) = 2024 on 2025-04-15 attested by tess
+event used_clean_vehicle_sale_price(tess, tess_car) = $10,000 on 2025-04-15 attested by tess
+event used_clean_vehicle_model_year(tess, tess_car) = 2019 on 2025-04-15 attested by tess
+event used_clean_vehicle_original_use_by_other(tess, tess_car) on 2025-04-15 attested by tess
+event used_clean_vehicle_sold_by_dealer(tess, tess_car) on 2025-04-15 attested by tess
+event used_clean_vehicle_first_transfer(tess, tess_car) on 2025-04-15 attested by tess
+event used_clean_vehicle_meets_30D(tess, tess_car) on 2025-04-15 attested by tess
+event used_clean_vehicle_for_use(tess, tess_car) on 2025-04-15 attested by tess
+expect credit(tess, 2024, sec25E) = $0
+
+# bought January 3, 2033, after December 31, 2032 ((g)): nothing
+event individual(uma) on 2034-04-15 attested by uma
+event adjusted_gross_income(uma, 2033) = $40,000 on 2034-04-15 attested by uma
+event used_clean_vehicle_bought(uma, uma_car) = 2033-01-03 on 2034-04-15 attested by uma
+event used_clean_vehicle_placed_in_service(uma, uma_car) = 2033 on 2034-04-15 attested by uma
+event used_clean_vehicle_sale_price(uma, uma_car) = $10,000 on 2034-04-15 attested by uma
+event used_clean_vehicle_model_year(uma, uma_car) = 2029 on 2034-04-15 attested by uma
+event used_clean_vehicle_original_use_by_other(uma, uma_car) on 2034-04-15 attested by uma
+event used_clean_vehicle_sold_by_dealer(uma, uma_car) on 2034-04-15 attested by uma
+event used_clean_vehicle_first_transfer(uma, uma_car) on 2034-04-15 attested by uma
+event used_clean_vehicle_meets_30D(uma, uma_car) on 2034-04-15 attested by uma
+event used_clean_vehicle_for_use(uma, uma_car) on 2034-04-15 attested by uma
+event used_clean_vehicle_vin_on_return(uma, uma_car, 2033) on 2034-04-15 attested by uma
+expect credit(uma, 2033, sec25E) = $0

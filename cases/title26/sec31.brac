@@ -1,0 +1,41 @@
+case sec31 "Sections 31, 27, 33 and 34: what is withheld, and the other credits that pass through"
+# Section 31 credits what the withholding rules of chapter 24 work out from the payroll, here
+# Pub. 15-T's nonresident alien paid $300 a week (cases/15-T-nonresident.brac), and what the
+# recipient states other payers withheld.
+
+use cases.wages
+use rules.title26.sec27
+use rules.title26.sec31
+use rules.title26.sec33
+use rules.title26.sec34
+
+event wages_paid(firm, worker, 2026-03-06) = $300 on 2026-03-06 attested by firm, worker
+event wages_paid(firm, worker, 2026-03-13) = $300 on 2026-03-13 attested by firm, worker
+event paid_every(firm, worker) = weekly on 2026-01-01 attested by firm, worker
+event nonresident_alien(worker, 2026) on 2026-01-01 attested by worker
+event old_w4(firm, worker, 2019-01-01) = single on 2019-01-01 attested by worker
+event old_w4_allowances(firm, worker, 2019-01-01) = 1 on 2019-01-01 attested by worker
+event rounds_withholding(firm, 2026) on 2026-01-01 attested by firm
+
+# two weeks at $31, by the wage bracket method, and $500 withheld by another employer
+event withheld_by_others(worker, 2026) = $500 on 2027-02-01 attested by worker
+expect withheld_during(worker, 2026, firm, 2026-03-06) = $31
+expect credit(worker, 2026, sec31) = $562
+
+# backup withholding of $240 on interest received in 2026, and nothing else
+event backup_withheld(saver, 2026) = $240 on 2027-02-01 attested by saver
+expect credit(saver, 2026, sec31) = $240
+
+# section 27: the foreign tax credit section 901 allows, as stated
+event foreign_tax_credit_27(traveller, 2026) = $1,150 on 2027-04-15 attested by traveller
+expect credit(traveller, 2026, sec27) = $1,150
+
+# section 33: $3,000 withheld at source under chapter 3
+event withheld_chapter_3a(visitor, 2026) = $3,000 on 2027-04-15 attested by visitor
+expect credit(visitor, 2026, sec33) = $3,000
+
+# section 34: $900 payable under 6421 of which $600 was claimed and paid quarterly, and $200 under 6427
+event fuel_payable(farmer, 2026, sec6421) = $900 on 2027-04-15 attested by farmer
+event fuel_claimed_separately(farmer, 2026, sec6421) = $600 on 2027-04-15 attested by farmer
+event fuel_payable(farmer, 2026, sec6427) = $200 on 2027-04-15 attested by farmer
+expect credit(farmer, 2026, sec34) = $500

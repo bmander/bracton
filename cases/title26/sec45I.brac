@@ -1,0 +1,25 @@
+case sec45I "Section 45I: the marginal well production credit"
+# Each worked by hand. The deflators and prices are chosen to give round numbers, not the published
+# ones.
+
+use rules.title26.sec45I
+
+# 2005, before any inflation adjustment: oil at $16.50 is $1.50 over $15, half of $3, so $1.50 a
+# barrel; gas at $1.50 is under $1.67, so the full 50 cents. 1,000 barrels and 2,000 thousand cubic
+# feet: $1,500 + $1,000 = $2,500.
+event applicable_reference_price_45I(2005, oil) = $16.50 on 2005-04-01 attested by secretary
+event applicable_reference_price_45I(2005, gas) = $1.50 on 2005-04-01 attested by secretary
+event qualified_production_45I(stripper, 2005, oil) = 1000 on 2006-03-15 attested by stripper
+event qualified_production_45I(stripper, 2005, gas) = 2000 on 2006-03-15 attested by stripper
+expect business_credit(stripper, 2005, sec45I) = $2,500
+
+# 2010, a factor of 120/100 = 1.2: oil's $3.60 phases out from $18 over $3.60, and at $80 is gone;
+# gas's 60 cents phases out from $2.004 over $0.396, and at $2.202 is half gone, 30 cents.
+# 500 barrels and 1,000 thousand cubic feet: $0 + $300.
+event gnp_price_deflator(2004) = 100 on 2005-03-01 attested by department_of_commerce
+event gnp_price_deflator(2009) = 120 on 2010-03-01 attested by department_of_commerce
+event applicable_reference_price_45I(2010, oil) = $80 on 2010-04-01 attested by secretary
+event applicable_reference_price_45I(2010, gas) = $2.202 on 2010-04-01 attested by secretary
+event qualified_production_45I(stripper, 2010, oil) = 500 on 2011-03-15 attested by stripper
+event qualified_production_45I(stripper, 2010, gas) = 1000 on 2011-03-15 attested by stripper
+expect business_credit(stripper, 2010, sec45I) = $300

@@ -1,0 +1,34 @@
+case sec45O "Section 45O: the agricultural chemicals security credit"
+# Each worked by hand.
+
+use rules.title26.sec45O
+
+# A retailer secures its depot. 2009: $200,000 spent, 30 percent is $60,000. 2010: $100,000 spent,
+# $30,000. 2011: $50,000 spent, $15,000, but only $100,000 - $90,000 = $10,000 is left.
+# Its warehouse, 2011: $20,000 spent, $6,000. 2011 in all: $16,000.
+event eligible_agricultural_business(coop) on 2010-03-15 attested by coop
+event security_expenditure_45O(coop, fence) = $200,000 on 2010-03-15 attested by coop
+event security_expenditure_paid_45O(coop, fence) = 2009-05-01 on 2010-03-15 attested by coop
+event security_expenditure_facility_45O(coop, fence) = depot on 2010-03-15 attested by coop
+event security_expenditure_45O(coop, cameras) = $100,000 on 2011-03-15 attested by coop
+event security_expenditure_paid_45O(coop, cameras) = 2010-05-01 on 2011-03-15 attested by coop
+event security_expenditure_facility_45O(coop, cameras) = depot on 2011-03-15 attested by coop
+event security_expenditure_45O(coop, locks) = $50,000 on 2012-03-15 attested by coop
+event security_expenditure_paid_45O(coop, locks) = 2011-05-01 on 2012-03-15 attested by coop
+event security_expenditure_facility_45O(coop, locks) = depot on 2012-03-15 attested by coop
+event security_expenditure_45O(coop, lights) = $20,000 on 2012-03-15 attested by coop
+event security_expenditure_paid_45O(coop, lights) = 2011-07-01 on 2012-03-15 attested by coop
+event security_expenditure_facility_45O(coop, lights) = warehouse on 2012-03-15 attested by coop
+expect business_credit(coop, 2009, sec45O) = $60,000
+expect business_credit(coop, 2010, sec45O) = $30,000
+expect business_credit(coop, 2011, sec45O) = $16,000
+
+# 2008: of two amounts, only the one paid after June 18 counts: $10,000 of it, $3,000
+event eligible_agricultural_business(applicator) on 2009-03-15 attested by applicator
+event security_expenditure_45O(applicator, early) = $40,000 on 2009-03-15 attested by applicator
+event security_expenditure_paid_45O(applicator, early) = 2008-06-18 on 2009-03-15 attested by applicator
+event security_expenditure_facility_45O(applicator, early) = hangar on 2009-03-15 attested by applicator
+event security_expenditure_45O(applicator, late) = $10,000 on 2009-03-15 attested by applicator
+event security_expenditure_paid_45O(applicator, late) = 2008-06-19 on 2009-03-15 attested by applicator
+event security_expenditure_facility_45O(applicator, late) = hangar on 2009-03-15 attested by applicator
+expect business_credit(applicator, 2008, sec45O) = $3,000

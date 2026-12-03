@@ -9,6 +9,7 @@ public fit "Federal income tax withholding: 26 U.S.C. 3401, 3402 (2024 edition);
 # open issues when an employer uses one.
 
 use rules.withholding
+use rules.title26.elsewhere            # nonresident_alien, which section 7701(b) defines
 
 # Where the text each rule encodes is published. A label matches the first pattern it fits.
 link "(340\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -79,8 +80,6 @@ fact income_tax_excluded(Employer, Worker, Period, Item, Kind: symbol)
     "part of the wages that 3401(a) leaves out"
     attested by Employer or Worker
 
-fact nonresident_alien(Worker, Year)
-    attested by Worker
 fact student_from_india(Worker, Year) "a student or business apprentice from India"
     attested by Worker
 

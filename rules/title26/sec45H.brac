@@ -1,0 +1,90 @@
+public sec45H "Credit for production of low sulfur diesel fuel: 26 U.S.C. 45H (United States Code, 2024 edition, pages 279 to 281)"
+# The low sulfur diesel fuel production credit, a business credit of section 38(b), as the 2024
+# edition prints it: 5 cents a gallon of diesel fuel of 15 parts per million of sulfur or less that
+# a small business refiner produces at a facility, until the credits for the facility reach 25
+# percent of what the refiner spent to meet the Environmental Protection Agency's highway diesel
+# sulfur rules there (less for a refiner whose 2002 refinery runs averaged over 155,000 barrels a
+# day).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a facility by a symbol.
+# What is decided: a taxable year ending after 2002 (expenses paid or incurred after 2002, Pub. L.
+# 108-357, section 339(f), the note on page 176, under section 38), taken here as one beginning in
+# 2003 or later.
+#
+# Read into the text, where it does not say so in words: "the qualified costs incurred ... with
+# respect to such facility" are those incurred through the taxable year; the percentage of (b)(2) is
+# reduced in proportion, unrounded.
+# Not encoded, and taken as stated: who is a small business refiner ((c)(1), with (d)); the
+# qualified costs ((c)(2) to (c)(4)); the gallons of low sulfur diesel fuel; the certification of
+# (e); the apportionment among a cooperative's patrons under (f).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45H"
+
+types Refiner: party, Facility: symbol, Year: number, Amount: USD, Gallons: number, Barrels: number
+
+fact small_business_refiner_45H(Refiner, Year) "a small business refiner for the taxable year, as subsection (c)(1) defines one"
+    attested by Refiner
+fact refinery_runs_2002_45H(Refiner) = Barrels
+    "the refiner's average daily domestic refinery runs for the 1-year period ending on December 31, 2002, counting only the refineries subsection (d) names"
+    attested by Refiner
+fact diesel_gallons_45H(Refiner, Year, Facility) = Gallons
+    "the gallons of low sulfur diesel fuel (15 parts per million of sulfur or less) the refiner produced at the facility during the taxable year"
+    attested by Refiner
+fact qualified_costs_45H(Refiner, Year, Facility) = Amount
+    "the qualified costs the refiner has incurred with respect to the facility, through the taxable year"
+    attested by Refiner
+fact certified_45H(Refiner, Facility) "the refiner obtained the certification of subsection (e) for the facility in time"
+    attested by Refiner
+fact elects_out_45H(Refiner, Year) "the refiner elects not to have subsection (a) apply for the taxable year"
+    attested by Refiner
+
+term facility_credit_45H(Refiner, Year, Facility) = Amount over Year
+    "the credit determined under subsection (a) with respect to a facility for the taxable year, after the maximum of (b)"
+
+rule 45H(b)(1)(A) "25 percent"
+    cites "25 percent of the qualified costs incurred by the small business refiner with respect to such facility, reduced by"
+    percentage_45H(T) = 25%
+    when
+        small_business_refiner_45H(T, _)
+        not refinery_runs_over_155000_45H(T)
+
+rule over-155000 "refinery runs over 155,000 barrels"
+    refinery_runs_over_155000_45H(T)
+    when
+        refinery_runs_2002_45H(T) = Runs
+        Runs > 155000
+
+rule 45H(b)(2) "reduced by the share 50,000 barrels the runs exceed 155,000 by"
+    cites "the number of percentage points described in paragraph (1) shall be reduced (not below zero) by the product of such number (before the application of this paragraph) and the ratio of such excess to 50,000 barrels"
+    percentage_45H(T) = max(0%, 25% - 25% * (Runs - 155000) / 50000)
+    when
+        refinery_runs_2002_45H(T) = Runs
+        Runs > 155000
+
+rule 45H(b) "5 cents a gallon, up to the percentage of the costs less the facility's credits for prior years"
+    cites 45H(a) "an amount equal to 5 cents for each gallon of low sulfur diesel fuel produced during the taxable year by such small business refiner at such facility"
+    cites 45H(b)(1) "The aggregate credit determined under subsection (a) for any taxable year with respect to any facility shall not exceed"
+    cites 45H(b)(1)(B) "the aggregate credits determined under this section for all prior taxable years with respect to such facility"
+    cites 45H(e)(1) "No credit shall be allowed unless"
+    cites PL108-357.339(f) "shall apply to expenses paid or incurred after December 31, 2002, in taxable years ending after such date"
+    facility_credit_45H(T, Y, F) = min(Gallons * $0.05, max($0, Costs * Percentage - Prior))
+    when
+        diesel_gallons_45H(T, Y, F) = Gallons
+        Y >= 2003
+        small_business_refiner_45H(T, Y)
+        certified_45H(T, F)
+        not elects_out_45H(T, Y)
+        qualified_costs_45H(T, Y, F) = Costs
+        percentage_45H(T) = Percentage
+        Prior = sum of facility_credit_45H(T, Y2, F) where Y2 < Y
+
+rule 45H(a)-sum "the credit: the sum for the refiner's facilities"
+    cites 45H(a) "the amount of the low sulfur diesel fuel production credit determined under this section with respect to any facility of a small business refiner"
+    business_credit(T, Y, :sec45H) = Total
+    when
+        facility_credit_45H(T, Y, _) = _
+        Total = sum of facility_credit_45H(T, Y, _)

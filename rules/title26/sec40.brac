@@ -1,0 +1,64 @@
+public sec40 "Alcohol, etc., used as fuel: 26 U.S.C. 40 (United States Code, 2024 edition, pages 184 to 192)"
+# The alcohol fuels credit, a business credit of section 38(b), as the 2024 edition prints it. Its
+# credits for alcohol blended into fuel, used as fuel or sold at retail, and for small ethanol
+# producers, ended with 2011 under (e)(1); what remains is the second generation biofuel producer
+# credit of (b)(6): $1.01 a gallon of fuel made from cellulosic matter or algae and sold or used as
+# fuel, through 2024.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+# What is decided: a taxable year beginning in 2012 through 2024, when the second generation
+# biofuel producer credit is all the section allows, by (e)(3); the production stated is only that
+# before 2025, (b)(6)(J)(i). Left an open issue: a taxable year beginning before 2012, when the
+# other credits ran at amounts the blender table of (h) sets.
+#
+# Read into the text, where it does not say so in words: after 2011 there is no credit "in effect"
+# under (b)(1) or (b)(4) by which (b)(6)(B) reduces the $1.01 for alcohol, so the applicable amount
+# is $1.01 whatever the fuel.
+# Not encoded, and taken as stated: what is qualified second generation biofuel production ((b)(6)(C)
+# to (G), (d)(6)) by a registered producer ((b)(6)(I)); the reduction of (c) for the benefit of
+# sections 4041(b)(2), 6426 and 6427(e), which is stated as an amount; the election of (f);
+# (b)(6)(H), (d)(3), and the carryover bar of (e)(2).
+
+use rules.title26.elsewhere
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/40"
+
+types Taxpayer: party, Year: number, Amount: USD, Gallons: number
+
+fact second_generation_biofuel_40(Taxpayer, Year) = Gallons
+    "the taxpayer's qualified second generation biofuel production for the taxable year, as subsection (b)(6)(C) defines it, made before 2025"
+    attested by Taxpayer
+fact alcohol_excise_benefit_40(Taxpayer, Year) = Amount
+    "the benefit provided for the fuel solely by reason of section 4041(b)(2), 6426 or 6427(e), by which subsection (c) reduces the credit"
+    attested by Taxpayer
+fact elects_out_40(Taxpayer, Year) "the taxpayer elects to have the section not apply for the taxable year"
+    attested by Taxpayer
+
+rule 40(b)(6) "the second generation biofuel producer credit: $1.01 a gallon"
+    cites 40(b)(6)(A) "The second generation biofuel producer credit of any taxpayer is an amount equal to the applicable amount for each gallon of qualified second generation biofuel production"
+    cites 40(b)(6)(B) "the applicable amount means $1.01"
+    cites 40(b)(6)(J)(i) "This paragraph shall apply with respect to qualified second generation biofuel production after December 31, 2008, and before January 1, 2025"
+    cites 40(e)(3) "Paragraph (1) shall not apply to the portion of the credit allowed under this section by reason of subsection (a)(4)"
+    producer_credit_40(T, Y) = Gallons * $1.01
+    when
+        second_generation_biofuel_40(T, Y) = Gallons
+        Y >= 2012
+        Y <= 2024
+
+rule 40(e)(1) "a year before 2012, when the other credits ran: an open issue"
+    cites "This section shall not apply to any sale or use"
+    cites 40(e)(1)(A) "for any period after December 31, 2011, or"
+    producer_credit_40(T, Y) = unencoded
+    when
+        second_generation_biofuel_40(T, Y) = _
+        Y < 2012
+
+rule 40(a) "the credit, less the benefit of the excise tax exemptions and credits"
+    cites 40(a)(4) "the second generation biofuel producer credit"
+    cites 40(c) "be properly reduced to take into account any benefit provided with respect to such alcohol solely by reason of the application of section 4041(b)(2), section 6426, or section 6427(e)"
+    business_credit(T, Y, :sec40) = max($0, Credit - Benefit)
+    when
+        producer_credit_40(T, Y) = Credit
+        not elects_out_40(T, Y)
+        Benefit = sum of alcohol_excise_benefit_40(T, Y)

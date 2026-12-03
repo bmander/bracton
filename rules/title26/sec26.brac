@@ -1,0 +1,112 @@
+public sec26 "Limitation based on tax liability; definition of tax liability: 26 U.S.C. 26 (United States Code, 2024 edition, pages 112 to 116)"
+# The last section of subpart A of part IV, as the 2024 edition prints it: the credits of the
+# subpart, taken together, may not exceed the regular tax less the foreign tax credit, plus the
+# alternative minimum tax.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+#
+# What is decided: for a taxable year beginning after 2011, when subsection (a) took its present
+# form (the note on page 114), the limit, and the credits of the subpart allowed in all: the
+# lesser of the limit and what the sections of the subpart allow before it (`credit` in
+# elsewhere.brac, less the part of each that a section treats as a credit of subpart C,
+# `refundable_credit`). Before 2012 the limit is an open issue: (a) read otherwise.
+# The regular tax liability is the tax section 1 imposes (`tax_imposed`, sec1.brac) or section 11
+# (`corporate_tax`, sec11.brac), with the tax any other section of chapter 1 imposes, taken as
+# stated; what those come to is undecided where they are.
+#
+# Read into the text, where it does not say so in words: the regular tax liability "reduced by" the
+# foreign tax credit is not taken below nothing. Which of the subpart's credits gives way first,
+# where the limit bites, is not said here; the sections that care (23, 24, 25, 25A, 25D) say so in
+# their own words.
+# Not encoded: the taxes (b)(2) leaves out, which are none of those encoded here; the tax imposed by
+# section 55(a), the foreign tax credit of section 27 and the tentative minimum tax of
+# section 55(b)(1), which are taken as stated; the notes but for the effective date of (a).
+
+use rules.title26.elsewhere
+use rules.title26.sec11
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/26"
+
+types Taxpayer: party, Year: number, Amount: USD, Section: symbol
+
+fact other_chapter_1_tax(Taxpayer, Year) = Amount
+    "the tax imposed for the taxable year by sections of chapter 1 not encoded here, other than those subsection (b)(2) lists"
+    attested by Taxpayer
+fact foreign_tax_credit_27(Taxpayer, Year) = Amount "the foreign tax credit allowable under section 27"
+    attested by Taxpayer
+fact minimum_tax_55a(Taxpayer, Year) = Amount "the tax imposed by section 55(a) for the taxable year"
+    attested by Taxpayer
+fact tentative_minimum_tax_55b1(Taxpayer, Year) = Amount "the amount determined under section 55(b)(1)"
+    attested by Taxpayer
+
+table subpart-a "the sections of subpart A, whose credits section 26 limits"
+    cites 26(a) "The aggregate amount of credits allowed by this subpart"
+    in_subpart_a(Section)
+    row sec21
+    row sec22
+    row sec23
+    row sec24
+    row sec25
+    row sec25A
+    row sec25B
+    row sec25C
+    row sec25D
+    row sec25E
+    row sec30D   cites 30D(c)(2) "shall be treated as a credit allowable under subpart A for such taxable year"
+
+rule 26(b)(1) "the regular tax liability: the tax this chapter imposes for the year"
+    cites "The term ""regular tax liability"" means the tax imposed by this chapter for the taxable year"
+    cites 26(b)(2) "any tax imposed by any of the following provisions shall not be treated as tax imposed by this chapter"
+    regular_tax_liability(T, Y) = Individual + Corporate + Other
+    when
+        taxable_income(T, Y) = _
+        Individual = sum of tax_imposed(T, Y)
+        Corporate = sum of corporate_tax(T, Y)
+        Other = sum of other_chapter_1_tax(T, Y)
+
+rule 26(c) "the tentative minimum tax: the amount section 55(b)(1) determines"
+    cites "the term ""tentative minimum tax"" means the amount determined under section 55(b)(1)"
+    tentative_minimum_tax(T, Y) = Amount
+    when
+        tentative_minimum_tax_55b1(T, Y) = Amount
+
+rule 26(a)-before-2012 "the limit, for a year this edition does not settle"
+    limit_26(T, Y) = unencoded
+    when
+        regular_tax_liability(T, Y) = _
+
+rule 26(a) "the limit: the regular tax less the foreign tax credit, plus the tax section 55(a) imposes"
+    overrides 26(a)-before-2012
+    cites "shall not exceed the sum of"
+    cites 26(a)(1) "the taxpayer's regular tax liability for the taxable year reduced by the foreign tax credit allowable under section 27"
+    cites 26(a)(2) "the tax imposed by section 55(a) for the taxable year"
+    cites PL112-240.104(d) "applicable to taxable years beginning after Dec. 31, 2011"
+    limit_26(T, Y) = max($0, Regular - Foreign) + Minimum
+    when
+        regular_tax_liability(T, Y) = Regular
+        Y >= 2012
+        Foreign = sum of foreign_tax_credit_27(T, Y)
+        Minimum = sum of minimum_tax_55a(T, Y)
+
+rule subpart-a-part "the part of a section's credit that is a credit of this subpart: not what the section treats as one of subpart C"
+    credit_in_subpart_a(T, Y, S) = Credit - Refundable
+    when
+        credit(T, Y, S) = Credit
+        in_subpart_a(S)
+        Refundable = sum of refundable_credit(T, Y, S)
+
+rule 26(a)-aggregate "the credits of this subpart, taken together, before the limit"
+    cites "The aggregate amount of credits allowed by this subpart for the taxable year"
+    subpart_a_credits(T, Y) = Total
+    when
+        credit_in_subpart_a(T, Y, _) = _
+        Total = sum of credit_in_subpart_a(T, Y, _)
+
+rule 26(a)-allowed "and as many as are allowed: not more than the limit"
+    cites "shall not exceed the sum of"
+    subpart_a_allowed(T, Y) = min(Total, Limit)
+    when
+        subpart_a_credits(T, Y) = Total
+        limit_26(T, Y) = Limit

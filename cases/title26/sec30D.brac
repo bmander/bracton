@@ -1,0 +1,64 @@
+case sec30D "Section 30D: the clean vehicle credit"
+# Each worked by hand. A vehicle placed in service in 2024 must have at least 50 percent of its
+# critical minerals and 60 percent of its battery components from where (e) says; in 2025, 60 and 60.
+
+use rules.title26.sec30D
+
+# both requirements met, a $45,000 car, modified AGI under $150,000 both years: $3,750 + $3,750
+event clean_vehicle_placed(ana, ev1) = 2024-03-01 on 2025-04-15 attested by ana
+event battery_percent_30D(ana, ev1, critical_minerals) = 55 on 2025-04-15 attested by ana
+event battery_percent_30D(ana, ev1, battery_components) = 65 on 2025-04-15 attested by ana
+event msrp_30D(ana, ev1) = $45,000 on 2025-04-15 attested by ana
+event class_30D(ana, ev1) = other on 2025-04-15 attested by ana
+event vin_on_return_30D(ana, ev1) on 2025-04-15 attested by ana
+event modified_agi_30D(ana, 2024) = $90,000 on 2025-04-15 attested by ana
+event modified_agi_30D(ana, 2023) = $95,000 on 2024-04-15 attested by ana
+expect credit(ana, 2024, sec30D) = $7,500
+
+# critical minerals at 45 percent, under 2024's 50: only the battery components' $3,750
+event clean_vehicle_placed(ben, ev2) = 2024-06-01 on 2025-04-15 attested by ben
+event battery_percent_30D(ben, ev2, critical_minerals) = 45 on 2025-04-15 attested by ben
+event battery_percent_30D(ben, ev2, battery_components) = 65 on 2025-04-15 attested by ben
+event msrp_30D(ben, ev2) = $40,000 on 2025-04-15 attested by ben
+event class_30D(ben, ev2) = other on 2025-04-15 attested by ben
+event vin_on_return_30D(ben, ev2) on 2025-04-15 attested by ben
+event modified_agi_30D(ben, 2024) = $70,000 on 2025-04-15 attested by ben
+expect credit(ben, 2024, sec30D) = $3,750
+
+# a $78,000 sport utility vehicle in 2025, under its $80,000 limit; $160,000 this year but
+# $140,000 last year, and the lesser is not over $150,000
+event clean_vehicle_placed(cy, ev3) = 2025-02-01 on 2026-04-15 attested by cy
+event battery_percent_30D(cy, ev3, critical_minerals) = 65 on 2026-04-15 attested by cy
+event battery_percent_30D(cy, ev3, battery_components) = 70 on 2026-04-15 attested by cy
+event msrp_30D(cy, ev3) = $78,000 on 2026-04-15 attested by cy
+event class_30D(cy, ev3) = suv on 2026-04-15 attested by cy
+event vin_on_return_30D(cy, ev3) on 2026-04-15 attested by cy
+event modified_agi_30D(cy, 2025) = $160,000 on 2026-04-15 attested by cy
+event modified_agi_30D(cy, 2024) = $140,000 on 2025-04-15 attested by cy
+expect credit(cy, 2025, sec30D) = $7,500
+
+# a joint return at $290,000 both years, under its $300,000 threshold
+event married(the_ds, 2024) on 2025-04-15 attested by the_ds
+event joint_return(the_ds, 2024) on 2025-04-15 attested by the_ds
+event clean_vehicle_placed(the_ds, ev4) = 2024-09-01 on 2025-04-15 attested by the_ds
+event battery_percent_30D(the_ds, ev4, critical_minerals) = 55 on 2025-04-15 attested by the_ds
+event battery_percent_30D(the_ds, ev4, battery_components) = 65 on 2025-04-15 attested by the_ds
+event msrp_30D(the_ds, ev4) = $50,000 on 2025-04-15 attested by the_ds
+event class_30D(the_ds, ev4) = other on 2025-04-15 attested by the_ds
+event vin_on_return_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
+event modified_agi_30D(the_ds, 2024) = $290,000 on 2025-04-15 attested by the_ds
+event modified_agi_30D(the_ds, 2023) = $290,000 on 2024-04-15 attested by the_ds
+expect credit(the_ds, 2024, sec30D) = $7,500
+
+# transferred to the dealer at the sale: the dealer has the credit; the buyer's income, $200,000
+# and $210,000, is over $150,000, so the buyer's tax goes up by the $7,500 the dealer paid
+event clean_vehicle_placed(eve, ev5) = 2024-05-01 on 2025-04-15 attested by eve
+event transferred_30D(eve, ev5) = lot_motors on 2024-05-01 attested by eve
+event battery_percent_30D(eve, ev5, critical_minerals) = 55 on 2025-04-15 attested by eve
+event battery_percent_30D(eve, ev5, battery_components) = 65 on 2025-04-15 attested by eve
+event msrp_30D(eve, ev5) = $50,000 on 2025-04-15 attested by eve
+event class_30D(eve, ev5) = other on 2025-04-15 attested by eve
+event modified_agi_30D(eve, 2024) = $200,000 on 2025-04-15 attested by eve
+event modified_agi_30D(eve, 2023) = $210,000 on 2024-04-15 attested by eve
+expect dealer_credit_30D(lot_motors, ev5) = $7,500
+expect recapture_30D(eve, 2024) = $7,500

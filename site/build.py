@@ -33,11 +33,69 @@ RULES = {"rules/title26/sec1.brac": ["subtitleA-chap1-subchapA-partI"],
          "rules/title26/sec1_notes.brac": ["subtitleA-chap1-subchapA-partI"],
          "rules/title26/sec2.brac": ["subtitleA-chap1-subchapA-partI"],
          "rules/title26/sec3.brac": ["subtitleA-chap1-subchapA-partI"],
+         "rules/title26/sec11.brac": ["subtitleA-chap1-subchapA-partII"],
+         "rules/title26/sec15.brac": ["subtitleA-chap1-subchapA-partIII"],
+         "rules/title26/sec21.brac": ["subtitleA-chap1-subchapA-partIV-subpartA"],
+         "rules/title26/sec22.brac": ["subtitleA-chap1-subchapA-partIV-subpartA"],
+         "rules/title26/sec23.brac": ["subtitleA-chap1-subchapA-partIV-subpartA"],
+         "rules/title26/sec24.brac": ["subtitleA-chap1-subchapA-partIV-subpartA"],
+         "rules/title26/sec25.brac": ["subtitleA-chap1-subchapA-partIV-subpartA"],
+         "rules/title26/sec25A.brac": ["subtitleA-chap1-subchapA-partIV-subpartA"],
+         "rules/title26/sec25B.brac": ["subtitleA-chap1-subchapA-partIV-subpartA"],
+         "rules/title26/sec25C.brac": ["subtitleA-chap1-subchapA-partIV-subpartA"],
+         "rules/title26/sec25D.brac": ["subtitleA-chap1-subchapA-partIV-subpartA"],
+         "rules/title26/sec25E.brac": ["subtitleA-chap1-subchapA-partIV-subpartA"],
+         "rules/title26/sec26.brac": ["subtitleA-chap1-subchapA-partIV-subpartA", "subtitleA-chap1-subchapA-partIV-subpartB"],
+         "rules/title26/sec27.brac": ["subtitleA-chap1-subchapA-partIV-subpartB"],
+         "rules/title26/sec30C.brac": ["subtitleA-chap1-subchapA-partIV-subpartB"],
+         "rules/title26/sec30D.brac": ["subtitleA-chap1-subchapA-partIV-subpartB"],
+         "rules/title26/sec31.brac": ["subtitleA-chap1-subchapA-partIV-subpartC"],
+         "rules/title26/sec32.brac": ["subtitleA-chap1-subchapA-partIV-subpartC"],
+         "rules/title26/sec35.brac": ["subtitleA-chap1-subchapA-partIV-subpartC"],
+         "rules/title26/sec36.brac": ["subtitleA-chap1-subchapA-partIV-subpartC"],
+         "rules/title26/sec36B.brac": ["subtitleA-chap1-subchapA-partIV-subpartC"],
+         "rules/title26/sec38.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec44.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45B.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45C.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45E.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45G.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45W.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45F.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45L.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec40B.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45U.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45O.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec43.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45I.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec39.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45V.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45J.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45A.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45H.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec40A.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec40.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45D.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec41.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45Y.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45Z.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45X.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45Q.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45N.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45P.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45R.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45S.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45T.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec45AA.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec33.brac": ["subtitleA-chap1-subchapA-partIV-subpartC"],
+         "rules/title26/sec34.brac": ["subtitleA-chap1-subchapA-partIV-subpartC"],
          "rules/fica.brac": ["subtitleC-chap21"], "rules/fit.brac": ["subtitleC-chap24"]}
 # a form the browser works out, a sheet wide, beside a page
 FORMS = [{"id": "tax-form", "page": 25}]
 # a file whose rules cite provisions set out as notes: the section they are printed under
-NOTES = {"rules/title26/sec1.brac": "1", "rules/title26/sec1_notes.brac": "1"}
+NOTES = {"rules/title26/sec1.brac": "1", "rules/title26/sec1_notes.brac": "1", "rules/title26/sec11.brac": "11",
+         "rules/title26/sec21.brac": "21", "rules/title26/sec22.brac": "22", "rules/title26/sec23.brac": "23", "rules/title26/sec24.brac": "24", "rules/title26/sec25.brac": "25", "rules/title26/sec25A.brac": "25A", "rules/title26/sec25B.brac": "25B", "rules/title26/sec25C.brac": "25C", "rules/title26/sec25D.brac": "25D", "rules/title26/sec25E.brac": "25E", "rules/title26/sec26.brac": "26", "rules/title26/sec32.brac": "32", "rules/title26/sec35.brac": "35", "rules/title26/sec36.brac": "36", "rules/title26/sec36B.brac": "36B", "rules/title26/sec30D.brac": "30D", "rules/title26/sec30C.brac": "30C", "rules/title26/sec45E.brac": "45E", "rules/title26/sec45S.brac": "45S", "rules/title26/sec45P.brac": "45P", "rules/title26/sec45C.brac": "45C", "rules/title26/sec45G.brac": "45G", "rules/title26/sec45W.brac": "45W", "rules/title26/sec45L.brac": "45L", "rules/title26/sec45.brac": "45", "rules/title26/sec45Q.brac": "45Q", "rules/title26/sec45X.brac": "45X", "rules/title26/sec45Z.brac": "45Z", "rules/title26/sec45Y.brac": "45Y", "rules/title26/sec41.brac": "41", "rules/title26/sec45D.brac": "38", "rules/title26/sec40.brac": "40", "rules/title26/sec40A.brac": "40A", "rules/title26/sec45H.brac": "38", "rules/title26/sec45A.brac": "38", "rules/title26/sec45J.brac": "38", "rules/title26/sec45V.brac": "45V", "rules/title26/sec39.brac": "39", "rules/title26/sec45I.brac": "38", "rules/title26/sec43.brac": "43", "rules/title26/sec45O.brac": "38", "rules/title26/sec45U.brac": "45U", "rules/title26/sec40B.brac": "40B"}
 N = TITLE["pages"]
 POINTS = (612, 792)                       # a page of the official PDF
 UNIT = 850 / POINTS[0]                    # the page script draws a page 850 wide
@@ -91,7 +149,8 @@ class Printed:
     def noted(self, place, words):
         """Where a note says some words. A place written PL103-66.13201(d) is section 13201(d) of
         Pub. L. 103-66: the words are those nearest after the note that names it, by as much of the
-        provision as the note's heading gives."""
+        provision as the note's heading gives. With the punctuation gone, the section's number follows
+        the law's at once ("Pub. L. 115-97, § 13001(a)") or after a word ("title XIII, § 13201(d)")."""
         n = norm(words)
         hits = [m.start() for m in re.finditer(re.escape(n), self.text)]
         law = re.fullmatch(r"PL(\d+)-(\d+)\.(\d+)((?:\([^)]+\))*)", place)
@@ -99,7 +158,7 @@ class Printed:
             return (hits[0], hits[0] + len(n)) if hits else None
         parts = re.findall(r"\(([^)]+)\)", law[4])
         for keep in range(len(parts), -1, -1):
-            named = [m.end() for m in re.finditer(f"publ{law[1]}{law[2]}[a-z0-9]{{0,60}}?(?<![0-9]){law[3]}{''.join(parts[:keep])}"
+            named = [m.end() for m in re.finditer(f"publ{law[1]}{law[2]}(?:[a-z0-9]{{0,60}}?[a-z])?{law[3]}{''.join(parts[:keep])}"
                                                   "(?![0-9])", self.text)]
             near = [(h - max(a for a in named if a <= h), h) for h in hits if any(a <= h for a in named)]
             if near:
@@ -174,7 +233,7 @@ def located(pdf):
             block["links"] = []
             for cite in block.pop("cites"):
                 where = f"{f['path']}:{block['line'] + cite['line']}: cites {cite['place']}"
-                m = re.fullmatch(r"(\d+[A-Z]?)((?:\([^)]+\))+)", cite["place"])
+                m = re.fullmatch(r"(\d+[A-Z]*)((?:\([^)]+\))*)", cite["place"])   # "27": a section's undivided text
                 number = m[1] if m and m[1] in text else NOTES.get(f["path"])
                 if not number:
                     sys.exit(f"{where}: not a subsection of a section whose text was fetched")
@@ -299,6 +358,21 @@ def engine():
 
 
 def main():
+    if "--check" in sys.argv:
+        # python3 build.py --check rules/title26/sec11.brac: each cite of those files against the
+        # printed text, and nothing built
+        wanted = [str((ROOT / f).resolve().relative_to(ROOT)) if (ROOT / f).exists() else
+                  str((Path.cwd() / f).resolve().relative_to(ROOT)) for f in sys.argv[sys.argv.index("--check") + 1:]]
+        missing = [f for f in wanted if f not in RULES]
+        if missing:
+            sys.exit(f"not in RULES in site/build.py: {', '.join(missing)}")
+        for f in list(RULES):
+            if f not in wanted:
+                del RULES[f]
+        files, passages = located(fetched("title.pdf", TITLE["pdf"]))
+        cites = sum(len(b["links"]) for f in files for b in f["blocks"])
+        print(f"{cites} cites, {len(passages)} passages, all found as printed")
+        return
     OUT.mkdir(exist_ok=True)
     pdf = fetched("title.pdf", TITLE["pdf"])
     files, passages = located(pdf)

@@ -1,0 +1,73 @@
+public sec35 "Health insurance costs of eligible individuals: 26 U.S.C. 35 (United States Code, 2024 edition, pages 150 to 158)"
+# The health coverage tax credit, a refundable credit of subpart C of part IV, as the 2024 edition
+# prints it: 72.5 percent of what an individual pays for qualified health insurance for the months
+# the individual is a trade adjustment or PBGC pension recipient.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1, and a coverage month
+# is a month (2021-03).
+#
+# What is decided: a coverage month in a taxable year beginning in 2014 through 2021. The
+# amendments of 2015 (Pub. L. 114-27, section 407, the note on page 155) gave (a) its rate for such
+# months, and (b)(1)(B) ends the credit before 2022. Left an open issue: a month in an earlier year.
+#
+# Read into the text, where it does not say so in words: what an individual pays for a month is
+# what is paid for the coverage of that month, whenever paid.
+# Not encoded, and taken as stated for each month: who is an eligible individual ((c), the trade
+# readjustment allowance, alternative TAA and PBGC tests), who is a qualifying family member ((d)),
+# what is qualified health insurance ((e)), and other specified coverage ((f)); the amount paid on
+# the taxpayer's behalf under section 7527; (g)(2), (g)(3) and (g)(6), which speak of other sections
+# or apply section 21's rules on marital status.
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartC.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/35"
+
+types Taxpayer: party, Year: number, Amount: USD, Month: period
+
+fact hctc_premium_paid(Taxpayer, Month) = Amount
+    "paid by the taxpayer for coverage of the taxpayer and qualifying family members under qualified health insurance for the month, not from an Archer MSA or health savings account"
+    attested by Taxpayer
+fact hctc_eligible_month(Taxpayer, Month)
+    "as of the first day of the month the taxpayer (or, on a joint return, a spouse) is an eligible individual covered by qualified health insurance whose premium the taxpayer pays, without other specified coverage, and not imprisoned"
+    attested by Taxpayer
+fact advance_7527(Taxpayer, Year) = Amount
+    "the aggregate paid on the taxpayer's behalf under section 7527 for months beginning in the taxable year"
+    attested by Taxpayer
+
+rule 35(b)(1) "an eligible coverage month: one the taxpayer is eligible for as of its first day, beginning more than 90 days after August 6, 2002 and before 2022"
+    cites "The term ""eligible coverage month"" means any month if"
+    cites 35(b)(1)(B) "such month begins more than 90 days after the date of the enactment of the Trade Act of 2002, and before January 1, 2022"
+    cites 35(b)(2) "the requirements of paragraph (1)(A) shall be treated as met with respect to any month if at least 1 spouse satisfies such requirements"
+    eligible_coverage_month(T, M)
+    when
+        hctc_eligible_month(T, M)
+        start(M) > day(2002, 11, 4)
+        start(M) < day(2022, 1, 1)
+
+rule 35(a)-each "what was paid for an eligible coverage month, counted in the taxable year it begins in"
+    cites 35(a) "for eligible coverage months beginning in the taxable year"
+    paid_for_eligible_month(T, Y, M) = Paid
+    when
+        hctc_premium_paid(T, M) = Paid
+        eligible_coverage_month(T, M)
+        Y = year(start(M))
+
+rule 35-not-settled "for a taxable year beginning before 2014: an open issue"
+    credit(T, Y, :sec35) = unencoded
+    when
+        paid_for_eligible_month(T, Y, _) = _
+        Y < 2014
+
+rule 35(a) "72.5 percent of what was paid, less what was paid in advance under section 7527, but not below nothing"
+    cites "an amount equal to 72.5 percent of the amount paid by the taxpayer for coverage of the taxpayer and qualifying family members under qualified health insurance"
+    cites 35(g)(1) "shall be reduced (but not below zero) by the aggregate amount paid on behalf of such taxpayer under section 7527"
+    cites PL114-27.407(f) "shall apply to coverage months in taxable years beginning after December 31, 2013"
+    credit(T, Y, :sec35) = max($0, Paid * 72.5% - Advance)
+    when
+        paid_for_eligible_month(T, Y, _) = _
+        Y >= 2014
+        not dependent_of_another(T, Y)
+        Paid = sum of paid_for_eligible_month(T, Y, _)
+        Advance = sum of advance_7527(T, Y)

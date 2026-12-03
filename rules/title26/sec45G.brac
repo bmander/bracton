@@ -1,0 +1,57 @@
+public sec45G "Railroad track maintenance credit: 26 U.S.C. 45G (United States Code, 2024 edition, pages 277 to 279)"
+# The railroad track maintenance credit, a business credit of section 38(b) and a specified credit
+# of section 38(c)(4), as the 2024 edition prints it: 40 percent (50 before 2023) of the qualified
+# railroad track maintenance expenditures, up to $3,500 a mile of track owned, leased or assigned.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+# What is decided: a taxable year ending after December 27, 2020, to which the amendments of
+# Pub. L. 116-260, div. EE, section 105 apply (the note on page 278): from 2020, the year being
+# named by the calendar year it begins in. Left an open issue: an earlier year.
+# Not encoded, and taken as stated: who is an eligible taxpayer ((c)), what are the qualified
+# expenditures ((d)), and the miles owned, leased or assigned at the year's close ((b)(2)).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45G"
+
+types Taxpayer: party, Year: number, Amount: USD, Miles: number
+
+fact track_expenditures(Taxpayer, Year) = Amount "qualified railroad track maintenance expenditures paid or incurred by an eligible taxpayer in the taxable year"
+    attested by Taxpayer
+fact track_miles_45G(Taxpayer, Year) = Miles
+    "the miles of railroad track owned or leased at the close of the taxable year, with those assigned to the taxpayer by a Class II or Class III railroad"
+    attested by Taxpayer
+
+rule rate-40 "40 percent"
+    cites 45G(a) "an amount equal to 40 percent"
+    rate_45G(Y) = 40%
+    when
+        track_expenditures(_, Y) = _
+        Y >= 2023
+
+rule rate-50 "50 percent in a year beginning before 2023"
+    cites 45G(a) "(50 percent in the case of any taxable year beginning before January 1, 2023)"
+    rate_45G(Y) = 50%
+    when
+        track_expenditures(_, Y) = _
+        Y < 2023
+
+rule 45G-not-settled "a year before 2020: an open issue"
+    business_credit(T, Y, :sec45G) = unencoded
+    when
+        track_expenditures(T, Y) = _
+        Y < 2020
+
+rule 45G(a) "the rate of the expenditures, up to $3,500 a mile"
+    overrides 45G-not-settled
+    cites 45G(b)(1) "The credit allowed under subsection (a) for any taxable year shall not exceed the product of"
+    cites 45G(b)(1)(A) "$3,500, multiplied by"
+    cites PL116-260.105(c) "shall apply to taxable years ending after the date of the enactment of this Act"
+    business_credit(T, Y, :sec45G) = min(Spent * Rate, $3,500 * Miles)
+    when
+        track_expenditures(T, Y) = Spent
+        Y >= 2020
+        rate_45G(Y) = Rate
+        track_miles_45G(T, Y) = Miles

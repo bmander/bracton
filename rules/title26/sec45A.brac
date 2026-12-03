@@ -1,0 +1,77 @@
+public sec45A "Indian employment credit: 26 U.S.C. 45A (United States Code, 2024 edition, pages 262 to 265)"
+# The Indian employment credit, a business credit of section 38(b), as the 2024 edition prints it:
+# 20 percent of what an employer's wages and health insurance costs for qualified employees (members
+# of Indian tribes, and their spouses, working on a reservation and living on or near it) come to
+# over what they were in 1993, counting no more than $20,000 for any employee.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; an employee by a party.
+# What is decided: a taxable year beginning in 1994 (wages paid after 1993, Pub. L. 103-66, section
+# 13322(f), the note on page 177, under section 38) through 2021, after which (f) ends the section.
+# The termination date has been moved many times, each time reaching back to the years it had
+# passed; the last move is the one printed.
+#
+# Read into the text, where it does not say so in words: the $20,000 of (b)(3) applies to each
+# employee's base period amounts on their own, as to the year's.
+# Not encoded, and taken as stated: who is a qualified employee for the year ((c), with the $30,000
+# as the Secretary adjusts it), and the qualified wages and qualified employee health insurance costs
+# for each ((b)(1), (b)(2)); the recapture of (d) on an early termination of employment; the
+# controlled groups and other rules of (e)(2) and (e)(3).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45A"
+
+types Employer: party, Employee: party, Year: number, Amount: USD, Days: number
+
+fact indian_employment_costs_45A(Employer, Year, Employee) = Amount
+    "the qualified wages and qualified employee health insurance costs paid or incurred during the taxable year for a qualified employee"
+    attested by Employer
+fact indian_employment_1993_45A(Employer, Employee) = Amount
+    "the qualified wages and qualified employee health insurance costs (as if the section were in effect) the employer, or a predecessor, paid or incurred for the employee during calendar year 1993"
+    attested by Employer
+fact short_year_days_45A(Employer, Year) = Days "for a taxable year of less than 12 months, the number of days in it"
+    attested by Employer
+
+rule 45A(b)(3) "no more than $20,000 for any employee"
+    cites "The aggregate amount of qualified wages and qualified employee health insurance costs taken into account with respect to any employee for any taxable year (and for the base period under subsection (a)(2)) shall not exceed $20,000"
+    counted_45A(T, Y, E) = min(Costs, $20,000)
+    when
+        indian_employment_costs_45A(T, Y, E) = Costs
+
+rule 45A(b)(3)-base "nor for the base period"
+    cites 45A(b)(3) "(and for the base period under subsection (a)(2)) shall not exceed $20,000"
+    counted_1993_45A(T, E) = min(Costs, $20,000)
+    when
+        indian_employment_1993_45A(T, E) = Costs
+
+rule 45A(a)(2) "the base: what was paid or incurred in 1993"
+    cites "the sum of the qualified wages and qualified employee health insurance costs (determined as if this section were in effect) which were paid or incurred by the employer (or any predecessor) during calendar year 1993"
+    base_45A(T, Y) = Base
+    when
+        indian_employment_costs_45A(T, Y, _) = _
+        not short_year_days_45A(T, Y) = _
+        Base = sum of counted_1993_45A(T, _)
+
+rule 45A(e)(5) "for a short year, in the share of 365 days it has"
+    cites "the amount determined under subsection (a)(2) shall be multiplied by a fraction, the numerator of which is the number of days in the taxable year and the denominator of which is 365"
+    base_45A(T, Y) = Base * Days / 365
+    when
+        indian_employment_costs_45A(T, Y, _) = _
+        short_year_days_45A(T, Y) = Days
+        Base = sum of counted_1993_45A(T, _)
+
+rule 45A(a) "20 percent of what the year's costs come to over the base"
+    cites "is an amount equal to 20 percent of the excess (if any) of"
+    cites 45A(a)(1)(A) "the qualified wages paid or incurred during such taxable year, plus"
+    cites 45A(a)(1)(B) "qualified employee health insurance costs paid or incurred during such taxable year, over"
+    cites 45A(f) "This section shall not apply to taxable years beginning after December 31, 2021"
+    cites PL103-66.13322(f) "shall apply to wages paid or incurred after December 31, 1993"
+    business_credit(T, Y, :sec45A) = max($0, Costs - Base) * 20%
+    when
+        indian_employment_costs_45A(T, Y, _) = _
+        Y >= 1994
+        Y <= 2021
+        Costs = sum of counted_45A(T, Y, _)
+        base_45A(T, Y) = Base

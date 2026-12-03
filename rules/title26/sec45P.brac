@@ -1,0 +1,61 @@
+public sec45P "Employer wage credit for employees who are active duty members of the uniformed services: 26 U.S.C. 45P (United States Code, 2024 edition, pages 294 and 295)"
+# The differential wage payment credit, a business credit of section 38(b), as the 2024 edition
+# prints it: 20 percent of the pay an employer gives an employee on active duty to make up wages,
+# up to $20,000 of it for each employee a year.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+# What is decided: a taxable year beginning after 2015, when the amendments of Pub. L. 114-113,
+# section 122(b) opened the credit to any employer (the note on page 295). Left an open issue: an
+# earlier year, when only eligible small business employers had it.
+# Not encoded, and taken as stated: what are differential wage payments (section 3401(h)(2)); who
+# is a qualified employee (91 days' employment); the order of (d)(1); the aggregation of (b)(3) and
+# the rules of section 52 that (e) applies. Subsection (c), which reduces other credits for the same
+# pay, is for those credits to apply.
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45P"
+
+types Employer: party, Worker: party, Year: number, Amount: USD
+
+fact differential_wages(Employer, Worker, Year) = Amount
+    "differential wage payments (section 3401(h)(2)) paid to a qualified employee for the taxable year"
+    attested by Employer
+fact userra_order(Employer, Year)
+    "a taxable year in which the employer is under a final order, judgment or other process of a district court under 38 U.S.C. 4323 for a violation of chapter 43 of title 38"
+    attested by Employer
+
+rule 45P(b)(1) "for each employee, the differential wage payments up to $20,000"
+    cites "so much of the differential wage payments (as defined in section 3401(h)(2)) paid to such employee for the taxable year as does not exceed $20,000"
+    eligible_payments_45P(E, Y, W) = min(Paid, $20,000)
+    when
+        differential_wages(E, W, Y) = Paid
+
+rule 45P(d) "no credit in a year under an order for violating reemployment rights, or the 2 after"
+    cites "any taxable year, beginning after the date of the enactment of this section, in which the taxpayer is under a final order"
+    cites 45P(d)(2) "the 2 succeeding taxable years"
+    barred_45P(E, Y)
+    when
+        userra_order(E, Then)
+        differential_wages(E, _, Y) = _
+        Y >= Then
+        Y <= Then + 2
+
+rule 45P-not-settled "a year before 2016: an open issue"
+    business_credit(E, Y, :sec45P) = unencoded
+    when
+        eligible_payments_45P(E, Y, _) = _
+        Y < 2016
+
+rule 45P(a) "20 percent of the sum of the eligible payments"
+    overrides 45P-not-settled
+    cites "an amount equal to 20 percent of the sum of the eligible differential wage payments for each of the qualified employees"
+    cites PL114-113.122(c) "shall apply to taxable years beginning after December 31, 2015"
+    business_credit(E, Y, :sec45P) = Total * 20%
+    when
+        eligible_payments_45P(E, Y, _) = _
+        Y >= 2016
+        not barred_45P(E, Y)
+        Total = sum of eligible_payments_45P(E, Y, _)

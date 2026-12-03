@@ -1,0 +1,199 @@
+public sec45Q "Credit for carbon oxide sequestration: 26 U.S.C. 45Q (United States Code, 2024 edition, pages 295 to 301)"
+# The carbon oxide sequestration credit, a business credit of section 38(b), as the 2024 edition
+# prints it: so much a metric ton of carbon oxide captured at a qualified facility and stored
+# underground, or used to recover oil or gas, or otherwise put to use. For capture equipment placed
+# in service before February 9, 2018, $20 and $10 a ton, adjusted for inflation since 2008, until
+# 2023; for equipment placed in service after 2022, $17 and $12 a ton ($36 and $26 at a direct air
+# capture facility), adjusted for inflation from 2027, for twelve years, and five times that where
+# the prevailing wage and apprenticeship requirements are met.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; capture equipment by a
+# symbol.
+# What is decided: carbon oxide captured in a taxable year beginning in 2009 through 2022 with
+# equipment placed in service before February 9, 2018; and with equipment placed in service after
+# 2022 (Pub. L. 117-169, section 13104(i), the note on page 300), where the GNP implicit price
+# deflators are on record (elsewhere.brac). Left an open issue: equipment placed in service from
+# February 9, 2018 through 2022, for which the dollar amounts were those the 2022 amendment replaced
+# (and which (b)(3) lets the taxpayer trade for the older ones); and carbon oxide captured in 2008.
+#
+# Read into the text, where it does not say so in words: the carbon oxide is stated for each piece
+# of equipment and taxable year, by whether it was disposed of in secure geological storage (and not
+# used) or used as a tertiary injectant or utilized; the inflation adjustment factor "for such
+# calendar year" is that for the calendar year the taxable year begins in; the amounts of (a)(1) and
+# (a)(2), which (b)(1)(D) does not reach, are not rounded; a taxable year is in the 12-year period if
+# it begins no later than the twelfth anniversary of the equipment's placing in service, the carbon
+# oxide stated being only what was captured within the period; the five-fold increase of (h) is not
+# read to reach (a)(1) and (a)(2), whose equipment was built long before the requirements.
+# Not encoded, and taken as stated: whether a facility is a qualified facility ((d), as in effect for
+# it under section 13104(i)(2)) and a direct air capture facility ((e)(3)); what is qualified carbon
+# oxide ((c)), and how much is captured, stored, used or utilized ((b)(2), (f)(5)); to whom it is
+# attributable ((f)(3)); the requirements of (h)(2) to (h)(4); the Secretary's certification of
+# 75,000,000 tons under (g), which is taken not to have come before 2023 unless stated; (f)(4),
+# (f)(6), (f)(8), (f)(9).
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45Q"
+
+types Taxpayer: party, Equipment: symbol, Year: number, Amount: USD, Day: date, Tons: number,
+    Use: one of (:stored, :used), Kind: one of (:other, :direct_air)
+
+fact capture_equipment_placed_45Q(Taxpayer, Equipment) = Day
+    "the date carbon capture equipment at a qualified facility was originally placed in service"
+    attested by Taxpayer
+fact carbon_oxide_45Q(Taxpayer, Year, Equipment, Use) = Tons
+    "the metric tons of qualified carbon oxide the taxpayer captured with the equipment during the taxable year, within the period the credit runs, attributable to it, and either disposed of in secure geological storage and not used (:stored), or used as a tertiary injectant in a qualified enhanced oil or natural gas recovery project and so disposed of, or utilized as subsection (f)(5) describes (:used)"
+    attested by Taxpayer
+fact direct_air_capture_45Q(Taxpayer, Equipment) "the equipment is at a direct air capture facility, as subsection (e)(3) defines one"
+    attested by Taxpayer
+fact capture_wages_45Q(Taxpayer, Equipment) "the facility and equipment satisfy the requirements of subsection (h)(2)"
+    attested by Taxpayer
+fact seventy_five_million_tons_45Q(Year)
+    "the Secretary has certified that in the calendar year the total of 75,000,000 metric tons of subsection (g) was reached"
+    attested by :secretary
+
+table 45Q(a)(1)-(2) "for equipment placed in service before February 9, 2018, the dollar amount a ton, before inflation"
+    early_amount_45Q(Use) = Amount
+    row stored  $20  cites 45Q(a)(1) "$20 per metric ton of qualified carbon oxide which is"
+    row used    $10  cites 45Q(a)(2) "$10 per metric ton of qualified carbon oxide which is"
+
+table 45Q(b)(1) "for equipment placed in service after 2022, the applicable dollar amount, before inflation"
+    applicable_45Q(Kind, Use) = Amount
+    row other       stored  $17  cites 45Q(b)(1)(A)(i)(I) "for purposes of paragraph (3) of subsection (a), $17, and"
+    row other       used    $12  cites 45Q(b)(1)(A)(i)(II) "for purposes of paragraph (4) of such subsection, $12, and"
+    row direct_air  stored  $36  cites 45Q(b)(1)(B)(i) "by substituting ""$36"" for ""$17"" each place it appears, and"
+    row direct_air  used    $26  cites 45Q(b)(1)(B)(ii) "by substituting ""$26"" for ""$12"" each place it appears"
+
+rule kind-air "a direct air capture facility"
+    kind_45Q(T, E) = :direct_air
+    when
+        capture_equipment_placed_45Q(T, E) = _
+        direct_air_capture_45Q(T, E)
+
+rule kind-other "or another"
+    kind_45Q(T, E) = :other
+    when
+        capture_equipment_placed_45Q(T, E) = _
+        not direct_air_capture_45Q(T, E)
+
+# ---- equipment placed in service before February 9, 2018
+
+rule 45Q(f)(7) "for a year after 2009, adjusted by last year's GNP implicit price deflator over 2008's"
+    cites "there shall be substituted for each dollar amount contained in paragraphs (1) and (2) of subsection (a) an amount equal to the product of"
+    cites 45Q(f)(7)(B) "the inflation adjustment factor for such calendar year determined under section 43(b)(3)(B) for such calendar year, determined by substituting ""2008"" for ""1990"""
+    early_factor_45Q(Y) = Last / Base
+    when
+        carbon_oxide_45Q(_, Y, _, _) = _
+        Y > 2009
+        Before = Y - 1
+        gnp_price_deflator(Before) = Last
+        gnp_price_deflator(2008) = Base
+
+rule early-2009 "and none for 2009"
+    early_factor_45Q(2009) = 1
+    when
+        carbon_oxide_45Q(_, 2009, _, _) = _
+
+rule 45Q(g) "the early equipment's credit ends with 2022, or the year the Secretary certifies 75,000,000 tons"
+    cites "the credit under this section shall apply with respect to qualified carbon oxide captured using such equipment before the earlier of January 1, 2023, and the end of the calendar year in which the Secretary"
+    early_open_45Q(Y)
+    when
+        carbon_oxide_45Q(_, Y, _, _) = _
+        Y <= 2022
+        not seventy_five_million_tons_45Q(Y2) where Y2 < Y
+
+rule 45Q(a)(1)-(2) "$20 a ton stored, $10 used, adjusted, with equipment placed in service before February 9, 2018"
+    cites 45Q(a)(1)(A) "captured by the taxpayer using carbon capture equipment which is originally placed in service at a qualified facility before the date of the enactment of the Bipartisan Budget Act of 2018, and"
+    cites 45Q(a)(1)(B) "disposed of by the taxpayer in secure geological storage and not used by the taxpayer as described in paragraph (2)(B)"
+    cites 45Q(a)(2)(B)(i) "used by the taxpayer as a tertiary injectant in a qualified enhanced oil or natural gas recovery project and disposed of by the taxpayer in secure geological storage, or"
+    use_credit_45Q(T, Y, E, U) = Tons * Amount * Factor
+    when
+        carbon_oxide_45Q(T, Y, E, U) = Tons
+        capture_equipment_placed_45Q(T, E) = Day
+        Day < day(2018, 2, 9)
+        Y >= 2009
+        early_open_45Q(Y)
+        early_amount_45Q(U) = Amount
+        early_factor_45Q(Y) = Factor
+
+rule early-ended "after the end: nothing"
+    use_credit_45Q(T, Y, E, U) = $0
+    when
+        carbon_oxide_45Q(T, Y, E, U) = _
+        capture_equipment_placed_45Q(T, E) = Day
+        Day < day(2018, 2, 9)
+        Y >= 2009
+        not early_open_45Q(Y)
+
+# ---- equipment placed in service after 2022
+
+rule 45Q(b)(1)(A)(i) "the applicable dollar amount, for a year before 2027"
+    cites 45Q(b)(1)(A)(i) "for any taxable year beginning in a calendar year after 2016 and before 2027"
+    dollar_amount_45Q(T, Y, E, U) = Amount
+    when
+        carbon_oxide_45Q(T, Y, E, U) = _
+        Y < 2027
+        kind_45Q(T, E) = Kind
+        applicable_45Q(Kind, U) = Amount
+
+rule 45Q(b)(1)(A)(ii) "and after 2026, adjusted by last year's GNP implicit price deflator over 2025's, to the cent"
+    cites 45Q(b)(1)(A)(ii)(I) "an amount equal to the product of $17 and the inflation adjustment factor for such calendar year determined under section 43(b)(3)(B) for such calendar year, determined by substituting ""2025"" for ""1990"""
+    cites 45Q(b)(1)(D) "The applicable dollar amount determined under subparagraph (A), (B), or (C) shall be rounded to the nearest cent"
+    dollar_amount_45Q(T, Y, E, U) = nearest(Amount * Last / Base, $0.01)
+    when
+        carbon_oxide_45Q(T, Y, E, U) = _
+        Y > 2026
+        kind_45Q(T, E) = Kind
+        applicable_45Q(Kind, U) = Amount
+        Before = Y - 1
+        gnp_price_deflator(Before) = Last
+        gnp_price_deflator(2025) = Base
+
+rule 45Q(a)(3)-(4) "the applicable dollar amount a ton, with equipment placed in service after 2022, for 12 years"
+    cites 45Q(a)(3)(A) "during the 12-year period beginning on the date the equipment was originally placed in service, and"
+    cites 45Q(a)(3)(B) "disposed of by the taxpayer in secure geological storage and not used by the taxpayer as described in paragraph (4)(B), and"
+    cites 45Q(a)(4)(B)(ii) "utilized by the taxpayer in a manner described in subsection (f)(5)"
+    cites PL117-169.13104(i) "shall apply to facilities or equipment placed in service after December 31, 2022"
+    base_credit_45Q(T, Y, E, U) = Tons * Amount
+    when
+        carbon_oxide_45Q(T, Y, E, U) = Tons
+        capture_equipment_placed_45Q(T, E) = Day
+        Day > day(2022, 12, 31)
+        Y >= year(Day)
+        Y <= year(Day) + 12
+        dollar_amount_45Q(T, Y, E, U) = Amount
+
+rule without-wages "without the wage and apprenticeship requirements, as it is"
+    use_credit_45Q(T, Y, E, U) = Credit
+    when
+        base_credit_45Q(T, Y, E, U) = Credit
+        not capture_wages_45Q(T, E)
+
+rule 45Q(h)(1) "with them, five times that"
+    cites "the amount of the credit determined under subsection (a) shall be equal to such amount (determined without regard to this sentence) multiplied by 5"
+    use_credit_45Q(T, Y, E, U) = Credit * 5
+    when
+        base_credit_45Q(T, Y, E, U) = Credit
+        capture_wages_45Q(T, E)
+
+rule between "equipment placed in service from February 9, 2018 through 2022: an open issue"
+    use_credit_45Q(T, Y, E, U) = unencoded
+    when
+        carbon_oxide_45Q(T, Y, E, U) = _
+        capture_equipment_placed_45Q(T, E) = Day
+        Day >= day(2018, 2, 9)
+        Day <= day(2022, 12, 31)
+
+rule in-2008 "carbon oxide captured in 2008: an open issue"
+    use_credit_45Q(T, 2008, E, U) = unencoded
+    when
+        carbon_oxide_45Q(T, 2008, E, U) = _
+
+rule 45Q(a) "the credit: the sum"
+    cites "the carbon oxide sequestration credit for any taxable year is an amount equal to the sum of"
+    business_credit(T, Y, :sec45Q) = Total
+    when
+        use_credit_45Q(T, Y, _, _) = _
+        Total = sum of use_credit_45Q(T, Y, _, _)

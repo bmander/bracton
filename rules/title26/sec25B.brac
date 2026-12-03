@@ -1,0 +1,351 @@
+public sec25B "Elective deferrals and IRA contributions by certain individuals: 26 U.S.C. 25B (United States Code, 2024 edition, pages 99 to 102)"
+# The saver's credit, as the 2024 edition prints it: an eligible individual is allowed a percentage,
+# set by the adjusted gross income of the return, of up to $2,000 of what the individual puts into
+# retirement savings in the year, less what the individual took out of them in the years around it.
+# Its text ends on page 100; the pages after are its notes.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, as in section 1: name the couple. But the section counts by individual: each spouse is
+# or is not an eligible individual, with that spouse's own contributions, own $2,000 and own
+# distributions. So a joint return states its two spouses (`spouse_on_return`), and contributions,
+# distributions and whether one is a student are stated for the taxpayer and a person on the return:
+# on any other return the person is the taxpayer. Section 1(g)'s `age_at_close` gives each
+# person's age, attested by that person. The credit is concluded as `credit(T, Y, :sec25B)`, none of
+# it refundable; section 26 limits it.
+#
+# What is decided: for a taxable year beginning after 2017, the credit, where the price indexes the
+# year's dollar amounts are adjusted by are on record (section 1(f)(3), read with 2005 for 2016 in
+# its (A)(ii), as `cost_of_living_adjustment(Y, 2005)` in sec1.brac). Through 2026, paragraph (d)(1)
+# as printed; after 2026, (d)(1) as Pub. L. 117-328, section 103(e)(1) amends it (the note on page
+# 100), which leaves of it only contributions to an ABLE account made before 2026: from 2027 an
+# eligible individual's contributions are nothing, and so is the credit.
+# Left an open issue, wherever contributions are stated for the year:
+#   - a taxable year beginning before 2018. Until the 2017 amendment, (b)(3)(B) put "calendar year
+#     1992" in subparagraph (B) of section 1(f)(3) and adjusted by the CPI alone (page 101); before
+#     2012 subsection (g), since struck, limited the credit by the tax; before 2007 subsection (b)
+#     was a table this edition does not print;
+#   - a year whose price indexes are not on record, or whose return says too little to place it in
+#     paragraph (1) or (2) of subsection (b).
+#
+# Read into the text, where it does not say so in words:
+#   - on a joint return the credit is figured for each spouse, and the return's credit is the two
+#     together; the applicable percentage is the return's, by its adjusted gross income;
+#   - in (b)(2), 75 and 50 percent of an adjusted dollar amount are not rounded again;
+#   - in (c)(2)(A), "another taxpayer" is one other than the individual and the return the individual is on;
+#   - the 2 preceding taxable years of the testing period are named, as the year is, by the
+#     calendar year each begins in, and their distributions are stated on this year's return;
+#   - the period after the taxable year and before its return is due falls in the next taxable year:
+#     a spouse's distribution received then is the individual's only if the couple's joint return
+#     for that next year is stated;
+#   - an individual whose age at the close of the year is not stated is not an eligible individual,
+#     and contributions stated for a person not on the return count for nothing;
+#   - whether a contribution to an ABLE account was "made before January 1, 2026" goes by the day
+#     it was made; the 2017 amendment that added (d)(1)(D) applies to taxable years beginning after
+#     December 22, 2017, read here as those named 2018 and later (2017 is not settled in any case).
+# Not encoded: subsection (f), which speaks of section 72; what sections 219(e), 402(g)(3), 457(b),
+# 457(e)(1)(A), 4974(c), 529A and 152(f)(2) define, and which distributions come from an entity of a
+# type paragraph (d)(1) names, or are rolled over, or are those (d)(2)(C) lists: all taken as stated.
+# Of the notes: the amendments, but for the effective dates of 2017 and 2022; the Revenue Procedures
+# that announce each year's dollar amounts, which are worked out here from the price indexes; and
+# any law later than this edition.
+
+use rules.title26.elsewhere
+use rules.title26.sec1
+use rules.title26.sec2
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/25B"
+
+types Taxpayer: party, Person: party, Year: number, Amount: USD, Day: date, N: number,
+    Contribution: one of (:sec219e, :sec402g3, :sec457b, :sec4974c),
+    Part: one of (:in_year, :after_year),
+    Kind: one of (:other, :rollover, :sec72p, :sec401k8, :sec401m6, :sec402g2, :sec404k, :sec408d4, :sec408Ad3)
+
+# ---- what these pages take from sections not yet encoded, and from the taxpayer
+
+fact spouse_on_return(Taxpayer, Person, Year) "one of the two spouses who make the joint return for the taxable year"
+    attested by Taxpayer
+fact agi_increase_without_911_931_933(Taxpayer, Year) = Amount
+    "how much more the adjusted gross income for the taxable year would be, figured without regard to sections 911, 931 and 933"
+    attested by Taxpayer
+fact student_152f2(Taxpayer, Person, Year)
+    "the person is a student as section 152(f)(2) defines one: full-time, in each of 5 calendar months of the calendar year the taxable year begins in"
+    attested by Taxpayer
+fact retirement_contribution_25B(Taxpayer, Person, Year, Contribution) = Amount
+    "what the person put in for the taxable year: qualified retirement contributions as section 219(e) defines them (:sec219e); elective deferrals as section 402(g)(3) defines them (:sec402g3); elective deferrals of compensation under an eligible deferred compensation plan (section 457(b)) of an eligible employer described in section 457(e)(1)(A) (:sec457b); voluntary employee contributions to a qualified retirement plan as section 4974(c) defines one (:sec4974c)"
+    attested by Taxpayer
+fact able_contribution_25B(Taxpayer, Person, Year, Day) = Amount
+    "what the person contributed on the day, in the taxable year, to the ABLE account (section 529A) of which the person is the designated beneficiary"
+    attested by Taxpayer
+fact retirement_distribution_25B(Taxpayer, Person, Year, Part, Kind) = Amount
+    "distributions the person received from any entity of a type to which contributions under section 25B(d)(1) may be made: during the taxable year (:in_year), or after it and before the due date, with extensions, for filing its return (:after_year). By kind: the portion not includible in gross income by reason of a trustee-to-trustee transfer or a rollover distribution (:rollover); one referred to in section 72(p), 401(k)(8), 401(m)(6), 402(g)(2), 404(k) or 408(d)(4) (:sec72p and so on); one to which section 408A(d)(3) applies (:sec408Ad3); any other (:other)"
+    attested by Taxpayer
+
+# ---- who on the return is an eligible individual
+
+rule joint-return "on a joint return, each spouse is an individual whose credit is figured"
+    cites 25B(a) "In the case of an eligible individual"
+    on_return_25B(T, P, Y)
+    when
+        joint_return(T, Y)
+        spouse_on_return(T, P, Y)
+
+rule other-return "on any other return, the individual who makes it"
+    cites 25B(a) "In the case of an eligible individual"
+    on_return_25B(T, T, Y)
+    when
+        adjusted_gross_income(T, Y) = _
+        individual(T)
+        not joint_return(T, Y)
+
+rule 25B(c)(1) "an individual who has attained 18 by the close of the taxable year"
+    cites "The term ""eligible individual"" means any individual if such individual has attained the age of 18 as of the close of the taxable year"
+    eligible_individual_25B(T, P, Y)
+    when
+        on_return_25B(T, P, Y)
+        age_at_close(P, Y) = Age
+        Age >= 18
+
+rule 25B(c)(2)(A) "but not one for whom another taxpayer is allowed a deduction under section 151"
+    disapplies 25B(c)(1) for eligible_individual_25B(T, P, Y)
+    cites "any individual with respect to whom a deduction under section 151 is allowed to another taxpayer for a taxable year beginning in the calendar year in which such individual's taxable year begins"
+    when
+        on_return_25B(T, P, Y)
+        deduction_151(Other, P, Y)
+        Other != P
+        Other != T
+
+rule 25B(c)(2)(B) "nor a student"
+    disapplies 25B(c)(1) for eligible_individual_25B(T, P, Y)
+    cites "any individual who is a student (as defined in section 152(f)(2))"
+    when
+        on_return_25B(T, P, Y)
+        student_152f2(T, P, Y)
+
+# ---- (b): the applicable percentage
+
+rule 25B(e) "adjusted gross income, determined without regard to sections 911, 931 and 933"
+    cites "adjusted gross income shall be determined without regard to sections 911, 931, and 933"
+    agi_25B(T, Y) = Income + More
+    when
+        adjusted_gross_income(T, Y) = Income
+        More = sum of agi_increase_without_911_931_933(T, Y)
+
+table 25B(b)(1) "the dollar amounts of paragraph (1), from the lowest"
+    joint_amount_25B(N) = Amount
+    row 1 $30,000    cites 25B(b)(1)(A) "is not over $30,000"
+    row 2 $32,500    cites 25B(b)(1)(B) "is over $30,000 but not over $32,500"
+    row 3 $50,000    cites 25B(b)(1)(C) "is over $32,500 but not over $50,000"
+
+rule 25B(b)(3) "after 2017, each increased by itself times the cost-of-living adjustment since 2005, the increase rounded to the nearest $500"
+    cites "In the case of any taxable year beginning in a calendar year after 2006, each of the dollar amounts in paragraph (1) shall be increased by an amount equal to"
+    cites 25B(b)(3)(A) "such dollar amount, multiplied by"
+    cites 25B(b)(3)(B) "the cost-of-living adjustment determined under section 1(f)(3) for the calendar year in which the taxable year begins, determined by substituting ""calendar year 2005"" for ""calendar year 2016"" in subparagraph (A)(ii) thereof"
+    cites "Any increase determined under the preceding sentence shall be rounded to the nearest multiple of $500"
+    cites PL115-97.11002 "applicable to taxable years beginning after Dec. 31, 2017"
+    adjusted_amount_25B(Y, N) = Amount + nearest(Amount * Adjustment, $500)
+    when
+        cost_of_living_adjustment(Y, 2005) = Adjustment
+        Y > 2017
+        joint_amount_25B(N) = Amount
+
+rule 25B(b)(1) "on a joint return, the dollar amounts as adjusted"
+    cites "In the case of a joint return, the applicable percentage is"
+    threshold_25B(T, Y, N) = Amount
+    when
+        joint_return(T, Y)
+        adjusted_amount_25B(Y, N) = Amount
+
+rule 25B(b)(2)(A) "for a head of household, 75 percent of each"
+    cites "a head of household, the applicable percentage shall be determined under paragraph (1) except that such paragraph shall be applied by substituting for each dollar amount therein (as adjusted under paragraph (3)) a dollar amount equal to 75 percent of such dollar amount"
+    threshold_25B(T, Y, N) = Amount * 75%
+    when
+        head_of_household(T, Y)
+        not joint_return(T, Y)
+        adjusted_amount_25B(Y, N) = Amount
+
+rule 25B(b)(2)(B) "for any other taxpayer, 50 percent of each"
+    cites "any taxpayer not described in paragraph (1) or subparagraph (A)"
+    cites "a dollar amount equal to 50 percent of such dollar amount"
+    threshold_25B(T, Y, N) = Amount * 50%
+    when
+        adjusted_gross_income(T, Y) = _
+        not joint_return(T, Y)
+        not head_of_household(T, Y)
+        adjusted_amount_25B(Y, N) = Amount
+
+rule 25B(b)(1)(A) "adjusted gross income not over the first amount: 50 percent"
+    cites "if the adjusted gross income of the taxpayer is not over $30,000, 50 percent"
+    applicable_percentage_25B(T, Y) = 50%
+    when
+        agi_25B(T, Y) = Income
+        threshold_25B(T, Y, 1) = First
+        Income <= First
+
+rule 25B(b)(1)(B) "over the first but not over the second: 20 percent"
+    cites "if the adjusted gross income of the taxpayer is over $30,000 but not over $32,500, 20 percent"
+    applicable_percentage_25B(T, Y) = 20%
+    when
+        agi_25B(T, Y) = Income
+        threshold_25B(T, Y, 1) = First
+        threshold_25B(T, Y, 2) = Second
+        Income > First
+        Income <= Second
+
+rule 25B(b)(1)(C) "over the second but not over the third: 10 percent"
+    cites "if the adjusted gross income of the taxpayer is over $32,500 but not over $50,000, 10 percent"
+    applicable_percentage_25B(T, Y) = 10%
+    when
+        agi_25B(T, Y) = Income
+        threshold_25B(T, Y, 2) = Second
+        threshold_25B(T, Y, 3) = Third
+        Income > Second
+        Income <= Third
+
+rule 25B(b)(1)(D) "over the third: zero percent"
+    cites "if the adjusted gross income of the taxpayer is over $50,000, zero percent"
+    applicable_percentage_25B(T, Y) = 0%
+    when
+        agi_25B(T, Y) = Income
+        threshold_25B(T, Y, 3) = Third
+        Income > Third
+
+# ---- (d)(1): the qualified retirement savings contributions
+
+table 25B(d)(1)-kinds "the retirement contributions paragraph (1) names, by kind"
+    named_in_25B_d1(Contribution)
+    row sec219e     cites 25B(d)(1)(A) "the amount of the qualified retirement contributions (as defined in section 219(e)) made by the eligible individual"
+    row sec402g3    cites 25B(d)(1)(B)(i) "any elective deferrals (as defined in section 402(g)(3)) of such individual"
+    row sec457b     cites 25B(d)(1)(B)(ii) "any elective deferral of compensation by such individual under an eligible deferred compensation plan (as defined in section 457(b)) of an eligible employer described in section 457(e)(1)(A)"
+    row sec4974c    cites 25B(d)(1)(C) "the amount of voluntary employee contributions by such individual to any qualified retirement plan (as defined in section 4974(c))"
+
+rule 25B(d)(1)(A)-(C) "for a taxable year beginning before 2027, the retirement contributions it names"
+    cites 25B(d)(1) "means, with respect to any taxable year, the sum of"
+    cites PL117-328.103 "applicable to taxable years beginning after Dec. 31, 2026, subsection (d)(1) of this section is amended by striking ""the sum of—"" and all that follows through ""the amount of contributions made before January 1, 2026"""
+    contribution_part_25B(T, P, Y, K) = Amount
+    when
+        retirement_contribution_25B(T, P, Y, K) = Amount
+        named_in_25B_d1(K)
+        Y < 2027
+
+rule 25B(d)(1)(D) "and, after 2017, contributions made before 2026 to the individual's own ABLE account; after 2026, those alone"
+    cites "the amount of contributions made before January 1, 2026, by such individual to the ABLE account (within the meaning of section 529A) of which such individual is the designated beneficiary"
+    cites PL115-97.11024 "shall apply to taxable years beginning after the date of the enactment of this Act"
+    contribution_part_25B(T, P, Y, :able) = Total
+    when
+        able_contribution_25B(T, P, Y, _) = _
+        Y > 2017
+        Total = sum of able_contribution_25B(T, P, Y, Day) where Day < 2026-01-01
+
+rule 25B(d)(1) "the qualified retirement savings contributions of an eligible individual: their sum"
+    cites "The term ""qualified retirement savings contributions"" means, with respect to any taxable year"
+    savings_contributions_25B(T, P, Y) = Total
+    when
+        eligible_individual_25B(T, P, Y)
+        Total = sum of contribution_part_25B(T, P, Y, _)
+
+# ---- (d)(2): less the distributions of the testing period
+
+table 25B(d)(2)-not-counted "distributions not taken into account"
+    not_counted_25B(Kind)
+    row rollover    cites 25B(d)(2)(A) "The preceding sentence shall not apply to the portion of any distribution which is not includible in gross income by reason of a trustee-to-trustee transfer or a rollover distribution"
+    row sec72p      cites 25B(d)(2)(C)(i) "any distribution referred to in section 72(p)"
+    row sec401k8    cites 25B(d)(2)(C)(i) "401(k)(8)"
+    row sec401m6    cites 25B(d)(2)(C)(i) "401(m)(6)"
+    row sec402g2    cites 25B(d)(2)(C)(i) "402(g)(2)"
+    row sec404k     cites 25B(d)(2)(C)(i) "404(k)"
+    row sec408d4    cites 25B(d)(2)(C)(i) "or 408(d)(4)"
+    row sec408Ad3   cites 25B(d)(2)(C)(ii) "any distribution to which section 408A(d)(3) applies"
+
+rule 25B(d)(2)(C) "a distribution is counted unless it is one not taken into account"
+    cites "There shall not be taken into account under subparagraph (A)"
+    counted_distribution_25B(T, Who, Yr, Part, K) = Amount
+    when
+        retirement_distribution_25B(T, Who, Yr, Part, K) = Amount
+        not not_counted_25B(K)
+
+rule counted "what is counted of a person's distributions in a year, or after it"
+    received_25B(T, Who, Yr, Part) = Total
+    when
+        retirement_distribution_25B(T, Who, Yr, Part, _) = _
+        Total = sum of counted_distribution_25B(T, Who, Yr, Part, _)
+
+rule 25B(d)(2)(B)(i)-(ii) "the individual's own, received in the taxable year or the 2 preceding"
+    cites 25B(d)(2)(B)(i) "such taxable year"
+    cites 25B(d)(2)(B)(ii) "the 2 preceding taxable years"
+    in_testing_period_25B(T, P, Y, P, Yr, :in_year) = Amount
+    when
+        on_return_25B(T, P, Y)
+        received_25B(T, P, Yr, :in_year) = Amount
+        Yr >= Y - 2
+        Yr <= Y
+
+rule 25B(d)(2)(B)(iii) "and after the taxable year, before its return is due"
+    cites "the period after such taxable year and before the due date (including extensions) for filing the return of tax for such taxable year"
+    in_testing_period_25B(T, P, Y, P, Y, :after_year) = Amount
+    when
+        on_return_25B(T, P, Y)
+        received_25B(T, P, Y, :after_year) = Amount
+
+rule 25B(d)(2)(D) "a spouse's, in a year for which the two also make a joint return"
+    cites "any distribution received by the spouse of such individual shall be treated as received by such individual if such individual and spouse file a joint return for such taxable year and for the taxable year during which the spouse receives the distribution"
+    in_testing_period_25B(T, P, Y, S, Yr, :in_year) = Amount
+    when
+        on_return_25B(T, P, Y)
+        spouse_on_return(T, S, Y)
+        S != P
+        received_25B(T, S, Yr, :in_year) = Amount
+        Yr >= Y - 2
+        Yr <= Y
+        joint_return(T, Yr)
+
+rule 25B(d)(2)(D)-after "and after the year, if they make a joint return for the next"
+    cites 25B(d)(2)(D) "for the taxable year during which the spouse receives the distribution"
+    in_testing_period_25B(T, P, Y, S, Y, :after_year) = Amount
+    when
+        on_return_25B(T, P, Y)
+        spouse_on_return(T, S, Y)
+        S != P
+        received_25B(T, S, Y, :after_year) = Amount
+        joint_return(T, Y + 1)
+
+rule 25B(d)(2)(A) "the contributions, reduced but not below zero by the distributions of the testing period"
+    cites "shall be reduced (but not below zero) by the aggregate distributions received by the individual during the testing period"
+    reduced_contributions_25B(T, P, Y) = max($0, Total - Received)
+    when
+        savings_contributions_25B(T, P, Y) = Total
+        Received = sum of in_testing_period_25B(T, P, Y, _, _, _)
+
+# ---- (a): the credit
+
+rule 25B(a)-individual "the applicable percentage of so much of an eligible individual's contributions as do not exceed $2,000"
+    cites 25B(a) "an amount equal to the applicable percentage of so much of the qualified retirement savings contributions of the eligible individual for the taxable year as do not exceed $2,000"
+    credit_25B(T, P, Y) = Rate * min(Amount, $2,000)
+    when
+        reduced_contributions_25B(T, P, Y) = Amount
+        applicable_percentage_25B(T, Y) = Rate
+
+rule stated "contributions are stated for someone on the return for the year"
+    contributions_stated_25B(T, Y)
+    when
+        retirement_contribution_25B(T, _, Y, _) = _
+
+rule stated-able "or contributions to an ABLE account"
+    contributions_stated_25B(T, Y)
+    when
+        able_contribution_25B(T, _, Y, _) = _
+
+rule 25B(a)-not-settled "the credit, where this edition does not settle it: a taxable year beginning before 2018, when the text read otherwise; or one whose dollar amounts, or the return's place among them, are not on record"
+    credit(T, Y, :sec25B) = unencoded
+    when
+        contributions_stated_25B(T, Y)
+
+rule 25B(a) "the credit: on a joint return, the two spouses' together"
+    overrides 25B(a)-not-settled
+    cites "there shall be allowed as a credit against the tax imposed by this subtitle for the taxable year"
+    credit(T, Y, :sec25B) = Total
+    when
+        contributions_stated_25B(T, Y)
+        applicable_percentage_25B(T, Y) = _
+        Total = sum of credit_25B(T, _, Y)

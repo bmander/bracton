@@ -1,0 +1,13 @@
+case sec40A "Section 40A: the biodiesel fuels credit"
+# Each worked by hand.
+
+use rules.title26.sec40A
+
+# 2022: 500,000 gallons blended ($500,000), 20,000 sold at retail ($20,000), and 18,000,000 gallons
+# of agri-biodiesel made by a small producer, counted at 15,000,000 ($1,500,000); less $500,000 of
+# excise tax credit already had on the blended gallons: $1,520,000
+event biodiesel_in_mixtures_40A(plant, 2022) = 500000 on 2023-03-15 attested by plant
+event biodiesel_straight_40A(plant, 2022) = 20000 on 2023-03-15 attested by plant
+event agri_biodiesel_production_40A(plant, 2022) = 18000000 on 2023-03-15 attested by plant
+event biodiesel_excise_benefit_40A(plant, 2022) = $500,000 on 2023-03-15 attested by plant
+expect business_credit(plant, 2022, sec40A) = $1,520,000

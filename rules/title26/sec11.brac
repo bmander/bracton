@@ -1,0 +1,156 @@
+public sec11 "Tax imposed on corporations: 26 U.S.C. 11 and 12 (United States Code, 2024 edition, pages 61 to 64)"
+# Part II of the income tax, as the 2024 edition prints it: the tax on corporations. Section 12 is a
+# list of cross references (to sections 511, 531 and following, 891, 1442 and 55) and decides
+# nothing.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1, whose
+# `taxable_income` this reads. A fiscal year that takes in January 1, 2018 is taken up by
+# section 15, in sec15.brac.
+#
+# What is decided:
+#   - a taxable year beginning after 2017: 21 percent, the text in force;
+#   - a taxable year beginning in 1993 through 2017: the graduated rates and the two surcharges of
+#     subsection (b) as it stood, which the note on the 2017 amendment quotes whole (page 61), and
+#     35 percent of all of it for a qualified personal service corporation.
+# Left an open issue: a year beginning before 1993, when (b) read otherwise; and a foreign
+# corporation, which subsection (d) leaves to section 882.
+#
+# Read into the text, where it does not say so in words: the effective dates in the notes, "taxable
+# years beginning on or after January 1, 1993" (page 63) and "beginning after December 31, 2017",
+# are taken by the calendar year a taxable year begins in.
+# Not encoded: section 12, cross references; which corporations sections 594, 801 and following,
+# and 851 and following tax, which is taken as stated; the notes but for the effective dates and the
+# text the 2017 amendment replaced.
+
+use rules.title26.elsewhere
+use rules.title26.sec1
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/11"
+
+types Taxpayer: party, Year: number, Amount: USD, Provision: one of (:sec594, :subchapter_l, :subchapter_m)
+
+fact taxed_under(Taxpayer, Year, Provision)
+    "the corporation is subject to the tax that section 594, subchapter L or subchapter M imposes for the taxable year"
+    attested by Taxpayer
+fact foreign_corporation(Taxpayer) "a foreign corporation"
+    attested by Taxpayer
+fact personal_service_corporation(Taxpayer, Year)
+    "a qualified personal service corporation, as section 448(d)(2) defines one"
+    attested by Taxpayer
+
+term corporate_tax(Taxpayer, Year) = Amount "the tax section 11 imposes for the taxable year"
+
+rule 11(a) "a tax on the taxable income of every corporation: for a year this edition does not settle, an open issue"
+    cites "A tax is hereby imposed for each taxable year on the taxable income of every corporation"
+    corporate_tax(T, Y) = unencoded
+    when
+        corporation(T)
+        taxable_income(T, Y) = _
+
+# ---- after 2017
+
+rule 11(b) "21 percent of taxable income"
+    overrides 11(a)
+    cites "shall be 21 percent of taxable income"
+    cites PL115-97.13001(c) "shall apply to taxable years beginning after December 31, 2017"
+    corporate_tax(T, Y) = Income * 21%
+    when
+        corporation(T)
+        taxable_income(T, Y) = Income
+        Y >= 2018
+
+# ---- 1993 through 2017: subsection (b) as the 2017 amendment found it
+
+rule 11(b)(1)(A)-1993 "15 percent of the first $50,000"
+    cites PL115-97.13001(a) "15 percent of so much of the taxable income as does not exceed $50,000"
+    graduated(T, Y, :a) = min(Income, $50,000) * 15%
+    when
+        taxable_income(T, Y) = Income
+
+rule 11(b)(1)(B)-1993 "25 percent of the next $25,000"
+    cites PL115-97.13001(a) "25 percent of so much of the taxable income as exceeds $50,000 but does not exceed $75,000"
+    graduated(T, Y, :b) = max($0, min(Income, $75,000) - $50,000) * 25%
+    when
+        taxable_income(T, Y) = Income
+
+rule 11(b)(1)(C)-1993 "34 percent of what is over $75,000, up to $10,000,000"
+    cites PL115-97.13001(a) "34 percent of so much of the taxable income as exceeds $75,000 but does not exceed $10,000,000"
+    graduated(T, Y, :c) = max($0, min(Income, $10,000,000) - $75,000) * 34%
+    when
+        taxable_income(T, Y) = Income
+
+rule 11(b)(1)(D)-1993 "35 percent of what is over $10,000,000"
+    cites PL115-97.13001(a) "35 percent of so much of the taxable income as exceeds $10,000,000"
+    graduated(T, Y, :d) = max($0, Income - $10,000,000) * 35%
+    when
+        taxable_income(T, Y) = Income
+
+rule 11(b)(1)-5-percent "over $100,000, increased by 5 percent of the excess, but not by more than $11,750"
+    cites PL115-97.13001(a) "In the case of a corporation which has taxable income in excess of $100,000"
+    cites PL115-97.13001(a) "increased by the lesser of (i) 5 percent of such excess, or (ii) $11,750"
+    graduated(T, Y, :surcharge_5) = min(max($0, Income - $100,000) * 5%, $11,750)
+    when
+        taxable_income(T, Y) = Income
+
+rule 11(b)(1)-3-percent "over $15,000,000, increased by 3 percent more of the excess, but not by more than $100,000"
+    cites PL115-97.13001(a) "In the case of a corporation which has taxable income in excess of $15,000,000"
+    cites PL115-97.13001(a) "the lesser of (i) 3 percent of such excess, or (ii) $100,000"
+    graduated(T, Y, :surcharge_3) = min(max($0, Income - $15,000,000) * 3%, $100,000)
+    when
+        taxable_income(T, Y) = Income
+
+rule 11(b)(1)-1993 "the sum of those"
+    cites PL115-97.13001(a) "The amount of the tax imposed by subsection (a) shall be the sum of"
+    graduated_tax(T, Y) = Sum
+    when
+        taxable_income(T, Y) = _
+        Sum = sum of graduated(T, Y, _)
+
+rule 11(b)(2)-1993 "but 35 percent of all of it for a qualified personal service corporation"
+    cites PL115-97.13001(a) "CERTAIN PERSONAL SERVICE CORPORATIONS NOT ELIGIBLE FOR GRADUATED RATES"
+    cites PL115-97.13001(a) "shall be equal to 35 percent of the taxable income"
+    tax_before_2018(T, Y) = Income * 35%
+    when
+        personal_service_corporation(T, Y)
+        taxable_income(T, Y) = Income
+
+rule graduated-1993 "and the graduated rates for any other"
+    tax_before_2018(T, Y) = Tax
+    when
+        graduated_tax(T, Y) = Tax
+        not personal_service_corporation(T, Y)
+
+rule 11(b)-1993-2017 "for a taxable year beginning in 1993 through 2017"
+    overrides 11(a)
+    cites PL103-66.13221(d) "shall apply to taxable years beginning on or after January 1, 1993"
+    cites PL115-97.13001(c) "shall apply to taxable years beginning after December 31, 2017"
+    corporate_tax(T, Y) = Tax
+    when
+        corporation(T)
+        tax_before_2018(T, Y) = Tax
+        Y >= 1993
+        Y <= 2017
+
+# ---- (c) and (d)
+
+rule 11(c) "not a corporation that section 594, subchapter L or subchapter M taxes"
+    cites "Subsection (a) shall not apply to a corporation subject to a tax imposed by"
+    cites 11(c)(1) "section 594"
+    cites 11(c)(2) "subchapter L"
+    cites 11(c)(3) "subchapter M"
+    disapplies 11(a) for corporate_tax(T, Y)
+    disapplies 11(b) for corporate_tax(T, Y)
+    disapplies 11(b)-1993-2017 for corporate_tax(T, Y)
+    when
+        taxed_under(T, Y, _)
+
+rule 11(d) "a foreign corporation: the tax applies only as section 882 provides, which is not encoded"
+    overrides 11(a) 11(b) 11(b)-1993-2017
+    cites "In the case of a foreign corporation, the taxes imposed by subsection (a) and section 55 shall apply only as provided by section 882"
+    corporate_tax(T, Y) = unencoded
+    when
+        corporation(T)
+        foreign_corporation(T)
+        taxable_income(T, Y) = _

@@ -1,0 +1,146 @@
+public sec45V "Credit for production of clean hydrogen: 26 U.S.C. 45V (United States Code, 2024 edition, pages 307 to 309)"
+# The clean hydrogen production credit, a business credit of section 38(b), as the 2024 edition
+# prints it: for each kilogram of qualified clean hydrogen a facility produces in its first ten
+# years, a percentage of 60 cents (adjusted for inflation from 2022) that rises as the lifecycle
+# greenhouse gas emissions of its making fall, from 20 percent at 4 kilograms of CO2e a kilogram to
+# 100 percent below 0.45; five times that where the prevailing wage and apprenticeship requirements
+# are met.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a facility by a symbol.
+# What is decided: hydrogen produced in 2023 or later (Pub. L. 117-169, section 13204(a)(5), the note
+# on page 309), where the GDP implicit price deflators are on record (elsewhere.brac).
+#
+# Read into the text, where it does not say so in words: the hydrogen is stated for each facility
+# and taxable year, with the emissions rate of the process that made it, and the inflation
+# adjustment factor is taken for the calendar year the taxable year begins in; the 60 cents is
+# adjusted and rounded to the tenth of a cent first, and the applicable percentage of it rounded
+# again; a taxable year is in the 10-year period if it begins no later than the tenth anniversary
+# of the facility's placing in service, the hydrogen stated being only what was produced within
+# the period.
+# Not encoded, and taken as stated: whether hydrogen is qualified clean hydrogen under (c)(2)(B), and
+# its emissions rate under (c)(1) and (c)(2)(C); whether a facility qualifies under (c)(3) and was
+# modified under (d)(4) (its date of placing in service is stated as (d)(4) deems it); the
+# requirements of (e)(2) to (e)(4); (d)(1) and (d)(3), the shares of several owners and the
+# reduction for tax-exempt bonds.
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45V"
+
+types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Day: date, Kilograms: number, Rate: number
+
+fact hydrogen_facility_placed_45V(Taxpayer, Facility) = Day
+    "the date a qualified clean hydrogen production facility of the taxpayer was originally placed in service (or deemed placed in service under subsection (d)(4))"
+    attested by Taxpayer
+fact hydrogen_produced_45V(Taxpayer, Year, Facility) = Kilograms
+    "the kilograms of qualified clean hydrogen the taxpayer produced at the facility during the taxable year, within the 10-year period beginning when the facility was placed in service"
+    attested by Taxpayer
+fact hydrogen_emissions_45V(Taxpayer, Year, Facility) = Rate
+    "the lifecycle greenhouse gas emissions rate of the process that produced it, in kilograms of CO2e per kilogram of hydrogen"
+    attested by Taxpayer
+fact hydrogen_wages_45V(Taxpayer, Facility) "the facility satisfies the requirements of subsection (e)(2): the prevailing wage and apprenticeship requirements"
+    attested by Taxpayer
+fact carbon_capture_45Q(Taxpayer, Facility)
+    "the facility includes carbon capture equipment for which a credit is allowed to any taxpayer under section 45Q for the taxable year or any prior taxable year"
+    attested by Taxpayer
+
+rule 45V(b)(2)(A) "20 percent, at no more than 4 kilograms of CO2e and no less than 2.5"
+    cites 45V(b)(2)(A)(i) "not greater than 4 kilograms of CO2e per kilogram of hydrogen, and"
+    cites 45V(b)(2)(A)(ii) "not less than 2.5 kilograms of CO2e per kilogram of hydrogen"
+    cites 45V(b)(2)(A) "the applicable percentage shall be 20 percent"
+    applicable_percentage_45V(T, Y, F) = 20%
+    when
+        hydrogen_emissions_45V(T, Y, F) = Rate
+        Rate <= 4
+        Rate >= 2.5
+
+rule 45V(b)(2)(B) "25 percent, under 2.5 and no less than 1.5"
+    cites 45V(b)(2)(B)(i) "less than 2.5 kilograms of CO2e per kilogram of hydrogen, and"
+    cites 45V(b)(2)(B)(ii) "not less than 1.5 kilograms of CO2e per kilogram of hydrogen"
+    cites 45V(b)(2)(B) "the applicable percentage shall be 25 percent"
+    applicable_percentage_45V(T, Y, F) = 25%
+    when
+        hydrogen_emissions_45V(T, Y, F) = Rate
+        Rate < 2.5
+        Rate >= 1.5
+
+rule 45V(b)(2)(C) "33.4 percent, under 1.5 and no less than 0.45"
+    cites 45V(b)(2)(C)(i) "less than 1.5 kilograms of CO2e per kilogram of hydrogen, and"
+    cites 45V(b)(2)(C)(ii) "not less than 0.45 kilograms of CO2e per kilogram of hydrogen"
+    cites 45V(b)(2)(C) "the applicable percentage shall be 33.4 percent"
+    applicable_percentage_45V(T, Y, F) = 33.4%
+    when
+        hydrogen_emissions_45V(T, Y, F) = Rate
+        Rate < 1.5
+        Rate >= 0.45
+
+rule 45V(b)(2)(D) "100 percent, under 0.45"
+    cites "a lifecycle greenhouse gas emissions rate of less than 0.45 kilograms of CO2e per kilogram of hydrogen, the applicable percentage shall be 100 percent"
+    applicable_percentage_45V(T, Y, F) = 100%
+    when
+        hydrogen_emissions_45V(T, Y, F) = Rate
+        Rate < 0.45
+
+rule 45V(b)(3) "60 cents, times last year's GDP implicit price deflator over 2022's, to the tenth of a cent"
+    cites "The $0.60 amount in paragraph (1) shall be adjusted by multiplying such amount by the inflation adjustment factor"
+    cites "determined by substituting ""2022"" for ""1992"" in subparagraph (B) thereof"
+    cites "If any amount as increased under the preceding sentence is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent"
+    cites 45(e)(2)(B) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year"
+    base_amount_45V(Y) = nearest($0.60 * Last / Base, $0.001)
+    when
+        hydrogen_produced_45V(_, Y, _) = _
+        Before = Y - 1
+        gdp_price_deflator(Before) = Last
+        gdp_price_deflator(2022) = Base
+
+rule 45V(b)(1) "the applicable percentage of it, to the tenth of a cent"
+    cites "the applicable amount shall be an amount equal to the applicable percentage of $0.60"
+    cites "If any amount as determined under the preceding sentence is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent"
+    applicable_amount_45V(T, Y, F) = nearest(Base * Percentage, $0.001)
+    when
+        applicable_percentage_45V(T, Y, F) = Percentage
+        base_amount_45V(Y) = Base
+
+rule 45V(a) "the kilograms produced in the facility's first ten years, times the applicable amount"
+    cites 45V(a)(1) "the kilograms of qualified clean hydrogen produced by the taxpayer during such taxable year at a qualified clean hydrogen production facility during the 10-year period beginning on the date such facility was originally placed in service, multiplied by"
+    cites 45V(a)(2) "the applicable amount (as determined under subsection (b)) with respect to such hydrogen"
+    cites PL117-169.13204(a)(5) "shall apply to hydrogen produced after December 31, 2022"
+    facility_credit_45V(T, Y, F) = Kilograms * Amount
+    when
+        hydrogen_produced_45V(T, Y, F) = Kilograms
+        Y >= 2023
+        hydrogen_facility_placed_45V(T, F) = Day
+        Y >= year(Day)
+        Y <= year(Day) + 10
+        not carbon_capture_45Q(T, F)
+        not hydrogen_wages_45V(T, F)
+        applicable_amount_45V(T, Y, F) = Amount
+
+rule 45V(e)(1) "five times that where the facility meets the wage and apprenticeship requirements"
+    cites "shall be equal to such amount (determined without regard to this sentence) multiplied by 5"
+    facility_credit_45V(T, Y, F) = Kilograms * Amount * 5
+    when
+        hydrogen_produced_45V(T, Y, F) = Kilograms
+        Y >= 2023
+        hydrogen_facility_placed_45V(T, F) = Day
+        Y >= year(Day)
+        Y <= year(Day) + 10
+        not carbon_capture_45Q(T, F)
+        hydrogen_wages_45V(T, F)
+        applicable_amount_45V(T, Y, F) = Amount
+
+rule 45V(d)(2) "none at a facility with carbon capture equipment credited under section 45Q"
+    cites "No credit shall be allowed under this section with respect to any qualified clean hydrogen produced at a facility which includes carbon capture equipment for which a credit is allowed to any taxpayer under section 45Q"
+    facility_credit_45V(T, Y, F) = $0
+    when
+        hydrogen_produced_45V(T, Y, F) = _
+        carbon_capture_45Q(T, F)
+
+rule 45V-sum "the credit: the sum for the taxpayer's facilities"
+    cites 45V(a) "the clean hydrogen production credit for any taxable year is an amount equal to the product of"
+    business_credit(T, Y, :sec45V) = Total
+    when
+        facility_credit_45V(T, Y, _) = _
+        Total = sum of facility_credit_45V(T, Y, _)

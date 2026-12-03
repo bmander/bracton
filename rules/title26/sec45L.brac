@@ -1,0 +1,80 @@
+public sec45L "New energy efficient home credit: 26 U.S.C. 45L (United States Code, 2024 edition, pages 289 to 292)"
+# The new energy efficient home credit, a business credit of section 38(b), as the 2024 edition
+# prints it: for each qualified new energy efficient home an eligible contractor builds and sells
+# for use as a residence, $2,500 or $5,000 for a single-family or manufactured home, and $500 or
+# $1,000 for a multifamily unit ($2,500 or $5,000 where the prevailing wage requirements are met),
+# as it meets the Energy Star requirements or is certified a zero energy ready home.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1; a dwelling unit by a
+# symbol.
+# What is decided: a home acquired in 2023 (the amendments of Pub. L. 117-169, section 13304(f), the
+# note on page 291) through 2032, after which (h) ends the section. Left an open issue: a home
+# acquired before 2023, when the amounts and requirements were others.
+# Not encoded, and taken as stated: whether a dwelling unit is a qualified new energy efficient
+# home and which requirements of (c) it meets, as certified under (d); the program it is eligible
+# for; the prevailing wage requirements of (g)(2); (f), the coordination with sections 47 and 48.
+
+use rules.title26.elsewhere
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/45L"
+
+types Contractor: party, Home: symbol, Year: number, Amount: USD, Day: date,
+    Program: one of (:homes, :multifamily), Level: one of (:energy_star, :zero_energy_ready), Wages: yes_or_no
+
+fact home_acquired_45L(Contractor, Home) = Day
+    "the date a person acquired from the eligible contractor, for use as a residence, a qualified new energy efficient home the contractor constructed"
+    attested by Contractor
+fact home_program_45L(Contractor, Home) = Program
+    "the Energy Star program the dwelling unit is eligible for: residential or manufactured homes, or multifamily new construction"
+    attested by Contractor
+fact home_level_45L(Contractor, Home) = Level
+    "the requirement of subsection (c)(1) the unit meets: (A), the Energy Star requirements, or (B), certified a zero energy ready home"
+    attested by Contractor
+fact prevailing_wages_45L(Contractor, Home) "the prevailing wage requirements of subsection (g)(2)(A) are met for the residence"
+    attested by Contractor
+
+table 45L(a)(2) "the applicable amount, by program, the requirement met, and, for multifamily units, the prevailing wages"
+    applicable_amount_45L(Program, Level, Wages) = Amount
+    row homes        energy_star        no   $2,500  cites 45L(a)(2)(A)(i) "which meets the requirements of subsection (c)(1)(A) (and which does not meet the requirements of subsection (c)(1)(B)), $2,500"
+    row homes        zero_energy_ready  no   $5,000  cites 45L(a)(2)(A)(ii) "which meets the requirements of subsection (c)(1)(B), $5,000"
+    row homes        energy_star        yes  $2,500  cites 45L(a)(2)(A)(i) "which meets the requirements of subsection (c)(1)(A) (and which does not meet the requirements of subsection (c)(1)(B)), $2,500"
+    row homes        zero_energy_ready  yes  $5,000  cites 45L(a)(2)(A)(ii) "which meets the requirements of subsection (c)(1)(B), $5,000"
+    row multifamily  energy_star        no   $500    cites 45L(a)(2)(B)(i) "which meets the requirements of subsection (c)(1)(A) (and which does not meet the requirements of subsection (c)(1)(B)), $500"
+    row multifamily  zero_energy_ready  no   $1,000  cites 45L(a)(2)(B)(ii) "which meets the requirements of subsection (c)(1)(B), $1,000"
+    row multifamily  energy_star        yes  $2,500  cites 45L(g)(1)(A) "$2,500 in the case of a residence which meets the requirements of subparagraph (A) of subsection (c)(1)"
+    row multifamily  zero_energy_ready  yes  $5,000  cites 45L(g)(1)(B) "$5,000 in the case of a residence which meets the requirements of subsection (c)(1)(B)"
+
+rule wages-yes "prevailing wages paid"
+    wages_45L(C, H) = yes
+    when
+        prevailing_wages_45L(C, H)
+
+rule wages-no "or not"
+    wages_45L(C, H) = no
+    when
+        home_acquired_45L(C, H) = _
+        not prevailing_wages_45L(C, H)
+
+rule 45L(a)(1) "the applicable amount for each home acquired from the contractor in the year"
+    cites "the new energy efficient home credit for the taxable year is the applicable amount for each qualified new energy efficient home"
+    cites 45L(h) "This section shall not apply to any qualified new energy efficient home acquired after December 31, 2032"
+    cites PL117-169.13304(f) "shall apply to dwelling units acquired after December 31, 2022"
+    home_amount_45L(C, Y, H) = Amount
+    when
+        home_acquired_45L(C, H) = Day
+        Day > day(2022, 12, 31)
+        Day <= day(2032, 12, 31)
+        Y = year(Day)
+        home_program_45L(C, H) = Program
+        home_level_45L(C, H) = Level
+        wages_45L(C, H) = Wages
+        applicable_amount_45L(Program, Level, Wages) = Amount
+
+rule 45L(a) "the credit: the sum for the year's homes"
+    cites 45L(a)(1) "acquired by a person from such eligible contractor for use as a residence during the taxable year"
+    business_credit(C, Y, :sec45L) = Total
+    when
+        home_amount_45L(C, Y, _) = _
+        Total = sum of home_amount_45L(C, Y, _)

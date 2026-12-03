@@ -1,0 +1,38 @@
+public sec34 "Certain uses of gasoline and special fuels: 26 U.S.C. 34 (United States Code, 2024 edition, pages 149 and 150)"
+# Subpart C of part IV: what sections 6420, 6421 and 6427 make payable for fuel used in certain
+# ways is a credit against the income tax, but not what the taxpayer is paid on a timely claim
+# under 6421(i) or 6427(k).
+#
+# Not encoded: sections 6420, 6421 and 6427, which decide what is payable; it is taken as stated,
+# each "determined without regard to" its subsection on quarterly or other claims, as (a) says.
+
+use rules.title26.elsewhere
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/34"
+
+types Taxpayer: party, Year: number, Amount: USD, Provision: one of (:sec6420, :sec6421, :sec6427)
+
+fact fuel_payable(Taxpayer, Year, Provision) = Amount
+    "the amount payable to the taxpayer for the taxable year under section 6420, 6421 or 6427, determined without regard to 6420(g), 6421(i) or 6427(k)"
+    attested by Taxpayer
+fact fuel_claimed_separately(Taxpayer, Year, Provision) = Amount
+    "of that, the amount for which a claim was timely filed and which is payable under section 6421(i) or 6427(k)"
+    attested by Taxpayer
+
+rule 34(a)-each "each amount payable, less what is claimed and payable separately"
+    cites 34(b) "Credit shall not be allowed under subsection (a) for any amount payable under section 6421 or 6427, if a claim for such amount is timely filed"
+    fuel_credit_part(T, Y, P) = max($0, Payable - Claimed)
+    when
+        fuel_payable(T, Y, P) = Payable
+        Claimed = sum of fuel_claimed_separately(T, Y, P)
+
+rule 34(a) "the sum of the amounts payable under sections 6420, 6421 and 6427"
+    cites "an amount equal to the sum of the amounts payable to the taxpayer"
+    cites 34(a)(1) "under section 6420 (determined without regard to section 6420(g))"
+    cites 34(a)(2) "under section 6421 (determined without regard to section 6421(i))"
+    cites 34(a)(3) "under section 6427 (determined without regard to section 6427(k))"
+    credit(T, Y, :sec34) = Total
+    when
+        fuel_credit_part(T, Y, _) = _
+        Total = sum of fuel_credit_part(T, Y, _)

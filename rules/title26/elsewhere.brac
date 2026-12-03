@@ -1,0 +1,54 @@
+public elsewhere "What the encoded sections of Title 26 take from sections not yet encoded"
+# A word several encoded sections use, that a section not yet encoded defines, is declared here once,
+# as a fact the taxpayer states, with the section that defines it in its gloss. When that section is
+# encoded, its rules take the word's place. A word only one encoded section uses is declared in that
+# section's own file.
+#
+# And the words the credits of part IV share: what each section allows, before and after the
+# limits other sections put on it.
+
+types Taxpayer: party, Person: party, Year: number, Amount: USD, Section: symbol
+
+fact adjusted_gross_income(Taxpayer, Year) = Amount "adjusted gross income for the taxable year (section 62)"
+    attested by Taxpayer
+fact earned_income_32(Taxpayer, Year) = Amount "earned income for the taxable year, as section 32(c)(2) defines it"
+    attested by Taxpayer
+fact nonresident_alien(Person, Year)
+    "a nonresident alien at some time during the taxable year or calendar year (section 7701(b))"
+    attested by Person
+fact dependent_of_another(Person, Year)
+    "a dependent for whom a deduction under section 151 is allowable to another taxpayer for a taxable year beginning in the same calendar year"
+    attested by Person
+fact eligible_employer_408p(Taxpayer, Year) "an eligible employer, as section 408(p)(2)(C)(i) defines one, for the taxable year"
+    attested by Taxpayer
+fact corporation(Taxpayer) "a corporation"
+    attested by Taxpayer
+fact special_refund_6413c(Taxpayer, Year) = Amount
+    "the special refund of tax on wages allowable under section 6413(c), for wages received in the calendar year"
+    attested by Taxpayer
+fact abode_in_us_over_half(Taxpayer, Year)
+    "the taxpayer's principal place of abode (on a joint return, either spouse's) is in the United States for more than one-half of the taxable year, a member of the Armed Forces stationed abroad counting as in it (section 32(c)(4))"
+    attested by Taxpayer
+fact taxpayer_id(Taxpayer, Person, Year)
+    "the person's taxpayer identification number is included on the return for the taxable year"
+    attested by Taxpayer
+
+term credit(Taxpayer, Year, Section) = Amount
+    "the credit a section of part IV allows against the tax for the taxable year, before section 26 limits it; the section named as :sec21, :sec24 and so on"
+term business_credit(Taxpayer, Year, Section) = Amount
+    "a credit section 38(b) lists, as the section that determines it does, for the taxable year; the section named as :sec41, :sec45R and so on"
+term refundable_credit(Taxpayer, Year, Section) = Amount
+    "the part of a section's credit that is treated as allowed by subpart C, and so is not limited by the tax"
+
+fact gdp_price_deflator(Year) = Index: number
+    "the implicit price deflator for the gross domestic product for the calendar year, in its most recent revision the Department of Commerce computed and published before March 15 of the next (section 45(e)(2)(B))"
+    attested by :department_of_commerce
+fact gnp_price_deflator(Year) = Index: number
+    "the implicit price deflator for the gross national product for the calendar year, in its first revision as the Secretary of Commerce computed and published it (section 43(b)(3)(B))"
+    attested by :department_of_commerce
+fact oil_reference_price(Year) = Amount
+    "the reference price for the calendar year: the Secretary's estimate of the annual average wellhead price per barrel for all domestic crude oil not subject to price regulation (section 45K(d)(2)(C))"
+    attested by :secretary
+fact electricity_reference_price(Year, Resource: symbol) = Price: USD
+    "the reference price for the calendar year: the Secretary's determination of the annual average contract price per kilowatt hour of electricity generated from the resource and sold in the year before in the United States (section 45(e)(2)(C))"
+    attested by :secretary

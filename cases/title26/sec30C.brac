@@ -1,0 +1,42 @@
+case sec30C "Section 30C: the alternative fuel vehicle refueling property credit"
+# Each worked by hand.
+
+use rules.title26.sec30C
+
+# a home charger costing $2,500 in a rural tract: 30%, $750, under the $1,000 limit; the tax on
+# $50,000 in 2023 is well above it
+event individual(ana) on 2024-04-15 attested by ana
+event taxable_income(ana, 2023) = $50,000 on 2024-04-15 attested by ana
+event refueling_property_placed(ana, charger) = 2023-06-01 on 2024-04-15 attested by ana
+event refueling_property_cost(ana, charger) = $2,500 on 2024-04-15 attested by ana
+event eligible_census_tract_30C(ana, charger) on 2024-04-15 attested by ana
+expect item_credit_30C(ana, charger) = $750
+
+# $5,000: 30% is $1,500, limited to $1,000
+event refueling_property_placed(ben, charger) = 2023-07-01 on 2024-04-15 attested by ben
+event refueling_property_cost(ben, charger) = $5,000 on 2024-04-15 attested by ben
+event eligible_census_tract_30C(ben, charger) on 2024-04-15 attested by ben
+expect item_credit_30C(ben, charger) = $1,000
+
+# a business's $200,000 station: 6%, $12,000; meeting the wage requirements, five times that, $60,000
+event refueling_property_placed(fleet, station) = 2024-03-01 on 2025-04-15 attested by fleet
+event refueling_property_cost(fleet, station) = $200,000 on 2025-04-15 attested by fleet
+event refueling_depreciable(fleet, station) on 2025-04-15 attested by fleet
+event eligible_census_tract_30C(fleet, station) on 2025-04-15 attested by fleet
+event wage_requirements_30C(fleet, station) on 2025-04-15 attested by fleet
+event refueling_property_placed(fleet, depot) = 2024-05-01 on 2025-04-15 attested by fleet
+event refueling_property_cost(fleet, depot) = $200,000 on 2025-04-15 attested by fleet
+event refueling_depreciable(fleet, depot) on 2025-04-15 attested by fleet
+event eligible_census_tract_30C(fleet, depot) on 2025-04-15 attested by fleet
+expect item_credit_30C(fleet, station) = $60,000
+expect item_credit_30C(fleet, depot) = $12,000
+expect business_credit(fleet, 2024, sec30C) = $72,000
+
+# $2,000,000 of business property meeting the requirements: 30% would be $600,000, limited to $100,000
+event refueling_property_placed(hub, plaza) = 2024-03-01 on 2025-04-15 attested by hub
+event refueling_property_cost(hub, plaza) = $2,000,000 on 2025-04-15 attested by hub
+event refueling_depreciable(hub, plaza) on 2025-04-15 attested by hub
+event eligible_census_tract_30C(hub, plaza) on 2025-04-15 attested by hub
+event wage_requirements_30C(hub, plaza) on 2025-04-15 attested by hub
+expect item_credit_30C(hub, plaza) = $100,000
+

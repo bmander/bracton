@@ -1,0 +1,40 @@
+case sec26 "Section 26: the credits of subpart A, limited by the regular tax and the minimum tax"
+# Each worked by hand. The credits are stated through a stand-in for the sections of subpart A not
+# yet encoded here, so that the limit alone is tried.
+
+use rules.title26.sec26
+use "sec26-credits.brac"
+
+# 2018, single, $50,000: section 1's tax is $6,939.50, the limit; credits of $2,000 fit under it
+event individual(ana) on 2019-04-15 attested by ana
+event taxable_income(ana, 2018) = $50,000 on 2019-04-15 attested by ana
+event stated_credit(ana, 2018, sec21) = $1,200 on 2019-04-15 attested by ana
+event stated_credit(ana, 2018, sec25B) = $800 on 2019-04-15 attested by ana
+expect regular_tax_liability(ana, 2018) = $6,939.50
+expect limit_26(ana, 2018) = $6,939.50
+expect subpart_a_credits(ana, 2018) = $2,000
+expect subpart_a_allowed(ana, 2018) = $2,000
+
+# 2018, single, $10,000: tax 10% of $9,525 plus 12% of $475, $1,009.50, so credits of $3,000 are
+# allowed only up to that
+event individual(ben) on 2019-04-15 attested by ben
+event taxable_income(ben, 2018) = $10,000 on 2019-04-15 attested by ben
+event stated_credit(ben, 2018, sec21) = $3,000 on 2019-04-15 attested by ben
+expect subpart_a_allowed(ben, 2018) = $1,009.50
+
+# a foreign tax credit of $400 lowers the limit, and $250 of minimum tax raises it: $1,009.50 - $400 + $250
+event individual(cal) on 2019-04-15 attested by cal
+event taxable_income(cal, 2018) = $10,000 on 2019-04-15 attested by cal
+event foreign_tax_credit_27(cal, 2018) = $400 on 2019-04-15 attested by cal
+event minimum_tax_55a(cal, 2018) = $250 on 2019-04-15 attested by cal
+event stated_credit(cal, 2018, sec21) = $3,000 on 2019-04-15 attested by cal
+expect limit_26(cal, 2018) = $859.50
+expect subpart_a_allowed(cal, 2018) = $859.50
+
+# a part treated as a credit of subpart C is not limited here: $1,500 of a $2,000 credit
+event individual(dee) on 2019-04-15 attested by dee
+event taxable_income(dee, 2018) = $10,000 on 2019-04-15 attested by dee
+event stated_credit(dee, 2018, sec24) = $2,000 on 2019-04-15 attested by dee
+event stated_refundable(dee, 2018, sec24) = $1,500 on 2019-04-15 attested by dee
+expect subpart_a_credits(dee, 2018) = $500
+expect subpart_a_allowed(dee, 2018) = $500

@@ -1,0 +1,115 @@
+public sec15 "Effect of changes: 26 U.S.C. 15 (United States Code, 2024 edition, pages 65 and 66)"
+# Part III of the income tax, as the 2024 edition prints it: a taxable year that takes in the day a
+# rate changes pays each rate for the part of the year it was in force.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. It runs from January 1
+# to December 31 unless the taxpayer states otherwise.
+#
+# What is decided: the corporate rate change of 2018, when section 11(b) became 21 percent "for
+# taxable years beginning after December 31, 2017" (the note on page 63), so that by (c)(1) the
+# change took effect on January 1, 2018. A corporation whose fiscal year takes in that day pays, in
+# proportion to the days, the tax of section 11(b) as it stood and the tax of 21 percent. And by
+# (e), the highest rate of section 11(b) for such a year is the same weighted average.
+# Not encoded: any other change. The changes to section 1 are kept out of this section by
+# subsections (d) and (f) and by section 1(j)(6); the notes on page 66 keep out most of the
+# amendments of 1986 to 1997, but for the corporate rates of 1987 and 1993, whose rates before are
+# not encoded (sec11.brac). No repeal under (b) is encoded.
+
+use rules.title26.sec11
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/15"
+
+types Taxpayer: party, Year: number, Day: date, Change: symbol, Rate: number
+
+fact year_begins(Taxpayer, Year) = Day
+    "the first day of the taxable year, where it is not January 1 of the calendar year it begins in"
+    attested by Taxpayer
+fact year_ends(Taxpayer, Year) = Day
+    "the last day of the taxable year, where it is not December 31 of the calendar year it begins in"
+    attested by Taxpayer
+
+rule calendar-year "a taxable year runs from January 1"
+    first_day(T, Y) = day(Y, 1, 1)
+    when
+        taxable_income(T, Y) = _
+        not year_begins(T, Y)
+
+rule fiscal-year "or from the day the taxpayer states"
+    first_day(T, Y) = Day
+    when
+        year_begins(T, Y) = Day
+
+rule calendar-year-end "to December 31"
+    last_day(T, Y) = day(Y, 12, 31)
+    when
+        taxable_income(T, Y) = _
+        not year_ends(T, Y)
+
+rule fiscal-year-end "or to the day the taxpayer states"
+    last_day(T, Y) = Day
+    when
+        year_ends(T, Y) = Day
+
+table 15(c) "the day each change encoded here took effect"
+    effective_date(Change) = Day
+    row corporate_2018  2018-01-01  cites 15(c)(1) "if the rate changes for taxable years ""beginning after"" or ""ending after"" a certain date, the following day shall be considered the effective date of the change"
+
+rule straddles "a taxable year takes in the day of a change, but not as its first day"
+    cites 15(a) "if the taxable year includes the effective date of the change (unless that date is the first day of the taxable year)"
+    days_before(T, Y, Change) = Changed - First
+    when
+        effective_date(Change) = Changed
+        first_day(T, Y) = First
+        last_day(T, Y) = Last
+        First < Changed
+        Changed <= Last
+
+rule days-after "and the days on and after it"
+    cites 15(a)(1) "the rate for the period on and after such date"
+    days_after(T, Y, Change) = Last - Changed + 1
+    when
+        days_before(T, Y, Change) = _
+        effective_date(Change) = Changed
+        last_day(T, Y) = Last
+
+rule 15(a) "for such a year, each rate's tax on the whole year's income, in proportion to the days the rate was in force"
+    overrides sec11/11(b)-1993-2017
+    cites "If any rate of tax imposed by this chapter changes"
+    cites 15(a)(1) "tentative taxes shall be computed by applying the rate for the period before the effective date of the change"
+    cites 15(a)(1) "to the taxable income for the entire taxable year"
+    cites 15(a)(2) "the tax for such taxable year shall be the sum of that proportion of each tentative tax which the number of days in each period bears to the number of days in the entire taxable year"
+    corporate_tax(T, Y) = Before * Early / (Early + Late) + Income * 21% * Late / (Early + Late)
+    when
+        corporation(T)
+        not foreign_corporation(T)
+        days_before(T, Y, :corporate_2018) = Early
+        not taxed_under(T, Y, _)
+        days_after(T, Y, :corporate_2018) = Late
+        tax_before_2018(T, Y) = Before
+        taxable_income(T, Y) = Income
+
+rule 15(e) "the highest rate of section 11(b), for such a year: the weighted average of the highest rates before and after"
+    cites "any reference in this chapter to such highest rate"
+    cites "shall be treated as a reference to the weighted average of the highest rates before and"
+    highest_rate_11b(T, Y) = (35% * Early + 21% * Late) / (Early + Late)
+    when
+        corporation(T)
+        days_before(T, Y, :corporate_2018) = Early
+        days_after(T, Y, :corporate_2018) = Late
+
+rule highest-after-2017 "otherwise 21 percent, for a taxable year beginning after 2017"
+    highest_rate_11b(T, Y) = 21%
+    when
+        corporation(T)
+        taxable_income(T, Y) = _
+        Y >= 2018
+
+rule highest-1993-2017 "and 35 percent, for one beginning in 1993 through 2017 that takes in no change"
+    highest_rate_11b(T, Y) = 35%
+    when
+        corporation(T)
+        taxable_income(T, Y) = _
+        Y >= 1993
+        Y <= 2017
+        not days_before(T, Y, :corporate_2018) = _
