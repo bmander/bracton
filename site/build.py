@@ -2,7 +2,7 @@
 the pages it encodes.
 
     /usr/bin/python3 site/build.py            what changed since the last build
-    /usr/bin/python3 site/build.py --images   the page images and PDFs too, from scratch
+    /usr/bin/python3 site/build.py --images   the page images, PDFs and text too, from scratch
 
 Needs Pillow, and poppler's pdftoppm, pdftotext and pdftocairo. The interpreter is run with
 `python3`, to read what the rules cite. What it fetches is kept in site/cache, and the site is
@@ -11,6 +11,7 @@ written to site/build: a static folder, as GitHub Pages serves one.
 The pictures do not depend on what is encoded: only data.js changes when a rule cites something new.
   a{W}_{N}.webp   pages W pixels wide, in reading order, many to a file, for when they are small
   c{N}.pdf        the official PDF, CHUNK pages to a file, which the browser draws when they are large
+  t{N}.txt        the words of the pages, TEXT pages to a file, which the search reads
 """
 import hashlib
 import json
@@ -18,6 +19,7 @@ import re
 import subprocess
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import Image
@@ -104,6 +106,11 @@ UNIT = 850 / POINTS[0]                    # the page script draws a page 850 wid
 WIDTHS = (16, 32, 64, 128, 256)           # the pictures of the pages, small to large
 ATLAS = 2048
 CHUNK = 16
+TEXT = 256
+SHELF = [f"t{i:02d}.txt" for i in range(-(-N // TEXT))]   # the files of the words of the pages
+HEAD = 50                                 # the running head is above this, in points from the top
+# what the search folds the printer's quotes and dashes to, so a browser keeps the words a byte to a letter
+PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u2044": "/", "\u02b9": "'"})
 
 
 def fetched(name, url):
@@ -133,7 +140,7 @@ class Printed:
         for m in re.finditer(r"<page |<word xMin=\"([\d.]+)\" yMin=\"([\d.]+)\" xMax=\"([\d.]+)\" yMax=\"([\d.]+)\">(.*?)</word>", xml):
             if m[1] is None:
                 page += 1
-            elif float(m[4]) > 50:                                  # below the running head
+            elif float(m[4]) > HEAD:                                # below the running head
                 text = m[5].replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
                 self.words.append((page, float(m[1]), float(m[2]), float(m[3]), float(m[4]), text))
         chars, self.owner = [], []
@@ -338,6 +345,27 @@ def chunks(pdf):
             print("PDF through page", min(N, first + CHUNK - 1), flush=True)
 
 
+def texts(pdf):
+    """The words of every page, for the search: a page to a line, the sections its running head names,
+    a tab, and the text under the head, as poppler reads it (a word broken over two lines made whole
+    again), with the dots that lead across a table to a number made one, and the printer's quotes and
+    dashes made plain."""
+    def read(band):
+        top, height = band
+        return subprocess.run(["pdftotext", "-x", "0", "-y", str(top), "-W", str(POINTS[0]), "-H", str(height), str(pdf), "-"],
+                              capture_output=True, text=True, check=True).stdout.split("\f")[:N]
+    with ThreadPoolExecutor() as pool:          # the head and the body, read at once
+        heads, bodies = pool.map(read, [(0, HEAD), (HEAD, POINTS[1] - HEAD)])
+    lines = []
+    for head, body in zip(heads, bodies):
+        head = re.sub(r"(§+)\s*", r"\1 ", " ".join(w for w in head.split("\n") if "§" in w))
+        body = re.sub(r"\s+", " ", re.sub(r"\.{3,}(?: ?\.)*", " ... ", body)).strip()
+        body = re.sub("\u2018\u2018|\u2019\u2019", '"', body)
+        lines.append((head + "\t" + body).translate(PLAIN))
+    for i, name in enumerate(SHELF):
+        (OUT / name).write_text("\n".join(lines[i * TEXT:(i + 1) * TEXT]) + "\n", encoding="utf-8")
+
+
 def stamp(*names) -> str:
     """A short hash of built files, to put in the address they are asked for at."""
     h = hashlib.sha256()
@@ -378,10 +406,15 @@ def main():
     OUT.mkdir(exist_ok=True)
     pdf = fetched("title.pdf", TITLE["pdf"])
     files, passages = located(pdf)
+    images = "--images" in sys.argv
+    if images or not all((OUT / f).exists() for f in SHELF):
+        texts(pdf)
     data = {k: TITLE[k] for k in ("edition", "title", "name", "pages", "subtitles", "parts")}
-    data.update(files=files, passages=passages, levels=levels(), chunk=CHUNK, points=list(POINTS), forms=FORMS,
-                stubs=sorted({s for f in files for s in f.pop("stubs", [])}))
-    (OUT / "plane.js").write_text((HERE / "plane.js").read_text())
+    data.update(files=files, passages=passages, levels=levels(), chunk=CHUNK, points=list(POINTS), head=HEAD, forms=FORMS,
+                stubs=sorted({s for f in files for s in f.pop("stubs", [])}),
+                text={"per": TEXT, "files": len(SHELF), "v": stamp(*SHELF)})
+    for name in ("plane.js", "find.js"):
+        (OUT / name).write_text((HERE / name).read_text())
     (OUT / "engine.js").write_text((HERE / "engine.js").read_text())
     engine()
     # A host may let a browser keep a file a while (GitHub Pages: ten minutes), so each is asked for
@@ -390,7 +423,7 @@ def main():
     data["engine"] = stamp("engine.js", "engine.json")
     (OUT / "data.js").write_text("window.CODE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     page = (HERE / "page.html").read_text()
-    for name in ("data.js", "plane.js"):
+    for name in ("data.js", "plane.js", "find.js"):
         page = page.replace(f'<script src="{name}">', f'<script src="{name}?v={stamp(name)}">')
     (OUT / "index.html").write_text(
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -398,14 +431,13 @@ def main():
         "<style>body{margin:0}[hidden]{display:none!important}</style>\n" + page.replace("</style>\n", "</style>\n</head>\n<body>\n", 1)
         + "</body>\n</html>\n")
     (OUT / ".nojekyll").write_text("")
-    images = "--images" in sys.argv
     if images or not (OUT / f"a{WIDTHS[0]}_0.webp").exists():
         pictures(pdf)
     if images or not (OUT / "c000.pdf").exists():
         chunks(pdf)
     sizes = {}
     for f in OUT.iterdir():
-        kind = "pictures" if f.suffix == ".webp" else "PDF" if f.suffix == ".pdf" else "page"
+        kind = {".webp": "pictures", ".pdf": "PDF", ".txt": "text"}.get(f.suffix, "page")
         sizes[kind] = sizes.get(kind, 0) + f.stat().st_size
     print(f"{len(passages)} passages on {len({r[0] for p in passages for r in p['wash']})} pages;",
           ", ".join(f"{k} {v / 1e6:.1f} MB" for k, v in sorted(sizes.items())), f"in {len(list(OUT.iterdir()))} files")
