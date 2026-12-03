@@ -143,10 +143,23 @@ sections listed at the end of this part still to do).
 | `sec31.brac` to `sec36B.brac` | Subpart C, the refundable credits: withholding (from the payroll rules of `rules/fit.brac`), the earned income credit, tax withheld at source, fuel, the health coverage tax credit, the first-time homebuyer credit, the premium tax credit. |
 | `sec38.brac`, `sec39.brac` | Subpart D: the general business credit and its limit, and the carrying of unused credit back a year and forward twenty, kept year by year. |
 | `sec40.brac` to `sec45AA.brac` | The business credits of sections 40, 40A, 40B, 41, 43, 45 (for electricity), 44, 45A, 45B, 45C, 45D, 45E, 45F, 45G, 45H, 45I, 45J, 45L, 45N, 45O, 45P, 45Q, 45R, 45S, 45T, 45U, 45V, 45W, 45X, 45Y, 45Z and 45AA. |
-| `elsewhere.brac` | Words several sections share that sections not yet encoded define (adjusted gross income, earned income, the GDP and GNP price deflators, the reference prices of oil and electricity), and the terms `credit` and `business_credit` each credit concludes. |
+| `sec7703.brac` | Section 7703: who is married, at the close of the year or a spouse's death, and not legally separated; and who, married but living apart with a child, is treated as not married. |
+| `reg301_7701_4.brac` | What a trust is (Treas. Reg. 301.7701-4, which the Code relies on but does not set out): an ordinary, investment, liquidating or environmental remediation trust, from what the trust instrument shows and judgments of its purpose. |
+| `elsewhere.brac` | Words several sections share that sections not yet encoded define (adjusted gross income, earned income, the GDP and GNP price deflators, the reference prices of oil and electricity), the terms `credit` and `business_credit` each credit concludes, the inflation adjustment factors of sections 43 and 45 from any base year, and the taxable year as a span of days. |
 
 Each file's header says what it decides (which years, for whom), what it reads into the text, what
-it leaves an open issue, and what it does not encode. Most dollar amounts after 2017 are increased
+it leaves an open issue, and what it does not encode.
+
+A fact should be something a record shows: a spec sheet, a lab report, a payroll, a certificate.
+Where the statute classifies by measures, the rules do the classifying (section 45X's components and
+critical minerals, from area, purity, energy density, capacity, voltage and phase). Where it turns
+on judgment ("substantially all", "technological in nature"), it is a `judgment` the taxpayer
+answers and the Secretary may challenge, and what rests on it stays undecided until it is answered
+(sections 41 and 45A). A certification or determination is attested by whoever makes it, not by the
+taxpayer. A word whose law is not encoded yet, such as taxable income (section 63) or adjusted gross
+income (section 62), is a `stub`, not a fact: a ledger or case assumes its value, every proof that
+rests on it says so, and the site draws it as an error. Older files still take more as stated than
+this; each header says what. Most dollar amounts after 2017 are increased
 by the cost-of-living adjustment of section 1(f)(3), so a year is decided where the price indexes
 are on record; the tests reproduce IRS figures (Rev. Proc. 2018-57 for section 1, Rev. Proc.
 2021-45 for section 32) from index numbers chosen to give them. Not yet encoded in part IV:

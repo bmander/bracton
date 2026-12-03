@@ -8,11 +8,13 @@ from fractions import Fraction
 
 from .engine import (IN, OUT, Absent, Cell, Decision, Instance, Missing, Model, Nothing, Read, Test, Total,
                      aggregate, show_key)
-from .lang import IMPLICIT, Atom, Bin, Call, Cmp, Judged, Lit, Not, Sum, Var, Wild, variables
+from .lang import IMPLICIT, Atom, Bin, Both, Call, Cmp, Either, Judged, Lit, Lookup, Not, Sum, Var, Wild, show_expr, variables
 from .values import ANY, UNKNOWN, ValueProblem, arith, call, compare, show
 
 
 def describe_event(e) -> str:
+    if not e.attested:
+        return "assumed: its law is not encoded" + (f", because {e.because}" if getattr(e, "because", "") else "")
     who = ", ".join(f"{show(w)} ({how})" if how else show(w) for w, how in e.attested)
     return f"attested by {who}, {e.on}"
 
@@ -163,6 +165,10 @@ def facts_in(inst: Instance) -> list[Instance]:
 
 # ---------------------------------------------------------------- checking
 
+class NoValue(Exception):
+    """A term read in a condition has no value there, so that comparison does not hold."""
+
+
 class BadProof(Exception):
     pass
 
@@ -177,7 +183,7 @@ def verify(model: Model, inst: Instance):
     """
     done: set[int] = set()
     ledger = {(e.atom.pred, tuple(a.value for a in e.atom.args), e.atom.value.value)
-              for e in model.program.events}
+              for e in (*model.program.events, *model.program.assumptions)}
 
     def step(inst: Instance):
         if id(inst) in done:
@@ -187,36 +193,58 @@ def verify(model: Model, inst: Instance):
             raise BadProof(f"{inst} is not established")
         if inst.rule is None:
             if (inst.pred, inst.args, inst.value) not in ledger:
-                raise BadProof(f"{inst}: no such event in the ledger")
+                raise BadProof(f"{inst}: no such event or assumption in the ledger")
             return
         rule, env, premises = inst.rule, inst.env, list(inst.premises)
         bound: set[str] = set()     # what the body has given a value to so far
+        term = model.program.terms.get(rule.key.pred)
+        if term is not None and term.given:     # worked out for the arguments it was read with
+            bound = set().union(*map(variables, rule.key.args))
 
         def take(kind):
             if not premises or not isinstance(premises[0], kind):
                 raise BadProof(f"{inst}: {rule.label} needs a {kind.__name__} here")
             return premises.pop(0)
 
-        def value_of(e):
+        def value_of(e, direct=False):
+            """What an expression comes to, each term it reads taken from the premises in turn;
+            or, where nothing was recorded (in an aggregate's or a negation's conditions), from
+            the model directly."""
             if isinstance(e, Lit):
                 return e.value
             if isinstance(e, Var):
                 return env[e.name]
             if isinstance(e, Bin):
-                left = value_of(e.left)
-                return arith(e.op, left, value_of(e.right))
+                left = value_of(e.left, direct)
+                return arith(e.op, left, value_of(e.right, direct))
             if isinstance(e, Call):
-                return call(e.fn, [value_of(a) for a in e.args])
+                return call(e.fn, [value_of(a, direct) for a in e.args])
+            if isinstance(e, Lookup):
+                args = tuple(value_of(a, direct) for a in e.args)
+                if direct:
+                    hits = [i for i, _ in model._lookup(Atom(e.pred, tuple(Lit(a) for a in args), Wild()), {})
+                            if i.final == IN]
+                    if not hits:
+                        raise NoValue
+                    return hits[0].value
+                if not (premises and isinstance(premises[0], Read) and premises[0].inst.pred == e.pred
+                        and all(v is ANY or compare("=", v, a) is True
+                                for v, a in zip(premises[0].inst.args, args))):
+                    raise NoValue
+                got = take(Read).inst
+                step(got)
+                return got.value
             if isinstance(e, Sum):
                 part = take(Total)
                 keys = []
                 for i in part.insts:
-                    if i.pred != e.atom.pred or not agrees(e.atom.args, i.args, local=True):
+                    if i.pred != e.atom.pred or not agrees((*e.atom.args, e.atom.value),
+                                                           (*i.args, i.value), local=True):
                         raise BadProof(f"{inst}: {i} does not belong in the {e.kind}")
                     step(i)
                     if e.kind == "latest":
                         with own_values(e.atom.args, i.args):
-                            keys.append(value_of(e.by))
+                            keys.append(value_of(e.by, direct=True))
                 if len({id(i) for i in part.insts}) != len(part.insts):
                     raise BadProof(f"{inst}: something is counted twice")
                 return aggregate(e.kind, [i.value for i in part.insts], keys)
@@ -244,11 +272,27 @@ def verify(model: Model, inst: Instance):
                     del env[n]
                 env.update(before)
 
+        def holds(c, direct=False):
+            """Whether a condition holds: True, False, or UNKNOWN, as the engine decides it."""
+            if isinstance(c, Either):
+                verdicts = [holds(o, direct) for o in c.options]
+                return True if any(v is True for v in verdicts) else \
+                    UNKNOWN if any(v is UNKNOWN for v in verdicts) else False
+            if isinstance(c, Both):
+                verdicts = [holds(p, direct) for p in c.parts]
+                return False if any(v is False for v in verdicts) else \
+                    UNKNOWN if any(v is UNKNOWN for v in verdicts) else True
+            try:
+                right = value_of(c.right, direct)
+                left = value_of(c.left, direct)
+            except NoValue:
+                return False
+            return compare(c.op, left, right)
+
         def meets(where, patterns, values):
             """Whether conditions on a negation hold, its own variables taking these values."""
             with own_values(patterns, values):
-                return all(compare(c.op, value_of(c.left), value_of(c.right)) is not False
-                           for c in where)
+                return all(holds(c, direct=True) is not False for c in where)
 
         for lit in rule.body:
             if isinstance(lit, Atom):
@@ -268,6 +312,11 @@ def verify(model: Model, inst: Instance):
                            for i in cell.holding):
                         raise BadProof(f"{inst}: {rule.label} needs there to be no "
                                        f"{show_key(lit.atom.pred, args)}")
+            elif isinstance(lit, (Either, Both)):
+                verdict = holds(lit)
+                take(Test)
+                if verdict is not True:
+                    raise BadProof(f"{inst}: {show_expr(lit, env)} does not hold")
             elif isinstance(lit, Judged):
                 d = take(Decision)
                 args = tuple(value_of(a) for a in lit.atom.args)
@@ -297,6 +346,8 @@ def verify(model: Model, inst: Instance):
         if not agrees(rule.head.args, inst.args) or \
                 compare("=", value_of(rule.head.value), inst.value) is not True:
             raise BadProof(f"{inst} does not follow from {rule.label}")
+        if rule.due is not None and compare("=", value_of(rule.due), inst.due) is not True:
+            raise BadProof(f"{inst}: not due when {rule.label} says")
         if premises:
             raise BadProof(f"{inst}: more premises than {rule.label} has")
         for other in model.cell(inst.pred, inst.args).instances:
@@ -305,6 +356,8 @@ def verify(model: Model, inst: Instance):
 
     try:
         step(inst)
+    except NoValue:
+        raise BadProof(f"{inst}: a term it reads has no value") from None
     except (KeyError, ValueProblem, ValueError, Nothing) as e:
         raise BadProof(f"{inst}: {e}") from None
 
@@ -329,6 +382,14 @@ def _shortfall(model: Model, e, args) -> str | None:
     cell = model.cell(e.atom.pred, args)
     held = cell is not None and cell.holding
     undecided = "undecided: " + "; ".join(sorted(i.text for i in cell.issues)) if held and not cell.winner else ""
+    if e.kind == "undecided":
+        if not held:
+            return "expected it undecided, derived nothing"
+        if not undecided:
+            return f"expected it undecided, derived {show(cell.winner.value)}"
+        if e.words and not any(e.words in " ".join(i.text.split()) for i in cell.issues):
+            return f"undecided, but not on {e.words!r}: " + "; ".join(sorted(i.text for i in cell.issues))
+        return None
     if e.kind == "none":
         return f"expected nothing, derived {undecided or show(cell.winner.value)}" if held else None
     want = e.atom.value.value

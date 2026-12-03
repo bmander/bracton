@@ -83,25 +83,21 @@ rule 45V(b)(2)(D) "100 percent, under 0.45"
         hydrogen_emissions_45V(T, Y, F) = Rate
         Rate < 0.45
 
+term base_amount_45V(Year) = Amount "60 cents, adjusted for inflation, for hydrogen produced in the calendar year"
+
 rule 45V(b)(3) "60 cents, times last year's GDP implicit price deflator over 2022's, to the tenth of a cent"
     cites "The $0.60 amount in paragraph (1) shall be adjusted by multiplying such amount by the inflation adjustment factor"
     cites "determined by substituting ""2022"" for ""1992"" in subparagraph (B) thereof"
     cites "If any amount as increased under the preceding sentence is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent"
     cites 45(e)(2)(B) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year"
-    base_amount_45V(Y) = nearest($0.60 * Last / Base, $0.001)
-    when
-        hydrogen_produced_45V(_, Y, _) = _
-        Before = Y - 1
-        gdp_price_deflator(Before) = Last
-        gdp_price_deflator(2022) = Base
+    base_amount_45V(Y) = nearest($0.60 * gdp_factor(2022, Y), $0.001)
 
 rule 45V(b)(1) "the applicable percentage of it, to the tenth of a cent"
     cites "the applicable amount shall be an amount equal to the applicable percentage of $0.60"
     cites "If any amount as determined under the preceding sentence is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent"
-    applicable_amount_45V(T, Y, F) = nearest(Base * Percentage, $0.001)
+    applicable_amount_45V(T, Y, F) = nearest(base_amount_45V(Y) * Percentage, $0.001)
     when
         applicable_percentage_45V(T, Y, F) = Percentage
-        base_amount_45V(Y) = Base
 
 rule 45V(a) "the kilograms produced in the facility's first ten years, times the applicable amount"
     cites 45V(a)(1) "the kilograms of qualified clean hydrogen produced by the taxpayer during such taxable year at a qualified clean hydrogen production facility during the 10-year period beginning on the date such facility was originally placed in service, multiplied by"

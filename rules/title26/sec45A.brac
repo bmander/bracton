@@ -4,7 +4,9 @@ public sec45A "Indian employment credit: 26 U.S.C. 45A (United States Code, 2024
 # of Indian tribes, and their spouses, working on a reservation and living on or near it) come to
 # over what they were in 1993, counting no more than $20,000 for any employee.
 #
-# A taxable year is named by the calendar year it begins in, as in section 1; an employee by a party.
+# A taxable year is named by the calendar year it begins in, as in section 1, and runs from January 1
+# to December 31 unless its first or last day is stated (`taxable_year`, elsewhere.brac); an
+# employee is named by a party.
 # What is decided: a taxable year beginning in 1994 (wages paid after 1993, Pub. L. 103-66, section
 # 13322(f), the note on page 177, under section 38) through 2021, after which (f) ends the section.
 # The termination date has been moved many times, each time reaching back to the years it had
@@ -12,10 +14,16 @@ public sec45A "Indian employment credit: 26 U.S.C. 45A (United States Code, 2024
 #
 # Read into the text, where it does not say so in words: the $20,000 of (b)(3) applies to each
 # employee's base period amounts on their own, as to the year's.
-# Not encoded, and taken as stated: who is a qualified employee for the year ((c), with the $30,000
-# as the Secretary adjusts it), and the qualified wages and qualified employee health insurance costs
-# for each ((b)(1), (b)(2)); the recapture of (d) on an early termination of employment; the
-# controlled groups and other rules of (e)(2) and (e)(3).
+# Who is a qualified employee for the year, under (c), is worked out from the employee's enrollment,
+# the employer's payroll, and two judgments the employer answers and the Secretary may challenge:
+# whether substantially all of the employee's services were within an Indian reservation, and
+# whether the employee's principal place of abode was on or near it. The $30,000 of (c)(2) is as
+# the Secretary adjusts it for the year; for part of a year it is taken in proportion to the months
+# worked.
+# Not encoded, and taken as stated: the wages and health insurance costs for each employee ((b)(1),
+# (b)(2), with the coordination with section 51 of (b)(1)(B)); the base period amounts, as if the
+# section had been in effect in 1993; the recapture of (d) on an early termination of employment;
+# the controlled groups and other rules of (e)(2) and (e)(3).
 
 use rules.title26.elsewhere
 
@@ -23,22 +31,91 @@ link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/45A"
 
-types Employer: party, Employee: party, Year: number, Amount: USD, Days: number
+types Employer: party, Employee: party, Year: number, Amount: USD, Months: number,
+    Reason: one of (:related, :owner, :gaming)
 
 fact indian_employment_costs_45A(Employer, Year, Employee) = Amount
-    "the qualified wages and qualified employee health insurance costs paid or incurred during the taxable year for a qualified employee"
+    "the wages, and the health insurance costs not paid under a salary reduction arrangement, paid or incurred during the taxable year for an employee's services and coverage on the reservation (subsection (b)(1), (b)(2))"
     attested by Employer
+fact enrolled_45A(Employee) "an enrolled member of an Indian tribe, as subsection (c)(6) defines one, or the spouse of one"
+    attested by Employee
+fact annual_wages_45A(Employer, Year, Employee) = Amount
+    "all the wages the employer paid or incurred to the employee during the taxable year, whether or not for services within an Indian reservation"
+    attested by Employer
+fact business_wages_45A(Employer, Year, Employee) = Amount "of those, the wages for services performed in a trade or business of the employer"
+    attested by Employer
+fact months_employed_45A(Employer, Year, Employee) = Months
+    "for an employee who worked for the employer only part of the taxable year, the months of it"
+    attested by Employer
+fact excluded_employee_45A(Employer, Year, Employee) = Reason
+    "the employee is one subsection (c)(5) excludes: related to the employer as section 51(i)(1) describes (related), a 5-percent owner (owner), or performing services in class I, II or III gaming or in a building housing it (gaming)"
+    attested by Employer
+fact wage_limit_45A(Year) = Amount
+    "the $30,000 of subsection (c)(2), as the Secretary adjusts it under (c)(3) for years beginning in the calendar year"
+    attested by :secretary
+
+judgment reservation_services_45A(Employer, Year, Employee)
+    "Were substantially all of the services {Employee} performed for {Employer} during {Year} performed within an Indian reservation?"
+    answered by Employer
+    open to :secretary
+    settled by :court
+judgment abode_near_45A(Employer, Year, Employee)
+    "While performing those services, was the principal place of abode of {Employee} on or near the reservation in which they were performed?"
+    answered by Employer
+    open to :secretary
+    settled by :court
 fact indian_employment_1993_45A(Employer, Employee) = Amount
     "the qualified wages and qualified employee health insurance costs (as if the section were in effect) the employer, or a predecessor, paid or incurred for the employee during calendar year 1993"
     attested by Employer
-fact short_year_days_45A(Employer, Year) = Days "for a taxable year of less than 12 months, the number of days in it"
-    attested by Employer
+
+term limit_45A(Year) = Amount "the wages at an annual rate of which an employee is no longer a qualified employee, for taxable years beginning in the calendar year"
+
+rule 45A(c)(2)-1994 "$30,000"
+    cites 45A(c)(2) "exceeds the amount determined at an annual rate of $30,000"
+    limit_45A(1994) = $30,000
+
+rule 45A(c)(3) "after 1994, as the Secretary adjusts it"
+    cites "The Secretary shall adjust the $30,000 amount under paragraph (2) for years beginning after 1994"
+    limit_45A(Y) = Limit
+    when
+        wage_limit_45A(Y) = Limit
+        Y > 1994
+
+rule full-year "a whole year's employment"
+    months_45A(T, Y, E) = 12
+    when
+        annual_wages_45A(T, Y, E) = _
+        not months_employed_45A(T, Y, E) = _
+
+rule part-year "or the months of part of one"
+    months_45A(T, Y, E) = Months
+    when
+        months_employed_45A(T, Y, E) = Months
+
+rule 45A(c) "a qualified employee: an enrolled member of an Indian tribe, or a spouse, working substantially all on a reservation and living on or near it, paid no more than the limit at an annual rate, mostly in the employer's trade or business, and none (c)(5) excludes"
+    cites 45A(c)(1)(A) "the employee is an enrolled member of an Indian tribe or the spouse of an enrolled member of an Indian tribe"
+    cites 45A(c)(1)(B) "substantially all of the services performed during such period by such employee for such employer are performed within an Indian reservation, and"
+    cites 45A(c)(1)(C) "the principal place of abode of such employee while performing such services is on or near the reservation in which the services are performed"
+    cites 45A(c)(2) "An employee shall not be treated as a qualified employee for any taxable year of the employer if the total amount of the wages paid or incurred by such employer to such employee during such taxable year (whether or not for services within an Indian reservation) exceeds the amount determined at an annual rate of $30,000"
+    cites 45A(c)(4) "only if more than 50 percent of the wages paid or incurred by the employer to such employee during such taxable year are for services performed in a trade or business of the employer"
+    cites 45A(c)(5) "The term ""qualified employee"" shall not include"
+    qualified_employee_45A(T, Y, E)
+    when
+        indian_employment_costs_45A(T, Y, E) = _
+        enrolled_45A(E)
+        judged reservation_services_45A(T, Y, E)
+        judged abode_near_45A(T, Y, E)
+        annual_wages_45A(T, Y, E) = Wages
+        Wages <= limit_45A(Y) * months_45A(T, Y, E) / 12
+        business_wages_45A(T, Y, E) > Wages * 50%
+        not excluded_employee_45A(T, Y, E) = _
 
 rule 45A(b)(3) "no more than $20,000 for any employee"
     cites "The aggregate amount of qualified wages and qualified employee health insurance costs taken into account with respect to any employee for any taxable year (and for the base period under subsection (a)(2)) shall not exceed $20,000"
     counted_45A(T, Y, E) = min(Costs, $20,000)
     when
         indian_employment_costs_45A(T, Y, E) = Costs
+        qualified_employee_45A(T, Y, E)
 
 rule 45A(b)(3)-base "nor for the base period"
     cites 45A(b)(3) "(and for the base period under subsection (a)(2)) shall not exceed $20,000"
@@ -51,15 +128,18 @@ rule 45A(a)(2) "the base: what was paid or incurred in 1993"
     base_45A(T, Y) = Base
     when
         indian_employment_costs_45A(T, Y, _) = _
-        not short_year_days_45A(T, Y) = _
+        taxable_year(T, Y) = Year
+        add_months(start(Year), 12) <= end(Year) + 1
         Base = sum of counted_1993_45A(T, _)
 
 rule 45A(e)(5) "for a short year, in the share of 365 days it has"
+    cites "For any taxable year having less than 12 months"
     cites "the amount determined under subsection (a)(2) shall be multiplied by a fraction, the numerator of which is the number of days in the taxable year and the denominator of which is 365"
-    base_45A(T, Y) = Base * Days / 365
+    base_45A(T, Y) = Base * days(Year) / 365
     when
         indian_employment_costs_45A(T, Y, _) = _
-        short_year_days_45A(T, Y) = Days
+        taxable_year(T, Y) = Year
+        add_months(start(Year), 12) > end(Year) + 1
         Base = sum of counted_1993_45A(T, _)
 
 rule 45A(a) "20 percent of what the year's costs come to over the base"

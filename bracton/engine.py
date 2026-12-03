@@ -16,8 +16,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
-from .lang import (IMPLICIT, Answer, Atom, first_read, Bin, Call, Cmp, Event, Judged, Lit, Not, Program, Rule, Sum,
-                   Unencoded, Var, Wild, show_expr)
+from .lang import (IMPLICIT, Answer, Atom, first_read, Bin, Both, Call, Cmp, Either, Event, Judged, Lit, Lookup, Not,
+                   Program, Rule, Sum, Unencoded, Var, Wild, show_expr)
 from .types import mismatch
 from .where import Said
 from .values import ANY, UNKNOWN, Quantity, Symbol, ValueProblem, arith, call, compare, show
@@ -176,6 +176,8 @@ class Model:
         self.tables: dict[str, dict[tuple, Cell]] = {}
         self._indexes: dict[tuple, dict] = {}
         self._now: dict = {}                # a predicate resting on itself: the time being worked out
+        self._time: dict = {}               # for a group of them: what is still to do at that time
+        self._given: dict = {}              # a term worked out for the arguments given: its rules
         self.answers = self._accept_answers()
         self.contested = self._accept_challenges()
         self._run()
@@ -283,54 +285,118 @@ class Model:
         for (pred, args, value), e in self._accept_events().items():
             by_key.setdefault(pred, {}).setdefault(args, []).append(
                 Instance(pred, args, value, None, IN, event=e))
+        for a in self.program.assumptions:           # stubs: values assumed for law not encoded
+            args = tuple(x.value for x in a.atom.args)
+            by_key.setdefault(a.atom.pred, {}).setdefault(args, []).append(
+                Instance(a.atom.pred, args, a.atom.value.value, None, IN, event=a))
         for pred in self.program.order:
             found = by_key.get(pred, {})
             decl = self.program.terms.get(pred)
-            if decl is not None and decl.over is not None:
-                self._run_over_time(pred, decl.over, self._targets_first(by_pred.get(pred, [])))
+            if pred in self.program.demand:
+                self._given[pred] = self._targets_first(by_pred.get(pred, []))
+                self.tables[pred] = {}
+                continue
+            if pred in self.program.groups:
+                if pred not in self.tables:
+                    group = self.program.groups[pred]
+                    self._run_over_time(group, {p: self._targets_first(by_pred.get(p, []))
+                                                for p in group})
                 continue
             for rule in self._targets_first(by_pred.get(pred, [])):
                 for inst in self._fire(rule, found):
                     found.setdefault(inst.args, []).append(inst)
             self.tables[pred] = {k: self._settle(pred, k, v) for k, v in found.items()}
 
-    def _run_over_time(self, pred, k, rules):
-        """Something that rests on itself at earlier times: each time in turn, from the earliest,
-        each seeing only the times before it."""
-        self.tables[pred] = {}
-        pending, keyless = [], []
-        for rule in rules:
-            split = first_read(rule, pred)
-            for step, failed in self._match(rule.body[:split], 0, Step()):
-                try:
-                    pending.append((self._eval(rule.key.args[k], step), (rule, step, failed, split)))
-                except KeyError:        # takes another out of play, for keys that rule gives
-                    keyless.append((rule, step, failed, split))
-                except ValueProblem as e:
-                    self.warnings.append(Said(rule.where, f"{rule.label}: {e}"))
-        by_time: dict = {}
-        for t, item in pending:
-            if t is not UNKNOWN:
-                by_time.setdefault(t, []).append(item)
-        for t in sorted(by_time):
-            self._now[pred] = t
-            found: dict = {}
-            for rule, step, failed, split in by_time[t] + keyless:
+    def _run_over_time(self, group, rules):
+        """Terms that rest on themselves, and on each other, at earlier times: each time in turn,
+        from the earliest. At a time, a term read at that same time is worked out first; one that
+        comes back round to itself at the same time is an error."""
+        over = {p: self.program.terms[p].over for p in group}
+        pending: dict = {p: {} for p in group}
+        keyless: dict = {p: [] for p in group}
+        for pred in group:
+            self.tables[pred] = {}
+            for rule in rules[pred]:
+                split = first_read(rule, group)
+                for step, failed in self._match(rule.body[:split], 0, Step()):
+                    try:
+                        t = self._eval(rule.key.args[over[pred]], step)
+                    except KeyError:    # takes another out of play, for keys that rule gives
+                        keyless[pred].append((rule, step, failed, split))
+                        continue
+                    except Nothing:
+                        continue
+                    except ValueProblem as e:
+                        self.warnings.append(Said(rule.where, f"{rule.label}: {e}"))
+                        continue
+                    if t is not UNKNOWN:
+                        pending[pred].setdefault(t, []).append((rule, step, failed, split))
+        times = sorted({t for p in group for t in pending[p]})
+        for t in times:
+            for pred in group:
+                self._now[pred] = t
+            self._time = {"todo": set(group), "busy": [], "pending": pending,
+                          "keyless": keyless, "over": over, "at": t}
+            for pred in group:
+                self._work_out(pred)
+        for pred in group:
+            self._now.pop(pred, None)
+        self._time = {}
+
+    def _work_out(self, pred):
+        """One term of a group, at the time being worked out."""
+        time = self._time
+        if pred not in time["todo"]:
+            return
+        if pred in time["busy"]:
+            circle = time["busy"][time["busy"].index(pred):] + [pred]
+            raise ValueProblem(f"{pred} at {show(time['at'])} rests on itself at {show(time['at'])}"
+                               + (f" (by way of {' and '.join(circle[1:-1])})" if len(circle) > 2 else "")
+                               + ": only earlier values may be read")
+        time["busy"].append(pred)
+        t, k = time["at"], time["over"][pred]
+        found: dict = {}
+        try:
+            for rule, step, failed, split in time["pending"][pred].get(t, []) + time["keyless"][pred]:
                 for step2, failed2 in ([(step.copy(), failed)] if failed else
                                        self._match(rule.body, split, step.copy())):
                     for inst in self._fire_matched(rule, step2, failed2, found):
                         if compare("=", inst.args[k], t):
                             found.setdefault(inst.args, []).append(inst)
-            for args, insts in found.items():
-                self.tables[pred][args] = self._settle(pred, args, insts)
-            for where in [w for w in self._indexes if w[0] == pred]:
-                del self._indexes[where]
-        self._now.pop(pred, None)
+        finally:
+            time["busy"].remove(pred)
+        for args, insts in found.items():
+            self.tables[pred][args] = self._settle(pred, args, insts)
+        for where in [w for w in self._indexes if w[0] == pred]:
+            del self._indexes[where]
+        time["todo"].discard(pred)
+
+    def _work_out_given(self, pred, args):
+        """A term worked out for the arguments it is read with, the first time it is."""
+        table = self.tables[pred]
+        if args in table or UNKNOWN in args or ANY in args:
+            return
+        found: dict = {}
+        table[args] = Cell([])                  # while it is worked out: not yet anything
+        for rule in self._given[pred]:
+            env = {}
+            if not all(self._unify(p, a, env) for p, a in zip(rule.key.args, args)):
+                continue
+            for step, failed in self._match(rule.body, 0, Step(env)):
+                for inst in self._fire_matched(rule, step, failed, found):
+                    if inst.args == args:
+                        found.setdefault(args, []).append(inst)
+        if found:
+            table[args] = self._settle(pred, args, found[args])
+        else:
+            del table[args]
 
     def cells(self, pred) -> dict:
         return self.tables.get(pred, {})
 
     def cell(self, pred, args) -> Cell | None:
+        if pred in self._given:
+            self._work_out_given(pred, args)
         return self.tables.get(pred, {}).get(args)
 
     @staticmethod
@@ -377,6 +443,8 @@ class Model:
             if rule.head is not None:
                 return                  # failed before it said what it was about
             keyed = list(self._from_targets(rule, step, found))
+        except Nothing:
+            return
         except ValueProblem as e:
             self.warnings.append(Said(rule.where, f"{rule.label}: {e}"))
             return
@@ -407,6 +475,8 @@ class Model:
                                        f"not {show(value)}")
                 if rule.due is not None:
                     due = self._eval(rule.due, step)
+        except Nothing as e:            # a term it reads has no value: it does not hold
+            status, reason, value = OUT, str(e), None
         except ValueProblem as e:
             step.issues |= {Issue("error", rule.key.pred, args, f"{rule.label}: {e}")}
             value = UNKNOWN
@@ -432,6 +502,9 @@ class Model:
             sure = set()
             try:
                 hits = list(self._lookup(lit, step.env))
+            except Nothing as e:
+                yield step, str(e)
+                return
             except ValueProblem as e:
                 self.warnings.append(f"{lit.pred}: {e}")
                 yield step, str(e)
@@ -476,6 +549,14 @@ class Model:
                         failure = f"{show_key(lit.atom.pred, args)} was judged {show(got)}"
                 elif got != lit.wanted:
                     failure = f"{show_key(lit.atom.pred, args)} was judged {show(got)}"
+            elif isinstance(lit, (Either, Both)):
+                verdict = self._condition(lit, step)
+                text = show_expr(lit, step.env)
+                step.premises.append(Test(text))
+                if verdict is UNKNOWN:
+                    step.issues |= {Issue("error", "", (), f"cannot tell whether {text}")}
+                elif verdict is False:
+                    failure = f"not {text}"
             elif isinstance(lit, Not):
                 hits = []
                 for inst, env in self._lookup(lit.atom, step.env):
@@ -553,9 +634,18 @@ class Model:
             at = atom.args[decl.over]
             if not isinstance(at, Wild) and (not isinstance(at, Var) or at.name in env):
                 when = self._eval(at, Step(env))
-                if when is not UNKNOWN and compare(">=", when, now):
-                    raise ValueProblem(f"{atom.pred} at {show(when)} rests on itself at "
-                                       f"{show(now)}: only earlier values may be read")
+                if when is not UNKNOWN and compare(">", when, now):
+                    raise ValueProblem(f"{atom.pred} at {show(when)} is read at {show(now)}: "
+                                       f"only earlier values may be read")
+                if when is not UNKNOWN and compare("=", when, now):
+                    self._work_out(atom.pred)
+        if atom.pred in self._given:
+            try:
+                args = tuple(self._eval(a, Step(env)) for a in atom.args)
+            except KeyError:            # asked of with arguments unknown, as the interview may
+                args = None
+            if args is not None:
+                self._work_out_given(atom.pred, args)
         hits = []
         for args, cell in self.candidates(atom.pred, atom.args, env):
             bound = dict(env)
@@ -610,11 +700,52 @@ class Model:
             return call(e.fn, [self._eval(a, step) for a in e.args])
         if isinstance(e, Sum):
             return self._sum(e, step)
+        if isinstance(e, Lookup):
+            return self._value_of_term(e, step)
         raise ValueProblem("_ has no value")
 
+    def _value_of_term(self, e: Lookup, step: Step):
+        """A term's value, read in an expression. With none, what reads it does not hold."""
+        args = tuple(self._eval(a, step) for a in e.args)
+        if UNKNOWN in args:
+            return UNKNOWN
+        atom = Atom(e.pred, tuple(Lit(a) for a in args), Wild())
+        hits = self._lookup(atom, step.env)
+        sure = [inst for inst, _ in hits if inst.final == IN]
+        if sure:
+            step.premises.append(Read(sure[0]))
+            return sure[0].value
+        if hits:
+            step.premises.append(Read(hits[0][0]))
+            step.issues |= frozenset().union(*(inst.issues for inst, _ in hits))
+            return UNKNOWN
+        gloss = self.program.gap_tables.get(e.pred)
+        if gloss is not None:
+            step.issues |= {gap(e.pred, args, gloss)}
+            step.premises.append(Missing(e.pred, args))
+            return UNKNOWN
+        raise Nothing(f"{show_key(e.pred, args)} has no value")
+
+    def _condition(self, c, step: Step):
+        """Whether a condition holds: True, False or UNKNOWN. A comparison that reads a term with
+        no value does not hold."""
+        if isinstance(c, Either):
+            verdicts = [self._condition(o, step) for o in c.options]
+            return True if any(v is True for v in verdicts) else \
+                UNKNOWN if any(v is UNKNOWN for v in verdicts) else False
+        if isinstance(c, Both):
+            verdicts = [self._condition(p, step) for p in c.parts]
+            return False if any(v is False for v in verdicts) else \
+                UNKNOWN if any(v is UNKNOWN for v in verdicts) else True
+        try:
+            right = self._eval(c.right, step)
+            left = self._eval(c.left, step)
+        except Nothing:
+            return False
+        return compare(c.op, left, right)
+
     def _verdicts(self, where, env):
-        return [compare(c.op, self._eval(c.left, Step(env)), self._eval(c.right, Step(env)))
-                for c in where]
+        return [self._condition(c, Step(env)) for c in where]
 
     def _sum(self, e: Sum, step: Step):
         insts, unsure, keys = [], False, []
@@ -691,6 +822,8 @@ class Model:
     def _said_by(inst):
         if inst.rule is not None:
             return f"by {inst.rule.label}"
+        if not inst.event.attested:
+            return "as assumed"
         return "according to " + ", ".join(
             f"{show(w)} ({how})" if how else show(w) for w, how in inst.event.attested)
 

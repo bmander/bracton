@@ -10,15 +10,22 @@ public sec45X "Advanced manufacturing production credit: 26 U.S.C. 45X (United S
 # What is decided: components produced and sold after 2022 (Pub. L. 117-169, section 13502(c), the
 # note on page 315).
 #
-# Read into the text, where it does not say so in words: each lot is of one kind of component, stated
-# with its quantity in the unit (b)(1) measures it by, the wind energy components by the rated
-# capacity of the turbine they are designed for; a credit amount "including any eligible component
-# it incorporates" is the lot's own amount, the incorporated components being stated as lots of
-# their own where they are produced and sold.
-# Not encoded, and taken as stated: whether a component is an eligible component of its kind ((c)),
-# produced and sold in a trade or business ((a)(2)) to an unrelated person ((a)(3)); the costs of
-# (b)(1)(J) and (M) and the sales price of (b)(1)(F)(i); the bar of (c)(1)(B) for facilities credited
-# under section 48C; (d).
+# Which eligible component a lot is, under (c), is worked out from what its spec sheet or lab report
+# shows: a wafer's area, polysilicon's purity, a cell's energy density and capacity, a module's
+# cells and capacity, an inverter's capacity, voltage and phases, a mineral's form and purity.
+# What a lot is in the first place (a photovoltaic cell, a blade, an inverter suited to a residence),
+# as (c) describes it in words rather than measures, is stated.
+#
+# Read into the text, where it does not say so in words: each lot is of one product, stated with its
+# quantity in the unit (b)(1) measures it by, the wind energy components by the rated capacity of
+# the turbine they are designed for, and with the measures of each unit in it; a credit amount
+# "including any eligible component it incorporates" is the lot's own amount, the incorporated
+# components being stated as lots of their own where they are produced and sold, as (d)(4) treats
+# them as sold; a battery module's cells are battery cells; where (c)(6) sets no purity for a
+# mineral converted to a compound or alloy, none is asked.
+# Not encoded, and taken as stated: production and sale in a trade or business ((a)(2)) to an
+# unrelated person ((a)(3), (d)(1)); the costs of (b)(1)(J) and (M) and the sales price of
+# (b)(1)(F)(i); the bar of (c)(1)(B) for facilities credited under section 48C; (d)(3).
 
 use rules.title26.elsewhere
 
@@ -26,22 +33,296 @@ link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/45X"
 
-types Taxpayer: party, Lot: symbol, Kind: symbol, Year: number, Amount: USD, Day: date,
-    Quantity: number, Rate: number, Power: number
+types Taxpayer: party, Lot: symbol, Kind: symbol, Product: symbol, Year: number, Amount: USD, Day: date,
+    Quantity: number, Rate: number, Power: number, Area: number, Purity: number, Density: number,
+    Capacity: number, Count: number, Use: symbol, Watts: number, Volts: number, Phases: number,
+    Mineral: symbol, Form: symbol
 
-fact component_kind_45X(Taxpayer, Lot) = Kind
-    "the kind of eligible component in a lot the taxpayer produced and sold: pv_cell, pv_wafer, polysilicon, backsheet, solar_module, torque_tube, structural_fastener, blade, nacelle, tower, fixed_foundation, floating_foundation, offshore_wind_vessel, central_inverter, utility_inverter, commercial_inverter, residential_inverter, microinverter, distributed_wind_inverter, electrode_active_materials, battery_cell, battery_module, cell_free_battery_module or critical_mineral"
+fact lot_product_45X(Taxpayer, Lot) = Product
+    "what a lot the taxpayer produced and sold is: pv_cell (the smallest semiconductor element of a solar module, converting light into electricity), pv_wafer, polysilicon (silicon for photovoltaic manufacturing), backsheet, solar_module (ready for installation), torque_tube or structural_fastener (of a solar tracker), blade, nacelle, tower, fixed_foundation or floating_foundation (of an offshore wind turbine), offshore_wind_vessel, inverter, electrode_active_materials, electrochemical_cell, battery_module, or mineral"
     attested by Taxpayer
-fact component_sold_45X(Taxpayer, Lot) = Day "the date the taxpayer sold the lot to an unrelated person"
+fact component_sold_45X(Taxpayer, Lot) = Day "the date the taxpayer sold the lot to an unrelated person, or an eligible component it was incorporated into"
+    attested by Taxpayer
+fact produced_in_us_45X(Taxpayer, Lot) "the lot was produced in the United States or a possession of the United States"
     attested by Taxpayer
 fact component_quantity_45X(Taxpayer, Lot) = Quantity
     "how much of it there is, in the unit its credit amount is measured by: direct current watts of cells and modules, square meters of wafers and backsheets, kilograms of polysilicon, torque tubes and fasteners, watts of rated capacity of the turbines wind components are designed for, alternating current watts of inverters, kilowatt hours of batteries"
     attested by Taxpayer
 fact component_cost_45X(Taxpayer, Lot) = Amount
-    "for an offshore wind vessel, its sales price; for electrode active materials or a critical mineral, the costs the taxpayer incurred to produce them"
+    "for an offshore wind vessel, its sales price; for electrode active materials or a mineral, the costs the taxpayer incurred to produce them"
+    attested by Taxpayer
+
+fact wafer_area_45X(Taxpayer, Lot) = Area "the area of each wafer, in square centimeters"
+    attested by Taxpayer
+fact purity_45X(Taxpayer, Lot) = Purity
+    "the purity by mass, as a lab report gives it: of silicon in polysilicon; of a mineral, or of the compound or alloy it is converted to (for ferrochromium, its chromium)"
+    attested by Taxpayer
+fact energy_density_45X(Taxpayer, Lot) = Density "of each electrochemical cell, in watt-hours per liter"
+    attested by Taxpayer
+fact cell_capacity_45X(Taxpayer, Lot) = Capacity "the energy each electrochemical cell can store, in watt-hours"
+    attested by Taxpayer
+fact module_cells_45X(Taxpayer, Lot) = Count "the battery cells in each battery module, configured electrically in series or parallel; 0 for a module with none"
+    attested by Taxpayer
+fact module_capacity_45X(Taxpayer, Lot) = Capacity "the aggregate capacity of each battery module, in kilowatt-hours"
+    attested by Taxpayer
+fact fuel_cell_vehicle_module_45X(Taxpayer, Lot) "the battery modules are for hydrogen fuel cell vehicles"
     attested by Taxpayer
 fact battery_power_45X(Taxpayer, Lot) = Power "for battery cells or modules, their maximum discharge amount, in kilowatts"
     attested by Taxpayer
+fact inverter_suited_45X(Taxpayer, Lot) = Use
+    "what an inverter is made to be suited for: large utility-scale systems (large_utility), commercial or utility-scale systems (commercial_or_utility), a residence (residence), connection with one solar module (one_module), or use with certified distributed wind energy systems (distributed_wind)"
+    attested by Taxpayer
+fact inverter_capacity_45X(Taxpayer, Lot) = Watts "the capacity, or rated output, of each inverter, in alternating current watts"
+    attested by Taxpayer
+fact inverter_output_45X(Taxpayer, Lot) = Volts "the rated output voltage of each inverter"
+    attested by Taxpayer
+fact inverter_phases_45X(Taxpayer, Lot) = Phases "single-phase (1) or three-phase (3) power"
+    attested by Taxpayer
+fact mineral_45X(Taxpayer, Lot) = Mineral "the critical mineral a lot is of: aluminum, antimony, ... zirconium"
+    attested by Taxpayer
+fact mineral_form_45X(Taxpayer, Lot) = Form
+    "what the mineral was purified or converted to: purified, for the mineral itself, or the compound or alloy, such as cobalt_sulfate or ferrochromium"
+    attested by Taxpayer
+fact alpha_emission_45X(Taxpayer, Lot) = Rate "for tin, its alpha emission rate, in counts per hour per square centimeter"
+    attested by Taxpayer
+
+# ---- (c): which eligible component a lot is
+
+table 45X(c)-plain "what is an eligible component by being what the definitions say it is"
+    plain_component_45X(Product)
+    cites 45X(c)(3)(A) "The term ""solar energy component"" means any of the following"
+    row pv_cell
+    row backsheet
+    row solar_module
+    row torque_tube
+    row structural_fastener
+    cites 45X(c)(4)(A) "The term ""wind energy component"" means any of the following"
+    row blade
+    row nacelle
+    row tower
+    row fixed_foundation
+    row floating_foundation
+    row offshore_wind_vessel
+    cites 45X(c)(5)(A)(i) "Electrode active materials"
+    row electrode_active_materials
+
+rule plain "a component of a kind the definitions describe, and nothing more"
+    component_kind_45X(T, L) = Product
+    when
+        lot_product_45X(T, L) = Product
+        plain_component_45X(Product)
+
+rule 45X(c)(3)(B)(ii) "a photovoltaic wafer of at least 240 square centimeters"
+    cites "a thin slice, sheet, or layer of semiconductor material of at least 240 square centimeters"
+    component_kind_45X(T, L) = :pv_wafer
+    when
+        lot_product_45X(T, L) = :pv_wafer
+        wafer_area_45X(T, L) >= 240
+
+rule 45X(c)(3)(B)(iv) "solar grade polysilicon, at least 99.999999 percent silicon"
+    cites 45X(c)(3)(B)(iv)(II) "purified to a minimum purity of 99.999999 percent silicon by mass"
+    component_kind_45X(T, L) = :polysilicon
+    when
+        lot_product_45X(T, L) = :polysilicon
+        purity_45X(T, L) >= 99.999999%
+
+rule 45X(c)(5)(B)(ii) "a battery cell: at least 100 watt-hours a liter, and 12 watt-hours"
+    cites 45X(c)(5)(B)(ii)(II) "with an energy density of not less than 100 watt-hours per liter, and"
+    cites 45X(c)(5)(B)(ii)(III) "capable of storing at least 12 watt-hours of energy"
+    component_kind_45X(T, L) = :battery_cell
+    when
+        lot_product_45X(T, L) = :electrochemical_cell
+        energy_density_45X(T, L) >= 100 and cell_capacity_45X(T, L) >= 12
+
+rule module-capacity "the least capacity a battery module may have: 7 kilowatt-hours, or 1 for a hydrogen fuel cell vehicle"
+    cites 45X(c)(5)(B)(iii)(II) "with an aggregate capacity of not less than 7 kilowatt-hours (or, in the case of a module for a hydrogen fuel cell vehicle, not less than 1 kilowatt-hour)"
+    module_capacity_enough_45X(T, L)
+    when
+        module_capacity_45X(T, L) = Capacity
+        Capacity >= 7 or Capacity >= 1 and fuel_cell_vehicle_module_45X(T, L) = yes
+
+rule 45X(c)(5)(B)(iii)(I)(aa) "a battery module of 2 or more battery cells"
+    cites "in the case of a module using battery cells, with 2 or more battery cells which are configured electrically"
+    component_kind_45X(T, L) = :battery_module
+    when
+        lot_product_45X(T, L) = :battery_module
+        module_capacity_enough_45X(T, L)
+        module_cells_45X(T, L) >= 2
+
+rule 45X(c)(5)(B)(iii)(I)(bb) "or with none"
+    cites "with no battery cells, and"
+    component_kind_45X(T, L) = :cell_free_battery_module
+    when
+        lot_product_45X(T, L) = :battery_module
+        module_capacity_enough_45X(T, L)
+        module_cells_45X(T, L) = 0
+
+rule 45X(c)(2)(B) "a central inverter: for large utility-scale systems, over 1,000 kilowatts"
+    cites "suitable for large utility-scale systems and has a capacity which is greater than 1,000 kilowatts"
+    component_kind_45X(T, L) = :central_inverter
+    when
+        inverter_suited_45X(T, L) = :large_utility
+        lot_product_45X(T, L) = :inverter
+        inverter_capacity_45X(T, L) > 1000000
+
+rule 45X(c)(2)(C) "a commercial inverter: 208, 480, 600 or 800 volt three-phase, 20 to 125 kilowatts"
+    cites 45X(c)(2)(C)(i) "is suitable for commercial or utility-scale applications"
+    cites 45X(c)(2)(C)(ii) "has a rated output of 208, 480, 600, or 800 volt three-phase power, and"
+    cites 45X(c)(2)(C)(iii) "has a capacity which is not less than 20 kilowatts and not greater than 125 kilowatts"
+    component_kind_45X(T, L) = :commercial_inverter
+    when
+        inverter_suited_45X(T, L) = :commercial_or_utility
+        lot_product_45X(T, L) = :inverter
+        inverter_phases_45X(T, L) = 3
+        inverter_output_45X(T, L) = Volts
+        Volts = 208 or Volts = 480 or Volts = 600 or Volts = 800
+        inverter_capacity_45X(T, L) >= 20000 and inverter_capacity_45X(T, L) <= 125000
+
+rule 45X(c)(2)(G) "a utility inverter: at least 600 volt three-phase, over 125 and up to 1,000 kilowatts"
+    cites 45X(c)(2)(G)(i) "is suitable for commercial or utility-scale systems"
+    cites 45X(c)(2)(G)(ii) "has a rated output of not less than 600 volt three-phase power, and"
+    cites 45X(c)(2)(G)(iii) "has a capacity which is greater than 125 kilowatts and not greater than 1000 kilowatts"
+    component_kind_45X(T, L) = :utility_inverter
+    when
+        inverter_suited_45X(T, L) = :commercial_or_utility
+        lot_product_45X(T, L) = :inverter
+        inverter_phases_45X(T, L) = 3
+        inverter_output_45X(T, L) >= 600
+        inverter_capacity_45X(T, L) > 125000 and inverter_capacity_45X(T, L) <= 1000000
+
+rule 45X(c)(2)(F) "a residential inverter: 120 or 240 volt single-phase, up to 20 kilowatts"
+    cites 45X(c)(2)(F)(i) "is suitable for a residence"
+    cites 45X(c)(2)(F)(ii) "has a rated output of 120 or 240 volt single-phase power, and"
+    cites 45X(c)(2)(F)(iii) "has a capacity which is not greater than 20 kilowatts"
+    component_kind_45X(T, L) = :residential_inverter
+    when
+        inverter_suited_45X(T, L) = :residence
+        lot_product_45X(T, L) = :inverter
+        inverter_phases_45X(T, L) = 1
+        inverter_output_45X(T, L) = Volts
+        Volts = 120 or Volts = 240
+        inverter_capacity_45X(T, L) <= 20000
+
+rule 45X(c)(2)(E) "a microinverter: for one module, 120 or 240 volt single-phase or 208 or 480 volt three-phase, up to 650 watts"
+    cites 45X(c)(2)(E)(i) "is suitable to connect with one solar module"
+    cites 45X(c)(2)(E)(ii)(I) "120 or 240 volt single-phase power, or"
+    cites 45X(c)(2)(E)(ii)(II) "208 or 480 volt three-phase power, and"
+    cites 45X(c)(2)(E)(iii) "has a capacity which is not greater than 650 watts"
+    component_kind_45X(T, L) = :microinverter
+    when
+        inverter_suited_45X(T, L) = :one_module
+        lot_product_45X(T, L) = :inverter
+        inverter_phases_45X(T, L) = Phases
+        inverter_output_45X(T, L) = Volts
+        Phases = 1 and (Volts = 120 or Volts = 240) or Phases = 3 and (Volts = 208 or Volts = 480)
+        inverter_capacity_45X(T, L) <= 650
+
+rule 45X(c)(2)(D) "a distributed wind inverter: for certified distributed wind energy systems, up to 150 kilowatts"
+    cites 45X(c)(2)(D)(i)(I) "is used in a residential or non-residential system which utilizes 1 or more certified distributed wind energy systems, and"
+    cites 45X(c)(2)(D)(i)(II) "has a rated output of not greater than 150 kilowatts"
+    component_kind_45X(T, L) = :distributed_wind_inverter
+    when
+        inverter_suited_45X(T, L) = :distributed_wind
+        lot_product_45X(T, L) = :inverter
+        inverter_capacity_45X(T, L) <= 150000
+
+table 45X(c)(6) "the critical minerals, what each is purified or converted to, and the least purity by mass it must then have (0 where the text sets none)"
+    minimum_purity_45X(Mineral, Form) = Purity
+    row aluminum      alumina                          99%    cites 45X(c)(6)(A)(i) "converted from bauxite to a minimum purity of 99 percent alumina by mass, or"
+    row aluminum      purified                         99.9%  cites 45X(c)(6)(A)(ii) "purified to a minimum purity of 99.9 percent aluminum by mass"
+    row antimony      antimony_trisulfide_concentrate  90%    cites 45X(c)(6)(B)(i) "converted to antimony trisulfide concentrate with a minimum purity of 90 percent antimony trisulfide by mass, or"
+    row antimony      purified                         99.65% cites 45X(c)(6)(B)(ii) "purified to a minimum purity of 99.65 percent antimony by mass"
+    row barite        purified                         80%    cites 45X(c)(6)(C) "Barite which is barium sulfate purified to a minimum purity of 80 percent barite by mass"
+    row beryllium     copper_beryllium_master_alloy    0%     cites 45X(c)(6)(D)(i) "converted to copper-beryllium master alloy, or"
+    row beryllium     purified                         99%    cites 45X(c)(6)(D)(ii) "purified to a minimum purity of 99 percent beryllium by mass"
+    row cerium        cerium_oxide                     99.9%  cites 45X(c)(6)(E)(i) "converted to cerium oxide which is purified to a minimum purity of 99.9 percent cerium oxide by mass, or"
+    row cerium        purified                         99%    cites 45X(c)(6)(E)(ii) "purified to a minimum purity of 99 percent cerium by mass"
+    row cesium        cesium_formate                   0%     cites 45X(c)(6)(F)(i) "converted to cesium formate or cesium carbonate, or"
+    row cesium        cesium_carbonate                 0%     cites 45X(c)(6)(F)(i) "converted to cesium formate or cesium carbonate, or"
+    row cesium        purified                         99%    cites 45X(c)(6)(F)(ii) "purified to a minimum purity of 99 percent cesium by mass"
+    row chromium      ferrochromium                    60%    cites 45X(c)(6)(G)(i) "converted to ferrochromium consisting of not less than 60 percent chromium by mass, or"
+    row chromium      purified                         99%    cites 45X(c)(6)(G)(ii) "purified to a minimum purity of 99 percent chromium by mass"
+    row cobalt        cobalt_sulfate                   0%     cites 45X(c)(6)(H)(i) "converted to cobalt sulfate, or"
+    row cobalt        purified                         99.6%  cites 45X(c)(6)(H)(ii) "purified to a minimum purity of 99.6 percent cobalt by mass"
+    row dysprosium    dysprosium_iron_alloy            99%    cites 45X(c)(6)(I)(i) "converted to not less than 99 percent pure dysprosium iron alloy by mass, or"
+    row dysprosium    purified                         99%    cites 45X(c)(6)(I)(ii) "purified to a minimum purity of 99 percent dysprosium by mass"
+    row europium      europium_oxide                   99.9%  cites 45X(c)(6)(J)(i) "converted to europium oxide which is purified to a minimum purity of 99.9 percent europium oxide by mass, or"
+    row europium      purified                         99%    cites 45X(c)(6)(J)(ii) "purified to a minimum purity of 99 percent by mass"
+    row fluorspar     calcium_fluoride                 97%    cites 45X(c)(6)(K)(i) "converted to fluorspar which is purified to a minimum purity of 97 percent calcium fluoride by mass, or"
+    row fluorspar     purified                         99%    cites 45X(c)(6)(K)(ii) "purified to a minimum purity of 99 percent fluorspar by mass"
+    row gadolinium    gadolinium_oxide                 99.9%  cites 45X(c)(6)(L)(i) "converted to gadolinium oxide which is purified to a minimum purity of 99.9 percent gadolinium oxide by mass, or"
+    row gadolinium    purified                         99%    cites 45X(c)(6)(L)(ii) "purified to a minimum purity of 99 percent gadolinium by mass"
+    row germanium     germanium_tetrachloride          0%     cites 45X(c)(6)(M)(i) "converted to germanium tetrachloride, or"
+    row germanium     purified                         99.99% cites 45X(c)(6)(M)(ii) "purified to a minimum purity of 99.99 percent germanium by mass"
+    row graphite      purified                         99.9%  cites 45X(c)(6)(N) "Graphite which is purified to a minimum purity of 99.9 percent graphitic carbon by mass"
+    row indium        indium_tin_oxide                 0%     cites 45X(c)(6)(O)(i)(I) "indium tin oxide, or"
+    row indium        indium_oxide                     99.9%  cites 45X(c)(6)(O)(i)(II) "indium oxide which is purified to a minimum purity of 99.9 percent indium oxide by mass, or"
+    row indium        purified                         99%    cites 45X(c)(6)(O)(ii) "purified to a minimum purity of 99 percent indium by mass"
+    row lithium       lithium_carbonate                0%     cites 45X(c)(6)(P)(i) "converted to lithium carbonate or lithium hydroxide, or"
+    row lithium       lithium_hydroxide                0%     cites 45X(c)(6)(P)(i) "converted to lithium carbonate or lithium hydroxide, or"
+    row lithium       purified                         99.9%  cites 45X(c)(6)(P)(ii) "purified to a minimum purity of 99.9 percent lithium by mass"
+    row manganese     manganese_sulphate               0%     cites 45X(c)(6)(Q)(i) "converted to manganese sulphate, or"
+    row manganese     purified                         99.7%  cites 45X(c)(6)(Q)(ii) "purified to a minimum purity of 99.7 percent manganese by mass"
+    row neodymium     neodymium_praseodymium_oxide     99%    cites 45X(c)(6)(R)(i) "converted to neodymium-praseodymium oxide which is purified to a minimum purity of 99 percent neodymium-praseodymium oxide by mass"
+    row neodymium     neodymium_oxide                  99.5%  cites 45X(c)(6)(R)(ii) "converted to neodymium oxide which is purified to a minimum purity of 99.5 percent neodymium oxide by mass"
+    row neodymium     purified                         99.9%  cites 45X(c)(6)(R)(iii) "purified to a minimum purity of 99.9 percent neodymium by mass"
+    row nickel        nickel_sulphate                  0%     cites 45X(c)(6)(S)(i) "converted to nickel sulphate, or"
+    row nickel        purified                         99%    cites 45X(c)(6)(S)(ii) "purified to a minimum purity of 99 percent nickel by mass"
+    row niobium       ferroniobium                     0%     cites 45X(c)(6)(T)(i) "converted to ferronibium, or"
+    row niobium       purified                         99%    cites 45X(c)(6)(T)(ii) "purified to a minimum purity of 99 percent niobium by mass"
+    row tellurium     cadmium_telluride                0%     cites 45X(c)(6)(U)(i) "converted to cadmium telluride, or"
+    row tellurium     purified                         99%    cites 45X(c)(6)(U)(ii) "purified to a minimum purity of 99 percent tellurium by mass"
+    row tungsten      ammonium_paratungstate           0%     cites 45X(c)(6)(W) "Tungsten which is converted to ammonium paratungstate or ferrotungsten"
+    row tungsten      ferrotungsten                    0%     cites 45X(c)(6)(W) "Tungsten which is converted to ammonium paratungstate or ferrotungsten"
+    row vanadium      ferrovanadium                    0%     cites 45X(c)(6)(X) "Vanadium which is converted to ferrovanadium or vanadium pentoxide"
+    row vanadium      vanadium_pentoxide               0%     cites 45X(c)(6)(X) "Vanadium which is converted to ferrovanadium or vanadium pentoxide"
+    row yttrium       yttrium_oxide                    99.999% cites 45X(c)(6)(Y)(i) "converted to yttrium oxide which is purified to a minimum purity of 99.999 percent yttrium oxide by mass, or"
+    row yttrium       purified                         99.9%  cites 45X(c)(6)(Y)(ii) "purified to a minimum purity of 99.9 percent yttrium by mass"
+    cites 45X(c)(6)(Z) "Any of the following minerals, provided that such mineral is purified to a minimum purity of 99 percent by mass"
+    row arsenic       purified  99%
+    row bismuth       purified  99%
+    row erbium        purified  99%
+    row gallium       purified  99%
+    row hafnium       purified  99%
+    row holmium       purified  99%
+    row iridium       purified  99%
+    row lanthanum     purified  99%
+    row lutetium      purified  99%
+    row magnesium     purified  99%
+    row palladium     purified  99%
+    row platinum      purified  99%
+    row praseodymium  purified  99%
+    row rhodium       purified  99%
+    row rubidium      purified  99%
+    row ruthenium     purified  99%
+    row samarium      purified  99%
+    row scandium      purified  99%
+    row tantalum      purified  99%
+    row terbium       purified  99%
+    row thulium       purified  99%
+    row titanium      purified  99%
+    row ytterbium     purified  99%
+    row zinc          purified  99%
+    row zirconium     purified  99%
+
+rule 45X(c)(6) "an applicable critical mineral: purified or converted as the table has it, at least as pure"
+    cites "The term ""applicable critical mineral"" means any of the following"
+    component_kind_45X(T, L) = :critical_mineral
+    when
+        lot_product_45X(T, L) = :mineral
+        mineral_45X(T, L) = Mineral
+        mineral_form_45X(T, L) = Form
+        minimum_purity_45X(Mineral, Form) = Least
+        purity_45X(T, L) >= Least or Least = 0%
+
+rule 45X(c)(6)(V) "tin: low alpha emitting, over 99.99 percent pure, emitting no more than 0.01 counts an hour a square centimeter"
+    cites 45X(c)(6)(V)(i) "has a purity of greater than 99.99 percent by mass, and"
+    cites 45X(c)(6)(V)(ii) "possesses an alpha emission rate of not greater than 0.01 counts per hour per centimeter square"
+    component_kind_45X(T, L) = :critical_mineral
+    when
+        lot_product_45X(T, L) = :mineral
+        mineral_45X(T, L) = :tin
+        purity_45X(T, L) > 99.99% and alpha_emission_45X(T, L) <= 0.01
 
 table 45X(b) "the credit amount for each unit of a kind of component"
     unit_amount_45X(Kind) = Amount
@@ -102,12 +383,14 @@ rule 45X(b)(4) "for a battery, its capacity, but no more than 100 times its powe
         component_quantity_45X(T, L) = Quantity
         battery_power_45X(T, L) = Power
 
-rule 45X(b)(1) "the amount for each unit, times the units"
+rule 45X(b)(1) "the amount for each unit, times the units, for a component produced in the United States"
     cites "the amount determined under this subsection with respect to any eligible component, including any eligible component it incorporates, shall be equal to"
+    cites 45X(d)(2) "Sales shall be taken into account under this section only with respect to eligible components the production of which is within"
     cites 45X(b)(1)(F)(ii)(II) "the total rated capacity (expressed on a per watt basis) of the completed wind turbine for which such component is designed"
     before_phase_out_45X(T, L) = Quantity * Amount
     when
         component_kind_45X(T, L) = Kind
+        produced_in_us_45X(T, L)
         unit_amount_45X(Kind) = Amount
         counted_45X(T, L) = Quantity
 
@@ -115,6 +398,7 @@ rule 45X(b)(1)-cost "or 10 percent of the price or cost"
     before_phase_out_45X(T, L) = Cost * Share
     when
         component_kind_45X(T, L) = Kind
+        produced_in_us_45X(T, L)
         cost_share_45X(Kind) = Share
         component_cost_45X(T, L) = Cost
 
@@ -125,21 +409,7 @@ rule not-phased "a component sold before 2030, or a critical mineral, in full"
         before_phase_out_45X(T, L) = Amount
         component_sold_45X(T, L) = Day
         Y = year(Day)
-        unphased_45X(T, L, Y)
-
-rule unphased-early "sold before 2030"
-    unphased_45X(T, L, Y)
-    when
-        component_sold_45X(T, L) = Day
-        Y = year(Day)
-        Y < 2030
-
-rule unphased-mineral "or a critical mineral"
-    unphased_45X(T, L, Y)
-    when
-        component_kind_45X(T, L) = :critical_mineral
-        component_sold_45X(T, L) = Day
-        Y = year(Day)
+        Y < 2030 or component_kind_45X(T, L) = :critical_mineral
 
 rule 45X(b)(3)(A) "from 2030, the amount times the phase out percentage"
     cites "in the case of any eligible component sold after December 31, 2029, the amount determined under this subsection with respect to such component shall be equal to the product of"
@@ -148,7 +418,7 @@ rule 45X(b)(3)(A) "from 2030, the amount times the phase out percentage"
         before_phase_out_45X(T, L) = Amount
         component_sold_45X(T, L) = Day
         Y = year(Day)
-        not unphased_45X(T, L, Y)
+        Y >= 2030 and component_kind_45X(T, L) != :critical_mineral
         phase_out_45X(Y) = Rate
 
 rule 45X(b)(3)(B)(iv) "and after 2032, nothing"
@@ -158,7 +428,7 @@ rule 45X(b)(3)(B)(iv) "and after 2032, nothing"
         before_phase_out_45X(T, L) = _
         component_sold_45X(T, L) = Day
         Y = year(Day)
-        not unphased_45X(T, L, Y)
+        Y >= 2030 and component_kind_45X(T, L) != :critical_mineral
         Y > 2032
 
 rule 45X(a)(1) "the credit: the sum of the credit amounts for the components sold in the year"

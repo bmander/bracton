@@ -1,0 +1,88 @@
+public sec7703 "Determination of marital status: 26 U.S.C. 7703 (United States Code, 2024 edition, pages 4038 and 4039)"
+# Who is married, for the provisions of the income tax that say "married (as defined in section
+# 7703)" and for part V of subchapter B: one with a spouse at the close of the taxable year, or at
+# the spouse's death during it, and not legally separated under a decree of divorce or of separate
+# maintenance (subsection (a)); but not one who files a separate return and keeps up a home for a
+# child, for more than half the year, apart from the spouse for its last six months (subsection
+# (b)), for those provisions that refer to it.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+# `married` is marriage as the whole section defines it, (a) and (b) together, which is what section
+# 1(d)'s "married individual (as defined in section 7703)" and the like read; `married_7703a` is
+# subsection (a) alone, for a provision that refers only to it.
+#
+# What the records show is stated: a spouse at the close of the year, or the spouse's death during
+# it (sec2.brac); a decree; the household and its costs, who lives in it and for how long, and the
+# taxpayer's children (sec2.brac and here).
+# Not encoded, and taken as stated: whether the taxpayer is entitled to a deduction for the child
+# under section 151, or would be but for section 152(e).
+
+use rules.title26.sec1
+use rules.title26.sec2
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/7703"
+
+types Taxpayer: party, Person: party, Household: symbol, Year: number
+
+fact child_152f1(Taxpayer, Person)
+    "the person is the taxpayer's child within the meaning of section 152(f)(1): a son, daughter, stepson or stepdaughter, or an eligible foster child"
+    attested by Taxpayer
+fact deduction_but_for_152e(Taxpayer, Person, Year)
+    "the taxpayer would be entitled to a deduction for the person for the taxable year under section 151 but for section 152(e)"
+    attested by Taxpayer
+fact spouse_away_last_half(Taxpayer, Household, Year)
+    "during the last 6 months of the taxable year the taxpayer's spouse was not a member of the household"
+    attested by Taxpayer
+
+rule 7703(a)(1) "married: with a spouse at the close of the taxable year, or at the spouse's death during it"
+    cites "the determination of whether an individual is married shall be made as of the close of his taxable year"
+    cites "except that if his spouse dies during his taxable year such determination shall be made as of the time of such death"
+    cites 7703(a)(2) "an individual legally separated from his spouse under a decree of divorce or of separate maintenance shall not be considered as married"
+    married_7703a(T, Y)
+    when
+        with_spouse_7703(T, Y)
+        not legally_separated(T, Y)
+
+rule spouse-at-close "a spouse at the close of the year"
+    with_spouse_7703(T, Y)
+    when
+        spouse_at_close(T, Y)
+
+rule spouse-died "or one who died during it"
+    with_spouse_7703(T, Y)
+    when
+        spouse_died_during(T, Y)
+
+rule 7703(b) "married, but living apart: filing separately, keeping up for more than half the year a home for a child the taxpayer may take a deduction for, with the spouse away for its last six months"
+    cites "an individual who is married (within the meaning of subsection (a)) and who files a separate return maintains as his home a household which constitutes for more than one-half of the taxable year the principal place of abode of a child (within the meaning of section 152(f)(1))"
+    cites 7703(b)(1) "with respect to whom such individual is entitled to a deduction for the taxable year under section 151 (or would be so entitled but for section 152(e))"
+    cites 7703(b)(2) "such individual furnishes over one-half of the cost of maintaining such household during the taxable year, and"
+    cites 7703(b)(3) "during the last 6 months of the taxable year, such individual's spouse is not a member of such household"
+    cites 7703(b) "such individual shall not be considered as married"
+    unmarried_7703b(T, Y)
+    when
+        married_7703a(T, Y)
+        not joint_return(T, Y)
+        own_home(T, H, Y)
+        maintains(T, H, Y)
+        lives_over_half(T, H, Child, Y)
+        child_152f1(T, Child)
+        entitled_for_child_7703(T, Child, Y)
+        spouse_away_last_half(T, H, Y)
+
+rule entitled "a deduction under section 151 for the child"
+    entitled_for_child_7703(T, P, Y)
+    when
+        deduction_151(T, P, Y)
+
+rule entitled-but-for "or one but for section 152(e)"
+    entitled_for_child_7703(T, P, Y)
+    when
+        deduction_but_for_152e(T, P, Y)
+
+rule 7703 "married, as section 7703 defines it: under (a), and not treated as unmarried under (b)"
+    married(T, Y)
+    when
+        married_7703a(T, Y)
+        not unmarried_7703b(T, Y)

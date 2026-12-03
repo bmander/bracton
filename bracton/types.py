@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import date
 from fractions import Fraction
 
-from .values import Period, Quantity, Symbol, Unit, show
+from .values import Period, Quantity, Span, Symbol, Unit, show
 
 KINDS = {
     "party": "a party",
@@ -26,7 +26,7 @@ KINDS = {
     "text": "text in quotes",
     "yes_or_no": "yes or no",
     "amount": "an amount in some unit",
-    "period": "a month or a quarter, such as 2026-11 or 2026-Q3",
+    "period": "a month, a quarter or a span of days, such as 2026-11, 2026-Q3 or 2025-07-01..2026-06-30",
 }
 
 
@@ -58,7 +58,7 @@ class Type:
         if self.kind == "date":
             return isinstance(v, date)
         if self.kind == "period":
-            return isinstance(v, Period)
+            return isinstance(v, (Period, Span))
         if self.kind == "number":
             return isinstance(v, Fraction)
         if self.kind == "text":

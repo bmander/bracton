@@ -67,7 +67,10 @@ def ledger(year: int, facts) -> str:
     lines = []
     for f in facts:
         atom = f"{f['pred']}({', '.join(f['args'])})" + (f" = {f['value']}" if f.get("value") else "")
-        lines.append(f"event {atom} on {on} attested by {f['by']}\n")
+        if f.get("stub"):                           # law not encoded: what the person said, assumed
+            lines.append(f'assume {atom} because "the interview was told so"\n')
+        else:
+            lines.append(f"event {atom} on {on} attested by {f['by']}\n")
     return 'ledger form "what the interview was told"\n\nuse rules.title26.sec1\n\n' + "".join(lines)
 
 
@@ -93,8 +96,21 @@ def declared(program, pred) -> dict | None:
     return None
 
 
+def stub(program, pred) -> bool:
+    decl = program.terms.get(pred)
+    return decl is not None and decl.stub
+
+
+def asked(program, pred):
+    """The declaration of what the interview asks: a fact, or a stub."""
+    decl = program.facts.get(pred) or (program.terms[pred] if stub(program, pred) else None)
+    if decl is None:
+        raise ValueError(f"no fact {pred}")
+    return decl
+
+
 def question(program, q, why=None) -> dict:
-    decl = program.facts[q.pred]
+    decl = asked(program, q.pred)
     params = [getattr(a, "name", "_") for a in decl.atom.args]
     args = []
     for name, typ, v in zip(params, decl.types or [None] * len(params), q.pattern):
@@ -107,6 +123,7 @@ def question(program, q, why=None) -> dict:
                   "describe": decl.value_type.describe() if decl.value_type else "a value"} if valued else None,
         "key": f"{q.pred}({', '.join(a['value'] or '?' for a in args)})",
         "declared": declared(program, q.pred),
+        "stub": stub(program, q.pred),
         "needed_by": dict(label=why.label, **where(why)) if why is not None else None,
     }
 
@@ -122,10 +139,11 @@ def steps(model, inst) -> list:
     for line, rule in render(model, inst, with_rules=True):
         body = line.lstrip(" ")
         item = {"depth": (len(line) - len(body)) // 2, "text": body,
-                "kind": "gloss" if body.startswith("“") else "fact" if "[attested by" in body else "line"}
+                "kind": "gloss" if body.startswith("“") else "fact" if "[attested by" in body
+                else "stub" if "[assumed: its law is not encoded" in body else "line"}
         if rule is not None and rule.label in body:
             item.update(label=rule.label, at=body.index(rule.label), **where(rule))
-        elif item["kind"] == "fact":                    # an answer: its name leads to its declaration
+        elif item["kind"] in ("fact", "stub"):          # an answer: its name leads to its declaration
             pred = body.split("(", 1)[0]
             d = declared(model.program, pred)
             if d:
@@ -136,14 +154,15 @@ def steps(model, inst) -> list:
 
 def answered(program, a) -> dict:
     """An answer as the page sent it, checked and written as the ledger writes it."""
-    decl = program.facts.get(a["pred"])
-    if decl is None:
-        raise ValueError(f"no fact {a['pred']}")
+    decl = asked(program, a["pred"])
     types = decl.types or [None] * len(decl.atom.args)
     args = [read(text, typ) for text, typ in zip(a["args"], types)]
     v = a.get("value")
     out = {"pred": a["pred"], "args": args, "value": None if v in (None, "") else read(v, decl.value_type)}
-    out["by"] = attester(decl, args)
+    if stub(program, a["pred"]):
+        out["stub"] = True
+    else:
+        out["by"] = attester(decl, args)
     return out
 
 
@@ -167,8 +186,11 @@ def ask(request: str) -> str:
            "questions": [question(model.program, q, interview.why.get(q)) for q in asked]}
     if not asked:
         cell = model.cell(GOAL, goal)
+        proof = [s for inst in cell.holding for s in steps(model, inst)] if cell else []
         out.update(decided=bool(cell and cell.winner),
                    amount=show(cell.winner.value) if cell and cell.winner else None,
                    issues=sorted({i.text for i in cell.issues}) if cell else [],
-                   proof=[s for inst in cell.holding for s in steps(model, inst)] if cell else [])
+                   proof=proof,
+                   # what it rests on that is assumed, because the law that would work it out is not encoded
+                   assumed=list(dict.fromkeys(s["text"].split("    [")[0] for s in proof if s["kind"] == "stub")))
     return json.dumps(out)

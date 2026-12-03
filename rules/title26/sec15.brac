@@ -3,7 +3,7 @@ public sec15 "Effect of changes: 26 U.S.C. 15 (United States Code, 2024 edition,
 # rate changes pays each rate for the part of the year it was in force.
 #
 # A taxable year is named by the calendar year it begins in, as in section 1. It runs from January 1
-# to December 31 unless the taxpayer states otherwise.
+# to December 31 unless the taxpayer states otherwise (`taxable_year`, elsewhere.brac).
 #
 # What is decided: the corporate rate change of 2018, when section 11(b) became 21 percent "for
 # taxable years beginning after December 31, 2017" (the note on page 63), so that by (c)(1) the
@@ -22,56 +22,26 @@ link ".*" "https://www.law.cornell.edu/uscode/text/26/15"
 
 types Taxpayer: party, Year: number, Day: date, Change: symbol, Rate: number
 
-fact year_begins(Taxpayer, Year) = Day
-    "the first day of the taxable year, where it is not January 1 of the calendar year it begins in"
-    attested by Taxpayer
-fact year_ends(Taxpayer, Year) = Day
-    "the last day of the taxable year, where it is not December 31 of the calendar year it begins in"
-    attested by Taxpayer
-
-rule calendar-year "a taxable year runs from January 1"
-    first_day(T, Y) = day(Y, 1, 1)
-    when
-        taxable_income(T, Y) = _
-        not year_begins(T, Y)
-
-rule fiscal-year "or from the day the taxpayer states"
-    first_day(T, Y) = Day
-    when
-        year_begins(T, Y) = Day
-
-rule calendar-year-end "to December 31"
-    last_day(T, Y) = day(Y, 12, 31)
-    when
-        taxable_income(T, Y) = _
-        not year_ends(T, Y)
-
-rule fiscal-year-end "or to the day the taxpayer states"
-    last_day(T, Y) = Day
-    when
-        year_ends(T, Y) = Day
-
 table 15(c) "the day each change encoded here took effect"
     effective_date(Change) = Day
     row corporate_2018  2018-01-01  cites 15(c)(1) "if the rate changes for taxable years ""beginning after"" or ""ending after"" a certain date, the following day shall be considered the effective date of the change"
 
-rule straddles "a taxable year takes in the day of a change, but not as its first day"
+rule straddles "a taxable year takes in the day of a change, but not as its first day: the days before it"
     cites 15(a) "if the taxable year includes the effective date of the change (unless that date is the first day of the taxable year)"
-    days_before(T, Y, Change) = Changed - First
+    days_before(T, Y, Change) = Changed - start(Year)
     when
         effective_date(Change) = Changed
-        first_day(T, Y) = First
-        last_day(T, Y) = Last
-        First < Changed
-        Changed <= Last
+        taxable_income(T, Y) = _
+        taxable_year(T, Y) = Year
+        start(Year) < Changed
+        Changed <= end(Year)
 
 rule days-after "and the days on and after it"
     cites 15(a)(1) "the rate for the period on and after such date"
-    days_after(T, Y, Change) = Last - Changed + 1
+    days_after(T, Y, Change) = days(span(Changed, end(taxable_year(T, Y))))
     when
         days_before(T, Y, Change) = _
         effective_date(Change) = Changed
-        last_day(T, Y) = Last
 
 rule 15(a) "for such a year, each rate's tax on the whole year's income, in proportion to the days the rate was in force"
     overrides sec11/11(b)-1993-2017

@@ -64,11 +64,12 @@ rule 45R(d)(3)(A) "average annual wages: the wages divided by the full-time equi
         full_time_equivalents_45R(E, Y) = Count
         Count > 0
 
+term dollar_amount_45R(Year) = Amount "the dollar amount in effect under (d)(3)(B), for taxable years beginning in the calendar year"
+
 rule 45R(d)(3)(B)(i) "$25,000 for 2010 through 2013"
     cites "The dollar amount in effect under this paragraph for taxable years beginning in 2010, 2011, 2012, or 2013 is $25,000"
     dollar_amount_45R(Y) = $25,000
     when
-        wages_45R(_, Y) = _
         Y >= 2010
         Y <= 2013
 
@@ -76,7 +77,6 @@ rule 45R(d)(3)(B)(ii) "after 2013, $25,000 multiplied by the cost-of-living adju
     cites "the dollar amount in effect under this paragraph shall be equal to $25,000, multiplied by the cost-of-living adjustment under section 1(f)(3) for the calendar year"
     dollar_amount_45R(Y) = $25,000 + $25,000 * Adjustment
     when
-        wages_45R(_, Y) = _
         Y > 2013
         cost_of_living_adjustment(Y, 2012) = Adjustment
 
@@ -89,8 +89,7 @@ rule 45R(d)(1) "an eligible small employer: no more than 25 full-time equivalent
         full_time_equivalents_45R(E, Y) = Count
         Count <= 25
         average_wages_45R(E, Y) = Average
-        dollar_amount_45R(Y) = Amount
-        Average <= Amount * 2
+        Average <= dollar_amount_45R(Y) * 2
         arrangement_45R(E, Y)
 
 rule 45R(e)(2) "the credit period: two years from the first offering through an Exchange"
@@ -155,12 +154,11 @@ rule 45R(c) "reduced for full-time equivalents over 10 (in fifteenths) and avera
     cites "shall be reduced (but not below zero) by the sum of the following amounts"
     cites 45R(c)(1) "the numerator of which is the total number of full-time equivalent employees of the employer in excess of 10 and the denominator of which is 15"
     cites 45R(c)(2) "the numerator of which is the average annual wages of the employer in excess of the dollar amount in effect under subsection (d)(3)(B) and the denominator of which is such dollar amount"
-    credit_45R(E, Y) = max($0, Base - Base * (max(0, Count - 10) / 15) - Base * (max($0, Average - Amount) / Amount))
+    credit_45R(E, Y) = max($0, Base - Base * (max(0, Count - 10) / 15) - Base * (max($0, Average - dollar_amount_45R(Y)) / dollar_amount_45R(Y)))
     when
         before_phaseout_45R(E, Y) = Base
         full_time_equivalents_45R(E, Y) = Count
         average_wages_45R(E, Y) = Average
-        dollar_amount_45R(Y) = Amount
 
 rule 45R(a) "the credit for a taxable employer is a business credit"
     cites "the small employer health insurance credit determined under this section for any taxable year in the credit period is the amount determined under subsection (b)"

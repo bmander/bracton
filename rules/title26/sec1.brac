@@ -35,6 +35,8 @@ public sec1 "Tax imposed on individuals, estates and trusts: 26 U.S.C. 1 (United
 # section 13201(c) of Pub. L. 103-66, as those notes print it.
 
 use rules.title26.sec2
+use rules.title26.reg301_7701_4        # what a trust is
+use rules.title26.sec7703              # who is married
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partI.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -45,16 +47,11 @@ types Taxpayer: party, Child: party, Parent: party, Year: number, Amount: USD, T
 
 # ---- what these pages take from sections not yet encoded
 
-fact taxable_income(Taxpayer, Year) = Amount
+stub taxable_income(Taxpayer, Year) = Amount
     "taxable income for the taxable year (section 63)"
-    attested by Taxpayer
 fact individual(Taxpayer) "an individual"
     attested by Taxpayer
 fact estate(Taxpayer) "an estate"
-    attested by Taxpayer
-fact trust(Taxpayer) "a trust"
-    attested by Taxpayer
-fact married(Taxpayer, Year) "a married individual, as section 7703 defines one"
     attested by Taxpayer
 fact joint_return(Taxpayer, Year) "makes a single return jointly with a spouse under section 6013"
     attested by Taxpayer

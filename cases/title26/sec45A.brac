@@ -1,20 +1,74 @@
 case sec45A "Section 45A: the Indian employment credit"
-# Each worked by hand.
+# Each worked by hand. The Secretary's adjusted wage limits are chosen, not the published ones.
 
 use rules.title26.sec45A
 
-# 2019: three qualified employees, paid $25,000 (counted at $20,000), $18,000 and $12,000: $50,000.
-# In 1993 one of them was paid $15,000. 20 percent of $35,000 is $7,000.
+event wage_limit_45A(2019) = $45,000 on 2019-01-01 attested by secretary
+event wage_limit_45A(2021) = $46,000 on 2021-01-01 attested by secretary
+
+# 2019: three qualified employees, enrolled members of a tribe working on the reservation and living
+# near it, paid $25,000 (counted at $20,000), $18,000 and $12,000: $50,000. In 1993 one of them was
+# paid $15,000. 20 percent of $35,000 is $7,000.
+# Two more are not qualified employees: dan, paid $50,000, over the $45,000 limit; and eve, who
+# works in the casino, which (c)(5)(C) excludes.
+event enrolled_45A(ana) on 2020-03-15 attested by ana
+event enrolled_45A(ben) on 2020-03-15 attested by ben
+event enrolled_45A(cal) on 2020-03-15 attested by cal
+event enrolled_45A(dan) on 2020-03-15 attested by dan
+event enrolled_45A(eve) on 2020-03-15 attested by eve
 event indian_employment_costs_45A(mill, 2019, ana) = $25,000 on 2020-03-15 attested by mill
 event indian_employment_costs_45A(mill, 2019, ben) = $18,000 on 2020-03-15 attested by mill
 event indian_employment_costs_45A(mill, 2019, cal) = $12,000 on 2020-03-15 attested by mill
+event indian_employment_costs_45A(mill, 2019, dan) = $20,000 on 2020-03-15 attested by mill
+event indian_employment_costs_45A(mill, 2019, eve) = $15,000 on 2020-03-15 attested by mill
+event annual_wages_45A(mill, 2019, ana) = $25,000 on 2020-03-15 attested by mill
+event annual_wages_45A(mill, 2019, ben) = $18,000 on 2020-03-15 attested by mill
+event annual_wages_45A(mill, 2019, cal) = $12,000 on 2020-03-15 attested by mill
+event annual_wages_45A(mill, 2019, dan) = $50,000 on 2020-03-15 attested by mill
+event annual_wages_45A(mill, 2019, eve) = $15,000 on 2020-03-15 attested by mill
+event business_wages_45A(mill, 2019, ana) = $25,000 on 2020-03-15 attested by mill
+event business_wages_45A(mill, 2019, ben) = $18,000 on 2020-03-15 attested by mill
+event business_wages_45A(mill, 2019, cal) = $12,000 on 2020-03-15 attested by mill
+event business_wages_45A(mill, 2019, dan) = $50,000 on 2020-03-15 attested by mill
+event business_wages_45A(mill, 2019, eve) = $15,000 on 2020-03-15 attested by mill
+event excluded_employee_45A(mill, 2019, eve) = gaming on 2020-03-15 attested by mill
+answer reservation_services_45A(mill, 2019, ana) is yes on 2020-03-15 by payroll for mill because "the mill is on the reservation"
+answer reservation_services_45A(mill, 2019, ben) is yes on 2020-03-15 by payroll for mill because "the mill is on the reservation"
+answer reservation_services_45A(mill, 2019, cal) is yes on 2020-03-15 by payroll for mill because "the mill is on the reservation"
+answer reservation_services_45A(mill, 2019, dan) is yes on 2020-03-15 by payroll for mill because "the mill is on the reservation"
+answer reservation_services_45A(mill, 2019, eve) is yes on 2020-03-15 by payroll for mill because "the casino is on the reservation"
+answer abode_near_45A(mill, 2019, ana) is yes on 2020-03-15 by payroll for mill because "lives in town"
+answer abode_near_45A(mill, 2019, ben) is yes on 2020-03-15 by payroll for mill because "lives in town"
+answer abode_near_45A(mill, 2019, cal) is yes on 2020-03-15 by payroll for mill because "lives in town"
+answer abode_near_45A(mill, 2019, dan) is yes on 2020-03-15 by payroll for mill because "lives in town"
+answer abode_near_45A(mill, 2019, eve) is yes on 2020-03-15 by payroll for mill because "lives in town"
 event indian_employment_1993_45A(mill, ben) = $15,000 on 2020-03-15 attested by mill
+expect no qualified_employee_45A(mill, 2019, dan)
+expect no qualified_employee_45A(mill, 2019, eve)
 expect business_credit(mill, 2019, sec45A) = $7,000
 
-# a short year of 146 days, 2021: the 1993 base of $36,500 (counted at $20,000 + $10,000 = $30,000)
-# is taken at 146/365, $12,000; $20,000 of costs this year leaves $8,000: $1,600.
-event short_year_days_45A(clinic, 2021) = 146 on 2022-03-15 attested by clinic
+# a short year of 146 days, August 8 to December 31, 2021, in which dee worked 5 months for
+# $17,000 of wages, under $46,000 at an annual rate ($19,166.67), and $3,000 of health insurance: the
+# 1993 base of $36,500 (counted at $20,000 + $10,000 = $30,000) is taken at 146/365, $12,000;
+# $20,000 of costs this year leaves $8,000: $1,600.
+event year_begins(clinic, 2021) = 2021-08-08 on 2022-03-15 attested by clinic
+event enrolled_45A(dee) on 2022-03-15 attested by dee
 event indian_employment_costs_45A(clinic, 2021, dee) = $20,000 on 2022-03-15 attested by clinic
+event annual_wages_45A(clinic, 2021, dee) = $17,000 on 2022-03-15 attested by clinic
+event business_wages_45A(clinic, 2021, dee) = $17,000 on 2022-03-15 attested by clinic
+event months_employed_45A(clinic, 2021, dee) = 5 on 2022-03-15 attested by clinic
+answer reservation_services_45A(clinic, 2021, dee) is yes on 2022-03-15 by director for clinic because "the clinic is on the reservation"
+answer abode_near_45A(clinic, 2021, dee) is yes on 2022-03-15 by director for clinic because "lives on the reservation"
 event indian_employment_1993_45A(clinic, dee) = $26,500 on 2022-03-15 attested by clinic
 event indian_employment_1993_45A(clinic, eli) = $10,000 on 2022-03-15 attested by clinic
 expect business_credit(clinic, 2021, sec45A) = $1,600
+
+# where the employer has not said whether an employee's services were substantially all on the
+# reservation, the credit waits on it
+event enrolled_45A(fay) on 2022-03-15 attested by fay
+event indian_employment_costs_45A(ranch, 2021, fay) = $10,000 on 2022-03-15 attested by ranch
+event annual_wages_45A(ranch, 2021, fay) = $10,000 on 2022-03-15 attested by ranch
+event business_wages_45A(ranch, 2021, fay) = $10,000 on 2022-03-15 attested by ranch
+answer abode_near_45A(ranch, 2021, fay) is yes on 2022-03-15 by owner for ranch because "lives on the ranch"
+expect asks reservation_services_45A(ranch, 2021, fay)
+expect undecided business_credit(ranch, 2021, sec45A) because "substantially all of the services fay performed"

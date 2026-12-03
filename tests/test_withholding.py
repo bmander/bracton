@@ -15,7 +15,7 @@ from pathlib import Path
 
 from bracton import lang
 from bracton.engine import Model
-from bracton.lang import Atom, Event, Lit
+from bracton.lang import Assumption, Atom, Event, Lit
 from bracton.proof import verify
 from bracton.values import Money, Symbol, round_half_up
 
@@ -153,7 +153,9 @@ class Forms(unittest.TestCase):
         f, w = Symbol("firm"), Symbol("w")
         events = [event("wages_paid", f, w, day, value=Money(Fraction(wage))),
                   event("paid_every", f, w, value=Symbol(frequency)), *events]
-        m = Model(dataclasses.replace(base_program(), events=events))
+        assumed = [e for e in events if isinstance(e, Assumption)]
+        m = Model(dataclasses.replace(base_program(), events=[e for e in events if e not in assumed],
+                                      assumptions=assumed))
         self.assertEqual(m.warnings, [])
         cell = m.cell(pred, (f, w, day, Symbol("income_tax")) if pred == "withheld" else (f, w, day))
         if cell is None or not cell.holding:
@@ -265,8 +267,7 @@ class Forms(unittest.TestCase):
     def test_nonresident_alien_in_the_publication(self):
         # Page 7: $31, by the bracket table. $526.90 * 52 - 4,300 = 23,098.80;
         # 1,240 + 12% of 3,198.80 = 1,623.856;  / 52 = 31.23
-        alien = event("nonresident_alien", Symbol("w"), Fraction(2026), by="self")
-        alien = dataclasses.replace(alien, attested=((Symbol("w"), ""),))
+        alien = Assumption(Atom("nonresident_alien", (Lit(Symbol("w")), Lit(Fraction(2026))), Lit(True)), "", "test")
         old = (self.w4("old_w4", Symbol("single"), date(2019, 1, 1)),
                self.w4("old_w4_allowances", Fraction(1), date(2019, 1, 1)))
         self.assertEqual(self.withheld(alien, *old, wage=300, frequency="weekly"), "$31.23")

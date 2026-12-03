@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .engine import IN, UNDECIDED, Model, Nothing, Step
-from .lang import Atom, Bin, Call, Cmp, Judged, Lit, Not, Sum, Var, Wild
+from .lang import Atom, Bin, Both, Call, Cmp, Either, Judged, Lit, Not, Sum, Var, Wild, expr_atoms
 from .values import UNKNOWN, ValueProblem, compare
 
 BRANCHES = 12           # ways a premise may hold that are followed further, for each
@@ -42,8 +42,16 @@ class Interview:
         self.memo: dict[tuple, list] = {}
         self.why: dict[Question, object] = {}           # the rule each question was first asked for
 
+    def is_stub(self, pred) -> bool:
+        """A word whose law is not encoded: what it comes to is asked, and assumed."""
+        decl = self.program.terms.get(pred)
+        return decl is not None and decl.stub
+
     def asked_of_person(self, pred) -> bool:
-        """A fact the person it is about attests: one attested by one of its own arguments."""
+        """A fact the person it is about attests: one attested by one of its own arguments. Or a
+        stub, which only the person can fill in until its law is encoded."""
+        if self.is_stub(pred):
+            return True
         decl = self.program.facts.get(pred)
         if decl is None:
             return False
@@ -66,7 +74,7 @@ class Interview:
             return self.memo[key]
         if key in visiting:
             return []
-        if pred in self.program.facts:
+        if pred in self.program.facts or self.is_stub(pred):
             self.memo[key] = found = self._fact(pred, pattern)
             return found
         visiting = visiting | {key}
@@ -112,16 +120,6 @@ class Interview:
             out.append(None if v is UNKNOWN else v)
         return tuple(out)
 
-    def _sums(self, expr):
-        if isinstance(expr, Sum):
-            yield expr
-        elif isinstance(expr, Bin):
-            yield from self._sums(expr.left)
-            yield from self._sums(expr.right)
-        elif isinstance(expr, Call):
-            for a in expr.args:
-                yield from self._sums(a)
-
     def _ask(self, asked, found, rule) -> bool:
         for q in asked:
             self.why.setdefault(q, rule)
@@ -130,6 +128,10 @@ class Interview:
 
     def _walk(self, body, i, env, found, visiting, rule):
         if i == len(body):
+            # the terms its value reads, as `A * factor(2020, Y)` does
+            if rule.head is not None:
+                for atom, _ in expr_atoms(rule.head.value):
+                    self._ask(self._need(atom.pred, self._pattern(atom.args, env), visiting), found, rule)
             return
         lit = body[i]
         walk = lambda j, e: self._walk(body, j, e, found, visiting, rule)
@@ -157,10 +159,20 @@ class Interview:
         if isinstance(lit, Judged):
             walk(i + 1, env)
             return
-        if isinstance(lit, Cmp):
-            for s in [*self._sums(lit.left), *self._sums(lit.right)]:
-                if self._ask(self._need(s.atom.pred, self._pattern(s.atom.args, env), visiting), found, rule):
+        if isinstance(lit, (Cmp, Either, Both)):
+            # what it aggregates, and the terms whose values it reads, come first
+            for atom, _ in expr_atoms(lit):
+                if self._ask(self._need(atom.pred, self._pattern(atom.args, env), visiting), found, rule):
                     return
+        if isinstance(lit, (Either, Both)):
+            try:
+                if self.model._condition(lit, Step(dict(env))) is False:
+                    return
+            except (KeyError, ValueProblem, Nothing, TypeError):
+                pass                                    # cannot tell yet: go on as if it holds
+            walk(i + 1, env)
+            return
+        if isinstance(lit, Cmp):
             try:
                 right = self.model._eval(lit.right, Step(dict(env)))
                 if lit.op == "=" and isinstance(lit.left, Var) and lit.left.name not in env:

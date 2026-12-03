@@ -22,8 +22,16 @@ public sec41 "Credit for increasing research activities: 26 U.S.C. 41 (United St
 # must be; the average annual gross receipts of the 4 years before is their sum over 4; the
 # alternative simplified credit is the 6 percent of (c)(4)(B) where any of the 3 years before has no
 # qualified research expenses stated, or none above nothing.
-# Not encoded, and taken as stated: what research is qualified research and which amounts are
-# qualified research expenses ((b), (d)), contract research by kind; gross receipts ((c)(6)); the
+# Whether research is qualified research is decided for each business component, as (d)(2)(A) says,
+# on three judgments the taxpayer answers and the Secretary may challenge: whether it is
+# technological in nature and meant to develop a new or improved business component ((d)(1)(B));
+# whether substantially all of it is a process of experimentation for a purpose (d)(3) allows
+# ((d)(1)(C)); and whether any of it is research (d)(4) excludes. Until they are answered, the
+# research expenses resting on them are undecided.
+# Not encoded, and taken as stated: whether the expenditures may be treated as specified research or
+# experimental expenditures under section 174 ((d)(1)(A)), until section 174 is encoded; which
+# amounts are research expenses of a business component ((b)), contract research by kind; gross
+# receipts ((c)(6)); the
 # amount of (e)(1)(A) for basic research payments; payments to energy research consortia ((f)(6));
 # the aggregation and adjustments of (f), the pass-thru limit of (g); whether a taxpayer is a
 # qualified small business ((h)(3)) that has not made the election for 5 years before ((h)(4)(B)(ii));
@@ -34,20 +42,40 @@ use rules.title26.elsewhere
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/41"
 
-types Taxpayer: party, Year: number, Amount: USD, Kind: one of (:ordinary, :consortium, :energy),
-    Index: number, From: number, To: number, Over: number, Under: number, Rate: number, Cap: USD
+types Taxpayer: party, Year: number, Amount: USD, Kind: one of (:ordinary, :consortium, :energy), Component: symbol,
+    Index: number, From: number, To: number, Fraction: number, Rate: number, Cap: USD
 
-fact research_wages_41(Taxpayer, Year) = Amount
-    "wages paid or incurred to employees for qualified services in the taxable year, in carrying on a trade or business (in-house research expenses, subsection (b)(2)(A)(i))"
+fact research_wages_41(Taxpayer, Year, Component) = Amount
+    "wages paid or incurred in the taxable year to employees for services engaging in, or directly supervising or supporting, research on a business component, in carrying on a trade or business (in-house research expenses, subsection (b)(2)(A)(i))"
     attested by Taxpayer
-fact research_supplies_41(Taxpayer, Year) = Amount "amounts paid or incurred for supplies used in the conduct of qualified research ((b)(2)(A)(ii))"
+fact research_supplies_41(Taxpayer, Year, Component) = Amount "amounts paid or incurred for supplies used in the research on the business component ((b)(2)(A)(ii))"
     attested by Taxpayer
-fact research_computers_41(Taxpayer, Year) = Amount
-    "amounts paid or incurred to another person for the right to use computers in the conduct of qualified research ((b)(2)(A)(iii))"
+fact research_computers_41(Taxpayer, Year, Component) = Amount
+    "amounts paid or incurred to another person for the right to use computers in the research on the business component ((b)(2)(A)(iii))"
     attested by Taxpayer
-fact contract_research_41(Taxpayer, Year, Kind) = Amount
-    "amounts paid or incurred to persons other than employees for qualified research during the taxable year: to a qualified research consortium on behalf of the taxpayer and unrelated taxpayers (:consortium), for energy research to an eligible small business, university or Federal laboratory (:energy), or otherwise (:ordinary)"
+fact contract_research_41(Taxpayer, Year, Component, Kind) = Amount
+    "amounts paid or incurred to persons other than employees for the research on the business component during the taxable year: to a qualified research consortium on behalf of the taxpayer and unrelated taxpayers (:consortium), for energy research to an eligible small business, university or Federal laboratory (:energy), or otherwise (:ordinary)"
     attested by Taxpayer
+fact section_174_41(Taxpayer, Component)
+    "expenditures for the research on the business component may be treated as specified research or experimental expenditures under section 174"
+    attested by Taxpayer
+
+judgment technological_41(Taxpayer, Component)
+    "Is the research on {Component} undertaken for the purpose of discovering information which is technological in nature, the application of which is intended to be useful in the development of a new or improved business component of {Taxpayer}?"
+    answered by Taxpayer
+    open to :secretary
+    settled by :court
+judgment experimentation_41(Taxpayer, Component)
+    "Do substantially all of the activities of the research on {Component} constitute elements of a process of experimentation relating to a new or improved function, performance, or reliability or quality, and not to style, taste, cosmetic, or seasonal design factors?"
+    answered by Taxpayer
+    open to :secretary
+    settled by :court
+judgment excluded_research_41(Taxpayer, Component)
+    "Is any of the research on {Component} of a kind section 41(d)(4) excludes: after commercial production began, adapting or reproducing an existing component, surveys, management studies, market research, routine testing, internal-use software, research outside the United States, in the social sciences, arts, or humanities, or funded by another?"
+    answered by Taxpayer
+    open to :secretary
+    settled by :court
+
 fact gross_receipts_41(Taxpayer, Year) = Amount "gross receipts for the taxable year, less returns and allowances (subsection (c)(6))"
     attested by Taxpayer
 fact first_year_both_41(Taxpayer) = Year "the first taxable year in which the taxpayer had both gross receipts and qualified research expenses"
@@ -79,53 +107,80 @@ table 41(b)(3) "the share of contract research that counts"
     row energy      100%  cites 41(b)(3)(D)(i) "for qualified research which is energy research, subparagraph (A) shall be applied by substituting ""100 percent"" for ""65 percent"""
 
 table 41(c)(3)(B)(ii) "for a start-up company's 6th to 10th years with qualified research expenses: the fraction, and the years whose expenses and receipts give the percentage"
-    startup_fraction_41(Index, From, To, Over, Under)
-    row 6   4  5  1 6  cites 41(c)(3)(B)(ii)(II) "in the case of the taxpayer's 6th such taxable year, 1/6 of the percentage which the aggregate qualified research expenses of the taxpayer for the 4th and 5th such taxable years is of the aggregate gross receipts of the taxpayer for such years"
-    row 7   5  6  1 3  cites 41(c)(3)(B)(ii)(III) "in the case of the taxpayer's 7th such taxable year, 1/3 of the percentage which the aggregate qualified research expenses of the taxpayer for the 5th and 6th such taxable years is of the aggregate gross receipts of the taxpayer for such years"
-    row 8   5  7  1 2  cites 41(c)(3)(B)(ii)(IV) "in the case of the taxpayer's 8th such taxable year"
-    row 9   5  8  2 3  cites 41(c)(3)(B)(ii)(V) "in the case of the taxpayer's 9th such taxable year, 2/3 of the percentage which the aggregate qualified research expenses of the taxpayer for the 5th, 6th, 7th, and 8th such taxable years is of the aggregate gross receipts of the taxpayer for such years"
-    row 10  5  9  5 6  cites 41(c)(3)(B)(ii)(VI) "in the case of the taxpayer's 10th such taxable year, 5/6 of the percentage which the aggregate qualified research expenses of the taxpayer for the 5th, 6th, 7th, 8th, and 9th such taxable years is of the aggregate gross receipts of the taxpayer for such years"
+    startup_fraction_41(Index, From, To) = Fraction
+    row 6   4  5  1/6  cites 41(c)(3)(B)(ii)(II) "in the case of the taxpayer's 6th such taxable year, 1/6 of the percentage which the aggregate qualified research expenses of the taxpayer for the 4th and 5th such taxable years is of the aggregate gross receipts of the taxpayer for such years"
+    row 7   5  6  1/3  cites 41(c)(3)(B)(ii)(III) "in the case of the taxpayer's 7th such taxable year, 1/3 of the percentage which the aggregate qualified research expenses of the taxpayer for the 5th and 6th such taxable years is of the aggregate gross receipts of the taxpayer for such years"
+    row 8   5  7  1/2  cites 41(c)(3)(B)(ii)(IV) "in the case of the taxpayer's 8th such taxable year"
+    row 9   5  8  2/3  cites 41(c)(3)(B)(ii)(V) "in the case of the taxpayer's 9th such taxable year, 2/3 of the percentage which the aggregate qualified research expenses of the taxpayer for the 5th, 6th, 7th, and 8th such taxable years is of the aggregate gross receipts of the taxpayer for such years"
+    row 10  5  9  5/6  cites 41(c)(3)(B)(ii)(VI) "in the case of the taxpayer's 10th such taxable year, 5/6 of the percentage which the aggregate qualified research expenses of the taxpayer for the 5th, 6th, 7th, 8th, and 9th such taxable years is of the aggregate gross receipts of the taxpayer for such years"
 
 # ---- (b): qualified research expenses
 
-rule stated-wages "a year with research expenses stated"
-    research_year_41(T, Y)
+rule stated-wages "a business component with research expenses stated for a year"
+    component_year_41(T, Y, C)
     when
-        research_wages_41(T, Y) = _
+        research_wages_41(T, Y, C) = _
 
 rule stated-supplies "or supplies"
-    research_year_41(T, Y)
+    component_year_41(T, Y, C)
     when
-        research_supplies_41(T, Y) = _
+        research_supplies_41(T, Y, C) = _
 
 rule stated-computers "or computers"
-    research_year_41(T, Y)
+    component_year_41(T, Y, C)
     when
-        research_computers_41(T, Y) = _
+        research_computers_41(T, Y, C) = _
 
 rule stated-contract "or contract research"
+    component_year_41(T, Y, C)
+    when
+        contract_research_41(T, Y, C, _) = _
+
+rule research-year "a year with research expenses stated"
     research_year_41(T, Y)
     when
-        contract_research_41(T, Y, _) = _
+        component_year_41(T, Y, _)
+
+rule 41(d)(1) "qualified research, judged for each business component: under section 174, technological in nature, a process of experimentation, and none of what (d)(4) excludes"
+    cites "The term ""qualified research"" means research"
+    cites 41(d)(1)(A) "with respect to which expenditures may be treated as specified research or experimental expenditures under section 174"
+    cites 41(d)(1)(B)(i) "which is technological in nature, and"
+    cites 41(d)(1)(B)(ii) "the application of which is intended to be useful in the development of a new or improved business component of the taxpayer, and"
+    cites 41(d)(1)(C) "substantially all of the activities of which constitute elements of a process of experimentation for a purpose described in paragraph (3)"
+    cites 41(d)(1) "Such term does not include any activity described in paragraph (4)"
+    cites 41(d)(2)(A) "Paragraph (1) shall be applied separately with respect to each business component of the taxpayer"
+    qualified_research_41(T, Y, C)
+    when
+        component_year_41(T, Y, C)
+        section_174_41(T, C)
+        judged technological_41(T, C)
+        judged experimentation_41(T, C)
+        judged not excluded_research_41(T, C)
 
 rule contract "contract research expenses: the share of each kind that counts"
-    contract_expenses_41(T, Y, K) = Paid * Share
+    contract_expenses_41(T, Y, C, K) = Paid * Share
     when
-        contract_research_41(T, Y, K) = Paid
+        contract_research_41(T, Y, C, K) = Paid
         contract_share_41(K) = Share
 
-rule 41(b)(1) "qualified research expenses: in-house research expenses and contract research expenses"
-    cites "The term ""qualified research expenses"" means the sum of the following amounts which are paid or incurred by the taxpayer during the taxable year in carrying on any trade or business of the taxpayer"
+rule 41(b)(1)-component "the research expenses for a business component whose research is qualified research"
     cites 41(b)(2)(A)(i) "any wages paid or incurred to an employee for qualified services performed by such employee"
     cites 41(b)(2)(A)(ii) "any amount paid or incurred for supplies used in the conduct of qualified research, and"
     cites 41(b)(2)(A)(iii) "any amount paid or incurred to another person for the right to use computers in the conduct of qualified research"
-    qre_41(T, Y) = Wages + Supplies + Computers + Contract
+    qualified_expenses_41(T, Y, C) = Wages + Supplies + Computers + Contract
+    when
+        qualified_research_41(T, Y, C)
+        Wages = sum of research_wages_41(T, Y, C)
+        Supplies = sum of research_supplies_41(T, Y, C)
+        Computers = sum of research_computers_41(T, Y, C)
+        Contract = sum of contract_expenses_41(T, Y, C, _)
+
+rule 41(b)(1) "qualified research expenses: in-house research expenses and contract research expenses"
+    cites "The term ""qualified research expenses"" means the sum of the following amounts which are paid or incurred by the taxpayer during the taxable year in carrying on any trade or business of the taxpayer"
+    qre_41(T, Y) = Total
     when
         research_year_41(T, Y)
-        Wages = sum of research_wages_41(T, Y)
-        Supplies = sum of research_supplies_41(T, Y)
-        Computers = sum of research_computers_41(T, Y)
-        Contract = sum of contract_expenses_41(T, Y, _)
+        Total = sum of qualified_expenses_41(T, Y, _)
 
 # ---- (c)(3): the fixed-base percentage
 
@@ -139,20 +194,14 @@ rule both-1984-1988 "a year from 1984 to 1988 with both gross receipts and quali
         gross_receipts_41(T, Y) = Receipts
         Receipts > $0
 
-rule 41(c)(3)(B)(i)(I) "a start-up company: its first year with both began after 1983"
-    cites "the first taxable year in which a taxpayer had both gross receipts and qualified research expenses begins after December 31, 1983, or"
+rule 41(c)(3)(B)(i) "a start-up company: its first year with both began after 1983, or it had fewer than 3 such years from 1984 to 1988"
+    cites 41(c)(3)(B)(i)(I) "the first taxable year in which a taxpayer had both gross receipts and qualified research expenses begins after December 31, 1983, or"
+    cites 41(c)(3)(B)(i)(II) "there are fewer than 3 taxable years beginning after December 31, 1983, and before January 1, 1989, in which the taxpayer had both gross receipts and qualified research expenses"
     startup_41(T)
     when
         first_year_both_41(T) = First
-        First > 1983
-
-rule 41(c)(3)(B)(i)(II) "or it had fewer than 3 such years from 1984 to 1988"
-    cites "there are fewer than 3 taxable years beginning after December 31, 1983, and before January 1, 1989, in which the taxpayer had both gross receipts and qualified research expenses"
-    startup_41(T)
-    when
-        first_year_both_41(T) = _
         Years = count of both_1984_1988_41(T, _)
-        Years < 3
+        First > 1983 or Years < 3
 
 rule 41(c)(3)(A) "otherwise, the percentage the 1984 to 1988 expenses are of the receipts"
     cites "the fixed-base percentage is the percentage which the aggregate qualified research expenses of the taxpayer for taxable years beginning after December 31, 1983, and before January 1, 1989, is of the aggregate gross receipts of the taxpayer for such taxable years"
@@ -166,19 +215,13 @@ rule 41(c)(3)(A) "otherwise, the percentage the 1984 to 1988 expenses are of the
         Expenses = sum of qre_41(T, Y2) where Y2 >= 1984 and Y2 <= 1988
         Receipts = sum of gross_receipts_41(T, Y2) where Y2 >= 1984 and Y2 <= 1988
 
-rule had-expenses "a year with qualified research expenses above nothing"
-    had_expenses_41(T, Y)
-    when
-        qre_41(T, Y) = Expenses
-        Expenses > $0
-
 rule index "which of a start-up company's years after 1993 with qualified research expenses the year is"
     index_41(T, Y) = Count
     when
         qre_41(T, Y) = Expenses
         Y > 1993
         Expenses > $0
-        Count = count of had_expenses_41(T, Y2) where Y2 > 1993 and Y2 <= Y
+        Count = count of qre_41(T, Y2) = E2 where Y2 > 1993 and Y2 <= Y and E2 > $0
 
 rule expenses-at "a start-up company's expenses in its nth such year"
     expenses_at_41(T, N) = Expenses
@@ -203,11 +246,11 @@ rule 41(c)(3)(B)(ii)(I) "3 percent for a start-up company's first 5 such years"
 rule 41(c)(3)(B)(ii)(II)-(VI) "a fraction of the percentage of earlier years, for the 6th to 10th"
     cites 41(c)(3)(C) "In no event shall the fixed-base percentage exceed 16 percent"
     cites 41(c)(3)(D) "The percentages determined under subparagraphs (A) and (B)(ii) shall be rounded to the nearest 1/100th of 1 percent"
-    fixed_base_41(T, Y) = min(16%, nearest(Expenses / Receipts * Over / Under, 0.01%))
+    fixed_base_41(T, Y) = min(16%, nearest(Fraction * Expenses / Receipts, 0.01%))
     when
         startup_41(T)
         index_41(T, Y) = N
-        startup_fraction_41(N, From, To, Over, Under)
+        startup_fraction_41(N, From, To) = Fraction
         Expenses = sum of expenses_at_41(T, K) where K >= From and K <= To
         Receipts = sum of receipts_at_41(T, K) where K >= From and K <= To
 
@@ -277,7 +320,7 @@ rule 41(c)(4)(A) "or, by election, 14 percent of the expenses over half the aver
     when
         qre_41(T, Y) = Expenses
         elects_simplified_41(T, Y)
-        3 = count of had_expenses_41(T, Y2) where Y2 >= Y - 3 and Y2 < Y
+        3 = count of qre_41(T, Y2) = E2 where Y2 >= Y - 3 and Y2 < Y and E2 > $0
         Before = sum of qre_41(T, Y2) where Y2 >= Y - 3 and Y2 < Y
 
 rule 41(c)(4)(B) "6 percent of the expenses, with none in any of the 3 years before"
@@ -287,7 +330,7 @@ rule 41(c)(4)(B) "6 percent of the expenses, with none in any of the 3 years bef
     when
         qre_41(T, Y) = Expenses
         elects_simplified_41(T, Y)
-        Years = count of had_expenses_41(T, Y2) where Y2 >= Y - 3 and Y2 < Y
+        Years = count of qre_41(T, Y2) = E2 where Y2 >= Y - 3 and Y2 < Y and E2 > $0
         Years < 3
 
 # ---- (a): the credit
@@ -330,10 +373,11 @@ table 41(h)(4)(B)(i) "the most an election may specify"
     row 2016  $250,000  cites 41(h)(4)(B)(i)(I) "The amount specified in any election made under this subsection shall not exceed $250,000"
     row 2023  $500,000  cites 41(h)(4)(B)(i)(II) "In the case of taxable years beginning after December 31, 2022, the amount in subclause (I) shall be increased by $250,000"
 
+term payroll_cap_for_41(Year) = Cap "the most an election under (h) may specify, for taxable years beginning in the calendar year"
+
 rule cap "the cap for the year"
     payroll_cap_for_41(Y) = Cap
     when
-        payroll_election_41(_, Y) = _
         Y >= 2016
         Cap = latest of payroll_cap_41(From) by From where From <= Y
 
@@ -341,21 +385,19 @@ rule 41(h)(2)-passthrough "the payroll tax credit portion of a partnership or S 
     cites 41(h)(2) "the payroll tax credit portion of the credit determined under subsection (a) with respect to any qualified small business for any taxable year is the least of"
     cites 41(h)(2)(A) "the amount specified in the election made under this subsection"
     cites 41(h)(2)(B) "the credit determined under subsection (a) for the taxable year (determined before the application of this subsection), or"
-    payroll_portion_41(T, Y) = min(min(Elected, Cap), Credit)
+    payroll_portion_41(T, Y) = min(min(Elected, payroll_cap_for_41(Y)), Credit)
     when
         qualified_small_business_41(T, Y)
         payroll_election_41(T, Y) = Elected
-        payroll_cap_for_41(Y) = Cap
         research_credit_41(T, Y) = Credit
         passthrough_41(T)
 
 rule 41(h)(2)(C) "and of any other, the carryforward too"
     cites "in the case of a qualified small business other than a partnership or S corporation, the amount of the business credit carryforward under section 39 carried from the taxable year"
-    payroll_portion_41(T, Y) = min(min(Elected, Cap), min(Credit, Carried))
+    payroll_portion_41(T, Y) = min(min(Elected, payroll_cap_for_41(Y)), min(Credit, Carried))
     when
         qualified_small_business_41(T, Y)
         payroll_election_41(T, Y) = Elected
-        payroll_cap_for_41(Y) = Cap
         research_credit_41(T, Y) = Credit
         not passthrough_41(T)
         carryforward_before_h_41(T, Y) = Carried

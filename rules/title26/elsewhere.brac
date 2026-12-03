@@ -1,31 +1,32 @@
 public elsewhere "What the encoded sections of Title 26 take from sections not yet encoded"
 # A word several encoded sections use, that a section not yet encoded defines, is declared here once,
-# as a fact the taxpayer states, with the section that defines it in its gloss. When that section is
-# encoded, its rules take the word's place. A word only one encoded section uses is declared in that
+# as a stub, with the section that defines it in its gloss: a ledger assumes what it comes to, and
+# proofs say so. When that section is encoded, the stub becomes a term with its rules. A word only one encoded section uses is declared in that
 # section's own file.
 #
 # And the words the credits of part IV share: what each section allows, before and after the
 # limits other sections put on it.
+#
+# And what several sections work out alike: the inflation adjustment factors of sections 43(b)(3)(B)
+# and 45(e)(2)(B), each from its own base year, which the sections that use them name; and the
+# taxable year itself (section 441, not encoded), the calendar year it begins in unless the taxpayer
+# states its first or last day, as a span of days.
 
-types Taxpayer: party, Person: party, Year: number, Amount: USD, Section: symbol
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 
-fact adjusted_gross_income(Taxpayer, Year) = Amount "adjusted gross income for the taxable year (section 62)"
-    attested by Taxpayer
-fact earned_income_32(Taxpayer, Year) = Amount "earned income for the taxable year, as section 32(c)(2) defines it"
-    attested by Taxpayer
-fact nonresident_alien(Person, Year)
+types Taxpayer: party, Person: party, Year: number, Amount: USD, Section: symbol, Day: date
+
+stub adjusted_gross_income(Taxpayer, Year) = Amount "adjusted gross income for the taxable year (section 62)"
+stub earned_income_32(Taxpayer, Year) = Amount "earned income for the taxable year, as section 32(c)(2) defines it"
+stub nonresident_alien(Person, Year)
     "a nonresident alien at some time during the taxable year or calendar year (section 7701(b))"
-    attested by Person
-fact dependent_of_another(Person, Year)
+stub dependent_of_another(Person, Year)
     "a dependent for whom a deduction under section 151 is allowable to another taxpayer for a taxable year beginning in the same calendar year"
-    attested by Person
-fact eligible_employer_408p(Taxpayer, Year) "an eligible employer, as section 408(p)(2)(C)(i) defines one, for the taxable year"
-    attested by Taxpayer
+stub eligible_employer_408p(Taxpayer, Year) "an eligible employer, as section 408(p)(2)(C)(i) defines one, for the taxable year"
 fact corporation(Taxpayer) "a corporation"
     attested by Taxpayer
-fact special_refund_6413c(Taxpayer, Year) = Amount
+stub special_refund_6413c(Taxpayer, Year) = Amount
     "the special refund of tax on wages allowable under section 6413(c), for wages received in the calendar year"
-    attested by Taxpayer
 fact abode_in_us_over_half(Taxpayer, Year)
     "the taxpayer's principal place of abode (on a joint return, either spouse's) is in the United States for more than one-half of the taxable year, a member of the Armed Forces stationed abroad counting as in it (section 32(c)(4))"
     attested by Taxpayer
@@ -52,3 +53,54 @@ fact oil_reference_price(Year) = Amount
 fact electricity_reference_price(Year, Resource: symbol) = Price: USD
     "the reference price for the calendar year: the Secretary's determination of the annual average contract price per kilowatt hour of electricity generated from the resource and sold in the year before in the United States (section 45(e)(2)(C))"
     attested by :secretary
+fact year_begins(Taxpayer, Year) = Day
+    "the first day of the taxable year, where it is not January 1 of the calendar year it begins in"
+    attested by Taxpayer
+fact year_ends(Taxpayer, Year) = Day
+    "the last day of the taxable year, where it is not December 31 of the calendar year it begins in"
+    attested by Taxpayer
+
+term gdp_factor(Base: number, Year) = Factor: number
+    "an inflation adjustment factor as section 45(e)(2)(B) defines one: the GDP implicit price deflator for the calendar year before, over that for the base year the section using it names"
+term gnp_factor(Base: number, Year) = Factor: number
+    "an inflation adjustment factor as section 43(b)(3)(B) defines one: the GNP implicit price deflator for the calendar year before, over that for the base year the section using it names"
+term first_day(Taxpayer, Year) = Day "the first day of the taxable year"
+term last_day(Taxpayer, Year) = Day "the last day of the taxable year"
+term taxable_year(Taxpayer, Year) = Period: period "the taxable year, as a span of days"
+
+rule 45(e)(2)(B) "the GDP implicit price deflator for the year before, over the base year's"
+    cites "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year"
+    gdp_factor(Base, Y) = Last / First
+    when
+        gdp_price_deflator(Y - 1) = Last
+        gdp_price_deflator(Base) = First
+
+rule 43(b)(3)(B) "the GNP implicit price deflator for the year before, over the base year's"
+    cites "a fraction the numerator of which is the GNP implicit price deflator for the preceding calendar year"
+    gnp_factor(Base, Y) = Last / First
+    when
+        gnp_price_deflator(Y - 1) = Last
+        gnp_price_deflator(Base) = First
+
+rule calendar-start "a taxable year begins on January 1"
+    first_day(T, Y) = day(Y, 1, 1)
+    when
+        not year_begins(T, Y)
+
+rule fiscal-start "or on the day the taxpayer states"
+    first_day(T, Y) = Day
+    when
+        year_begins(T, Y) = Day
+
+rule calendar-end "and ends on December 31"
+    last_day(T, Y) = day(Y, 12, 31)
+    when
+        not year_ends(T, Y)
+
+rule fiscal-end "or on the day the taxpayer states"
+    last_day(T, Y) = Day
+    when
+        year_ends(T, Y) = Day
+
+rule taxable-year "the days from its first to its last"
+    taxable_year(T, Y) = span(first_day(T, Y), last_day(T, Y))

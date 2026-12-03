@@ -108,6 +108,22 @@ class Period:
 
 
 @dataclass(frozen=True)
+class Span:
+    """The days from one date to another, both included: a fiscal year, 2025-07-01..2026-06-30."""
+    first: date
+    last: date
+
+    def __str__(self):
+        return f"{self.first}..{self.last}"
+
+    def start(self) -> date:
+        return self.first
+
+    def end(self) -> date:
+        return self.last
+
+
+@dataclass(frozen=True)
 class Symbol:
     name: str
 
@@ -332,9 +348,37 @@ def _month_of(d):
 
 
 def _period(p, what):
-    if not isinstance(p, Period):
-        raise ValueProblem(f"{what}() wants a month or a quarter, not {show(p)}")
+    if not isinstance(p, (Period, Span)):
+        raise ValueProblem(f"{what}() wants a month, a quarter or a span of days, not {show(p)}")
     return p
+
+
+def _span(a, b):
+    """The days from a to b, both included."""
+    a, b = _date(a, "span"), _date(b, "span")
+    if b < a:
+        raise ValueProblem(f"a span cannot end, on {b}, before it starts, on {a}")
+    return Span(a, b)
+
+
+def _days(p):
+    """How many days a period has."""
+    p = _period(p, "days")
+    return Fraction((p.end() - p.start()).days + 1)
+
+
+def _overlap(p, q):
+    """How many days two periods have in common."""
+    p, q = _period(p, "overlap"), _period(q, "overlap")
+    first, last = max(p.start(), q.start()), min(p.end(), q.end())
+    return Fraction(max(0, (last - first).days + 1))
+
+
+def _calendar_year(y):
+    """The calendar year, January 1 to December 31, as a span."""
+    if not isinstance(y, Fraction) or y.denominator != 1:
+        raise ValueProblem(f"calendar_year() wants a year, not {show(y)}")
+    return Span(date(int(y), 1, 1), date(int(y), 12, 31))
 
 
 def _day(y, m, d):
@@ -388,6 +432,10 @@ FUNCTIONS = {
     "nearest": (2, _nearest),
     "floor": (2, _floor),
     "weekday": (1, _weekday),
+    "span": (2, _span),
+    "days": (1, _days),
+    "overlap": (2, _overlap),
+    "calendar_year": (1, _calendar_year),
 }
 
 

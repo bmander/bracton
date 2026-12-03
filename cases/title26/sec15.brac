@@ -9,18 +9,18 @@ use rules.title26.sec15
 event corporation(fiscal_co) on 2018-09-15 attested by fiscal_co
 event year_begins(fiscal_co, 2017) = 2017-07-01 on 2018-09-15 attested by fiscal_co
 event year_ends(fiscal_co, 2017) = 2018-06-30 on 2018-09-15 attested by fiscal_co
-event taxable_income(fiscal_co, 2017) = $365,000 on 2018-09-15 attested by fiscal_co
+assume taxable_income(fiscal_co, 2017) = $365,000
 expect corporate_tax(fiscal_co, 2017) = $100,570
 
 # October 1, 2017 to September 30, 2018: 92 days before, 273 after
 event corporation(october_co) on 2019-01-15 attested by october_co
 event year_begins(october_co, 2017) = 2017-10-01 on 2019-01-15 attested by october_co
 event year_ends(october_co, 2017) = 2018-09-30 on 2019-01-15 attested by october_co
-event taxable_income(october_co, 2017) = $365,000 on 2019-01-15 attested by october_co
+assume taxable_income(october_co, 2017) = $365,000
 expect corporate_tax(october_co, 2017) = $88,610
 
 # the calendar year 2017 takes in no change: the old rates alone
 event corporation(calendar_co) on 2018-04-15 attested by calendar_co
-event taxable_income(calendar_co, 2017) = $365,000 on 2018-04-15 attested by calendar_co
+assume taxable_income(calendar_co, 2017) = $365,000
 expect corporate_tax(calendar_co, 2017) = $124,100
 expect highest_rate_11b(calendar_co, 2017) = 35%

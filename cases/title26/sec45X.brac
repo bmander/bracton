@@ -3,40 +3,151 @@ case sec45X "Section 45X: the advanced manufacturing production credit"
 
 use rules.title26.sec45X
 
-# 2024: 10 MW of solar modules at 7 cents a watt, $700,000; 50,000 kg of torque tubes at 87 cents,
-# $43,500; 300 nacelles for 3 MW turbines, 900 MW at 5 cents a watt, $45,000,000; battery cells of
-# 1,000,000 kWh at $35 with 5,000 kW of power, held to 500,000 kWh: $17,500,000; and $2,000,000 of
-# costs producing a critical mineral, $200,000. $63,443,500 in all.
-event component_kind_45X(maker, modules) = solar_module on 2025-03-15 attested by maker
+# 2024, all made in the United States: 10 MW of solar modules at 7 cents a watt, $700,000; 50,000 kg
+# of torque tubes at 87 cents, $43,500; 300 nacelles for 3 MW turbines, 900 MW at 5 cents a watt,
+# $45,000,000; electrochemical cells of 650 watt-hours a liter and 18 watt-hours each, so battery
+# cells, of 1,000,000 kWh at $35 with 5,000 kW of power, held to 500,000 kWh: $17,500,000; and
+# $2,000,000 of costs converting lithium to lithium carbonate, a critical mineral, $200,000.
+# $63,443,500 in all.
+event lot_product_45X(maker, modules) = solar_module on 2025-03-15 attested by maker
+event produced_in_us_45X(maker, modules) on 2025-03-15 attested by maker
 event component_sold_45X(maker, modules) = 2024-05-01 on 2025-03-15 attested by maker
 event component_quantity_45X(maker, modules) = 10000000 on 2025-03-15 attested by maker
-event component_kind_45X(maker, tubes) = torque_tube on 2025-03-15 attested by maker
+event lot_product_45X(maker, tubes) = torque_tube on 2025-03-15 attested by maker
+event produced_in_us_45X(maker, tubes) on 2025-03-15 attested by maker
 event component_sold_45X(maker, tubes) = 2024-06-01 on 2025-03-15 attested by maker
 event component_quantity_45X(maker, tubes) = 50000 on 2025-03-15 attested by maker
-event component_kind_45X(maker, nacelles) = nacelle on 2025-03-15 attested by maker
+event lot_product_45X(maker, nacelles) = nacelle on 2025-03-15 attested by maker
+event produced_in_us_45X(maker, nacelles) on 2025-03-15 attested by maker
 event component_sold_45X(maker, nacelles) = 2024-07-01 on 2025-03-15 attested by maker
 event component_quantity_45X(maker, nacelles) = 900000000 on 2025-03-15 attested by maker
-event component_kind_45X(maker, cells) = battery_cell on 2025-03-15 attested by maker
+event lot_product_45X(maker, cells) = electrochemical_cell on 2025-03-15 attested by maker
+event produced_in_us_45X(maker, cells) on 2025-03-15 attested by maker
+event energy_density_45X(maker, cells) = 650 on 2025-03-15 attested by maker
+event cell_capacity_45X(maker, cells) = 18 on 2025-03-15 attested by maker
 event component_sold_45X(maker, cells) = 2024-08-01 on 2025-03-15 attested by maker
 event component_quantity_45X(maker, cells) = 1000000 on 2025-03-15 attested by maker
 event battery_power_45X(maker, cells) = 5000 on 2025-03-15 attested by maker
-event component_kind_45X(maker, lithium) = critical_mineral on 2025-03-15 attested by maker
+event lot_product_45X(maker, lithium) = mineral on 2025-03-15 attested by maker
+event produced_in_us_45X(maker, lithium) on 2025-03-15 attested by maker
+event mineral_45X(maker, lithium) = lithium on 2025-03-15 attested by maker
+event mineral_form_45X(maker, lithium) = lithium_carbonate on 2025-03-15 attested by maker
 event component_sold_45X(maker, lithium) = 2024-09-01 on 2025-03-15 attested by maker
 event component_cost_45X(maker, lithium) = $2,000,000 on 2025-03-15 attested by maker
 expect business_credit(maker, 2024, sec45X) = $63,443,500
 
 # 2031: the same modules earn half, $350,000; the critical mineral still earns 10 percent of its
 # $2,000,000 of costs, $200,000
-event component_kind_45X(maker, modules31) = solar_module on 2032-03-15 attested by maker
+event lot_product_45X(maker, modules31) = solar_module on 2032-03-15 attested by maker
+event produced_in_us_45X(maker, modules31) on 2032-03-15 attested by maker
 event component_sold_45X(maker, modules31) = 2031-05-01 on 2032-03-15 attested by maker
 event component_quantity_45X(maker, modules31) = 10000000 on 2032-03-15 attested by maker
-event component_kind_45X(maker, lithium31) = critical_mineral on 2032-03-15 attested by maker
+event lot_product_45X(maker, lithium31) = mineral on 2032-03-15 attested by maker
+event produced_in_us_45X(maker, lithium31) on 2032-03-15 attested by maker
+event mineral_45X(maker, lithium31) = lithium on 2032-03-15 attested by maker
+event mineral_form_45X(maker, lithium31) = lithium_carbonate on 2032-03-15 attested by maker
 event component_sold_45X(maker, lithium31) = 2031-09-01 on 2032-03-15 attested by maker
 event component_cost_45X(maker, lithium31) = $2,000,000 on 2032-03-15 attested by maker
 expect business_credit(maker, 2031, sec45X) = $550,000
 
 # 2033: modules earn nothing
-event component_kind_45X(maker, modules33) = solar_module on 2034-03-15 attested by maker
+event lot_product_45X(maker, modules33) = solar_module on 2034-03-15 attested by maker
+event produced_in_us_45X(maker, modules33) on 2034-03-15 attested by maker
 event component_sold_45X(maker, modules33) = 2033-05-01 on 2034-03-15 attested by maker
 event component_quantity_45X(maker, modules33) = 10000000 on 2034-03-15 attested by maker
 expect business_credit(maker, 2033, sec45X) = $0
+
+# What the spec sheets and lab reports make of a lot, sold in 2024, each made in the United States.
+event lot_product_45X(fab, wafers) = pv_wafer on 2025-03-15 attested by fab
+event produced_in_us_45X(fab, wafers) on 2025-03-15 attested by fab
+event component_sold_45X(fab, wafers) = 2024-03-01 on 2025-03-15 attested by fab
+event component_quantity_45X(fab, wafers) = 1000 on 2025-03-15 attested by fab
+event wafer_area_45X(fab, wafers) = 244 on 2025-03-15 attested by fab
+event lot_product_45X(fab, chips) = pv_wafer on 2025-03-15 attested by fab
+event produced_in_us_45X(fab, chips) on 2025-03-15 attested by fab
+event component_sold_45X(fab, chips) = 2024-03-01 on 2025-03-15 attested by fab
+event component_quantity_45X(fab, chips) = 1000 on 2025-03-15 attested by fab
+event wafer_area_45X(fab, chips) = 200 on 2025-03-15 attested by fab
+event lot_product_45X(fab, silicon) = polysilicon on 2025-03-15 attested by fab
+event produced_in_us_45X(fab, silicon) on 2025-03-15 attested by fab
+event component_sold_45X(fab, silicon) = 2024-03-01 on 2025-03-15 attested by fab
+event component_quantity_45X(fab, silicon) = 1000 on 2025-03-15 attested by fab
+event purity_45X(fab, silicon) = 99.9999999% on 2025-03-15 attested by fab
+event lot_product_45X(fab, metallurgical) = polysilicon on 2025-03-15 attested by fab
+event produced_in_us_45X(fab, metallurgical) on 2025-03-15 attested by fab
+event component_sold_45X(fab, metallurgical) = 2024-03-01 on 2025-03-15 attested by fab
+event component_quantity_45X(fab, metallurgical) = 1000 on 2025-03-15 attested by fab
+event purity_45X(fab, metallurgical) = 99.99% on 2025-03-15 attested by fab
+# 1,000 square meters of wafers of 244 square centimeters, $12,000, but none of 200; 1,000 kg of
+# polysilicon at 99.9999999 percent, $3,000, but none at 99.99: $15,000
+expect component_kind_45X(fab, wafers) = pv_wafer
+expect no component_kind_45X(fab, chips)
+expect business_credit(fab, 2024, sec45X) = $15,000
+
+# Inverters: 480 volt three-phase at 100 kW for commercial use is a commercial inverter; at 500 kW
+# and 600 volts, a utility inverter; 240 volt single-phase at 400 watts, for one module, a
+# microinverter; 208 volt single-phase for a residence is none of them.
+event lot_product_45X(power_co, string) = inverter on 2025-03-15 attested by power_co
+event inverter_suited_45X(power_co, string) = commercial_or_utility on 2025-03-15 attested by power_co
+event inverter_capacity_45X(power_co, string) = 100000 on 2025-03-15 attested by power_co
+event inverter_output_45X(power_co, string) = 480 on 2025-03-15 attested by power_co
+event inverter_phases_45X(power_co, string) = 3 on 2025-03-15 attested by power_co
+event lot_product_45X(power_co, big) = inverter on 2025-03-15 attested by power_co
+event inverter_suited_45X(power_co, big) = commercial_or_utility on 2025-03-15 attested by power_co
+event inverter_capacity_45X(power_co, big) = 500000 on 2025-03-15 attested by power_co
+event inverter_output_45X(power_co, big) = 600 on 2025-03-15 attested by power_co
+event inverter_phases_45X(power_co, big) = 3 on 2025-03-15 attested by power_co
+event lot_product_45X(power_co, micro) = inverter on 2025-03-15 attested by power_co
+event inverter_suited_45X(power_co, micro) = one_module on 2025-03-15 attested by power_co
+event inverter_capacity_45X(power_co, micro) = 400 on 2025-03-15 attested by power_co
+event inverter_output_45X(power_co, micro) = 240 on 2025-03-15 attested by power_co
+event inverter_phases_45X(power_co, micro) = 1 on 2025-03-15 attested by power_co
+event lot_product_45X(power_co, odd) = inverter on 2025-03-15 attested by power_co
+event inverter_suited_45X(power_co, odd) = residence on 2025-03-15 attested by power_co
+event inverter_capacity_45X(power_co, odd) = 5000 on 2025-03-15 attested by power_co
+event inverter_output_45X(power_co, odd) = 208 on 2025-03-15 attested by power_co
+event inverter_phases_45X(power_co, odd) = 1 on 2025-03-15 attested by power_co
+expect component_kind_45X(power_co, string) = commercial_inverter
+expect component_kind_45X(power_co, big) = utility_inverter
+expect component_kind_45X(power_co, micro) = microinverter
+expect no component_kind_45X(power_co, odd)
+
+# Batteries: a module of 16 cells and 5 kWh is too small, unless for a hydrogen fuel cell vehicle;
+# one with no cells and 10 kWh is a module that does not use battery cells
+event lot_product_45X(pack_co, small) = battery_module on 2025-03-15 attested by pack_co
+event module_cells_45X(pack_co, small) = 16 on 2025-03-15 attested by pack_co
+event module_capacity_45X(pack_co, small) = 5 on 2025-03-15 attested by pack_co
+event lot_product_45X(pack_co, fcv) = battery_module on 2025-03-15 attested by pack_co
+event module_cells_45X(pack_co, fcv) = 16 on 2025-03-15 attested by pack_co
+event module_capacity_45X(pack_co, fcv) = 5 on 2025-03-15 attested by pack_co
+event fuel_cell_vehicle_module_45X(pack_co, fcv) on 2025-03-15 attested by pack_co
+event lot_product_45X(pack_co, flow) = battery_module on 2025-03-15 attested by pack_co
+event module_cells_45X(pack_co, flow) = 0 on 2025-03-15 attested by pack_co
+event module_capacity_45X(pack_co, flow) = 10 on 2025-03-15 attested by pack_co
+expect no component_kind_45X(pack_co, small)
+expect component_kind_45X(pack_co, fcv) = battery_module
+expect component_kind_45X(pack_co, flow) = cell_free_battery_module
+
+# Minerals: cobalt purified to 99.5 percent falls short of 99.6; converted to cobalt sulfate it needs
+# no purity; tin at 99.995 percent with an alpha emission rate of 0.002 is low alpha emitting tin
+event lot_product_45X(mine_co, cobalt) = mineral on 2025-03-15 attested by mine_co
+event mineral_45X(mine_co, cobalt) = cobalt on 2025-03-15 attested by mine_co
+event mineral_form_45X(mine_co, cobalt) = purified on 2025-03-15 attested by mine_co
+event purity_45X(mine_co, cobalt) = 99.5% on 2025-03-15 attested by mine_co
+event lot_product_45X(mine_co, sulfate) = mineral on 2025-03-15 attested by mine_co
+event mineral_45X(mine_co, sulfate) = cobalt on 2025-03-15 attested by mine_co
+event mineral_form_45X(mine_co, sulfate) = cobalt_sulfate on 2025-03-15 attested by mine_co
+event lot_product_45X(mine_co, tin) = mineral on 2025-03-15 attested by mine_co
+event mineral_45X(mine_co, tin) = tin on 2025-03-15 attested by mine_co
+event mineral_form_45X(mine_co, tin) = purified on 2025-03-15 attested by mine_co
+event purity_45X(mine_co, tin) = 99.995% on 2025-03-15 attested by mine_co
+event alpha_emission_45X(mine_co, tin) = 0.002 on 2025-03-15 attested by mine_co
+expect no component_kind_45X(mine_co, cobalt)
+expect component_kind_45X(mine_co, sulfate) = critical_mineral
+expect component_kind_45X(mine_co, tin) = critical_mineral
+
+# A lot made abroad earns nothing
+event lot_product_45X(import_co, modules) = solar_module on 2025-03-15 attested by import_co
+event component_sold_45X(import_co, modules) = 2024-05-01 on 2025-03-15 attested by import_co
+event component_quantity_45X(import_co, modules) = 10000000 on 2025-03-15 attested by import_co
+expect no business_credit(import_co, 2024, sec45X)

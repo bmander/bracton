@@ -1,0 +1,103 @@
+public reg301_7701_4 "Trusts: Treas. Reg. 301.7701-4 (26 CFR 301.7701-4, as in force January 1, 2025)"
+# What the Internal Revenue Code means by a trust, which the Code itself does not define: the
+# regulation the Secretary prescribed under section 7701, classifying an arrangement as a trust
+# rather than a business entity. An ordinary trust is an arrangement, made by a will or an inter
+# vivos declaration, under which trustees hold property to protect or conserve it for beneficiaries
+# who are not associates in a business for profit; a business trust is not one. An investment trust
+# is one only where the trust agreement gives no power to vary the investment, and, with more than
+# one class of interests, only where the classes are incidental to direct investment. A liquidating
+# trust and an environmental remediation trust are trusts too.
+#
+# What the trust instrument shows is stated: how the arrangement was made, whether it is an
+# investment trust, whether its agreement gives a power to vary the investment, and how many classes
+# of ownership interests it has. What the regulation weighs is a judgment the arrangement answers,
+# the Secretary may challenge, and a court settles: whether its purpose is to protect or conserve
+# property for beneficiaries who are not associates in a business, whether its classes are
+# incidental to direct investment, and whether it is a liquidating or an environmental remediation
+# trust.
+#
+# The text is that of the electronic Code of Federal Regulations as of January 1, 2025; its cites are
+# to places in this section, and are not among those the site's build finds printed in the Code.
+# Not encoded: the examples of (c)(2); the treatment of an environmental remediation trust's grantors
+# under (e)(2); the classification of a business entity under section 301.7701-2, which an
+# arrangement that is not a trust is.
+
+link "301\.7701-4(\([a-z0-9]+\)(?:\([a-z0-9]+\))*)?.*" "https://www.ecfr.gov/current/title-26/section-301.7701-4#p-301.7701-4{1}"
+link ".*" "https://www.ecfr.gov/current/title-26/section-301.7701-4"
+
+types Arrangement: party, Count: number
+
+fact trust_arrangement(Arrangement) = Made: one of (:will, :inter_vivos_declaration)
+    "an arrangement under which trustees take title to property for beneficiaries, made by a will or by an inter vivos declaration"
+    attested by Arrangement
+fact investment_trust(Arrangement) "the arrangement is an investment trust, its beneficiaries holding certificates of interest in its investments"
+    attested by Arrangement
+fact power_to_vary(Arrangement) "the trust agreement gives a power to vary the investment of the certificate holders"
+    attested by Arrangement
+fact ownership_classes(Arrangement) = Count "how many classes of ownership interests it has"
+    attested by Arrangement
+
+judgment conserving_purpose(Arrangement)
+    "Is the purpose of {Arrangement} to vest in trustees responsibility for the protection and conservation of property for beneficiaries who cannot share in the discharge of this responsibility, and so are not associates in a joint enterprise for the conduct of business for profit?"
+    answered by Arrangement
+    open to :secretary
+    settled by :court
+judgment direct_investment_purpose(Arrangement)
+    "Is {Arrangement} formed to facilitate direct investment in its assets, its multiple classes of ownership interests being incidental to that purpose?"
+    answered by Arrangement
+    open to :secretary
+    settled by :court
+judgment liquidating_purpose(Arrangement)
+    "Is {Arrangement} organized for the primary purpose of liquidating and distributing the assets transferred to it, with all its activities reasonably necessary to and consistent with that purpose, and its liquidation neither unreasonably prolonged nor its purpose lost in business activities?"
+    answered by Arrangement
+    open to :secretary
+    settled by :court
+judgment remediation_purpose(Arrangement)
+    "Is {Arrangement} organized under state law as a trust whose primary purpose, still controlling, is collecting and disbursing amounts for environmental remediation of an existing waste site, all of whose contributors have actual or potential liability, or a reasonable expectation of it, for that remediation, and which is not a qualified settlement fund?"
+    answered by Arrangement
+    open to :secretary
+    settled by :court
+
+rule 301.7701-4(a) "an ordinary trust: trustees holding property to protect or conserve it for beneficiaries, who are not associates in a business"
+    cites "the term “trust” as used in the Internal Revenue Code refers to an arrangement created either by a will or by an inter vivos declaration whereby trustees take title to property for the purpose of protecting or conserving it for the beneficiaries"
+    cites "an arrangement will be treated as a trust under the Internal Revenue Code if it can be shown that the purpose of the arrangement is to vest in trustees responsibility for the protection and conservation of property for beneficiaries who cannot share in the discharge of this responsibility"
+    cites 301.7701-4(b) "which are not classified as trusts for purposes of the Internal Revenue Code because they are not simply arrangements to protect or conserve the property for the beneficiaries"
+    trust(T)
+    when
+        trust_arrangement(T) = _
+        not investment_trust(T)
+        judged conserving_purpose(T)
+
+rule 301.7701-4(c)(1) "an investment trust with one class of interests and no power to vary the investment"
+    cites "An investment trust with a single class of ownership interests, representing undivided beneficial interests in the assets of the trust, will be classified as a trust if there is no power under the trust agreement to vary the investment of the certificate holders"
+    trust(T)
+    when
+        trust_arrangement(T) = _
+        investment_trust(T)
+        not power_to_vary(T)
+        ownership_classes(T) = 1
+
+rule 301.7701-4(c)(1)-classes "or with more, incidental to direct investment"
+    cites 301.7701-4(c)(1) "an investment trust with multiple classes of ownership interests, in which there is no power under the trust agreement to vary the investment of the certificate holders, will be classified as a trust if the trust is formed to facilitate direct investment in the assets of the trust and the existence of multiple classes of ownership interests is incidental to that purpose"
+    trust(T)
+    when
+        trust_arrangement(T) = _
+        investment_trust(T)
+        not power_to_vary(T)
+        ownership_classes(T) > 1
+        judged direct_investment_purpose(T)
+
+rule 301.7701-4(d) "a liquidating trust"
+    cites "Certain organizations which are commonly known as liquidating trusts are treated as trusts for purposes of the Internal Revenue Code"
+    cites "An organization will be considered a liquidating trust if it is organized for the primary purpose of liquidating and distributing the assets transferred to it, and if its activities are all reasonably necessary to, and consistent with, the accomplishment of that purpose"
+    trust(T)
+    when
+        trust_arrangement(T) = _
+        judged liquidating_purpose(T)
+
+rule 301.7701-4(e) "an environmental remediation trust"
+    cites 301.7701-4(e)(1) "An environmental remediation trust is considered a trust for purposes of the Internal Revenue Code"
+    trust(T)
+    when
+        trust_arrangement(T) = _
+        judged remediation_purpose(T)

@@ -40,29 +40,25 @@ table 45I(b) "the credit amount, the price it begins to phase out at, and the sp
     row oil  $3     $15     $3     cites 45I(b)(1)(A) "$3 per barrel of qualified crude oil production, and"
     row gas  $0.50  $1.67   $0.33  cites 45I(b)(1)(B) "50 cents per 1,000 cubic feet of qualified natural gas production"
 
+term inflation_factor_45I(Year) = Factor: number "the inflation adjustment factor for the calendar year"
+term credit_amount_45I(Year, Kind) = Amount "the credit amount a barrel or a thousand cubic feet, for taxable years beginning in the calendar year"
+
 rule 45I(b)(2)(B) "for a year after 2005, last year's GNP implicit price deflator over 2004's"
     cites "each of the dollar amounts contained in subparagraph (A) shall be increased to an amount equal to such dollar amount multiplied by the inflation adjustment factor for such calendar year"
     cites 45I(b)(2)(B) "determined under section 43(b)(3)(B) by substituting ""2004"" for ""1990"""
-    inflation_factor_45I(Y) = Last / Base
+    inflation_factor_45I(Y) = gnp_factor(2004, Y)
     when
-        qualified_production_45I(_, Y, _) = _
         Y > 2005
-        Before = Y - 1
-        gnp_price_deflator(Before) = Last
-        gnp_price_deflator(2004) = Base
 
 rule 45I-2005 "and none for 2005"
     inflation_factor_45I(2005) = 1
-    when
-        qualified_production_45I(_, 2005, _) = _
 
 rule 45I(b)(2)(A) "the credit amount, reduced in the ratio the reference price's excess over the start bears to the span"
     cites 45I(b)(2)(A) "shall each be reduced (but not below zero) by an amount which bears the same ratio to such amount (determined without regard to this paragraph) as"
     cites 45I(b)(2)(A)(i) "the excess (if any) of the applicable reference price over $15 ($1.67 for qualified natural gas production), bears to"
     cites 45I(b)(2)(A)(ii) "$3 ($0.33 for qualified natural gas production)"
-    credit_amount_45I(Y, K) = max($0, Credit * Factor - Credit * Factor * (max($0, Price - Start * Factor) / (Span * Factor)))
+    credit_amount_45I(Y, K) = max($0, Credit * inflation_factor_45I(Y) - Credit * inflation_factor_45I(Y) * (max($0, Price - Start * inflation_factor_45I(Y)) / (Span * inflation_factor_45I(Y))))
     when
-        inflation_factor_45I(Y) = Factor
         amounts_45I(K, Credit, Start, Span)
         applicable_reference_price_45I(Y, K) = Price
 
@@ -70,11 +66,10 @@ rule 45I(a)-kind "the credit amount times the qualified production"
     cites 45I(a)(1) "the credit amount, and"
     cites 45I(a)(2) "the qualified crude oil production and the qualified natural gas production which is attributable to the taxpayer"
     cites PL108-357.341(e) "shall apply to production in taxable years beginning after December 31, 2004"
-    production_credit_45I(T, Y, K) = Quantity * Amount
+    production_credit_45I(T, Y, K) = Quantity * credit_amount_45I(Y, K)
     when
         qualified_production_45I(T, Y, K) = Quantity
         Y > 2004
-        credit_amount_45I(Y, K) = Amount
 
 rule 45I(a) "the credit: oil and gas together"
     cites "the marginal well production credit for any taxable year is an amount equal to the product of"

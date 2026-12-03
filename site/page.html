@@ -23,6 +23,8 @@
     --sheet-kw: #1c3fb0;
     --sheet-head: #a84300;    /* the name a rule concludes */
     --sheet-lit: #fdf0b4;
+    --sheet-stub: #b3261e;    /* a word whose law is not encoded yet: an error on the sheet */
+    --stub-wash: #fbe4e1;
     --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
     --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
@@ -103,6 +105,11 @@
                               text-decoration-color: color-mix(in srgb, var(--sheet-kw) 40%, transparent); text-underline-offset: 2px; }
   .form-sheet .proof button:hover { background: var(--sheet-lit); }
   .form-sheet .proof .rule { font-weight: 600; color: var(--sheet-kw); }
+  .form-sheet .q.stub { border-left: 4px solid var(--sheet-stub); background: var(--stub-wash); padding: 8px 12px; }
+  .form-sheet .q.stub .gloss, .form-sheet .q.stub .atom button.lead:first-child { color: var(--sheet-stub); }
+  .form-sheet .q .stub-note, .form-sheet .state .stub-note { color: var(--sheet-stub); font-size: 15px; margin: 0 0 10px; }
+  .form-sheet .proof .stub, .form-sheet .proof .stub button { color: var(--sheet-stub); }
+  .form-sheet .told .stub { color: var(--sheet-stub); }
 
   /* where a name is defined and used: a small list beside the name that was clicked */
   .names { position: absolute; width: min(380px, calc(100% - 32px)); max-height: min(60%, 460px); overflow-y: auto; padding: 10px 0 6px;
@@ -285,7 +292,7 @@
   }
   function card(q) {
     const box = document.createElement('div'), fields = document.createElement('div'), problem = document.createElement('div');
-    box.className = 'q'; fields.className = 'fields'; problem.className = 'problem';
+    box.className = q.stub ? 'q stub' : 'q'; fields.className = 'fields'; problem.className = 'problem';
     const gloss = document.createElement('div'); gloss.className = 'gloss';
     gloss.textContent = q.gloss ? q.gloss[0].toUpperCase() + q.gloss.slice(1) : q.pred;
     // the fact's name leads to where it is declared, and the rule that asks for it to that rule
@@ -302,21 +309,26 @@
     yes.addEventListener('click', () => {
       const args = q.args.map((a, i) => a.value !== null ? a.value : inputs[i][1].value.trim());
       if (args.some(a => !a) || (valueInput && !valueInput[1].value.trim())) { problem.textContent = 'Fill in each field, or answer none.'; return; }
-      told.facts.push({ pred: q.pred, args, value: valueInput ? valueInput[1].value.trim() : null, shown: q.key });
+      told.facts.push({ pred: q.pred, args, value: valueInput ? valueInput[1].value.trim() : null, shown: q.key, stub: !!q.stub });
       work();
     });
     no.addEventListener('click', () => { told.denied.push({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key }); work(); });
     for (const pair of [...inputs, valueInput]) if (pair) pair[1].addEventListener('keydown', e => { if (e.key === 'Enter') yes.click(); });
     fields.append(yes, no);
-    box.append(gloss, atom, fields, problem);
+    if (q.stub) {        // law not encoded yet: what is entered is assumed, and the proof says so
+      const note = document.createElement('div'); note.className = 'stub-note';
+      note.textContent = 'Not encoded yet. The law that defines this is still to be written, so what you enter is assumed.';
+      box.append(gloss, note, atom, fields, problem);
+    } else box.append(gloss, atom, fields, problem);
     return box;
   }
   function list() {
-    const items = [...told.facts.map((f, i) => [`${f.shown}${f.value ? ' = ' + f.value : ''}`, () => told.facts.splice(i, 1)]),
+    const items = [...told.facts.map((f, i) => [`${f.shown}${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`, () => told.facts.splice(i, 1), f.stub]),
                    ...told.denied.map((d, i) => [`no ${d.shown}`, () => told.denied.splice(i, 1)])];
     sheet.querySelector('.told-head').hidden = !items.length;
-    toldEl.replaceChildren(...items.map(([text, drop]) => {
+    toldEl.replaceChildren(...items.map(([text, drop, isStub]) => {
       const li = document.createElement('li'), b = document.createElement('button');
+      if (isStub) li.className = 'stub';
       b.type = 'button'; b.textContent = 'take back';
       b.addEventListener('click', () => { drop(); work(); });
       li.append(text, b);
@@ -338,7 +350,8 @@
       proof.replaceChildren();
       return;
     }
-    if (result.decided) say(`<div class="note">${esc(result.goal)}, as far as the rules are written:</div><div class="amount">${esc(result.amount)}</div>`);
+    const assumed = (result.assumed || []).length ? `<div class="stub-note">It rests on what was assumed where the law is not encoded yet: ${result.assumed.map(esc).join('; ')}.</div>` : '';
+    if (result.decided) say(`<div class="note">${esc(result.goal)}, as far as the rules are written:</div><div class="amount">${esc(result.amount)}</div>` + assumed);
     else say(`<div class="open">Not decided</div>` + result.issues.map(i =>
       `<div class="note">${esc(i.replace(/^not encoded: /, 'Open issue: ').replace(/: tax_imposed\(.*\)$/, '.'))}</div>`).join(''));
     proof.replaceChildren(...result.proof.map(step => {
@@ -348,7 +361,7 @@
       if (step.label !== undefined) {
         const before = step.text.slice(0, step.at), after = step.text.slice(step.at + step.label.length);
         const label = lead(step.label, step);
-        if (label.nodeType === 1) label.classList.add(step.kind === 'fact' ? 'named' : 'rule');
+        if (label.nodeType === 1) label.classList.add(step.kind === 'fact' || step.kind === 'stub' ? 'named' : 'rule');
         li.append(before, label, after);
       } else li.textContent = step.text;
       return li;

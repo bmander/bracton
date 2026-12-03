@@ -13,7 +13,7 @@ event gdp_price_deflator(2023) = 150 on 2024-03-14 attested by department_of_com
 # $115,200,000, under the limit of $125,000,000 x 1.6 = $200,000,000.
 event electricity_reference_price(2024, nuclear) = $0.126 on 2024-04-01 attested by secretary
 event advanced_nuclear_placed_45J(utility, vogtle3) = 2023-07-31 on 2025-03-15 attested by utility
-event megawatts_allocated_45J(utility, vogtle3) = 1600 on 2025-03-15 attested by utility
+event megawatts_allocated_45J(utility, vogtle3) = 1600 on 2025-03-15 attested by secretary
 event nameplate_megawatts_45J(utility, vogtle3) = 2000 on 2025-03-15 attested by utility
 event advanced_nuclear_kwh_45J(utility, 2024, vogtle3) = 10000000000 on 2025-03-15 attested by utility
 expect business_credit(utility, 2024, sec45J) = $115,200,000
@@ -22,11 +22,11 @@ expect business_credit(utility, 2024, sec45J) = $115,200,000
 # $57,600,000, under the limit of $125,000,000 x 500/1,000 = $62,500,000. And a plant
 # placed in service in 2016 is past its eight years.
 event advanced_nuclear_placed_45J(coop, unit1) = 2023-01-01 on 2025-03-15 attested by coop
-event megawatts_allocated_45J(coop, unit1) = 500 on 2025-03-15 attested by coop
+event megawatts_allocated_45J(coop, unit1) = 500 on 2025-03-15 attested by secretary
 event nameplate_megawatts_45J(coop, unit1) = 500 on 2025-03-15 attested by coop
 event advanced_nuclear_kwh_45J(coop, 2024, unit1) = 4000000000 on 2025-03-15 attested by coop
 event advanced_nuclear_placed_45J(coop, unit0) = 2016-01-01 on 2025-03-15 attested by coop
-event megawatts_allocated_45J(coop, unit0) = 500 on 2025-03-15 attested by coop
+event megawatts_allocated_45J(coop, unit0) = 500 on 2025-03-15 attested by secretary
 event nameplate_megawatts_45J(coop, unit0) = 500 on 2025-03-15 attested by coop
 event advanced_nuclear_kwh_45J(coop, 2024, unit0) = 4000000000 on 2025-03-15 attested by coop
 expect business_credit(coop, 2024, sec45J) = $57,600,000
@@ -34,7 +34,11 @@ expect business_credit(coop, 2024, sec45J) = $57,600,000
 # 2024: the same plant selling 6 billion kWh: $108,000,000 less a fifth is $86,400,000, which the
 # annual limit holds to $62,500,000
 event advanced_nuclear_placed_45J(merchant, unit2) = 2023-01-01 on 2025-03-15 attested by merchant
-event megawatts_allocated_45J(merchant, unit2) = 500 on 2025-03-15 attested by merchant
+event megawatts_allocated_45J(merchant, unit2) = 500 on 2025-03-15 attested by secretary
 event nameplate_megawatts_45J(merchant, unit2) = 500 on 2025-03-15 attested by merchant
 event advanced_nuclear_kwh_45J(merchant, 2024, unit2) = 6000000000 on 2025-03-15 attested by merchant
 expect business_credit(merchant, 2024, sec45J) = $62,500,000
+
+# a taxable year beginning in 2005, which the section reaches only after August 8: an open issue
+event advanced_nuclear_kwh_45J(coop, 2005, unit1) = 1000000 on 2006-03-15 attested by coop
+expect undecided gross_45J(coop, 2005, unit1) because "a taxable year beginning in 2005"

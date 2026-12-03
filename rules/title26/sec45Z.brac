@@ -36,7 +36,7 @@ fact clean_fuel_sold_45Z(Taxpayer, Year, Fuel) = Gallons
     attested by Taxpayer
 fact clean_fuel_rate_45Z(Taxpayer, Year, Fuel) = Rate
     "the fuel's emissions rate, in kilograms of CO2e per mmBTU, from the Secretary's table (or a provisional rate)"
-    attested by Taxpayer
+    attested by :secretary
 fact clean_fuel_aviation_45Z(Taxpayer, Fuel) "the fuel is sustainable aviation fuel, as subsection (a)(3)(B) defines it"
     attested by Taxpayer
 fact clean_fuel_facility_45Z(Taxpayer, Fuel) = Facility "the qualified facility the fuel was produced at"
@@ -79,15 +79,12 @@ rule 45Z(c) "adjusted by last year's GDP implicit price deflator over 2022's, to
     cites 45Z(c)(1) "shall each be adjusted by multiplying such amount by the inflation adjustment factor for the calendar year in which the sale of the transportation fuel occurs"
     cites 45Z(c)(2) "determined by substituting ""calendar year 2022"" for ""calendar year 1992"" in paragraph (3) thereof"
     cites 45Y(c)(3) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year"
-    amount_45Z(T, Y, U) = nearest(Amount * Last / Base, $0.01)
+    amount_45Z(T, Y, U) = nearest(Amount * gdp_factor(2022, Y), $0.01)
     when
         clean_fuel_sold_45Z(T, Y, U) = _
         kind_45Z(T, U) = Kind
         level_45Z(T, U) = Level
         applicable_45Z(Kind, Level) = Amount
-        Before = Y - 1
-        gdp_price_deflator(Before) = Last
-        gdp_price_deflator(2022) = Base
 
 rule 45Z(b)(1)(A) "the emissions factor: 50 kilograms less the emissions rate, over 50, to the nearest tenth"
     cites 45Z(b)(1)(A)(i) "The emissions factor of a transportation fuel shall be an amount equal to the quotient of"

@@ -24,18 +24,18 @@ fact track_miles_45G(Taxpayer, Year) = Miles
     "the miles of railroad track owned or leased at the close of the taxable year, with those assigned to the taxpayer by a Class II or Class III railroad"
     attested by Taxpayer
 
+term rate_45G(Year) = Rate: number "the percentage of the qualified railroad track maintenance expenditures, for taxable years beginning in the calendar year"
+
 rule rate-40 "40 percent"
     cites 45G(a) "an amount equal to 40 percent"
     rate_45G(Y) = 40%
     when
-        track_expenditures(_, Y) = _
         Y >= 2023
 
 rule rate-50 "50 percent in a year beginning before 2023"
     cites 45G(a) "(50 percent in the case of any taxable year beginning before January 1, 2023)"
     rate_45G(Y) = 50%
     when
-        track_expenditures(_, Y) = _
         Y < 2023
 
 rule 45G-not-settled "a year before 2020: an open issue"
@@ -49,9 +49,8 @@ rule 45G(a) "the rate of the expenditures, up to $3,500 a mile"
     cites 45G(b)(1) "The credit allowed under subsection (a) for any taxable year shall not exceed the product of"
     cites 45G(b)(1)(A) "$3,500, multiplied by"
     cites PL116-260.105(c) "shall apply to taxable years ending after the date of the enactment of this Act"
-    business_credit(T, Y, :sec45G) = min(Spent * Rate, $3,500 * Miles)
+    business_credit(T, Y, :sec45G) = min(Spent * rate_45G(Y), $3,500 * Miles)
     when
         track_expenditures(T, Y) = Spent
         Y >= 2020
-        rate_45G(Y) = Rate
         track_miles_45G(T, Y) = Miles

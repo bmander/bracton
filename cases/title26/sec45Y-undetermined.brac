@@ -1,0 +1,12 @@
+case sec45Y_undetermined "Section 45Y: a facility begun after 2032, before the Secretary has found the applicable year"
+# Construction begun in 2034, with no determination under (d)(3)(A) on record: whether the credit
+# phases out is an open issue.
+
+use rules.title26.sec45Y
+
+event gdp_price_deflator(1992) = 100 on 1993-03-14 attested by department_of_commerce
+event gdp_price_deflator(2035) = 200 on 2036-03-14 attested by department_of_commerce
+event clean_facility_placed_45Y(lateco, site) = 2036-01-01 on 2037-03-15 attested by lateco
+event clean_construction_began_45Y(lateco, site) = 2034 on 2037-03-15 attested by lateco
+event clean_kwh_45Y(lateco, 2036, site) = 1000000 on 2037-03-15 attested by lateco
+expect undecided business_credit(lateco, 2036, sec45Y) because "with no determination of the year"

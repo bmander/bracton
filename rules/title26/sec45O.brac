@@ -61,19 +61,10 @@ rule 45O(b) "30 percent, but no more than $100,000 less the facility's credits f
     cites 45O(a) "is 30 percent of the qualified security expenditures for the taxable year"
     cites 45O(b)(1) "$100,000, reduced by"
     cites 45O(b)(2) "the aggregate amount of credits determined under subsection (a) with respect to such facility for the 5 prior taxable years"
-    facility_credit_45O(T, Y, F) = max($0, min(Spent * 30%, $100,000 - P1 - P2 - P3 - P4 - P5))
+    facility_credit_45O(T, Y, F) = max($0, min(Spent * 30%, $100,000 - Prior))
     when
         expenditures_45O(T, Y, F) = Spent
-        Y1 = Y - 1
-        Y2 = Y - 2
-        Y3 = Y - 3
-        Y4 = Y - 4
-        Y5 = Y - 5
-        P1 = sum of facility_credit_45O(T, Y1, F)
-        P2 = sum of facility_credit_45O(T, Y2, F)
-        P3 = sum of facility_credit_45O(T, Y3, F)
-        P4 = sum of facility_credit_45O(T, Y4, F)
-        P5 = sum of facility_credit_45O(T, Y5, F)
+        Prior = sum of facility_credit_45O(T, Y2, F) where Y2 >= Y - 5 and Y2 < Y
 
 rule 45O(c) "the credit: the facilities' credits, no more than $2,000,000"
     cites "The amount of the credit determined under subsection (a) with respect to any taxpayer for any taxable year shall not exceed $2,000,000"

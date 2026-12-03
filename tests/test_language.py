@@ -2,6 +2,7 @@
 that ask only whether there is a value, keys taken from the rule set aside, and file types."""
 
 from bracton import lang
+from bracton.engine import Model
 from bracton.proof import verify
 from bracton.values import Symbol
 from tests.test_bracton import Files
@@ -228,7 +229,7 @@ class Periods(Files):
         rules = 'fact q(X, P: period)\n    attested by X\n'
         self.model(rules, "event q(a, 2026-Q3) on 2026-07-01 attested by a\n"
                           "event q(a, 2026-11) on 2026-11-01 attested by a\n")
-        with self.assertRaisesRegex(lang.LangError, "P is a month or a quarter"):
+        with self.assertRaisesRegex(lang.LangError, "P is a month, a quarter or a span of days"):
             self.model(rules, "event q(a, 2026-07-01) on 2026-07-01 attested by a\n")
         self.refuses("rule 1\n    p(2026-13)\n", "not a month")
 
@@ -284,3 +285,171 @@ class Projects(Files):
     def test_what_use_takes(self):
         self.refused("use takes a name", ledger=self.LEDGER.replace("rules.law", "rules/law"))
         self.refused("use takes a name", ledger=self.LEDGER.replace("rules.law", "rules..law"))
+
+
+class Together(Files):
+    """Terms over a year that rest on each other: a balance and what is used of it, each year."""
+    RULES = ('fact earned(X, Year: number) = N\n    attested by X\nfact wanted(X, Year: number) = N\n    attested by X\n'
+             'term balance(X, Year) = N over Year "what is left at the end of the year"\n'
+             'term used(X, Year) = N over Year "what is used in the year: what is wanted, up to what there is"\n'
+             'rule use\n    used(X, Y) = min(W, E + Last)\n    when\n        earned(X, Y) = E\n'
+             '        wanted(X, Y) = W\n        Last = sum of balance(X, Y - 1)\n'
+             'rule left\n    balance(X, Y) = Last + E - U\n    when\n        earned(X, Y) = E\n'
+             '        used(X, Y) = U\n        Last = sum of balance(X, Y - 1)\n')
+    EVENTS = ("event earned(a, 2025) = 50 on 2025-12-31 attested by a\nevent wanted(a, 2025) = 20 on 2025-12-31 attested by a\n"
+              "event earned(a, 2026) = 10 on 2026-12-31 attested by a\nevent wanted(a, 2026) = 70 on 2026-12-31 attested by a\n")
+
+    def test_each_year_in_turn(self):
+        m = self.model(self.RULES, self.EVENTS)
+        self.assertEqual({int(k[1]): int(c.winner.value) for k, c in m.cells("balance").items()}, {2025: 30, 2026: 0})
+        self.assertEqual({int(k[1]): int(c.winner.value) for k, c in m.cells("used").items()}, {2025: 20, 2026: 40})
+        for pred in ("balance", "used"):
+            for c in m.cells(pred).values():
+                verify(m, c.winner)
+
+    def test_not_round_at_the_same_time(self):
+        rules = self.RULES.replace("        wanted(X, Y) = W\n        Last = sum of balance(X, Y - 1)\n",
+                                   "        wanted(X, Y) = W\n        Last = sum of balance(X, Y)\n")
+        m = self.model(rules, self.EVENTS)
+        self.assertEqual(self.value(m, "used", S("a"), 2025), "undecided")
+        self.assertIn("only earlier values may be read",
+                      " ".join(i.text for i in m.cell("used", (S("a"), 2025)).issues))
+
+    def test_only_terms_over_a_time(self):
+        self.refuses(self.RULES.replace(' = N over Year "what is used', ' = N "what is used'), "circular definition")
+
+    def test_the_time_first(self):
+        rules = self.RULES.replace("    when\n        earned(X, Y) = E\n        used(X, Y) = U\n",
+                                   "    when\n        used(X, Y) = U\n        earned(X, Y) = E\n")
+        self.refuses(rules, "reads used before it knows Y")
+
+
+class Newer(Files):
+    def test_a_term_worked_out_for_what_it_is_given(self):
+        """A rule whose premises leave its conclusion's arguments open is a function of them: worked
+        out for the arguments it is read with. It may be read as a premise or in an expression."""
+        rules = ('fact index(Year: number) = N\n    attested by :bureau\n'
+                 'fact paid(X, Year: number) = A\n    attested by X\n'
+                 'term factor(Base: number, Year: number) = F "the index for the year before, over the base year\'s"\n'
+                 'rule factor\n    factor(B, Y) = index(Y - 1) / index(B)\n'
+                 'rule 1\n    adjusted(X, Y) = A * factor(2020, Y)\n    when\n        paid(X, Y) = A\n'
+                 'rule 2\n    big(X, Y)\n    when\n        paid(X, Y) = A\n        factor(2020, Y) = F\n        A * F > $105\n')
+        m = self.model(rules, "event index(2020) = 100 on 2021-01-01 attested by bureau\n"
+                              "event index(2023) = 110 on 2024-01-01 attested by bureau\n"
+                              "event paid(a, 2024) = $100 on 2024-12-31 attested by a\n"
+                              "event paid(a, 2030) = $100 on 2030-12-31 attested by a\n")
+        self.assertEqual(str(self.value(m, "adjusted", S("a"), 2024)), "$110.00")
+        self.assertTrue(self.value(m, "big", S("a"), 2024))
+        for pred in ("adjusted", "big"):
+            verify(m, m.cell(pred, (S("a"), 2024)).winner)
+        self.assertEqual(str(self.value(m, "factor", 2020, 2024)), "11/10")
+        # no index for 2029: no factor, so nothing adjusted
+        self.assertIsNone(self.value(m, "adjusted", S("a"), 2030))
+        self.refuses(rules.replace("factor(2020, Y) = F", "factor(_, Y) = F"), "read with all of them")
+        self.refuses(rules.replace("A * factor(2020, Y)", "A * factor(_, Y)"), "with all its arguments")
+        # a rule that leaves its conclusion open, which nothing reads, is a mistake, as ever
+        self.refuses(rules + 'rule 3\n    loose(X)\n    when\n        paid(_, _) = _\n', "X has no value in the conclusion")
+
+    def test_conditions(self):
+        rules = ('fact a(X) = N: number\n    attested by X\nfact b(X) = N: number\n    attested by X\n'
+                 'fact spent(X, Y: number) = A\n    attested by X\n'
+                 'rule 1\n    either(X)\n    when\n        a(X) = A\n        b(X) = B\n        A > 5 and B > 5 or (A < 0 or B < 0) and A != B\n'
+                 'rule 2\n    n(X) = count of spent(X, Y) = S where S > $0 and (Y < 2000 or Y > 2020)\n    when\n        a(X) = _\n'
+                 'rule 3\n    none(X)\n    when\n        a(X) = _\n        not spent(X, Y) = S where S > $100 or Y = 1999\n')
+        m = self.model(rules, "event a(p) = 6 on 2026-01-01 attested by p\nevent b(p) = 7 on 2026-01-01 attested by p\n"
+                              "event a(q) = -1 on 2026-01-01 attested by q\nevent b(q) = 3 on 2026-01-01 attested by q\n"
+                              "event a(r) = 6 on 2026-01-01 attested by r\nevent b(r) = 3 on 2026-01-01 attested by r\n"
+                              "event spent(p, 1999) = $5 on 2026-01-01 attested by p\nevent spent(p, 2010) = $5 on 2026-01-01 attested by p\n"
+                              "event spent(p, 2021) = $5 on 2026-01-01 attested by p\nevent spent(q, 2010) = $5 on 2026-01-01 attested by q\n")
+        self.assertEqual([bool(self.value(m, "either", S(x))) for x in "pqr"], [True, True, False])
+        self.assertEqual(self.value(m, "n", S("p")), 2)
+        self.assertEqual([bool(self.value(m, "none", S(x))) for x in "pq"], [False, True])
+        for x in "pq":
+            verify(m, m.cell("either", (S(x),)).winner)
+
+    def test_expect_undecided(self):
+        self.write("rules.brac", 'public law\nfact paid(X) = A\n    attested by X\n'
+                   'rule 1 "the rate for 2020 is not encoded"\n    tax(X) = unencoded\n    when\n        paid(X) = _\n')
+        case = self.write("case.brac", 'case c "c"\nuse "rules.brac"\n'
+                          'event paid(a) = $5 on 2026-01-01 attested by a\n'
+                          'expect undecided tax(a) because "rate for 2020"\n')
+        from bracton.proof import unmet
+        self.assertEqual(list(unmet(Model(lang.load(case)))), [])
+        case.write_text(case.read_text().replace('"rate for 2020"', '"rate for 2021"'))
+        self.assertIn("not on", list(unmet(Model(lang.load(case))))[0][1])
+
+    def test_an_aggregate_that_tests_its_value(self):
+        rules = ('fact spent(X, Year: number) = A\n    attested by X\n'
+                 'rule 1\n    years(X) = N\n    when\n        spent(X, _) = _\n'
+                 '        N = count of spent(X, Y) = A where A > $0 and Y > 2020\n')
+        m = self.model(rules, "event spent(a, 2020) = $5 on 2026-01-01 attested by a\n"
+                              "event spent(a, 2021) = $0 on 2026-01-01 attested by a\n"
+                              "event spent(a, 2022) = $7 on 2026-01-01 attested by a\n")
+        self.assertEqual(self.value(m, "years", S("a")), 1)
+        verify(m, m.cell("years", (S("a"),)).winner)
+
+    def test_a_fraction_in_a_table_and_cites_among_rows(self):
+        rules = ('table parts\n    part(N) = F\n    cites 1(a) "a sixth"\n    row 1 1/6\n    row 2 1/6\n'
+                 '    cites 1(b) "a third"\n    row 3 1/3\n')
+        self.write("rules.brac", "public law\n" + rules)
+        program = lang.load(self.dir / "rules.brac")
+        got = {r.head.args[0].value: (r.head.value.value, [c.place for c in r.cites]) for r in program.rules}
+        self.assertEqual({int(k): (str(v), c) for k, (v, c) in got.items()},
+                         {1: ("1/6", ["1(a)"]), 2: ("1/6", ["1(a)"]), 3: ("1/3", ["1(b)"])})
+
+    def test_no_arguments(self):
+        rules = ('fact year_found() = Year: number\n    attested by :secretary\n'
+                 'fact built(X) = Year: number\n    attested by X\n'
+                 'rule 1\n    late(X)\n    when\n        built(X) = B\n        year_found() = F\n        B > F\n')
+        m = self.model(rules, "event year_found() = 2033 on 2034-01-01 attested by secretary\n"
+                              "event built(a) = 2035 on 2035-01-01 attested by a\n")
+        self.assertTrue(self.value(m, "late", S("a")))
+
+    def test_or(self):
+        rules = ('fact first(X) = Year: number\n    attested by X\nfact years(X) = N: number\n    attested by X\n'
+                 'rule 1\n    startup(X)\n    when\n        first(X) = F\n        years(X) = N\n        F > 1983 or N < 3\n')
+        m = self.model(rules, "event first(a) = 1980 on 2026-01-01 attested by a\nevent years(a) = 2 on 2026-01-01 attested by a\n"
+                              "event first(b) = 1980 on 2026-01-01 attested by b\nevent years(b) = 4 on 2026-01-01 attested by b\n")
+        self.assertTrue(self.value(m, "startup", S("a")))
+        self.assertIsNone(self.value(m, "startup", S("b")))
+        verify(m, m.cell("startup", (S("a"),)).winner)
+        self.refuses(rules.replace("F > 1983 or N < 3", "F > 1983 or Z < 3"), "Z has no value")
+
+    def test_words_of_the_language_as_symbols_where_nothing_is_a_variable(self):
+        rules = 'fact kind(X) = K\n    attested by X\nrule 1\n    units(X)\n    when\n        kind(X) = :unit\n'
+        m = self.model(rules, "event kind(unit) = unit on 2026-01-01 attested by unit\n")
+        self.assertTrue(self.value(m, "units", S("unit")))
+
+    def test_spans(self):
+        rules = ('fact fiscal(X) = P: period\n    attested by X\n'
+                 'rule 1\n    after(X) = overlap(P, span(2018-01-01, end(P)))\n    when\n        fiscal(X) = P\n'
+                 'rule 2\n    length(X) = days(P)\n    when\n        fiscal(X) = P\n'
+                 'rule 3\n    in_2018(X) = overlap(P, calendar_year(2018))\n    when\n        fiscal(X) = P\n')
+        m = self.model(rules, "event fiscal(a) = 2017-07-01..2018-06-30 on 2018-07-01 attested by a\n")
+        self.assertEqual((self.value(m, "after", S("a")), self.value(m, "length", S("a")),
+                          self.value(m, "in_2018", S("a"))), (181, 365, 181))
+        self.refuses(rules + "rule 4\n    bad(X)\n    when\n        fiscal(X) = P\n        P = 2018-07-01..2018-06-30\n",
+                     "cannot end")
+
+
+class Stubs(Files):
+    RULES = ('stub taxable_income(X, Year: number) = A "taxable income (section 63), not encoded"\n'
+             'rule 1\n    tax(X, Y) = I * 10%\n    when\n        taxable_income(X, Y) = I\n')
+
+    def test_assumed(self):
+        m = self.model(self.RULES, 'assume taxable_income(a, 2018) = $50,000 because "the return says so"\n')
+        self.assertEqual(str(self.value(m, "tax", S("a"), 2018)), "$5,000.00")
+        verify(m, m.cell("tax", (S("a"), 2018)).winner)
+        from bracton.proof import render
+        lines = [line for line, _ in render(m, m.cell("tax", (S("a"), 2018)).winner, with_rules=True)]
+        self.assertTrue(any("assumed: its law is not encoded, because the return says so" in l for l in lines))
+        # nothing assumed: there is none
+        self.assertIsNone(self.value(self.model(self.RULES), "tax", S("a"), 2018))
+
+    def test_refused(self):
+        self.refuses(self.RULES + 'rule 2\n    taxable_income(X, Y) = $1\n    when\n        tax(X, Y) = _\n',
+                     "is a stub")
+        with self.assertRaisesRegex(lang.LangError, "only a stub may be assumed"):
+            self.model('fact income(X) = A\n    attested by X\n', "assume income(a) = $5\n")
+        with self.assertRaisesRegex(lang.LangError, "cannot hold a assume"):
+            self.model(self.RULES + "assume taxable_income(a, 2018) = $5\n")

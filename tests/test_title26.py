@@ -14,6 +14,8 @@ from bracton.values import Symbol
 from tests.test_bracton import ROOT, Files, usd
 
 SEC1 = ROOT / "rules" / "title26" / "sec1.brac"
+STUBS = ("taxable_income", "adjusted_gross_income", "earned_income_32", "nonresident_alien",
+         "dependent_of_another")       # law not encoded: assumed, not attested
 ASSUMED = '''public assumed
 use "{}"
 table limit "for these tests"
@@ -27,7 +29,8 @@ class Section1(Files):
     def run_model(self, *events):
         self.write("assumed.brac", ASSUMED)
         text = 'ledger books\nuse "assumed.brac"\n' + "".join(
-            f"event {e} on 2020-04-15 attested by {who}\n" for who, e in events)
+            f"assume {e}\n" if e.split("(", 1)[0] in STUBS else f"event {e} on 2020-04-15 attested by {who}\n"
+            for who, e in events)
         return Model(lang.load(self.write("ledger.brac", text)))
 
     def of(self, m, pred, who, year=1993, *more):
@@ -94,7 +97,7 @@ class CapitalGains(Section1):
 
 
 def parks(year=1993):
-    return [("the_parks", f"married(the_parks, {year})"), ("the_parks", f"joint_return(the_parks, {year})"),
+    return [("the_parks", f"spouse_at_close(the_parks, {year})"), ("the_parks", f"joint_return(the_parks, {year})"),
             ("the_parks", f"taxable_income(the_parks, {year}) = $100,000")]
 
 
@@ -135,8 +138,8 @@ class Children(Section1):
         self.assertEqual(self.of(self.run_model(*PARKS, *orphan), "tax_after_g", "kid"), usd("660"))
 
     def test_which_parent(self):
-        apart = [("ma", "married(ma, 1993)"), ("ma", "taxable_income(ma, 1993) = $60,000"),
-                 ("pa", "married(pa, 1993)"), ("pa", "taxable_income(pa, 1993) = $40,000"),
+        apart = [("ma", "spouse_at_close(ma, 1993)"), ("ma", "taxable_income(ma, 1993) = $60,000"),
+                 ("pa", "spouse_at_close(pa, 1993)"), ("pa", "taxable_income(pa, 1993) = $40,000"),
                  ("kid", "parent(kid, pa)")]
         m = self.run_model(*apart, *child("kid", 12, "5,000", "4,400", "ma"))
         self.assertEqual(self.of(m, "parent_under_g", "kid"), Symbol("ma"))
@@ -179,7 +182,7 @@ class WhatIsSettled(Section1):
             self.assertEqual(self.issues(m, who, year), {"gap"})
 
     def test_facts_that_cannot_both_be_so(self):
-        m = self.run_model(*self.single("ana", "20,000"), ("ana", "married(ana, 1993)"),
+        m = self.run_model(*self.single("ana", "20,000"), ("ana", "spouse_at_close(ana, 1993)"),
                            ("ana", "joint_return(ana, 1993)"), ("ana", "estate(ana)"))
         self.assertEqual(self.of(m, "table_for", "ana"), "undecided")
 
@@ -341,7 +344,8 @@ class EarnedIncomeCredit(Section1):
 
     def run_model(self, *events):
         text = f'ledger books\nuse "{SEC32}"\n' + "".join(
-            f"event {e} on 2023-04-15 attested by {who}\n" for who, e in events)
+            f"assume {e}\n" if e.split("(", 1)[0] in STUBS else f"event {e} on 2023-04-15 attested by {who}\n"
+            for who, e in events)
         return Model(lang.load(self.write("ledger.brac", text)))
 
     INDEXES = [*Section1.index("consumer_price_index", 1995, 100), *Section1.index("consumer_price_index", 2008, "141.385"),
@@ -366,7 +370,7 @@ class EarnedIncomeCredit(Section1):
             kids = [f"kid{i}" for i in range(n)]
             m = self.run_model(*self.INDEXES, *self.worker("ana", 2022, "1"), *self.children("ana", 2022, *kids),
                                *self.worker("the_bos", 2022, "1"), *self.children("the_bos", 2022, *kids),
-                               ("the_bos", "married(the_bos, 2022)"), ("the_bos", "joint_return(the_bos, 2022)"))
+                               ("the_bos", "spouse_at_close(the_bos, 2022)"), ("the_bos", "joint_return(the_bos, 2022)"))
             self.assertEqual(self.of(m, "earned_income_amount", "ana", 2022), usd(earned), n)
             self.assertEqual(self.of(m, "phaseout_amount", "ana", 2022), usd(single), n)
             self.assertEqual(self.of(m, "phaseout_amount", "the_bos", 2022), usd(joint), n)
@@ -376,7 +380,7 @@ class EarnedIncomeCredit(Section1):
     def test_the_2022_credit(self):
         m = self.run_model(*self.INDEXES, *self.worker("ana", 2022, "10,980"), *self.children("ana", 2022, "kid"),
                            *self.worker("the_bos", 2022, "30,000"), *self.children("the_bos", 2022, "kid", "sis"),
-                           ("the_bos", "married(the_bos, 2022)"), ("the_bos", "joint_return(the_bos, 2022)"))
+                           ("the_bos", "spouse_at_close(the_bos, 2022)"), ("the_bos", "joint_return(the_bos, 2022)"))
         # the most for one child, 34% of $10,980, which the Rev. Proc. gives as $3,733
         self.assertEqual(self.of(m, "credit", "ana", 2022, Symbol("sec32")), usd("3733.20"))
         # two children, joint: 40% of $15,410, less 21.06% of the $3,740 over $26,260
@@ -390,13 +394,13 @@ class EarnedIncomeCredit(Section1):
         none = lambda m, who: self.of(m, "credit", who, 2021, Symbol("sec32"))
         # a specified student must be 24 in 2021; a married person who files apart; disqualified income over $10,000
         m = self.run_model(*self.worker("stu", 2021, "9,000", age=22), ("stu", "specified_student(stu, 2021)"),
-                           *self.worker("mo", 2021, "9,000"), ("mo", "married(mo, 2021)"),
+                           *self.worker("mo", 2021, "9,000"), ("mo", "spouse_at_close(mo, 2021)"),
                            *self.worker("rich", 2021, "9,000"), ("rich", "disqualified_item(rich, 2021, interest_dividends) = $10,001"),
                            *self.worker("ok", 2021, "9,000"))
         self.assertEqual([none(m, w) for w in ("stu", "mo", "rich")], [None, None, None])
         self.assertEqual(none(m, "ok"), usd("1377"))
         # but one apart from the spouse, with a qualifying child, is not treated as married
-        m = self.run_model(*self.worker("mo", 2021, "9,000"), ("mo", "married(mo, 2021)"),
+        m = self.run_model(*self.worker("mo", 2021, "9,000"), ("mo", "spouse_at_close(mo, 2021)"),
                            ("mo", "with_qualifying_child_over_half(mo, 2021)"), ("mo", "apart_last_six_months(mo, 2021)"))
         self.assertEqual(none(m, "mo"), usd("1377"))
 

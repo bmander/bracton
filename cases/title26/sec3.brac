@@ -10,17 +10,17 @@ event table_tax(2018, c, $50,050, $50,100) = $6,956 on 2018-12-01 attested by se
 
 # (a)(1): does not itemize, $50,000: the table's $6,945, where section 1 alone gives $6,939.50
 event individual(zed) on 2019-04-15 attested by zed
-event taxable_income(zed, 2018) = $50,000 on 2019-04-15 attested by zed
+assume taxable_income(zed, 2018) = $50,000
 expect tax_imposed(zed, 2018) = $6,945
 
 # (a)(1)(A): itemizes, and the Secretary has not brought itemizers under the tables: section 1
 event individual(abe) on 2019-04-15 attested by abe
 event itemizes(abe, 2018) on 2019-04-15 attested by abe
-event taxable_income(abe, 2018) = $50,000 on 2019-04-15 attested by abe
+assume taxable_income(abe, 2018) = $50,000
 expect tax_imposed(abe, 2018) = $6,939.50
 
 # (b)(1): a return for a short period: section 1
 event individual(bea) on 2019-04-15 attested by bea
 event short_period_return(bea, 2018) on 2019-04-15 attested by bea
-event taxable_income(bea, 2018) = $50,060 on 2019-04-15 attested by bea
+assume taxable_income(bea, 2018) = $50,060
 expect tax_imposed(bea, 2018) = $6,952.70

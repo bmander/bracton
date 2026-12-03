@@ -18,7 +18,7 @@ from .where import Where
 from .types import PARTY, Type, mismatch, parse_type
 import unicodedata
 
-from .values import ANY, FUNCTIONS, USD, Period, Quantity, Symbol, Unit, ValueProblem, arith, call, show
+from .values import ANY, FUNCTIONS, USD, Period, Quantity, Span, Symbol, Unit, ValueProblem, arith, call, show
 
 
 class LangError(Exception):
@@ -108,6 +108,26 @@ class Cmp:
     right: object
 
 
+@dataclass(frozen=True)
+class Either:
+    """Conditions joined by `or`: it holds if any of them does."""
+    options: tuple
+
+
+@dataclass(frozen=True)
+class Both:
+    """Conditions joined by `and`: it holds if all of them do."""
+    parts: tuple
+
+
+@dataclass(frozen=True)
+class Lookup:
+    """A term's value, read in an expression: `$28 * gnp_factor(1990, Y)`. Where the term has no
+    value for those arguments, the comparison it is in does not hold."""
+    pred: str
+    args: tuple
+
+
 @dataclass
 class FactDecl:
     atom: Atom
@@ -127,6 +147,8 @@ class TermDecl:
     types: tuple = ()           # a Type or None for each argument
     value_type: object = None
     over: int | None = None     # the argument over which it may rest on itself, at earlier values
+    given: bool = False         # worked out for whatever arguments it is read with: see infer_demand
+    stub: bool = False          # law not encoded yet: no rule concludes it; a ledger may assume it
 
 
 @dataclass
@@ -212,6 +234,16 @@ class Event:
 
 
 @dataclass
+class Assumption:
+    """A value assumed for a stub: law nobody has encoded yet, which the rules rest on."""
+    atom: Atom
+    because: str
+    where: str
+    attested: tuple = ()        # nobody attests it
+    on: object = None
+
+
+@dataclass
 class Answer:
     atom: Atom
     answer: bool
@@ -233,10 +265,11 @@ class Challenge:
 
 @dataclass
 class Expect:
-    kind: str                   # value | none | asks
+    kind: str                   # value | none | asks | undecided
     atom: Atom
     where: str
     within: object = None       # for a source that states its answer roughly
+    words: str = ""             # for undecided: words one of its open issues must contain
 
 
 @dataclass
@@ -262,7 +295,10 @@ class Program:
     answers: list = field(default_factory=list)
     challenges: list = field(default_factory=list)
     expects: list = field(default_factory=list)
+    assumptions: list = field(default_factory=list)
     order: list = field(default_factory=list)       # predicates, premises before conclusions
+    groups: dict = field(default_factory=dict)      # a term declared over: the terms worked out with it
+    demand: set = field(default_factory=set)        # predicates worked out for the arguments read with
     warnings: list = field(default_factory=list)    # names that may deceive
     units: dict = field(default_factory=dict)
     gap_tables: dict = field(default_factory=dict)  # predicate: what is not encoded where no row is
@@ -292,7 +328,7 @@ RESERVED = set("""
     public contract ledger case use term fact judgment rule table row event answer challenge
     expect unit link source cites types otherwise over when overrides disapplies waivable from until at due for where and not judged sum
     of unencoded yes no attested by or via on is because within asks between answered open to
-    settled""".split())
+    settled stub assume""".split())
 
 
 class Tokens:
@@ -431,7 +467,13 @@ def parse_factor(t: Tokens):
         return Bin("-", Lit(Fraction(0)), parse_factor(t))
     kind, text = t.peek()
     if kind == "date":
-        return Lit(parse_date(t))
+        first = parse_date(t)
+        if t.accept(".."):                              # a span of days: 2025-07-01..2026-06-30
+            last = parse_date(t)
+            if last < first:
+                raise t.error(f"a span cannot end, on {last}, before it starts, on {first}")
+            return Lit(Span(first, last))
+        return Lit(first)
     if kind == "period":
         t.next()
         year, _, rest_ = text.partition("-")
@@ -461,7 +503,8 @@ def parse_factor(t: Tokens):
             return Wild()
         if text in AGGREGATES and t.accept("of"):
             atom = parse_atom(t)
-            atom = Atom(atom.pred, atom.args, Wild())       # whatever its value is
+            # whatever its value is, unless it says: count of p(X) = V where V > 0
+            atom = Atom(atom.pred, atom.args, parse_factor(t) if t.accept("=") else Wild())
             by = None
             if text == "latest":
                 t.expect("by")
@@ -469,14 +512,16 @@ def parse_factor(t: Tokens):
             return Sum(atom, parse_where(t), text, by)
         if t.at("(") and not (t.ground and text not in FUNCTIONS):     # a row: usd (1.08 ...)
             if text not in FUNCTIONS:
-                raise LangError(t.where, f"{text!r} is not a function")
+                if text in RESERVED:
+                    raise LangError(t.where, f"{text} is a word of the language, not a predicate")
+                return Lookup(text, parse_args(t))
             args = parse_args(t)
             if len(args) != FUNCTIONS[text][0]:
                 raise LangError(t.where, f"{text} takes {FUNCTIONS[text][0]} argument(s)")
             return Call(text, args)
         if text in ("yes", "no"):
             return Lit(text == "yes")
-        if text in RESERVED:
+        if text in RESERVED and not t.ground:
             raise LangError(t.where, f"{text} is a word of the language; "
                             f"for the symbol, write :{text}")
         return Lit(Symbol(text)) if t.ground else Var(text)
@@ -516,13 +561,41 @@ def parse_comparison(t: Tokens) -> Cmp:
     return Cmp(op, left, parse_expr(t))
 
 
+COMPARING = ("=", "!=", "<", "<=", ">", ">=")
+
+
+def parse_condition(t: Tokens):
+    """Comparisons joined by `and` and `or`, `and` binding closer, in parentheses as need be."""
+    options = [parse_conjunct(t)]
+    while t.accept("or"):
+        options.append(parse_conjunct(t))
+    return options[0] if len(options) == 1 else Either(tuple(options))
+
+
+def parse_conjunct(t: Tokens):
+    parts = [parse_condition_part(t)]
+    while t.accept("and"):
+        parts.append(parse_condition_part(t))
+    return parts[0] if len(parts) == 1 else Both(tuple(parts))
+
+
+def parse_condition_part(t: Tokens):
+    if t.at("("):           # a condition in parentheses, or an expression that starts with one
+        start = t.pos
+        try:
+            t.next()
+            inner = parse_condition(t)
+            t.expect(")")
+            if not t.at(*COMPARING, "+", "-", "*", "/"):
+                return inner
+        except LangError:
+            pass
+        t.pos = start
+    return parse_comparison(t)
+
+
 def parse_where(t: Tokens) -> tuple:
-    where = []
-    if t.accept("where"):
-        where.append(parse_comparison(t))
-        while t.accept("and"):
-            where.append(parse_comparison(t))
-    return tuple(where)
+    return (parse_condition(t),) if t.accept("where") else ()
 
 
 def parse_literal(t: Tokens):
@@ -537,9 +610,13 @@ def parse_literal(t: Tokens):
             atom = Atom(atom.pred, atom.args, parse_expr(t))
         lit = Judged(atom, wanted)
     elif t.peek()[0] == "name" and t.peek(1) == ("op", "(") and t.peek()[1] not in FUNCTIONS:
+        start = t.pos
         lit = parse_valued_atom(t)
+        if t.peek()[0] != "end":        # not an atom after all: a condition that reads a term
+            t.pos = start
+            lit = parse_condition(t)
     else:
-        lit = parse_comparison(t)
+        lit = parse_condition(t)
     t.end()
     return lit
 
@@ -628,10 +705,10 @@ def _load_file(path: Path, program: Program, seen: set, open_files: dict):
         if kind != "use":
             if kind not in BLOCKS:
                 raise LangError(block[0].where, f"{kind!r} does not start anything")
-            law = ("unit", "link", "types", "term", "fact", "judgment", "rule", "table")
+            law = ("unit", "link", "types", "term", "fact", "judgment", "rule", "table", "stub")
             allowed = {"public": law, "contract": law,
-                       "ledger": ("event", "answer", "challenge"),
-                       "case": ("event", "answer", "challenge", "expect")}[source.kind]
+                       "ledger": ("event", "answer", "challenge", "assume"),
+                       "case": ("event", "answer", "challenge", "assume", "expect")}[source.kind]
             if kind not in allowed:
                 raise LangError(block[0].where, f"a {source.kind} file cannot hold a {kind}")
             BLOCKS[kind](block, source, program)
@@ -863,6 +940,28 @@ def parse_term_decl(block, source, program):
     declare(program.terms, TermDecl(atom, gloss, t.where, types, value_type, over))
 
 
+def parse_stub(block, source, program):
+    """stub NAME(Arg[: type], ...) [= Var[: type]] "gloss": a word the rules rest on whose law is
+    not encoded yet. No rule may conclude it; a ledger or case assumes what it comes to, and every
+    proof that rests on such a value says it was assumed. Where nothing is assumed, there is none,
+    as for a fact nobody attested."""
+    t = joined(block)
+    atom, types, value_type = parse_declared(t, source)
+    gloss = parse_string(t)
+    t.end()
+    declare(program.terms, TermDecl(atom, gloss, t.where, types, value_type, stub=True))
+
+
+def parse_assume(block, source, program):
+    """assume NAME(values) [= value] [because "why"]: a value for a stub, standing in for law that
+    is not encoded."""
+    t = joined(block, ground=True)
+    atom = ground(parse_valued_atom(t), t.where)
+    because = parse_string(t) if t.accept("because") else ""
+    t.end()
+    program.assumptions.append(Assumption(atom, because, t.where))
+
+
 def parse_judgment(block, source, program):
     clauses = ("answered", "open", "settled")
     head = head_lines(block, clauses)
@@ -1046,15 +1145,26 @@ def parse_table(block, source, program):
     t.end()
     columns = [x.name for x in (*meaning.args, meaning.value) if isinstance(x, Var)]
     seen = {}
+    shared = []                                         # what the rows from here on cite
     for line in block[2:]:
+        if word(line.text) == "cites":
+            if shared and shared[-1][1] is None:
+                shared[-1] = (shared[-1][0] + [parse_cite(rest(line.text), label, source, line.where)], None)
+            else:
+                shared.append(([parse_cite(rest(line.text), label, source, line.where)], None))
+            continue
         if word(line.text) != "row":
-            raise LangError(line.where, f"expected a row")
+            raise LangError(line.where, f"expected a row, or cites for the rows after it")
+        if shared and shared[-1][1] is None:
+            shared[-1] = (shared[-1][0], line.where)    # the cites lines before this row are done
         cells, *cited = split_cites(rest(line.text))
         cites = [parse_cite(c, label, source, line.where) for c in cited]
+        if shared:
+            cites = shared[-1][0] + cites
         t = Tokens(cells, line.where, ground=True)
         values = []
         while t.peek()[0] != "end":
-            cell = parse_factor(t)
+            cell = parse_term(t)                        # a value, or one written as 1/6
             values.append(Lit(ANY) if isinstance(cell, Wild) else Lit(ground_term(cell, line.where)))
         if len(values) != len(columns):
             raise LangError(line.where, f"{len(values)} value(s) for {len(columns)} column(s)")
@@ -1136,12 +1246,17 @@ def parse_expect(block, source, program):
         kind = "none"
     elif t.accept("asks"):
         kind = "asks"
+    elif t.peek() == ("name", "undecided") and t.peek(1) != ("op", "("):
+        t.next()
+        kind = "undecided"
     atom = parse_valued_atom(t) if kind == "value" else parse_atom(t)
-    within = None
+    within, words = None, ""
     if kind == "value" and t.accept("within"):
         within = ground_term(parse_factor(t), t.where)
+    if kind == "undecided" and t.accept("because"):
+        words = " ".join(parse_string(t).split())
     t.end()
-    program.expects.append(Expect(kind, ground(atom, t.where), t.where, within))
+    program.expects.append(Expect(kind, ground(atom, t.where), t.where, within, words))
 
 
 def ground_term(term, where):
@@ -1165,35 +1280,39 @@ def ground(atom: Atom, where) -> Atom:
 
 BLOCKS = {"unit": parse_unit, "link": parse_link, "types": parse_types, "term": parse_term_decl, "fact": parse_fact, "judgment": parse_judgment, "rule": parse_rule, "table": parse_table,
           "event": parse_event, "answer": parse_answer, "challenge": parse_challenge,
+          "stub": parse_stub, "assume": parse_assume,
           "expect": parse_expect}
 
 
 # ---------------------------------------------------------------- checks before running
 
+def parts_of(x):
+    """The expressions and conditions directly inside one."""
+    if isinstance(x, (Bin, Cmp)):
+        return (x.left, x.right)
+    if isinstance(x, (Call, Lookup)):
+        return x.args
+    if isinstance(x, Either):
+        return x.options
+    if isinstance(x, Both):
+        return x.parts
+    return ()
+
+
 def variables(x) -> set:
     if isinstance(x, Var):
         return {x.name}
-    if isinstance(x, Bin) or isinstance(x, Cmp):
-        return variables(x.left) | variables(x.right)
-    if isinstance(x, Call):
-        return set().union(*map(variables, x.args))
     if isinstance(x, Atom):
         return set().union(variables(x.value), *map(variables, x.args))
     if isinstance(x, Sum):
         return set()            # its free variables are its own
-    return set()
+    return set().union(*map(variables, parts_of(x)))
 
 
 def occurrences(x):
     """Every variable written, as often as it is written."""
     if isinstance(x, Var):
         yield x.name
-    elif isinstance(x, (Bin, Cmp)):
-        yield from occurrences(x.left)
-        yield from occurrences(x.right)
-    elif isinstance(x, Call):
-        for a in x.args:
-            yield from occurrences(a)
     elif isinstance(x, Atom):
         for a in (*x.args, x.value):
             yield from occurrences(a)
@@ -1205,6 +1324,9 @@ def occurrences(x):
             yield from occurrences(x.by)
     elif isinstance(x, Judged):
         yield from occurrences(x.atom)
+    else:
+        for part in parts_of(x):
+            yield from occurrences(part)
 
 
 def check_singletons(r: Rule):
@@ -1233,20 +1355,45 @@ def show_expr(x, env) -> str:
         return show(x.value)
     if isinstance(x, (Bin, Cmp)):
         return f"{show_expr(x.left, env)} {x.op} {show_expr(x.right, env)}"
-    if isinstance(x, Call):
-        return f"{x.fn}({', '.join(show_expr(a, env) for a in x.args)})"
+    if isinstance(x, (Call, Lookup)):
+        return f"{x.fn if isinstance(x, Call) else x.pred}({', '.join(show_expr(a, env) for a in x.args)})"
+    if isinstance(x, Either):
+        return " or ".join(show_expr(c, env) for c in x.options)
+    if isinstance(x, Both):
+        return " and ".join(f"({show_expr(c, env)})" if isinstance(c, Either) else show_expr(c, env)
+                            for c in x.parts)
     return "_"
 
 
-def sums(x):
+def inside(x):
+    """Every expression and condition within one, itself first, and those in its aggregates'
+    conditions."""
+    yield x
     if isinstance(x, Sum):
-        yield x
-    elif isinstance(x, (Bin, Cmp)):
-        yield from sums(x.left)
-        yield from sums(x.right)
-    elif isinstance(x, Call):
-        for a in x.args:
-            yield from sums(a)
+        for w in x.where:
+            yield from inside(w)
+        if x.by is not None:
+            yield from inside(x.by)
+    for part in parts_of(x):
+        yield from inside(part)
+
+
+def sums(x):
+    return [y for y in inside(x) if isinstance(y, Sum)]
+
+
+def lookups(x):
+    return [y for y in inside(x) if isinstance(y, Lookup)]
+
+
+def expr_atoms(x):
+    """Every (atom, role) an expression or condition reads: what it aggregates, and the terms
+    whose values it takes."""
+    for y in inside(x):
+        if isinstance(y, Sum):
+            yield y.atom, "read"
+        elif isinstance(y, Lookup):
+            yield Atom(y.pred, y.args, Wild()), "read"
 
 
 def lit_atoms(lit):
@@ -1255,17 +1402,26 @@ def lit_atoms(lit):
         yield lit, "read"
     elif isinstance(lit, Not):
         yield lit.atom, "read"
+        for w in lit.where:
+            yield from expr_atoms(w)
     elif isinstance(lit, Judged):
         yield lit.atom, "judged"
-    elif isinstance(lit, Cmp):
-        for s in sums(lit):
-            yield s.atom, "read"
+    else:
+        yield from expr_atoms(lit)
 
 
 def body_atoms(rule: Rule):
-    """Every (atom, role) the rule reads."""
+    """Every (atom, role) the rule's premises read."""
     for lit in rule.body:
         yield from lit_atoms(lit)
+
+
+def rule_atoms(rule: Rule):
+    """Every (atom, role) the rule reads: in its premises, and in its value and due date."""
+    yield from body_atoms(rule)
+    for part in (rule.head.value if rule.head is not None else None, rule.due):
+        if part is not None:
+            yield from expr_atoms(part)
 
 
 def binds(lit) -> set:
@@ -1319,6 +1475,10 @@ def check(program: Program):
         if r.key.pred in program.facts or r.key.pred in program.judgments:
             raise LangError(r.where, f"{r.key.pred} is declared as something attested, "
                             "so a rule cannot conclude it")
+        stub = program.terms.get(r.key.pred)
+        if stub is not None and stub.stub:
+            raise LangError(r.where, f"{r.key.pred} is a stub, whose law is not encoded: to encode "
+                            f"it, declare it a term")
         if r.key.pred == "owes" and len(r.key.args) != 4:
             raise LangError(r.where, f"owes(Debtor, Creditor, Kind, Period)")
     for pred in {*program.facts, *program.judgments, *program.terms}:
@@ -1330,7 +1490,7 @@ def check(program: Program):
         by_label.setdefault(r.label, []).append(r)
 
     for r in program.rules:
-        for atom, role in body_atoms(r):
+        for atom, role in rule_atoms(r):
             if role == "judged":
                 arity = program.judgments[atom.pred].atom.args \
                     if atom.pred in program.judgments else None
@@ -1353,15 +1513,21 @@ def check(program: Program):
                 raise LangError(r.where, f"nothing declares or concludes {atom.pred}")
             if arity != len(atom.args):
                 raise LangError(r.where, f"{atom.pred} takes {arity} argument(s)")
-        check_safety(r)
-        check_over(program, r)
-        check_singletons(r)
         check_targets(r, by_label)
         check_parties(r)
 
+    program.demand = infer_demand(program)
+    for p in program.demand:
+        if p in program.terms:
+            program.terms[p].given = True
+    for r in program.rules:
+        check_safety(r, program.demand)
+        check_singletons(r)
     check_attack_cycles(program, by_label)
     close_priorities(program, by_label)
     program.order = dependency_order(program)
+    for r in program.rules:
+        check_over(program, r)
 
     for what, table in ((program.events, program.facts), (program.answers, program.judgments),
                         (program.challenges, program.judgments)):
@@ -1370,6 +1536,12 @@ def check(program: Program):
                 raise LangError(item.where, f"{item.atom.pred} is not declared")
             if len(item.atom.args) != len(table[item.atom.pred].atom.args):
                 raise LangError(item.where, f"wrong number of arguments to {item.atom.pred}")
+    for a in program.assumptions:
+        d = program.terms.get(a.atom.pred)
+        if d is None or not d.stub:
+            raise LangError(a.where, f"only a stub may be assumed, and {a.atom.pred} is not one")
+        if len(a.atom.args) != len(d.atom.args):
+            raise LangError(a.where, f"wrong number of arguments to {a.atom.pred}")
     for e in program.expects:
         table = program.judgments if e.kind == "asks" else {**program.facts, **concluded}
         if e.atom.pred not in table:
@@ -1405,6 +1577,8 @@ def check_types(program: Program):
 
     for e in program.events:
         need(e.where, program.facts.get(e.atom.pred), e.atom)
+    for a in program.assumptions:
+        need(a.where, program.terms.get(a.atom.pred), a.atom)
     for a in (*program.answers, *program.challenges):
         need(a.where, program.judgments.get(a.atom.pred), a.atom, with_value=False)
     for a in program.answers:
@@ -1421,14 +1595,60 @@ def check_types(program: Program):
         need(e.where, declared(program, e.atom.pred), e.atom, e.kind == "value")
     for r in program.rules:
         # A value written in a premise that cannot fit could never match.
-        for atom in [a for a, _ in body_atoms(r)] + ([r.head] if r.head else []):
+        for atom in [a for a, _ in rule_atoms(r)] + ([r.head] if r.head else []):
             need(r.where, declared(program, atom.pred), atom)
         need(r.where, declared(program, r.key.pred), r.key, with_value=False)
 
 
-def check_safety(r: Rule):
-    """Reading the body top to bottom, every variable is bound before it is used."""
-    bound: set = set()
+def head_unbound(r: Rule, demand=frozenset()) -> set:
+    """The variables of a rule's key that its premises give no value to. An argument written as
+    `Y - 1` gives Y none, and nor does reading a term worked out for the arguments it is given."""
+    if r.head is None:
+        return set()
+    bound, needed, key = set(), set(), variables(r.key)
+    for lit in r.body:
+        for atom, _ in lit_atoms(lit):     # reading such a term before its arguments are known
+            if atom.pred in demand:
+                needed |= (set().union(*map(variables, atom.args)) - bound) & key
+        if isinstance(lit, Atom):
+            if lit.pred in demand:
+                bound |= variables(lit.value) if isinstance(lit.value, Var) else set()
+            else:
+                bound |= {a.name for a in (*lit.args, lit.value) if isinstance(a, Var)}
+        else:
+            bound |= binds(lit)
+    return needed | (key - bound)
+
+
+def infer_demand(program) -> set:
+    """The predicates worked out for the arguments they are read with, when they are read: those
+    with a rule whose premises leave an argument of its conclusion without a value, as a function
+    of its arguments does (`factor(B, Y) = ...`), and so on to those that take theirs only from
+    such a term. Only a declared term, or a conclusion something reads, can be one; any other rule
+    that leaves its conclusion without a value is refused, as it always was."""
+    read = {a.pred for r in program.rules for a, role in rule_atoms(r) if role == "read"}
+    read |= {e.atom.pred for e in program.expects}
+    demand: set = set()
+    while True:
+        more = set(demand)
+        for r in program.rules:
+            p = r.key.pred
+            decl = program.terms.get(p)
+            if p not in more and head_unbound(r, more) and (p in read or decl is not None) \
+                    and p != "owes" and p not in program.facts \
+                    and not (decl is not None and decl.over is not None):
+                more.add(p)
+        if more == demand:
+            return demand
+        demand = more
+
+
+def check_safety(r: Rule, demand=frozenset()):
+    """Reading the body top to bottom, every variable is bound before it is used. A term worked
+    out for the arguments it is read with has them from the start, and is read only with all of
+    them. A term's value read in an expression is read with all its arguments, and only where it
+    is an expression's: in a condition, the conclusion's value, or its due date."""
+    bound: set = set().union(*map(variables, r.key.args)) if r.key.pred in demand else set()
 
     def need(names, what):
         missing = names - bound
@@ -1436,15 +1656,46 @@ def check_safety(r: Rule):
             raise LangError(r.where, f"in {r.label}, {', '.join(sorted(missing))} "
                             f"has no value in {what}")
 
+    def no_lookups(x, where):
+        for y in lookups(x) if x is not None else ():
+            raise LangError(r.where, f"in {r.label}, {y.pred}(...) is read in {where}: read it "
+                            "as a premise of its own, or in a condition")
+
+    def check_lookups(x):
+        for y in lookups(x):
+            if any(isinstance(a, Wild) for a in y.args):
+                raise LangError(r.where, f"in {r.label}, {y.pred}(...) is read for its value, "
+                                "so with all its arguments")
+
     def check_sums(x):
+        check_lookups(x)
         for s in sums(x):
             local = variables(s.atom)
+            for a in (*s.atom.args, s.atom.value):
+                no_lookups(a, f"what {s.kind} of reads")
             for w in s.where:
                 need(variables(w) - local, "a sum")
             if s.by is not None:
                 need(variables(s.by) - local, f"what the latest is by")
 
+    def need_given(atom):
+        if atom.pred in demand:
+            if any(isinstance(a, Wild) for a in atom.args):
+                raise LangError(r.where, f"in {r.label}, {atom.pred} is worked out for the "
+                                "arguments it is read with, so it is read with all of them")
+            need(set().union(*map(variables, atom.args)), f"{atom.pred}, which is worked out "
+                 "for the arguments it is read with")
+
+    for a in r.key.args:
+        no_lookups(a, "the arguments of the conclusion")
+    no_lookups(r.at, "the date it is in force at")
     for lit in r.body:
+        for atom, _ in lit_atoms(lit):
+            need_given(atom)
+        if isinstance(lit, (Atom, Not, Judged)):
+            atom = lit if isinstance(lit, Atom) else lit.atom
+            for a in (*atom.args, atom.value):
+                no_lookups(a, f"the arguments of {atom.pred}")
         if isinstance(lit, Atom):
             for a in (*lit.args, lit.value):
                 if not isinstance(a, Var):
@@ -1453,6 +1704,7 @@ def check_safety(r: Rule):
             if not lit.where:
                 need(variables(lit.atom), f"not {lit.atom.pred}")
             for w in lit.where:
+                check_sums(w)
                 need(variables(w) - variables(lit.atom), f"not {lit.atom.pred}")
         elif isinstance(lit, Judged):
             need(set().union(*map(variables, lit.atom.args)), f"judged {lit.atom.pred}")
@@ -1463,33 +1715,46 @@ def check_safety(r: Rule):
             need(variables(lit.right), "a comparison")
             if not binds(lit):
                 need(variables(lit.left), "a comparison")
+        elif isinstance(lit, (Either, Both)):
+            check_sums(lit)
+            need(variables(lit), "a condition joined by and or or")
         bound |= binds(lit)
     # A rule that only takes another out of play may leave the key's other arguments to whatever
     # that rule concludes.
+    if r.head is not None:
+        check_sums(r.head.value)
     need(variables(r.head) if r.head else variables(r.key) & bound, "the conclusion")
     if r.due is not None:
+        check_sums(r.due)
         need(variables(r.due), "the due date")
     if r.at is not None:
         need(variables(r.at), "the date it is in force at")
 
 
-def first_read(r: Rule, pred) -> int:
-    """Where the rule first reads pred, or the length of its body if it does not."""
+def first_read(r: Rule, preds) -> int:
+    """Where the rule first reads one of preds (a name, or a collection of names), or the length
+    of its body if it reads none."""
+    preds = {preds} if isinstance(preds, str) else set(preds)
     return next((i for i, lit in enumerate(r.body)
-                 if any(a.pred == pred and role == "read" for a, role in lit_atoms(lit))),
+                 if any(a.pred in preds and role == "read" for a, role in lit_atoms(lit))),
                 len(r.body))
 
 
 def check_over(program, r: Rule):
-    """A rule for something that rests on itself over time must know the time before it looks."""
+    """A rule for something that rests on itself, or on the terms worked out with it, over time
+    must know the time before it looks at any of them."""
     decl = program.terms.get(r.key.pred)
-    split = first_read(r, r.key.pred)
-    if decl is None or decl.over is None or split == len(r.body):
+    if decl is None or decl.over is None:
+        return
+    group = program.groups.get(r.key.pred, (r.key.pred,))
+    split = first_read(r, group)
+    if split == len(r.body):
         return
     bound = set().union(*map(binds, r.body[:split]))
     time = r.key.args[decl.over]
     if not variables(time) <= bound or isinstance(time, Wild):
-        raise LangError(r.where, f"{r.label} reads {r.key.pred} before it knows "
+        read = next(a.pred for a, role in lit_atoms(r.body[split]) if a.pred in group)
+        raise LangError(r.where, f"{r.label} reads {read} before it knows "
                         f"{show_expr(time, {})}, the time it rests on earlier values of")
 
 
@@ -1567,27 +1832,87 @@ def close_priorities(program, by_label):
 
 
 def dependency_order(program) -> list:
-    """Predicates so that each comes after those it rests on. Circular definitions are refused."""
+    """Predicates so that each comes after those it rests on. Circular definitions are refused,
+    but for terms declared `over` an argument, which may rest on themselves and on each other:
+    each such circle is worked out together, a time at a time (program.groups)."""
     deps = {p: set() for p in (*program.facts, *program.terms)}
     over = {p for p, d in program.terms.items() if d.over is not None}
     for r in program.rules:
         deps.setdefault(r.key.pred, set())
-        for atom, role in body_atoms(r):
-            # A predicate declared `over` an argument may rest on itself, at earlier values of it.
-            if role == "read" and not (atom.pred == r.key.pred and atom.pred in over):
+        for atom, role in rule_atoms(r):
+            if role == "read":
                 deps[r.key.pred].add(atom.pred)
-    order, done = [], set()
+    for p in list(deps):
+        for d in deps[p]:
+            deps.setdefault(d, set())
 
-    def visit(pred, path):
-        if pred in done:
-            return
-        if pred in path:
-            raise LangError("circular definition: " + " <- ".join(path[path.index(pred):] + [pred]))
-        for d in sorted(deps[pred]):
-            visit(d, path + [pred])
-        done.add(pred)
-        order.append(pred)
+    # Tarjan's strongly connected components, iteratively, in an order that puts each after
+    # those it rests on.
+    index, low, on, stack, comps, counter = {}, {}, set(), [], [], [0]
+
+    def strong(root):
+        work = [(root, iter(sorted(deps[root])))]
+        index[root] = low[root] = counter[0]
+        counter[0] += 1
+        stack.append(root)
+        on.add(root)
+        while work:
+            node, it = work[-1]
+            nxt = next(it, None)
+            if nxt is None:
+                work.pop()
+                if work:
+                    low[work[-1][0]] = min(low[work[-1][0]], low[node])
+                if low[node] == index[node]:
+                    comp = []
+                    while True:
+                        x = stack.pop()
+                        on.discard(x)
+                        comp.append(x)
+                        if x == node:
+                            break
+                    comps.append(sorted(comp))
+            elif nxt not in index:
+                index[nxt] = low[nxt] = counter[0]
+                counter[0] += 1
+                stack.append(nxt)
+                on.add(nxt)
+                work.append((nxt, iter(sorted(deps[nxt]))))
+            elif nxt in on:
+                low[node] = min(low[node], index[nxt])
 
     for p in deps:
-        visit(p, [])
+        if p not in index:
+            strong(p)
+    order, groups = [], {}
+    for comp in comps:
+        circular = len(comp) > 1 or comp[0] in deps[comp[0]]
+        if circular and not all(p in over for p in comp):
+            raise LangError("circular definition: " + circle(comp, deps, over))
+        if circular or comp[0] in over:
+            for p in comp:
+                groups[p] = tuple(comp)
+        order += comp
+    program.groups = groups
     return order
+
+
+def circle(comp, deps, over) -> str:
+    """A way round a circle of predicates, through one not declared `over` if there is one."""
+    inside = set(comp)
+    start = next((p for p in comp if p not in over), comp[0])
+    back = {start: None}
+    queue = [start]
+    while queue:
+        node = queue.pop(0)
+        for d in sorted(deps[node]):
+            if d == start:
+                path = [node]
+                while back[path[-1]] is not None:
+                    path.append(back[path[-1]])
+                return " <- ".join([start] + path[::-1][1:] + [start]) if node != start \
+                    else f"{start} <- {start}"
+            if d in inside and d not in back:
+                back[d] = node
+                queue.append(d)
+    return " <- ".join(comp)

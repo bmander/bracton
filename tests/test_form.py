@@ -42,7 +42,7 @@ class Interview(unittest.TestCase):
         self.assertEqual((income["value"]["name"], income["value"]["kind"]), ("Amount", "unit"))
         # where it is declared, and the rule that asks for it, each a place in a file
         lines = (ROOT / income["declared"]["path"]).read_text().splitlines()
-        self.assertTrue(lines[income["declared"]["line"] - 1].startswith("fact taxable_income("))
+        self.assertTrue(lines[income["declared"]["line"] - 1].startswith("stub taxable_income("))
         asker = income["needed_by"]
         self.assertTrue((ROOT / asker["path"]).read_text().splitlines()[asker["line"] - 1]
                         .startswith(f"rule {asker['label'].split('/', 1)[1]} "))

@@ -60,8 +60,8 @@ fact elective_payment_45Y(Taxpayer, Year) "the taxpayer makes an election under 
     attested by Taxpayer
 fact domestic_content_exception_45Y(Taxpayer, Facility) "the Secretary has provided an exception for the facility under subsection (g)(12)(D)"
     attested by Taxpayer
-fact emissions_quarter_year_45Y(Year)
-    "the calendar year is the one in which the Secretary determines that the annual greenhouse gas emissions from the production of electricity in the United States are no more than 25 percent of those for 2022"
+fact emissions_quarter_year_45Y() = Year
+    "the calendar year in which the Secretary determines that the annual greenhouse gas emissions from the production of electricity in the United States are no more than 25 percent of those for 2022"
     attested by :secretary
 
 table 45Y(d)(2) "the phase-out percentage, by how many years after the applicable year construction begins"
@@ -77,38 +77,25 @@ table 45Y(g)(12)(C) "the applicable percentage for an elective payment without d
 
 # ---- the applicable amount
 
+term inflation_factor_45Y(Year) = Factor: number "the inflation adjustment factor for the calendar year"
+
 rule 45Y(c) "last year's GDP implicit price deflator over 1992's"
     cites 45Y(c)(3) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year and the denominator of which is the GDP implicit price deflator for the calendar year 1992"
-    inflation_factor_45Y(Y) = Last / Base
-    when
-        clean_kwh_45Y(_, Y, _) = _
-        Before = Y - 1
-        gdp_price_deflator(Before) = Last
-        gdp_price_deflator(1992) = Base
+    inflation_factor_45Y(Y) = gdp_factor(1992, Y)
 
-rule higher "the alternative amount applies"
+rule higher "the alternative amount applies to a small facility, an early one, or one that meets the wage and apprenticeship requirements"
     alternative_45Y(T, F)
     when
-        small_facility_45Y(T, F)
-
-rule higher-early "to an early facility"
-    alternative_45Y(T, F)
-    when
-        early_construction_45Y(T, F)
-
-rule higher-wages "and to one that meets the wage and apprenticeship requirements"
-    alternative_45Y(T, F)
-    when
-        wages_apprentices_45Y(T, F)
+        clean_facility_placed_45Y(T, F) = _
+        small_facility_45Y(T, F) = yes or early_construction_45Y(T, F) = yes or wages_apprentices_45Y(T, F) = yes
 
 rule 45Y(a)(2)(A) "0.3 cents, adjusted, to the nearest 0.05 cent"
     cites "the applicable amount shall be 0.3 cents"
     cites 45Y(c)(1) "If the 0.3 cent amount as increased under this paragraph is not a multiple of 0.05 cent, such amount shall be rounded to the nearest multiple of 0.05 cent"
-    rounded_amount_45Y(T, Y, F) = nearest($0.003 * Factor, $0.0005)
+    rounded_amount_45Y(T, Y, F) = nearest($0.003 * inflation_factor_45Y(Y), $0.0005)
     when
         clean_kwh_45Y(T, Y, F) = _
         not alternative_45Y(T, F)
-        inflation_factor_45Y(Y) = Factor
 
 rule 45Y(a)(2)(B) "1.5 cents, adjusted, to the nearest 0.1 cent, for a small or early facility or one meeting the requirements"
     cites 45Y(a)(2)(B)(i) "with a maximum net output of less than 1 megawatt (as measured in alternating current),"
@@ -116,11 +103,10 @@ rule 45Y(a)(2)(B) "1.5 cents, adjusted, to the nearest 0.1 cent, for a small or 
     cites 45Y(a)(2)(B)(iii)(I) "satisfies the requirements under paragraph (9) of subsection (g), and"
     cites 45Y(a)(2)(B) "the applicable amount shall be 1.5 cents"
     cites 45Y(c)(1) "If the 1.5 cent amount as increased under this paragraph is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent"
-    rounded_amount_45Y(T, Y, F) = nearest($0.015 * Factor, $0.001)
+    rounded_amount_45Y(T, Y, F) = nearest($0.015 * inflation_factor_45Y(Y), $0.001)
     when
         clean_kwh_45Y(T, Y, F) = _
         alternative_45Y(T, F)
-        inflation_factor_45Y(Y) = Factor
 
 rule applicable "the applicable amount, outside an energy community"
     applicable_amount_45Y(T, Y, F) = Amount
@@ -172,25 +158,16 @@ rule 45Y(g)(11)(A) "with it, 10 percent more, of the credit before the energy co
 rule 45Y(d)(3) "the applicable year: the year of the Secretary's determination, or 2032 if later"
     cites "the term ""applicable year"" means the later of"
     cites 45Y(d)(3)(B) "2032"
-    applicable_year_45Y(Determined) = max(Determined, 2032)
+    applicable_year_45Y() = max(Determined, 2032)
     when
-        emissions_quarter_year_45Y(Determined)
+        emissions_quarter_year_45Y() = Determined
 
-rule no-phase-out "construction begun by 2032: no phase-out"
+rule no-phase-out "construction begun by 2032, or in or before the applicable year: no phase-out"
     phased_45Y(T, Y, F) = Credit
     when
         with_content_45Y(T, Y, F) = Credit
         clean_construction_began_45Y(T, F) = Began
-        Began <= 2032
-
-rule in-or-before "or begun in or before the applicable year"
-    phased_45Y(T, Y, F) = Credit
-    when
-        with_content_45Y(T, Y, F) = Credit
-        clean_construction_began_45Y(T, F) = Began
-        Began > 2032
-        applicable_year_45Y(_) = Applicable
-        Began <= Applicable
+        Began <= 2032 or Began <= applicable_year_45Y()
 
 rule 45Y(d)(1) "the credit times the phase-out percentage, after the applicable year"
     cites "shall be equal to the product of"
@@ -200,7 +177,7 @@ rule 45Y(d)(1) "the credit times the phase-out percentage, after the applicable 
     when
         with_content_45Y(T, Y, F) = Credit
         clean_construction_began_45Y(T, F) = Began
-        applicable_year_45Y(_) = Applicable
+        applicable_year_45Y() = Applicable
         Began > Applicable
         phase_out_45Y(Began - Applicable) = Rate
 
@@ -210,7 +187,7 @@ rule 45Y(d)(2)(D) "0 percent, after the third year"
     when
         with_content_45Y(T, Y, F) = _
         clean_construction_began_45Y(T, F) = Began
-        applicable_year_45Y(_) = Applicable
+        applicable_year_45Y() = Applicable
         Began > Applicable + 3
 
 rule undetermined "construction begun after 2032 with no determination of the year: an open issue"
@@ -219,7 +196,7 @@ rule undetermined "construction begun after 2032 with no determination of the ye
         with_content_45Y(T, Y, F) = _
         clean_construction_began_45Y(T, F) = Began
         Began > 2032
-        not emissions_quarter_year_45Y(_)
+        not emissions_quarter_year_45Y() = _
 
 # ---- (g)(12): the elective payment
 
@@ -229,29 +206,13 @@ rule full-payment "100 percent, with domestic content, a small facility, constru
     cites 45Y(g)(12)(D)(ii) "In any case in which the Secretary provides an exception pursuant to clause (i), the applicable percentage shall be 100 percent"
     payment_percentage_45Y(T, F) = 100%
     when
-        clean_construction_began_45Y(T, F) = _
         full_payment_45Y(T, F)
 
-rule full-content "domestic content"
-    full_payment_45Y(T, F)
-    when
-        domestic_content_45Y(T, F)
-
-rule full-small "a small facility"
-    full_payment_45Y(T, F)
-    when
-        small_facility_45Y(T, F)
-
-rule full-early "construction before 2024"
+rule full "domestic content, a small facility, construction before 2024, or the Secretary's exception"
     full_payment_45Y(T, F)
     when
         clean_construction_began_45Y(T, F) = Began
-        Began < 2024
-
-rule full-exception "an exception"
-    full_payment_45Y(T, F)
-    when
-        domestic_content_exception_45Y(T, F)
+        domestic_content_45Y(T, F) = yes or small_facility_45Y(T, F) = yes or Began < 2024 or domestic_content_exception_45Y(T, F) = yes
 
 rule 45Y(g)(12)(C) "otherwise 90 percent for construction begun in 2024, 85 in 2025, and none after"
     cites "in the case of any qualified facility which is not described in subparagraph (B), the applicable percentage shall be"

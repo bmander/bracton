@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 from bracton import lang  # noqa: E402
 
 
-SHOWN = ("unit", "fact", "term", "judgment", "rule", "table")
+SHOWN = ("unit", "fact", "term", "stub", "judgment", "rule", "table")
 
 
 def cited(path: Path) -> dict:
@@ -40,7 +40,8 @@ def cited(path: Path) -> dict:
             if cite not in block["cites"]:
                 block["cites"].append(cite)
     return {"path": str(path.resolve().relative_to(ROOT)), "about": main.title.split(":")[0],
-            "blocks": [blocks[k] for k in sorted(blocks)]}
+            "blocks": [blocks[k] for k in sorted(blocks)],
+            "stubs": sorted(p for p, d in program.terms.items() if d.stub)}
 
 
 if __name__ == "__main__":

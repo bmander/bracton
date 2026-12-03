@@ -780,6 +780,7 @@ DIFFERS  next-year: A month in 2028, for which no floor is published
 | `expect ATOM = VALUE within X` | the same, to within `X`, for a source that rounds (see `cases/seattle/`) |
 | `expect no ATOM` | nothing is derived for it, decided or not |
 | `expect asks JUDGMENT(...)` | something undecided turns on that judgment |
+| `expect undecided ATOM because "WORDS"` | it is derived but undecided, and one of its open issues says the words |
 
 A warning, or a case that expects nothing, also counts as a difference.
 
@@ -1005,7 +1006,7 @@ A project written in a later version of the language than the one reading it is 
 
 | Written | Is | Notes |
 |---|---|---|
-| `E`, `week`, `週` | in a rule, a variable; in a ledger, a table row or `between`, a symbol | any script; case means nothing |
+| `E`, `week`, `週` | in a rule, a variable; in a ledger, a case, a table row or `between`, a symbol | any script; case means nothing. There a word of the language, such as `unit`, is a symbol too |
 | `:wages`, `:court` | a symbol, anywhere | |
 | `_` | anything | binds nothing |
 | `_week` | a variable that may be written only once | |
@@ -1014,6 +1015,7 @@ A project written in a later version of the language than the one reading it is 
 | `22%` | a number | `0.22` |
 | `2026-11-02` | a date | |
 | `2026-11`, `2026-Q3` | a month, a quarter | in order within a kind; `2026-Q3 + 1` is `2026-Q4` |
+| `2025-07-01..2026-06-30` | a span of days, both ends included | a period, such as a fiscal year; equal or not, not in order |
 | `"time clock"` | a string | a quotation mark inside is written twice: `"the term ""wages"" means"` |
 | `yes`, `no` | yes or no | |
 
@@ -1047,6 +1049,10 @@ amount in any unit.
 | `quarter_start(d)`, `quarter_end(d)` | the first and last days of `d`'s quarter |
 | `quarter_of(d)`, `month_of(d)` | the quarter, the month, as a period |
 | `start(p)`, `end(p)` | a period's first and last days |
+| `span(a, b)` | the days from date `a` to date `b`, as a period |
+| `days(p)` | how many days a period has |
+| `overlap(p, q)` | how many days two periods have in common: `overlap(P, calendar_year(2018))` |
+| `calendar_year(y)` | January 1 to December 31 of the year, as a span |
 | `weekday(d)` | 1 for Monday to 7 for Sunday |
 
 So "the last day of the month after the quarter" is `month_end(add_months(quarter_end(Day), 1))`.
@@ -1058,6 +1064,7 @@ unit NAME ["gloss"] [minor PLACES] [written SIGN]
 fact NAME(Arg[: type], ...) [= Var[: type]] ["gloss"]
     attested by Party or Party
 term NAME(Arg[: type], ...) [= Var[: type]] [over Arg] ["gloss"]
+stub NAME(Arg[: type], ...) [= Var[: type]] "gloss"
 judgment NAME(Arg[: type], ...) [= Var[: type]] "question with {Args}"
     answered by Party
     open to Party
@@ -1078,6 +1085,26 @@ types Arg: type, ...
   from year to year. Each value is worked out in turn, from the earliest, seeing only earlier ones;
   the rule must give the argument before it reads the term, and reading the same or a later value
   is an error.
+- **Terms over a time may rest on each other**, when each is declared `over` its time: a balance and
+  what is used of it, each year reading the other's last year. They are worked out together, a
+  time at a time. One may read another at the same time, which is then worked out first; but not
+  round in a circle at the same time. A rule must give its time before it reads any of them.
+- **A term may be a function of its arguments.** A rule whose premises leave an argument of its
+  conclusion without a value, such as `factor(B, Y) = index(Y - 1) / index(B)` with no premises at
+  all, is worked out for whatever arguments it is read with, when it is read. Whatever reads it
+  gives all of them. This suits a term, like an inflation factor, that no fact lists the arguments
+  of. It needs no keyword: it is so for a declared term, or a conclusion something reads; any
+  other rule that leaves its conclusion without a value is refused.
+- **No arguments**: `fact year_found() = Year` is one value, read as `year_found() = F`.
+- **`stub`** declares a word the rules rest on whose law is not encoded yet, such as taxable income
+  before section 63 is: `stub taxable_income(Taxpayer, Year) = Amount "taxable income (section 63)"`.
+  No rule may conclude it, and nobody attests it. A ledger or case `assume`s what it comes to, and
+  every proof that rests on the value says it was assumed. Where nothing is assumed there is none,
+  as for a fact nobody attested. When its law is encoded, it becomes a `term` with rules, and the
+  assumptions go. It is not a fact: a fact is what a record shows, a stub is law still to be
+  written.
+- **In a table**, a cell may be a fraction, `1/6`. A `cites` line among the rows cites for every row
+  after it, until the next.
 
 A rules file may say where the text its rules encode is published, and a rule may say for itself:
 
@@ -1168,6 +1195,17 @@ not give range over what the rules it sets aside conclude. One that concludes `o
 | `T = sum of p(X, D) where D <= Day` | the same, of those for which the conditions hold |
 | `T = min of p(X, _)`, `max of`, `count of` | the least, the greatest, how many. Of nothing, min and max do not hold; a count is 0 |
 | `V = latest of p(X, D) by D` | the value of the match latest by `D`; of nothing, it does not hold |
+| `N = count of p(X, Y) = V where V > $0` | the aggregate of the matches whose value meets the conditions |
+| `A > 1983 or B < 3 and C = 2` | the condition holds; `and` binds closer than `or`, parentheses group. If it cannot be told, it is undecided |
+| `rate(Y) * Hours > $100` | reads the term's value for those arguments; where it has none, the comparison does not hold |
+
+A condition is comparisons joined by `and` and `or`, grouped by parentheses: on a line of its own,
+after `where` on an aggregate or `not`, anywhere one is wanted. A term's value may be read in any
+expression, as `rate(Y)`, with all its arguments: in a condition, the conclusion's value, or its
+due date, but not inside the arguments of another premise, where it is read as a premise of its
+own. In a condition, a comparison that reads a term with no value is false; in a conclusion's value,
+the rule does not hold. A line that starts `p(...)` and has only `= VALUE` after it is a premise
+that reads `p`, and may give `VALUE` a value; anything more makes it a condition.
 
 Premises are read top to bottom; a variable must be bound before it is used anywhere but as a
 bare argument or value of an atom.
@@ -1181,6 +1219,8 @@ challenge JUDGMENT(values) on DATE by party because "reason"
 expect NAME(values) = value [within value]
 expect no NAME(values)
 expect asks JUDGMENT(values)
+expect undecided NAME(values) [because "WORDS"]
+assume STUB(values) [= value] [because "why"]
 ```
 
 ## Commands
@@ -1217,10 +1257,14 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
 - `overrides` or `disapplies` naming no rule, or a rule about another predicate;
 - `cites` with neither a place nor words;
 - rules that override each other in a circle;
-- a circular definition: a predicate that rests, through other rules, on itself, but for a term
-  declared `over` an argument, resting on itself at earlier values of it. Some tax law is circular
-  on purpose, at the same time; it cannot be written here yet;
-- a rule for a term declared `over` an argument that reads the term before it knows the argument;
+- a circular definition: a predicate that rests, through other rules, on itself, but for terms
+  declared `over` an argument, resting on themselves and each other. Some tax law is circular on
+  purpose, at the same time; it cannot be written here yet;
+- a rule for a term declared `over` an argument that reads it, or a term worked out with it, before
+  it knows the argument;
+- a term worked out for the arguments it is read with, or a term's value in an expression, read
+  without all its arguments; a term's value read inside another premise's arguments, the
+  conclusion's arguments, or the date a rule is in force at;
 - a contract that speaks of others, sets aside a public rule not marked `waivable`, or sets aside a
   contract between other parties;
 - an event, answer or challenge about something undeclared, or with the wrong arguments;

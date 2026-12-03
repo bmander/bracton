@@ -106,8 +106,9 @@ table 45(b)(5) "the reduction of a wind facility placed in service before 2022, 
     row 2017  20%  cites 45(b)(5)(A) "in the case of any facility the construction of which begins after December 31, 2016, and before January 1, 2018, 20 percent"
     row 2018  40%  cites 45(b)(5)(B) "in the case of any facility the construction of which begins after December 31, 2017, and before January 1, 2019, 40 percent"
     row 2019  60%  cites 45(b)(5)(C) "in the case of any facility the construction of which begins after December 31, 2018, and before January 1, 2020, 60 percent, and"
-    row 2020  40%  cites 45(b)(5)(D) "in the case of any facility the construction of which begins after December 31, 2019, and before January 1, 2022, 40 percent"
-    row 2021  40%  cites 45(b)(5)(D) "in the case of any facility the construction of which begins after December 31, 2019, and before January 1, 2022, 40 percent"
+    cites 45(b)(5)(D) "in the case of any facility the construction of which begins after December 31, 2019, and before January 1, 2022, 40 percent"
+    row 2020  40%
+    row 2021  40%
 
 # ---- the credit period, and the electricity counted
 
@@ -145,14 +146,12 @@ rule counted "the electricity of a taxable year in the credit period"
 
 # ---- (b)(2): the amount a kilowatt hour
 
+term inflation_factor_45(Year) = Factor: number "the inflation adjustment factor for the calendar year"
+term phaseout_start_45(Year) = Amount "the price of a kilowatt hour the phaseout of (b)(1) begins above, for sales in the calendar year"
+
 rule 45(e)(2)(B) "last year's GDP implicit price deflator over 1992's"
     cites 45(e)(2)(B) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year and the denominator of which is the GDP implicit price deflator for the calendar year 1992"
-    inflation_factor_45(Y) = Last / Base
-    when
-        renewable_kwh_45(_, Y, _) = _
-        Before = Y - 1
-        gdp_price_deflator(Before) = Last
-        gdp_price_deflator(1992) = Base
+    inflation_factor_45(Y) = gdp_factor(1992, Y)
 
 rule era-old "placed in service before 2022"
     era_45(T, F) = :before_2022
@@ -192,42 +191,38 @@ rule halved-new "one placed in service after 2022"
 rule 45(a)(1)-before-2022 "before 2022: 1.5 cents, adjusted, to the tenth of a cent"
     cites PL117-169.13101 "substituted ‘‘0.3 cents’’ for ‘‘1.5 cents’’"
     cites PL117-169.13101 "for ‘‘If any amount as increased under the preceding sentence is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent.’’"
-    rate_45(T, Y, F) = nearest($0.015 * Factor, $0.001)
+    rate_45(T, Y, F) = nearest($0.015 * inflation_factor_45(Y), $0.001)
     when
         counted_45(T, Y, F) = _
         era_45(T, F) = :before_2022
         not halved_45(T, F)
-        inflation_factor_45(Y) = Factor
 
 rule 45(b)(4)(A)-before-2022 "or half of it, before rounding"
     cites 45(b)(4)(A) "shall be reduced by one-half"
-    rate_45(T, Y, F) = nearest($0.015 * Factor / 2, $0.001)
+    rate_45(T, Y, F) = nearest($0.015 * inflation_factor_45(Y) / 2, $0.001)
     when
         counted_45(T, Y, F) = _
         era_45(T, F) = :before_2022
         halved_45(T, F)
-        inflation_factor_45(Y) = Factor
 
 rule 45(a)(1) "after 2021: 0.3 cents, adjusted, to the nearest 0.05 cent"
     cites 45(a)(1) "0.3 cents, multiplied by"
     cites 45(b)(2) "If the 0.3 cent amount as increased under the preceding sentence is not a multiple of 0.05 cent, such amount shall be rounded to the nearest multiple of 0.05 cent"
     cites PL117-169.13101(k) "shall apply to facilities placed in service after December 31, 2021"
-    rate_45(T, Y, F) = nearest($0.003 * Factor, $0.0005)
+    rate_45(T, Y, F) = nearest($0.003 * inflation_factor_45(Y), $0.0005)
     when
         counted_45(T, Y, F) = _
         not era_45(T, F) = :before_2022
         not halved_45(T, F)
-        inflation_factor_45(Y) = Factor
 
 rule 45(b)(4)(A) "or half of it, to the tenth of a cent"
     cites 45(b)(4)(A) "(determined before the application of the last two sentences of paragraph (2) of this subsection) shall be reduced by one-half"
     cites 45(b)(2) "In any other case, if an amount as increased under this paragraph is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent"
-    rate_45(T, Y, F) = nearest($0.003 * Factor / 2, $0.001)
+    rate_45(T, Y, F) = nearest($0.003 * inflation_factor_45(Y) / 2, $0.001)
     when
         counted_45(T, Y, F) = _
         not era_45(T, F) = :before_2022
         halved_45(T, F)
-        inflation_factor_45(Y) = Factor
 
 # ---- (a) and (b)(1): the credit, and the phaseout as prices rise
 
@@ -241,9 +236,7 @@ rule 45(a) "the rate times the kilowatt hours"
 
 rule 45(b)(1)-start "8 cents, adjusted, to the tenth of a cent"
     cites 45(b)(2) "the 8 cent amount in paragraph (1)"
-    phaseout_start_45(Y) = nearest($0.08 * Factor, $0.001)
-    when
-        inflation_factor_45(Y) = Factor
+    phaseout_start_45(Y) = nearest($0.08 * inflation_factor_45(Y), $0.001)
 
 rule no-price "no reference price stated for the resource: no phaseout"
     phased_45(T, Y, F) = Gross
@@ -256,12 +249,11 @@ rule 45(b)(1) "reduced as the reference price exceeds 8 cents, adjusted, by a th
     cites "shall be reduced by an amount which bears the same ratio to the amount of the credit (determined without regard to this paragraph) as"
     cites 45(b)(1)(A) "the amount by which the reference price for the calendar year in which the sale occurs exceeds 8 cents, bears to"
     cites 45(b)(1)(B) "3 cents"
-    phased_45(T, Y, F) = Gross - Gross * min(1, max($0, Price - Start) / $0.03)
+    phased_45(T, Y, F) = Gross - Gross * min(1, max($0, Price - phaseout_start_45(Y)) / $0.03)
     when
         gross_45(T, Y, F) = Gross
         renewable_facility_45(T, F) = Kind
         electricity_reference_price(Y, Kind) = Price
-        phaseout_start_45(Y) = Start
 
 rule 45(b)(3) "financed with tax-exempt bonds and the like: not encoded, an open issue"
     cites 45(b)(3) "shall be reduced by the amount which is the product of the amount so determined for such year and the lesser of 15 percent or a fraction"
@@ -304,20 +296,11 @@ rule wind-phased "a wind facility (b)(5) reduces"
 
 # ---- (b)(6): five times, after 2021
 
-rule increased-small "a small facility"
+rule increased "a small facility, an early one, or one meeting the wage and apprenticeship requirements"
     increased_45(T, F)
     when
-        renewable_small_45(T, F)
-
-rule increased-early "an early one"
-    increased_45(T, F)
-    when
-        renewable_early_45(T, F)
-
-rule increased-wages "or one meeting the wage and apprenticeship requirements"
-    increased_45(T, F)
-    when
-        renewable_wages_45(T, F)
+        renewable_facility_45(T, F) = _
+        renewable_small_45(T, F) = yes or renewable_early_45(T, F) = yes or renewable_wages_45(T, F) = yes
 
 rule 45(b)(6) "five times the credit, for a facility placed in service after 2021 that meets the requirements"
     cites 45(b)(6)(A) "shall be equal to such amount multiplied by 5"
@@ -354,29 +337,13 @@ rule full-payment "100 percent"
     cites 45(b)(10)(D)(ii) "In any case in which the Secretary provides an exception pursuant to clause (i), the applicable percentage shall be 100 percent"
     payment_percentage_45(T, F) = 100%
     when
-        renewable_construction_45(T, F) = _
         full_payment_45(T, F)
 
-rule full-domestic "with domestic content"
-    full_payment_45(T, F)
-    when
-        renewable_domestic_45(T, F)
-
-rule full-small "a small facility"
-    full_payment_45(T, F)
-    when
-        renewable_small_45(T, F)
-
-rule full-early "construction begun before 2024"
+rule full "with domestic content, a small facility, construction begun before 2024, or the Secretary's exception"
     full_payment_45(T, F)
     when
         renewable_construction_45(T, F) = Began
-        Began < 2024
-
-rule full-exception "the Secretary's exception"
-    full_payment_45(T, F)
-    when
-        renewable_exception_45(T, F)
+        renewable_domestic_45(T, F) = yes or renewable_small_45(T, F) = yes or Began < 2024 or renewable_exception_45(T, F) = yes
 
 rule partial-payment "otherwise, by the year construction began"
     payment_percentage_45(T, F) = Rate

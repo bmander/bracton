@@ -12,13 +12,13 @@ use rules.title26.sec39
 # first, and $1,500 of the year's own credit is unused; 2019 had no room, so it all goes forward.
 # 2021: no credit of its own, the $1,500 carried is allowed.
 event corporation(delta) on 2019-04-15 attested by delta
-event taxable_income(delta, 2018) = $100,000 on 2019-04-15 attested by delta
+assume taxable_income(delta, 2018) = $100,000
 event stated_business_credit(delta, 2018, sec41) = $5,000 on 2019-04-15 attested by delta
-event taxable_income(delta, 2019) = $100,000 on 2020-04-15 attested by delta
+assume taxable_income(delta, 2019) = $100,000
 event stated_business_credit(delta, 2019, sec41) = $40,000 on 2020-04-15 attested by delta
-event taxable_income(delta, 2020) = $50,000 on 2021-04-15 attested by delta
+assume taxable_income(delta, 2020) = $50,000
 event stated_business_credit(delta, 2020, sec41) = $9,000 on 2021-04-15 attested by delta
-event taxable_income(delta, 2021) = $100,000 on 2022-04-15 attested by delta
+assume taxable_income(delta, 2021) = $100,000
 expect back_39(delta, 2019, general) = $16,000
 expect business_credit_allowed(delta, 2018) = $21,000
 expect business_credit_allowed(delta, 2019) = $21,000
@@ -32,28 +32,28 @@ expect business_credit_allowed(delta, 2021) = $1,500
 # is carried to each of the 20 years after 1998, through 2018, and in 2019 is gone.
 event corporation(epsilon) on 1999-03-15 attested by epsilon
 event stated_business_credit(epsilon, 1998, sec41) = $50,000 on 1999-03-15 attested by epsilon
-event taxable_income(epsilon, 1998) = $0 on 1999-03-15 attested by epsilon
-event taxable_income(epsilon, 1999) = $0 on 2000-03-15 attested by epsilon
-event taxable_income(epsilon, 2000) = $0 on 2001-03-15 attested by epsilon
-event taxable_income(epsilon, 2001) = $0 on 2002-03-15 attested by epsilon
-event taxable_income(epsilon, 2002) = $0 on 2003-03-15 attested by epsilon
-event taxable_income(epsilon, 2003) = $0 on 2004-03-15 attested by epsilon
-event taxable_income(epsilon, 2004) = $0 on 2005-03-15 attested by epsilon
-event taxable_income(epsilon, 2005) = $0 on 2006-03-15 attested by epsilon
-event taxable_income(epsilon, 2006) = $0 on 2007-03-15 attested by epsilon
-event taxable_income(epsilon, 2007) = $0 on 2008-03-15 attested by epsilon
-event taxable_income(epsilon, 2008) = $0 on 2009-03-15 attested by epsilon
-event taxable_income(epsilon, 2009) = $0 on 2010-03-15 attested by epsilon
-event taxable_income(epsilon, 2010) = $0 on 2011-03-15 attested by epsilon
-event taxable_income(epsilon, 2011) = $0 on 2012-03-15 attested by epsilon
-event taxable_income(epsilon, 2012) = $0 on 2013-03-15 attested by epsilon
-event taxable_income(epsilon, 2013) = $0 on 2014-03-15 attested by epsilon
-event taxable_income(epsilon, 2014) = $0 on 2015-03-15 attested by epsilon
-event taxable_income(epsilon, 2015) = $0 on 2016-03-15 attested by epsilon
-event taxable_income(epsilon, 2016) = $0 on 2017-03-15 attested by epsilon
-event taxable_income(epsilon, 2017) = $0 on 2018-03-15 attested by epsilon
-event taxable_income(epsilon, 2018) = $0 on 2019-03-15 attested by epsilon
-event taxable_income(epsilon, 2019) = $100,000 on 2020-03-15 attested by epsilon
+assume taxable_income(epsilon, 1998) = $0
+assume taxable_income(epsilon, 1999) = $0
+assume taxable_income(epsilon, 2000) = $0
+assume taxable_income(epsilon, 2001) = $0
+assume taxable_income(epsilon, 2002) = $0
+assume taxable_income(epsilon, 2003) = $0
+assume taxable_income(epsilon, 2004) = $0
+assume taxable_income(epsilon, 2005) = $0
+assume taxable_income(epsilon, 2006) = $0
+assume taxable_income(epsilon, 2007) = $0
+assume taxable_income(epsilon, 2008) = $0
+assume taxable_income(epsilon, 2009) = $0
+assume taxable_income(epsilon, 2010) = $0
+assume taxable_income(epsilon, 2011) = $0
+assume taxable_income(epsilon, 2012) = $0
+assume taxable_income(epsilon, 2013) = $0
+assume taxable_income(epsilon, 2014) = $0
+assume taxable_income(epsilon, 2015) = $0
+assume taxable_income(epsilon, 2016) = $0
+assume taxable_income(epsilon, 2017) = $0
+assume taxable_income(epsilon, 2018) = $0
+assume taxable_income(epsilon, 2019) = $100,000
 expect forward_39(epsilon, 2018, general) = $50,000
 expect forward_39(epsilon, 2019, general) = $0
 expect business_credit_allowed(epsilon, 2019) = $0
@@ -63,13 +63,22 @@ expect business_credit_allowed(epsilon, 2019) = $0
 # 2018's general limit, which leaves the specified credits no limit at all. The $10,000 is unused
 # in 2018 and carried to 2019, where the research credit again takes the whole limit.
 event corporation(zeta) on 2019-04-15 attested by zeta
-event taxable_income(zeta, 2018) = $100,000 on 2019-04-15 attested by zeta
+assume taxable_income(zeta, 2018) = $100,000
 event stated_business_credit(zeta, 2018, sec41) = $5,000 on 2019-04-15 attested by zeta
 event stated_business_credit(zeta, 2018, sec45R) = $10,000 on 2019-04-15 attested by zeta
-event taxable_income(zeta, 2019) = $100,000 on 2020-04-15 attested by zeta
+assume taxable_income(zeta, 2019) = $100,000
 event stated_business_credit(zeta, 2019, sec41) = $40,000 on 2020-04-15 attested by zeta
 expect allowed_38(zeta, 2018, general) = $21,000
 expect allowed_38(zeta, 2018, specified) = $0
 expect forward_39(zeta, 2019, specified) = $10,000
 expect allowed_38(zeta, 2019, specified) = $0
 
+
+# eta has a marginal well credit in 2019, which section 39 carries apart and further back: its
+# unused credit, and what is carried from it, are open issues
+event corporation(eta) on 2020-04-15 attested by eta
+assume taxable_income(eta, 2019) = $0
+assume taxable_income(eta, 2020) = $0
+event stated_business_credit(eta, 2019, sec45I) = $1,000 on 2020-04-15 attested by eta
+expect undecided unused_39(eta, 2019, general) because "carried as this file does not work out"
+expect undecided forward_39(eta, 2020, general) because "carried as this file does not work out"

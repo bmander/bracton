@@ -1,0 +1,47 @@
+case reg301_7701_4 "Treas. Reg. 301.7701-4: what is a trust"
+# Each worked from the regulation.
+
+use rules.title26.reg301_7701_4
+
+# (a): a family trust made by declaration, to conserve savings for grandchildren, is a trust
+event trust_arrangement(family) = inter_vivos_declaration on 2025-01-15 attested by family
+answer conserving_purpose(family) is yes on 2025-01-15 by trustee for family because "it holds savings for the grandchildren"
+expect trust(family)
+
+# (b): a business cast in trust form, whose beneficiaries run it for profit, is not
+event trust_arrangement(laundromats) = inter_vivos_declaration on 2025-01-15 attested by laundromats
+answer conserving_purpose(laundromats) is no on 2025-01-15 by trustee for laundromats because "the beneficiaries run the business"
+answer liquidating_purpose(laundromats) is no on 2025-01-15 by trustee for laundromats because "it is a going business"
+answer remediation_purpose(laundromats) is no on 2025-01-15 by trustee for laundromats because "it is a going business"
+expect no trust(laundromats)
+
+# (c)(1): a mortgage pool with one class of certificates and no power to vary the investment is a
+# trust; one whose trustee may reinvest is not; one with two classes is a trust only if they are
+# incidental to direct investment (as in the regulation's Example 2)
+event trust_arrangement(pool_one) = inter_vivos_declaration on 2025-01-15 attested by pool_one
+event investment_trust(pool_one) on 2025-01-15 attested by pool_one
+event ownership_classes(pool_one) = 1 on 2025-01-15 attested by pool_one
+expect trust(pool_one)
+event trust_arrangement(pool_vary) = inter_vivos_declaration on 2025-01-15 attested by pool_vary
+event investment_trust(pool_vary) on 2025-01-15 attested by pool_vary
+event power_to_vary(pool_vary) on 2025-01-15 attested by pool_vary
+event ownership_classes(pool_vary) = 1 on 2025-01-15 attested by pool_vary
+answer liquidating_purpose(pool_vary) is no on 2025-01-15 by trustee for pool_vary because "it invests"
+answer remediation_purpose(pool_vary) is no on 2025-01-15 by trustee for pool_vary because "it invests"
+expect no trust(pool_vary)
+event trust_arrangement(pool_two) = inter_vivos_declaration on 2025-01-15 attested by pool_two
+event investment_trust(pool_two) on 2025-01-15 attested by pool_two
+event ownership_classes(pool_two) = 2 on 2025-01-15 attested by pool_two
+answer direct_investment_purpose(pool_two) is yes on 2025-01-15 by trustee for pool_two because "the subordinated class is a limited guarantee"
+expect trust(pool_two)
+
+# (d): a trust set up to wind up a dissolved company's assets
+event trust_arrangement(windup) = inter_vivos_declaration on 2025-01-15 attested by windup
+answer conserving_purpose(windup) is no on 2025-01-15 by trustee for windup because "it sells the assets"
+answer liquidating_purpose(windup) is yes on 2025-01-15 by trustee for windup because "it was formed to sell and distribute"
+expect trust(windup)
+
+# a trust under a will whose purpose nobody has yet answered for: an open question
+event trust_arrangement(estate_plan) = will on 2025-01-15 attested by estate_plan
+expect asks conserving_purpose(estate_plan)
+expect undecided trust(estate_plan) because "Is the purpose of estate_plan to vest in trustees responsibility"

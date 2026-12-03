@@ -39,20 +39,17 @@ fact advanced_nuclear_kwh_45J(Taxpayer, Year, Facility) = Hours
     "the kilowatt hours of electricity the taxpayer produced at the facility during the 8-year period beginning when it was placed in service, and sold to an unrelated person during the taxable year"
     attested by Taxpayer
 fact megawatts_allocated_45J(Taxpayer, Facility) = Megawatts "the national megawatt capacity limitation the Secretary has allocated to the facility"
-    attested by Taxpayer
+    attested by :secretary
 fact nameplate_megawatts_45J(Taxpayer, Facility) = Megawatts "the total megawatt nameplate capacity of the facility"
     attested by Taxpayer
+
+term phaseout_start_45J(Year) = Amount "the price of a kilowatt hour the phaseout of (c)(2) begins above, for sales in the calendar year"
 
 rule 45J(c)(2)(B) "8 cents, times last year's GDP implicit price deflator over 1992's, to the tenth of a cent"
     cites "The 8 cent amount in subparagraph (A) shall be adjusted by multiplying such amount by the inflation adjustment factor"
     cites "If any amount as increased under the preceding sentence is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent"
     cites 45(e)(2)(B) "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year and the denominator of which is the GDP implicit price deflator for the calendar year 1992"
-    phaseout_start_45J(Y) = nearest($0.08 * Last / Base, $0.001)
-    when
-        advanced_nuclear_kwh_45J(_, Y, _) = _
-        Before = Y - 1
-        gdp_price_deflator(Before) = Last
-        gdp_price_deflator(1992) = Base
+    phaseout_start_45J(Y) = nearest($0.08 * gdp_factor(1992, Y), $0.001)
 
 rule 45J(a) "1.8 cents a kilowatt hour produced in the facility's first eight years and sold"
     cites "the advanced nuclear power facility production credit of any taxpayer for any taxable year is equal to the product of"
@@ -87,11 +84,10 @@ rule 45J(c)(2)(A) "reduced as the reference price exceeds 8 cents, adjusted, by 
     cites "shall be reduced by an amount which bears the same ratio to the amount of the credit (determined without regard to this paragraph) as"
     cites 45J(c)(2)(A)(i) "the amount by which the reference price (as defined in section 45(e)(2)(C)) for the calendar year in which the sale occurs exceeds 8 cents, bears to"
     cites 45J(c)(2)(A)(ii) "3 cents"
-    phased_45J(T, Y, F) = Credit - Credit * min(1, max($0, Price - Start) / $0.03)
+    phased_45J(T, Y, F) = Credit - Credit * min(1, max($0, Price - phaseout_start_45J(Y)) / $0.03)
     when
         allocated_45J(T, Y, F) = Credit
         electricity_reference_price(Y, :nuclear) = Price
-        phaseout_start_45J(Y) = Start
 
 rule 45J(c)(1) "no more than $125,000,000 for each 1,000 megawatts allocated"
     cites "shall not exceed an amount which bears the same ratio to $125,000,000 as"

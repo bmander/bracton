@@ -82,6 +82,8 @@ RULES = {"rules/title26/sec1.brac": ["subtitleA-chap1-subchapA-partI"],
          "rules/title26/sec45X.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
          "rules/title26/sec45Q.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
          "rules/title26/sec45.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/elsewhere.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/sec7703.brac": ["subtitleF-chap79"],
          "rules/title26/sec45N.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
          "rules/title26/sec45P.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
          "rules/title26/sec45R.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
@@ -377,7 +379,8 @@ def main():
     pdf = fetched("title.pdf", TITLE["pdf"])
     files, passages = located(pdf)
     data = {k: TITLE[k] for k in ("edition", "title", "name", "pages", "subtitles", "parts")}
-    data.update(files=files, passages=passages, levels=levels(), chunk=CHUNK, points=list(POINTS), forms=FORMS)
+    data.update(files=files, passages=passages, levels=levels(), chunk=CHUNK, points=list(POINTS), forms=FORMS,
+                stubs=sorted({s for f in files for s in f.pop("stubs", [])}))
     (OUT / "plane.js").write_text((HERE / "plane.js").read_text())
     (OUT / "engine.js").write_text((HERE / "engine.js").read_text())
     engine()
