@@ -79,7 +79,12 @@
   .form-sheet h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sheet-soft); }
   .form-sheet .q { margin: 0 0 12px; padding: 14px 16px; background: color-mix(in srgb, var(--field) 55%, transparent); border-radius: 4px; }
   .form-sheet .q .gloss { font: 600 21px/1.3 var(--serif); margin: 0 0 4px; }
-  .form-sheet .q .atom { color: var(--sheet-soft); margin: 0 0 10px; }
+  .form-sheet .q .atom { color: var(--sheet-soft); margin: 0 0 10px; white-space: pre-wrap; }
+  .form-sheet button.lead { font: inherit; color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px;
+                            text-decoration-color: color-mix(in srgb, var(--sheet-kw) 40%, transparent); }
+  .form-sheet button.lead:hover { background: var(--sheet-lit); }
+  .form-sheet .q .atom button.lead:first-child { font-weight: 600; }
+  .form-sheet .proof .named { font-weight: 400; }
   .form-sheet .q .fields { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
   .form-sheet .q label { display: flex; flex-direction: column; gap: 3px; font-size: 14px; font-weight: 600; }
   .form-sheet .q label span { font-weight: 400; color: var(--sheet-soft); }
@@ -269,12 +274,24 @@
     l.append(input);
     return [l, input];
   }
+  /** A name that takes you to where it is written on the sheets, or plain where it is not on them. */
+  function lead(text, at) {
+    if (!at || !plane.hasLine(at.path, at.line)) return document.createTextNode(text);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lead'; b.textContent = text;
+    b.title = `${at.path}, line ${at.line}`;
+    b.addEventListener('click', () => plane.goToLine(at.path, at.line));
+    return b;
+  }
   function card(q) {
     const box = document.createElement('div'), fields = document.createElement('div'), problem = document.createElement('div');
     box.className = 'q'; fields.className = 'fields'; problem.className = 'problem';
     const gloss = document.createElement('div'); gloss.className = 'gloss';
     gloss.textContent = q.gloss ? q.gloss[0].toUpperCase() + q.gloss.slice(1) : q.pred;
-    const atom = document.createElement('div'); atom.className = 'atom'; atom.textContent = q.key + (q.value ? ` = ${q.value.name}?` : '?');
+    // the fact's name leads to where it is declared, and the rule that asks for it to that rule
+    const atom = document.createElement('div'); atom.className = 'atom';
+    atom.append(lead(q.pred, q.declared), q.key.slice(q.pred.length) + (q.value ? ` = ${q.value.name}?` : '?'));
+    if (q.needed_by) atom.append('   needed by ', lead(q.needed_by.label, q.needed_by));
     const inputs = q.args.map(a => a.value === null ? field(a.name, a.describe, a.kind) : null);
     for (const pair of inputs) if (pair) fields.append(pair[0]);
     const valueInput = q.value ? field(q.value.name, q.value.describe, q.value.kind) : null;
@@ -330,15 +347,8 @@
       li.className = step.kind;
       if (step.label !== undefined) {
         const before = step.text.slice(0, step.at), after = step.text.slice(step.at + step.label.length);
-        let label;
-        if (plane.hasLine(step.path, step.line)) {
-          label = document.createElement('button');
-          label.type = 'button';
-          label.title = `${step.path}, line ${step.line}`;
-          label.addEventListener('click', () => plane.goToLine(step.path, step.line));
-        } else label = document.createElement('span');
-        label.className = 'rule';
-        label.textContent = step.label;
+        const label = lead(step.label, step);
+        if (label.nodeType === 1) label.classList.add(step.kind === 'fact' ? 'named' : 'rule');
         li.append(before, label, after);
       } else li.textContent = step.text;
       return li;

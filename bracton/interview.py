@@ -40,6 +40,7 @@ class Interview:
             if r.head is not None:
                 self.rules.setdefault(r.key.pred, []).append(r)
         self.memo: dict[tuple, list] = {}
+        self.why: dict[Question, object] = {}           # the rule each question was first asked for
 
     def asked_of_person(self, pred) -> bool:
         """A fact the person it is about attests: one attested by one of its own arguments."""
@@ -73,7 +74,7 @@ class Interview:
         for rule in self.rules.get(pred, []):
             env = self._bind(rule.key.args, pattern)
             if env is not None:
-                self._walk(rule.body, 0, env, found, visiting)
+                self._walk(rule.body, 0, env, found, visiting, rule)
         self.memo[key] = found
         return found
 
@@ -121,26 +122,29 @@ class Interview:
             for a in expr.args:
                 yield from self._sums(a)
 
-    def _walk(self, body, i, env, found, visiting):
+    def _ask(self, asked, found, rule) -> bool:
+        for q in asked:
+            self.why.setdefault(q, rule)
+        found.extend(asked)
+        return bool(asked)
+
+    def _walk(self, body, i, env, found, visiting, rule):
         if i == len(body):
             return
         lit = body[i]
+        walk = lambda j, e: self._walk(body, j, e, found, visiting, rule)
         if isinstance(lit, Atom):
-            asked = self._need(lit.pred, self._pattern(lit.args, env), visiting)
-            if asked:
-                found.extend(asked)
+            if self._ask(self._need(lit.pred, self._pattern(lit.args, env), visiting), found, rule):
                 return
             try:
                 hits = self.model._lookup(lit, env)
             except ValueProblem:
                 return
             for inst, nxt in [h for h in hits if h[0].final in (IN, UNDECIDED)][:BRANCHES]:
-                self._walk(body, i + 1, nxt, found, visiting)
+                walk(i + 1, nxt)
             return
         if isinstance(lit, Not):
-            asked = self._need(lit.atom.pred, self._pattern(lit.atom.args, env), visiting)
-            if asked:
-                found.extend(asked)
+            if self._ask(self._need(lit.atom.pred, self._pattern(lit.atom.args, env), visiting), found, rule):
                 return
             try:
                 for inst, nxt in self.model._lookup(lit.atom, env):
@@ -148,24 +152,22 @@ class Interview:
                         return                          # it is so: the rule cannot hold
             except (KeyError, ValueProblem, Nothing):
                 pass
-            self._walk(body, i + 1, env, found, visiting)
+            walk(i + 1, env)
             return
         if isinstance(lit, Judged):
-            self._walk(body, i + 1, env, found, visiting)
+            walk(i + 1, env)
             return
         if isinstance(lit, Cmp):
             for s in [*self._sums(lit.left), *self._sums(lit.right)]:
-                asked = self._need(s.atom.pred, self._pattern(s.atom.args, env), visiting)
-                if asked:
-                    found.extend(asked)
+                if self._ask(self._need(s.atom.pred, self._pattern(s.atom.args, env), visiting), found, rule):
                     return
             try:
                 right = self.model._eval(lit.right, Step(dict(env)))
                 if lit.op == "=" and isinstance(lit.left, Var) and lit.left.name not in env:
-                    self._walk(body, i + 1, {**env, lit.left.name: right}, found, visiting)
+                    walk(i + 1, {**env, lit.left.name: right})
                     return
                 if compare(lit.op, self.model._eval(lit.left, Step(dict(env))), right) is False:
                     return
             except (KeyError, ValueProblem, Nothing, TypeError):
                 pass                                    # cannot tell yet: go on as if it holds
-            self._walk(body, i + 1, env, found, visiting)
+            walk(i + 1, env)

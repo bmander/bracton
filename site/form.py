@@ -80,7 +80,20 @@ def attester(decl, args) -> str:
     return WHO
 
 
-def question(program, q) -> dict:
+def declared(program, pred) -> dict | None:
+    """The file under the project root and the line a predicate is declared on, if it is."""
+    decl = program.facts.get(pred) or program.terms.get(pred) or program.judgments.get(pred)
+    if decl is None:
+        return None
+    name, _, line = decl.where.rpartition(":")
+    for source in program.sources:
+        path = source.path.resolve()
+        if path.name == name and path.is_relative_to(ROOT):
+            return {"path": str(path.relative_to(ROOT)), "line": int(line)}
+    return None
+
+
+def question(program, q, why=None) -> dict:
     decl = program.facts[q.pred]
     params = [getattr(a, "name", "_") for a in decl.atom.args]
     args = []
@@ -93,6 +106,8 @@ def question(program, q) -> dict:
         "value": {"name": decl.atom.value.name, "kind": kind(decl.value_type),
                   "describe": decl.value_type.describe() if decl.value_type else "a value"} if valued else None,
         "key": f"{q.pred}({', '.join(a['value'] or '?' for a in args)})",
+        "declared": declared(program, q.pred),
+        "needed_by": dict(label=why.label, **where(why)) if why is not None else None,
     }
 
 
@@ -110,6 +125,11 @@ def steps(model, inst) -> list:
                 "kind": "gloss" if body.startswith("“") else "fact" if "[attested by" in body else "line"}
         if rule is not None and rule.label in body:
             item.update(label=rule.label, at=body.index(rule.label), **where(rule))
+        elif item["kind"] == "fact":                    # an answer: its name leads to its declaration
+            pred = body.split("(", 1)[0]
+            d = declared(model.program, pred)
+            if d:
+                item.update(label=pred, at=0, **d)
         out.append(item)
     return out
 
@@ -141,9 +161,10 @@ def ask(request: str) -> str:
     text = ledger(year, facts)
     model = Model(lang.load(path, {path: text}))
     goal = (Symbol(WHO), Fraction(year))
-    asked = Interview(model, denied).questions(GOAL, goal)
+    interview = Interview(model, denied)
+    asked = interview.questions(GOAL, goal)
     out = {"ledger": text, "facts": facts, "goal": f"{GOAL}({WHO}, {year})",
-           "questions": [question(model.program, q) for q in asked]}
+           "questions": [question(model.program, q, interview.why.get(q)) for q in asked]}
     if not asked:
         cell = model.cell(GOAL, goal)
         out.update(decided=bool(cell and cell.winner),

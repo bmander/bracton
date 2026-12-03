@@ -40,6 +40,12 @@ class Interview(unittest.TestCase):
                          ["individual(you)", "taxable_income(you, 2018)", "age_at_close(you, 2018)"])
         income = r["questions"][1]
         self.assertEqual((income["value"]["name"], income["value"]["kind"]), ("Amount", "unit"))
+        # where it is declared, and the rule that asks for it, each a place in a file
+        lines = (ROOT / income["declared"]["path"]).read_text().splitlines()
+        self.assertTrue(lines[income["declared"]["line"] - 1].startswith("fact taxable_income("))
+        asker = income["needed_by"]
+        self.assertTrue((ROOT / asker["path"]).read_text().splitlines()[asker["line"] - 1]
+                        .startswith(f"rule {asker['label'].split('/', 1)[1]} "))
 
     def test_a_single_filer(self):
         r, told = interview(2018, {"individual(you)": YES, "taxable_income(you, 2018)": (None, "50,000")})
