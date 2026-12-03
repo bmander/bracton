@@ -143,6 +143,11 @@ indexes are on record, and for 1993; each file's header says what it reads into 
 leaves an open issue, and what it does not encode. For 2019 the method reproduces every amount in
 the tables the IRS published (Rev. Proc. 2018-57).
 
+Beside section 1 on the site is a tax form the interpreter works out in the browser: `site/form.py`
+turns what is filled in into a ledger, and Python itself runs in the page under Pyodide
+(`site/engine.js`), on the same `bracton` package and rules, which the build packs into
+`engine.json`. Each step of the proof links to the rule on its sheet.
+
 ## The interface
 
 `python3 -m bracton serve LEDGER` serves a page on this machine, built from the declarations alone:

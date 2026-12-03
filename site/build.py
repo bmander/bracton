@@ -33,6 +33,8 @@ RULES = {"rules/title26/sec1.brac": ["subtitleA-chap1-subchapA-partI"],
          "rules/title26/sec2.brac": ["subtitleA-chap1-subchapA-partI"],
          "rules/title26/sec3.brac": ["subtitleA-chap1-subchapA-partI"],
          "rules/fica.brac": ["subtitleC-chap21"], "rules/fit.brac": ["subtitleC-chap24"]}
+# a form the browser works out, a sheet wide, beside a page
+FORMS = [{"id": "tax-form", "page": 25}]
 # a file whose rules cite provisions set out as notes: the section they are printed under
 NOTES = {"rules/title26/sec1.brac": "1", "rules/title26/sec1_notes.brac": "1"}
 N = TITLE["pages"]
@@ -274,14 +276,29 @@ def chunks(pdf):
             print("PDF through page", min(N, first + CHUNK - 1), flush=True)
 
 
+def engine():
+    """What the browser runs the interpreter on, under Pyodide: the package, the rules the forms ask
+    of, the project file that roots them, and the forms' own Python: each file's text by its path, as
+    JSON, which any host serves."""
+    files = [f for f in sorted((ROOT / "bracton").rglob("*"))
+             if f.is_file() and "__pycache__" not in f.parts and f.suffix in (".py", ".txt")]
+    files += sorted((ROOT / "rules" / "title26").glob("*.brac")) + [ROOT / "bracton.toml"]
+    texts = {str(f.relative_to(ROOT)): f.read_text(encoding="utf-8") for f in files}
+    texts["form.py"] = (HERE / "form.py").read_text(encoding="utf-8")
+    (OUT / "engine.json").write_text(json.dumps(texts, ensure_ascii=False), encoding="utf-8")
+    (OUT / "engine.zip").unlink(missing_ok=True)
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     pdf = fetched("title.pdf", TITLE["pdf"])
     files, passages = located(pdf)
     data = {k: TITLE[k] for k in ("edition", "title", "name", "pages", "subtitles", "parts")}
-    data.update(files=files, passages=passages, levels=levels(), chunk=CHUNK, points=list(POINTS))
+    data.update(files=files, passages=passages, levels=levels(), chunk=CHUNK, points=list(POINTS), forms=FORMS)
     (OUT / "data.js").write_text("window.CODE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     (OUT / "plane.js").write_text((HERE / "plane.js").read_text())
+    (OUT / "engine.js").write_text((HERE / "engine.js").read_text())
+    engine()
     page = (HERE / "page.html").read_text()
     (OUT / "index.html").write_text(
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'

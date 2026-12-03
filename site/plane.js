@@ -253,13 +253,17 @@
   })();
 
   const beside = new Map();                     // slot -> where the first of its sheets lies
+  // A form, a sheet wide, after the sheets of the page it goes with: { id, page, x, y, w, h }
+  const forms = (C.forms || []).map(f => Object.assign({}, f, { w: SHEET, h: PH }));
+  const formAt = new Map(forms.map(f => [f.page - 1, f]));
+  const wideness = s => (composed.has(s) ? composed.get(s).length : 0) + (formAt.has(s) ? 1 : 0);
   const xs = new Float64Array(N), ys = new Float64Array(N);
   const rows = [], groups = [];
   const W = COLS * (PW + GX) - GX;
   (function () {
     let x = 0, y = 0, sub = null, row = null, group = null;
     for (let s = 0; s < N; s++) {
-      const part = parts[partOf[s]], count = composed.has(s) ? composed.get(s).length : 0;
+      const part = parts[partOf[s]], count = wideness(s);
       const wide = PW + count * (GX + SHEET);
       if (part.sub !== sub || x + wide > W + 1) {
         if (row) y += PH + (part.sub !== sub ? BREAK : GY);
@@ -274,7 +278,11 @@
       }
       xs[s] = x; ys[s] = y; row.to = s;
       x += PW + GX;
-      if (count) { beside.set(s, x); x += count * (SHEET + GX); }
+      if (count) {
+        beside.set(s, x);
+        if (formAt.has(s)) Object.assign(formAt.get(s), { x: x + (count - 1) * (SHEET + GX), y });
+        x += count * (SHEET + GX);
+      }
       if (y !== group.lastY) { group.rows++; group.lastY = y; }
       group.y1 = y + PH; group.lastX = x - GX;
     }
@@ -283,7 +291,7 @@
   const TITLE = W * 0.046;                      // the height of the title's letters, on the plane
   const HEAD = TITLE * 0.3, HEAD_LH = HEAD * 1.18;   // a subtitle's name in the margin, and its lines
   const HEAD_GAP = PW * 0.6;                    // between the names and the pages
-  const spread = s => PW + (composed.has(s) ? composed.get(s).length * (GX + SHEET) : 0);
+  const spread = s => PW + wideness(s) * (GX + SHEET);
 
   function create(canvas) {
     const ctx = canvas.getContext('2d');
@@ -521,6 +529,15 @@
              y: rect.y + rect.h / 2 - (pad.t + (vh - pad.t - pad.b) / 2) / k });
     };
     plane.fit = () => goTo(fitView());
+    /** A form, filling the view. */
+    plane.toForm = id => {
+      const f = forms.find(f => f.id === id);
+      if (f) plane.flyTo({ x: f.x - 20, y: f.y - 20, w: f.w + 40, h: f.h + 40 }, 0.98);
+    };
+    /** What the page does over the canvas, as the canvas would do it: zoom at a point, and pan. */
+    plane.wheel = (mx, my, deltaY, deltaMode, ctrl) =>
+      zoomAt(mx, my, Math.exp(-deltaY * (deltaMode === 1 ? 32 : 1) * (ctrl ? 0.012 : 0.0022)));
+    plane.panBy = (dx, dy) => { anim = null; cam.x -= dx / cam.k; cam.y -= dy / cam.k; clampView(); draw(); };
     function zoomed(f) {
       const k = Math.min(maxK(), Math.max(minK(), cam.k * f));
       const cx = cam.x + vw / 2 / cam.k, cy = cam.y + vh / 2 / cam.k;
@@ -619,8 +636,15 @@
 
       for (const sheet of shown) drawSheet(sheet, k, w);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const f of forms) {                   // a form's place, for while it is too small to show itself
+        if (f.x > wx1 || f.x + f.w < wx0 || f.y > wy1 || f.y + f.h < wy0) continue;
+        ctx.globalAlpha = dim; ctx.fillStyle = colors.sheet;
+        ctx.fillRect(sx(f.x), sy(f.y), f.w * k, f.h * k);
+        ctx.globalAlpha = 1;
+      }
       if (w >= 60) threads();
       labels(k, w);
+      if (plane.onframe) plane.onframe(cam, forms);
     }
 
     /** The title, written on the table above the pages, so it grows and goes with them. */
@@ -838,6 +862,19 @@
       }
     }
     plane.goTo = entry => goToBlock(entry.block, entry.line);
+    /** Go to the block a line of a file is written in, as the interpreter names a rule: its file
+        under the project root, and the line. Whether it is on a sheet. */
+    plane.goToLine = (path, line) => {
+      const file = C.files.find(f => f.path === path);
+      const target = file && file.blocks.find(b => line >= b.line && line < b.line + b.lines.length);
+      if (!target) return false;
+      goToBlock(target, line - target.line);
+      return true;
+    };
+    plane.hasLine = (path, line) => {
+      const file = C.files.find(f => f.path === path);
+      return !!(file && file.blocks.find(b => line >= b.line && line < b.line + b.lines.length));
+    };
 
     function follow(u, mx, my) {
       if (u.lead && u.lead.variable) return;
@@ -906,8 +943,7 @@
     canvas.addEventListener('pointerleave', () => hover(null));
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
-      const step = e.deltaMode === 1 ? 32 : 1;
-      zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * step * (e.ctrlKey ? 0.012 : 0.0022)));
+      plane.wheel(e.offsetX, e.offsetY, e.deltaY, e.deltaMode, e.ctrlKey);
     }, { passive: false });
     canvas.addEventListener('dblclick', e => {
       const wx = cam.x + e.offsetX / cam.k, wy = cam.y + e.offsetY / cam.k, k = Math.min(maxK(), cam.k * 2.2);
