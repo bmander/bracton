@@ -11,8 +11,8 @@ from .names import normal
 from . import lang
 from .engine import Model, show_key
 from .proof import (BadProof, compare_models, decisions_in, describe_answer, describe_event,
-                    facts_in, render, verify)
-from .values import UNKNOWN, Quantity, arith, compare, show
+                    facts_in, render, unmet, verify)
+from .values import UNKNOWN, Quantity, show
 
 
 def amount(v) -> str:
@@ -212,39 +212,7 @@ def cmd_audit(args):
 def run_case(path) -> list[str]:
     """What is wrong with how a settled case came out: nothing, it is hoped."""
     model = Model(lang.load(path))
-    wrong = list(model.warnings)
-    if not model.program.expects:
-        wrong.append("the case expects nothing")
-    for e in model.program.expects:
-        args = tuple(a.value for a in e.atom.args)
-        what = show_key(e.atom.pred, args)
-        if e.kind == "asks":
-            if not any((i.pred, i.args) == (e.atom.pred, args) for i in model.all_issues()):
-                wrong.append(f"{what}: was not asked")
-            continue
-        cell = model.cell(e.atom.pred, args)
-        if e.kind == "none":
-            if cell and cell.holding:
-                got = amount(cell.winner.value) if cell.winner else "undecided: " + "; ".join(
-                    sorted(i.text for i in cell.issues))
-                wrong.append(f"{what}: expected nothing, derived {got}")
-            continue
-        want = e.atom.value.value
-        if not cell or not cell.holding:
-            wrong.append(f"{what}: settled at {show(want)}, derived nothing")
-        elif cell.winner is None:
-            wrong.append(f"{what}: settled at {show(want)}, but undecided: "
-                         + "; ".join(sorted(i.text for i in cell.issues)))
-        elif not (compare("=", cell.winner.value, want) or e.within is not None and compare(
-                "<=", max(arith("-", cell.winner.value, want), arith("-", want, cell.winner.value)),
-                e.within)):
-            wrong.append(f"{what}: settled at {show(want)}, derived {show(cell.winner.value)}")
-        else:
-            try:
-                verify(model, cell.winner)
-            except BadProof as problem:
-                wrong.append(f"{what}: right, but the proof fails: {problem}")
-    return wrong
+    return list(model.warnings) + [text for _, text in unmet(model)]
 
 
 def cmd_cases(args):
@@ -275,6 +243,12 @@ def cmd_serve(args):
     return 0
 
 
+def cmd_lsp(args):
+    """Serve an editor: the Language Server Protocol, on standard input and output."""
+    from . import lsp
+    return lsp.run()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="bracton", description="Who owes whom what, and why.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -298,6 +272,7 @@ def main(argv=None):
     add("audit", cmd_audit, "file")
     add("reconcile", cmd_reconcile, "ours", "theirs")
     add("cases", cmd_cases, about=False).add_argument("files", nargs="+")
+    add("lsp", cmd_lsp, about=False)
     p = add("serve", cmd_serve, "file", about=False)
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--open", action="store_true", help="open it in the browser")

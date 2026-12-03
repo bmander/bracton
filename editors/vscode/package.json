@@ -1,8 +1,8 @@
 {
   "name": "bracton",
   "displayName": "Bracton",
-  "description": "Syntax highlighting for Bracton, a language for working out who owes whom what",
-  "version": "0.1.0",
+  "description": "Bracton, a language for working out who owes whom what: colouring, errors as you type, and links to the law",
+  "version": "0.2.0",
   "publisher": "bmander",
   "license": "MIT",
   "repository": {
@@ -46,6 +46,39 @@
           "meta.embedded.block.bracton": "bracton"
         }
       }
-    ]
+    ],
+    "commands": [
+      {
+        "command": "bracton.restartServer",
+        "title": "Bracton: Restart the language server"
+      }
+    ],
+    "configuration": {
+      "title": "Bracton",
+      "properties": {
+        "bracton.server.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run the language server: errors as you type, hover, go to definition, and links to the law."
+        },
+        "bracton.server.command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "python3",
+            "-m",
+            "bracton",
+            "lsp"
+          ],
+          "description": "The command that starts the language server, run in the workspace folder."
+        }
+      }
+    }
+  },
+  "main": "./extension.js",
+  "dependencies": {
+    "vscode-languageclient": "9.0.1"
   }
 }

@@ -21,6 +21,7 @@ python3 -m bracton ask       examples/seattle/ledger.brac   # Seattle's taxes, a
 python3 -m tests.test_oregon                                # Oregon's tables, three minutes
 python3 -m bracton state     examples/points/ledger.brac    # coffee paid for in part with points
 python3 -m bracton serve     examples/ana/unanswered.brac   # the same, in the browser: ask, answer, record
+python3 -m bracton lsp                                  # a language server, for editors
 ```
 
 ## The language
@@ -136,6 +137,10 @@ only, and every request must carry a token the page was given.
 | `bracton/cli.py` | The views |
 | `bracton/types.py` | Types on declarations |
 | `bracton/serve.py`, `bracton/ui.html` | The interface in the browser |
+| `bracton/lsp.py` | The language server, for editors |
+| `bracton/where.py` | A place in a file, and a message about it |
+| `bracton/project.py` | `bracton.toml`, and the files that names after `use` mean |
+| `editors/` | The VS Code extension and the TextMate grammar |
 | `bracton/values.py`, `bracton/names.py` | Values and units; names and the Unicode data behind their warnings |
 | `rules/` | Discharge; currencies; federal overtime; Washington's minimum wage, overtime, and paid leave and WA Cares premiums; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit; Seattle's payroll expense, social housing and B&O taxes; Seattle's minimum wage, sick time, scheduling and app-work laws |
 | `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, Oregon's and Seattle's examples, and the published tables as CSV |
@@ -307,15 +312,34 @@ searched for. A file outside a project is used by its path in quotes.
 
 ## Editors
 
+`python3 -m bracton lsp` is a language server, for any editor that speaks the Language Server
+Protocol. For each open file it reads the program that file and all it uses make, with the
+editor's unsaved text in place of what is saved, and gives:
+
+- what is refused, and the warnings, where they are; for a case, each expectation not met;
+- on hover, what a predicate is declared as, and a rule's gloss and where its text is published;
+- where a predicate is declared or concluded, and where a rule named by `overrides` is;
+- each rule's label as a link to the law it encodes;
+- the file's outline, and the names that can be written.
+
+The parser stops at the first thing it refuses, so one error is shown at a time. A change is
+checked against the open files that read the changed one, once the editor has no more to send.
+
 `editors/vscode` is a VS Code extension that colours `.brac` files, and code fenced as `bracton` in
-Markdown. Its grammar, `syntaxes/bracton.tmLanguage.json`, is a TextMate grammar that other editors
-can use as it is. To build and install it:
+Markdown, and runs the language server. Its grammar, `syntaxes/bracton.tmLanguage.json`, is a
+TextMate grammar that other editors can use as it is. To build and install it:
 
 ```sh
 cd editors/vscode
+npm install
 npx @vscode/vsce package
-code --install-extension bracton-0.1.0.vsix
+code --install-extension bracton-0.2.0.vsix
 ```
+
+The extension starts the server as `python3 -m bracton lsp` in the workspace folder, which works
+in this repository as it is. Elsewhere, install the package first (`pip install .` here, or
+`pip install git+https://github.com/bmander/bracton`), which also gives the `bracton` command; or
+set `bracton.server.command`.
 
 GitHub does not know Bracton, so it shows `.brac` files and `bracton` code blocks uncoloured.
 

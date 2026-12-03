@@ -309,6 +309,44 @@ def verify(model: Model, inst: Instance):
         raise BadProof(f"{inst}: {e}") from None
 
 
+# ---------------------------------------------------------------- settled cases
+
+def unmet(model: Model):
+    """(where, what is wrong) for each expectation of a case that its outcome does not meet."""
+    if not model.program.expects:
+        yield None, "the case expects nothing"
+    for e in model.program.expects:
+        args = tuple(a.value for a in e.atom.args)
+        wrong = _shortfall(model, e, args)
+        if wrong:
+            yield e.where, f"{show_key(e.atom.pred, args)}: {wrong}"
+
+
+def _shortfall(model: Model, e, args) -> str | None:
+    if e.kind == "asks":
+        asked = any((i.pred, i.args) == (e.atom.pred, args) for i in model.all_issues())
+        return None if asked else "was not asked"
+    cell = model.cell(e.atom.pred, args)
+    held = cell is not None and cell.holding
+    undecided = "undecided: " + "; ".join(sorted(i.text for i in cell.issues)) if held and not cell.winner else ""
+    if e.kind == "none":
+        return f"expected nothing, derived {undecided or show(cell.winner.value)}" if held else None
+    want = e.atom.value.value
+    if not held:
+        return f"settled at {show(want)}, derived nothing"
+    if undecided:
+        return f"settled at {show(want)}, but {undecided}"
+    got = cell.winner.value
+    if not (compare("=", got, want) or e.within is not None
+            and compare("<=", max(arith("-", got, want), arith("-", want, got)), e.within)):
+        return f"settled at {show(want)}, derived {show(got)}"
+    try:
+        verify(model, cell.winner)
+    except BadProof as problem:
+        return f"right, but the proof fails: {problem}"
+    return None
+
+
 # ---------------------------------------------------------------- comparing
 
 @dataclass

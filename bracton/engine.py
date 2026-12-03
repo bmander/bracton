@@ -19,6 +19,7 @@ from datetime import date
 from .lang import (IMPLICIT, Answer, Atom, first_read, Bin, Call, Cmp, Event, Judged, Lit, Not, Program, Rule, Sum,
                    Unencoded, Var, Wild, show_expr)
 from .types import mismatch
+from .where import Said
 from .values import ANY, UNKNOWN, Quantity, Symbol, ValueProblem, arith, call, compare, show
 from fractions import Fraction
 from functools import reduce
@@ -203,14 +204,14 @@ class Model:
             if isinstance(decl.atom.value, Var):
                 values[decl.atom.value.name] = e.atom.value.value
             elif e.atom.value != Lit(True):
-                self.warnings.append(f"{e.where}: {e.atom.pred} does not take a value; ignored")
+                self.warnings.append(Said(e.where, f"{e.atom.pred} does not take a value; ignored"))
                 continue
             competent = {self._resolve_party(p, decl, args) for p in decl.attesters}
             if not competent & {who for who, _ in e.attested}:
                 names = ", ".join(str(who) for who, _ in e.attested)
-                self.warnings.append(
-                    f"{e.where}: {show_key(e.atom.pred, args)} ignored: {names} cannot attest it, "
-                    f"only {' or '.join(sorted(map(show, competent)))}")
+                self.warnings.append(Said(
+                    e.where, f"{show_key(e.atom.pred, args)} ignored: {names} cannot attest it, "
+                             f"only {' or '.join(sorted(map(show, competent)))}"))
                 continue
             key = (e.atom.pred, args, e.atom.value.value)
             if key in merged:
@@ -237,8 +238,8 @@ class Model:
                 if key not in settled:
                     answers[key] = a
             else:
-                self.warnings.append(f"{a.where}: {show_key(*key)} ignored: "
-                                     f"{show(a.for_)} may not answer it")
+                self.warnings.append(Said(a.where, f"{show_key(*key)} ignored: "
+                                                   f"{show(a.for_)} may not answer it"))
         self._settled = settled
         return answers
 
@@ -251,8 +252,8 @@ class Model:
             args = tuple(x.value for x in c.atom.args)
             key = (c.atom.pred, args)
             if c.by != self._resolve_party(decl.open_to, decl, args):
-                self.warnings.append(f"{c.where}: {show_key(*key)}: it is not open to "
-                                     f"{show(c.by)} to challenge it")
+                self.warnings.append(Said(c.where, f"{show_key(*key)}: it is not open to "
+                                                   f"{show(c.by)} to challenge it"))
             elif key in self.answers and key not in self._settled:
                 contested.setdefault(key, []).append(c)
         return contested
@@ -306,7 +307,7 @@ class Model:
                 except KeyError:        # takes another out of play, for keys that rule gives
                     keyless.append((rule, step, failed, split))
                 except ValueProblem as e:
-                    self.warnings.append(f"{rule.where}: {rule.label}: {e}")
+                    self.warnings.append(Said(rule.where, f"{rule.label}: {e}"))
         by_time: dict = {}
         for t, item in pending:
             if t is not UNKNOWN:
@@ -377,7 +378,7 @@ class Model:
                 return                  # failed before it said what it was about
             keyed = list(self._from_targets(rule, step, found))
         except ValueProblem as e:
-            self.warnings.append(f"{rule.where}: {rule.label}: {e}")
+            self.warnings.append(Said(rule.where, f"{rule.label}: {e}"))
             return
         for args, step in keyed:
             yield self._instance(rule, step, failed, args)

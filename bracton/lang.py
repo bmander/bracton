@@ -13,6 +13,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from . import names, project
+from .where import Where
 from .types import PARTY, Type, mismatch, parse_type
 import unicodedata
 
@@ -20,7 +21,14 @@ from .values import ANY, FUNCTIONS, USD, Period, Quantity, Symbol, Unit, ValuePr
 
 
 class LangError(Exception):
-    pass
+    """LangError(where, text), or LangError(text) of nowhere in particular. It reads
+    `where: text`, and keeps both."""
+
+    def __init__(self, *said):
+        *where, text = said
+        self.where = where[0] if where and isinstance(where[0], Where) else None
+        self.text = text if self.where else ": ".join(map(str, said))
+        super().__init__(": ".join(map(str, said)))
 
 
 # ---------------------------------------------------------------- syntax tree
@@ -284,15 +292,15 @@ class Tokens:
                 # A sign and an amount, $30 or €1,470.50; a comma groups only three digits.
                 grouped = re.match(r"(\d{1,3}(,\d{3})+(?!\d)|\d+)(\.\d+)?", text[i + 1:])
                 if not grouped:
-                    raise LangError(f"{where}: {text[i]} must be followed by an amount")
+                    raise LangError(where, f"{text[i]} must be followed by an amount")
                 self.items.append(("money", text[i] + grouped.group()))
                 i += 1 + grouped.end()
                 continue
             m = TOKEN.match(text, i)
             if not m:
                 if text[i].isprintable() and not text[i].isspace():
-                    raise LangError(f"{where}: cannot read {text[i:]!r}")
-                raise LangError(f"{where}: cannot read {names.describe(text[i])}: "
+                    raise LangError(where, f"cannot read {text[i:]!r}")
+                raise LangError(where, f"cannot read {names.describe(text[i])}: "
                                 "invisible characters may only be in quotes and comments")
             if m.lastgroup == "num":
                 # "46, 8" is two numbers: only a comma with three digits after it groups.
@@ -330,22 +338,22 @@ class Tokens:
                 if before[0] == "num" and self.peek()[0] == "name" else "")
 
     def error(self, message) -> LangError:
-        return LangError(f"{self.where}: {message}")
+        return LangError(self.where, f"{message}")
 
     def expect(self, text):
         if not self.accept(text):
-            raise LangError(f"{self.where}: expected {text!r}, found {self.peek()[1]!r}"
+            raise LangError(self.where, f"expected {text!r}, found {self.peek()[1]!r}"
                             + self.unit_hint())
 
     def expect_kind(self, kind):
         k, text = self.next()
         if k != kind:
-            raise LangError(f"{self.where}: expected a {kind}, found {text!r}")
+            raise LangError(self.where, f"expected a {kind}, found {text!r}")
         return text
 
     def end(self):
         if self.peek()[0] != "end":
-            raise LangError(f"{self.where}: did not expect {self.peek()[1]!r}" + self.unit_hint())
+            raise LangError(self.where, f"did not expect {self.peek()[1]!r}" + self.unit_hint())
 
 
 def parse_date(t: Tokens) -> date:
@@ -353,7 +361,7 @@ def parse_date(t: Tokens) -> date:
     try:
         return date.fromisoformat(text)
     except ValueError as e:
-        raise LangError(f"{t.where}: {text}: {e}") from None
+        raise LangError(t.where, f"{text}: {e}") from None
 
 
 def parse_string(t: Tokens) -> str:
@@ -401,7 +409,7 @@ def parse_factor(t: Tokens):
     t.next()
     if kind == "money":
         if text[0] not in Tokens.written:
-            raise LangError(f"{t.where}: no unit is written {text[0]}")
+            raise LangError(t.where, f"no unit is written {text[0]}")
         return Lit(Quantity(Fraction(text[1:].replace(",", "")), ((Tokens.written[text[0]], 1),)))
     if kind == "pct":
         return Lit(Fraction(text[:-1]) / 100)
@@ -427,18 +435,18 @@ def parse_factor(t: Tokens):
             return Sum(atom, parse_where(t), text, by)
         if t.at("(") and not (t.ground and text not in FUNCTIONS):     # a row: usd (1.08 ...)
             if text not in FUNCTIONS:
-                raise LangError(f"{t.where}: {text!r} is not a function")
+                raise LangError(t.where, f"{text!r} is not a function")
             args = parse_args(t)
             if len(args) != FUNCTIONS[text][0]:
-                raise LangError(f"{t.where}: {text} takes {FUNCTIONS[text][0]} argument(s)")
+                raise LangError(t.where, f"{text} takes {FUNCTIONS[text][0]} argument(s)")
             return Call(text, args)
         if text in ("yes", "no"):
             return Lit(text == "yes")
         if text in RESERVED:
-            raise LangError(f"{t.where}: {text} is a word of the language; "
+            raise LangError(t.where, f"{text} is a word of the language; "
                             f"for the symbol, write :{text}")
         return Lit(Symbol(text)) if t.ground else Var(text)
-    raise LangError(f"{t.where}: expected a value, found {text!r}")
+    raise LangError(t.where, f"expected a value, found {text!r}")
 
 
 def parse_args(t: Tokens) -> tuple:
@@ -455,7 +463,7 @@ def parse_args(t: Tokens) -> tuple:
 def parse_atom(t: Tokens) -> Atom:
     pred = t.expect_kind("name")
     if pred in RESERVED:
-        raise LangError(f"{t.where}: {pred} is a word of the language, not a predicate")
+        raise LangError(t.where, f"{pred} is a word of the language, not a predicate")
     return Atom(pred, parse_args(t))
 
 
@@ -469,7 +477,7 @@ def parse_valued_atom(t: Tokens) -> Atom:
 def parse_comparison(t: Tokens) -> Cmp:
     left = parse_expr(t)
     if not t.at("=", "!=", "<", "<=", ">", ">="):
-        raise LangError(f"{t.where}: expected a comparison")
+        raise LangError(t.where, f"expected a comparison")
     op = t.next()[1]
     return Cmp(op, left, parse_expr(t))
 
@@ -520,20 +528,21 @@ def strip_comment(line: str) -> str:
     return line
 
 
-def read_blocks(path: Path) -> list[list[Line]]:
+def read_blocks(path: Path, text: str | None = None) -> list[list[Line]]:
+    """The file's blocks; from `text` where an editor holds it open, unsaved."""
     blocks: list[list[Line]] = []
-    for n, raw in enumerate(path.read_text().splitlines(), 1):
+    for n, raw in enumerate((path.read_text() if text is None else text).splitlines(), 1):
         for c in raw:
             if c in names.REORDERING:
-                raise LangError(f"{path.name}:{n}: {names.describe(c)} changes the order in "
+                raise LangError(Where(path, n), f"{names.describe(c)} changes the order in "
                                 "which text is shown from the order in which it is read")
         text = strip_comment(raw).rstrip()
         if not text.strip():
             continue
-        line = Line(text.strip(), f"{path.name}:{n}")
+        line = Line(text.strip(), Where(path, n))
         if text[0].isspace():
             if not blocks:
-                raise LangError(f"{line.where}: an indented line with nothing above it")
+                raise LangError(line.where, f"an indented line with nothing above it")
             if line.text[0] == '"' and len(blocks[-1]) == 1:    # a gloss too long for its line
                 blocks[-1][0].text += " " + line.text
             else:
@@ -543,12 +552,14 @@ def read_blocks(path: Path) -> list[list[Line]]:
     return blocks
 
 
-def load(path: str | Path) -> Program:
+def load(path: str | Path, open_files: dict | None = None) -> Program:
+    """The program a file and all it uses make. `open_files` gives the text of files an editor
+    holds open, by resolved path, to be read in place of what is saved."""
     program = Program()
     Tokens.seen = {}
     Tokens.units, Tokens.written = {"USD": USD}, {"$": USD}
     try:
-        _load_file(Path(path).resolve(), program, set())
+        _load_file(Path(path).resolve(), program, set(), open_files or {})
         seen = Tokens.seen
         program.units = dict(Tokens.units)
     finally:
@@ -561,19 +572,19 @@ def load(path: str | Path) -> Program:
     return program
 
 
-def _load_file(path: Path, program: Program, seen: set):
+def _load_file(path: Path, program: Program, seen: set, open_files: dict):
     if path in seen:
         return
     seen.add(path)
-    if not path.exists():
+    if not path.exists() and path not in open_files:
         raise LangError(f"no such file: {path}")
-    blocks = read_blocks(path)
+    blocks = read_blocks(path, open_files.get(path))
     if not blocks:
         raise LangError(f"{path.name}: empty")
     source = parse_header(blocks[0], path)
     for block in blocks[1:]:
         if word(block[0].text) == "use":
-            _load_file(used_file(block[0], path, program), program, seen)
+            _load_file(used_file(block[0], path, program), program, seen, open_files)
     # Units first, so that amounts in them can be read anywhere in the file; then types.
     first = {"unit": 0, "types": 1}
     blocks = blocks[:1] + sorted(blocks[1:], key=lambda b: first.get(word(b[0].text), 2))
@@ -581,13 +592,13 @@ def _load_file(path: Path, program: Program, seen: set):
         kind = word(block[0].text)
         if kind != "use":
             if kind not in BLOCKS:
-                raise LangError(f"{block[0].where}: {kind!r} does not start anything")
+                raise LangError(block[0].where, f"{kind!r} does not start anything")
             law = ("unit", "link", "types", "term", "fact", "judgment", "rule", "table")
             allowed = {"public": law, "contract": law,
                        "ledger": ("event", "answer", "challenge"),
                        "case": ("event", "answer", "challenge", "expect")}[source.kind]
             if kind not in allowed:
-                raise LangError(f"{block[0].where}: a {source.kind} file cannot hold a {kind}")
+                raise LangError(block[0].where, f"a {source.kind} file cannot hold a {kind}")
             BLOCKS[kind](block, source, program)
     program.sources.append(source)
 
@@ -601,23 +612,22 @@ def used_file(line, path: Path, program: Program) -> Path:
         found = (path.parent / parse_string(t)).resolve()
         t.end()
         return found
-    parts = [names.normal(part) for part in text.split(".")]
-    if not all(project.is_name(part) for part in parts):
-        raise LangError(f"{line.where}: use takes a name, such as rules.fica, or a path in quotes; "
-                        f"not {text!r}")
+    parts = project.parts_of(text)
+    if parts is None:
+        raise LangError(line.where, f"use takes a name, such as rules.fica, or a path in quotes; not {text!r}")
     root = project.find_root(path.parent)
     if root is None:
-        raise LangError(f"{line.where}: use {text} needs a project, and there is no {project.MARKER} "
+        raise LangError(line.where, f"use {text} needs a project, and there is no {project.MARKER} "
                         f"in {path.parent} or above it. A file outside a project is used by its "
                         "path, in quotes.")
     if root not in program.projects:
         try:
             program.projects[root] = project.read(root)
         except project.ProjectError as e:
-            raise LangError(f"{line.where}: {e}") from None
-    found = program.projects[root].file(parts)
+            raise LangError(line.where, str(e)) from None
+    found = project.file(root, parts)
     if not found.exists():
-        raise LangError(f"{line.where}: no such file: {found.relative_to(root)}, in the project "
+        raise LangError(line.where, f"no such file: {found.relative_to(root)}, in the project "
                         f"{program.projects[root].name} at {root}")
     return found.resolve()
 
@@ -642,7 +652,7 @@ def parse_header(block: list[Line], path: Path) -> Source:
     kind = word(block[0].text)
     where = block[0].where
     if kind not in ("public", "contract", "ledger", "case"):
-        raise LangError(f"{where}: a file starts by saying it is a public, contract, ledger or case")
+        raise LangError(where, f"a file starts by saying it is a public, contract, ledger or case")
     name, _, tail = rest(block[0].text).partition(" ")
     name = names.normal(name)
     t = Tokens(" ".join([tail] + [l.text for l in block[1:]]), where, ground=True)
@@ -661,7 +671,7 @@ def parse_symbols(t: Tokens) -> list:
         out.append(parse_factor(t))
     for s in out:
         if not (isinstance(s, Lit) and isinstance(s.value, Symbol)):
-            raise LangError(f"{t.where}: expected the name of a party")
+            raise LangError(t.where, f"expected the name of a party")
     return [s.value for s in out]
 
 
@@ -761,7 +771,7 @@ def parse_fact(block, source, program):
         t.end()
         attesters = tuple(found)
     if not attesters:
-        raise LangError(f"{block[0].where}: say who may attest {atom.pred}")
+        raise LangError(block[0].where, f"say who may attest {atom.pred}")
     declare(program.facts, FactDecl(atom, gloss, attesters, block[0].where,
                                     with_parties(types, atom, attesters), value_type))
 
@@ -769,7 +779,7 @@ def parse_fact(block, source, program):
 def declare(table, decl):
     pred = decl.atom.pred
     if pred in table:
-        raise LangError(f"{decl.where}: {pred} is already declared at {table[pred].where}")
+        raise LangError(decl.where, f"{pred} is already declared at {table[pred].where}")
     table[pred] = decl
 
 
@@ -782,18 +792,18 @@ def parse_unit(block, source, program):
     where = block[0].where
     m = UNIT.match(" ".join([rest(block[0].text)] + [l.text for l in block[1:]]))
     if not m:
-        raise LangError(f'{where}: unit NAME "what it is" minor PLACES written SIGN')
+        raise LangError(where, 'unit NAME "what it is" minor PLACES written SIGN')
     name = names.normal(m["name"])
     if not names.starts_name(name[0]) or names.scan_name(name, 0) != len(name) \
             or name in RESERVED:
-        raise LangError(f"{where}: {name!r} cannot be the name of a unit")
+        raise LangError(where, f"{name!r} cannot be the name of a unit")
     if name in Tokens.units:
-        raise LangError(f"{where}: there is already a unit {name}")
+        raise LangError(where, f"there is already a unit {name}")
     sign = m["written"]
     if sign is not None and (len(sign) != 1 or unicodedata.category(sign) != "Sc"):
-        raise LangError(f"{where}: a unit is written with one currency sign, such as € or £")
+        raise LangError(where, f"a unit is written with one currency sign, such as € or £")
     if sign in Tokens.written:
-        raise LangError(f"{where}: {sign} already writes {Tokens.written[sign]}")
+        raise LangError(where, f"{sign} already writes {Tokens.written[sign]}")
     unit = Unit(name, (m["gloss"] or '""')[1:-1], int(m["minor"]) if m["minor"] else None,
                 sign or "")
     Tokens.units[name] = unit
@@ -832,12 +842,12 @@ def parse_judgment(block, source, program):
         t = Tokens(line.text, line.where)
         key = t.next()[1] + " " + t.next()[1]
         if key not in ("answered by", "open to", "settled by"):
-            raise LangError(f"{line.where}: {key!r}: expected answered by, open to or settled by")
+            raise LangError(line.where, f"{key!r}: expected answered by, open to or settled by")
         parts[key] = parse_factor(t)
         t.end()
     for key in ("answered by", "open to", "settled by"):
         if key not in parts:
-            raise LangError(f"{block[0].where}: a judgment needs {key!r}")
+            raise LangError(block[0].where, f"a judgment needs {key!r}")
     declare(program.judgments, JudgmentDecl(
         atom, question, parts["answered by"], parts["open to"], parts["settled by"],
         block[0].where, with_parties(types, atom, parts.values()), value_type))
@@ -862,12 +872,12 @@ def parse_link(block, source, program):
     try:
         compiled = re.compile(pattern)
     except re.error as e:
-        raise LangError(f"{t.where}: {pattern!r} is not a pattern: {e}") from None
+        raise LangError(t.where, f"{pattern!r} is not a pattern: {e}") from None
     if not re.match(r"https?://", template):
-        raise LangError(f"{t.where}: a link is to an http or https address")
+        raise LangError(t.where, f"a link is to an http or https address")
     for g in re.findall(r"\{(\d+)", template):
         if int(g) > compiled.groups:
-            raise LangError(f"{t.where}: the pattern has no group {g}")
+            raise LangError(t.where, f"the pattern has no group {g}")
     source.links.append((compiled, template))
 
 
@@ -899,7 +909,7 @@ def parse_rule(block, source, program):
             cited = parse_string(t)
             t.end()
             if not re.match(r"https?://", cited):
-                raise LangError(f"{line.where}: a source is an http or https address")
+                raise LangError(line.where, f"a source is an http or https address")
         elif kw == "disapplies":
             label_text, _, tail = rest(line.text).partition(" ")
             targets.append(qualify(names.normal(label_text), source))
@@ -918,7 +928,7 @@ def parse_rule(block, source, program):
             periods.append((start, end))
         else:
             if head or key:
-                raise LangError(f"{line.where}: a rule has one conclusion")
+                raise LangError(line.where, f"a rule has one conclusion")
             t = Tokens(line.text, line.where)
             head = parse_atom(t)
             if t.accept("="):
@@ -929,11 +939,11 @@ def parse_rule(block, source, program):
             t.end()
             key = Atom(head.pred, head.args)
     if key is None:
-        raise LangError(f"{where}: rule {label} concludes nothing")
+        raise LangError(where, f"rule {label} concludes nothing")
     if head is None and not targets:
-        raise LangError(f"{where}: rule {label} concludes nothing")
+        raise LangError(where, f"rule {label} concludes nothing")
     if key.pred == "owes" and head is not None and due is None:
-        raise LangError(f"{where}: an obligation needs a due date")
+        raise LangError(where, f"an obligation needs a due date")
     program.rules.append(Rule(qualified, gloss, head, key, tuple(targets), tuple(body), due,
                               tuple(periods), at, waivable, source, where, cited))
 
@@ -955,7 +965,7 @@ def parse_table(block, source, program):
         gloss_t.expect("unencoded")
     gloss_t.end()
     if len(block) < 2:
-        raise LangError(f"{where}: a table needs a line saying what its rows mean")
+        raise LangError(where, f"a table needs a line saying what its rows mean")
     t = Tokens(block[1].text, block[1].where)
     meaning = parse_valued_atom(t)
     t.end()
@@ -963,14 +973,14 @@ def parse_table(block, source, program):
     seen = {}
     for line in block[2:]:
         if word(line.text) != "row":
-            raise LangError(f"{line.where}: expected a row")
+            raise LangError(line.where, f"expected a row")
         t = Tokens(rest(line.text), line.where, ground=True)
         values = []
         while t.peek()[0] != "end":
             cell = parse_factor(t)
             values.append(Lit(ANY) if isinstance(cell, Wild) else Lit(ground_term(cell, line.where)))
         if len(values) != len(columns):
-            raise LangError(f"{line.where}: {len(values)} value(s) for {len(columns)} column(s)")
+            raise LangError(line.where, f"{len(values)} value(s) for {len(columns)} column(s)")
         env = dict(zip(columns, values))
 
         def fill(x):
@@ -978,9 +988,9 @@ def parse_table(block, source, program):
 
         head = Atom(meaning.pred, tuple(map(fill, meaning.args)), fill(meaning.value))
         if head.value == Lit(ANY):
-            raise LangError(f"{line.where}: _ stands for any value of an argument, not of the value")
+            raise LangError(line.where, f"_ stands for any value of an argument, not of the value")
         if head.args in seen:
-            raise LangError(f"{line.where}: the same row as {seen[head.args]}")
+            raise LangError(line.where, f"the same row as {seen[head.args]}")
         seen[head.args] = line.where
         program.rules.append(Rule(f"{source.name}/{label}", gloss, head, Atom(head.pred, head.args),
                                   (), tuple(signatures(source)), None, (), None, False, source,
@@ -1067,8 +1077,8 @@ def ground_term(term, where):
         if isinstance(term, Call):
             return call(term.fn, [ground_term(a, where) for a in term.args])
     except ValueProblem as e:
-        raise LangError(f"{where}: {e}") from None
-    raise LangError(f"{where}: expected a plain value here")
+        raise LangError(where, f"{e}") from None
+    raise LangError(where, f"expected a plain value here")
 
 
 def ground(atom: Atom, where) -> Atom:
@@ -1133,7 +1143,7 @@ def check_singletons(r: Rule):
             counts[name] = counts.get(name, 0) + 1
     once = sorted(n for n, k in counts.items() if k == 1 and not n.startswith("_") and n not in left)
     if once:
-        raise LangError(f"{r.where}: in {r.label}, {', '.join(once)} "
+        raise LangError(r.where, f"in {r.label}, {', '.join(once)} "
                         f"{'is' if len(once) == 1 else 'are'} written only once. "
                         "For a symbol write :name; to match anything write _")
 
@@ -1228,12 +1238,12 @@ def check(program: Program):
     for r in program.rules:
         known = concluded.setdefault(r.key.pred, len(r.key.args))
         if known != len(r.key.args):
-            raise LangError(f"{r.where}: {r.key.pred} has {known} argument(s) elsewhere")
+            raise LangError(r.where, f"{r.key.pred} has {known} argument(s) elsewhere")
         if r.key.pred in program.facts or r.key.pred in program.judgments:
-            raise LangError(f"{r.where}: {r.key.pred} is declared as something attested, "
+            raise LangError(r.where, f"{r.key.pred} is declared as something attested, "
                             "so a rule cannot conclude it")
         if r.key.pred == "owes" and len(r.key.args) != 4:
-            raise LangError(f"{r.where}: owes(Debtor, Creditor, Kind, Period)")
+            raise LangError(r.where, f"owes(Debtor, Creditor, Kind, Period)")
     for pred in {*program.facts, *program.judgments, *program.terms}:
         if sum(pred in t for t in (program.facts, program.judgments, program.terms)) > 1:
             raise LangError(f"{pred} is declared twice, as different things")
@@ -1248,24 +1258,24 @@ def check(program: Program):
                 arity = program.judgments[atom.pred].atom.args \
                     if atom.pred in program.judgments else None
                 if arity is None:
-                    raise LangError(f"{r.where}: {atom.pred} is not declared as a judgment")
+                    raise LangError(r.where, f"{atom.pred} is not declared as a judgment")
                 arity = len(arity)
                 asks_value = program.judgments[atom.pred].asks_value
                 if asks_value and atom.value is IMPLICIT:
-                    raise LangError(f"{r.where}: {atom.pred} is answered with a value: "
+                    raise LangError(r.where, f"{atom.pred} is answered with a value: "
                                     f"write judged {atom.pred}(...) = V")
                 if not asks_value and atom.value is not IMPLICIT:
-                    raise LangError(f"{r.where}: {atom.pred} is answered yes or no")
+                    raise LangError(r.where, f"{atom.pred} is answered yes or no")
             elif atom.pred in program.facts:
                 arity = len(program.facts[atom.pred].atom.args)
             elif atom.pred in concluded:
                 arity = concluded[atom.pred]
             elif atom.pred in program.judgments:
-                raise LangError(f"{r.where}: {atom.pred} is a judgment; write 'judged {atom.pred}(...)'")
+                raise LangError(r.where, f"{atom.pred} is a judgment; write 'judged {atom.pred}(...)'")
             else:
-                raise LangError(f"{r.where}: nothing declares or concludes {atom.pred}")
+                raise LangError(r.where, f"nothing declares or concludes {atom.pred}")
             if arity != len(atom.args):
-                raise LangError(f"{r.where}: {atom.pred} takes {arity} argument(s)")
+                raise LangError(r.where, f"{atom.pred} takes {arity} argument(s)")
         check_safety(r)
         check_over(program, r)
         check_singletons(r)
@@ -1280,13 +1290,13 @@ def check(program: Program):
                         (program.challenges, program.judgments)):
         for item in what:
             if item.atom.pred not in table:
-                raise LangError(f"{item.where}: {item.atom.pred} is not declared")
+                raise LangError(item.where, f"{item.atom.pred} is not declared")
             if len(item.atom.args) != len(table[item.atom.pred].atom.args):
-                raise LangError(f"{item.where}: wrong number of arguments to {item.atom.pred}")
+                raise LangError(item.where, f"wrong number of arguments to {item.atom.pred}")
     for e in program.expects:
         table = program.judgments if e.kind == "asks" else {**program.facts, **concluded}
         if e.atom.pred not in table:
-            raise LangError(f"{e.where}: nothing declares or concludes {e.atom.pred}")
+            raise LangError(e.where, f"nothing declares or concludes {e.atom.pred}")
     check_types(program)
 
 
@@ -1314,7 +1324,7 @@ def check_types(program: Program):
     def need(where, decl, atom, with_value=True):
         why = type_trouble(decl, atom, with_value)
         if why:
-            raise LangError(f"{where}: {why}")
+            raise LangError(where, f"{why}")
 
     for e in program.events:
         need(e.where, program.facts.get(e.atom.pred), e.atom)
@@ -1326,10 +1336,10 @@ def check_types(program: Program):
             continue
         if d.asks_value:
             if isinstance(a.answer, bool):
-                raise LangError(f"{a.where}: {a.atom.pred} is answered with a value, not yes or no")
+                raise LangError(a.where, f"{a.atom.pred} is answered with a value, not yes or no")
             need(a.where, d, Atom(a.atom.pred, a.atom.args, Lit(a.answer)))
         elif not isinstance(a.answer, bool):
-            raise LangError(f"{a.where}: an answer is yes or no")
+            raise LangError(a.where, f"an answer is yes or no")
     for e in program.expects:
         need(e.where, declared(program, e.atom.pred), e.atom, e.kind == "value")
     for r in program.rules:
@@ -1346,7 +1356,7 @@ def check_safety(r: Rule):
     def need(names, what):
         missing = names - bound
         if missing:
-            raise LangError(f"{r.where}: in {r.label}, {', '.join(sorted(missing))} "
+            raise LangError(r.where, f"in {r.label}, {', '.join(sorted(missing))} "
                             f"has no value in {what}")
 
     def check_sums(x):
@@ -1402,7 +1412,7 @@ def check_over(program, r: Rule):
     bound = set().union(*map(binds, r.body[:split]))
     time = r.key.args[decl.over]
     if not variables(time) <= bound or isinstance(time, Wild):
-        raise LangError(f"{r.where}: {r.label} reads {r.key.pred} before it knows "
+        raise LangError(r.where, f"{r.label} reads {r.key.pred} before it knows "
                         f"{show_expr(time, {})}, the time it rests on earlier values of")
 
 
@@ -1412,27 +1422,27 @@ def check_parties(r: Rule):
         return
     for a in r.key.args[:2]:
         if not (isinstance(a, Lit) and a.value in r.ruleset.parties):
-            raise LangError(f"{r.where}: a contract between "
+            raise LangError(r.where, f"a contract between "
                             f"{' and '.join(map(str, r.ruleset.parties))} can only speak of them")
     if len(r.key.args) < 2:
-        raise LangError(f"{r.where}: {r.key.pred} does not say which parties it concerns")
+        raise LangError(r.where, f"{r.key.pred} does not say which parties it concerns")
 
 
 def check_targets(r: Rule, by_label):
     for label in r.targets:
         if label not in by_label:
-            raise LangError(f"{r.where}: there is no rule {label}")
+            raise LangError(r.where, f"there is no rule {label}")
         for t in by_label[label]:
             if t.key.pred != r.key.pred:
-                raise LangError(f"{r.where}: {r.label} speaks of {r.key.pred}, "
+                raise LangError(r.where, f"{r.label} speaks of {r.key.pred}, "
                                 f"but {label} of {t.key.pred}")
             if r.ruleset.kind == "contract" and t.ruleset.kind == "public" and not t.waivable:
-                raise LangError(f"{r.where}: a contract cannot set aside {label}: "
+                raise LangError(r.where, f"a contract cannot set aside {label}: "
                                 "that rule is not marked waivable")
             if r.ruleset.kind == "contract" and t.ruleset.kind == "contract" \
                     and t.ruleset is not r.ruleset \
                     and set(t.ruleset.parties) != set(r.ruleset.parties):
-                raise LangError(f"{r.where}: {label} is between other parties")
+                raise LangError(r.where, f"{label} is between other parties")
 
 
 def check_attack_cycles(program, by_label):

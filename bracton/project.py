@@ -36,13 +36,20 @@ class Project:
     description: str
     bracton: str                # "0.1": the language version the files are written in
 
-    def file(self, parts) -> Path:
-        """The one file a dotted name means."""
-        return self.root.joinpath(*parts[:-1], parts[-1] + SUFFIX)
-
 
 def is_name(text: str) -> bool:
     return bool(text) and names.scan_name(text, 0) == len(text)
+
+
+def parts_of(name: str) -> list | None:
+    """rules.fica as its parts, or None if it is not a name of names."""
+    parts = [names.normal(part) for part in name.split(".")]
+    return parts if all(is_name(part) for part in parts) else None
+
+
+def file(root: Path, parts) -> Path:
+    """The one file a dotted name means, in the project with this root."""
+    return root.joinpath(*parts[:-1], parts[-1] + SUFFIX)
 
 
 def find_root(directory: Path) -> Path | None:

@@ -16,6 +16,8 @@ import unicodedata
 from functools import cache
 from pathlib import Path
 
+from .where import Said
+
 DATA = Path(__file__).resolve().parent / "unicode"
 
 # Characters that reorder how text is displayed: refused anywhere in a file.
@@ -113,8 +115,8 @@ def deceptive(names: dict) -> list[str]:
     out = []
     for name, where in names.items():
         if mixes_scripts(name):
-            out.append(f"{where}: {name} mixes scripts ({', '.join(sorted(scripts_of(name)))}), "
-                       "so it may not be what it looks like")
+            out.append(Said(where, f"{name} mixes scripts ({', '.join(sorted(scripts_of(name)))}), "
+                                   "so it may not be what it looks like"))
     groups: dict[str, list] = {}
     for name in names:
         groups.setdefault(skeleton(name), []).append(name)
@@ -123,6 +125,6 @@ def deceptive(names: dict) -> list[str]:
             first, *others = sorted(group, key=lambda n: (not n.isascii(), n))
             for other in others:
                 odd = [describe(c) for c in other if c not in first]
-                out.append(f"{names[other]}: {other} looks like {first} ({names[first]}) "
-                           f"but is another name: {', '.join(odd)}")
+                out.append(Said(names[other], f"{other} looks like {first} ({names[first]}) "
+                                             f"but is another name: {', '.join(odd)}"))
     return out
