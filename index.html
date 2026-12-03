@@ -162,8 +162,8 @@
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="data.js"></script>
-<script src="plane.js"></script>
+<script src="data.js?v=3bc51a685b"></script>
+<script src="plane.js?v=40736d33be"></script>
 <script>
 (function () {
   'use strict';
@@ -234,12 +234,12 @@
   function engine() {
     if (worker) return worker;
     const send = (id, form) => {
-      inPage = inPage || import('./engine.js');
+      inPage = inPage || import(`./engine.js?v=${CODE.engine || ''}`);
       inPage.then(m => m.answer(form)).then(result => ({ id, result }), err => ({ id, error: String(err && err.message || err) }))
         .then(reply => { if (reply.id === asked) shown(reply); });
     };
     try {
-      const w = new Worker('engine.js', { type: 'module' });
+      const w = new Worker(`engine.js?v=${CODE.engine || ''}`, { type: 'module' });
       w.onmessage = e => { heard = true; if (e.data.id === asked) shown(e.data); };
       w.onerror = e => { e.preventDefault(); if (!heard) { worker = { postMessage: m => send(m.id, m.form) }; worker.postMessage({ id: asked, form: last }); } };
       worker = w;
