@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Bracton Interleaved Edition</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+  /* Layout: one table, edge to edge. Every official page of the code lies on it under its title, and
+     beside each page with an encoded passage lies a blue sheet of Bracton, tied to it by threads. */
+  :root {
+    --desk: #cfd4d8;          /* the table */
+    --ink: #1b2126;           /* writing on the table: the title, chapter names */
+    --ink-soft: #586169;
+    --panel: #f5f6f7;
+    --line: #b9c0c6;
+    --halo: #ffffff;          /* behind words written across the pages */
+    --page-ink: #1b2126;      /* the pages are printed paper in either theme */
+    --page-dim: 1;            /* how brightly they show */
+    --mark: #f9cf2b;          /* highlighter */
+    --wash: #fdf0b4;
+    --wash-strong: #fbdc5c;
+    --pen: #2748c4;           /* the annotator's ink: threads, and a sheet's edge */
+    --sheet: #e3e9fb;         /* a sheet of Bracton */
+    --sheet-ink: #1b2126;
+    --sheet-soft: #55606b;
+    --sheet-kw: #1c3fb0;
+    --sheet-head: #a84300;    /* the name a rule concludes */
+    --sheet-lit: #fdf0b4;
+    --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --field: #ffffff;         /* a field on a sheet, which is paper in either theme */
+    --field-line: #9aa6c4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --desk: #0e1114; --ink: #e8eaec; --ink-soft: #9ba4ac; --panel: #171b20; --line: #333b43;
+      --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --desk: #0e1114; --ink: #e8eaec; --ink-soft: #9ba4ac; --panel: #171b20; --line: #333b43;
+    --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; color-scheme: dark;
+  }
+
+  html, body { height: 100%; }
+  body { background: var(--desk); color: var(--ink); font: 14px/1.45 var(--sans); overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible, canvas:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+
+  .table { position: relative; height: 100%; overflow: hidden; }
+  .table canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -3px; }
+  .controls { position: absolute; top: 12px; right: max(16px, env(safe-area-inset-right, 0px)); display: flex; gap: 6px; }
+  .controls button { height: 30px; min-width: 30px; padding: 0 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
+                     font-size: 13px; font-weight: 500; }
+  .controls button:hover { border-color: var(--ink-soft); }
+
+  /* A form on a sheet, laid on the plane beside the page it works out. It is drawn at the plane's
+     size, a sheet wide (850) and a page high (1100), and scaled with it. */
+  .form-sheet { position: absolute; left: 0; top: 0; width: 850px; height: 1100px; transform-origin: 0 0;
+                box-sizing: border-box; padding: 54px 40px 40px 50px; display: flex; flex-direction: column;
+                background: var(--sheet); color: var(--sheet-ink); box-shadow: inset 6px 0 0 var(--pen);
+                font: 17px/1.45 var(--sans); cursor: grab; touch-action: none; }
+  .form-sheet .running { display: flex; justify-content: space-between; margin: 0 0 34px; font: 9.5px var(--mono); color: var(--sheet-soft); }
+  .form-sheet h2 { margin: 0 0 8px; font: 600 34px/1.15 var(--serif); }
+  .form-sheet .lede { margin: 0 0 24px; max-width: 64ch; color: var(--sheet-soft); }
+  .form-sheet form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; margin: 0 0 22px; cursor: auto; }
+  .form-sheet label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; letter-spacing: .02em; }
+  .form-sheet label span { font-weight: 400; color: var(--sheet-soft); }
+  .form-sheet input, .form-sheet select { font: 400 18px var(--sans); color: var(--sheet-ink); padding: 7px 10px; border-radius: 3px;
+                                          background: var(--field); border: 1px solid var(--field-line); min-width: 0; }
+  .form-sheet input { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .form-sheet input:focus-visible, .form-sheet select:focus-visible, .form-sheet button:focus-visible,
+  .form-sheet summary:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+  .form-sheet .answer { margin: 0 0 6px; padding: 14px 0 12px; border-top: 1px solid var(--field-line); border-bottom: 1px solid var(--field-line); cursor: auto; }
+  .form-sheet .answer .what { font-size: 14px; font-weight: 600; letter-spacing: .02em; }
+  .form-sheet .answer .amount { font: 600 40px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+  .form-sheet .answer .note { color: var(--sheet-soft); }
+  .form-sheet .answer .open { font: 600 26px/1.25 var(--serif); }
+  .form-sheet details { margin: 10px 0 0; cursor: auto; }
+  .form-sheet summary { cursor: pointer; font-size: 14px; font-weight: 600; letter-spacing: .02em; }
+  .form-sheet pre { margin: 8px 0 0; padding: 10px 12px; background: var(--field); border-radius: 3px; font: 12.5px/1.5 var(--mono);
+                    overflow-x: auto; white-space: pre; }
+  .form-sheet .how { margin: 16px 0 6px; font-size: 14px; font-weight: 600; letter-spacing: .02em; }
+  .form-sheet .proof { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 0 4px 0 0; list-style: none;
+                       font: 12.5px/1.55 var(--mono); cursor: auto; overscroll-behavior: contain; }
+  .form-sheet .proof li { padding-left: calc(var(--d) * 16px); text-indent: -16px; margin-left: 16px; overflow-wrap: anywhere; }
+  .form-sheet .proof .gloss { font-family: var(--serif); font-style: italic; color: var(--sheet-soft); font-size: 14px; }
+  .form-sheet .proof .fact { color: var(--sheet-soft); }
+  .form-sheet .proof button { font: 600 12.5px var(--mono); color: var(--sheet-kw); text-decoration: underline;
+                              text-decoration-color: color-mix(in srgb, var(--sheet-kw) 40%, transparent); text-underline-offset: 2px; }
+  .form-sheet .proof button:hover { background: var(--sheet-lit); }
+  .form-sheet .proof .rule { font-weight: 600; color: var(--sheet-kw); }
+
+  /* where a name is defined and used: a small list beside the name that was clicked */
+  .names { position: absolute; width: min(380px, calc(100% - 32px)); max-height: min(60%, 460px); overflow-y: auto; padding: 10px 0 6px;
+           background: var(--panel); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 6px 24px rgba(0, 0, 0, .28); }
+  .names h2 { margin: 0 12px 4px; font: 600 14px/1.3 var(--mono); overflow-wrap: anywhere; }
+  .names h3 { margin: 8px 12px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); }
+  .names ul { list-style: none; margin: 0; padding: 0; }
+  .names li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; padding: 5px 12px; text-align: left; }
+  .names li button:hover, .names li button:focus-visible { background: var(--wash); color: var(--page-ink); outline: none; }
+  .names .what { font: 600 12.5px/1.35 var(--mono); overflow-wrap: anywhere; }
+  .names .what span { font-weight: 400; color: var(--ink-soft); }
+  .names .page { font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .names .gloss { grid-column: 1 / -1; font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
+  .names li button:hover .gloss, .names li button:hover .page, .names li button:hover .what span { color: var(--page-ink); }
+</style>
+</head>
+<body>
+
+<section class="table" aria-label="Title 26 of the United States Code, page by page, with Bracton laid beside the pages it encodes">
+  <canvas id="plane" tabindex="0" aria-label="Every page of Title 26 laid out in rows under its title, with sheets of Bracton beside some. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus from the keyboard."></canvas>
+  <div class="form-sheet" id="tax-form" hidden aria-labelledby="tax-form-title">
+    <div class="running"><span>site/form.py, on rules/title26/sec1.brac</span><span>beside page 25</span></div>
+    <h2 id="tax-form-title">Section 1, worked out</h2>
+    <p class="lede">Fill in a return. The interpreter, running in this page, works out the tax section 1
+      imposes and shows each step and the rule it rests on; a rule's label takes you to it.</p>
+    <form autocomplete="off">
+      <label>Taxable year
+        <select name="year">
+          <option value="2018" selected>2018</option>
+          <option value="1993">1993, the printed tables</option>
+          <option>2019</option><option>2020</option><option>2021</option><option>2022</option>
+          <option>2023</option><option>2024</option><option>2025</option><option>2026</option>
+        </select></label>
+      <label>Filing status
+        <select name="status">
+          <option value="single" selected>Single</option>
+          <option value="joint">Married, filing jointly</option>
+          <option value="separate">Married, filing separately</option>
+          <option value="head">Head of household</option>
+          <option value="surviving">Surviving spouse</option>
+          <option value="estate">An estate</option>
+          <option value="trust">A trust</option>
+        </select></label>
+      <label>Taxable income <span>section 63</span>
+        <input name="income" inputmode="decimal" value="50,000"></label>
+      <label>Net capital gain <span>section 1222, before (h)(2)</span>
+        <input name="gain" inputmode="decimal" placeholder="0"></label>
+      <label>Qualified dividend income <span>(h)(11)</span>
+        <input name="dividends" inputmode="decimal" placeholder="0"></label>
+    </form>
+    <div class="answer" aria-live="polite"><div class="what">Tax imposed by section 1</div><div class="state">Not yet worked out.</div></div>
+    <details><summary>The ledger the form makes</summary><pre class="ledger"></pre></details>
+    <div class="how">How</div>
+    <ol class="proof"></ol>
+  </div>
+  <div class="controls">
+    <button id="form" title="The tax form beside section 1">Tax form</button>
+    <button id="out" aria-label="Zoom out">−</button>
+    <button id="in" aria-label="Zoom in">+</button>
+    <button id="fit">Whole title</button>
+  </div>
+  <div class="names" id="names" role="dialog" aria-label="Where the name is defined and used" tabindex="-1" hidden></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="data.js"></script>
+<script src="plane.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const plane = Plane.create($('plane'));
+  $('in').addEventListener('click', () => plane.zoomBy(1.8));
+  $('out').addEventListener('click', () => plane.zoomBy(1 / 1.8));
+  $('fit').addEventListener('click', () => plane.fit());
+  // Where a name is defined and where it is used, listed beside the name when it is clicked.
+  const names = $('names'), canvas = $('plane');
+  const close = () => { names.hidden = true; };
+  function listed(title, entries) {
+    if (!entries.length) return [];
+    const head = document.createElement('h3'), list = document.createElement('ul');
+    head.textContent = title;
+    for (const entry of entries) {
+      const item = document.createElement('li'), go = document.createElement('button');
+      const what = document.createElement('span'), page = document.createElement('span'), kind = document.createElement('span');
+      what.className = 'what'; page.className = 'page';
+      kind.textContent = entry.kind + ' ';
+      what.append(kind, entry.label);
+      page.textContent = entry.here ? 'here' : 'p. ' + entry.page;
+      go.append(what, page);
+      if (entry.gloss) { const gloss = document.createElement('span'); gloss.className = 'gloss'; gloss.textContent = entry.gloss; go.append(gloss); }
+      go.addEventListener('click', () => { close(); plane.goTo(entry); canvas.focus(); });
+      item.append(go); list.append(item);
+    }
+    return [head, list];
+  }
+  plane.onnames = (found, x, y) => {
+    const title = document.createElement('h2');
+    title.textContent = found.name;
+    const defined = listed(found.defined.some(d => d.kind === 'rule' || d.kind === 'table') ? 'Defined by' : 'Declared', found.defined);
+    const used = listed('Used by', found.used);
+    // clicked where it is defined, its uses come first; clicked where it is used, its definitions do
+    names.replaceChildren(title, ...(found.defines ? [...used, ...defined] : [...defined, ...used]));
+    names.scrollTop = 0;
+    names.hidden = false;
+    const box = canvas.getBoundingClientRect();
+    names.style.left = Math.max(16, Math.min(x + 14, box.width - names.offsetWidth - 16)) + 'px';
+    names.style.top = Math.max(12, Math.min(y + 14, box.height - names.offsetHeight - 12)) + 'px';
+    names.focus();
+  };
+  canvas.addEventListener('pointerdown', close);
+  canvas.addEventListener('wheel', close, { passive: true });
+  names.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); canvas.focus(); } });
+
+  // The form beside section 1, on the plane: placed with it each frame, shown once it can be read,
+  // and worked out by the interpreter in a worker, from the first time it is shown.
+  const sheet = $('tax-form'), fields = sheet.querySelector('form');
+  let worker = null, asked = 0, timer = 0;
+  plane.onframe = (cam, forms) => {
+    for (const f of forms) {
+      const el = $(f.id);
+      if (!el) continue;
+      const k = cam.k, x = (f.x - cam.x) * k, y = (f.y - cam.y) * k, box = canvas.getBoundingClientRect();
+      const near = x < box.width && y < box.height && x + f.w * k > 0 && y + f.h * k > 0, show = near && f.w * k >= 230;
+      if (show) el.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+      if (near && f.w * k >= 40 && el === sheet && !worker) work();     // Python is slow to start: begin on the way in
+      if (el.hidden === show) el.hidden = !show;
+    }
+  };
+  $('form').addEventListener('click', () => plane.toForm('tax-form'));
+  // A worker if the page may start one; if not, the same script, imported by the page.
+  let inPage = null, heard = false;
+  function engine() {
+    if (worker) return worker;
+    const send = (id, form) => {
+      inPage = inPage || import('./engine.js');
+      inPage.then(m => m.answer(form)).then(result => ({ id, result }), err => ({ id, error: String(err && err.message || err) }))
+        .then(reply => { if (reply.id === asked) shown(reply); });
+    };
+    try {
+      const w = new Worker('engine.js', { type: 'module' });
+      w.onmessage = e => { heard = true; if (e.data.id === asked) shown(e.data); };
+      w.onerror = e => { e.preventDefault(); if (!heard) { worker = { postMessage: m => send(m.id, m.form) }; worker.postMessage({ id: asked, form: last }); } };
+      worker = w;
+    } catch (err) {
+      worker = { postMessage: m => send(m.id, m.form) };
+    }
+    return worker;
+  }
+  let last = null;
+  const answer = sheet.querySelector('.answer .state'), proof = sheet.querySelector('.proof');
+  function say(html) { answer.innerHTML = html; }
+  function work() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const form = Object.fromEntries(new FormData(fields));
+      last = form;
+      const first = !worker;
+      engine().postMessage({ id: ++asked, form });
+      if (!first) { if (answered) say('<span class="note">Working it out…</span>'); return; }
+      const began = performance.now(), waiting = setInterval(() => {
+        const s = Math.round((performance.now() - began) / 1000);
+        if (answered) clearInterval(waiting);
+        else if (s < 90) say(`<span class="note">Starting Python in this page, ${s} s: some seconds, more on a slow machine; `
+          + 'a few megabytes to fetch the first time.</span>');
+        else {
+          clearInterval(waiting);
+          say('<span class="note">Python has not started. This host may not let a page run it; served from the '
+            + 'site\'s own address, or by <code>python3 -m http.server</code> in site/build, it does.</span>');
+        }
+      }, 1000);
+    }, 180);
+  }
+  fields.addEventListener('input', work);
+  fields.addEventListener('submit', e => { e.preventDefault(); work(); });
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let answered = false;
+  function shown({ result, error }) {
+    answered = true;
+    if (error) { say(`<span class="note">The interpreter did not run: ${esc(error)}</span>`); return; }
+    if (!result) return;
+    sheet.querySelector('.ledger').textContent = result.ledger || '';
+    if (result.problem && !result.ledger) { say(`<span class="note">${esc(result.problem)}</span>`); proof.replaceChildren(); return; }
+    const year = fields.elements.year.value;
+    if (result.decided) say(`<div class="amount">${esc(result.amount)}</div><div class="note">for a taxable year beginning in ${esc(year)}</div>`);
+    else say(`<div class="open">Not decided</div>` + result.issues.map(i =>
+      `<div class="note">${esc(i.replace(/^not encoded: /, 'Open issue: ').replace(/: tax_imposed\(.*\)$/, '.'))}</div>`).join('')
+      + (result.problem ? `<div class="note">${esc(result.problem)}</div>` : ''));
+    proof.replaceChildren(...result.proof.map(step => {
+      const li = document.createElement('li');
+      li.style.setProperty('--d', step.depth);
+      li.className = step.kind;
+      if (step.label !== undefined) {
+        const before = step.text.slice(0, step.at), after = step.text.slice(step.at + step.label.length);
+        let label;
+        if (plane.hasLine(step.path, step.line)) {
+          label = document.createElement('button');
+          label.type = 'button';
+          label.title = `${step.path}, line ${step.line}`;
+          label.addEventListener('click', () => plane.goToLine(step.path, step.line));
+        } else label = document.createElement('span');
+        label.className = 'rule';
+        label.textContent = step.label;
+        li.append(before, label, after);
+      } else li.textContent = step.text;
+      return li;
+    }));
+  }
+  // over the form, the wheel zooms the plane, but where the proof can scroll it scrolls; a drag
+  // on the sheet, but not in a field or the proof, moves the plane
+  sheet.addEventListener('wheel', e => {
+    const list = e.target.closest('.proof, pre');
+    if (list && (e.deltaY < 0 ? list.scrollTop > 0 : list.scrollTop + list.clientHeight < list.scrollHeight - 1)) return;
+    e.preventDefault();
+    const box = canvas.getBoundingClientRect();
+    plane.wheel(e.clientX - box.left, e.clientY - box.top, e.deltaY, e.deltaMode, e.ctrlKey);
+  }, { passive: false });
+  let drag = null;
+  sheet.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('form, .proof, details, .answer, button, a')) return;
+    drag = { x: e.clientX, y: e.clientY }; sheet.setPointerCapture(e.pointerId);
+  });
+  sheet.addEventListener('pointermove', e => {
+    if (!drag) return;
+    plane.panBy(e.clientX - drag.x, e.clientY - drag.y);
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  const drop = () => { drag = null; };
+  sheet.addEventListener('pointerup', drop);
+  sheet.addEventListener('pointercancel', drop);
+
+  // a link may name a page, #p25, or the form, #form
+  const toNamedPage = () => {
+    const m = /^#p(\d+)$/.exec(location.hash);
+    if (m) plane.toPage(+m[1]); else if (location.hash === '#form') plane.toForm('tax-form');
+  };
+  plane.onready = toNamedPage;
+  window.addEventListener('hashchange', toNamedPage);
+})();
+</script>
+</body>
+</html>
