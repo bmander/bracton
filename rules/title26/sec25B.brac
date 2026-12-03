@@ -8,9 +8,10 @@ public sec25B "Elective deferrals and IRA contributions by certain individuals: 
 # taxpayer, as in section 1: name the couple. But the section counts by individual: each spouse is
 # or is not an eligible individual, with that spouse's own contributions, own $2,000 and own
 # distributions. So a joint return states its two spouses (`spouse_on_return`), and contributions,
-# distributions and whether one is a student are stated for the taxpayer and a person on the return:
-# on any other return the person is the taxpayer. Section 1(g)'s `age_at_close` works out each
-# person's age from the day of birth that person attests (`born`). The credit is concluded as `credit(T, Y, :sec25B)`, none of
+# distributions and the months one was a full-time student are stated for the taxpayer and a person
+# on the return: on any other return the person is the taxpayer. Section 1(g)'s `age_at_close` works
+# out each person's age from the day of birth that person attests (`born`), and elsewhere.brac who is
+# a student (section 152(f)(2)) from the months. The credit is concluded as `credit(T, Y, :sec25B)`, none of
 # it refundable; section 26 limits it.
 #
 # What is decided: for a taxable year beginning after 2017, the credit, where the price indexes the
@@ -66,9 +67,6 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD, Day: date, N: n
 
 fact agi_increase_without_911_931_933(Taxpayer, Year) = Amount
     "how much more the adjusted gross income for the taxable year would be, figured without regard to sections 911, 931 and 933"
-    attested by Taxpayer
-fact student_152f2(Taxpayer, Person, Year)
-    "the person is a student as section 152(f)(2) defines one: full-time, in each of 5 calendar months of the calendar year the taxable year begins in"
     attested by Taxpayer
 fact retirement_contribution_25B(Taxpayer, Person, Year, Contribution) = Amount
     "what the person put in for the taxable year: qualified retirement contributions as section 219(e) defines them (:sec219e); elective deferrals as section 402(g)(3) defines them (:sec402g3); elective deferrals of compensation under an eligible deferred compensation plan (section 457(b)) of an eligible employer described in section 457(e)(1)(A) (:sec457b); voluntary employee contributions to a qualified retirement plan as section 4974(c) defines one (:sec4974c)"

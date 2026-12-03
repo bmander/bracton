@@ -10,9 +10,18 @@ public sec45S "Employer credit for paid family and medical leave: 26 U.S.C. 45S 
 # Read into the text, where it does not say so in words: the rate of payment is a percentage of the
 # wages normally paid; (b)(1) limits the credit for an employee to the normal hourly wage times the
 # hours of leave, as it says.
-# Not encoded, and taken as stated: who is an eligible employer (the written policy of (c)) and a
-# qualifying employee ((d)), what is family and medical leave ((e)), the wages of (g) paid for it
-# (no more than 12 weeks, as (b)(3) limits), and the hourly rate of (b)(2).
+# Who is an eligible employer is worked out under (c)(1), (c)(2) and (c)(4) from what the written
+# policy provides: the weeks of leave for an employee who is not part-time; for each part-time
+# employee, the hours of leave and the hours the employee is expected to work in a week; the rate
+# of payment; and, for an employer that offers leave to employees title I of the Family and Medical
+# Leave Act does not cover, whether the policy forbids interference and discrimination.
+# Read into the text: a week of leave is the hours the employee is expected to work in a week, so a
+# part-time employee is to be given at least the full-time weeks times the hours expected of the
+# employee in one; a part-time employee whose leave is not stated is given none.
+# Not encoded, and taken as stated: who is a qualifying employee ((d)) and a part-time employee
+# (section 4980E(d)(4)(B)), what the policy's terms say, who is one employer under (c)(3), what is
+# family and medical leave ((e)), the wages of (g) paid for it (no more than 12 weeks, as (b)(3)
+# limits), and the hourly rate of (b)(2).
 
 use rules.title26.elsewhere
 
@@ -20,12 +29,25 @@ link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/45S"
 
-types Employer: party, Worker: party, Year: number, Amount: USD, Percent: number, Hours: number
+types Employer: party, Worker: party, Year: number, Amount: USD, Percent: number, Hours: number, Weeks: number
 
-fact eligible_employer_45S(Employer, Year) "has in place a written policy that meets the requirements of subsection (c)"
+fact leave_policy_weeks_45S(Employer, Year) = Weeks
+    "the weeks of annual paid family and medical leave the employer's written policy provides a qualifying employee who is not a part-time employee (as section 4980E(d)(4)(B) defines one), not counting leave a State or local government pays for or State or local law requires"
+    attested by Employer
+fact part_time_hours_45S(Employer, Worker, Year) = Hours
+    "the qualifying employee is a part-time employee (section 4980E(d)(4)(B)), expected to work the hours during any week"
+    attested by Employer
+fact part_time_leave_45S(Employer, Worker, Year) = Hours
+    "the hours of annual paid family and medical leave the written policy provides the part-time employee, not counting leave a State or local government pays for or State or local law requires"
     attested by Employer
 fact leave_pay_rate_45S(Employer, Year) = Percent
-    "the rate of payment under the policy, as a percentage of the wages normally paid"
+    "the rate of payment the written policy requires under the program, as a percentage of the wages normally paid to the employee for services performed for the employer"
+    attested by Employer
+fact leave_to_uncovered_45S(Employer, Year)
+    "the employer offers paid family and medical leave to qualifying employees who are not covered by title I of the Family and Medical Leave Act of 1993, as amended"
+    attested by Employer
+fact noninterference_45S(Employer, Year)
+    "the employer provides paid family and medical leave in compliance with a written policy which ensures that it will not interfere with, restrain or deny the exercise of, or the attempt to exercise, any right under the policy, and will not discharge or in any other manner discriminate against any individual for opposing any practice the policy prohibits"
     attested by Employer
 fact leave_wages_45S(Employer, Worker, Year) = Amount
     "the wages paid to a qualifying employee while on family and medical leave, no more than 12 weeks of it, not counted for another credit of the subpart"
@@ -36,6 +58,45 @@ fact leave_hours_45S(Employer, Worker, Year) = Hours "the hours of family and me
     attested by Employer
 fact elects_out_45S(Employer, Year) "elects to have this section not apply for the taxable year"
     attested by Employer
+
+term eligible_employer_45S(Employer, Year) "an eligible employer, as subsection (c) defines one"
+
+# ---- (c): an eligible employer
+
+rule 45S(c)(1)(A)(ii) "a part-time employee is given less than the full-time weeks of leave, in the hours expected of the employee in a week"
+    cites "an amount of annual paid family and medical leave that is not less than an amount which bears the same ratio to the amount of annual paid family and medical leave that is provided to a qualifying employee described in clause (i)"
+    cites 45S(c)(1)(A)(ii)(I) "the number of hours the employee is expected to work during any week, bears to"
+    cites 45S(c)(4) "any leave which is paid by a State or local government or required by State or local law shall not be taken into account"
+    part_time_short_45S(E, Y)
+    when
+        leave_policy_weeks_45S(E, Y) = Weeks
+        part_time_hours_45S(E, W, Y) = Hours
+        Leave = sum of part_time_leave_45S(E, W, Y)
+        Leave < Weeks * Hours
+
+rule 45S(c)(1) "an eligible employer: a written policy of at least 2 weeks of annual paid leave for an employee not part-time, and as much in proportion for one who is, at a rate of no less than 50 percent of normal wages"
+    cites "The term ""eligible employer"" means any employer who has in place a written policy that meets the following requirements"
+    cites 45S(c)(1)(A)(i) "not less than 2 weeks of annual paid family and medical leave"
+    cites 45S(c)(1)(B) "The policy requires that the rate of payment under the program is not less than 50 percent of the wages normally paid"
+    cites 45S(c)(4) "any leave which is paid by a State or local government or required by State or local law shall not be taken into account"
+    eligible_employer_45S(E, Y)
+    when
+        leave_policy_weeks_45S(E, Y) = Weeks
+        Weeks >= 2
+        not part_time_short_45S(E, Y)
+        leave_pay_rate_45S(E, Y) = Rate
+        Rate >= 50
+
+rule 45S(c)(2) "but an employer that offers paid leave to employees the Family and Medical Leave Act does not cover must have a written policy against interference and discrimination"
+    cites 45S(c)(2)(A) "An added employer shall not be treated as an eligible employer unless such employer provides paid family and medical leave in compliance with a written policy which ensures that the employer"
+    cites 45S(c)(2)(B)(i) "The term ""added employee"" means a qualifying employee who is not covered by title I of the Family and Medical Leave Act of 1993, as amended"
+    cites 45S(c)(2)(B)(ii) "who offers paid family and medical leave to added employees"
+    disapplies 45S(c)(1) for eligible_employer_45S(E, Y)
+    when
+        leave_to_uncovered_45S(E, Y)
+        not noninterference_45S(E, Y)
+
+# ---- (a) and (b): the credit
 
 rule 45S(a)(2) "12.5 percent, increased by 0.25 points for each point the rate of payment is over 50 percent, to no more than 25 percent"
     cites "12.5 percent increased (but not above 25 percent) by 0.25 percentage points for each percentage point by which the rate of payment"

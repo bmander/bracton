@@ -85,9 +85,9 @@ expect credit_25B(the_parks, pat, 2024) = $400
 expect credit_25B(the_parks, quinn, 2024) = $200
 expect credit(the_parks, 2024, sec25B) = $600
 
-# (c)(2)(B), a joint return on which one spouse is a full-time student: $30,000 is not over $46,000,
-# 50 percent, but only of Lin's $2,000; Mo is not an eligible individual, so Mo's $1,000 counts for
-# nothing. 50% x $2,000 = $1,000
+# (c)(2)(B), a joint return on which one spouse is a full-time student, in five months of the year
+# (section 152(f)(2)): $30,000 is not over $46,000, 50 percent, but only of Lin's $2,000; Mo is not
+# an eligible individual, so Mo's $1,000 counts for nothing. 50% x $2,000 = $1,000
 event spouse_at_close(the_lims, 2024) on 2025-04-15 attested by the_lims
 event joint_return(the_lims, 2024) on 2025-04-15 attested by the_lims
 event spouse_on_return(the_lims, lin, 2024) on 2025-04-15 attested by the_lims
@@ -95,12 +95,34 @@ event spouse_on_return(the_lims, mo, 2024) on 2025-04-15 attested by the_lims
 assume adjusted_gross_income(the_lims, 2024) = $30,000
 event born(lin) = 1997-06-15 on 2025-04-15 attested by lin
 event born(mo) = 2000-06-15 on 2025-04-15 attested by mo
-event student_152f2(the_lims, mo, 2024) on 2025-04-15 attested by the_lims
+event full_time_student(the_lims, mo, 2024, 1) on 2025-04-15 attested by the_lims
+event full_time_student(the_lims, mo, 2024, 2) on 2025-04-15 attested by the_lims
+event full_time_student(the_lims, mo, 2024, 3) on 2025-04-15 attested by the_lims
+event full_time_student(the_lims, mo, 2024, 4) on 2025-04-15 attested by the_lims
+event full_time_student(the_lims, mo, 2024, 9) on 2025-04-15 attested by the_lims
 event retirement_contribution_25B(the_lims, lin, 2024, sec402g3) = $2,000 on 2025-04-15 attested by the_lims
 event retirement_contribution_25B(the_lims, mo, 2024, sec219e) = $1,000 on 2025-04-15 attested by the_lims
 expect eligible_individual_25B(the_lims, lin, 2024)
 expect no eligible_individual_25B(the_lims, mo, 2024)
 expect credit(the_lims, 2024, sec25B) = $1,000
+
+# The same, but Mo was a full-time student in four months only: not a student, so an eligible
+# individual. 50% x ($2,000 + $1,000) = $1,500
+event spouse_at_close(the_rays, 2024) on 2025-04-15 attested by the_rays
+event joint_return(the_rays, 2024) on 2025-04-15 attested by the_rays
+event spouse_on_return(the_rays, ray, 2024) on 2025-04-15 attested by the_rays
+event spouse_on_return(the_rays, sol, 2024) on 2025-04-15 attested by the_rays
+assume adjusted_gross_income(the_rays, 2024) = $30,000
+event born(ray) = 1997-06-15 on 2025-04-15 attested by ray
+event born(sol) = 2000-06-15 on 2025-04-15 attested by sol
+event full_time_student(the_rays, sol, 2024, 1) on 2025-04-15 attested by the_rays
+event full_time_student(the_rays, sol, 2024, 2) on 2025-04-15 attested by the_rays
+event full_time_student(the_rays, sol, 2024, 3) on 2025-04-15 attested by the_rays
+event full_time_student(the_rays, sol, 2024, 4) on 2025-04-15 attested by the_rays
+event retirement_contribution_25B(the_rays, ray, 2024, sec402g3) = $2,000 on 2025-04-15 attested by the_rays
+event retirement_contribution_25B(the_rays, sol, 2024, sec219e) = $1,000 on 2025-04-15 attested by the_rays
+expect eligible_individual_25B(the_rays, sol, 2024)
+expect credit(the_rays, 2024, sec25B) = $1,500
 
 # (c)(2)(A), a 19-year-old for whom a parent is allowed a deduction under section 151: not an
 # eligible individual, so nothing, though $10,000 would be 50 percent

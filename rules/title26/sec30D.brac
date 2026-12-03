@@ -14,15 +14,27 @@ public sec30D "Clean vehicle credit: 26 U.S.C. 30D (United States Code, 2024 edi
 # The part of the credit for depreciable property is a business credit under (c)(1) and is not
 # figured here; the rest is, by (c)(2), a credit of subpart A, and section 26 limits it with them.
 #
+# Who has a new clean vehicle is worked out from what the records of the vehicle show, under (d)(1)
+# to (d)(4) and (d)(6): its wheels, weight rating (elsewhere.brac) and battery capacity, its maker
+# and whether the maker has an agreement with the Secretary, and the seller's report. Section 25E
+# reads the same requirements, (C) to (F) and (H) but for its clause (iv), of a vehicle sold used.
+#
 # Read into the text, where it does not say so in words: a battery meets the requirement of
 # (e)(1)(A) or (e)(2)(A) when the percentage stated for it is at least the applicable percentage
 # for the year the vehicle was placed in service; the first applicable percentages, for a vehicle
 # placed in service after the proposed guidance and before 2024, are taken from April 18, 2023.
-# Not encoded, and taken as stated: whether a vehicle is a new clean vehicle under (d) (including a
-# fuel cell vehicle under (d)(6) and the seller's report under (d)(1)(H)); the percentages of value
-# certified under (e); whether a foreign entity of concern had a hand in the battery ((d)(7));
-# the classification of (f)(11)(C); the regulations of (e)(3), (f)(5) and (g); the dealer's
-# registration and payment under (g)(2), and (g)(7) to (g)(9).
+# Where the weight rating is not on record, or the capacity of the battery of a vehicle propelled
+# by an electric motor, whether it is a new clean vehicle is an open issue; whether the manufacturer
+# has an agreement with the Secretary is attested by the manufacturer or the Secretary, and is
+# taken to hold whenever the vehicle was made.
+# Not encoded, and taken as stated: whether the original use commences with the taxpayer, whether
+# a vehicle is made primarily for public roads, treated as a motor vehicle under the Clean Air Act,
+# propelled to a significant extent by an electric motor, finally assembled in North America
+# ((d)(5)), or a new qualified fuel cell motor vehicle (section 30B(b)(3), for (d)(6)), and what the
+# seller's report contains; the percentages of value certified under (e); whether a foreign entity
+# of concern had a hand in the battery ((d)(7)); the classification of (f)(11)(C); the regulations
+# of (e)(3), (f)(5) and (g); the dealer's registration and payment under (g)(2), and (g)(7) to
+# (g)(9).
 
 use rules.title26.elsewhere
 use rules.title26.sec2
@@ -31,11 +43,12 @@ link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/30D"
 
-types Taxpayer: party, Dealer: party, Vehicle: symbol, Year: number, Amount: USD, Day: date, Percent: number,
-    Class: one of (:van, :suv, :pickup, :other), Part: one of (:critical_minerals, :battery_components)
+types Taxpayer: party, Dealer: party, Maker: party, Vehicle: symbol, Year: number, Amount: USD, Day: date,
+    Percent: number, Wheels: number, KWh: number,
+    Class: one of (:van, :suv, :pickup, :other), Part: one of (:critical_minerals, :battery_components),
+    Requirement: one of (:a, :b, :c, :d, :e, :f, :g, :h, :h_iv)
 
-fact clean_vehicle_placed(Taxpayer, Vehicle) = Day
-    "the date the taxpayer placed in service a new clean vehicle, as subsection (d) defines one, bought for use or lease and not resale"
+fact vehicle_placed_30D(Taxpayer, Vehicle) = Day "the date the taxpayer placed the vehicle in service"
     attested by Taxpayer
 fact battery_percent_30D(Taxpayer, Vehicle, Part) = Percent
     "the percentage of the value of the battery's applicable critical minerals extracted or processed in the United States or a free trade partner, or recycled in North America; or of its components manufactured or assembled in North America; as certified"
@@ -61,6 +74,166 @@ fact credited_before_30D(Taxpayer, Vehicle) "a credit under this section has alr
 fact transferred_30D(Taxpayer, Vehicle) = Dealer
     "the taxpayer elected under subsection (g) to have the credit allowed to the dealer who sold the vehicle, and was paid it"
     attested by Taxpayer
+
+# ---- (d): a new clean vehicle, and what of it section 25E reads
+
+fact original_use_30D(Taxpayer, Vehicle) "the original use of the vehicle commences with the taxpayer"
+    attested by Taxpayer
+fact for_use_30D(Taxpayer, Vehicle) "the taxpayer acquired the vehicle for use or lease, and not for resale"
+    attested by Taxpayer
+fact maker_30D(Taxpayer, Vehicle) = Maker
+    "the vehicle's manufacturer, within the meaning of the regulations the Administrator of the Environmental Protection Agency prescribes for title II of the Clean Air Act"
+    attested by Taxpayer
+fact qualified_manufacturer_30D(Maker)
+    "the manufacturer has a written agreement with the Secretary to make periodic written reports to the Secretary of the vehicle identification number, and the other information the Secretary requires, of each vehicle it manufactures"
+    attested by Maker or :secretary
+fact clean_air_act_30D(Taxpayer, Vehicle) "the vehicle is treated as a motor vehicle for purposes of title II of the Clean Air Act"
+    attested by Taxpayer
+fact road_vehicle_30D(Taxpayer, Vehicle)
+    "the vehicle is manufactured primarily for use on public streets, roads and highways, and is not one operated exclusively on a rail or rails"
+    attested by Taxpayer
+fact wheels_30D(Taxpayer, Vehicle) = Wheels "the number of wheels the vehicle has"
+    attested by Taxpayer
+fact electric_drive_30D(Taxpayer, Vehicle)
+    "the vehicle is propelled to a significant extent by an electric motor which draws electricity from a battery"
+    attested by Taxpayer
+fact battery_capacity_30D(Taxpayer, Vehicle) = KWh
+    "the capacity of the vehicle's battery: the quantity of electricity it is capable of storing, in kilowatt hours, measured from a 100 percent state of charge to a 0 percent state of charge"
+    attested by Taxpayer
+fact external_charging_30D(Taxpayer, Vehicle) "the battery is capable of being recharged from an external source of electricity"
+    attested by Taxpayer
+fact assembled_in_north_america_30D(Taxpayer, Vehicle)
+    "the final assembly of the vehicle occurred within North America: the process by which the manufacturer produces it at, or through the use of, a plant, factory or other place from which it is delivered to a dealer or importer with all the component parts necessary for its mechanical operation"
+    attested by Taxpayer
+fact seller_report_30D(Taxpayer, Vehicle)
+    "the person who sold the vehicle to the taxpayer furnished a report to the taxpayer and to the Secretary, as the Secretary provides, containing the taxpayer's name and taxpayer identification number, the vehicle identification number (where one is assigned), the battery capacity, the maximum credit allowable for the vehicle, and, where the taxpayer elects under (g)(1), any amount of (g)(2)(C) provided to the taxpayer"
+    attested by Taxpayer
+fact report_verifies_original_use_30D(Taxpayer, Vehicle)
+    "the seller's report also contains verification that original use of the vehicle commences with the taxpayer"
+    attested by Taxpayer
+fact fuel_cell_30D(Taxpayer, Vehicle) "the vehicle is a new qualified fuel cell motor vehicle, as section 30B(b)(3) defines one"
+    attested by Taxpayer
+
+term meets_30D_d1(Taxpayer, Vehicle, Requirement) "the vehicle meets the requirement of subparagraph (A) to (H) of (d)(1) named, (H) but for its clause (iv) (:h), which is named apart (:h_iv)"
+
+rule 30D(d)(2) "a motor vehicle: made mainly for public roads, not rails, on at least 4 wheels"
+    cites "The term ""motor vehicle"" means any vehicle which is manufactured primarily for use on public streets, roads, and highways (not including a vehicle operated exclusively on a rail or rails) and which has at least 4 wheels"
+    motor_vehicle_30D(T, V)
+    when
+        road_vehicle_30D(T, V)
+        wheels_30D(T, V) = Wheels
+        Wheels >= 4
+
+rule 30D(d)(1)(A) "its original use commences with the taxpayer"
+    cites "the original use of which commences with the taxpayer"
+    meets_30D_d1(T, V, :a)
+    when
+        original_use_30D(T, V)
+
+rule 30D(d)(1)(B) "acquired for use or lease, not resale"
+    cites "which is acquired for use or lease by the taxpayer and not for resale"
+    meets_30D_d1(T, V, :b)
+    when
+        for_use_30D(T, V)
+
+rule 30D(d)(1)(C) "made by a qualified manufacturer"
+    cites "which is made by a qualified manufacturer"
+    cites 30D(d)(3) "which enters into a written agreement with the Secretary under which such manufacturer agrees to make periodic written reports to the Secretary"
+    meets_30D_d1(T, V, :c)
+    when
+        maker_30D(T, V) = Maker
+        qualified_manufacturer_30D(Maker)
+
+rule 30D(d)(1)(D) "a motor vehicle for title II of the Clean Air Act"
+    cites "which is treated as a motor vehicle for purposes of title II of the Clean Air Act"
+    meets_30D_d1(T, V, :d)
+    when
+        clean_air_act_30D(T, V)
+
+rule 30D(d)(1)(E) "a gross vehicle weight rating under 14,000 pounds"
+    cites "which has a gross vehicle weight rating of less than 14,000 pounds"
+    meets_30D_d1(T, V, :e)
+    when
+        weight_rating(T, V) = Pounds
+        Pounds < 14000
+
+rule 30D(d)(1)(E)-unstated "a vehicle whose weight rating is not on record: an open issue"
+    cites 30D(d)(1)(E) "which has a gross vehicle weight rating of less than 14,000 pounds"
+    meets_30D_d1(T, V, :e) = unencoded
+    when
+        not weight_rating(T, V) = _
+
+rule 30D(d)(1)(F) "propelled to a significant extent by an electric motor, from a battery of at least 7 kilowatt hours that can be recharged from outside"
+    cites "which is propelled to a significant extent by an electric motor which draws electricity from a battery which"
+    cites 30D(d)(1)(F)(i) "has a capacity of not less than 7 kilowatt hours, and"
+    cites 30D(d)(1)(F)(ii) "is capable of being recharged from an external source of electricity"
+    meets_30D_d1(T, V, :f)
+    when
+        electric_drive_30D(T, V)
+        battery_capacity_30D(T, V) = KWh
+        KWh >= 7
+        external_charging_30D(T, V)
+
+rule 30D(d)(1)(F)-unstated "a vehicle so propelled whose battery's capacity is not on record: an open issue"
+    cites 30D(d)(1)(F)(i) "has a capacity of not less than 7 kilowatt hours, and"
+    meets_30D_d1(T, V, :f) = unencoded
+    when
+        electric_drive_30D(T, V)
+        not battery_capacity_30D(T, V) = _
+        external_charging_30D(T, V)
+
+rule 30D(d)(1)(G) "final assembly within North America"
+    cites "the final assembly of which occurs within North America"
+    meets_30D_d1(T, V, :g)
+    when
+        assembled_in_north_america_30D(T, V)
+
+rule 30D(d)(1)(H) "the seller's report to the taxpayer and the Secretary"
+    cites "for which the person who sells any vehicle to the taxpayer furnishes a report to the taxpayer and to the Secretary"
+    meets_30D_d1(T, V, :h)
+    when
+        seller_report_30D(T, V)
+
+rule 30D(d)(1)(H)(iv) "verifying that original use commences with the taxpayer"
+    cites "verification that original use of the vehicle commences with the taxpayer"
+    meets_30D_d1(T, V, :h_iv)
+    when
+        seller_report_30D(T, V)
+        report_verifies_original_use_30D(T, V)
+
+rule 30D(d)(1) "a new clean vehicle: a motor vehicle that meets all of (A) to (H)"
+    cites "The term ""new clean vehicle"" means a motor vehicle"
+    new_clean_vehicle_30D(T, V)
+    when
+        vehicle_placed_30D(T, V) = _
+        motor_vehicle_30D(T, V)
+        meets_30D_d1(T, V, :a)
+        meets_30D_d1(T, V, :b)
+        meets_30D_d1(T, V, :c)
+        meets_30D_d1(T, V, :d)
+        meets_30D_d1(T, V, :e)
+        meets_30D_d1(T, V, :f)
+        meets_30D_d1(T, V, :g)
+        meets_30D_d1(T, V, :h)
+        meets_30D_d1(T, V, :h_iv)
+
+rule 30D(d)(6) "or a new qualified fuel cell motor vehicle that meets (G) and (H)"
+    cites "the term ""new clean vehicle"" shall include any new qualified fuel cell motor vehicle (as defined in section 30B(b)(3)) which meets the requirements under subparagraphs (G) and (H) of paragraph (1)"
+    new_clean_vehicle_30D(T, V)
+    when
+        vehicle_placed_30D(T, V) = _
+        fuel_cell_30D(T, V)
+        meets_30D_d1(T, V, :g)
+        meets_30D_d1(T, V, :h)
+        meets_30D_d1(T, V, :h_iv)
+
+term clean_vehicle_placed(Taxpayer, Vehicle) = Day "the date the taxpayer placed in service a new clean vehicle"
+
+rule placed "the day a new clean vehicle was placed in service"
+    clean_vehicle_placed(T, V) = Day
+    when
+        vehicle_placed_30D(T, V) = Day
+        new_clean_vehicle_30D(T, V)
 
 rule placed-year "the year a vehicle was placed in service"
     placed_year_30D(T, V) = year(Day)
