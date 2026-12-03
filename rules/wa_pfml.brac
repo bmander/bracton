@@ -49,29 +49,33 @@ table remuneration "50A.05.010(22); WAC 192-510-025" otherwise unencoded
 
 rule 192-510-025(2) "not wages for premiums"
     premium_out(E, W, Week, Item) = A
-    when excluded_pay(E, W, Week, Item, Kind) = A
-         remuneration_kind(Kind) = no
+    when
+        excluded_pay(E, W, Week, Item, Kind) = A
+        remuneration_kind(Kind) = no
 
 rule 50A.05.010(29)(a) "the remuneration paid by an employer to an employee"
     premium_wages(E, W, Day, Week) = T - Out
-    when works_in_washington(E, W)
-         payday(E, W, Week) = Day
-         T = sum of earned(E, W, Week, _)
-         Out = sum of premium_out(E, W, Week, _)
-         T > 0
+    when
+        works_in_washington(E, W)
+        payday(E, W, Week) = Day
+        T = sum of earned(E, W, Week, _)
+        Out = sum of premium_out(E, W, Week, _)
+        T > 0
 
 # ---- the cap (50A.10.030(4))
 
 rule paid-before "premium wages paid by the employer earlier in the calendar year"
     premium_before(E, W, Week) = Sum
-    when premium_wages(E, W, Day, Week)
-         Sum = sum of premium_wages(E, W, D2, _) where year(D2) = year(Day) and D2 < Day
+    when
+        premium_wages(E, W, Day, Week)
+        Sum = sum of premium_wages(E, W, D2, _) where year(D2) = year(Day) and D2 < Day
 
 rule 50A.10.030(4) "up to the maximum wages subject to Social Security tax"
     pfml_wages(E, W, Week) = max($0, min(T, Base - Before))
-    when premium_wages(E, W, Day, Week) = T
-         wage_base(year(Day)) = Base
-         premium_before(E, W, Week) = Before
+    when
+        premium_wages(E, W, Day, Week) = T
+        wage_base(year(Day)) = Base
+        premium_before(E, W, Week) = Before
 
 # ---- the rate (50A.10.030(2), (3), (6))
 
@@ -91,35 +95,40 @@ table employee-shares "50A.10.030(3): the family premium and 45 percent of the m
 
 rule 50A.10.030(1) "a premium on the individual's wages"
     pfml_premium(E, W, Week) = cents(A * Rate)
-    when pfml_wages(E, W, Week) = A
-         payday(E, W, Week) = Day
-         pfml_rate(year(Day)) = Rate
+    when
+        pfml_wages(E, W, Week) = A
+        payday(E, W, Week) = Day
+        pfml_rate(year(Day)) = Rate
 
 rule employee-most "50A.10.030(3)(a), (b): the most the employer may take from wages"
     pfml_employee_most(E, W, Week) = cents(P * Share)
-    when pfml_premium(E, W, Week) = P
-         payday(E, W, Week) = Day
-         pfml_employee_share(year(Day)) = Share
+    when
+        pfml_premium(E, W, Week) = P
+        payday(E, W, Week) = Day
+        pfml_employee_share(year(Day)) = Share
 
 rule 192-510-065(1) "deducted: the employee's share, less any part the employer elects to pay"
     withheld(E, W, Week, :pfml) = cents(Most * (1 - Part))
-    when pfml_employee_most(E, W, Week) = Most
-         payday(E, W, Week) = Day
-         Part = sum of pfml_covers(E, W, year(Day))
+    when
+        pfml_employee_most(E, W, Week) = Most
+        payday(E, W, Week) = Day
+        Part = sum of pfml_covers(E, W, year(Day))
 
 rule 50A.10.030(7)(a) "the employer pays the rest of the premium"
     employer_tax(E, W, Week, :pfml) = P - Taken
-    when pfml_premium(E, W, Week) = P
-         withheld(E, W, Week, :pfml) = Taken
+    when
+        pfml_premium(E, W, Week) = P
+        withheld(E, W, Week, :pfml) = Taken
 
 rule 50A.10.030(5)(a) "but one with fewer than 50 employees in the state pays no employer portion"
     overrides 50A.10.030(7)(a)
     employer_tax(E, W, Week, :pfml) = Most - Taken
-    when pfml_employee_most(E, W, Week) = Most
-         withheld(E, W, Week, :pfml) = Taken
-         payday(E, W, Week) = Day
-         pfml_size(E, year(Day)) = N
-         N < 50
+    when
+        pfml_employee_most(E, W, Week) = Most
+        withheld(E, W, Week, :pfml) = Taken
+        payday(E, W, Week) = Day
+        pfml_size(E, year(Day)) = N
+        N < 50
 
 # ---- paying the department (50A.10.030(7)(a), (8); WAC 192-510-060)
 
@@ -133,4 +142,5 @@ table deposit-kind
 
 rule 192-510-060(1) "by the last day of the month after the quarter"
     deposit_day(E, :esd, Day) = month_end(add_months(quarter_end(Day), 1))
-    when payday(E, _, _) = Day
+    when
+        payday(E, _, _) = Day

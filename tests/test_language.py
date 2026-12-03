@@ -14,8 +14,8 @@ class Shorter(Files):
         rules = ('fact worked(X) = Year\n    attested by X\n'
                  'table rates "the rate for the year" otherwise unencoded\n'
                  '    rate(Year) = Rate\n    row 2026 $10\n'
-                 'rule 1\n    pay(X) = R\n    when worked(X) = Y\n         rate(Y) = R\n'
-                 'rule 2\n    unlisted(X)\n    when worked(X) = Y\n         not rate(Y)\n')
+                 'rule 1\n    pay(X) = R\n    when\n        worked(X) = Y\n        rate(Y) = R\n'
+                 'rule 2\n    unlisted(X)\n    when\n        worked(X) = Y\n        not rate(Y)\n')
         m = self.model(rules, "event worked(a) = 2026 on 2026-01-01 attested by a\n"
                               "event worked(b) = 2027 on 2027-01-01 attested by b\n")
         self.assertEqual(str(self.value(m, "pay", S("a"))), "$10.00")
@@ -31,8 +31,8 @@ class Shorter(Files):
                  'table multiples\n    multiple(Year, Size) = M\n'
                  '    row 2026 _     2.25\n    row 2027 small 2.25\n    row 2027 large 2.5\n'
                  '    row 2028 _     2.5\n    row 2028 large 3\n'
-                 'rule 1\n    m(X, Year) = M\n    when size(X) = S\n         multiple(Year, S) = M\n'
-                 '         M > 0\n')
+                 'rule 1\n    m(X, Year) = M\n    when\n        size(X) = S\n        multiple(Year, S) = M\n'
+                 '        M > 0\n')
         m = self.model(rules, "event size(a) = large on 2026-01-01 attested by a\n")
         got = {k[1]: v.winner.value for k, v in m.cells("m").items()}
         self.assertEqual({str(y): str(v) for y, v in got.items()}, {"2026": "9/4", "2027": "5/2", "2028": "3"})
@@ -40,23 +40,23 @@ class Shorter(Files):
     def test_a_conclusion_for_any_value(self):
         rules = ('fact size(X) = Size\n    attested by X\nfact yr(X) = Y\n    attested by X\n'
                  'rule later "from 2028, whatever the size"\n    multiple(Y, _) = 2.5\n'
-                 '    when yr(_) = Y\n         Y >= 2028\n'
-                 'rule 1\n    m(X) = M\n    when size(X) = S\n         yr(X) = Y\n         multiple(Y, S) = M\n')
+                 '    when\n        yr(_) = Y\n        Y >= 2028\n'
+                 'rule 1\n    m(X) = M\n    when\n        size(X) = S\n        yr(X) = Y\n        multiple(Y, S) = M\n')
         m = self.model(rules, "event size(a) = small on 2026-01-01 attested by a\n"
                               "event yr(a) = 2030 on 2026-01-01 attested by a\n")
         self.assertEqual(str(self.value(m, "m", S("a"))), "5/2")
 
     def test_has_a_value(self):
         rules = ('fact pay(X) = A\n    attested by X\n'
-                 'rule 1\n    paid(X)\n    when pay(X)\n'
-                 'rule 2\n    unpaid(X)\n    when pay(_)\n         X = :b\n         not pay(X)\n')
+                 'rule 1\n    paid(X)\n    when\n        pay(X)\n'
+                 'rule 2\n    unpaid(X)\n    when\n        pay(_)\n        X = :b\n        not pay(X)\n')
         m = self.model(rules, "event pay(a) = $5 on 2026-01-01 attested by a\n")
         self.assertTrue(self.value(m, "paid", S("a")))
         self.assertTrue(self.value(m, "unpaid", S("b")))
 
     def test_yes_or_no_still_means_yes(self):
         rules = ('fact ok(X) = V: yes_or_no\n    attested by X\n'
-                 'rule 1\n    fine(X)\n    when ok(X)\n')
+                 'rule 1\n    fine(X)\n    when\n        ok(X)\n')
         m = self.model(rules, "event ok(a) = no on 2026-01-01 attested by a\n"
                               "event ok(b) = yes on 2026-01-01 attested by b\n")
         self.assertIsNone(self.value(m, "fine", S("a")))
@@ -64,8 +64,8 @@ class Shorter(Files):
 
     def test_a_key_from_the_rule_set_aside(self):
         rules = ('fact hours(E, W, Week) = H\n    attested by E\nfact exempt(E, W)\n    attested by E\n'
-                 'rule 1 "overtime"\n    premium(E, W, Week) = H - 40\n    when hours(E, W, Week) = H\n         H > 40\n'
-                 'rule 2 "not for the exempt"\n    disapplies 1 for premium(E, W, Week)\n    when exempt(E, W)\n')
+                 'rule 1 "overtime"\n    premium(E, W, Week) = H - 40\n    when\n        hours(E, W, Week) = H\n        H > 40\n'
+                 'rule 2 "not for the exempt"\n    disapplies 1 for premium(E, W, Week)\n    when\n        exempt(E, W)\n')
         m = self.model(rules, "event hours(a, b, 2026-03-02) = 45 on 2026-03-08 attested by a\n"
                               "event hours(a, c, 2026-03-02) = 45 on 2026-03-08 attested by a\n"
                               "event exempt(a, b) on 2026-01-01 attested by a\n")
@@ -83,20 +83,52 @@ class Shorter(Files):
 
     def test_dates(self):
         rules = ('fact paid(X) = Day\n    attested by X\n'
-                 'rule 1\n    due_on(X) = month_end(add_months(quarter_end(D), 1))\n    when paid(X) = D\n')
+                 'rule 1\n    due_on(X) = month_end(add_months(quarter_end(D), 1))\n    when\n        paid(X) = D\n')
         m = self.model(rules, "event paid(a) = 2026-08-14 on 2026-08-14 attested by a\n"
                               "event paid(b) = 2026-12-31 on 2026-12-31 attested by b\n")
         self.assertEqual(str(self.value(m, "due_on", S("a"))), "2026-10-31")
         self.assertEqual(str(self.value(m, "due_on", S("b"))), "2027-01-31")
 
+    def test_when_is_on_a_line_of_its_own(self):
+        rule = 'fact f(X)\n    attested by X\nrule 1\n    p(X)\n{}'
+        self.model(rule.format('    when\n        f(X)\n     from 2026-01-01 at 2026-06-01\n'))
+        self.refuses(rule.format('    when f(X)\n'), "a line of its own")
+        self.refuses(rule.format('    when\n    f(X)\n'), "indented under")
+        self.refuses(rule.format('    when\n'), "no conditions")
+
+    def test_rounding_down(self):
+        rules = ('fact got(X) = V\n    attested by X\n'
+                 'rule 1\n    kept(X) = floor(V, $50)\n    when\n        got(X) = V\n'
+                 'rule 2\n    tens(X) = floor(V / $1, 10)\n    when\n        got(X) = V\n')
+        m = self.model(rules, "event got(a) = $1,249.99 on 2026-01-01 attested by a\n"
+                              "event got(b) = $1,250 on 2026-01-01 attested by b\n"
+                              "event got(c) = -$1 on 2026-01-01 attested by c\n"
+                              "event got(d) = 40 on 2026-01-01 attested by d\n")
+        self.assertEqual([str(self.value(m, "kept", S(x))) for x in "abc"], ["$1,200.00", "$1,250.00", "-$50.00"])
+        self.assertEqual(self.value(m, "tens", S("a")), 1240)
+        self.assertEqual({i.kind for i in m.cell("kept", (S("d"),)).issues}, {"error"})    # a number by dollars
+
+    def test_a_quotation_mark_in_a_string(self):
+        rules = ('fact said(X) = Words: text\n    "what ""X"" said"\n    attested by X\n'
+                 'rule 1 "the term ""wages"" means"\n    cites "the term ""wages"" means"\n'
+                 '    heard(X) = W\n    when\n        said(X) = W\n'
+                 'rule 2\n    empty(X) = ""\n    when\n        said(X) = _\n')
+        m = self.model(rules, 'event said(a) = "no, ""never"" # not a comment" on 2026-01-01 attested by a  # one\n')
+        self.assertEqual(self.value(m, "heard", S("a")), 'no, "never" # not a comment')
+        self.assertEqual(self.value(m, "empty", S("a")), "")
+        rule = m.program.rules[0]
+        self.assertEqual((rule.gloss, rule.cites[0].words), ('the term "wages" means',) * 2)
+        self.assertEqual(m.program.facts["said"].gloss, 'what "X" said')
+        self.refuses('fact f(X)\n    "an open ""quotation\n    attested by X\n', "cannot read")
+
 
 class Aggregates(Files):
     RULES = ('fact lot(X, Day) = N\n    attested by X\n'
-             'rule least\n    least(X) = M\n    when lot(X, _)\n         M = min of lot(X, _)\n'
-             'rule most\n    most(X) = M\n    when lot(X, _)\n         M = max of lot(X, _)\n'
-             'rule how-many\n    lots(X) = N\n    when lot(X, _)\n         N = count of lot(X, _)\n'
-             'rule last\n    last(X) = V\n    when lot(X, _)\n         V = latest of lot(X, D) by D\n'
-             'rule early\n    early(X) = V\n    when lot(X, _)\n         V = min of lot(X, D) where D < 2026-02-01\n')
+             'rule least\n    least(X) = M\n    when\n        lot(X, _)\n        M = min of lot(X, _)\n'
+             'rule most\n    most(X) = M\n    when\n        lot(X, _)\n        M = max of lot(X, _)\n'
+             'rule how-many\n    lots(X) = N\n    when\n        lot(X, _)\n        N = count of lot(X, _)\n'
+             'rule last\n    last(X) = V\n    when\n        lot(X, _)\n        V = latest of lot(X, D) by D\n'
+             'rule early\n    early(X) = V\n    when\n        lot(X, _)\n        V = min of lot(X, D) where D < 2026-02-01\n')
     EVENTS = ("event lot(a, 2026-01-10) = 200 on 2026-01-10 attested by a\n"
               "event lot(a, 2026-03-01) = 150 on 2026-03-01 attested by a\n"
               "event lot(a, 2026-05-01) = 25 on 2026-05-01 attested by a\n")
@@ -122,8 +154,8 @@ class Amounts(Files):
     RULES = ('fact board(E, W) = Cost\n    attested by E\n'
              'judgment fair_value(E, W) = Value: USD "What is the fair value of the board {E} gives {W}?"\n'
              '    answered by E\n    open to W\n    settled by :court\n'
-             'rule credit\n    credit(E, W) = min(Cost, V)\n    when board(E, W) = Cost\n'
-             '         judged fair_value(E, W) = V\n')
+             'rule credit\n    credit(E, W) = min(Cost, V)\n    when\n        board(E, W) = Cost\n'
+             '        judged fair_value(E, W) = V\n')
 
     def test_unanswered_then_answered(self):
         events = "event board(a, b) = $90 on 2026-01-01 attested by a\n"
@@ -149,10 +181,10 @@ class OverTime(Files):
     """Something that rests on itself at earlier times: a balance carried from year to year."""
     RULES = ('fact earned(X, Year: number) = N\n    attested by X\nfact used(X, Year: number) = N\n    attested by X\n'
              'term balance(X, Year) = N over Year "what is left at the end of the year"\n'
-             'rule first\n    balance(X, Y) = E - U\n    when earned(X, Y) = E\n         U = sum of used(X, Y)\n'
+             'rule first\n    balance(X, Y) = E - U\n    when\n        earned(X, Y) = E\n        U = sum of used(X, Y)\n'
              'rule carried "up to 40 carries over"\n    overrides first\n'
-             '    balance(X, Y) = min(Last, 40) + E - U\n    when earned(X, Y) = E\n'
-             '         U = sum of used(X, Y)\n         balance(X, Y - 1) = Last\n')
+             '    balance(X, Y) = min(Last, 40) + E - U\n    when\n        earned(X, Y) = E\n'
+             '        U = sum of used(X, Y)\n        balance(X, Y - 1) = Last\n')
     EVENTS = ("event earned(a, 2025) = 50 on 2025-12-31 attested by a\n"
               "event used(a, 2025) = 5 on 2025-12-31 attested by a\n"
               "event earned(a, 2026) = 40 on 2026-12-31 attested by a\n"
@@ -172,8 +204,8 @@ class OverTime(Files):
         self.assertTrue(any("only earlier values may be read" in w for w in m.warnings))
 
     def test_the_time_first(self):
-        rules = self.RULES.replace("    when earned(X, Y) = E\n         U = sum of used(X, Y)\n         balance(X, Y - 1) = Last\n",
-                                   "    when balance(X, Z) = Last\n         Y = Z + 1\n         earned(X, Y) = E\n         U = sum of used(X, Y)\n")
+        rules = self.RULES.replace("    when\n        earned(X, Y) = E\n        U = sum of used(X, Y)\n        balance(X, Y - 1) = Last\n",
+                                   "    when\n        balance(X, Z) = Last\n        Y = Z + 1\n        earned(X, Y) = E\n        U = sum of used(X, Y)\n")
         self.refuses(rules, "reads balance before it knows Y")
 
     def test_not_without_over(self):
@@ -185,8 +217,8 @@ class Periods(Files):
     def test_quarters_and_months(self):
         rules = ('fact paid(X) = Day\n    attested by X\n'
                  'rule 1\n    owes(X, :esd, :premiums, quarter_of(D)) = $10  due month_end(add_months(end(quarter_of(D)), 1))\n'
-                 '    when paid(X) = D\n'
-                 'rule 2\n    next(X) = quarter_of(D) + 1\n    when paid(X) = D\n')
+                 '    when\n        paid(X) = D\n'
+                 'rule 2\n    next(X) = quarter_of(D) + 1\n    when\n        paid(X) = D\n')
         m = self.model(rules, "event paid(a) = 2026-11-14 on 2026-11-14 attested by a\n")
         (key, cell), = m.obligations()
         self.assertEqual((str(key[3]), str(cell.winner.due)), ("2026-Q4", "2027-01-31"))
@@ -205,7 +237,7 @@ class Projects(Files):
     """`use` by name: one file, under the directory that holds bracton.toml."""
 
     TOML = 'name = "shop"\ndescription = "A corner shop"\nbracton = "0.1"\n'
-    LAW = 'public law "the law"\nfact worked(X)\n    attested by X\nrule 1\n    paid(X)\n    when worked(X)\n'
+    LAW = 'public law "the law"\nfact worked(X)\n    attested by X\nrule 1\n    paid(X)\n    when\n        worked(X)\n'
     LEDGER = 'ledger l\nuse rules.law\nevent worked(a) on 2026-01-01 attested by a\n'
 
     def project(self, toml=TOML, ledger=LEDGER):

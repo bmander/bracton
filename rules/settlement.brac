@@ -21,36 +21,42 @@ term accepts(Creditor, Debtor, Kind, Unit: symbol) = Rate
 
 rule payment "a payment in the unit owed discharges what it pays"
     discharged(D, C, Kind, Period, Ref) = A
-    when owes(D, C, Kind, Period) = Owed
-         paid(D, C, Kind, Period, Ref) = A
-         unit_of(A) = unit_of(Owed)
+    when
+        owes(D, C, Kind, Period) = Owed
+        paid(D, C, Kind, Period, Ref) = A
+        unit_of(A) = unit_of(Owed)
 
 # Who may take payment in something else. Other rules take this power away: wages, for one.
 rule power-to-accept "a creditor may agree to take payment in another unit"
     may_accept(C, D, Kind, Period, U)
-    when owes(D, C, Kind, Period)
-         accepts(C, D, Kind, U)
+    when
+        owes(D, C, Kind, Period)
+        accepts(C, D, Kind, U)
 
 rule payment-in-kind "a payment in another unit the creditor may and does accept discharges what it is worth at the agreed rate"
     discharged(D, C, Kind, Period, Ref) = A * Rate
-    when owes(D, C, Kind, Period) = Owed
-         paid(D, C, Kind, Period, Ref) = A
-         U = unit_of(A)
-         U != unit_of(Owed)
-         accepts(C, D, Kind, U) = Rate
-         may_accept(C, D, Kind, Period, U)
+    when
+        owes(D, C, Kind, Period) = Owed
+        paid(D, C, Kind, Period, Ref) = A
+        U = unit_of(A)
+        U != unit_of(Owed)
+        accepts(C, D, Kind, U) = Rate
+        may_accept(C, D, Kind, Period, U)
 
 # Who may release an obligation. Other rules take this power away in particular cases.
 rule power-to-release "a creditor may give up what it is owed"
     may_release(C, D, Kind, Period)
-    when owes(D, C, Kind, Period)
+    when
+        owes(D, C, Kind, Period)
 
 rule release "a release by one who has the power discharges what it releases"
     discharged(D, C, Kind, Period, Ref) = A
-    when released(C, D, Kind, Period, Ref) = A
-         may_release(C, D, Kind, Period)
+    when
+        released(C, D, Kind, Period, Ref) = A
+        may_release(C, D, Kind, Period)
 
 rule outstanding "what is owed less what is discharged"
     outstanding(D, C, Kind, Period) = Owed - Done
-    when owes(D, C, Kind, Period) = Owed
-         Done = sum of discharged(D, C, Kind, Period, _)
+    when
+        owes(D, C, Kind, Period) = Owed
+        Done = sum of discharged(D, C, Kind, Period, _)

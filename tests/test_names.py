@@ -10,7 +10,8 @@ fact 家賃(貸主, 借主, 月) = 金額
     attested by 貸主 or 借主
 rule 1 "月の家賃は翌月5日までに支払う"
     owes(借主, 貸主, :家賃, 月) = 金額  due next_month(月, 5)
-    when 家賃(貸主, 借主, 月) = 金額
+    when
+        家賃(貸主, 借主, 月) = 金額
 """
 
 
@@ -28,7 +29,7 @@ class Names(Files):
         # Devanagari vowel signs are marks, not letters: they must not split a name.
         rules = ("fact किराया(मालिक, किरायेदार) = राशि\n    attested by मालिक\n"
                  "rule 1\n    owes(किरायेदार, मालिक, :किराया, 2026-01-01) = राशि  due 2026-01-05\n"
-                 "    when किराया(मालिक, किरायेदार) = राशि\n")
+                 "    when\n        किराया(मालिक, किरायेदार) = राशि\n")
         owed, _ = self.owed(rules, "event किराया(राम, श्याम) = $5 on 2026-01-01 attested by राम\n")
         self.assertEqual(owed, {("श्याम", "राम", "किराया", "2026-01-01"): "$5.00"})
 
@@ -36,7 +37,7 @@ class Names(Files):
         # Lower-case variables, a capitalised symbol.
         rules = ("fact rent(landlord, tenant) = amount\n    attested by landlord\n"
                  "rule 1\n    owes(tenant, landlord, :Rent, 2026-01-01) = amount  due 2026-01-05\n"
-                 "    when rent(landlord, tenant) = amount\n")
+                 "    when\n        rent(landlord, tenant) = amount\n")
         owed, _ = self.owed(rules, "event rent(Ana, bo) = $5 on 2026-01-01 attested by Ana\n")
         self.assertEqual(owed, {("bo", "Ana", "Rent", "2026-01-01"): "$5.00"})
 
@@ -44,7 +45,7 @@ class Names(Files):
         composed, decomposed = "café", "café"
         rules = (f"fact sold(Shop, Item) = Price\n    attested by Shop\n"
                  f"rule 1\n    owes(:{composed}, Shop, :sale, 2026-01-01) = Price  due 2026-01-05\n"
-                 f"    when sold(Shop, Item) = Price\n         Item = :{composed}\n")
+                 f"    when\n        sold(Shop, Item) = Price\n        Item = :{composed}\n")
         owed, m = self.owed(rules, f"event sold(s, {decomposed}) = $3 on 2026-01-01 attested by s\n")
         self.assertEqual(owed, {(composed, "s", "sale", "2026-01-01"): "$3.00"})
         self.assertEqual(m.warnings, [])
@@ -56,7 +57,7 @@ class Names(Files):
 
     def test_a_bare_name_in_a_rule_is_a_variable(self):
         m = self.model("fact f(X) = V\n    attested by X\n"
-                       "rule 1\n    p(X, kind) = V\n    when f(X) = V\n         g(kind)\n"
+                       "rule 1\n    p(X, kind) = V\n    when\n        f(X) = V\n        g(kind)\n"
                        "rule 2\n    g(:wages)\n",
                        "event f(a) = 1 on 2026-01-01 attested by a\n")
         self.assertEqual(set(m.cells("p")), {(Symbol("a"), Symbol("wages"))})
@@ -64,21 +65,21 @@ class Names(Files):
 
 class Refused(Files):
     def test_a_word_of_the_language(self):
-        self.refuses("fact f(X) = V\n    attested by X\nrule 1\n    p(X, for) = V\n    when f(X) = V\n",
+        self.refuses("fact f(X) = V\n    attested by X\nrule 1\n    p(X, for) = V\n    when\n        f(X) = V\n",
                      "for is a word of the language; for the symbol, write :for")
 
     def test_the_symbol_of_a_word_of_the_language(self):
-        m = self.model("fact f(X) = V\n    attested by X\nrule 1\n    p(X, :for) = V\n    when f(X) = V\n",
+        m = self.model("fact f(X) = V\n    attested by X\nrule 1\n    p(X, :for) = V\n    when\n        f(X) = V\n",
                        "event f(a) = 1 on 2026-01-01 attested by a\n")
         self.assertEqual(set(m.cells("p")), {(Symbol("a"), Symbol("for"))})
 
     def test_a_variable_written_once(self):
-        self.refuses("fact f(X) = V\n    attested by X\nrule 1\n    p(X) = 1\n    when f(X) = V\n",
+        self.refuses("fact f(X) = V\n    attested by X\nrule 1\n    p(X) = 1\n    when\n        f(X) = V\n",
                      "in law/1, V is written only once")
         # a forgotten colon is caught the same way
-        self.refuses("fact f(X, K) = V\n    attested by X\nrule 1\n    p(X) = V\n    when f(X, wages) = V\n",
+        self.refuses("fact f(X, K) = V\n    attested by X\nrule 1\n    p(X) = V\n    when\n        f(X, wages) = V\n",
                      "wages is written only once")
-        self.model("fact f(X) = V\n    attested by X\nrule 1\n    p(X) = 1\n    when f(X) = _v\n")
+        self.model("fact f(X) = V\n    attested by X\nrule 1\n    p(X) = 1\n    when\n        f(X) = _v\n")
 
     def test_reordering_characters(self):
         self.refuses('fact f(X) = V "a gloss ‮ reversed"\n    attested by X\n', "U\\+202E")

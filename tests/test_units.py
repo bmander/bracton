@@ -44,7 +44,7 @@ class Declared(Files):
     def test_currencies(self):
         owed = self.owed(CURRENCIES + "fact sold(S, B) = P\n    attested by S\n"
                          "rule 1\n    owes(B, S, :sale, :one) = P  due 2026-01-01\n"
-                         "    when sold(S, B) = P\n",
+                         "    when\n        sold(S, B) = P\n",
                          "event sold(a, b) = €1,470.50 on 2026-01-01 attested by a\n"
                          "event sold(c, d) = 800 JPY on 2026-01-01 attested by c\n")
         self.assertEqual(sorted(str(c.winner.value) for c in owed.values()),
@@ -66,19 +66,19 @@ class Declared(Files):
         owed = self.owed('unit hour "an hour of work"\n'
                          "fact worked(E, W) = H\n    attested by E\n"
                          "rule 1\n    owes(E, W, :wages, :one) = $30 / 1 hour * H  due 2026-01-01\n"
-                         "    when worked(E, W) = H\n",
+                         "    when\n        worked(E, W) = H\n",
                          "event worked(a, b) = 46 hour on 2026-01-01 attested by a\n")
         self.assertEqual(owed["a b wages one"].winner.value, Money(1380))
 
     def test_an_obligation_must_be_an_amount(self):
         owed = self.owed("fact f(X) = N\n    attested by X\n"
-                         "rule 1\n    owes(X, :b, :k, :one) = N * 5  due 2026-01-01\n    when f(X) = N\n",
+                         "rule 1\n    owes(X, :b, :k, :one) = N * 5  due 2026-01-01\n    when\n        f(X) = N\n",
                          "event f(a) = 2 on 2026-01-01 attested by a\n")
         self.assertIn("an obligation is an amount in one unit", next(iter(owed["a b k one"].issues)).text)
 
     def test_mixing_units_is_an_issue(self):
         m = self.model(CURRENCIES + "fact f(X) = V\n    attested by X\nfact g(X) = V\n    attested by X\n"
-                       "rule 1\n    p(X) = A + B\n    when f(X) = A\n         g(X) = B\n",
+                       "rule 1\n    p(X) = A + B\n    when\n        f(X) = A\n        g(X) = B\n",
                        "event f(a) = $5 on 2026-01-01 attested by a\n"
                        "event g(a) = 5 JPY on 2026-01-01 attested by a\n")
         cell = m.cell("p", (Symbol("a"),))

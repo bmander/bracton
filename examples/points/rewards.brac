@@ -15,29 +15,33 @@ term life(Shop, Member) = Days: number
 
 rule 1 "a purchase is owed at the till"
     owes(C, S, :purchase, Ref) = P  due Day
-    when bought(S, C, Day, Ref) = P
+    when
+        bought(S, C, Day, Ref) = P
 
 # ---- what is paid in money, and in points
 
 rule 2 "money paid for a purchase"
     cash_paid(C, S, Day, Ref, Pay) = A
-    when bought(S, C, Day, Ref) = P
-         paid(C, S, :purchase, Ref, Pay) = A
-         unit_of(A) = unit_of(P)
+    when
+        bought(S, C, Day, Ref) = P
+        paid(C, S, :purchase, Ref, Pay) = A
+        unit_of(A) = unit_of(P)
 
 rule 3 "points spent on a purchase"
     spent(S, C, Day, Ref, Pay) = A
-    when bought(S, C, Day, Ref)
-         points(S, C) = U
-         paid(C, S, :purchase, Ref, Pay) = A
-         unit_of(A) = U
+    when
+        bought(S, C, Day, Ref)
+        points(S, C) = U
+        paid(C, S, :purchase, Ref, Pay) = A
+        unit_of(A) = U
 
 rule 4 "points are earned on what is paid in money that day, to the nearest point"
     earned(S, C, Day) = minor(T * Rate)
-    when bought(S, C, Day, _)
-         earn_rate(S, C) = Rate
-         T = sum of cash_paid(C, S, Day, _, _)
-         T > 0
+    when
+        bought(S, C, Day, _)
+        earn_rate(S, C) = Rate
+        T = sum of cash_paid(C, S, Day, _, _)
+        T > 0
 
 # ---- oldest first, and lost when they lapse
 #
@@ -51,34 +55,39 @@ rule 4 "points are earned on what is paid in money that day, to the nearest poin
 
 rule 5-all "taken from the lots up to L, at most all of them"
     taken_bound(S, C, L, :all) = E
-    when earned(S, C, L)
-         E = sum of earned(S, C, L2) where L2 <= L
+    when
+        earned(S, C, L)
+        E = sum of earned(S, C, L2) where L2 <= L
 
 rule 5-lot "at most what was spent before lot K lapsed, and the lots after K up to L"
     taken_bound(S, C, L, K) = R + EL - EK
-    when earned(S, C, L)
-         earned(S, C, K)
-         K <= L
-         life(S, C) = Days
-         R = sum of spent(S, C, D, _, _) where D < K + Days
-         EL = sum of earned(S, C, L2) where L2 <= L
-         EK = sum of earned(S, C, K2) where K2 <= K
+    when
+        earned(S, C, L)
+        earned(S, C, K)
+        K <= L
+        life(S, C) = Days
+        R = sum of spent(S, C, D, _, _) where D < K + Days
+        EL = sum of earned(S, C, L2) where L2 <= L
+        EK = sum of earned(S, C, K2) where K2 <= K
 
 rule 6 "taken from the lots up to L: the least bound"
     taken(S, C, L) = T
-    when earned(S, C, L)
-         T = min of taken_bound(S, C, L, _)
+    when
+        earned(S, C, L)
+        T = min of taken_bound(S, C, L, _)
 
 rule 7 "lapsed by a day: what the lapsed lots held and did not give"
     lapsed(S, C, Day) = E - T
-    when bought(S, C, Day, _)
-         life(S, C) = Days
-         T = latest of taken(S, C, L) by L where L + Days <= Day
-         E = sum of earned(S, C, L) where L + Days <= Day
+    when
+        bought(S, C, Day, _)
+        life(S, C) = Days
+        T = latest of taken(S, C, L) by L where L + Days <= Day
+        E = sum of earned(S, C, L) where L + Days <= Day
 
 rule 8 "points held when a day begins: earned, less spent, less lapsed"
     balance(S, C, Day) = E - R - X
-    when bought(S, C, Day, _)
-         E = sum of earned(S, C, L) where L < Day
-         R = sum of spent(S, C, D, _, _) where D < Day
-         X = sum of lapsed(S, C, Day)
+    when
+        bought(S, C, Day, _)
+        E = sum of earned(S, C, L) where L < Day
+        R = sum of spent(S, C, D, _, _) where D < Day
+        X = sum of lapsed(S, C, Day)

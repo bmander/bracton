@@ -43,13 +43,15 @@ table 49.46.020 "RCW 49.46.020(1), and from 2021 as announced by the Department 
 
 rule 296-126-021 "the period's earnings, commissions and pieces included, are no less than the hours at the minimum"
     state_shortfall(E, W, Period) = max($0, cents(Floor * H) - Paid)
-    when works_in_washington(E, W)
-         wa_hours(E, W, Period) = H
-         state_wage(year(Period)) = Floor
-         Paid = sum of wages_for(E, W, Period)
+    when
+        works_in_washington(E, W)
+        wa_hours(E, W, Period) = H
+        state_wage(year(Period)) = Floor
+        Paid = sum of wages_for(E, W, Period)
 
 rule 49.46.020(2)(a)-owed "every employer shall pay each employee no less than the minimum"
     owes(E, W, :state_minimum_wage, Period) = A  due Day
-    when state_shortfall(E, W, Period) = A
-         A > 0
-         wages_due(E, W, Period) = Day
+    when
+        state_shortfall(E, W, Period) = A
+        A > 0
+        wages_due(E, W, Period) = Day

@@ -36,7 +36,8 @@ fact delivered(Shop, Courier, Day) "the courier delivered a parcel for the shop"
 
 rule 1 "a parcel delivered is paid $5 within a week"
     owes(S, C, :carriage, Day) = $5  due Day + 7
-    when delivered(S, C, Day)
+    when
+        delivered(S, C, Day)
 ```
 
 **`scratch/spring.brac`**
@@ -73,7 +74,7 @@ What is here:
 - **Case means nothing**, and a name can be in any script: `家賃(貸主, 借主, 月)` would do as well.
 - **A `fact`** is something that happens and is recorded. Its declaration says who may attest it.
 - **A `rule`** has a label (`1`), a gloss (the text it encodes, which appears in every proof), a
-  conclusion on one line, and after `when` the premises it rests on. It fires once for every way
+  conclusion on one line, and under `when`, each on a line of its own, the premises it rests on. It fires once for every way
   its premises match: two deliveries, two obligations.
 - **An `event`** records a fact: the atom, the date it was recorded, and who attests it.
 - **`owes`** is what the system is for. Its four arguments are debtor, creditor, kind and period;
@@ -90,7 +91,8 @@ fact parcels(Shop, Courier, Month) = N "parcels delivered in the month"
 
 rule 1 "parcels delivered in a month are paid $5 each, by the 15th of the next"
     owes(S, C, :carriage, Month) = N * $5  due next_month(Month, 15)
-    when parcels(S, C, Month) = N
+    when
+        parcels(S, C, Month) = N
 ```
 
 and the events:
@@ -112,7 +114,7 @@ corner_shop owes quick_bikes $700.00 for carriage, 2026-04-01, due 2026-05-15
 - **Values** are symbols, numbers (`120`), amounts (`$5`), dates (`2026-03-01`), percentages,
   strings and `yes`/`no`. **Arithmetic is exact**, and **an amount carries its unit**: `N * $5`
   is dollars; `$5 * $5` is an error. Step 16 has other units.
-- **Functions**: `next_month(Month, 15)` is the 15th of the month after. There are twenty-one; see
+- **Functions**: `next_month(Month, 15)` is the 15th of the month after. There are twenty-two; see
   the reference.
 
 `explain` shows the proof:
@@ -170,17 +172,20 @@ fact late(Shop, Courier, Month) = N "parcels delivered after the promised day"
 
 rule 1 "a parcel delivered pays $5"
     earned(S, C, Month, :parcels) = N * $5
-    when parcels(S, C, Month) = N
+    when
+        parcels(S, C, Month) = N
 
 rule 2 "a late parcel forfeits half its pay"
     earned(S, C, Month, :lateness) = -L * $5 / 2
-    when late(S, C, Month) = L
+    when
+        late(S, C, Month) = L
 
 rule 3 "what is earned in a month is owed by the 15th of the next"
     owes(S, C, :carriage, Month) = cents(T)  due next_month(Month, 15)
-    when parcels(S, C, Month) = _
-         T = sum of earned(S, C, Month, _)
-         T > 0
+    when
+        parcels(S, C, Month) = _
+        T = sum of earned(S, C, Month, _)
+        T > 0
 ```
 
 and record the lateness:
@@ -230,13 +235,15 @@ term rate(Shop, Courier) = Price "what one parcel pays"
 
 rule 1 "a parcel delivered pays the agreed rate"
     earned(S, C, Month, :parcels) = N * R
-    when parcels(S, C, Month) = N
-         rate(S, C) = R
+    when
+        parcels(S, C, Month) = N
+        rate(S, C) = R
 
 rule 2 "a late parcel forfeits half its pay"
     earned(S, C, Month, :lateness) = -L * R / 2
-    when late(S, C, Month) = L
-         rate(S, C) = R
+    when
+        late(S, C, Month) = L
+        rate(S, C) = R
 ```
 
 **`scratch/contract.brac`**
@@ -295,9 +302,10 @@ The ordinance sets a floor. Add after rule 1:
 rule 1-floor "but never less than $4.50"
     overrides 1
     earned(S, C, Month, :parcels) = N * $4.50
-    when parcels(S, C, Month) = N
-         rate(S, C) = R
-         R < $4.50
+    when
+        parcels(S, C, Month) = N
+        rate(S, C) = R
+        R < $4.50
 ```
 
 and a December to the ledger:
@@ -346,10 +354,11 @@ table floor "the least a parcel may pay"
 rule 1-floor "but never less than the floor for the year"
     overrides 1
     earned(S, C, Month, :parcels) = N * Least
-    when parcels(S, C, Month) = N
-         rate(S, C) = R
-         least_rate(year(Month)) = Least
-         R < Least
+    when
+        parcels(S, C, Month) = N
+        rate(S, C) = R
+        least_rate(year(Month)) = Least
+        R < Least
 ```
 
 ```console
@@ -374,9 +383,10 @@ A courier with no contract is paid the floor. Add:
 ```bracton
 rule 1-unagreed "with no rate agreed, the floor"
     earned(S, C, Month, :parcels) = N * Least
-    when parcels(S, C, Month) = N
-         not rate(S, C) = _
-         least_rate(year(Month)) = Least
+    when
+        parcels(S, C, Month) = N
+        not rate(S, C) = _
+        least_rate(year(Month)) = Least
 ```
 
 and a second courier:
@@ -419,8 +429,9 @@ Add:
 ```bracton
 rule 1-unlisted "the floor for a year not in the table"
     earned(S, C, Month, :parcels) = unencoded
-    when parcels(S, C, Month) = _
-         not least_rate(year(Month)) = _
+    when
+        parcels(S, C, Month) = _
+        not least_rate(year(Month)) = _
 ```
 
 ```console
@@ -463,7 +474,8 @@ fact waived_lateness(Shop, Courier, Month) "the shop let the month's lateness pa
 
 rule 2(a) "unless the shop lets it pass"
     disapplies 2 for earned(S, C, Month, :lateness)
-    when waived_lateness(S, C, Month)
+    when
+        waived_lateness(S, C, Month)
 ```
 
 ```bracton
@@ -497,8 +509,9 @@ and rule `2(a)` with:
 ```bracton
 rule 2(a) "unless the lateness is excused"
     disapplies 2 for earned(S, C, Month, :lateness)
-    when late(S, C, Month) = _
-         judged excused(S, C, Month)
+    when
+        late(S, C, Month) = _
+        judged excused(S, C, Month)
 ```
 
 Remove the `waived_lateness` event.
@@ -578,8 +591,9 @@ took effect in April. Add a line at the end of rule 2:
 ```bracton
 rule 2 "a late parcel forfeits half its pay"
     earned(S, C, Month, :lateness) = -L * R / 2
-    when late(S, C, Month) = L
-         rate(S, C) = R
+    when
+        late(S, C, Month) = L
+        rate(S, C) = R
     from 2026-04-01 at Month
 ```
 
@@ -610,7 +624,8 @@ Now the contract could say:
 ```bracton
 rule clause-2 "lateness forfeits nothing"
     disapplies delivery/2 for earned(:corner_shop, :quick_bikes, Month, :lateness)
-    when late(:corner_shop, :quick_bikes, Month) = _
+    when
+        late(:corner_shop, :quick_bikes, Month) = _
 ```
 
 and April would be $630.00 whatever the court said. The floor is not waivable, so a clause that
@@ -656,8 +671,9 @@ Standards Act does, for a week's wages that include overtime:
 ```bracton
 rule 541.4 "a worker cannot waive what the Act gives"
     disapplies settlement/power-to-release for may_release(W, E, :wages, Week)
-    when premium(E, W, Week) = P
-         P > 0
+    when
+        premium(E, W, Week) = P
+        P > 0
 ```
 
 ## Step 16. Other units
@@ -834,45 +850,52 @@ table floor "the least a parcel may pay"
 
 rule 1 "a parcel delivered pays the agreed rate"
     earned(S, C, Month, :parcels) = N * R
-    when parcels(S, C, Month) = N
-         rate(S, C) = R
+    when
+        parcels(S, C, Month) = N
+        rate(S, C) = R
 
 rule 1-floor "but never less than the floor for the year"
     overrides 1
     earned(S, C, Month, :parcels) = N * Least
-    when parcels(S, C, Month) = N
-         rate(S, C) = R
-         least_rate(year(Month)) = Least
-         R < Least
+    when
+        parcels(S, C, Month) = N
+        rate(S, C) = R
+        least_rate(year(Month)) = Least
+        R < Least
 
 rule 1-unagreed "with no rate agreed, the floor"
     earned(S, C, Month, :parcels) = N * Least
-    when parcels(S, C, Month) = N
-         not rate(S, C) = _
-         least_rate(year(Month)) = Least
+    when
+        parcels(S, C, Month) = N
+        not rate(S, C) = _
+        least_rate(year(Month)) = Least
 
 rule 1-unlisted "the floor for a year not in the table"
     earned(S, C, Month, :parcels) = unencoded
-    when parcels(S, C, Month) = _
-         not least_rate(year(Month)) = _
+    when
+        parcels(S, C, Month) = _
+        not least_rate(year(Month)) = _
 
 rule 2 "a late parcel forfeits half its pay"
     waivable
     earned(S, C, Month, :lateness) = -L * R / 2
-    when late(S, C, Month) = L
-         rate(S, C) = R
+    when
+        late(S, C, Month) = L
+        rate(S, C) = R
     from 2026-04-01 at Month
 
 rule 2(a) "unless the lateness is excused"
     disapplies 2 for earned(S, C, Month, :lateness)
-    when late(S, C, Month) = _
-         judged excused(S, C, Month)
+    when
+        late(S, C, Month) = _
+        judged excused(S, C, Month)
 
 rule 3 "what is earned in a month is owed by the 15th of the next"
     owes(S, C, :carriage, Month) = cents(T)  due next_month(Month, 15)
-    when parcels(S, C, Month) = _
-         T = sum of earned(S, C, Month, _)
-         T > 0
+    when
+        parcels(S, C, Month) = _
+        T = sum of earned(S, C, Month, _)
+        T > 0
 ```
 
 **`scratch/contract.brac`**
@@ -991,7 +1014,7 @@ A project written in a later version of the language than the one reading it is 
 | `22%` | a number | `0.22` |
 | `2026-11-02` | a date | |
 | `2026-11`, `2026-Q3` | a month, a quarter | in order within a kind; `2026-Q3 + 1` is `2026-Q4` |
-| `"time clock"` | a string | no escapes |
+| `"time clock"` | a string | a quotation mark inside is written twice: `"the term ""wages"" means"` |
 | `yes`, `no` | yes or no | |
 
 | | Gives |
@@ -1014,7 +1037,8 @@ amount in any unit.
 | `cents(m)`, `whole(m)` | an amount rounded to the hundredth, to a whole unit, halves up. `dollars` is `whole` |
 | `minor(m)` | an amount rounded to its unit's least part: a cent, a yen, a thousandth of a dinar |
 | `unit_of(m)` | the unit's name, as a symbol: `:USD`, `:vouchers` |
-| `nearest(x, n)` | a number rounded to the nearest multiple of `n`, halves up |
+| `nearest(x, n)` | a number or an amount rounded to the nearest multiple of `n`, halves up |
+| `floor(x, n)` | the same rounded down: `floor($1,234, $50)` is `$1,200.00` |
 | `year(d)` | the year, as a number |
 | `day(y, m, d)` | the date |
 | `next_month(d, n)` | day `n` of the month after `d` |
@@ -1119,8 +1143,9 @@ rule LABEL ["gloss"]
     [source "ADDRESS"]
     [cites [PLACE] ["WORDS"]]
     NAME(Args) [= EXPR | = unencoded] [due EXPR]
-    when PREMISE
-         PREMISE
+    when
+        PREMISE
+        PREMISE
     [from DATE] [until DATE] at EXPR
 ```
 
@@ -1180,6 +1205,7 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
 - a predicate nothing declares or concludes, or used with different numbers of arguments;
 - a rule that concludes a fact or a judgment;
 - a judgment read without `judged`, or `judged` on something that is not one;
+- `when` with a condition on its own line, or a condition not indented under it;
 - a variable used before it is bound;
 - a variable written only once in a rule: it matches anything and joins nothing, and is usually a
   symbol without its colon. Write `_`, or a name that starts with `_`;

@@ -14,10 +14,13 @@ fact paid_every(Employer, Worker)
 
 rule given-wages
     taxable_wages(E, W, P) = T
-    when wages_paid(E, W, P) = T
+    when
+        wages_paid(E, W, P) = T
 rule given-date
     pay_date(E, W, P) = P
-    when wages_paid(E, W, P)
+    when
+        wages_paid(E, W, P)
 rule given-period
     pay_period(E, W) = F
-    when paid_every(E, W) = F
+    when
+        paid_every(E, W) = F

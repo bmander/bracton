@@ -42,43 +42,50 @@ table rates "50B.04.080(1)" otherwise unencoded
 
 rule 50B.04.080(1) "a premium on all of the individual's wages"
     ltss_premium(E, W, Week) = cents(A * Rate)
-    when premium_wages(E, W, Day, Week) = A
-         ltss_rate(year(Day)) = Rate
+    when
+        premium_wages(E, W, Day, Week) = A
+        ltss_rate(year(Day)) = Rate
     from 2023-07-01 at Day
 
 rule 50B.04.085(8) "not after the employer is told of an approved exemption"
     disapplies 50B.04.080(1) for ltss_premium(E, W, Week)
-    when ltss_exemption_shown(E, W) = Told
-         payday(E, W, Week) = Day
-         Day > Told
+    when
+        ltss_exemption_shown(E, W) = Told
+        payday(E, W, Week) = Day
+        Day > Told
 
 rule 192-905-008(1) "nor from a temporary worker on a nonimmigrant visa"
     disapplies 50B.04.080(1) for ltss_premium(E, W, Week)
-    when temporary_worker_visa(E, W)
+    when
+        temporary_worker_visa(E, W)
 
 rule 192-905-008(3)(b) "unless the worker has asked to take part: from the next quarter"
     disapplies 192-905-008(1) for ltss_premium(E, W, Week)
-    when temporary_worker_visa(E, W)
-         ltss_participates(E, W) = Asked
-         payday(E, W, Week) = Day
-         quarter_after(Asked) = Start
-         Day >= Start
+    when
+        temporary_worker_visa(E, W)
+        ltss_participates(E, W) = Asked
+        payday(E, W, Week) = Day
+        quarter_after(Asked) = Start
+        Day >= Start
 
 rule 192-905-008(3)(a) "or from the start, for a new employee"
     disapplies 192-905-008(1) for ltss_premium(E, W, Week)
-    when temporary_worker_visa(E, W)
-         ltss_participates(E, W) = Asked
-         hired(E, W) = Began
-         Asked <= Began
+    when
+        temporary_worker_visa(E, W)
+        ltss_participates(E, W) = Asked
+        hired(E, W) = Began
+        Asked <= Began
 
 rule next-quarter "the first day of the quarter after a day"
     quarter_after(D) = quarter_end(D) + 1
-    when ltss_participates(_, _) = D
+    when
+        ltss_participates(_, _) = D
 
 rule 50B.04.080(2)(a) "collected from the employee through payroll deductions"
     withheld(E, W, Week, :wa_cares) = P
-    when ltss_premium(E, W, Week) = P
-         P > 0
+    when
+        ltss_premium(E, W, Week) = P
+        P > 0
 
 table collectors "50B.04.080(2)(a), (3)(b)"
     collector(Tax) = Party

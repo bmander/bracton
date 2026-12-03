@@ -52,22 +52,26 @@ judgment wa_exempt_capacity(Employer, Worker, Capacity)
 
 rule size-small "fifty or fewer employees"
     wa_size(E, Year) = :small
-    when wa_employees(E, Year) = N
-         N <= 50
+    when
+        wa_employees(E, Year) = N
+        N <= 50
 rule size-large "more than fifty"
     wa_size(E, Year) = :large
-    when wa_employees(E, Year) = N
-         N > 50
+    when
+        wa_employees(E, Year) = N
+        N > 50
 rule size-unrecorded "neither the employer's count nor the department's"
     wa_size(E, Year) = :unrecorded
-    when hours(E, _, Week)
-         Year = year(Week)
-         not wa_employees(E, Year)
+    when
+        hours(E, _, Week)
+        Year = year(Week)
+        not wa_employees(E, Year)
 rule 296-128-545(10) "an employer the department counted as under fifty for the year may rely on it"
     overrides size-large size-unrecorded
     wa_size(E, Year) = :small
-    when pfml_size(E, Year) = N
-         N < 50
+    when
+        pfml_size(E, Year) = N
+        N < 50
 
 table 296-128-545 "times the minimum wage for a forty-hour week, by the year and the employer's size" otherwise unencoded
     salary_multiple(Year, Size) = Times
@@ -86,9 +90,10 @@ table 296-128-545 "times the minimum wage for a forty-hour week, by the year and
 
 rule 296-128-545(9) "from 2028, 2.5 times, whatever the size"
     salary_multiple(Year, _) = 2.5
-    when hours(_, _, Week)
-         Year = year(Week)
-         Year >= 2028
+    when
+        hours(_, _, Week)
+        Year = year(Week)
+        Year >= 2028
 
 table 296-128-535 "times the minimum wage an hour, for a computer professional paid by the hour" otherwise unencoded
     hourly_multiple(Year, Size) = Times
@@ -97,42 +102,48 @@ table 296-128-535 "times the minimum wage an hour, for a computer professional p
 
 rule 296-128-535(1)(c)(iii) "from 2022, 3.5 times, whatever the size"
     hourly_multiple(Year, _) = 3.5
-    when hours(_, _, Week)
-         Year = year(Week)
-         Year >= 2022
+    when
+        hours(_, _, Week)
+        Year = year(Week)
+        Year >= 2022
 
 rule threshold "296-128-545: the multiple of the minimum wage for forty hours"
     wa_salary_threshold(E, Week) = M * Floor * 40
-    when hours(E, _, Week)
-         wa_size(E, year(Week)) = Size
-         salary_multiple(year(Week), Size) = M
-         state_wage(year(Week)) = Floor
+    when
+        hours(E, _, Week)
+        wa_size(E, year(Week)) = Size
+        salary_multiple(year(Week), Size) = M
+        state_wage(year(Week)) = Floor
 rule before-july-2020 "the thresholds of the rules before July 1, 2020"
     overrides threshold
     wa_salary_threshold(E, Week) = unencoded
-    when hours(E, _, Week)
-         Week < 2020-07-01
+    when
+        hours(E, _, Week)
+        Week < 2020-07-01
 
 rule 296-128-535(1)(c) "an hourly rate of the multiple of the minimum wage"
     wa_computer_hourly(E, Week) = M * Floor
-    when hours(E, _, Week)
-         Week >= 2021-01-01
-         wa_size(E, year(Week)) = Size
-         hourly_multiple(year(Week), Size) = M
-         state_wage(year(Week)) = Floor
+    when
+        hours(E, _, Week)
+        Week >= 2021-01-01
+        wa_size(E, year(Week)) = Size
+        hourly_multiple(year(Week), Size) = M
+        state_wage(year(Week)) = Floor
 rule 296-128-535(1)(c)(i) "in the second half of 2020, $27.63 for the smaller"
     wa_computer_hourly(E, Week) = $27.63
-    when hours(E, _, Week)
-         Week >= 2020-07-01
-         Week < 2021-01-01
-         wa_size(E, 2020) = :small
+    when
+        hours(E, _, Week)
+        Week >= 2020-07-01
+        Week < 2021-01-01
+        wa_size(E, 2020) = :small
 rule 296-128-535(1)(c)(i)-large "and 2.75 times the minimum wage for the larger"
     wa_computer_hourly(E, Week) = 2.75 * Floor
-    when hours(E, _, Week)
-         Week >= 2020-07-01
-         Week < 2021-01-01
-         wa_size(E, 2020) = :large
-         state_wage(2020) = Floor
+    when
+        hours(E, _, Week)
+        Week >= 2020-07-01
+        Week < 2021-01-01
+        wa_size(E, 2020) = :large
+        state_wage(2020) = Floor
 
 # ---- who may be exempt, by pay
 
@@ -148,55 +159,62 @@ table capacities "49.46.010(4)(c); WAC 296-128-510 to 296-128-540"
 
 rule paid-salary "on a salary basis, at the threshold or more"
     wa_eligible(E, W, Week, Capacity)
-    when wa_capacity(Capacity, :salary) = yes
-         weekly(E, W, Week) = A
-         wa_salary_threshold(E, Week) = T
-         A >= T
+    when
+        wa_capacity(Capacity, :salary) = yes
+        weekly(E, W, Week) = A
+        wa_salary_threshold(E, Week) = T
+        A >= T
 rule paid-hourly "296-128-535(1)(c): or by the hour at the computer professional's rate"
     wa_eligible(E, W, Week, Capacity)
-    when wa_capacity(Capacity, :hourly) = yes
-         hours(E, W, Week)
-         hourly_rate_of(E, W) = R
-         wa_computer_hourly(E, Week) = Least
-         R >= Least
+    when
+        wa_capacity(Capacity, :hourly) = yes
+        hours(E, W, Week)
+        hourly_rate_of(E, W) = R
+        wa_computer_hourly(E, Week) = Least
+        R >= Least
 rule 296-128-510(2) "owns at least twenty percent: no pay test"
     wa_eligible(E, W, Week, :owner_executive)
-    when hours(E, W, Week)
-         equity_share(E, W) = Share
-         Share >= 20%
+    when
+        hours(E, W, Week)
+        equity_share(E, W) = Share
+        Share >= 20%
 rule 296-128-540(3) "an outside salesperson told of it: no pay test"
     wa_eligible(E, W, Week, :outside_salesperson)
-    when hours(E, W, Week)
-         told_outside_salesperson(E, W)
+    when
+        hours(E, W, Week)
+        told_outside_salesperson(E, W)
 
 # ---- overtime
 
 rule 49.46.130(1) "hours over forty at one and one-half times the regular rate, beyond what federal law requires"
     earned(E, W, Week, :wa_overtime) = Extra
-    when works_in_washington(E, W)
-         employs(E, W)
-         hours(E, W, Week) = H
-         H > 40
-         regular_rate(E, W, Week) = R
-         uncovered_pay(E, W, Week) = Straight
-         overtime_credit(E, W, Week) = Credit
-         Federal = sum of premium(E, W, Week)
-         Extra = max($0, cents((H - 40) / 2 * R + Straight) - Credit - Federal)
-         Extra > 0
+    when
+        works_in_washington(E, W)
+        employs(E, W)
+        hours(E, W, Week) = H
+        H > 40
+        regular_rate(E, W, Week) = R
+        uncovered_pay(E, W, Week) = Straight
+        overtime_credit(E, W, Week) = Credit
+        Federal = sum of premium(E, W, Week)
+        Extra = max($0, cents((H - 40) / 2 * R + Straight) - Credit - Federal)
+        Extra > 0
 
 rule 49.46.130(2)(a) "not one exempted by 49.46.010(4), which it cites as (3)"
     disapplies 49.46.130(1) for earned(E, W, Week, :wa_overtime)
-    when hours(E, W, Week)
-         not agreed_nonexempt(E, W)
-         wa_capacity(Capacity, _) = yes
-         wa_eligible(E, W, Week, Capacity)
-         judged wa_exempt_capacity(E, W, Capacity)
+    when
+        hours(E, W, Week)
+        not agreed_nonexempt(E, W)
+        wa_capacity(Capacity, _) = yes
+        wa_eligible(E, W, Week, Capacity)
+        judged wa_exempt_capacity(E, W, Capacity)
 
 rule 49.46.130(3) "nor one in a retail or service establishment, paid over 1.5 times the minimum, over half in commissions"
     disapplies 49.46.130(1) for earned(E, W, Week, :wa_overtime)
-    when retail_establishment(E, W)
-         regular_rate(E, W, Week) = R
-         state_wage(year(Week)) = Floor
-         R > Floor * 1.5
-         commission_share(E, W, Week) = Share
-         Share > 50%
+    when
+        retail_establishment(E, W)
+        regular_rate(E, W, Week) = R
+        state_wage(year(Week)) = Floor
+        R > Floor * 1.5
+        commission_share(E, W, Week) = Share
+        Share > 50%

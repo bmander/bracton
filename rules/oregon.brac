@@ -77,40 +77,46 @@ table not-wages "ORS 316.162(2)"
 
 rule form-in-effect "the latest Form OR-W-4 put into effect by the date of payment"
     or_form(E, W, P) = From
-    when works_in_oregon(E, W)
-         pay_date(E, W, P) = Day
-         or_w4(E, W, From)
-         From <= Day
-         not or_w4(E, W, Later) where Later > From and Later <= Day
+    when
+        works_in_oregon(E, W)
+        pay_date(E, W, P) = Day
+        or_w4(E, W, From)
+        From <= Day
+        not or_w4(E, W, Later) where Later > From and Later <= Day
 
 rule claimed "allowances claimed"
     or_claimed(E, W, P) = N
-    when or_form(E, W, P) = From
-         N = sum of or_w4_allowances(E, W, From)
+    when
+        or_form(E, W, P) = From
+        N = sum of or_w4_allowances(E, W, From)
 
 # ---- how the publication sorts employees
 
 rule rate-single "those at the single rate, whatever they are"
     or_rate(E, W, P) = :single
-    when or_form(E, W, P) = From
-         or_w4(E, W, From) = Status
-         Status != :married
+    when
+        or_form(E, W, P) = From
+        or_w4(E, W, From) = Status
+        Status != :married
 
 rule rate-married
     or_rate(E, W, P) = :married
-    when or_form(E, W, P) = From
-         or_w4(E, W, From) = :married
+    when
+        or_form(E, W, P) = From
+        or_w4(E, W, From) = :married
 
 rule column-own "the formulas are for single with fewer than 3 allowances"
     or_column(E, W, P) = Rate
-    when or_rate(E, W, P) = Rate
+    when
+        or_rate(E, W, P) = Rate
 
 rule column-3 "and for married, or single with 3 or more"
     overrides column-own
     or_column(E, W, P) = :married
-    when or_rate(E, W, P)
-         or_claimed(E, W, P) = N
-         N >= 3
+    when
+        or_rate(E, W, P)
+        or_claimed(E, W, P) = N
+        N >= 3
 
 # ---- amounts for the year
 
@@ -170,153 +176,172 @@ table phase-out-top "page 7"
 
 rule 316.162(2) "not wages, so nothing to withhold"
     not_oregon(E, W)
-    when not_oregon_wages(E, W) = Kind
-         not_wages_kind(Kind)
+    when
+        not_oregon_wages(E, W) = Kind
+        not_wages_kind(Kind)
 
 rule annual "wages for the period, times periods in the year"
     or_wages(E, W, P) = T * N
-    when works_in_oregon(E, W)
-         not not_oregon(E, W)
-         taxable_wages(E, W, P) = T
-         pay_period(E, W) = Frequency
-         periods(Frequency) = N
+    when
+        works_in_oregon(E, W)
+        not not_oregon(E, W)
+        taxable_wages(E, W, P) = T
+        pay_period(E, W) = Frequency
+        periods(Frequency) = N
 
 rule federal "federal income tax withheld, times periods in the year"
     or_federal(E, W, P) = F * N
-    when works_in_oregon(E, W)
-         pay_date(E, W, P)
-         pay_period(E, W) = Frequency
-         periods(Frequency) = N
-         F = sum of withholding(E, W, P)
+    when
+        works_in_oregon(E, W)
+        pay_date(E, W, P)
+        pay_period(E, W) = Frequency
+        periods(Frequency) = N
+        F = sum of withholding(E, W, P)
 
 rule cap "the federal subtraction may not exceed"
     or_cap(E, W, P) = Cap
-    when or_wages(E, W, P) = Wages
-         pay_date(E, W, P) = Day
-         or_rate(E, W, P) = Rate
-         or_cap_row(year(Day), Rate, AtLeast, LessThan) = Cap
-         AtLeast <= Wages
-         Wages < LessThan
+    when
+        or_wages(E, W, P) = Wages
+        pay_date(E, W, P) = Day
+        or_rate(E, W, P) = Rate
+        or_cap_row(year(Day), Rate, AtLeast, LessThan) = Cap
+        AtLeast <= Wages
+        Wages < LessThan
 
 rule cap-top "and for the highest wages is nothing"
     or_cap(E, W, P) = Cap
-    when or_wages(E, W, P) = Wages
-         pay_date(E, W, P) = Day
-         or_rate(E, W, P) = Rate
-         or_cap_top(year(Day), Rate, AtLeast) = Cap
-         AtLeast <= Wages
+    when
+        or_wages(E, W, P) = Wages
+        pay_date(E, W, P) = Day
+        or_rate(E, W, P) = Rate
+        or_cap_top(year(Day), Rate, AtLeast) = Cap
+        AtLeast <= Wages
 
 rule base "wages less federal tax withheld less the standard deduction"
     or_base(E, W, P) = max($0, Wages - min(Federal, Cap) - Deduction)
-    when or_wages(E, W, P) = Wages
-         or_federal(E, W, P) = Federal
-         or_cap(E, W, P) = Cap
-         pay_date(E, W, P) = Day
-         or_column(E, W, P) = Column
-         or_deduction(year(Day), Column) = Deduction
+    when
+        or_wages(E, W, P) = Wages
+        or_federal(E, W, P) = Federal
+        or_cap(E, W, P) = Cap
+        pay_date(E, W, P) = Day
+        or_column(E, W, P) = Column
+        or_deduction(year(Day), Column) = Deduction
 
 rule band-low "annual wages up to $50,000"
     or_band(E, W, P) = :low
-    when or_wages(E, W, P) = Wages
-         Wages < $50,000
+    when
+        or_wages(E, W, P) = Wages
+        Wages < $50,000
 
 rule band-high "annual wages of $50,000 or higher"
     or_band(E, W, P) = :high
-    when or_wages(E, W, P) = Wages
-         Wages >= $50,000
+    when
+        or_wages(E, W, P) = Wages
+        Wages >= $50,000
 
 rule before-credit "the formula for the row"
     or_before_credit(E, W, P) = Base + (X - Over) * Rate
-    when or_base(E, W, P) = X
-         pay_date(E, W, P) = Day
-         or_band(E, W, P) = Band
-         or_column(E, W, P) = Column
-         or_row(year(Day), Band, Column, AtLeast, NotOver, Over, Base) = Rate
-         AtLeast <= X
-         X < NotOver
+    when
+        or_base(E, W, P) = X
+        pay_date(E, W, P) = Day
+        or_band(E, W, P) = Band
+        or_column(E, W, P) = Column
+        or_row(year(Day), Band, Column, AtLeast, NotOver, Over, Base) = Rate
+        AtLeast <= X
+        X < NotOver
 
 rule before-credit-top "the formula for the top row"
     or_before_credit(E, W, P) = Base + (X - AtLeast) * Rate
-    when or_base(E, W, P) = X
-         pay_date(E, W, P) = Day
-         or_band(E, W, P) = Band
-         or_column(E, W, P) = Column
-         or_top_row(year(Day), Band, Column, AtLeast, Base) = Rate
-         AtLeast <= X
+    when
+        or_base(E, W, P) = X
+        pay_date(E, W, P) = Day
+        or_band(E, W, P) = Band
+        or_column(E, W, P) = Column
+        or_top_row(year(Day), Band, Column, AtLeast, Base) = Rate
+        AtLeast <= X
 
 rule allowances-as-claimed
     or_allowances(E, W, P) = N
-    when or_claimed(E, W, P) = N
+    when
+        or_claimed(E, W, P) = N
 
 rule allowances-none "above a wage, allowances are zero"
     overrides allowances-as-claimed
     or_allowances(E, W, P) = 0
-    when or_wages(E, W, P) = Wages
-         pay_date(E, W, P) = Day
-         or_rate(E, W, P) = Rate
-         or_no_allowances_over(year(Day), Rate) = Limit
-         Wages > Limit
+    when
+        or_wages(E, W, P) = Wages
+        pay_date(E, W, P) = Day
+        or_rate(E, W, P) = Rate
+        or_no_allowances_over(year(Day), Rate) = Limit
+        Wages > Limit
 
 rule net "less the exemption credit for each allowance; if negative, zero"
     or_tax(E, W, P) = max($0, Before - Each * N)
-    when or_before_credit(E, W, P) = Before
-         or_allowances(E, W, P) = N
-         pay_date(E, W, P) = Day
-         or_credit(year(Day)) = Each
+    when
+        or_before_credit(E, W, P) = Before
+        or_allowances(E, W, P) = N
+        pay_date(E, W, P) = Day
+        or_credit(year(Day)) = Each
 
 # ---- the amount
 
 rule not-this-year "Oregon withholding for this year or kind of pay period"
     or_withholding(E, W, P) = unencoded
-    when works_in_oregon(E, W)
-         taxable_wages(E, W, P) = T
-         T > 0
-         not not_oregon(E, W)
+    when
+        works_in_oregon(E, W)
+        taxable_wages(E, W, P) = T
+        T > 0
+        not not_oregon(E, W)
 
 rule formula "the annual amount divided by the pay periods"
     overrides not-this-year
     or_withholding(E, W, P) = cents(Tax / N + Extra)
-    when or_tax(E, W, P) = Tax
-         pay_period(E, W) = Frequency
-         periods(Frequency) = N
-         or_form(E, W, P) = From
-         Extra = sum of or_w4_extra(E, W, From)
+    when
+        or_tax(E, W, P) = Tax
+        pay_period(E, W) = Frequency
+        periods(Frequency) = N
+        or_form(E, W, P) = From
+        Extra = sum of or_w4_extra(E, W, From)
 
 rule tables "the Department's tables, if the employer uses them"
     overrides formula
     overrides not-this-year
     or_withholding(E, W, P) = unencoded
-    when or_tax(E, W, P)
-         oregon_method(E) = :tables
+    when
+        or_tax(E, W, P)
+        oregon_method(E) = :tables
 
 rule rounding "the tax may be rounded to the nearest dollar"
     overrides formula
     overrides not-this-year
     or_withholding(E, W, P) = dollars(Tax / N + Extra)
-    when or_tax(E, W, P) = Tax
-         pay_period(E, W) = Frequency
-         periods(Frequency) = N
-         pay_date(E, W, P) = Day
-         rounds_oregon_withholding(E, year(Day))
-         or_form(E, W, P) = From
-         Extra = sum of or_w4_extra(E, W, From)
+    when
+        or_tax(E, W, P) = Tax
+        pay_period(E, W) = Frequency
+        periods(Frequency) = N
+        pay_date(E, W, P) = Day
+        rounds_oregon_withholding(E, year(Day))
+        or_form(E, W, P) = From
+        Extra = sum of or_w4_extra(E, W, From)
 
 rule 316.182(3) "8 percent of the wages, if there is no withholding statement"
     overrides not-this-year
     or_withholding(E, W, P) = cents(T * 8%)
-    when works_in_oregon(E, W)
-         not not_oregon(E, W)
-         taxable_wages(E, W, P) = T
-         not or_form(E, W, P)
+    when
+        works_in_oregon(E, W)
+        not not_oregon(E, W)
+        taxable_wages(E, W, P) = T
+        not or_form(E, W, P)
 
 rule exempt "nothing from one who claims exemption"
     disapplies formula for or_withholding(E, W, P)
     disapplies rounding for or_withholding(E, W, P)
     disapplies not-this-year for or_withholding(E, W, P)
-    when or_form(E, W, P) = From
-         or_w4_exempt(E, W, From)
-         pay_date(E, W, P) = Day
-         Day <= day(year(From) + 1, 2, 15)
+    when
+        or_form(E, W, P) = From
+        or_w4_exempt(E, W, From)
+        pay_date(E, W, P) = Day
+        Day <= day(year(From) + 1, 2, 15)
 
 # The publication says a claim "expires on February 15" and that this "follows the federal rules",
 # under which (26 CFR 31.3402(f)(4)-1(b)) it is good through February 15. Taken: the federal rule.
@@ -325,15 +350,17 @@ rule exempt-lapsed "a claim of exemption lapses after 15 February of the next ye
     overrides rounding
     overrides not-this-year
     or_withholding(E, W, P) = cents(T * 8%)
-    when or_form(E, W, P) = From
-         or_w4_exempt(E, W, From)
-         taxable_wages(E, W, P) = T
-         pay_date(E, W, P) = Day
-         Day > day(year(From) + 1, 2, 15)
+    when
+        or_form(E, W, P) = From
+        or_w4_exempt(E, W, From)
+        taxable_wages(E, W, P) = T
+        pay_date(E, W, P) = Day
+        Day > day(year(From) + 1, 2, 15)
 
 rule taken "the employer withholds it"
     withheld(E, W, P, :oregon_income_tax) = A
-    when or_withholding(E, W, P) = A
+    when
+        or_withholding(E, W, P) = A
 
 # ---- paying it over
 
@@ -347,4 +374,5 @@ table deposit-kind
 
 rule 316.197(1) "paid over within the time federal tax withheld for the period is"
     deposit_day(E, :oregon_dor, Day) = Due
-    when due_day(E, Day) = Due
+    when
+        due_day(E, Day) = Due

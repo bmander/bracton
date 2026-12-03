@@ -66,23 +66,27 @@ fact annual_salary(Employer, Worker) = Amount: USD
 
 rule tier-1 "14.16.010: fewer than 50"
     tier(E, Y) = 1
-    when ftes(E, Y) = N
-         N < 50
+    when
+        ftes(E, Y) = N
+        N < 50
 rule tier-2 "at least 50 and fewer than 250"
     tier(E, Y) = 2
-    when ftes(E, Y) = N
-         N >= 50
-         N < 250
+    when
+        ftes(E, Y) = N
+        N >= 50
+        N < 250
 rule tier-3 "250 or more"
     tier(E, Y) = 3
-    when ftes(E, Y) = N
-         N >= 250
+    when
+        ftes(E, Y) = N
+        N >= 250
 rule 14.16.040 "what is more generous than state law does not bind a new tier 1 or 2 employer"
     overrides tier-2
     tier(E, Y) = 1
-    when ftes(E, Y) = N
-         N < 250
-         new_employer(E, Y)
+    when
+        ftes(E, Y) = N
+        N < 250
+        new_employer(E, Y)
 
 table accrual "14.16.025.B"
     hours_for_one(Tier) = Hours
@@ -98,117 +102,134 @@ table carry "14.16.025.G"
 
 rule limit "14.16.025.G"
     carry_cap(E, Y) = Cap
-    when tier(E, Y) = Tier
-         carry_limit(Tier) = Cap
+    when
+        tier(E, Y) = Tier
+        carry_limit(Tier) = Cap
 rule 14.16.025.I.3 "108 hours for tier 3 with a PTO policy"
     overrides limit
     carry_cap(E, Y) = 108
-    when tier(E, Y) = 3
-         pto_policy(E, Y)
+    when
+        tier(E, Y) = 3
+        pto_policy(E, Y)
 
 # ---- accrual and balance
 
 rule 70-050(1)(a) "all hours worked"
     accruing(E, W, Y) = H
-    when hours_worked(E, W, Y) = H
+    when
+        hours_worked(E, W, Y) = H
 
 rule 14.16.025.D "for the overtime exempt, the normal week, up to 40 hours"
     overrides 70-050(1)(a)
     accruing(E, W, Y) = min(N, 40) * K
-    when overtime_exempt(E, W)
-         normal_week(E, W) = N
-         weeks_worked(E, W, Y) = K
+    when
+        overtime_exempt(E, W)
+        normal_week(E, W) = N
+        weeks_worked(E, W, Y) = K
 
 rule 70-040(1) "one based outside and here occasionally is covered past 240 hours in the year"
     covered_since(E, W, Y)
-    when hours_worked(E, W, Y) = H
-         occasional(E, W, Y)
-         H > 240
+    when
+        hours_worked(E, W, Y) = H
+        occasional(E, W, Y)
+        H > 240
 
 rule 14.16.015.B "and not before; but from then on, for the duration of employment"
     disapplies 70-050(1)(a) for accruing(E, W, Y)
-    when hours_worked(E, W, Y)
-         occasional(E, W, Y)
-         not covered_since(E, W, Y2) where Y2 <= Y
+    when
+        hours_worked(E, W, Y)
+        occasional(E, W, Y)
+        not covered_since(E, W, Y2) where Y2 <= Y
 
 rule accrued
     accrued(E, W, Y) = H / Each
-    when accruing(E, W, Y) = H
-         tier(E, Y) = Tier
-         hours_for_one(Tier) = Each
+    when
+        accruing(E, W, Y) = H
+        tier(E, Y) = Tier
+        hours_for_one(Tier) = Each
 
 term balance(Employer, Worker, Year) = Hours over Year "unused paid sick and safe time at the end of the year"
 
 rule balance
     balance(E, W, Y) = Before + A - U
-    when accrued(E, W, Y) = A
-         Before = sum of brought_forward(E, W, Y)
-         U = sum of used(E, W, Y)
+    when
+        accrued(E, W, Y) = A
+        Before = sum of brought_forward(E, W, Y)
+        U = sum of used(E, W, Y)
 
 rule 14.16.025.G "unused hours carry over to the next year, up to the cap; where they are not recorded"
     overrides balance
     balance(E, W, Y) = min(Last, Cap) + A - U
-    when accrued(E, W, Y) = A
-         U = sum of used(E, W, Y)
-         not brought_forward(E, W, Y)
-         balance(E, W, Y - 1) = Last
-         carry_cap(E, Y - 1) = Cap
+    when
+        accrued(E, W, Y) = A
+        U = sum of used(E, W, Y)
+        not brought_forward(E, W, Y)
+        balance(E, W, Y - 1) = Last
+        carry_cap(E, Y - 1) = Cap
 
 rule carry-over
     carries_over(E, W, Y) = min(B, Cap)
-    when balance(E, W, Y) = B
-         carry_cap(E, Y) = Cap
+    when
+        balance(E, W, Y) = B
+        carry_cap(E, Y) = Cap
 
 # ---- use
 
 rule 14.16.025.F "from the 90th calendar day after the commencement of employment"
     usable_from(E, W) = Day + 90
-    when started(E, W) = Day
+    when
+        started(E, W) = Day
 
 rule 14.16.030.E-F "for use of more than three consecutive days"
     may_require_verification(E, W, Day)
-    when absent_days(E, W, Day) = N
-         N > 3
+    when
+        absent_days(E, W, Day) = N
+        N > 3
 
 rule 70-090(1) "the greater of normal compensation and the minimum wage"
     sick_rate(E, W, Y) = max(Rate, Floor)
-    when hourly_rate(E, W) = Rate
-         absence(E, W, Day)
-         Y = year(Day)
-         city_wage(Y) = Floor
-         not overtime_exempt(E, W)
+    when
+        hourly_rate(E, W) = Rate
+        absence(E, W, Day)
+        Y = year(Day)
+        city_wage(Y) = Floor
+        not overtime_exempt(E, W)
 
 rule 70-090(2) "annual salary over 52, over the hours in the normal week"
     overrides 70-090(1)
     sick_rate(E, W, Y) = Amount / 52 / N
-    when annual_salary(E, W) = Amount
-         normal_week(E, W) = N
-         absence(E, W, Day)
-         Y = year(Day)
-         city_wage(Y)
+    when
+        annual_salary(E, W) = Amount
+        normal_week(E, W) = N
+        absence(E, W, Day)
+        Y = year(Day)
+        city_wage(Y)
 
 rule 14.16.010 "for the hours scheduled"
     sick_pay(E, W, Day) = cents(H * Rate)
-    when absence(E, W, Day) = H
-         sick_rate(E, W, year(Day)) = Rate
+    when
+        absence(E, W, Day) = H
+        sick_rate(E, W, year(Day)) = Rate
 
 # ---- separation and rehire
 
 rule 14.16.025.L "within 12 months, what was not cashed out"
     reinstated(E, W) = B - Out
-    when balance_at_separation(E, W) = B
-         separated(E, W) = Left
-         rehired(E, W) = Back
-         Back <= Left + 365
-         Out = sum of cashed_out(E, W)
+    when
+        balance_at_separation(E, W) = B
+        separated(E, W) = Left
+        rehired(E, W) = Back
+        Back <= Left + 365
+        Out = sum of cashed_out(E, W)
 
 rule 70-110(3)(d) "no more than carries over, if into the next year"
     overrides 14.16.025.L
     reinstated(E, W) = min(B - Out, Cap)
-    when balance_at_separation(E, W) = B
-         separated(E, W) = Left
-         rehired(E, W) = Back
-         Back <= Left + 365
-         year(Back) > year(Left)
-         carry_cap(E, year(Left)) = Cap
-         Out = sum of cashed_out(E, W)
+    when
+        balance_at_separation(E, W) = B
+        separated(E, W) = Left
+        rehired(E, W) = Back
+        Back <= Left + 365
+        year(Back) > year(Left)
+        carry_cap(E, year(Left)) = Cap
+        Out = sum of cashed_out(E, W)

@@ -12,17 +12,21 @@ fact f(X) = V
     attested by X
 rule 207(a)(1)
     p(X) = V
-    when f(X) = V
+    when
+        f(X) = V
 rule 778.113(b)-weekly
     q(X) = V
-    when f(X) = V
+    when
+        f(X) = V
 rule unlinked
     r(X) = V
-    when f(X) = V
+    when
+        f(X) = V
 rule own
     source "https://example.org/the-text"
     s(X) = V
-    when f(X) = V
+    when
+        f(X) = V
 '''
 
 
@@ -31,7 +35,8 @@ CITES = '''rule 207(a)(2)
     cites 207(e) "regular rate"
     cites 207(a)(1)
     t(X) = V
-    when f(X) = V
+    when
+        f(X) = V
 table kinds "what is left out of the regular rate"
     cites 207(e) "shall not be deemed"
     left_out(Kind)
@@ -59,7 +64,7 @@ class Links(Files):
         self.refuses('link ".*" "javascript:alert(1)"\n', "http or https")
         self.refuses('link "(a)" "https://x.org/{2}"\n', "no group 2")
         self.refuses('fact f(X)\n    attested by X\nrule 1\n    source "file:///etc"\n    p(X)\n'
-                     '    when f(X)\n', "http or https")
+                     '    when\n        f(X)\n', "http or https")
 
     def test_cites(self):
         program = self.model(LAW + CITES).program
@@ -79,7 +84,7 @@ class Links(Files):
         self.assertEqual(plain.links, [plain.url])
 
     def test_cites_refused(self):
-        rule = "fact f(X)\n    attested by X\nrule 1\n    {}\n    p(X)\n    when f(X)\n"
+        rule = "fact f(X)\n    attested by X\nrule 1\n    {}\n    p(X)\n    when\n        f(X)\n"
         self.refuses(rule.format("cites"), "a place, the words in quotes, or both")
         self.refuses(rule.format('cites 207(a) ""'), "has none")
         self.refuses(rule.format('cites 207(a) "one" two'), "did not expect 'two'")

@@ -71,44 +71,51 @@ table kinds "(2)(a)"
 
 rule kind-unlisted "whether this kind of payment is compensation"
     counted(B, W, Y, Q, Item) = unencoded
-    when payment(B, W, Y, Q, Item, Kind)
-         Kind != :draw
-         Kind != :owner_payment
-         not remuneration_kind(Kind) = _
+    when
+        payment(B, W, Y, Q, Item, Kind)
+        Kind != :draw
+        Kind != :owner_payment
+        not remuneration_kind(Kind) = _
 
 rule kind-included "(2)(a)(i)-(iii): the name is immaterial"
     overrides kind-unlisted
     counted(B, W, Y, Q, Item) = A
-    when payment(B, W, Y, Q, Item, Kind) = A
-         remuneration_kind(Kind) = yes
+    when
+        payment(B, W, Y, Q, Item, Kind) = A
+        remuneration_kind(Kind) = yes
 
 rule kind-excluded "(2)(a)(iv)"
     overrides kind-unlisted
     counted(B, W, Y, Q, Item) = $0
-    when payment(B, W, Y, Q, Item, Kind)
-         remuneration_kind(Kind) = no
+    when
+        payment(B, W, Y, Q, Item, Kind)
+        remuneration_kind(Kind) = no
 
 rule (2)(a)(ii)(K) "not a stipend that covers a cost of the job"
     overrides kind-included
     counted(B, W, Y, Q, Item) = $0
-    when payment(B, W, Y, Q, Item, :stipend)
-         judged covers_job_cost(B, W, Item)
+    when
+        payment(B, W, Y, Q, Item, :stipend)
+        judged covers_job_cost(B, W, Item)
 
 rule owner-earned "(2)(a)(iii)(B): a payment to an owner, earned for services"
     overrides kind-unlisted
     counted(B, W, Y, Q, Item) = A
-    when payment(B, W, Y, Q, Item, :owner_payment) = A
-         judged earned_for_services(B, W, Item)
+    when
+        payment(B, W, Y, Q, Item, :owner_payment) = A
+        judged earned_for_services(B, W, Item)
 
 rule owner-not-earned "(2)(a)(iv)(F): and one that is not"
     overrides kind-unlisted
     counted(B, W, Y, Q, Item) = $0
-    when payment(B, W, Y, Q, Item, :owner_payment)
-         judged not earned_for_services(B, W, Item)
+    when
+        payment(B, W, Y, Q, Item, :owner_payment)
+        judged not earned_for_services(B, W, Item)
 
 rule draw "a draw from net income"
     drawn(B, W, Y, Q, Item) = A
-    when payment(B, W, Y, Q, Item, :draw) = A
+    when
+        payment(B, W, Y, Q, Item, :draw) = A
 
 table quarters
     quarter(Q)
@@ -121,22 +128,25 @@ table quarters
 
 rule draws-to-date
     draws(B, W, Y, Q) = D
-    when payment(B, W, Y, _, _, _)
-         quarter(Q)
-         D = sum of drawn(B, W, Y, Q2, _) where Q2 <= Q
+    when
+        payment(B, W, Y, _, _, _)
+        quarter(Q)
+        D = sum of drawn(B, W, Y, Q2, _) where Q2 <= Q
 
 rule draws-limited "(2)(a)(iii): limited to draws or net income, whichever is less"
     overrides draws-to-date
     draws(B, W, Y, Q) = min(D, Income)
-    when net_income(B, W, Y) = Income
-         quarter(Q)
-         D = sum of drawn(B, W, Y, Q2, _) where Q2 <= Q
+    when
+        net_income(B, W, Y) = Income
+        quarter(Q)
+        D = sum of drawn(B, W, Y, Q2, _) where Q2 <= Q
 
 rule compensation "(2)(a), (2)(b): paid to an individual for work, employee or contractor or owner"
     compensation(B, W, Y, Q) = Other + D
-    when draws(B, W, Y, Q) = D
-         not entity(W)
-         Other = sum of counted(B, W, Y, Q2, _) where Q2 <= Q
+    when
+        draws(B, W, Y, Q) = D
+        not entity(W)
+        Other = sum of counted(B, W, Y, Q2, _) where Q2 <= Q
 
 # ---- how much of it is paid in Seattle (3)
 
@@ -166,7 +176,8 @@ fact resides(Worker, Year) = City
 
 rule hours-presumed "(3)(b)(iii): 1,920 hours are presumed for full time"
     hours(B, W, Y) = 1,920
-    when full_time(B, W, Y)
+    when
+        full_time(B, W, Y)
 
 fact leave_hours(Business, Worker, Year) = Hours
     "hours not worked in an extended absence"
@@ -176,14 +187,16 @@ fact leave_hours(Business, Worker, Year) = Hours
 rule hours-less-leave "less an extended absence"
     overrides hours-presumed
     hours(B, W, Y) = 1,920 - Leave
-    when full_time(B, W, Y)
-         leave_hours(B, W, Y) = Leave
+    when
+        full_time(B, W, Y)
+        leave_hours(B, W, Y) = Leave
 
 rule hours-documented "unless other hours are documented"
     overrides hours-presumed
     overrides hours-less-leave
     hours(B, W, Y) = H
-    when hours_everywhere(B, W, Y) = H
+    when
+        hours_everywhere(B, W, Y) = H
 
 table taxes-here
     a_tax(Tax)
@@ -192,87 +205,97 @@ table taxes-here
 
 rule place-unrecorded "where the employee works is not recorded well enough to say"
     in_seattle(B, W, Y, Tax) = unencoded
-    when payment(B, W, Y, _, _, _)
-         a_tax(Tax)
+    when
+        payment(B, W, Y, _, _, _)
+        a_tax(Tax)
 
 rule (3)(b)(i) "all of it, for those who work exclusively in Seattle"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = 1
-    when elects_hours(B, Tax, Y)
-         only_in_seattle(B, W, Y)
+    when
+        elects_hours(B, Tax, Y)
+        only_in_seattle(B, W, Y)
 
 rule (3)(b)(ii) "by the hours worked in Seattle over the hours worked everywhere"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = S / H
-    when elects_hours(B, Tax, Y)
-         hours_in_seattle(B, W, Y) = S
-         hours(B, W, Y) = H
-         H > 0
-         not only_in_seattle(B, W, Y)
+    when
+        elects_hours(B, Tax, Y)
+        hours_in_seattle(B, W, Y) = S
+        hours(B, W, Y) = H
+        H > 0
+        not only_in_seattle(B, W, Y)
 
 rule (2)(e) "primarily assigned: more than 50 percent of duties at a business location of the taxpayer"
     assigned(B, W, Y) = City
-    when duties_at(B, W, Y, Location) = Share
-         Share > 50%
-         business_location(B, Location) = City
+    when
+        duties_at(B, W, Y, Location) = Share
+        Share > 50%
+        business_location(B, Location) = City
 
 rule (3)(c)(i) "primarily assigned within Seattle"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = 1
-    when assigned(B, W, Y) = :seattle
-         a_tax(Tax)
-         not elects_hours(B, Tax, Y)
+    when
+        assigned(B, W, Y) = :seattle
+        a_tax(Tax)
+        not elects_hours(B, Tax, Y)
 
 rule (3)(c)(i)-elsewhere "primarily assigned somewhere else"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = 0
-    when assigned(B, W, Y) = City
-         City != :seattle
-         a_tax(Tax)
-         not elects_hours(B, Tax, Y)
+    when
+        assigned(B, W, Y) = City
+        City != :seattle
+        a_tax(Tax)
+        not elects_hours(B, Tax, Y)
 
 rule (3)(c)(ii) "not primarily assigned, and 50 percent or more of service in Seattle"
     overrides place-unrecorded
     overrides (3)(c)(ii)-elsewhere
     in_seattle(B, W, Y, Tax) = 1
-    when service_in(B, W, Y, :seattle) = Share
-         Share >= 50%
-         a_tax(Tax)
-         not assigned(B, W, Y)
-         not elects_hours(B, Tax, Y)
+    when
+        service_in(B, W, Y, :seattle) = Share
+        Share >= 50%
+        a_tax(Tax)
+        not assigned(B, W, Y)
+        not elects_hours(B, Tax, Y)
 
 rule (3)(c)(ii)-elsewhere "or in another city"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = 0
-    when service_in(B, W, Y, City) = Share
-         City != :seattle
-         Share >= 50%
-         a_tax(Tax)
-         not assigned(B, W, Y)
-         not elects_hours(B, Tax, Y)
+    when
+        service_in(B, W, Y, City) = Share
+        City != :seattle
+        Share >= 50%
+        a_tax(Tax)
+        not assigned(B, W, Y)
+        not elects_hours(B, Tax, Y)
 
 rule (3)(c)(iii) "not primarily assigned, not 50 percent in any city, and resides in Seattle"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = 1
-    when resides(W, Y) = :seattle
-         payment(B, W, Y, _, _, _)
-         service_in(B, W, Y, _)
-         a_tax(Tax)
-         not assigned(B, W, Y)
-         not service_in(B, W, Y, _) = Share where Share >= 50%
-         not elects_hours(B, Tax, Y)
+    when
+        resides(W, Y) = :seattle
+        payment(B, W, Y, _, _, _)
+        service_in(B, W, Y, _)
+        a_tax(Tax)
+        not assigned(B, W, Y)
+        not service_in(B, W, Y, _) = Share where Share >= 50%
+        not elects_hours(B, Tax, Y)
 
 rule (3)(c)(iii)-elsewhere "or resides in another place"
     overrides place-unrecorded
     in_seattle(B, W, Y, Tax) = 0
-    when resides(W, Y) = City
-         City != :seattle
-         payment(B, W, Y, _, _, _)
-         service_in(B, W, Y, _)
-         a_tax(Tax)
-         not assigned(B, W, Y)
-         not service_in(B, W, Y, _) = Share where Share >= 50%
-         not elects_hours(B, Tax, Y)
+    when
+        resides(W, Y) = City
+        City != :seattle
+        payment(B, W, Y, _, _, _)
+        service_in(B, W, Y, _)
+        a_tax(Tax)
+        not assigned(B, W, Y)
+        not service_in(B, W, Y, _) = Share where Share >= 50%
+        not elects_hours(B, Tax, Y)
 
 # ---- money counted by somebody else
 # 5.38.040.A.3 and 5.37.050.A.1 exempt "any individual who is an independent contractor ... and
@@ -288,15 +311,17 @@ rule counted-elsewhere "5-980(5)(c), 5-981(4)(a)"
     disapplies kind-unlisted for counted(B, W, Y, Q, Item)
     disapplies kind-included for counted(B, W, Y, Q, Item)
     disapplies owner-earned for counted(B, W, Y, Q, Item)
-    when payment(B, W, Y, Q, Item, _)
-         included_by(B, W, Y, Item, Hirer)
-         contractor(Hirer, W, Y)
+    when
+        payment(B, W, Y, Q, Item, _)
+        included_by(B, W, Y, Item, Hirer)
+        contractor(Hirer, W, Y)
 
 rule drawn-elsewhere "the same, for a draw"
     disapplies draw for drawn(B, W, Y, Q, Item)
-    when payment(B, W, Y, Q, Item, :draw)
-         included_by(B, W, Y, Item, Hirer)
-         contractor(Hirer, W, Y)
+    when
+        payment(B, W, Y, Q, Item, :draw)
+        included_by(B, W, Y, Item, Hirer)
+        contractor(Hirer, W, Y)
 
 # ---- activities that cities cannot tax: 5-980(5)(d) and (f), 5-981(4)(b) and (c)
 
@@ -318,15 +343,18 @@ judgment preempted(Business, Year)
 
 rule taxable-all
     taxable_part(B, W, Y) = 1
-    when compensation(B, W, Y, 4)
+    when
+        compensation(B, W, Y, 4)
 
 rule taxable-none "not one who only supports activities cities cannot tax"
     overrides taxable-all
     taxable_part(B, W, Y) = 0
-    when supports(B, W, Y) = :preempted
+    when
+        supports(B, W, Y) = :preempted
 
 rule taxable-share "and in proportion for one who supports both"
     overrides taxable-all
     taxable_part(B, W, Y) = 1 - Preempted
-    when supports(B, W, Y) = :both
-         preempted_income(B, Y) = Preempted
+    when
+        supports(B, W, Y) = :both
+        preempted_income(B, Y) = Preempted

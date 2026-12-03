@@ -28,16 +28,16 @@ class Types(Files):
         with self.assertRaisesRegex(lang.LangError, "Status is one of single, joint, head, not married"):
             self.model(rules, "event w4(acme, ana) = married on 2026-01-01 attested by ana\n")
         # a rule that tests for a choice that cannot be made could never apply
-        self.refuses(rules + "rule 1\n    p(E)\n    when w4(E, _) = :maried\n", "not maried")
+        self.refuses(rules + "rule 1\n    p(E)\n    when\n        w4(E, _) = :maried\n", "not maried")
 
     def test_values_written_in_rules(self):
-        self.refuses(HOURS + "rule 1\n    p(E)\n    when hours(E, _, :monday) = _\n", "Week is a date")
+        self.refuses(HOURS + "rule 1\n    p(E)\n    when\n        hours(E, _, :monday) = _\n", "Week is a date")
         self.refuses("term rate(A: party, B: party) = Price: USD\nrule 1\n    rate(:a, :b) = 5\n",
                      r"Price is an amount in USD, not 5")
 
     def test_a_value_a_rule_computes(self):
         m = self.model("fact n(A) = N\n    attested by A\nterm rate(A: party) = Price: USD\n"
-                       "rule 1\n    rate(A) = N\n    when n(A) = N\n",
+                       "rule 1\n    rate(A) = N\n    when\n        n(A) = N\n",
                        "event n(a) = 5 on 2026-01-01 attested by a\n")
         cell = m.cell("rate", (Symbol("a"),))
         self.assertTrue(cell.undecided)

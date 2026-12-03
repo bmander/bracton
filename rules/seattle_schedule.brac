@@ -41,17 +41,19 @@ fact seattle_share(Employer, Worker) = Share: number
 
 rule 14.22.020.A "retail and food with 500 or more employees worldwide"
     employer_covered(E)
-    when business_kind(E) = Kind
-         covered_kind(Kind) = yes
-         worldwide_employees(E) = N
-         N >= 500
+    when
+        business_kind(E) = Kind
+        covered_kind(Kind) = yes
+        worldwide_employees(E) = N
+        N >= 500
 rule 14.22.020.A.2 "full service restaurants must also have 40 locations"
     employer_covered(E)
-    when business_kind(E) = :full_service_food
-         worldwide_employees(E) = N
-         N >= 500
-         full_service_locations(E) = M
-         M >= 40
+    when
+        business_kind(E) = :full_service_food
+        worldwide_employees(E) = N
+        N >= 500
+        full_service_locations(E) = M
+        M >= 40
 
 table covered-kinds
     covered_kind(Kind) = Covered
@@ -60,16 +62,18 @@ table covered-kinds
 
 rule 14.22.015 "hourly, at a point of sale location, in Seattle at least half the time"
     schedule_covered(E, W)
-    when employer_covered(E)
-         hourly(E, W)
-         at_point_of_sale(E, W)
-         seattle_share(E, W) = Share
-         Share >= 50%
+    when
+        employer_covered(E)
+        hourly(E, W)
+        at_point_of_sale(E, W)
+        seattle_share(E, W) = Share
+        Share >= 50%
 
 rule 120-090(2) "not administrative or professional positions"
     disapplies 14.22.015 for schedule_covered(E, W)
-    when employer_covered(E)
-         administrative_or_professional(E, W)
+    when
+        employer_covered(E)
+        administrative_or_professional(E, W)
 
 # ---- shifts and changes to them
 
@@ -147,87 +151,98 @@ table covers
 
 rule minutes-as-clocked
     minutes(E, W, S, C) = M
-    when change_minutes(E, W, S, C) = M
+    when
+        change_minutes(E, W, S, C) = M
 rule 120-260(2) "by the employer's usual rounding"
     overrides minutes-as-clocked
     minutes(E, W, S, C) = nearest(M, N)
-    when change_minutes(E, W, S, C) = M
-         rounds_to(E) = N
+    when
+        change_minutes(E, W, S, C) = M
+        rounds_to(E) = N
 
 rule undated "whether the change came after the required notice: when did the schedule begin?"
     change_counts(E, W, S, C) = unencoded
-    when schedule_covered(E, W)
-         change(E, W, S, C)
-         shift(E, W, S) = Day
-         change_made(E, W, S, C) = Made
-         Made <= Day - 14
-         not schedule_from(E, W, S)
+    when
+        schedule_covered(E, W)
+        change(E, W, S, C)
+        shift(E, W, S) = Day
+        change_made(E, W, S, C) = Made
+        Made <= Day - 14
+        not schedule_from(E, W, S)
 
 rule counts-anyway "within 14 days of the shift is after the notice, whenever the schedule began"
     change_counts(E, W, S, C)
-    when schedule_covered(E, W)
-         change(E, W, S, C)
-         shift(E, W, S) = Day
-         change_made(E, W, S, C) = Made
-         Made > Day - 14
+    when
+        schedule_covered(E, W)
+        change(E, W, S, C)
+        shift(E, W, S) = Day
+        change_made(E, W, S, C) = Made
+        Made > Day - 14
 
 rule 14.22.050.A "a change the employer requests after the advance notice required"
     overrides undated
     change_counts(E, W, S, C)
-    when schedule_covered(E, W)
-         change(E, W, S, C)
-         schedule_from(E, W, S) = First
-         change_made(E, W, S, C) = Made
-         Made > First - 14
+    when
+        schedule_covered(E, W)
+        change(E, W, S, C)
+        schedule_from(E, W, S) = First
+        change_made(E, W, S, C) = Made
+        Made > First - 14
 
 rule excused-freely "an exception in 14.22.050.B"
     disapplies undated for change_counts(E, W, S, C)
     disapplies counts-anyway for change_counts(E, W, S, C)
     disapplies 14.22.050.A for change_counts(E, W, S, C)
-    when change_reason(E, W, S, C) = Reason
-         change(E, W, S, C) = Kind
-         excuse(Reason, Covers) = :nothing
-         covered_by(Covers, Kind)
+    when
+        change_reason(E, W, S, C) = Reason
+        change(E, W, S, C) = Kind
+        excuse(Reason, Covers) = :nothing
+        covered_by(Covers, Kind)
 rule excused-in-writing "an exception in 14.22.050.B.5 or 6, documented in writing"
     disapplies undated for change_counts(E, W, S, C)
     disapplies counts-anyway for change_counts(E, W, S, C)
     disapplies 14.22.050.A for change_counts(E, W, S, C)
-    when change_reason(E, W, S, C) = Reason
-         change(E, W, S, C) = Kind
-         excuse(Reason, Covers) = :documented
-         covered_by(Covers, Kind)
-         documented(E, W, S, C)
+    when
+        change_reason(E, W, S, C) = Reason
+        change(E, W, S, C) = Kind
+        excuse(Reason, Covers) = :documented
+        covered_by(Covers, Kind)
+        documented(E, W, S, C)
 
 rule 14.22.050.A.1.a "for adding hours, one hour of pay"
     change_pay(E, W, S, C) = Rate
-    when change_counts(E, W, S, C)
-         change(E, W, S, C) = :added
-         minutes(E, W, S, C) = M
-         M > 15
-         shift_rate(E, W, S) = Rate
+    when
+        change_counts(E, W, S, C)
+        change(E, W, S, C) = :added
+        minutes(E, W, S, C) = M
+        M > 15
+        shift_rate(E, W, S) = Rate
 
 rule 120-260(4) "pro-rated, if the employer does, under an hour"
     overrides 14.22.050.A.1.a
     change_pay(E, W, S, C) = cents(Rate * M / 60)
-    when change_counts(E, W, S, C)
-         change(E, W, S, C) = :added
-         prorates(E)
-         minutes(E, W, S, C) = M
-         M > 15
-         M < 60
-         shift_rate(E, W, S) = Rate
+    when
+        change_counts(E, W, S, C)
+        change(E, W, S, C) = :added
+        prorates(E)
+        minutes(E, W, S, C) = M
+        M > 15
+        M < 60
+        shift_rate(E, W, S) = Rate
 
 rule 14.22.050.A.1.b "for changing the date or time with no loss of hours, one hour of pay"
     change_pay(E, W, S, C) = Rate
-    when change_counts(E, W, S, C)
-         change(E, W, S, C) = :moved
-         shift_rate(E, W, S) = Rate
+    when
+        change_counts(E, W, S, C)
+        change(E, W, S, C) = :moved
+        shift_rate(E, W, S) = Rate
 
 rule 120-260(3) "up to 15 minutes is no change"
     disapplies 14.22.050.A.2 for change_pay(E, W, S, C)
-    when change(E, W, S, C) = :subtracted
-         minutes(E, W, S, C) = M
-         M <= 15
+    when
+        change(E, W, S, C) = :subtracted
+        minutes(E, W, S, C) = M
+        M <= 15
 
 table lost
     lost_kind(Kind)
@@ -238,53 +253,60 @@ table lost
 
 rule 14.22.050.A.2 "for scheduled hours not worked, half the rate"
     change_pay(E, W, S, C) = cents(Rate / 2 * (M - Unpaid) / 60)
-    when change_counts(E, W, S, C)
-         change(E, W, S, C) = Kind
-         lost_kind(Kind)
-         minutes(E, W, S, C) = M
-         shift_rate(E, W, S) = Rate
-         Unpaid = sum of unpaid_minutes(E, W, S, C)
+    when
+        change_counts(E, W, S, C)
+        change(E, W, S, C) = Kind
+        lost_kind(Kind)
+        minutes(E, W, S, C) = M
+        shift_rate(E, W, S) = Rate
+        Unpaid = sum of unpaid_minutes(E, W, S, C)
 
 # ---- rest between shifts (14.22.035, 120-180 to 120-200)
 
 rule gap "from the end of a shift that began on an earlier day to the start of the next"
     rest(E, W, S, Before) = (Day - DayBefore) * 24 + Start - End
-    when shift(E, W, S) = Day
-         starts(E, W, S) = Start
-         shift(E, W, Before) = DayBefore
-         ends(E, W, Before) = End
-         DayBefore < Day
+    when
+        shift(E, W, S) = Day
+        starts(E, W, S) = Start
+        shift(E, W, Before) = DayBefore
+        ends(E, W, Before) = End
+        DayBefore < Day
 
 rule 14.22.035.A "less than ten hours after it"
     short_rest(E, W, S) = min(End - Start, 10 - Gap)
-    when schedule_covered(E, W)
-         rest(E, W, S, _) = Gap
-         Gap >= 0
-         Gap < 10
-         starts(E, W, S) = Start
-         ends(E, W, S) = End
+    when
+        schedule_covered(E, W)
+        rest(E, W, S, _) = Gap
+        Gap >= 0
+        Gap < 10
+        starts(E, W, S) = Start
+        ends(E, W, S) = End
 
 rule 14.22.035.C "but not between the parts of a split shift"
     disapplies 14.22.035.A for short_rest(E, W, S)
-    when split_with(E, W, S, _)
+    when
+        split_with(E, W, S, _)
 
 rule 14.22.035.B "at one and a half times: the extra half"
     rest_pay(E, W, S) = cents(Hours * Rate / 2)
-    when short_rest(E, W, S) = Hours
-         shift_rate(E, W, S) = Rate
+    when
+        short_rest(E, W, S) = Hours
+        shift_rate(E, W, S) = Rate
 
 rule 14.22.035.D "and not compensated again for those hours as a change"
     disapplies 14.22.050.A.1.a for change_pay(E, W, S, C)
     disapplies 120-260(4) for change_pay(E, W, S, C)
-    when change(E, W, S, C) = :added
-         short_rest(E, W, S)
-         in_short_rest(E, W, S, C)
+    when
+        change(E, W, S, C) = :added
+        short_rest(E, W, S)
+        in_short_rest(E, W, S, C)
 
 rule 14.22.035.D-whole "as when the whole shift is"
     disapplies 14.22.050.A.1.a for change_pay(E, W, S, C)
     disapplies 120-260(4) for change_pay(E, W, S, C)
-    when change(E, W, S, C) = :added
-         short_rest(E, W, S) = Hours
-         starts(E, W, S) = Start
-         ends(E, W, S) = End
-         Hours >= End - Start
+    when
+        change(E, W, S, C) = :added
+        short_rest(E, W, S) = Hours
+        starts(E, W, S) = Start
+        ends(E, W, S) = End
+        Hours >= End - Start

@@ -16,13 +16,15 @@ fact worked(Person: party, Day: date) = Hours: number "hours worked that day"
 
 rule s.1 "an hour pays ten dollars"
     pay(P, D) = H * $10
-    when worked(P, D) = H
+    when
+        worked(P, D) = H
 
 rule s.2 "but nothing on a Sunday"
     overrides s.1
     pay(P, D) = $0
-    when worked(P, D)
-         weekday(D) = 7
+    when
+        worked(P, D)
+        weekday(D) = 7
 '''
 TOML = 'name = "shop"\ndescription = "A shop"\nbracton = "0.1"\n'
 CASE = '''case one "a Monday"
@@ -79,7 +81,7 @@ class Editor(Files):
         self.open(self.law)
         said = self.change(self.law, LAW.replace("weekday(D) = 7", "weekday(Day) = 7"))
         problem, = said["law.brac"]
-        self.assertEqual((problem["severity"], problem["range"]["start"]["line"]), (lsp.ERROR, 11))
+        self.assertEqual((problem["severity"], problem["range"]["start"]["line"]), (lsp.ERROR, 12))
         self.assertIn("Day", problem["message"])
         self.assertEqual(self.change(self.law, LAW), {"law.brac": []})
 
@@ -96,13 +98,13 @@ class Editor(Files):
         self.law.write_text(LAW.replace("weekday(D) = 7", "weekday(Day) = 7"))
         said = self.open(self.case)
         self.assertEqual(said["one.brac"], [])
-        self.assertEqual(said["law.brac"][0]["range"]["start"]["line"], 11)
+        self.assertEqual(said["law.brac"][0]["range"]["start"]["line"], 12)
         self.assertEqual(self.tell("textDocument/didClose", textDocument={"uri": self.case.as_uri()}),
                          {"law.brac": []})
 
     def test_hover(self):
         self.open(self.law)
-        said = self.ask("textDocument/hover", self.law, position=self.at(LAW, "when worked(", 6))
+        said = self.ask("textDocument/hover", self.law, position=self.at(LAW, "worked(P, D) = H", 2))
         self.assertIn("fact worked(Person: party, Day: date) = Hours: number", said["contents"]["value"])
         self.assertIn("hours worked that day", said["contents"]["value"])
         said = self.ask("textDocument/hover", self.law, position=self.at(LAW, "rule s.2", 6))
@@ -121,7 +123,7 @@ class Editor(Files):
             return [(Path(f["uri"]).name, f["range"]["start"]["line"]) for f in found]
 
         self.assertEqual(lines(self.case, CASE, "worked(ana", 1), [("law.brac", 4)])
-        self.assertEqual(lines(self.case, CASE, "pay(ana", 1), [("law.brac", 7), ("law.brac", 11)])
+        self.assertEqual(lines(self.case, CASE, "pay(ana", 1), [("law.brac", 7), ("law.brac", 12)])
         self.assertEqual(lines(self.law, LAW, "overrides s.1", 11), [("law.brac", 7)])
         self.assertEqual(lines(self.case, CASE, "use law", 5), [("law.brac", 0)])
 
@@ -132,14 +134,14 @@ class Editor(Files):
         links = self.ask("textDocument/documentLink", self.law)
         cited = [(l["range"]["start"]["line"], l["range"]["end"]["character"] - l["range"]["start"]["character"],
                   l["target"]) for l in links if l["range"]["start"]["character"] > 5]
-        self.assertEqual(cited, [(13, 13, "https://example.org/law#2:~:text=on%20a%20Sunday"),
-                                 (14, 3, "https://example.org/law#9")])
+        self.assertEqual(cited, [(14, 13, "https://example.org/law#2:~:text=on%20a%20Sunday"),
+                                 (15, 3, "https://example.org/law#9")])
 
     def test_a_rule_is_a_link_to_its_law(self):
         self.open(self.law)
         links = self.ask("textDocument/documentLink", self.law)
         self.assertEqual([(l["range"]["start"]["line"], l["target"]) for l in links],
-                         [(7, "https://example.org/law#1"), (11, "https://example.org/law#2")])
+                         [(7, "https://example.org/law#1"), (12, "https://example.org/law#2")])
         self.open(self.case)
         link, = self.ask("textDocument/documentLink", self.case)
         self.assertEqual(Path(link["target"]).name, "law.brac")
@@ -148,7 +150,7 @@ class Editor(Files):
         self.open(self.law)
         outline = self.ask("textDocument/documentSymbol", self.law)
         self.assertEqual([(s["name"], s["range"]["start"]["line"], s["range"]["end"]["line"]) for s in outline],
-                         [("worked", 4, 5), ("s.1", 7, 9), ("s.2", 11, 15)])
+                         [("worked", 4, 5), ("s.1", 7, 10), ("s.2", 12, 17)])
         names = {i["label"]: i for i in self.ask("textDocument/completion", self.law,
                                                  position={"line": 0, "character": 0})}
         self.assertEqual(names["worked"]["detail"], "fact worked(Person: party, Day: date) = Hours: number")
@@ -174,7 +176,7 @@ class Wire(Files):
         self.assertEqual(replies.message()["result"]["serverInfo"]["name"], "bracton")
         send("textDocument/didOpen", {"textDocument": {"uri": law.as_uri(), "text": law.read_text()}})
         said = replies.message()
-        self.assertEqual(said["params"]["diagnostics"][0]["range"]["start"]["line"], 11)
+        self.assertEqual(said["params"]["diagnostics"][0]["range"]["start"]["line"], 12)
         send("shutdown", id=2)
         self.assertEqual(replies.message(), {"jsonrpc": "2.0", "id": 2, "result": None})
         send("exit")

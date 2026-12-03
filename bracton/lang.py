@@ -281,7 +281,7 @@ TOKEN = re.compile(r"""
   | (?P<period>\d{4}-(Q[1-4]|\d{2})(?![\d-]))
   | (?P<pct>\d+(\.\d+)?%)
   | (?P<num>\d[\d,]*(\.\d+)?)
-  | (?P<str>"[^"]*")
+  | (?P<str>"(?:[^"]|"")*")
   | (?P<op><=|>=|!=|\.\.|[-+*/=<>(),:])
 """, re.X)
 
@@ -393,8 +393,13 @@ def parse_date(t: Tokens) -> date:
         raise LangError(t.where, f"{text}: {e}") from None
 
 
+def unquoted(text: str) -> str:
+    """What a string written in quotes says: a quotation mark inside it is written twice."""
+    return text[1:-1].replace('""', '"')
+
+
 def parse_string(t: Tokens) -> str:
-    return t.expect_kind("str")[1:-1]
+    return unquoted(t.expect_kind("str"))
 
 
 def parse_optional_string(t: Tokens) -> str:
@@ -448,7 +453,7 @@ def parse_factor(t: Tokens):
             return Lit(Quantity(number, ((Tokens.units[t.next()[1]], 1),)))
         return Lit(number)
     if kind == "str":
-        return Lit(text[1:-1])
+        return Lit(unquoted(text))
     if kind == "sym":
         return Lit(Symbol(text))
     if kind == "name":
@@ -545,6 +550,7 @@ def parse_literal(t: Tokens):
 class Line:
     text: str
     where: str
+    indent: int = 0             # how far in it is written
 
 
 def strip_comment(line: str) -> str:
@@ -568,7 +574,7 @@ def read_blocks(path: Path, text: str | None = None) -> list[list[Line]]:
         text = strip_comment(raw).rstrip()
         if not text.strip():
             continue
-        line = Line(text.strip(), Where(path, n))
+        line = Line(text.strip(), Where(path, n), len(text) - len(text.lstrip()))
         if text[0].isspace():
             if not blocks:
                 raise LangError(line.where, f"an indented line with nothing above it")
@@ -812,7 +818,7 @@ def declare(table, decl):
     table[pred] = decl
 
 
-UNIT = re.compile(r'(?P<name>\S+)\s*(?P<gloss>"[^"]*")?\s*(minor\s+(?P<minor>\d+))?\s*'
+UNIT = re.compile(r'(?P<name>\S+)\s*(?P<gloss>"(?:[^"]|"")*")?\s*(minor\s+(?P<minor>\d+))?\s*'
                   r'(written\s+(?P<written>\S+))?$')
 
 
@@ -833,7 +839,7 @@ def parse_unit(block, source, program):
         raise LangError(where, f"a unit is written with one currency sign, such as € or £")
     if sign in Tokens.written:
         raise LangError(where, f"{sign} already writes {Tokens.written[sign]}")
-    unit = Unit(name, (m["gloss"] or '""')[1:-1], int(m["minor"]) if m["minor"] else None,
+    unit = Unit(name, unquoted(m["gloss"] or '""'), int(m["minor"]) if m["minor"] else None,
                 sign or "")
     Tokens.units[name] = unit
     if sign:
@@ -948,14 +954,19 @@ def parse_rule(block, source, program):
     head = key = due = at = None
     targets, body, periods, waivable, in_body = [], [], [], False, False
     cited, cites = "", []
+    under = conditions = 0      # how far in `when` is written, and how many conditions follow it
     body += signatures(source)
     for line in block[1:]:
         kw = word(line.text)
         if in_body and kw not in ("from", "until", "source"):
+            if line.indent <= under:
+                raise LangError(line.where, f"a condition is indented under `when`")
             body.append(parse_literal(Tokens(line.text, line.where)))
+            conditions += 1
         elif kw == "when":
-            in_body = True
-            body.append(parse_literal(Tokens(rest(line.text), line.where)))
+            if rest(line.text):
+                raise LangError(line.where, f"`when` goes on a line of its own, with the conditions indented under it")
+            in_body, under = True, line.indent
         elif kw == "overrides":
             targets += [qualify(names.normal(x), source) for x in rest(line.text).split()]
         elif kw == "waivable":
@@ -996,6 +1007,8 @@ def parse_rule(block, source, program):
                 due = parse_expr(t)
             t.end()
             key = Atom(head.pred, head.args)
+    if in_body and not conditions:
+        raise LangError(where, f"rule {label} has `when` and no conditions")
     if key is None:
         raise LangError(where, f"rule {label} concludes nothing")
     if head is None and not targets:

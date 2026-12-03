@@ -7,174 +7,32 @@
   ],
   "patterns": [
     {
-      "include": "#comment"
-    },
-    {
-      "include": "#string"
-    },
-    {
-      "comment": "The first line of a file: its kind and its name",
-      "match": "^(contract|public|ledger|case)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
-      "captures": {
-        "1": {
-          "name": "keyword.control.file.bracton"
-        },
+      "comment": "The conditions of a rule: the lines indented under `when`",
+      "begin": "^(\\s+)(when)\\s*(?=#|$)",
+      "beginCaptures": {
         "2": {
-          "name": "entity.name.namespace.bracton"
+          "name": "keyword.control.conditions.bracton"
         }
-      }
+      },
+      "end": "^(?!\\1\\s+\\S)",
+      "name": "meta.conditions.bracton",
+      "patterns": [
+        {
+          "include": "#general"
+        }
+      ]
     },
     {
-      "comment": "A rule or a table, and its label, which may be a citation such as 49.46.020(2)(a)",
-      "match": "^\\s*(rule|table)\\s+([^\\s\\\"#]+)",
+      "comment": "What a rule concludes, or a table's rows mean: the name that opens an indented line outside the conditions",
+      "match": "^\\s+(?!(?:not|judged)\\b)([\\p{L}_][\\p{L}\\p{N}_]*)(?=\\s*\\()",
       "captures": {
         "1": {
-          "name": "keyword.control.rule.bracton"
-        },
-        "2": {
-          "name": "entity.name.section.bracton"
+          "name": "entity.name.type.conclusion.bracton markup.bold.bracton"
         }
       }
     },
     {
-      "comment": "A declaration of a fact, a term or a judgment",
-      "match": "^\\s*(judgment|fact|term)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)(?=\\s*\\()",
-      "captures": {
-        "1": {
-          "name": "storage.type.bracton"
-        },
-        "2": {
-          "name": "entity.name.function.bracton"
-        }
-      }
-    },
-    {
-      "comment": "A file used by its name from the project's root: use rules.fica",
-      "match": "^(use)\\s+([\\p{L}_][\\p{L}\\p{N}_]*(?:\\.[\\p{L}_][\\p{L}\\p{N}_]*)*)",
-      "captures": {
-        "1": {
-          "name": "keyword.control.bracton"
-        },
-        "2": {
-          "name": "entity.name.namespace.bracton"
-        }
-      }
-    },
-    {
-      "comment": "The place a rule or a row cites, written as a label is",
-      "match": "(?<![\\p{L}\\p{N}_:-])(cites)(?![\\p{L}\\p{N}_-])(?:\\s+([^\\s\\\"#]+))?",
-      "captures": {
-        "1": {
-          "name": "keyword.control.bracton"
-        },
-        "2": {
-          "name": "entity.name.section.bracton"
-        }
-      }
-    },
-    {
-      "comment": "The rules a rule overrides or disapplies, by label",
-      "match": "^\\s*(overrides|disapplies)\\s+([^\\s\\\"#]+(?:\\s*,\\s*[^\\s\\\"#]+)*)",
-      "captures": {
-        "1": {
-          "name": "keyword.control.bracton"
-        },
-        "2": {
-          "name": "entity.name.section.bracton"
-        }
-      }
-    },
-    {
-      "match": "^\\s*(challenge|source|answer|expect|types|event|unit|link|use|row)\\b",
-      "captures": {
-        "1": {
-          "name": "keyword.control.bracton"
-        }
-      }
-    },
-    {
-      "comment": "sum of, min of, max of, count of, latest of",
-      "match": "\\b(sum|min|max|count|latest)\\s+(of)\\b",
-      "captures": {
-        "1": {
-          "name": "keyword.operator.aggregate.bracton"
-        },
-        "2": {
-          "name": "keyword.operator.aggregate.bracton"
-        }
-      }
-    },
-    {
-      "match": "(?<![\\p{L}\\p{N}_:])(?:disapplies|overrides|otherwise|unencoded|waivable|answered|attested|because|between|settled|judged|within|until|where|minor|when|from|asks|open|over|due|for|and|not|via|one|at|or|of|by|on|is|to)(?![\\p{L}\\p{N}_])",
-      "name": "keyword.other.bracton"
-    },
-    {
-      "match": "(?<![\\p{L}\\p{N}_:])(?:yes|no)(?![\\p{L}\\p{N}_])",
-      "name": "constant.language.bracton"
-    },
-    {
-      "comment": "A type after a colon",
-      "match": "(:)\\s*(yes_or_no|symbol|number|amount|period|party|date|text)(?![\\p{L}\\p{N}_])",
-      "captures": {
-        "1": {
-          "name": "punctuation.separator.type.bracton"
-        },
-        "2": {
-          "name": "support.type.bracton"
-        }
-      }
-    },
-    {
-      "comment": "A symbol",
-      "match": ":[\\p{L}_][\\p{L}\\p{N}_]*",
-      "name": "constant.other.symbol.bracton"
-    },
-    {
-      "match": "(?<![\\p{L}\\p{N}_])(?:quarter_start|quarter_end|next_month|add_months|quarter_of|month_end|month_of|dollars|unit_of|nearest|weekday|cents|whole|minor|month|start|year|max|min|end|day)(?=\\()",
-      "name": "support.function.bracton"
-    },
-    {
-      "comment": "A predicate",
-      "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\()",
-      "name": "entity.name.function.bracton"
-    },
-    {
-      "match": "\\b\\d{4}-\\d{2}-\\d{2}\\b",
-      "name": "constant.numeric.date.bracton"
-    },
-    {
-      "match": "\\b\\d{4}-(?:Q[1-4]|\\d{2})(?![\\d-])",
-      "name": "constant.numeric.period.bracton"
-    },
-    {
-      "match": "\\$\\d[\\d,]*(?:\\.\\d+)?",
-      "name": "constant.numeric.amount.bracton"
-    },
-    {
-      "match": "\\b\\d+(?:\\.\\d+)?%",
-      "name": "constant.numeric.percent.bracton"
-    },
-    {
-      "match": "\\b\\d[\\d,]*(?:\\.\\d+)?",
-      "name": "constant.numeric.bracton"
-    },
-    {
-      "comment": "Any value: _ alone, or a name that starts with it",
-      "match": "(?<![\\p{L}\\p{N}])_[\\p{L}\\p{N}_]*",
-      "name": "variable.language.any.bracton"
-    },
-    {
-      "comment": "A variable, by the convention that variables start with a capital",
-      "match": "(?<![\\p{L}\\p{N}_])\\p{Lu}[\\p{L}\\p{N}_]*",
-      "name": "variable.other.bracton"
-    },
-    {
-      "match": "<=|>=|!=|\\.\\.|[-+*/=<>]",
-      "name": "keyword.operator.bracton"
-    },
-    {
-      "match": ",",
-      "name": "punctuation.separator.bracton"
+      "include": "#general"
     }
   ],
   "repository": {
@@ -185,12 +43,192 @@
     "string": {
       "begin": "\"",
       "end": "\"|$",
+      "applyEndPatternLast": 1,
       "name": "string.quoted.double.bracton",
       "patterns": [
+        {
+          "comment": "A quotation mark inside a string, written twice",
+          "match": "\"\"",
+          "name": "constant.character.escape.bracton"
+        },
         {
           "comment": "A placeholder in a question or a link: {Courier}, {1}, {1|_}",
           "match": "\\{[^{}\\\"]*\\}",
           "name": "constant.other.placeholder.bracton"
+        }
+      ]
+    },
+    "general": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "comment": "The first line of a file: its kind and its name",
+          "match": "^(contract|public|ledger|case)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.file.bracton"
+            },
+            "2": {
+              "name": "entity.name.namespace.bracton"
+            }
+          }
+        },
+        {
+          "comment": "A rule or a table, and its label, which may be a citation such as 49.46.020(2)(a)",
+          "match": "^\\s*(rule|table)\\s+([^\\s\\\"#]+)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.rule.bracton"
+            },
+            "2": {
+              "name": "entity.name.section.bracton"
+            }
+          }
+        },
+        {
+          "comment": "A declaration of a fact, a term or a judgment",
+          "match": "^\\s*(judgment|fact|term)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)(?=\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "storage.type.bracton"
+            },
+            "2": {
+              "name": "entity.name.function.bracton"
+            }
+          }
+        },
+        {
+          "comment": "A file used by its name from the project's root: use rules.fica",
+          "match": "^(use)\\s+([\\p{L}_][\\p{L}\\p{N}_]*(?:\\.[\\p{L}_][\\p{L}\\p{N}_]*)*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.bracton"
+            },
+            "2": {
+              "name": "entity.name.namespace.bracton"
+            }
+          }
+        },
+        {
+          "comment": "The place a rule or a row cites, written as a label is",
+          "match": "(?<![\\p{L}\\p{N}_:-])(cites)(?![\\p{L}\\p{N}_-])(?:\\s+([^\\s\\\"#]+))?",
+          "captures": {
+            "1": {
+              "name": "keyword.control.bracton"
+            },
+            "2": {
+              "name": "entity.name.section.bracton"
+            }
+          }
+        },
+        {
+          "comment": "The rules a rule overrides or disapplies, by label",
+          "match": "^\\s*(overrides|disapplies)\\s+([^\\s\\\"#]+(?:\\s*,\\s*[^\\s\\\"#]+)*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.bracton"
+            },
+            "2": {
+              "name": "entity.name.section.bracton"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(challenge|source|answer|expect|types|event|unit|link|use|row)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.control.bracton"
+            }
+          }
+        },
+        {
+          "comment": "sum of, min of, max of, count of, latest of",
+          "match": "\\b(sum|min|max|count|latest)\\s+(of)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.aggregate.bracton"
+            },
+            "2": {
+              "name": "keyword.operator.aggregate.bracton"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_:])(?:disapplies|overrides|otherwise|unencoded|waivable|answered|attested|because|between|settled|judged|within|until|where|minor|when|from|asks|open|over|due|for|and|not|via|one|at|or|of|by|on|is|to)(?![\\p{L}\\p{N}_])",
+          "name": "keyword.other.bracton"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_:])(?:yes|no)(?![\\p{L}\\p{N}_])",
+          "name": "constant.language.bracton"
+        },
+        {
+          "comment": "A type after a colon",
+          "match": "(:)\\s*(yes_or_no|symbol|number|amount|period|party|date|text)(?![\\p{L}\\p{N}_])",
+          "captures": {
+            "1": {
+              "name": "punctuation.separator.type.bracton"
+            },
+            "2": {
+              "name": "support.type.bracton"
+            }
+          }
+        },
+        {
+          "comment": "A symbol",
+          "match": ":[\\p{L}_][\\p{L}\\p{N}_]*",
+          "name": "constant.other.symbol.bracton"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_])(?:quarter_start|quarter_end|next_month|add_months|quarter_of|month_end|month_of|dollars|unit_of|nearest|weekday|floor|cents|whole|minor|month|start|year|max|min|end|day)(?=\\()",
+          "name": "support.function.bracton"
+        },
+        {
+          "comment": "A predicate",
+          "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\()",
+          "name": "entity.name.function.bracton"
+        },
+        {
+          "match": "\\b\\d{4}-\\d{2}-\\d{2}\\b",
+          "name": "constant.numeric.date.bracton"
+        },
+        {
+          "match": "\\b\\d{4}-(?:Q[1-4]|\\d{2})(?![\\d-])",
+          "name": "constant.numeric.period.bracton"
+        },
+        {
+          "match": "\\$\\d[\\d,]*(?:\\.\\d+)?",
+          "name": "constant.numeric.amount.bracton"
+        },
+        {
+          "match": "\\b\\d+(?:\\.\\d+)?%",
+          "name": "constant.numeric.percent.bracton"
+        },
+        {
+          "match": "\\b\\d[\\d,]*(?:\\.\\d+)?",
+          "name": "constant.numeric.bracton"
+        },
+        {
+          "comment": "Any value: _ alone, or a name that starts with it",
+          "match": "(?<![\\p{L}\\p{N}])_[\\p{L}\\p{N}_]*",
+          "name": "variable.language.any.bracton"
+        },
+        {
+          "comment": "A variable, by the convention that variables start with a capital",
+          "match": "(?<![\\p{L}\\p{N}_])\\p{Lu}[\\p{L}\\p{N}_]*",
+          "name": "variable.other.bracton"
+        },
+        {
+          "match": "<=|>=|!=|\\.\\.|[-+*/=<>]",
+          "name": "keyword.operator.bracton"
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.bracton"
         }
       ]
     }

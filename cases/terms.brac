@@ -16,18 +16,22 @@ fact waiting_rate(Employer, Worker) = Rate "what an hour of waiting pays"
     attested by Employer or Worker
 rule hourly "an hour worked is owed at the agreed rate"
     straight(E, W, Week, :hours) = H * R
-    when hours(E, W, Week) = H
-         agreed_rate(E, W) = R
+    when
+        hours(E, W, Week) = H
+        agreed_rate(E, W) = R
 
 rule pieces "piece rates"
     straight(E, W, Week, :pieces) = A
-    when piece_earnings(E, W, Week) = A
+    when
+        piece_earnings(E, W, Week) = A
 
 rule waiting "waiting time"
     straight(E, W, Week, :waiting) = H * R
-    when waiting(E, W, Week) = H
-         waiting_rate(E, W) = R
+    when
+        waiting(E, W, Week) = H
+        waiting_rate(E, W) = R
 
 rule payday
     payday(E, W, Week) = Week + 11
-    when hours(E, W, Week)
+    when
+        hours(E, W, Week)

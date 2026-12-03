@@ -299,12 +299,14 @@ judgment j(X) "is it?"
     settled by :judge
 rule default
     p(X) = V
-    when f(X) = V
+    when
+        f(X) = V
 rule exception
     overrides default
     p(X) = V + 1
-    when f(X) = V
-         judged j(X)
+    when
+        f(X) = V
+        judged j(X)
 '''
 
     def p(self, events, as_of=None):
@@ -353,14 +355,17 @@ fact g(X)
     attested by X
 rule bottom
     p(X) = 1
-    when f(X) = _
+    when
+        f(X) = _
 rule middle
     overrides bottom
     p(X) = 2
-    when f(X) = _
+    when
+        f(X) = _
 rule top
     %s
-    when g(X)
+    when
+        g(X)
 """
         events = self.EVENT + "event g(a) on 2026-01-01 attested by a\n"
         replaced = self.model(rules % "overrides middle\n    p(X) = 3", events)
@@ -369,7 +374,7 @@ rule top
         self.assertEqual(disapplied.cell("p", sym("a")).winner.value, 1)
 
     def test_conflict_is_reported_not_resolved(self):
-        m = self.model(self.BASE + "rule rival\n    p(X) = 9\n    when f(X) = _\n",
+        m = self.model(self.BASE + "rule rival\n    p(X) = 9\n    when\n        f(X) = _\n",
                        self.EVENT + 'answer j(a) is no on 2026-01-02 by b for a because "x"\n')
         cell = m.cell("p", sym("a"))
         self.assertTrue(cell.undecided)
@@ -377,7 +382,7 @@ rule top
 
     def test_division_by_zero_is_an_issue_not_a_crash(self):
         m = self.model("fact f(X) = V\n    attested by X\n"
-                       "rule r\n    p(X) = 1 / V\n    when f(X) = V\n",
+                       "rule r\n    p(X) = 1 / V\n    when\n        f(X) = V\n",
                        "event f(a) = 0 on 2026-01-01 attested by a\n")
         self.assertEqual({i.kind for i in m.cell("p", sym("a")).issues}, {"error"})
 
@@ -407,23 +412,23 @@ class Refusals(Files):
 
     def test_refusals(self):
         for rules, saying in (
-            ("rule r\n    p(X)\n    when g(X)\n", "nothing declares"),
-            (self.FACT + "rule r\n    p(Y)\n    when f(X) = _\n", "Y has no value"),
-            (self.FACT + "rule r\n    f(X) = 1\n    when f(X) = _\n", "attested"),
-            (self.FACT + "rule r\n    overrides s\n    p(X)\n    when f(X) = _\n", "no rule law/s"),
-            (self.FACT + "rule r\n    p(X)\n    when f(X) = _\n         not q(X)\n"
-             "rule s\n    q(X)\n    when f(X) = _\n         not p(X)\n", "circular"),
-            (self.FACT + "rule r\n    overrides s\n    p(X)\n    when f(X) = _\n"
-             "rule s\n    overrides r\n    p(X)\n    when f(X) = _\n", "in a circle"),
-            (self.FACT + "rule r\n    owes(X, :b, :k, :d) = $1\n    when f(X) = _\n", "due date"),
+            ("rule r\n    p(X)\n    when\n        g(X)\n", "nothing declares"),
+            (self.FACT + "rule r\n    p(Y)\n    when\n        f(X) = _\n", "Y has no value"),
+            (self.FACT + "rule r\n    f(X) = 1\n    when\n        f(X) = _\n", "attested"),
+            (self.FACT + "rule r\n    overrides s\n    p(X)\n    when\n        f(X) = _\n", "no rule law/s"),
+            (self.FACT + "rule r\n    p(X)\n    when\n        f(X) = _\n        not q(X)\n"
+             "rule s\n    q(X)\n    when\n        f(X) = _\n        not p(X)\n", "circular"),
+            (self.FACT + "rule r\n    overrides s\n    p(X)\n    when\n        f(X) = _\n"
+             "rule s\n    overrides r\n    p(X)\n    when\n        f(X) = _\n", "in a circle"),
+            (self.FACT + "rule r\n    owes(X, :b, :k, :d) = $1\n    when\n        f(X) = _\n", "due date"),
         ):
             with self.subTest(saying):
                 self.refuses(rules, saying)
 
     def contract(self, rules):
         self.write("rules.brac", 'public law\nuse "%s/rules/settlement.brac"\n' % ROOT + self.FACT
-                   + "rule firm\n    p(X, :a) = 1\n    when f(X) = _\n"
-                   + "rule soft\n    waivable\n    p(X, :b) = 1\n    when f(X) = _\n")
+                   + "rule firm\n    p(X, :a) = 1\n    when\n        f(X) = _\n"
+                   + "rule soft\n    waivable\n    p(X, :b) = 1\n    when\n        f(X) = _\n")
         path = self.write("c.brac", 'contract deal between a, b\nuse "rules.brac"\n' + rules)
         return lang.load(path)
 
@@ -497,7 +502,7 @@ class Soundness(Files):
                 else:
                     text += "".join(f"    overrides {t}\n" for t in targets)
                     text += f"    p{n}(X) = {rng.choice(values)}\n"
-                text += "    when " + "\n         ".join(body) + "\n"
+                text += "    when\n        " + "\n        ".join(body) + "\n"
                 labels.append(label)
             preds.append(f"p{n}")
         events = "".join(f"event f{i}({x}) = {rng.randint(0, 3)} on 2026-01-01 attested by {x}\n"

@@ -352,6 +352,14 @@ def _nearest(x, n):
     return arith("*", Fraction(round_half_up(ratio)), n)
 
 
+def _floor(x, n):
+    """x rounded down to a multiple of n."""
+    ratio = arith("/", x, n) if isinstance(n, (Fraction, Quantity)) else None
+    if not isinstance(ratio, Fraction) or compare("<=", n, _zero_as(Fraction(0), n)):
+        raise ValueProblem(f"floor() wants two amounts in the same unit, not {show(x)} and {show(n)}")
+    return arith("*", Fraction(ratio.__floor__()), n)
+
+
 def _weekday(d):
     """1 for Monday to 7 for Sunday."""
     return Fraction(_date(d, "weekday").isoweekday())
@@ -378,6 +386,7 @@ FUNCTIONS = {
     "end": (1, lambda p: _period(p, "end").end()),
     "day": (3, _day),
     "nearest": (2, _nearest),
+    "floor": (2, _floor),
     "weekday": (1, _weekday),
 }
 

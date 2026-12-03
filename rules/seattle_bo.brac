@@ -70,74 +70,87 @@ table rates-2018 "5.45.050, 2018 to 2025"
 
 rule era-recent
     era(Y) = :recent
-    when gross_income(_, Y, _, _)
-         Y >= 2026
-         Y <= 2032
+    when
+        gross_income(_, Y, _, _)
+        Y >= 2026
+        Y <= 2032
 
 rule era-latest
     era(Y) = :latest
-    when gross_income(_, Y, _, _)
-         Y >= 2033
+    when
+        gross_income(_, Y, _, _)
+        Y >= 2033
 
 rule era-earlier
     era(Y) = :earlier
-    when gross_income(_, Y, _, _)
-         Y >= 2018
-         Y <= 2025
+    when
+        gross_income(_, Y, _, _)
+        Y >= 2018
+        Y <= 2025
 
 rule 5.55.040.D.3 "$2 million from 2026"
     threshold(Y) = $2,000,000
-    when gross_income(_, Y, _, _)
-         Y >= 2026
+    when
+        gross_income(_, Y, _, _)
+        Y >= 2026
 rule 5.55.040.D.3-before "and $100,000 from 2010 to 2025"
     threshold(Y) = $100,000
-    when era(Y) = :earlier
+    when
+        era(Y) = :earlier
 
 rule (2)(d) "taxable revenue before the standard deduction: gross less general deductions"
     taxable(B, Y, Q, Class) = max($0, G - D)
-    when gross_income(B, Y, Q, Class) = G
-         D = sum of deductions(B, Y, Q, Class)
+    when
+        gross_income(B, Y, Q, Class) = G
+        D = sum of deductions(B, Y, Q, Class)
 
 rule revenue
     taxable_revenue(B, Y) = T
-    when gross_income(B, Y, _, _)
-         T = sum of taxable(B, Y, _, _)
+    when
+        gross_income(B, Y, _, _)
+        T = sum of taxable(B, Y, _, _)
 
 # An annual filer's year is one period; a quarterly filer's quarters are four, in order.
 rule period-annual
     period(B, Y, Q) = 1
-    when gross_income(B, Y, Q, _)
+    when
+        gross_income(B, Y, Q, _)
 
 rule period-quarterly "(4)(c)"
     overrides period-annual
     period(B, Y, Q) = Q
-    when gross_income(B, Y, Q, _)
-         files_quarterly(B, Y)
+    when
+        gross_income(B, Y, Q, _)
+        files_quarterly(B, Y)
 
 rule by-rate "taxable revenue in a period at a rate"
     piece(B, Y, P, Rate, Q, Class) = A
-    when taxable(B, Y, Q, Class) = A
-         period(B, Y, Q) = P
-         era(Y) = Era
-         bo_rate(Era, Class) = Rate
+    when
+        taxable(B, Y, Q, Class) = A
+        period(B, Y, Q) = P
+        era(Y) = Era
+        bo_rate(Era, Class) = Rate
 
 rule at-rate
     at_rate(B, Y, P, Rate) = T
-    when piece(B, Y, P, Rate, _, _)
-         T = sum of piece(B, Y, P, Rate, _, _)
+    when
+        piece(B, Y, P, Rate, _, _)
+        T = sum of piece(B, Y, P, Rate, _, _)
 
 rule ahead-earlier "revenue that takes the deduction first: earlier periods"
     ahead(B, Y, P, Rate) = Earlier + Higher
-    when at_rate(B, Y, P, Rate)
-         Earlier = sum of at_rate(B, Y, P2, _) where P2 < P
-         Higher = sum of at_rate(B, Y, P, Rate2) where Rate2 > Rate
+    when
+        at_rate(B, Y, P, Rate)
+        Earlier = sum of at_rate(B, Y, P2, _) where P2 < P
+        Higher = sum of at_rate(B, Y, P, Rate2) where Rate2 > Rate
 
 rule 5-013(4)(b) "the standard deduction, up to $2 million, highest rate first, earliest quarter first"
     standard_deduction(B, Y, P, Rate) = min(T, max($0, $2,000,000 - Ahead))
-    when at_rate(B, Y, P, Rate) = T
-         Y >= 2026
-         ahead(B, Y, P, Rate) = Ahead
-         not deduction_chosen(B, Y, _, _)
+    when
+        at_rate(B, Y, P, Rate) = T
+        Y >= 2026
+        ahead(B, Y, P, Rate) = Ahead
+        not deduction_chosen(B, Y, _, _)
 
 fact deduction_chosen(Business, Year, Quarter, Class) = Amount
     "standard deduction the taxpayer applies to this activity"
@@ -145,75 +158,86 @@ fact deduction_chosen(Business, Year, Quarter, Class) = Amount
 
 rule chosen-in-period
     chosen(B, Y, P, Rate) = A
-    when at_rate(B, Y, P, Rate)
-         A = sum of chosen_piece(B, Y, P, Rate, _, _)
+    when
+        at_rate(B, Y, P, Rate)
+        A = sum of chosen_piece(B, Y, P, Rate, _, _)
 
 rule chosen-piece
     chosen_piece(B, Y, P, Rate, Q, Class) = A
-    when deduction_chosen(B, Y, Q, Class) = A
-         period(B, Y, Q) = P
-         era(Y) = Era
-         bo_rate(Era, Class) = Rate
+    when
+        deduction_chosen(B, Y, Q, Class) = A
+        period(B, Y, Q) = P
+        era(Y) = Era
+        bo_rate(Era, Class) = Rate
 
 rule 5.45.100.W "the taxpayer may choose the activities to which it applies the deduction"
     standard_deduction(B, Y, P, Rate) = min(T, C)
-    when at_rate(B, Y, P, Rate) = T
-         Y >= 2026
-         deduction_chosen(B, Y, _, _)
-         chosen(B, Y, P, Rate) = C
-         Total = sum of deduction_chosen(B, Y, _, _)
-         Total <= $2,000,000
+    when
+        at_rate(B, Y, P, Rate) = T
+        Y >= 2026
+        deduction_chosen(B, Y, _, _)
+        chosen(B, Y, P, Rate) = C
+        Total = sum of deduction_chosen(B, Y, _, _)
+        Total <= $2,000,000
 
 rule 5.45.100.W-over "but no more than $2 million"
     standard_deduction(B, Y, P, Rate) = unencoded
-    when at_rate(B, Y, P, Rate)
-         Y >= 2026
-         Total = sum of deduction_chosen(B, Y, _, _)
-         Total > $2,000,000
+    when
+        at_rate(B, Y, P, Rate)
+        Y >= 2026
+        Total = sum of deduction_chosen(B, Y, _, _)
+        Total > $2,000,000
 
 rule line
     bo_line(B, Y, P, Rate) = (T - S) * Rate
-    when at_rate(B, Y, P, Rate) = T
-         S = sum of standard_deduction(B, Y, P, Rate)
+    when
+        at_rate(B, Y, P, Rate) = T
+        S = sum of standard_deduction(B, Y, P, Rate)
 
 rule class-unlisted "this class of business"
     bo_tax(B, Y) = unencoded
-    when gross_income(B, Y, _, _)
-         unclassed(B, Y)
+    when
+        gross_income(B, Y, _, _)
+        unclassed(B, Y)
 
 rule year-unlisted "this year"
     bo_tax(B, Y) = unencoded
-    when gross_income(B, Y, _, _)
-         not era(Y)
+    when
+        gross_income(B, Y, _, _)
+        not era(Y)
 
 rule bo "the tax"
     overrides class-unlisted
     overrides year-unlisted
     bo_tax(B, Y) = cents(T)
-    when taxable_revenue(B, Y)
-         era(Y)
-         all_classed(B, Y)
-         T = sum of bo_line(B, Y, _, _)
+    when
+        taxable_revenue(B, Y)
+        era(Y)
+        all_classed(B, Y)
+        T = sum of bo_line(B, Y, _, _)
 
 rule classed "every class has a rate"
     all_classed(B, Y)
-    when gross_income(B, Y, _, _)
-         era(Y)
-         not unclassed(B, Y)
+    when
+        gross_income(B, Y, _, _)
+        era(Y)
+        not unclassed(B, Y)
 
 rule unclassed
     unclassed(B, Y)
-    when gross_income(B, Y, _, Class)
-         era(Y) = Era
-         not bo_rate(Era, Class)
+    when
+        gross_income(B, Y, _, Class)
+        era(Y) = Era
+        not bo_rate(Era, Class)
 
 rule 5.55.040.D.1 "below the threshold, after deductions but the standard deduction, no tax"
     disapplies bo for bo_tax(B, Y)
     disapplies class-unlisted for bo_tax(B, Y)
     disapplies year-unlisted for bo_tax(B, Y)
-    when taxable_revenue(B, Y) = T
-         threshold(Y) = Threshold
-         T < Threshold
+    when
+        taxable_revenue(B, Y) = T
+        threshold(Y) = Threshold
+        T < Threshold
 
 fact contests_threshold(Business, Year)
     "the taxpayer says the standard deduction counts toward the threshold"
@@ -229,21 +253,24 @@ rule 5.55.040.D.1-literal "and below it after the standard deduction too, if tha
     disapplies bo for bo_tax(B, Y)
     disapplies class-unlisted for bo_tax(B, Y)
     disapplies year-unlisted for bo_tax(B, Y)
-    when taxable_revenue(B, Y) = T
-         Y >= 2026
-         threshold(Y) = Threshold
-         contests_threshold(B, Y)
-         judged all_deductions(B, Y)
-         T - $2,000,000 < Threshold
+    when
+        taxable_revenue(B, Y) = T
+        Y >= 2026
+        threshold(Y) = Threshold
+        contests_threshold(B, Y)
+        judged all_deductions(B, Y)
+        T - $2,000,000 < Threshold
 
 rule owed "5.55.040.A and RCW 82.32.045(3): an annual return by April 15; a quarterly filer's last by January 31"
     owes(B, :seattle, :business_license_tax, Y) = T  due day(Y + 1, 4, 15)
-    when bo_tax(B, Y) = T
-         T > 0
-         not files_quarterly(B, Y)
+    when
+        bo_tax(B, Y) = T
+        T > 0
+        not files_quarterly(B, Y)
 
 rule owed-quarterly
     owes(B, :seattle, :business_license_tax, Y) = T  due day(Y + 1, 1, 31)
-    when bo_tax(B, Y) = T
-         T > 0
-         files_quarterly(B, Y)
+    when
+        bo_tax(B, Y) = T
+        T > 0
+        files_quarterly(B, Y)

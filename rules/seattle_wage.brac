@@ -45,50 +45,57 @@ table minimum "14.19.030, as announced by the Office of Labor Standards" otherwi
 
 rule floor "14.19.030"
     wage_floor(W, Period) = Wage
-    when seattle_hours(_, W, Period)
-         city_wage(year(Period)) = Wage
+    when
+        seattle_hours(_, W, Period)
+        city_wage(year(Period)) = Wage
 
 rule 90-060 "not less than 85 percent of it for those under sixteen"
     overrides floor
     wage_floor(W, Period) = Wage * 85%
-    when seattle_hours(_, W, Period)
-         city_wage(year(Period)) = Wage
-         under_16(W, Period)
+    when
+        seattle_hours(_, W, Period)
+        city_wage(year(Period)) = Wage
+        under_16(W, Period)
 
 rule 14.19.015.A "each hour worked within the City"
     wage_covered(E, W, Period)
-    when seattle_hours(E, W, Period)
+    when
+        seattle_hours(E, W, Period)
 
 rule 14.19.015.B "but for one based outside and here occasionally, only past two hours in two weeks"
     disapplies 14.19.015.A for wage_covered(E, W, Period)
-    when mostly_outside(E, W, Period)
-         not regular_in_seattle(E, W, Period)
-         two_week_hours(E, W, Period) = H
-         H <= 2
+    when
+        mostly_outside(E, W, Period)
+        not regular_in_seattle(E, W, Period)
+        two_week_hours(E, W, Period) = H
+        H <= 2
 
 rule short "the wage for the hours, less what counts toward it"
     wage_shortfall(E, W, Period) = max($0, cents(Floor * H) - Paid)
-    when wage_covered(E, W, Period)
-         seattle_hours(E, W, Period) = H
-         wage_floor(W, Period) = Floor
-         Paid = sum of wages_for(E, W, Period)
+    when
+        wage_covered(E, W, Period)
+        seattle_hours(E, W, Period) = H
+        wage_floor(W, Period) = Floor
+        Paid = sum of wages_for(E, W, Period)
 
 # The part up to the state wage must be paid without them.
 rule 90-070 "service charges count only toward what is above the state minimum wage"
     overrides short
     wage_shortfall(E, W, Period) = max($0, max(cents(Floor * H) - Paid - Charges, cents(State * H) - Paid))
-    when wage_covered(E, W, Period)
-         seattle_hours(E, W, Period) = H
-         wage_floor(W, Period) = Floor
-         state_wage(year(Period)) = State
-         service_charges_for(E, W, Period) = Charges
-         Paid = sum of wages_for(E, W, Period)
+    when
+        wage_covered(E, W, Period)
+        seattle_hours(E, W, Period) = H
+        wage_floor(W, Period) = Floor
+        state_wage(year(Period)) = State
+        service_charges_for(E, W, Period) = Charges
+        Paid = sum of wages_for(E, W, Period)
 
 rule owed
     owes(E, W, :minimum_wage, Period) = A  due Day
-    when wage_shortfall(E, W, Period) = A
-         A > 0
-         wages_due(E, W, Period) = Day
+    when
+        wage_shortfall(E, W, Period) = A
+        A > 0
+        wages_due(E, W, Period) = Day
 
 # ---- with the state's minimum wage (wa_wage.brac)
 # Where every hour of a period worked in Washington was worked in Seattle, the city's higher wage
@@ -96,14 +103,16 @@ rule owed
 
 rule with-state "the city's wage for the period includes the state's"
     disapplies wa_wage/49.46.020(2)(a)-owed for owes(E, W, :state_minimum_wage, Period)
-    when wage_covered(E, W, Period)
-         seattle_hours(E, W, Period) = H
-         wa_hours(E, W, Period) = H
+    when
+        wage_covered(E, W, Period)
+        seattle_hours(E, W, Period) = H
+        wa_hours(E, W, Period) = H
 
 rule partly-here "how the state and city minimums divide a period worked partly in Seattle"
     overrides wa_wage/296-126-021
     state_shortfall(E, W, Period) = unencoded
-    when wage_covered(E, W, Period)
-         seattle_hours(E, W, Period) = Here
-         wa_hours(E, W, Period) = All
-         Here != All
+    when
+        wage_covered(E, W, Period)
+        seattle_hours(E, W, Period) = Here
+        wa_hours(E, W, Period) = All
+        Here != All

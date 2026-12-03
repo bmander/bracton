@@ -29,20 +29,22 @@ python3 -m bracton lsp                                  # a language server, for
 ```bracton
 rule 207(a)(1) "hours over 40 in a workweek at one and one-half times the regular rate"
     premium(E, W, Week) = max($0, cents((H - 40) / 2 * R + Straight) - Credit)
-    when employs(E, W)
-         hours(E, W, Week) = H
-         H > 40
-         regular_rate(E, W, Week) = R
-         uncovered_pay(E, W, Week) = Straight
-         overtime_credit(E, W, Week) = Credit
+    when
+        employs(E, W)
+        hours(E, W, Week) = H
+        H > 40
+        regular_rate(E, W, Week) = R
+        uncovered_pay(E, W, Week) = Straight
+        overtime_credit(E, W, Week) = Credit
 
 rule 213(a)(1) "not one employed in a bona fide executive, administrative or professional capacity"
     disapplies 207(a)(1) for premium(E, W, Week)
-    when employs(E, W)
-         hours(E, W, Week) = _
-         capacity_1(Capacity)
-         eligible(E, W, Week, Capacity)
-         judged exempt_capacity(E, W, Capacity)
+    when
+        employs(E, W)
+        hours(E, W, Week) = _
+        capacity_1(Capacity)
+        eligible(E, W, Week, Capacity)
+        judged exempt_capacity(E, W, Capacity)
 ```
 
 | What legal text carries | Here |
@@ -338,7 +340,7 @@ TextMate grammar that other editors can use as it is. To build and install it:
 cd editors/vscode
 npm install
 npx @vscode/vsce package
-code --install-extension bracton-0.2.0.vsix
+code --install-extension bracton-0.3.0.vsix
 ```
 
 The extension starts the server as `python3 -m bracton lsp` in the workspace folder, which works

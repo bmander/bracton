@@ -27,7 +27,7 @@ The server is part of the `bracton` Python package: `pip install git+https://git
 cd editors/vscode
 npm install
 npx @vscode/vsce package
-code --install-extension bracton-0.2.0.vsix
+code --install-extension bracton-0.3.0.vsix
 ```
 
 The grammar is `syntaxes/bracton.tmLanguage.json`, a TextMate grammar that other editors can use

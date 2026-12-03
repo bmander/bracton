@@ -14,22 +14,25 @@ types Business: party, Worker: party, Year: number, Quarter: number, Hours: numb
 
 rule 5.37.020 "excess compensation is annual compensation in excess of $1,000,000"
     excess(B, W, Y, Q) = max($0, C - $1,000,000)
-    when compensation(B, W, Y, Q) = C
-         Y >= 2025
+    when
+        compensation(B, W, Y, Q) = C
+        Y >= 2025
 
 rule (3)(d) "what of it is paid in Seattle, for what a city may tax"
     seattle_excess(B, W, Y, Q) = X * Share * Part
-    when excess(B, W, Y, Q) = X
-         X > $0
-         in_seattle(B, W, Y, :housing) = Share
-         taxable_part(B, W, Y) = Part
+    when
+        excess(B, W, Y, Q) = X
+        X > $0
+        in_seattle(B, W, Y, :housing) = Share
+        taxable_part(B, W, Y) = Part
 
 rule forty-hours "under the Hours Method, not one who works less than 40 hours in Seattle"
     disapplies (3)(d) for seattle_excess(B, W, Y, Q)
-    when excess(B, W, Y, Q)
-         elects_hours(B, :housing, Y)
-         hours_in_seattle(B, W, Y) = H
-         H < 40
+    when
+        excess(B, W, Y, Q)
+        elects_hours(B, :housing, Y)
+        hours_in_seattle(B, W, Y) = H
+        H < 40
 
 # After example 28: until the last quarter, what accrues in a quarter takes that quarter's hours,
 # and the last quarter's return makes the year right.
@@ -42,56 +45,63 @@ fact quarter_hours_everywhere(Business, Worker, Year, Quarter)
 
 rule by-year "as the year's excess accrues"
     accrued(B, W, Y, Q) = X - Before
-    when seattle_excess(B, W, Y, Q) = X
-         Before = sum of seattle_excess(B, W, Y, Q - 1)
+    when
+        seattle_excess(B, W, Y, Q) = X
+        Before = sum of seattle_excess(B, W, Y, Q - 1)
 
 rule by-quarter-hours "with the quarter's hours, if they are recorded"
     overrides by-year
     accrued(B, W, Y, Q) = (X - Before) * (S / H) * Part
-    when excess(B, W, Y, Q) = X
-         X > $0
-         Q < 4
-         elects_hours(B, :housing, Y)
-         quarter_hours_in_seattle(B, W, Y, Q) = S
-         quarter_hours_everywhere(B, W, Y, Q) = H
-         H > 0
-         taxable_part(B, W, Y) = Part
-         Before = sum of excess(B, W, Y, Q - 1)
+    when
+        excess(B, W, Y, Q) = X
+        X > $0
+        Q < 4
+        elects_hours(B, :housing, Y)
+        quarter_hours_in_seattle(B, W, Y, Q) = S
+        quarter_hours_everywhere(B, W, Y, Q) = H
+        H > 0
+        taxable_part(B, W, Y) = Part
+        Before = sum of excess(B, W, Y, Q - 1)
 
 rule last-quarter "the fourth quarter makes the year right"
     overrides by-year
     accrued(B, W, Y, 4) = X - Before
-    when seattle_excess(B, W, Y, 4) = X
-         earlier_hours(B, W, Y)
-         Before = sum of early(B, W, Y, _)
+    when
+        seattle_excess(B, W, Y, 4) = X
+        earlier_hours(B, W, Y)
+        Before = sum of early(B, W, Y, _)
 
 rule earlier-hours
     earlier_hours(B, W, Y)
-    when quarter_hours_in_seattle(B, W, Y, Q)
-         Q < 4
+    when
+        quarter_hours_in_seattle(B, W, Y, Q)
+        Q < 4
 
 rule early
     early(B, W, Y, Q) = (X - Before) * (S / H) * Part
-    when excess(B, W, Y, Q) = X
-         Q < 4
-         elects_hours(B, :housing, Y)
-         quarter_hours_in_seattle(B, W, Y, Q) = S
-         quarter_hours_everywhere(B, W, Y, Q) = H
-         H > 0
-         taxable_part(B, W, Y) = Part
-         Before = sum of excess(B, W, Y, Q - 1)
+    when
+        excess(B, W, Y, Q) = X
+        Q < 4
+        elects_hours(B, :housing, Y)
+        quarter_hours_in_seattle(B, W, Y, Q) = S
+        quarter_hours_everywhere(B, W, Y, Q) = H
+        H > 0
+        taxable_part(B, W, Y) = Part
+        Before = sum of excess(B, W, Y, Q - 1)
 
 rule 5.37.040.B "5% of the excess compensation paid in Seattle"
     sht_to_date(B, Y, Q) = cents(T * 5%)
-    when excess(B, _, Y, Q)
-         T = sum of seattle_excess(B, _, Y, Q)
+    when
+        excess(B, _, Y, Q)
+        T = sum of seattle_excess(B, _, Y, Q)
 
 rule (4)(b) "a business that cities cannot tax"
     disapplies (7)(a) for owes(B, :seattle, :social_housing_tax, DueDay)
     disapplies (7)(b) for owes(B, :seattle, :social_housing_tax, DueDay)
-    when filing(B, Y, _) = DueDay
-         preemption_claimed(B, Y)
-         judged preempted(B, Y)
+    when
+        filing(B, Y, _) = DueDay
+        preemption_claimed(B, Y)
+        judged preempted(B, Y)
 
 # The quarter, how many years after the one taxed, the month and the day.
 table filing-dates "FAQ: January 31, April 30, July 31, and October 31"
@@ -103,18 +113,21 @@ table filing-dates "FAQ: January 31, April 30, July 31, and October 31"
 
 rule filing
     filing(B, Y, Q) = day(Y + Later, Month, Day)
-    when excess(B, _, Y, Q)
-         filing_date(Q, Later, Month) = Day
+    when
+        excess(B, _, Y, Q)
+        filing_date(Q, Later, Month) = Day
 
 rule (7)(a) "for 2025, all due with the fourth quarter"
     owes(B, :seattle, :social_housing_tax, DueDay) = T  due DueDay
-    when sht_to_date(B, 2025, 4) = T
-         filing(B, 2025, 4) = DueDay
-         T > 0
+    when
+        sht_to_date(B, 2025, 4) = T
+        filing(B, 2025, 4) = DueDay
+        T > 0
 
 rule (7)(b) "from 2026, by the quarter"
     owes(B, :seattle, :social_housing_tax, DueDay) = cents(T * 5%)  due DueDay
-    when filing(B, Y, Q) = DueDay
-         Y >= 2026
-         T = sum of accrued(B, _, Y, Q)
-         T > 0
+    when
+        filing(B, Y, Q) = DueDay
+        Y >= 2026
+        T = sum of accrued(B, _, Y, Q)
+        T > 0

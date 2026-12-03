@@ -89,95 +89,110 @@ fact student_from_india(Worker, Year) "a student or business apprentice from Ind
 rule 3401(a) "wages are all remuneration for services"
     cites "all remuneration"
     taxable_wages(E, W, Week) = T
-    when payday(E, W, Week)
-         T = sum of earned(E, W, Week, _)
+    when
+        payday(E, W, Week)
+        T = sum of earned(E, W, Week, _)
 
 rule paid-on-payday
     pay_date(E, W, Week) = Day
-    when payday(E, W, Week) = Day
+    when
+        payday(E, W, Week) = Day
 
 # ---- which form counts
 
 rule effect "when the employer put it into effect"
     effect(E, W, From) = From
-    when w4(E, W, From)
+    when
+        w4(E, W, From)
 
 rule 31.3402(f)(3)-1(a) "the first certificate, from the first period after it is furnished"
     overrides effect
     effect(E, W, From) = min(From, Furnished)
-    when w4_furnished(E, W, From) = Furnished
-         not w4(E, W, Earlier) where Earlier < From
+    when
+        w4_furnished(E, W, From) = Furnished
+        not w4(E, W, Earlier) where Earlier < From
 
 rule 31.3402(f)(3)-1(b) "a later one, by the 30th day after it is furnished, or earlier if the employer chooses"
     overrides effect
     effect(E, W, From) = min(From, Furnished + 30)
-    when w4_furnished(E, W, From) = Furnished
-         w4(E, W, Earlier)
-         Earlier < From
+    when
+        w4_furnished(E, W, From) = Furnished
+        w4(E, W, Earlier)
+        Earlier < From
 
 rule new-form-in-effect "the latest Form W-4 in effect by the date of payment"
     new_form(E, W, P) = From
-    when pay_date(E, W, P) = Day
-         effect(E, W, From) = Start
-         Start <= Day
-         not effect(E, W, _) = Later where Later > Start and Later <= Day
+    when
+        pay_date(E, W, P) = Day
+        effect(E, W, From) = Start
+        Start <= Day
+        not effect(E, W, _) = Later where Later > Start and Later <= Day
 
 rule 31.3402(f)(4)-1(b) "a claim of exemption lapses after February 15 of the next year; then single"
     disapplies new-form-in-effect for new_form(E, W, P)
-    when pay_date(E, W, P) = Day
-         effect(E, W, From) = Start
-         Start <= Day
-         not effect(E, W, _) = Later where Later > Start and Later <= Day
-         w4_exempt(E, W, From)
-         Day > day(year(From) + 1, 2, 15)
+    when
+        pay_date(E, W, P) = Day
+        effect(E, W, From) = Start
+        Start <= Day
+        not effect(E, W, _) = Later where Later > Start and Later <= Day
+        w4_exempt(E, W, From)
+        Day > day(year(From) + 1, 2, 15)
 
 rule old-form-in-effect "an old form counts until a new one is submitted"
     old_form(E, W, P) = From
-    when pay_date(E, W, P)
-         old_w4(E, W, From)
-         From < 2020-01-01
-         not new_form(E, W, P)
-         not old_w4(E, W, Later) where Later > From and Later < 2020-01-01
+    when
+        pay_date(E, W, P)
+        old_w4(E, W, From)
+        From < 2020-01-01
+        not new_form(E, W, P)
+        not old_w4(E, W, Later) where Later > From and Later < 2020-01-01
 
 rule no-form "with no form, as if a new one were single with no other entries"
     form(E, W, P) = :new
-    when pay_date(E, W, P)
+    when
+        pay_date(E, W, P)
 
 rule no-form-before-2020 "but one first paid before 2020 is single with no allowances, on an old form"
     overrides no-form
     form(E, W, P) = :old
-    when pay_date(E, W, P)
-         first_paid(E, W) = First
-         First < 2020-01-01
+    when
+        pay_date(E, W, P)
+        first_paid(E, W) = First
+        First < 2020-01-01
 
 rule form-old
     overrides no-form
     overrides no-form-before-2020
     form(E, W, P) = :old
-    when old_form(E, W, P)
+    when
+        old_form(E, W, P)
 
 rule form-new
     overrides no-form
     overrides no-form-before-2020
     form(E, W, P) = :new
-    when new_form(E, W, P)
+    when
+        new_form(E, W, P)
 
 rule status-default "single"
     status(E, W, P) = :single
-    when pay_date(E, W, P)
+    when
+        pay_date(E, W, P)
 
 rule status-new "step 1(c)"
     overrides status-default
     status(E, W, P) = S
-    when new_form(E, W, P) = From
-         w4(E, W, From) = S
+    when
+        new_form(E, W, P) = From
+        w4(E, W, From) = S
 
 rule status-old "line 3"
     overrides status-default
     status(E, W, P) = S
-    when old_form(E, W, P) = From
-         old_w4(E, W, From) = Marital
-         old_status(Marital) = S
+    when
+        old_form(E, W, P) = From
+        old_w4(E, W, From) = Marital
+        old_status(Marital) = S
 
 table line-3 "Pub. 15-T (2026), page 6: an old form is never head of household"
     old_status(Marital) = Status
@@ -187,38 +202,45 @@ table line-3 "Pub. 15-T (2026), page 6: an old form is never head of household"
 
 rule schedule-standard
     schedule(E, W, P) = :standard
-    when pay_date(E, W, P)
+    when
+        pay_date(E, W, P)
 
 rule schedule-checkbox "step 2: the box is checked"
     overrides schedule-standard
     schedule(E, W, P) = :checkbox
-    when new_form(E, W, P) = From
-         w4_two_jobs(E, W, From)
+    when
+        new_form(E, W, P) = From
+        w4_two_jobs(E, W, From)
 
 rule step-3
     entry(E, W, P, :credits) = A
-    when new_form(E, W, P) = From
-         w4_credits(E, W, From) = A
+    when
+        new_form(E, W, P) = From
+        w4_credits(E, W, From) = A
 
 rule step-4(a)
     entry(E, W, P, :other_income) = A
-    when new_form(E, W, P) = From
-         w4_other_income(E, W, From) = A
+    when
+        new_form(E, W, P) = From
+        w4_other_income(E, W, From) = A
 
 rule step-4(b)
     entry(E, W, P, :deductions) = A
-    when new_form(E, W, P) = From
-         w4_deductions(E, W, From) = A
+    when
+        new_form(E, W, P) = From
+        w4_deductions(E, W, From) = A
 
 rule step-4(c)
     entry(E, W, P, :extra) = A
-    when new_form(E, W, P) = From
-         w4_extra(E, W, From) = A
+    when
+        new_form(E, W, P) = From
+        w4_extra(E, W, From) = A
 
 rule line-6 "the extra amount on an old form"
     entry(E, W, P, :extra) = A
-    when old_form(E, W, P) = From
-         old_w4_extra(E, W, From) = A
+    when
+        old_form(E, W, P) = From
+        old_w4_extra(E, W, From) = A
 
 # ---- amounts for the year
 
@@ -272,23 +294,26 @@ table nra-2 "Pub. 15-T (2026), page 7, table 2"
 
 rule nonresident "an amount is added to a nonresident alien's wages, only to figure withholding"
     nra_addition(E, W, P) = A
-    when pay_date(E, W, P) = Day
-         nonresident_alien(W, year(Day))
-         form(E, W, P) = Form
-         pay_period(E, W) = Frequency
-         nra_amount(year(Day), Form, Frequency) = A
+    when
+        pay_date(E, W, P) = Day
+        nonresident_alien(W, year(Day))
+        form(E, W, P) = Form
+        pay_period(E, W) = Frequency
+        nra_amount(year(Day), Form, Frequency) = A
 
 rule nonresident-india "but not for students and business apprentices from India"
     disapplies nonresident for nra_addition(E, W, P)
-    when pay_date(E, W, P) = Day
-         student_from_india(W, year(Day))
+    when
+        pay_date(E, W, P) = Day
+        student_from_india(W, year(Day))
 
 rule 3401(a)-exclusions "less what 3401(a) leaves out, and less supplemental wages, which are taken apart"
     cites 3401(a) "except that such term shall not include remuneration paid"
     income_wages(E, W, P) = T - Out - Supplemental
-    when taxable_wages(E, W, P) = T
-         Out = sum of excluded_amount(E, W, P, _)
-         Supplemental = sum of supplemental(E, W, P, _)
+    when
+        taxable_wages(E, W, P) = T
+        Out = sum of excluded_amount(E, W, P, _)
+        Supplemental = sum of supplemental(E, W, P, _)
 
 table exclusions "3401(a)" otherwise unencoded
     income_exclusion(Kind)
@@ -303,83 +328,93 @@ table exclusions "3401(a)" otherwise unencoded
 
 rule excluded "what is left out"
     excluded_amount(E, W, P, Item) = A
-    when income_tax_excluded(E, W, P, Item, Kind) = A
-         income_exclusion(Kind)
+    when
+        income_tax_excluded(E, W, P, Item, Kind) = A
+        income_exclusion(Kind)
 rule 31.3402(g)-1(a)(6) "supplemental wages are added to the regular wages for the period, but for any at a flat rate"
     supplemental_aggregated(E, W, P) = S - max(Flat, M)
-    when income_wages(E, W, P)
-         S = sum of supplemental(E, W, P, _)
-         Flat = sum of flat_on(E, W, P, _)
-         M = sum of mandatory_part(E, W, P)
+    when
+        income_wages(E, W, P)
+        S = sum of supplemental(E, W, P, _)
+        Flat = sum of flat_on(E, W, P, _)
+        M = sum of mandatory_part(E, W, P)
 
 rule line-1c "taxable wages for the period, times periods in the year"
     annual_wages(E, W, P) = (T + Supplemental + Added) * N
-    when income_wages(E, W, P) = T
-         supplemental_aggregated(E, W, P) = Supplemental
-         pay_period(E, W) = Frequency
-         periods(Frequency) = N
-         Added = sum of nra_addition(E, W, P)
+    when
+        income_wages(E, W, P) = T
+        supplemental_aggregated(E, W, P) = Supplemental
+        pay_period(E, W) = Frequency
+        periods(Frequency) = N
+        Added = sum of nra_addition(E, W, P)
 
 rule line-1i "with a form for 2020 or later"
     adjusted_wages(E, W, P) = max($0, Annual + Other - (Deductions + G))
-    when annual_wages(E, W, P) = Annual
-         form(E, W, P) = :new
-         pay_date(E, W, P) = Day
-         schedule(E, W, P) = Schedule
-         status(E, W, P) = Status
-         line_1g_amount(year(Day), Schedule, Status) = G
-         Other = sum of entry(E, W, P, :other_income)
-         Deductions = sum of entry(E, W, P, :deductions)
+    when
+        annual_wages(E, W, P) = Annual
+        form(E, W, P) = :new
+        pay_date(E, W, P) = Day
+        schedule(E, W, P) = Schedule
+        status(E, W, P) = Status
+        line_1g_amount(year(Day), Schedule, Status) = G
+        Other = sum of entry(E, W, P, :other_income)
+        Deductions = sum of entry(E, W, P, :deductions)
 
 rule line-1l "with an older form"
     adjusted_wages(E, W, P) = max($0, Annual - Number * Each)
-    when annual_wages(E, W, P) = Annual
-         form(E, W, P) = :old
-         pay_date(E, W, P) = Day
-         allowance(year(Day)) = Each
-         Number = sum of allowances(E, W, P)
+    when
+        annual_wages(E, W, P) = Annual
+        form(E, W, P) = :old
+        pay_date(E, W, P) = Day
+        allowance(year(Day)) = Each
+        Number = sum of allowances(E, W, P)
 
 rule line-5
     allowances(E, W, P) = N
-    when old_form(E, W, P) = From
-         old_w4_allowances(E, W, From) = N
+    when
+        old_form(E, W, P) = From
+        old_w4_allowances(E, W, From) = N
 
 # ---- step 2: the Tentative Withholding Amount
 
 rule line-2g "the amount for the row, plus the percentage of the excess"
     annual_tax(E, W, P) = Base + (X - AtLeast) * Rate
-    when adjusted_wages(E, W, P) = X
-         pay_date(E, W, P) = Day
-         schedule(E, W, P) = Schedule
-         status(E, W, P) = Status
-         tax_row(year(Day), Schedule, Status, AtLeast, LessThan, Base) = Rate
-         AtLeast <= X
-         X < LessThan
+    when
+        adjusted_wages(E, W, P) = X
+        pay_date(E, W, P) = Day
+        schedule(E, W, P) = Schedule
+        status(E, W, P) = Status
+        tax_row(year(Day), Schedule, Status, AtLeast, LessThan, Base) = Rate
+        AtLeast <= X
+        X < LessThan
 
 rule line-2g-top "the same, in the top row"
     annual_tax(E, W, P) = Base + (X - AtLeast) * Rate
-    when adjusted_wages(E, W, P) = X
-         pay_date(E, W, P) = Day
-         schedule(E, W, P) = Schedule
-         status(E, W, P) = Status
-         top_row(year(Day), Schedule, Status, AtLeast, Base) = Rate
-         AtLeast <= X
+    when
+        adjusted_wages(E, W, P) = X
+        pay_date(E, W, P) = Day
+        schedule(E, W, P) = Schedule
+        status(E, W, P) = Status
+        top_row(year(Day), Schedule, Status, AtLeast, Base) = Rate
+        AtLeast <= X
 
 # ---- steps 3 and 4: credits, and the final amount
 
 rule not-this-year "withholding for this year or kind of pay period"
     withholding(E, W, P) = unencoded
-    when taxable_wages(E, W, P) = T
-         T > 0
+    when
+        taxable_wages(E, W, P) = T
+        T > 0
 
 rule line-4b "tentative amount less credits, plus what the employee asked to be added"
     overrides not-this-year
     withholding(E, W, P) = cents(max($0, Tax / N - Credits / N) + Extra)
-    when annual_tax(E, W, P) = Tax
-         pay_period(E, W) = Frequency
-         periods(Frequency) = N
-         Credits = sum of entry(E, W, P, :credits)
-         Extra = sum of entry(E, W, P, :extra)
+    when
+        annual_tax(E, W, P) = Tax
+        pay_period(E, W) = Frequency
+        periods(Frequency) = N
+        Credits = sum of entry(E, W, P, :credits)
+        Extra = sum of entry(E, W, P, :extra)
 
 fact rounds_withholding(Employer, Year)
     "the employer rounds withholding to whole dollars, consistently"
@@ -389,13 +424,14 @@ rule rounding "the tax may be rounded to the nearest dollar, if that is done con
     overrides line-4b
     overrides not-this-year
     withholding(E, W, P) = dollars(max($0, Tax / N - Credits / N) + Extra)
-    when annual_tax(E, W, P) = Tax
-         pay_period(E, W) = Frequency
-         periods(Frequency) = N
-         pay_date(E, W, P) = Day
-         rounds_withholding(E, year(Day))
-         Credits = sum of entry(E, W, P, :credits)
-         Extra = sum of entry(E, W, P, :extra)
+    when
+        annual_tax(E, W, P) = Tax
+        pay_period(E, W) = Frequency
+        periods(Frequency) = N
+        pay_date(E, W, P) = Day
+        rounds_withholding(E, year(Day))
+        Credits = sum of entry(E, W, P, :credits)
+        Extra = sum of entry(E, W, P, :extra)
 
 rule 3402(h)(4) "another method the employer elects"
     cites "any other method"
@@ -403,70 +439,80 @@ rule 3402(h)(4) "another method the employer elects"
     overrides rounding
     overrides not-this-year
     withholding(E, W, P) = unencoded
-    when taxable_wages(E, W, P)
-         withholding_method(E, W) = Method
-         Method != :percentage
+    when
+        taxable_wages(E, W, P)
+        withholding_method(E, W) = Method
+        Method != :percentage
 
 rule exempt "3402(n): nothing is withheld from one who claims exemption"
     cites 3402(n) "shall not be required to deduct and withhold any tax"
     disapplies line-4b for withholding(E, W, P)
     disapplies rounding for withholding(E, W, P)
     disapplies not-this-year for withholding(E, W, P)
-    when new_form(E, W, P) = From
-         w4_exempt(E, W, From)
-         taxable_wages(E, W, P)
+    when
+        new_form(E, W, P) = From
+        w4_exempt(E, W, From)
+        taxable_wages(E, W, P)
 
 # ---- supplemental wages (31.3402(g)-1)
 
 rule supplemental-before "supplemental wages paid earlier in the calendar year"
     supplemental_before(E, W, P) = S
-    when supplemental(E, W, P, _)
-         pay_date(E, W, P) = Day
-         S = sum of supplemental_on(E, W, D2) where year(D2) = year(Day) and D2 < Day
+    when
+        supplemental(E, W, P, _)
+        pay_date(E, W, P) = Day
+        S = sum of supplemental_on(E, W, D2) where year(D2) = year(Day) and D2 < Day
 
 rule supplemental-on
     supplemental_on(E, W, Day) = S
-    when supplemental(E, W, P, _)
-         pay_date(E, W, P) = Day
-         S = sum of supplemental(E, W, P, _)
+    when
+        supplemental(E, W, P, _)
+        pay_date(E, W, P) = Day
+        S = sum of supplemental(E, W, P, _)
 
 rule (a)(2) "over $1,000,000 of supplemental wages in the year, 37 percent, whatever the certificate says"
     source "https://www.ecfr.gov/current/title-26/section-31.3402(g)-1#p-31.3402(g)-1(a)(2)"
     mandatory_part(E, W, P) = max($0, Before + S - $1,000,000) - max($0, Before - $1,000,000)
-    when supplemental_before(E, W, P) = Before
-         S = sum of supplemental(E, W, P, _)
+    when
+        supplemental_before(E, W, P) = Before
+        S = sum of supplemental(E, W, P, _)
 
 rule (a)(7) "the optional flat rate of 22 percent: elected, and tax withheld from regular wages"
     source "https://www.ecfr.gov/current/title-26/section-31.3402(g)-1#p-31.3402(g)-1(a)(7)"
     flat_on(E, W, P, Item) = A
-    when supplemental(E, W, P, Item) = A
-         pay_date(E, W, P) = Day
-         flat_rate_elected(E, year(Day))
-         regular_withheld(E, W, year(Day))
+    when
+        supplemental(E, W, P, Item) = A
+        pay_date(E, W, P) = Day
+        flat_rate_elected(E, year(Day))
+        regular_withheld(E, W, year(Day))
 
 rule supplemental-tax "37 percent on the part over $1,000,000, and 22 percent on the rest at the optional rate"
     supplemental_tax(E, W, P) = cents(M * 37% + max($0, Flat - M) * 22%)
-    when mandatory_part(E, W, P) = M
-         Flat = sum of flat_on(E, W, P, _)
-         M + Flat > $0
+    when
+        mandatory_part(E, W, P) = M
+        Flat = sum of flat_on(E, W, P, _)
+        M + Flat > $0
 
 rule optional-exempt "(a)(7)(ii): a claim of exemption stops the optional flat rate, not the mandatory"
     overrides supplemental-tax
     supplemental_tax(E, W, P) = cents(M * 37%)
-    when mandatory_part(E, W, P) = M
-         new_form(E, W, P) = From
-         w4_exempt(E, W, From)
+    when
+        mandatory_part(E, W, P) = M
+        new_form(E, W, P) = From
+        w4_exempt(E, W, From)
 
 rule 3402(a) "the employer deducts and withholds the tax"
     cites 3402(a)(1) "every employer making payment of wages shall deduct and withhold"
     withheld(E, W, P, :income_tax) = A + S
-    when withholding(E, W, P) = A
-         S = sum of supplemental_tax(E, W, P)
+    when
+        withholding(E, W, P) = A
+        S = sum of supplemental_tax(E, W, P)
 
 rule 3402(a)-supplemental-only "on supplemental wages alone"
     withheld(E, W, P, :income_tax) = S
-    when supplemental_tax(E, W, P) = S
-         not withholding(E, W, P)
+    when
+        supplemental_tax(E, W, P) = S
+        not withholding(E, W, P)
 
 # ---- the annual tables
 
