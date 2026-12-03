@@ -9,6 +9,7 @@
   'use strict';
 
   const C = window.CODE;
+  const STUBS = new Set(C.stubs || []);                    // words whose law is not encoded yet
   const PW = 850, PH = PW * C.points[1] / C.points[0];      // a page, in the units used here
   const GX = 90, GY = 130, BREAK = 320, COLS = 76;          // between pages and rows; more above a subtitle
   const SHEET = PW, CODE_FS = 12.5, CODE_LH = 17.5, CODE_L = 50, CODE_R = 40;    // a sheet of Bracton is a page wide
@@ -41,8 +42,9 @@
       }
       if (m[3] === 'cites' || (first && i === 0 && (m[3] === 'rule' || m[3] === 'table'))) labelNext = true;
       const head = concludes && i <= 1 && m[3] && m[3].toLowerCase() === concludes;    // the name the block concludes or declares
+      const stub = m[3] && STUBS.has(m[3]);        // law not encoded: drawn as an error, wherever it is written
       if (!m[4]) i++;
-      out.push({ t: m[0], k: head ? 'head' : kind });
+      out.push({ t: m[0], k: stub ? 'stub' : head ? 'head' : kind });
     }
     return out;
   }
@@ -446,7 +448,7 @@
     function readColors() {
       const style = getComputedStyle(canvas);
       for (const name of ['desk', 'ink', 'ink-soft', 'halo', 'page-ink', 'mark', 'wash', 'wash-strong', 'pen',
-                          'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit'])
+                          'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit', 'sheet-stub'])
         colors[name] = style.getPropertyValue('--' + name).trim() || '#888';
       dim = parseFloat(style.getPropertyValue('--page-dim')) || 1;
     }
@@ -679,7 +681,7 @@
       }
     }
 
-    const INK = { kw: 'sheet-kw', label: 'sheet-ink', head: 'sheet-head', str: 'sheet-soft', com: 'sheet-soft', '': 'sheet-ink' };
+    const INK = { kw: 'sheet-kw', label: 'sheet-ink', head: 'sheet-head', stub: 'sheet-stub', str: 'sheet-soft', com: 'sheet-soft', '': 'sheet-ink' };
 
     function drawSheet(sheet, k, w) {
       const f = sheet.f, FS = CODE_FS * f, LH = CODE_LH * f;
@@ -693,7 +695,7 @@
       ctx.setTransform(k * dpr, 0, 0, k * dpr, x0 * dpr, y0 * dpr);
       ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
       const cw = CW * f;
-      const face = { kw: `600 ${FS}px ${MONO}`, label: `600 ${FS}px ${MONO}`, head: `600 ${FS}px ${MONO}`, com: `italic 400 ${FS}px ${MONO}`, '': `400 ${FS}px ${MONO}` };
+      const face = { kw: `600 ${FS}px ${MONO}`, label: `600 ${FS}px ${MONO}`, head: `600 ${FS}px ${MONO}`, stub: `600 ${FS}px ${MONO}`, com: `italic 400 ${FS}px ${MONO}`, '': `400 ${FS}px ${MONO}` };
       if (fpx >= 4.5) {
         ctx.font = `400 9.5px ${MONO}`; ctx.fillStyle = colors['sheet-soft'];
         if (sheet.blocks.length) ctx.fillText(sheet.blocks[0].block.file.path, CODE_L, 62);
@@ -738,6 +740,12 @@
               ctx.font = face[k] || face[''];
               ctx.fillStyle = colors[INK[k]];
               ctx.fillText(run, CODE_L + c * cw, y);
+              if (k === 'stub') {                        // a stub is underlined, as a mistake is in an editor
+                ctx.strokeStyle = colors['sheet-stub']; ctx.lineWidth = Math.max(1, FS * 0.08);
+                ctx.setLineDash([FS * 0.25, FS * 0.15]);
+                ctx.beginPath(); ctx.moveTo(CODE_L + c * cw, y + FS * 0.22); ctx.lineTo(CODE_L + end * cw, y + FS * 0.22); ctx.stroke();
+                ctx.setLineDash([]);
+              }
             }
           }
           y += LH;
