@@ -33,11 +33,15 @@ public sec25E "Previously-owned clean vehicles: 26 U.S.C. 25E (United States Cod
 #   - of the rules of section 30D(f) that (e) applies, a vehicle is taken to comply with the Clean
 #     Air Act and the motor vehicle safety provisions of title 49 (30D(f)(7)) unless the taxpayer
 #     states it does not.
-# Taken as the taxpayer states it: what the vehicle is, under (c)(1)(D) and (c)(4), which turn on
-# sections 30D(d) and 30B(b)(3); whether the seller is a dealer (section 30D(g)(8)); whether the sale
-# is the first transfer since August 16, 2022 to a qualified buyer other than the person with whom
-# original use commenced ((c)(2)(C), which also does the work of 30D(f)(8), one credit per vehicle);
-# who is allowed a deduction under section 151 for whom (sec2.brac).
+# What the vehicle is, under (c)(1)(D) and (c)(4), is worked out by the requirements of section
+# 30D(d)(1) and (d)(2) as sec30D.brac encodes them, from the records of the vehicle that file
+# declares; where the weight rating is not on record, or the battery's capacity, it is an open issue.
+# Taken as the taxpayer states it: what sec30D.brac takes as stated of a vehicle; whether it meets
+# subparagraphs (A) and (B) of section 30B(b)(3); whether the seller is a dealer (section
+# 30D(g)(8)); whether the sale is the first transfer since August 16, 2022 to a qualified buyer
+# other than the person with whom original use commenced ((c)(2)(C), which also does the work of
+# 30D(f)(8), one credit per vehicle); who is allowed a deduction under section 151 for whom
+# (sec2.brac).
 # Not encoded, of the rules of section 30D(f) that (e) applies: (1) basis reduction, (2) no double
 # benefit, (5) recapture; of section 30D(g) that (f) applies: what the dealer is paid and is allowed,
 # and the recapture of (g)(10) where the threshold test fails after a transfer. The notes but for
@@ -45,6 +49,7 @@ public sec25E "Previously-owned clean vehicles: 26 U.S.C. 25E (United States Cod
 
 use rules.title26.elsewhere
 use rules.title26.sec2
+use rules.title26.sec30D               # what a motor vehicle is, and the requirements of 30D(d)(1)
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -72,11 +77,8 @@ fact used_clean_vehicle_sold_by_dealer(Taxpayer, Vehicle)
 fact used_clean_vehicle_first_transfer(Taxpayer, Vehicle)
     "the sale is the first transfer since August 16, 2022 to a qualified buyer other than the person with whom the original use of the vehicle commenced"
     attested by Taxpayer
-fact used_clean_vehicle_meets_30D(Taxpayer, Vehicle)
-    "the vehicle is a motor vehicle (section 30D(d)(2)) that meets the requirements of subparagraphs (C), (D), (E), (F) and (H), but for clause (iv), of section 30D(d)(1): made by a qualified manufacturer, treated as a motor vehicle under title II of the Clean Air Act, of a gross vehicle weight rating under 14,000 pounds, propelled to a significant extent by an electric motor drawing on a battery of at least 7 kilowatt hours that can be recharged from outside, and reported on by its seller"
-    attested by Taxpayer
 fact used_clean_vehicle_fuel_cell_30B(Taxpayer, Vehicle)
-    "the vehicle is a motor vehicle (section 30D(d)(2)) that satisfies the requirements of subparagraphs (A) and (B) of section 30B(b)(3)"
+    "the vehicle satisfies the requirements of subparagraphs (A) and (B) of section 30B(b)(3): it is propelled by power derived from one or more cells which convert chemical energy directly into electricity by combining oxygen with hydrogen fuel stored on board; and, if a passenger automobile or light truck, it has a certificate that it meets or exceeds the Bin 5 Tier II emission level for its make and model year"
     attested by Taxpayer
 fact used_clean_vehicle_for_use(Taxpayer, Vehicle) "the taxpayer purchased the vehicle for use and not for resale"
     attested by Taxpayer
@@ -95,11 +97,16 @@ term used_clean_vehicle_credited(Taxpayer, Year, Vehicle) = Day over Year
 
 # ---- (c): a previously-owned clean vehicle, a qualified sale, a qualified buyer
 
-rule 25E(c)(1)(D)(i) "a vehicle that meets the requirements of section 30D(d)(1) it names"
+rule 25E(c)(1)(D)(i) "a vehicle that meets the requirements of section 30D(d)(1) it names: made by a qualified manufacturer, a motor vehicle for the Clean Air Act, under 14,000 pounds, on a battery of at least 7 kilowatt hours charged from outside, and reported on by its seller"
     cites "meets the requirements of subparagraphs (C), (D), (E), (F), and (H) (except for clause (iv) thereof) of section 30D(d)(1)"
     clean_vehicle_25E(T, V)
     when
-        used_clean_vehicle_meets_30D(T, V)
+        used_clean_vehicle_bought(T, V) = _
+        meets_30D_d1(T, V, :c)
+        meets_30D_d1(T, V, :d)
+        meets_30D_d1(T, V, :e)
+        meets_30D_d1(T, V, :f)
+        meets_30D_d1(T, V, :h)
 
 rule 25E(c)(1)(D)(ii) "or a fuel cell vehicle of section 30B(b)(3) rated under 14,000 pounds"
     cites 25E(c)(1)(D)(ii)(I) "satisfies the requirements under subparagraphs (A) and (B) of section 30B(b)(3)"
@@ -115,8 +122,10 @@ rule 25E(c)(1) "previously-owned: a model year at least two years before the cal
     cites 25E(c)(1)(A) "the model year of which is at least 2 years earlier than the calendar year in which the taxpayer acquires such vehicle"
     cites 25E(c)(1)(B) "the original use of which commences with a person other than the taxpayer"
     cites 25E(c)(1)(C) "which is acquired by the taxpayer in a qualified sale"
+    cites 25E(c)(4) "The terms ""motor vehicle"" and ""capacity"" have the meaning given such terms in paragraphs (2) and (4) of section 30D(d), respectively"
     previously_owned_clean_vehicle(T, V)
     when
+        motor_vehicle_30D(T, V)
         used_clean_vehicle_bought(T, V) = Day
         used_clean_vehicle_model_year(T, V) = Model
         Model <= year(Day) - 2

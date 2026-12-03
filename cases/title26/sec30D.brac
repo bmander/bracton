@@ -4,8 +4,26 @@ case sec30D "Section 30D: the clean vehicle credit"
 
 use rules.title26.sec30D
 
+# Each vehicle is a new clean vehicle under (d)(1): a motor vehicle on 4 wheels, first used by its
+# buyer, for use, made by a qualified manufacturer, under 14,000 pounds, on a 60 kilowatt hour
+# battery charged from outside, assembled in North America, and reported on by its seller.
+event qualified_manufacturer_30D(volta) on 2023-01-01 attested by secretary
+
 # both requirements met, a $45,000 car, modified AGI under $150,000 both years: $3,750 + $3,750
-event clean_vehicle_placed(ana, ev1) = 2024-03-01 on 2025-04-15 attested by ana
+event vehicle_placed_30D(ana, ev1) = 2024-03-01 on 2025-04-15 attested by ana
+event original_use_30D(ana, ev1) on 2025-04-15 attested by ana
+event for_use_30D(ana, ev1) on 2025-04-15 attested by ana
+event road_vehicle_30D(ana, ev1) on 2025-04-15 attested by ana
+event wheels_30D(ana, ev1) = 4 on 2025-04-15 attested by ana
+event maker_30D(ana, ev1) = volta on 2025-04-15 attested by ana
+event clean_air_act_30D(ana, ev1) on 2025-04-15 attested by ana
+event electric_drive_30D(ana, ev1) on 2025-04-15 attested by ana
+event battery_capacity_30D(ana, ev1) = 60 on 2025-04-15 attested by ana
+event external_charging_30D(ana, ev1) on 2025-04-15 attested by ana
+event seller_report_30D(ana, ev1) on 2025-04-15 attested by ana
+event assembled_in_north_america_30D(ana, ev1) on 2025-04-15 attested by ana
+event report_verifies_original_use_30D(ana, ev1) on 2025-04-15 attested by ana
+event weight_rating(ana, ev1) = 4,500 on 2025-04-15 attested by ana
 event battery_percent_30D(ana, ev1, critical_minerals) = 55 on 2025-04-15 attested by ana
 event battery_percent_30D(ana, ev1, battery_components) = 65 on 2025-04-15 attested by ana
 event msrp_30D(ana, ev1) = $45,000 on 2025-04-15 attested by ana
@@ -16,7 +34,20 @@ assume adjusted_gross_income(ana, 2023) = $95,000
 expect credit(ana, 2024, sec30D) = $7,500
 
 # critical minerals at 45 percent, under 2024's 50: only the battery components' $3,750
-event clean_vehicle_placed(ben, ev2) = 2024-06-01 on 2025-04-15 attested by ben
+event vehicle_placed_30D(ben, ev2) = 2024-06-01 on 2025-04-15 attested by ben
+event original_use_30D(ben, ev2) on 2025-04-15 attested by ben
+event for_use_30D(ben, ev2) on 2025-04-15 attested by ben
+event road_vehicle_30D(ben, ev2) on 2025-04-15 attested by ben
+event wheels_30D(ben, ev2) = 4 on 2025-04-15 attested by ben
+event maker_30D(ben, ev2) = volta on 2025-04-15 attested by ben
+event clean_air_act_30D(ben, ev2) on 2025-04-15 attested by ben
+event electric_drive_30D(ben, ev2) on 2025-04-15 attested by ben
+event battery_capacity_30D(ben, ev2) = 60 on 2025-04-15 attested by ben
+event external_charging_30D(ben, ev2) on 2025-04-15 attested by ben
+event seller_report_30D(ben, ev2) on 2025-04-15 attested by ben
+event assembled_in_north_america_30D(ben, ev2) on 2025-04-15 attested by ben
+event report_verifies_original_use_30D(ben, ev2) on 2025-04-15 attested by ben
+event weight_rating(ben, ev2) = 4,500 on 2025-04-15 attested by ben
 event battery_percent_30D(ben, ev2, critical_minerals) = 45 on 2025-04-15 attested by ben
 event battery_percent_30D(ben, ev2, battery_components) = 65 on 2025-04-15 attested by ben
 event msrp_30D(ben, ev2) = $40,000 on 2025-04-15 attested by ben
@@ -27,7 +58,20 @@ expect credit(ben, 2024, sec30D) = $3,750
 
 # a $78,000 sport utility vehicle in 2025, under its $80,000 limit; $160,000 this year but
 # $140,000 last year, and the lesser is not over $150,000
-event clean_vehicle_placed(cy, ev3) = 2025-02-01 on 2026-04-15 attested by cy
+event vehicle_placed_30D(cy, ev3) = 2025-02-01 on 2026-04-15 attested by cy
+event original_use_30D(cy, ev3) on 2026-04-15 attested by cy
+event for_use_30D(cy, ev3) on 2026-04-15 attested by cy
+event road_vehicle_30D(cy, ev3) on 2026-04-15 attested by cy
+event wheels_30D(cy, ev3) = 4 on 2026-04-15 attested by cy
+event maker_30D(cy, ev3) = volta on 2026-04-15 attested by cy
+event clean_air_act_30D(cy, ev3) on 2026-04-15 attested by cy
+event electric_drive_30D(cy, ev3) on 2026-04-15 attested by cy
+event battery_capacity_30D(cy, ev3) = 60 on 2026-04-15 attested by cy
+event external_charging_30D(cy, ev3) on 2026-04-15 attested by cy
+event seller_report_30D(cy, ev3) on 2026-04-15 attested by cy
+event assembled_in_north_america_30D(cy, ev3) on 2026-04-15 attested by cy
+event report_verifies_original_use_30D(cy, ev3) on 2026-04-15 attested by cy
+event weight_rating(cy, ev3) = 4,500 on 2026-04-15 attested by cy
 event battery_percent_30D(cy, ev3, critical_minerals) = 65 on 2026-04-15 attested by cy
 event battery_percent_30D(cy, ev3, battery_components) = 70 on 2026-04-15 attested by cy
 event msrp_30D(cy, ev3) = $78,000 on 2026-04-15 attested by cy
@@ -40,7 +84,20 @@ expect credit(cy, 2025, sec30D) = $7,500
 # a joint return at $290,000 both years, under its $300,000 threshold
 event spouse_at_close(the_ds, 2024) on 2025-04-15 attested by the_ds
 event joint_return(the_ds, 2024) on 2025-04-15 attested by the_ds
-event clean_vehicle_placed(the_ds, ev4) = 2024-09-01 on 2025-04-15 attested by the_ds
+event vehicle_placed_30D(the_ds, ev4) = 2024-09-01 on 2025-04-15 attested by the_ds
+event original_use_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
+event for_use_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
+event road_vehicle_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
+event wheels_30D(the_ds, ev4) = 4 on 2025-04-15 attested by the_ds
+event maker_30D(the_ds, ev4) = volta on 2025-04-15 attested by the_ds
+event clean_air_act_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
+event electric_drive_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
+event battery_capacity_30D(the_ds, ev4) = 60 on 2025-04-15 attested by the_ds
+event external_charging_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
+event seller_report_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
+event assembled_in_north_america_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
+event report_verifies_original_use_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
+event weight_rating(the_ds, ev4) = 4,500 on 2025-04-15 attested by the_ds
 event battery_percent_30D(the_ds, ev4, critical_minerals) = 55 on 2025-04-15 attested by the_ds
 event battery_percent_30D(the_ds, ev4, battery_components) = 65 on 2025-04-15 attested by the_ds
 event msrp_30D(the_ds, ev4) = $50,000 on 2025-04-15 attested by the_ds
@@ -52,7 +109,20 @@ expect credit(the_ds, 2024, sec30D) = $7,500
 
 # transferred to the dealer at the sale: the dealer has the credit; the buyer's income, $200,000
 # and $210,000, is over $150,000, so the buyer's tax goes up by the $7,500 the dealer paid
-event clean_vehicle_placed(eve, ev5) = 2024-05-01 on 2025-04-15 attested by eve
+event vehicle_placed_30D(eve, ev5) = 2024-05-01 on 2025-04-15 attested by eve
+event original_use_30D(eve, ev5) on 2025-04-15 attested by eve
+event for_use_30D(eve, ev5) on 2025-04-15 attested by eve
+event road_vehicle_30D(eve, ev5) on 2025-04-15 attested by eve
+event wheels_30D(eve, ev5) = 4 on 2025-04-15 attested by eve
+event maker_30D(eve, ev5) = volta on 2025-04-15 attested by eve
+event clean_air_act_30D(eve, ev5) on 2025-04-15 attested by eve
+event electric_drive_30D(eve, ev5) on 2025-04-15 attested by eve
+event battery_capacity_30D(eve, ev5) = 60 on 2025-04-15 attested by eve
+event external_charging_30D(eve, ev5) on 2025-04-15 attested by eve
+event seller_report_30D(eve, ev5) on 2025-04-15 attested by eve
+event assembled_in_north_america_30D(eve, ev5) on 2025-04-15 attested by eve
+event report_verifies_original_use_30D(eve, ev5) on 2025-04-15 attested by eve
+event weight_rating(eve, ev5) = 4,500 on 2025-04-15 attested by eve
 event transferred_30D(eve, ev5) = lot_motors on 2024-05-01 attested by eve
 event battery_percent_30D(eve, ev5, critical_minerals) = 55 on 2025-04-15 attested by eve
 event battery_percent_30D(eve, ev5, battery_components) = 65 on 2025-04-15 attested by eve
@@ -65,7 +135,20 @@ expect recapture_30D(eve, 2024) = $7,500
 
 # modified adjusted gross income adds back what section 933 excludes: $100,000 of adjusted gross
 # income in each year and $60,000 of Puerto Rican income excluded is $160,000, over $150,000 in both
-event clean_vehicle_placed(flo, ev6) = 2024-06-01 on 2025-04-15 attested by flo
+event vehicle_placed_30D(flo, ev6) = 2024-06-01 on 2025-04-15 attested by flo
+event original_use_30D(flo, ev6) on 2025-04-15 attested by flo
+event for_use_30D(flo, ev6) on 2025-04-15 attested by flo
+event road_vehicle_30D(flo, ev6) on 2025-04-15 attested by flo
+event wheels_30D(flo, ev6) = 4 on 2025-04-15 attested by flo
+event maker_30D(flo, ev6) = volta on 2025-04-15 attested by flo
+event clean_air_act_30D(flo, ev6) on 2025-04-15 attested by flo
+event electric_drive_30D(flo, ev6) on 2025-04-15 attested by flo
+event battery_capacity_30D(flo, ev6) = 60 on 2025-04-15 attested by flo
+event external_charging_30D(flo, ev6) on 2025-04-15 attested by flo
+event seller_report_30D(flo, ev6) on 2025-04-15 attested by flo
+event assembled_in_north_america_30D(flo, ev6) on 2025-04-15 attested by flo
+event report_verifies_original_use_30D(flo, ev6) on 2025-04-15 attested by flo
+event weight_rating(flo, ev6) = 4,500 on 2025-04-15 attested by flo
 event battery_percent_30D(flo, ev6, critical_minerals) = 45 on 2025-04-15 attested by flo
 event battery_percent_30D(flo, ev6, battery_components) = 65 on 2025-04-15 attested by flo
 event msrp_30D(flo, ev6) = $40,000 on 2025-04-15 attested by flo
@@ -77,3 +160,139 @@ event excluded_911_931_933(flo, 2024, sec933) = $60,000 on 2025-04-15 attested b
 event excluded_911_931_933(flo, 2023, sec933) = $60,000 on 2024-04-15 attested by flo
 expect modified_agi_30D(flo, 2023) = $160,000
 expect no credit(flo, 2024, sec30D)
+
+# (d)(1)(E): a gross vehicle weight rating of 15,000 pounds is not under 14,000: not a new clean
+# vehicle, and no credit
+event vehicle_placed_30D(gus, ev7) = 2024-07-01 on 2025-04-15 attested by gus
+event original_use_30D(gus, ev7) on 2025-04-15 attested by gus
+event for_use_30D(gus, ev7) on 2025-04-15 attested by gus
+event road_vehicle_30D(gus, ev7) on 2025-04-15 attested by gus
+event wheels_30D(gus, ev7) = 4 on 2025-04-15 attested by gus
+event maker_30D(gus, ev7) = volta on 2025-04-15 attested by gus
+event clean_air_act_30D(gus, ev7) on 2025-04-15 attested by gus
+event electric_drive_30D(gus, ev7) on 2025-04-15 attested by gus
+event battery_capacity_30D(gus, ev7) = 60 on 2025-04-15 attested by gus
+event external_charging_30D(gus, ev7) on 2025-04-15 attested by gus
+event seller_report_30D(gus, ev7) on 2025-04-15 attested by gus
+event assembled_in_north_america_30D(gus, ev7) on 2025-04-15 attested by gus
+event report_verifies_original_use_30D(gus, ev7) on 2025-04-15 attested by gus
+event weight_rating(gus, ev7) = 15,000 on 2025-04-15 attested by gus
+event battery_percent_30D(gus, ev7, critical_minerals) = 55 on 2025-04-15 attested by gus
+event battery_percent_30D(gus, ev7, battery_components) = 65 on 2025-04-15 attested by gus
+event msrp_30D(gus, ev7) = $45,000 on 2025-04-15 attested by gus
+event class_30D(gus, ev7) = other on 2025-04-15 attested by gus
+event vin_on_return_30D(gus, ev7) on 2025-04-15 attested by gus
+assume adjusted_gross_income(gus, 2024) = $90,000
+expect no new_clean_vehicle_30D(gus, ev7)
+expect no credit(gus, 2024, sec30D)
+
+# the same, with no weight rating on record: whether it is a new clean vehicle is an open issue
+event vehicle_placed_30D(hal, ev8) = 2024-07-01 on 2025-04-15 attested by hal
+event original_use_30D(hal, ev8) on 2025-04-15 attested by hal
+event for_use_30D(hal, ev8) on 2025-04-15 attested by hal
+event road_vehicle_30D(hal, ev8) on 2025-04-15 attested by hal
+event wheels_30D(hal, ev8) = 4 on 2025-04-15 attested by hal
+event maker_30D(hal, ev8) = volta on 2025-04-15 attested by hal
+event clean_air_act_30D(hal, ev8) on 2025-04-15 attested by hal
+event electric_drive_30D(hal, ev8) on 2025-04-15 attested by hal
+event battery_capacity_30D(hal, ev8) = 60 on 2025-04-15 attested by hal
+event external_charging_30D(hal, ev8) on 2025-04-15 attested by hal
+event seller_report_30D(hal, ev8) on 2025-04-15 attested by hal
+event assembled_in_north_america_30D(hal, ev8) on 2025-04-15 attested by hal
+event report_verifies_original_use_30D(hal, ev8) on 2025-04-15 attested by hal
+event battery_percent_30D(hal, ev8, critical_minerals) = 55 on 2025-04-15 attested by hal
+event battery_percent_30D(hal, ev8, battery_components) = 65 on 2025-04-15 attested by hal
+event msrp_30D(hal, ev8) = $45,000 on 2025-04-15 attested by hal
+event class_30D(hal, ev8) = other on 2025-04-15 attested by hal
+event vin_on_return_30D(hal, ev8) on 2025-04-15 attested by hal
+assume adjusted_gross_income(hal, 2024) = $90,000
+expect undecided new_clean_vehicle_30D(hal, ev8)
+expect undecided credit(hal, 2024, sec30D)
+
+# (d)(1)(F)(i): a battery of 6 kilowatt hours is less than 7
+event vehicle_placed_30D(ida, ev9) = 2024-07-01 on 2025-04-15 attested by ida
+event original_use_30D(ida, ev9) on 2025-04-15 attested by ida
+event for_use_30D(ida, ev9) on 2025-04-15 attested by ida
+event road_vehicle_30D(ida, ev9) on 2025-04-15 attested by ida
+event wheels_30D(ida, ev9) = 4 on 2025-04-15 attested by ida
+event maker_30D(ida, ev9) = volta on 2025-04-15 attested by ida
+event clean_air_act_30D(ida, ev9) on 2025-04-15 attested by ida
+event electric_drive_30D(ida, ev9) on 2025-04-15 attested by ida
+event battery_capacity_30D(ida, ev9) = 6 on 2025-04-15 attested by ida
+event external_charging_30D(ida, ev9) on 2025-04-15 attested by ida
+event seller_report_30D(ida, ev9) on 2025-04-15 attested by ida
+event assembled_in_north_america_30D(ida, ev9) on 2025-04-15 attested by ida
+event report_verifies_original_use_30D(ida, ev9) on 2025-04-15 attested by ida
+event weight_rating(ida, ev9) = 4,500 on 2025-04-15 attested by ida
+event battery_percent_30D(ida, ev9, critical_minerals) = 55 on 2025-04-15 attested by ida
+event battery_percent_30D(ida, ev9, battery_components) = 65 on 2025-04-15 attested by ida
+event msrp_30D(ida, ev9) = $45,000 on 2025-04-15 attested by ida
+event class_30D(ida, ev9) = other on 2025-04-15 attested by ida
+event vin_on_return_30D(ida, ev9) on 2025-04-15 attested by ida
+assume adjusted_gross_income(ida, 2024) = $90,000
+expect no meets_30D_d1(ida, ev9, f)
+expect no credit(ida, 2024, sec30D)
+
+# (d)(1)(C): made by a manufacturer with no agreement with the Secretary on record
+event vehicle_placed_30D(jo, ev10) = 2024-07-01 on 2025-04-15 attested by jo
+event original_use_30D(jo, ev10) on 2025-04-15 attested by jo
+event for_use_30D(jo, ev10) on 2025-04-15 attested by jo
+event road_vehicle_30D(jo, ev10) on 2025-04-15 attested by jo
+event wheels_30D(jo, ev10) = 4 on 2025-04-15 attested by jo
+event maker_30D(jo, ev10) = nova on 2025-04-15 attested by jo
+event clean_air_act_30D(jo, ev10) on 2025-04-15 attested by jo
+event electric_drive_30D(jo, ev10) on 2025-04-15 attested by jo
+event battery_capacity_30D(jo, ev10) = 60 on 2025-04-15 attested by jo
+event external_charging_30D(jo, ev10) on 2025-04-15 attested by jo
+event seller_report_30D(jo, ev10) on 2025-04-15 attested by jo
+event assembled_in_north_america_30D(jo, ev10) on 2025-04-15 attested by jo
+event report_verifies_original_use_30D(jo, ev10) on 2025-04-15 attested by jo
+event weight_rating(jo, ev10) = 4,500 on 2025-04-15 attested by jo
+event battery_percent_30D(jo, ev10, critical_minerals) = 55 on 2025-04-15 attested by jo
+event battery_percent_30D(jo, ev10, battery_components) = 65 on 2025-04-15 attested by jo
+event msrp_30D(jo, ev10) = $45,000 on 2025-04-15 attested by jo
+event class_30D(jo, ev10) = other on 2025-04-15 attested by jo
+event vin_on_return_30D(jo, ev10) on 2025-04-15 attested by jo
+assume adjusted_gross_income(jo, 2024) = $90,000
+expect no meets_30D_d1(jo, ev10, c)
+expect no credit(jo, 2024, sec30D)
+
+# (d)(1)(H)(iv): the seller's report does not verify that original use commences with the buyer
+event vehicle_placed_30D(lu, ev11) = 2024-07-01 on 2025-04-15 attested by lu
+event original_use_30D(lu, ev11) on 2025-04-15 attested by lu
+event for_use_30D(lu, ev11) on 2025-04-15 attested by lu
+event road_vehicle_30D(lu, ev11) on 2025-04-15 attested by lu
+event wheels_30D(lu, ev11) = 4 on 2025-04-15 attested by lu
+event maker_30D(lu, ev11) = volta on 2025-04-15 attested by lu
+event clean_air_act_30D(lu, ev11) on 2025-04-15 attested by lu
+event electric_drive_30D(lu, ev11) on 2025-04-15 attested by lu
+event battery_capacity_30D(lu, ev11) = 60 on 2025-04-15 attested by lu
+event external_charging_30D(lu, ev11) on 2025-04-15 attested by lu
+event seller_report_30D(lu, ev11) on 2025-04-15 attested by lu
+event assembled_in_north_america_30D(lu, ev11) on 2025-04-15 attested by lu
+event weight_rating(lu, ev11) = 4,500 on 2025-04-15 attested by lu
+event battery_percent_30D(lu, ev11, critical_minerals) = 55 on 2025-04-15 attested by lu
+event battery_percent_30D(lu, ev11, battery_components) = 65 on 2025-04-15 attested by lu
+event msrp_30D(lu, ev11) = $45,000 on 2025-04-15 attested by lu
+event class_30D(lu, ev11) = other on 2025-04-15 attested by lu
+event vin_on_return_30D(lu, ev11) on 2025-04-15 attested by lu
+assume adjusted_gross_income(lu, 2024) = $90,000
+expect meets_30D_d1(lu, ev11, h)
+expect no new_clean_vehicle_30D(lu, ev11)
+expect no credit(lu, 2024, sec30D)
+
+# (d)(6): a new qualified fuel cell motor vehicle (section 30B(b)(3)), assembled in North America and
+# reported on, is a new clean vehicle whatever its battery: $3,750 + $3,750
+event vehicle_placed_30D(max, fc1) = 2024-07-01 on 2025-04-15 attested by max
+event fuel_cell_30D(max, fc1) on 2025-04-15 attested by max
+event assembled_in_north_america_30D(max, fc1) on 2025-04-15 attested by max
+event seller_report_30D(max, fc1) on 2025-04-15 attested by max
+event report_verifies_original_use_30D(max, fc1) on 2025-04-15 attested by max
+event battery_percent_30D(max, fc1, critical_minerals) = 55 on 2025-04-15 attested by max
+event battery_percent_30D(max, fc1, battery_components) = 65 on 2025-04-15 attested by max
+event msrp_30D(max, fc1) = $45,000 on 2025-04-15 attested by max
+event class_30D(max, fc1) = other on 2025-04-15 attested by max
+event vin_on_return_30D(max, fc1) on 2025-04-15 attested by max
+assume adjusted_gross_income(max, 2024) = $90,000
+expect new_clean_vehicle_30D(max, fc1)
+expect credit(max, 2024, sec30D) = $7,500

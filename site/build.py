@@ -29,7 +29,7 @@ ROOT = HERE.parent
 CACHE, OUT = HERE / "cache", HERE / "build"
 TITLE = json.loads((HERE / "title26.json").read_text())
 # each file of rules shown, and the chapters of the title whose text it cites
-RULES = {"rules/title26/sec1.brac": ["subtitleA-chap1-subchapA-partI"],
+RULES = {"rules/title26/sec1.brac": ["subtitleA-chap1-subchapA-partI", "subtitleA-chap1-subchapB-partV"],
          "rules/title26/sec1_notes.brac": ["subtitleA-chap1-subchapA-partI"],
          "rules/title26/sec2.brac": ["subtitleA-chap1-subchapA-partI"],
          "rules/title26/sec3.brac": ["subtitleA-chap1-subchapA-partI"],
@@ -82,7 +82,7 @@ RULES = {"rules/title26/sec1.brac": ["subtitleA-chap1-subchapA-partI"],
          "rules/title26/sec45X.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
          "rules/title26/sec45Q.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
          "rules/title26/sec45.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
-         "rules/title26/elsewhere.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
+         "rules/title26/elsewhere.brac": ["subtitleA-chap1-subchapA-partIV-subpartD", "subtitleA-chap1-subchapB-partV"],
          "rules/title26/sec7703.brac": ["subtitleF-chap79"],
          "rules/title26/sec45N.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],
          "rules/title26/sec45P.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],

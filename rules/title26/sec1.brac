@@ -29,6 +29,11 @@ public sec1 "Tax imposed on individuals, estates and trusts: 26 U.S.C. 1 (United
 #     person's taxable year (elsewhere.brac): an age is attained on the anniversary of the birth,
 #     a birthday of February 29 on February 28. The Service's rule that one attains an age the
 #     day before is not in the text;
+#   - the age requirements of section 152(c)(3), which (g)(2)(A)(ii) applies to the child, are
+#     worked out from the day of birth and, for (A)(ii), who is a student (section 152(f)(2), in
+#     elsewhere.brac), at the close of the calendar year the taxable year begins in. Their words
+#     "younger than the taxpayer claiming such individual" have no one to speak of here, where the
+#     child is the taxpayer and no one claims the child, and are not applied;
 #   - where a child to whom (g) applies, or the parent, has a net capital gain, how (h) bears on
 #     the amounts (g) figures is in the forms and not the text, and is an open issue.
 # Not encoded: (g)(3)(C) (a parent with a different taxable year), (g)(6) (the parent's TIN),
@@ -924,9 +929,6 @@ rule no-net-capital-gain "with none, the tax the table gives on taxable income"
 
 fact born(Person) = Day: date "the day the person was born"
     attested by Person
-fact meets_age_requirements(Child, Year)
-    "meets the age requirements of section 152(c)(3), read without its subparagraph (B)"
-    attested by Child
 fact earned_income(Child, Year) = Amount "earned income, as section 911(d)(2) defines it"
     attested by Child
 fact support(Child, Year) = Amount
@@ -980,6 +982,26 @@ rule age-before-birthday "a year less, the birthday that year being after the la
         Years = year(End) - year(Born)
         Years >= 1
         add_months(Born, 12 * Years) > End
+
+term meets_age_requirements(Child, Year)
+    "meets the age requirements of section 152(c)(3), read without its subparagraph (B), for the calendar year the taxable year begins in"
+
+rule 152(c)(3)(A)(i) "the age requirements of section 152(c)(3): not yet 19 at the close of the calendar year"
+    cites 1(g)(2)(A)(ii)(I) "meets the age requirements of section 152(c)(3) (determined without regard to subparagraph (B) thereof)"
+    cites 152(c)(3)(A)(i) "has not attained the age of 19 as of the close of the calendar year in which the taxable year of the taxpayer begins"
+    meets_age_requirements(C, Y)
+    when
+        born(C) = Born
+        Y - year(Born) < 19
+
+rule 152(c)(3)(A)(ii) "or a student not yet 24"
+    cites 1(g)(2)(A)(ii)(I) "meets the age requirements of section 152(c)(3) (determined without regard to subparagraph (B) thereof)"
+    cites 152(c)(3)(A)(ii) "is a student who has not attained the age of 24 as of the close of such calendar year"
+    meets_age_requirements(C, Y)
+    when
+        born(C) = Born
+        student_152f2(C, C, Y)
+        Y - year(Born) < 24
 
 term dependent_limit(Year) = Amount
     "the amount in effect for the taxable year under section 63(c)(5)(A)"
