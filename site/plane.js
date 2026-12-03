@@ -253,10 +253,7 @@
   })();
 
   const beside = new Map();                     // slot -> where the first of its sheets lies
-  // A form, a sheet wide, after the sheets of the page it goes with: { id, page, x, y, w, h }
-  const forms = (C.forms || []).map(f => Object.assign({}, f, { w: SHEET, h: PH }));
-  const formAt = new Map(forms.map(f => [f.page - 1, f]));
-  const wideness = s => (composed.has(s) ? composed.get(s).length : 0) + (formAt.has(s) ? 1 : 0);
+  const wideness = s => composed.has(s) ? composed.get(s).length : 0;
   const xs = new Float64Array(N), ys = new Float64Array(N);
   const rows = [], groups = [];
   const W = COLS * (PW + GX) - GX;
@@ -278,16 +275,17 @@
       }
       xs[s] = x; ys[s] = y; row.to = s;
       x += PW + GX;
-      if (count) {
-        beside.set(s, x);
-        if (formAt.has(s)) Object.assign(formAt.get(s), { x: x + (count - 1) * (SHEET + GX), y });
-        x += count * (SHEET + GX);
-      }
+      if (count) { beside.set(s, x); x += count * (SHEET + GX); }
       if (y !== group.lastY) { group.rows++; group.lastY = y; }
       group.y1 = y + PH; group.lastX = x - GX;
     }
   })();
   const H = rows[rows.length - 1].y + PH;
+  // A form lies off to the right of the rows, level with the page it goes with, two rows high:
+  // { id, page, x, y, w, h }
+  const FORM_GAP = 4 * GX;
+  const forms = (C.forms || []).map(f => Object.assign({}, f, { x: W + FORM_GAP, y: ys[f.page - 1], w: SHEET * 1.2, h: 2 * PH + GY }));
+  const RIGHT = forms.length ? FORM_GAP + Math.max(...forms.map(f => f.w)) : 0;
   const TITLE = W * 0.046;                      // the height of the title's letters, on the plane
   const HEAD = TITLE * 0.3, HEAD_LH = HEAD * 1.18;   // a subtitle's name in the margin, and its lines
   const HEAD_GAP = PW * 0.6;                    // between the names and the pages
@@ -319,7 +317,7 @@
     while (heads.some(h => wrapped(h.g.name, margin).length > h.room)) margin *= 1.05;
     for (const h of heads) h.lines = wrapped(h.g.name, margin);
     const MARGIN = margin * 1.08 + HEAD_GAP;    // a little over, for the font that loads later
-    const bounds = { x: -MARGIN, y: -TITLE * 2.7, w: W + MARGIN, h: H + TITLE * 2.7 };
+    const bounds = { x: -MARGIN, y: -TITLE * 2.7, w: W + MARGIN + RIGHT, h: H + TITLE * 2.7 };
     const colors = {};
     const lit = { links: new Set(), lead: null, flash: null };   // the cites lit; what on a sheet is pointed at; a block just arrived at
     let dim = 1, dpr = 1, vw = 1, vh = 1, fitK = 0.01, ready = false, raf = 0, anim = null, tick = 0, moved = 0;
@@ -529,10 +527,10 @@
              y: rect.y + rect.h / 2 - (pad.t + (vh - pad.t - pad.b) / 2) / k });
     };
     plane.fit = () => goTo(fitView());
-    /** A form, filling the view. */
+    /** A form, its top filling the view. */
     plane.toForm = id => {
       const f = forms.find(f => f.id === id);
-      if (f) plane.flyTo({ x: f.x - 20, y: f.y - 20, w: f.w + 40, h: f.h + 40 }, 0.98);
+      if (f) plane.flyTo({ x: f.x - 20, y: f.y - 20, w: f.w + 40, h: Math.min(f.h, f.w * 0.75) }, 0.98);   // its top, to read
     };
     /** What the page does over the canvas, as the canvas would do it: zoom at a point, and pan. */
     plane.wheel = (mx, my, deltaY, deltaMode, ctrl) =>

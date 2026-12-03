@@ -1,71 +1,99 @@
-"""The tax form beside section 1: what it says, as a ledger; the tax section 1 imposes on it, and why.
+"""The interview beside the title: the tax section 1 imposes, asked for from the top of the rules down.
 
-Runs wherever the interpreter does: in the browser, under Pyodide, from the archive build.py makes
+The page sends the year and every answer so far; this says what is still to be asked, from
+`bracton.interview`, or, when nothing is, the tax and how it follows. Each question is a fact the
+rules still need, with what is known of it filled in and the rest left to the answer: a name for an
+argument the rules have not settled, a value, or yes, or no (none).
+
+Runs wherever the interpreter does: in the browser, under Pyodide, from the files build.py packs
 (this file, the `bracton` package, rules/title26 and bracton.toml), or here, for the tests.
 
-    ask('{"year": 2018, "status": "single", "income": "50000"}')
+    ask('{"year": 2018, "facts": [], "denied": []}')
 """
 import json
 from decimal import Decimal, InvalidOperation
+from fractions import Fraction
 from pathlib import Path
 
-from bracton import lang
+from bracton import lang, names
 from bracton.engine import Model
+from bracton.interview import Interview
 from bracton.proof import render
 from bracton.values import Symbol, show
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE if (HERE / "bracton.toml").exists() else HERE.parent     # in the archive, or in the repository
+GOAL = "tax_imposed"
 WHO = "you"
 
-# What each filing status is, in the facts sections 1 and 2 ask about. A head of a household and a
-# surviving spouse keep a home for a child: section 2 decides the status from that, not the form.
-HOME = ['household_cost({who}, home, {y}) = $20,000', 'cost_furnished({who}, home, {y}) = $20,000',
-        'own_home({who}, home, {y})']
-STATUSES = {
-    "single": ['individual({who})'],
-    "joint": ['individual({who})', 'married({who}, {y})', 'spouse_at_close({who}, {y})', 'joint_return({who}, {y})'],
-    "separate": ['individual({who})', 'married({who}, {y})', 'spouse_at_close({who}, {y})'],
-    "head": ['individual({who})', *HOME, 'abode_over_half({who}, home, child, {y})', 'qualifying_child({who}, child, {y})'],
-    "surviving": ['individual({who})', 'spouse_died_during({who}, {before})', 'joint_return_possible({who}, {before})',
-                  *HOME, 'abode_for_year({who}, home, child, {y})', 'child_dependent({who}, child, {y})',
-                  'deduction_151({who}, child, {y})'],
-    "estate": ['estate({who})'],
-    "trust": ['trust({who})'],
-}
-AMOUNTS = {"income": "taxable_income", "gain": "net_capital_gain_1222", "dividends": "qualified_dividend_income"}
+
+def kind(typ) -> str:
+    return "name" if typ is None or typ.kind in ("party", "symbol") else typ.kind
 
 
-def dollars(text) -> str | None:
-    """An amount as typed, written as Bracton writes one; None if there is none."""
-    text = str(text or "").replace(",", "").replace("$", "").strip()
+def read(text, typ) -> str:
+    """What was typed, as the ledger writes a value of that type; ValueError if it is not one."""
+    text = str(text or "").strip()
     if not text:
-        return None
-    try:
-        n = Decimal(text)
-    except InvalidOperation:
-        raise ValueError(f"not an amount: {text}")
-    if n < 0:
-        raise ValueError(f"not an amount: {text}")
-    whole, _, cents = f"{n:.2f}".partition(".")
-    return f"${int(whole):,}" + (f".{cents}" if cents != "00" else "")
+        raise ValueError("nothing was entered")
+    k = kind(typ)
+    if k == "name":
+        name = names.normal("_".join(text.lower().split()))
+        if not names.starts_name(name[:1]) or names.scan_name(name, 0) != len(name):
+            raise ValueError(f"not a name: {text}")
+        return name
+    if k in ("amount", "unit"):
+        try:
+            n = Decimal(text.replace(",", "").replace("$", ""))
+        except InvalidOperation:
+            raise ValueError(f"not an amount: {text}")
+        return f"${n:,.2f}"
+    if k == "number":
+        try:
+            n = Decimal(text.replace(",", ""))
+        except InvalidOperation:
+            raise ValueError(f"not a number: {text}")
+        return f"{n.normalize():f}"
+    return text                                     # a date or a period, as written
 
 
-def ledger(form: dict) -> str:
-    """The form as a ledger: one event for each thing it says, attested by the taxpayer."""
-    y = int(form["year"])
-    if form.get("status") not in STATUSES:
-        raise ValueError("choose a filing status")
-    said = [s.format(who=WHO, y=y, before=y - 1) for s in STATUSES[form["status"]]]
-    for field, pred in AMOUNTS.items():
-        amount = dollars(form.get(field))
-        if amount is None and field == "income":
-            raise ValueError("enter taxable income")
-        if amount is not None:
-            said.append(f"{pred}({WHO}, {y}) = {amount}")
-    on = f"{y + 1}-04-15"
-    return (f'ledger form "what the form says"\n\nuse rules.title26.sec1\n\n'
-            + "".join(f"event {s} on {on} attested by {WHO}\n" for s in said))
+def value(text: str):
+    """A value written as the ledger writes it."""
+    return lang.ground_term(lang.parse_expr(lang.Tokens(text, "form", ground=True)), "form")
+
+
+def ledger(year: int, facts) -> str:
+    on = f"{year + 1}-04-15"
+    lines = []
+    for f in facts:
+        atom = f"{f['pred']}({', '.join(f['args'])})" + (f" = {f['value']}" if f.get("value") else "")
+        lines.append(f"event {atom} on {on} attested by {f['by']}\n")
+    return 'ledger form "what the interview was told"\n\nuse rules.title26.sec1\n\n' + "".join(lines)
+
+
+def attester(decl, args) -> str:
+    """Who attests a fact: the argument its declaration names as competent to."""
+    own = [getattr(a, "name", None) for a in decl.atom.args]
+    for p in decl.attesters:
+        if getattr(p, "name", None) in own:
+            return args[own.index(p.name)]
+    return WHO
+
+
+def question(program, q) -> dict:
+    decl = program.facts[q.pred]
+    params = [getattr(a, "name", "_") for a in decl.atom.args]
+    args = []
+    for name, typ, v in zip(params, decl.types or [None] * len(params), q.pattern):
+        args.append({"name": name, "kind": kind(typ), "describe": typ.describe() if typ else "a name",
+                     "value": None if v is None else show(v)})
+    valued = isinstance(decl.atom.value, lang.Var)
+    return {
+        "pred": q.pred, "gloss": decl.gloss, "args": args,
+        "value": {"name": decl.atom.value.name, "kind": kind(decl.value_type),
+                  "describe": decl.value_type.describe() if decl.value_type else "a value"} if valued else None,
+        "key": f"{q.pred}({', '.join(a['value'] or '?' for a in args)})",
+    }
 
 
 def where(rule) -> dict:
@@ -86,22 +114,40 @@ def steps(model, inst) -> list:
     return out
 
 
+def answered(program, a) -> dict:
+    """An answer as the page sent it, checked and written as the ledger writes it."""
+    decl = program.facts.get(a["pred"])
+    if decl is None:
+        raise ValueError(f"no fact {a['pred']}")
+    types = decl.types or [None] * len(decl.atom.args)
+    args = [read(text, typ) for text, typ in zip(a["args"], types)]
+    v = a.get("value")
+    out = {"pred": a["pred"], "args": args, "value": None if v in (None, "") else read(v, decl.value_type)}
+    out["by"] = attester(decl, args)
+    return out
+
+
 def ask(request: str) -> str:
-    form = json.loads(request)
-    try:
-        text = ledger(form)
-    except ValueError as e:
-        return json.dumps({"problem": str(e)})
+    req = json.loads(request)
+    year = int(req["year"])
     path = ROOT / "form.brac"                       # never written: the text is handed to the loader
+    base = lang.load(path, {path: ledger(year, [])})
+    try:
+        facts = [answered(base, a) for a in req.get("facts", [])]
+        denied = [(d["pred"], tuple(None if a is None else value(a) for a in d["pattern"]))
+                  for d in req.get("denied", [])]
+    except (ValueError, lang.LangError) as e:
+        return json.dumps({"problem": str(e)})
+    text = ledger(year, facts)
     model = Model(lang.load(path, {path: text}))
-    cell = model.cell("tax_imposed", (Symbol(WHO), int(form["year"])))
-    if cell is None:
-        return json.dumps({"ledger": text, "decided": False, "amount": None, "issues": [],
-                           "proof": [], "problem": "nothing in section 1 speaks to what the form says"})
-    return json.dumps({
-        "ledger": text,
-        "decided": cell.winner is not None,
-        "amount": show(cell.winner.value) if cell.winner else None,
-        "issues": sorted({i.text for i in cell.issues}),
-        "proof": [s for inst in cell.holding for s in steps(model, inst)],
-    })
+    goal = (Symbol(WHO), Fraction(year))
+    asked = Interview(model, denied).questions(GOAL, goal)
+    out = {"ledger": text, "facts": facts, "goal": f"{GOAL}({WHO}, {year})",
+           "questions": [question(model.program, q) for q in asked]}
+    if not asked:
+        cell = model.cell(GOAL, goal)
+        out.update(decided=bool(cell and cell.winner),
+                   amount=show(cell.winner.value) if cell and cell.winner else None,
+                   issues=sorted({i.text for i in cell.issues}) if cell else [],
+                   proof=[s for inst in cell.holding for s in steps(model, inst)] if cell else [])
+    return json.dumps(out)

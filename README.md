@@ -143,10 +143,14 @@ indexes are on record, and for 1993; each file's header says what it reads into 
 leaves an open issue, and what it does not encode. For 2019 the method reproduces every amount in
 the tables the IRS published (Rev. Proc. 2018-57).
 
-Beside section 1 on the site is a tax form the interpreter works out in the browser: `site/form.py`
-turns what is filled in into a ledger, and Python itself runs in the page under Pyodide
-(`site/engine.js`), on the same `bracton` package and rules, which the build packs into
-`engine.json`. Each step of the proof links to the rule on its sheet.
+Off to the right of the pages on the site is an interview for the tax section 1 imposes.
+`bracton/interview.py` walks down the rules from the goal, `tax_imposed(you, 2018)`, and asks for each
+fact a rule still needs and the person it is about would attest, leaving an argument the rules do not
+settle (which household, which child) to the answer; a premise known to fail ends its rule, so only
+live rules ask. Each answer lets the walk go further, until nothing is left to ask and the goal is
+decided as far as the rules are written. `site/form.py` keeps the answers as a ledger, and Python runs
+in the page under Pyodide (`site/engine.js`), on the same `bracton` package and rules, which the build
+packs into `engine.json`. Each step of the proof links to the rule on its sheet.
 
 ## The interface
 
