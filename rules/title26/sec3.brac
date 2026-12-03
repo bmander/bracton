@@ -17,17 +17,13 @@ public sec3 "Tax tables for individuals: 26 U.S.C. 3, and the cross references o
 # 58 to 60: the amendments and their effective dates.
 
 use rules.title26.sec1
+use rules.title26.sec63               # the election to itemize; a return for a short period
 
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/3"
 
 types Taxpayer: party, Year: number, Amount: USD, Table: symbol
 
-fact itemizes(Taxpayer, Year) "itemizes his deductions for the taxable year"
-    attested by Taxpayer
-fact short_period_return(Taxpayer, Year)
-    "makes a return under section 443(a)(1) for a period of less than 12 months, on account of a change in annual accounting period"
-    attested by Taxpayer
 fact ceiling_determined(Year, Table) = Amount
     "the amount the Secretary determined as the ceiling for the tax rate category"
     attested by :secretary

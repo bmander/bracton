@@ -131,7 +131,8 @@ A rule can go further and quote the words it encodes: `cites "6.2 percent of the
 time, with every rule citing the words it encodes. `site/build.py` checks each cite against the
 printed page (`python3 site/build.py --check FILE` checks one file). So far, of the 2024 edition:
 parts I to III of the income tax and much of part IV, the credits (pages 24 to 323, with the
-sections listed at the end of this part still to do).
+sections listed at the end of this part still to do); and, ahead of the order, section 63, which
+defines the taxable income section 1 taxes (pages 453 to 457).
 
 | | |
 |---|---|
@@ -143,9 +144,10 @@ sections listed at the end of this part still to do).
 | `sec31.brac` to `sec36B.brac` | Subpart C, the refundable credits: withholding (from the payroll rules of `rules/fit.brac`), the earned income credit, tax withheld at source, fuel, the health coverage tax credit, the first-time homebuyer credit, the premium tax credit. |
 | `sec38.brac`, `sec39.brac` | Subpart D: the general business credit and its limit, and the carrying of unused credit back a year and forward twenty, kept year by year. |
 | `sec40.brac` to `sec45AA.brac` | The business credits of sections 40, 40A, 40B, 41, 43, 45 (for electricity), 44, 45A, 45B, 45C, 45D, 45E, 45F, 45G, 45H, 45I, 45J, 45L, 45N, 45O, 45P, 45Q, 45R, 45S, 45T, 45U, 45V, 45W, 45X, 45Y, 45Z and 45AA. |
+| `sec63.brac` | Section 63: taxable income, for an individual who itemizes or does not, and for corporations, estates and trusts; the standard deduction of 2018 to 2024, with the limit for a dependent and the additional amounts for the aged and the blind, adjusted for inflation where the price indexes are on record; the election to itemize. |
 | `sec7703.brac` | Section 7703: who is married, at the close of the year or a spouse's death, and not legally separated; and who, married but living apart with a child, is treated as not married. |
 | `reg301_7701_4.brac` | What a trust is (Treas. Reg. 301.7701-4, which the Code relies on but does not set out): an ordinary, investment, liquidating or environmental remediation trust, from what the trust instrument shows and judgments of its purpose. |
-| `elsewhere.brac` | Words several sections share that sections not yet encoded define (adjusted gross income, earned income, the GDP and GNP price deflators, the reference prices of oil and electricity), the terms `credit` and `business_credit` each credit concludes, the inflation adjustment factors of sections 43 and 45 from any base year, the taxable year as a span of days, whether it covers less than 12 months, and who is a student (section 152(f)(2)); and two records several sections read: the amounts excluded under sections 911, 931 and 933, and the spouses a joint return names. |
+| `elsewhere.brac` | Words several sections share that sections not yet encoded define (gross income, adjusted gross income, earned income, the GDP and GNP price deflators, the reference prices of oil and electricity), the terms `credit` and `business_credit` each credit concludes, the inflation adjustment factors of sections 43 and 45 from any base year, the taxable year as a span of days, whether it covers less than 12 months, and who is a student (section 152(f)(2)); and two records several sections read: the amounts excluded under sections 911, 931 and 933, and the spouses a joint return names. |
 
 Each file's header says what it decides (which years, for whom), what it reads into the text, what
 it leaves an open issue, and what it does not encode.
@@ -156,7 +158,7 @@ critical minerals, from area, purity, energy density, capacity, voltage and phas
 on judgment ("substantially all", "technological in nature"), it is a `judgment` the taxpayer
 answers and the Secretary may challenge, and what rests on it stays undecided until it is answered
 (sections 41 and 45A). A certification or determination is attested by whoever makes it, not by the
-taxpayer. A word whose law is not encoded yet, such as taxable income (section 63) or adjusted gross
+taxpayer. A word whose law is not encoded yet, such as gross income (section 61) or adjusted gross
 income (section 62), is a `stub`, not a fact: a ledger or case assumes its value, every proof that
 rests on it says so, and the site draws it as an error. An age is worked out from the day of birth
 (`born`), a short taxable year or one that includes a date from the year's first and last days, a

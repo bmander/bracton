@@ -7,7 +7,8 @@ use rules.title26.sec38
 # less 25% of the $185,000 over $25,000 ($46,250): $163,750, and $200,000 of research credit is
 # allowed only that far
 event corporation(acme) on 2019-04-15 attested by acme
-assume taxable_income(acme, 2018) = $1,000,000
+assume gross_income(acme, 2018) = $1,000,000
+assume deductions_allowed(acme, 2018) = $0
 event stated_business_credit(acme, 2018, sec41) = $200,000 on 2019-04-15 attested by acme
 expect net_income_tax(acme, 2018) = $210,000
 expect business_credit_allowed(acme, 2018) = $163,750
@@ -16,14 +17,16 @@ expect unused_39(acme, 2018, general) = $36,250
 # with a specified credit as well: $100,000 of research credit is allowed, and the $50,000 of
 # section 45R credit against what is left of the limit, $63,750
 event corporation(beta) on 2019-04-15 attested by beta
-assume taxable_income(beta, 2018) = $1,000,000
+assume gross_income(beta, 2018) = $1,000,000
+assume deductions_allowed(beta, 2018) = $0
 event stated_business_credit(beta, 2018, sec41) = $100,000 on 2019-04-15 attested by beta
 event stated_business_credit(beta, 2018, sec45R) = $50,000 on 2019-04-15 attested by beta
 expect business_credit_allowed(beta, 2018) = $150,000
 
 # carried forward $20,000 more of the general credits: the limit binds at $163,750
 event corporation(gamma) on 2019-04-15 attested by gamma
-assume taxable_income(gamma, 2018) = $1,000,000
+assume gross_income(gamma, 2018) = $1,000,000
+assume deductions_allowed(gamma, 2018) = $0
 event stated_business_credit(gamma, 2018, sec41) = $150,000 on 2019-04-15 attested by gamma
 event carryforward_stated_39(gamma, 2018, general) = $20,000 on 2019-04-15 attested by gamma
 expect business_credit_allowed(gamma, 2018) = $163,750
@@ -34,7 +37,8 @@ expect unused_39(gamma, 2018, general) = $6,250
 # so $20,000 of general credits is allowed up to $15,689.50; $5,000 of section 45S credit, with no
 # tentative minimum tax, against $45,689.50 - $5,172.375 - $15,689.50 = $24,827.625: all of it
 event individual(ana) on 2019-04-15 attested by ana
-assume taxable_income(ana, 2018) = $200,000
+assume adjusted_gross_income(ana, 2018) = $212,000
+assume deduction_199A(ana, 2018) = $0
 assume tentative_minimum_tax_55b1(ana, 2018) = $30,000
 event stated_business_credit(ana, 2018, sec41) = $20,000 on 2019-04-15 attested by ana
 event stated_business_credit(ana, 2018, sec45S) = $5,000 on 2019-04-15 attested by ana

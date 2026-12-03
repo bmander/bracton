@@ -1,0 +1,546 @@
+public sec63 "Taxable income defined: 26 U.S.C. 63 (United States Code, 2024 edition, pages 453 to 457)"
+# Section 63 of the income tax, as the 2024 edition prints it: taxable income, the standard
+# deduction, the additional amounts for the aged and the blind, and the election to itemize.
+# Taxable income is what section 1 taxes (sec1.brac) and section 11 taxes a corporation on.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1; each spouse is named as a person on it (`spouse_on_return`,
+# elsewhere.brac). Who is married is worked out by section 7703, as (g) says; who is a surviving
+# spouse or the head of a household by section 2; a person's age by section 1's `age_at_close`.
+#
+# What is decided:
+#   - the taxable income of a corporation, an estate or a trust, in any year, from its gross income
+#     and its deductions, as (a) says;
+#   - that of an individual who elects to itemize, in a taxable year beginning before 2025;
+#   - that of an individual who does not, in a taxable year beginning in 2018 through 2024: the
+#     standard deduction as (c)(7) has it then, with the amounts of (c)(5) and (f) as (c)(4) adjusts
+#     them where the price indexes are on record.
+# Left an open issue:
+#   - the standard deduction before 2018, when the cost-of-living adjustment of section 1(f)(3) was
+#     figured on the CPI alone (as in section 1), and after 2025, which this edition does not reach;
+#   - an individual's taxable income in 2025 and after: Pub. L. 119-21, enacted July 4, 2025, after
+#     this edition, raised the standard deduction for 2025 and added deductions that subsection (b)
+#     allows those who do not itemize (from memory; not checked against its text).
+#
+# Read into the text, where it does not say so in words:
+#   - taxable income, a "minus" in (a) and (b), is not taken below nothing, as the forms have it. What
+#     the deductions exceed income by is a net operating loss (section 172), not encoded;
+#   - an individual's gross income minus the deductions allowed (a) is figured, by (d), as adjusted
+#     gross income (section 62: gross income minus the deductions allowable in arriving at it) minus
+#     the itemized deductions and the deductions that subsection (b) lists after the standard one;
+#     that is the partition (d) makes of the deductions this chapter allows. The deduction of
+#     section 170(p) is not among them for one who itemizes: that subsection allows it only to one who
+#     does not;
+#   - an individual is one stated to be, or one who is married, a surviving spouse or the head of a
+#     household: section 1 names no other;
+#   - on a joint return each spouse is "the taxpayer" of (f)(1)(A) and (f)(2)(A), and so is entitled
+#     to an additional amount for his own age and blindness; on any other return, (f)(1)(B) and
+#     (f)(2)(B) give one for the spouse for whom section 151(b) allows an exemption;
+#   - an age attained "before the close of the taxable year" is `age_at_close`, as in section 1;
+#   - the earned income of (c)(5)(B), which the section does not define, is earned income as section
+#     911(d)(2) defines it, as section 1(g)(4)(C) reads it (sec1.brac's `earned_income`); none stated
+#     is none;
+#   - a central visual acuity is stated as the denominator of its Snellen fraction over 20: 20/200 is
+#     200, and acuity that "does not exceed 20/200" is a denominator of 200 or more;
+#   - section 151's exemption amount of zero in 2018 through 2025 (151(d)(5)(A)) makes the deduction
+#     for personal exemptions nothing in those years; section 199A applies to taxable years beginning
+#     after 2017 (the note on the 2017 amendment) and before 2026 (199A(i)); section 170(p) speaks
+#     only of a taxable year beginning in 2021.
+# Taken as stated (stubs, until their sections are encoded): gross income (section 61); adjusted
+# gross income (section 62); the itemized deductions, after sections 67 and 68 limit them; the
+# deductions this chapter allows a taxpayer that is not an individual; the deduction for personal
+# exemptions in a year 151(d)(5) does not reach; the deductions of sections 199A and 170(p); who is
+# a dependent of another (section 151) and a nonresident alien (section 7701(b)). Taken as the
+# taxpayer states them: the election to itemize, a spouse's itemizing on a separate return, a
+# return for a short period under section 443(a)(1), and the exemption section 151(b) allows for a
+# spouse.
+# Not encoded: (e)(2) and (e)(3), the manner of the election and its change, which say nothing of
+# what taxable income is; the notes, but for the effective date of the 2017 amendment. Subsection
+# (c)(6)(D), which gives estates, trusts, common trust funds and partnerships no standard deduction,
+# is read as what it implies: they are not individuals, and so are under (a) and never (b). Of them,
+# corporations, estates and trusts are encoded; common trust funds and partnerships, whose taxable
+# income sections 584 and 703 work out, are not.
+
+use rules.title26.elsewhere            # adjusted gross income, gross income, the taxable year
+use rules.title26.sec1                 # who files jointly, ages, the cost-of-living adjustment
+use rules.title26.sec2                 # surviving spouses and heads of household
+use rules.title26.sec7703              # who is married
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/63"
+
+types Taxpayer: party, Person: party, Year: number, Amount: USD, Which: symbol, Base: number,
+    Kind: one of (:aged, :blind)
+
+# ---- what these pages take from the taxpayer, and from sections not yet encoded
+
+stub itemized_deductions(Taxpayer, Year) = Amount
+    "the itemized deductions for the taxable year (section 63(d)): the deductions this chapter allows, other than those allowable in arriving at adjusted gross income and those subsection (b) lists, as sections 67 and 68 limit them"
+stub deductions_allowed(Taxpayer, Year) = Amount
+    "the deductions this chapter allows a taxpayer that is not an individual for the taxable year (section 63(a))"
+stub exemptions_151(Taxpayer, Year) = Amount
+    "the deduction for personal exemptions provided in section 151, for a taxable year section 151(d)(5) does not reach"
+stub deduction_199A(Taxpayer, Year) = Amount "the deduction provided in section 199A for the taxable year"
+stub deduction_170p(Taxpayer, Year) = Amount
+    "the deduction provided in section 170(p), for a taxable year beginning in 2021, to one who does not itemize"
+
+fact itemizes(Taxpayer, Year) "elects under section 63(e) to itemize deductions for the taxable year, on the return"
+    attested by Taxpayer
+fact spouse_itemizes(Taxpayer, Year)
+    "the taxpayer is married, files a separate return, and the spouse itemizes deductions for the taxable year"
+    attested by Taxpayer
+fact short_period_return(Taxpayer, Year)
+    "makes a return under section 443(a)(1) for a period of less than 12 months, on account of a change in annual accounting period"
+    attested by Taxpayer
+fact spouse_exemption_151b(Taxpayer, Person, Year)
+    "an additional exemption is allowable to the taxpayer for the person, his spouse, under section 151(b): no joint return is made, and for the calendar year the taxable year begins in the spouse has no gross income and is not the dependent of another taxpayer"
+    attested by Taxpayer
+fact visual_acuity(Taxpayer, Person, Year) = Denominator: number
+    "the person's central visual acuity in the better eye with correcting lenses, at the close of the taxable year (for a spouse who died during it, at death), as the denominator of its Snellen fraction over 20: 200 for 20/200"
+    attested by Taxpayer
+fact visual_field(Taxpayer, Person, Year) = Degrees: number
+    "the angle, in degrees, that the widest diameter of the person's visual field subtends, at the same time"
+    attested by Taxpayer
+
+term taxable_income(Taxpayer, Year) = Amount "taxable income for the taxable year (section 63)"
+term individual_63(Taxpayer, Year) "an individual, or the two spouses who make a joint return"
+term not_individual_63(Taxpayer) "a taxpayer that is not an individual: a corporation, an estate or a trust"
+term standard_deduction(Taxpayer, Year) = Amount "the standard deduction (section 63(c))"
+term basic_by_status(Taxpayer, Year) = Amount
+    "the basic standard deduction paragraph (2) of subsection (c) gives, before paragraph (5) limits it"
+term basic_standard_deduction(Taxpayer, Year) = Amount "the basic standard deduction (section 63(c)(2))"
+term additional_standard_deduction(Taxpayer, Year) = Amount "the additional standard deduction (section 63(c)(3))"
+term additional_amount(Taxpayer, Year, Person, Kind)
+    "an additional amount under subsection (f) to which the taxpayer is entitled, for the person's age or blindness"
+term additional_each(Taxpayer, Year) = Amount "each additional amount under subsection (f), as (f)(3) makes it"
+term blind(Taxpayer, Person, Year) "blind, as subsection (f)(4) defines it"
+term amount_63(Year, Which) = Amount
+    "a dollar amount of the section as in effect for the taxable year: of (c)(2)(B) or (c)(2)(C), as (c)(7) has it, or of (c)(5)(A), (c)(5)(B), (f)(1) and (2), or (f)(3), as (c)(4) adjusts it"
+term personal_exemptions(Taxpayer, Year) = Amount "the deduction for personal exemptions provided in section 151"
+term qualified_business_deduction(Taxpayer, Year) = Amount "any deduction provided in section 199A"
+term charitable_170p(Taxpayer, Year) = Amount "the deduction provided in section 170(p)"
+
+# ---- (a) and (b): taxable income
+
+rule 63(a) "taxable income: gross income minus the deductions allowed, for one who is not an individual"
+    cites "the term ""taxable income"" means gross income minus the deductions allowed by this chapter (other than the standard deduction)"
+    taxable_income(T, Y) = max($0, Gross - Deductions)
+    when
+        not_individual_63(T)
+        gross_income(T, Y) = Gross
+        deductions_allowed(T, Y) = Deductions
+
+rule 63(a)-itemized "and for an individual who itemizes: adjusted gross income, minus the itemized deductions and the deductions (b) lists after the standard deduction"
+    cites 63(a) "gross income minus the deductions allowed by this chapter (other than the standard deduction)"
+    cites 63(d) "the term ""itemized deductions"" means the deductions allowable under this chapter other than"
+    cites 63(d)(1) "the deductions allowable in arriving at adjusted gross income"
+    cites 63(d)(2) "any deduction referred to in any paragraph of subsection (b)"
+    taxable_income(T, Y) = max($0, Income - Itemized - Exemptions - Business)
+    when
+        individual_63(T, Y)
+        itemizes(T, Y)
+        adjusted_gross_income(T, Y) = Income
+        itemized_deductions(T, Y) = Itemized
+        personal_exemptions(T, Y) = Exemptions
+        qualified_business_deduction(T, Y) = Business
+
+rule 63(b) "for an individual who does not itemize: adjusted gross income, minus the standard deduction and the deductions (b) lists"
+    cites "In the case of an individual who does not elect to itemize his deductions for the taxable year"
+    cites "the term ""taxable income"" means adjusted gross income, minus"
+    cites 63(b)(1) "the standard deduction"
+    cites 63(b)(2) "the deduction for personal exemptions provided in section 151"
+    cites 63(b)(3) "any deduction provided in section 199A"
+    cites 63(b)(4) "the deduction provided in section 170(p)"
+    taxable_income(T, Y) = max($0, Income - Standard - Exemptions - Business - Gifts)
+    when
+        individual_63(T, Y)
+        not itemizes(T, Y)
+        adjusted_gross_income(T, Y) = Income
+        standard_deduction(T, Y) = Standard
+        personal_exemptions(T, Y) = Exemptions
+        qualified_business_deduction(T, Y) = Business
+        charitable_170p(T, Y) = Gifts
+
+rule after-2024 "an individual's taxable income in 2025 and after: Pub. L. 119-21, after this edition, changed the standard deduction and the deductions (b) allows"
+    overrides 63(a)-itemized 63(b)
+    taxable_income(T, Y) = unencoded
+    when
+        individual_63(T, Y)
+        adjusted_gross_income(T, Y) = _
+        Y >= 2025
+
+rule corporation "a corporation is not an individual: its taxable income is under (a), as it is under no exception"
+    cites 63(a) "Except as provided in subsection (b)"
+    not_individual_63(T)
+    when
+        corporation(T)
+
+rule estate "nor is an estate"
+    cites 63(c)(6)(D) "an estate or trust"
+    not_individual_63(T)
+    when
+        estate(T)
+
+rule trust "nor a trust"
+    cites 63(c)(6)(D) "an estate or trust"
+    not_individual_63(T)
+    when
+        trust(T)
+
+rule individual "an individual"
+    cites 63(b) "In the case of an individual"
+    individual_63(T, Y)
+    when
+        adjusted_gross_income(T, Y) = _
+        individual(T)
+
+rule married "a married individual, filing jointly or apart; marital status as section 7703 determines it"
+    cites 63(g) "marital status shall be determined under section 7703"
+    individual_63(T, Y)
+    when
+        married(T, Y)
+
+rule surviving-spouse "a surviving spouse"
+    cites 63(c)(2)(A)(ii) "a surviving spouse (as defined in section 2(a))"
+    individual_63(T, Y)
+    when
+        surviving_spouse(T, Y)
+
+rule head-of-household "the head of a household"
+    cites 63(c)(2)(B) "a head of household (as defined in section 2(b))"
+    individual_63(T, Y)
+    when
+        head_of_household(T, Y)
+
+# ---- what subsection (b) subtracts besides the standard deduction
+
+rule 151(d)(5)(A) "in 2018 through 2025 the exemption amount is zero, and so the deduction for personal exemptions nothing"
+    cites "The term ""exemption amount"" means zero"
+    cites 151(d)(5) "In the case of a taxable year beginning after December 31, 2017, and before January 1, 2026"
+    personal_exemptions(T, Y) = $0
+    when
+        individual_63(T, Y)
+        Y >= 2018
+        Y <= 2025
+
+rule exemptions-before-2018 "before 2018, the deduction section 151 provides"
+    cites 63(b)(2) "the deduction for personal exemptions provided in section 151"
+    personal_exemptions(T, Y) = Exemptions
+    when
+        individual_63(T, Y)
+        Y < 2018
+        exemptions_151(T, Y) = Exemptions
+
+rule exemptions-after-2025 "and after 2025"
+    cites 63(b)(2) "the deduction for personal exemptions provided in section 151"
+    personal_exemptions(T, Y) = Exemptions
+    when
+        individual_63(T, Y)
+        Y > 2025
+        exemptions_151(T, Y) = Exemptions
+
+rule 199A "in 2018 through 2025, the deduction section 199A provides"
+    cites 63(b)(3) "any deduction provided in section 199A"
+    cites 199A(i) "This section shall not apply to taxable years beginning after December 31, 2025"
+    qualified_business_deduction(T, Y) = Business
+    when
+        individual_63(T, Y)
+        Y >= 2018
+        Y <= 2025
+        deduction_199A(T, Y) = Business
+
+rule before-199A "before 2018 there is none: the amendment that added it applies to taxable years beginning after 2017"
+    cites PL115-97.11011(e) "Amendment by section 11011(b)(2), (3) of Pub. L. 115–97 applicable to taxable years beginning after Dec. 31, 2017"
+    qualified_business_deduction(T, Y) = $0
+    when
+        individual_63(T, Y)
+        Y < 2018
+
+rule after-199A "nor after 2025"
+    cites 199A(i) "This section shall not apply to taxable years beginning after December 31, 2025"
+    qualified_business_deduction(T, Y) = $0
+    when
+        individual_63(T, Y)
+        Y > 2025
+
+rule 170(p) "in 2021, the deduction section 170(p) provides one who does not itemize"
+    cites 63(b)(4) "the deduction provided in section 170(p)"
+    cites 170(p) "In the case of any taxable year beginning in 2021, if the individual does not elect to itemize deductions for such taxable year"
+    charitable_170p(T, Y) = Gifts
+    when
+        individual_63(T, Y)
+        Y = 2021
+        deduction_170p(T, Y) = Gifts
+
+rule not-170(p) "in any other year, none"
+    cites 170(p) "In the case of any taxable year beginning in 2021"
+    charitable_170p(T, Y) = $0
+    when
+        individual_63(T, Y)
+        Y != 2021
+
+# ---- (c): the standard deduction
+
+rule not-settled "the standard deduction is not settled by this edition before 2018, when the cost-of-living adjustment was figured otherwise; after 2024, when Pub. L. 119-21 changed it; or where the price indexes the year's amounts are adjusted by are not on record"
+    standard_deduction(T, Y) = unencoded
+    when
+        individual_63(T, Y)
+        not itemizes(T, Y)
+
+rule 63(c)(1) "the standard deduction: the basic standard deduction and the additional standard deduction"
+    overrides not-settled
+    cites "the term ""standard deduction"" means the sum of"
+    cites 63(c)(1)(A) "the basic standard deduction"
+    cites 63(c)(1)(B) "the additional standard deduction"
+    cites 63(c)(7) "In the case of a taxable year beginning after December 31, 2017, and before January 1, 2026"
+    standard_deduction(T, Y) = Basic + Additional
+    when
+        basic_standard_deduction(T, Y) = Basic
+        additional_standard_deduction(T, Y) = Additional
+        Y >= 2018
+        Y <= 2024
+
+rule 63(c)(6)(A) "nothing for a married individual filing a separate return where the spouse itemizes"
+    overrides not-settled 63(c)(1)
+    cites "a married individual filing a separate return where either spouse itemizes deductions"
+    cites 63(c)(6) "the standard deduction shall be zero"
+    standard_deduction(T, Y) = $0
+    when
+        married(T, Y)
+        not joint_return(T, Y)
+        spouse_itemizes(T, Y)
+
+rule 63(c)(6)(B) "nor for a nonresident alien individual"
+    overrides not-settled 63(c)(1)
+    cites "a nonresident alien individual"
+    cites 63(c)(6) "the standard deduction shall be zero"
+    standard_deduction(T, Y) = $0
+    when
+        individual_63(T, Y)
+        nonresident_alien(T, Y)
+
+rule 63(c)(6)(C) "nor for one who makes a return for less than 12 months on a change of his annual accounting period"
+    overrides not-settled 63(c)(1)
+    cites "an individual making a return under section 443(a)(1) for a period of less than 12 months on account of a change in his annual accounting period"
+    cites 63(c)(6) "the standard deduction shall be zero"
+    standard_deduction(T, Y) = $0
+    when
+        individual_63(T, Y)
+        short_period_return(T, Y)
+
+# (2): the basic standard deduction, by how the return is made
+
+rule 63(c)(2)(A)(i) "on a joint return, 200 percent of the amount of (C)"
+    cites 63(c)(2)(A) "200 percent of the dollar amount in effect under subparagraph (C) for the taxable year"
+    cites "a joint return"
+    basic_by_status(T, Y) = Amount * 2
+    when
+        joint_return(T, Y)
+        amount_63(Y, :c2c) = Amount
+
+rule 63(c)(2)(A)(ii) "for a surviving spouse, the same"
+    cites 63(c)(2)(A) "200 percent of the dollar amount in effect under subparagraph (C) for the taxable year"
+    cites "a surviving spouse (as defined in section 2(a))"
+    basic_by_status(T, Y) = Amount * 2
+    when
+        surviving_spouse(T, Y)
+        not joint_return(T, Y)
+        amount_63(Y, :c2c) = Amount
+
+rule 63(c)(2)(B) "for the head of a household, the amount of (B)"
+    cites "in the case of a head of household (as defined in section 2(b))"
+    basic_by_status(T, Y) = Amount
+    when
+        head_of_household(T, Y)
+        amount_63(Y, :c2b) = Amount
+
+rule 63(c)(2)(C) "in any other case, the amount of (C)"
+    cites "in any other case"
+    basic_by_status(T, Y) = Amount
+    when
+        individual_63(T, Y)
+        not joint_return(T, Y)
+        not surviving_spouse(T, Y)
+        not head_of_household(T, Y)
+        amount_63(Y, :c2c) = Amount
+
+rule 63(c)(2) "the basic standard deduction, for one for whom no one else may claim a deduction under section 151"
+    cites "the basic standard deduction is"
+    basic_standard_deduction(T, Y) = Basic
+    when
+        basic_by_status(T, Y) = Basic
+        not dependent_of_another(T, Y)
+
+rule 63(c)(5) "for one for whom another may: not more than the greater of the amount of (A) and that of (B) plus earned income"
+    cites "the basic standard deduction applicable to such individual for such individual's taxable year shall not exceed the greater of"
+    cites 63(c)(5)(A) "$500"
+    cites 63(c)(5)(B) "the sum of $250 and such individual's earned income"
+    basic_standard_deduction(T, Y) = min(Basic, max(Floor, Plus + Earned))
+    when
+        basic_by_status(T, Y) = Basic
+        dependent_of_another(T, Y)
+        amount_63(Y, :c5a) = Floor
+        amount_63(Y, :c5b) = Plus
+        Earned = sum of earned_income(T, Y)
+
+# (3) and (f): the additional standard deduction, for the aged and the blind
+
+rule 63(c)(3) "the additional standard deduction: each additional amount under (f)"
+    cites "the additional standard deduction is the sum of each additional amount to which the taxpayer is entitled under subsection (f)"
+    additional_standard_deduction(T, Y) = Each * N
+    when
+        individual_63(T, Y)
+        N = count of additional_amount(T, Y, _, _)
+        N > 0
+        additional_each(T, Y) = Each
+
+rule none-additional "with none, nothing"
+    cites 63(c)(3) "the sum of each additional amount to which the taxpayer is entitled under subsection (f)"
+    additional_standard_deduction(T, Y) = $0
+    when
+        individual_63(T, Y)
+        N = count of additional_amount(T, Y, _, _)
+        N = 0
+
+rule 63(f)(1)(A) "for himself, if 65 before the close of his taxable year"
+    cites "for himself if he has attained age 65 before the close of his taxable year"
+    additional_amount(T, Y, T, :aged)
+    when
+        individual_63(T, Y)
+        not joint_return(T, Y)
+        age_at_close(T, Y) = Age
+        Age >= 65
+
+rule 63(f)(1)(A)-joint "on a joint return, each spouse for himself"
+    cites 63(f)(1)(A) "for himself if he has attained age 65 before the close of his taxable year"
+    additional_amount(T, Y, P, :aged)
+    when
+        joint_return(T, Y)
+        spouse_on_return(T, P, Y)
+        age_at_close(P, Y) = Age
+        Age >= 65
+
+rule 63(f)(1)(B) "for the spouse, if 65 and section 151(b) allows an exemption for the spouse"
+    cites "for the spouse of the taxpayer if the spouse has attained age 65 before the close of the taxable year and an additional exemption is allowable to the taxpayer for such spouse under section 151(b)"
+    additional_amount(T, Y, P, :aged)
+    when
+        spouse_exemption_151b(T, P, Y)
+        not joint_return(T, Y)
+        age_at_close(P, Y) = Age
+        Age >= 65
+
+rule 63(f)(2)(A) "for himself, if blind at the close of the taxable year"
+    cites "for himself if he is blind at the close of the taxable year"
+    additional_amount(T, Y, T, :blind)
+    when
+        individual_63(T, Y)
+        not joint_return(T, Y)
+        blind(T, T, Y)
+
+rule 63(f)(2)(A)-joint "on a joint return, each spouse for himself"
+    cites 63(f)(2)(A) "for himself if he is blind at the close of the taxable year"
+    additional_amount(T, Y, P, :blind)
+    when
+        joint_return(T, Y)
+        spouse_on_return(T, P, Y)
+        blind(T, P, Y)
+
+rule 63(f)(2)(B) "for the spouse, if blind at the close of the year or at death, and section 151(b) allows an exemption for the spouse"
+    cites "for the spouse of the taxpayer if the spouse is blind as of the close of the taxable year and an additional exemption is allowable to the taxpayer for such spouse under section 151(b)"
+    cites 63(f)(2) "if the spouse dies during the taxable year the determination of whether such spouse is blind shall be made as of the time of such death"
+    additional_amount(T, Y, P, :blind)
+    when
+        spouse_exemption_151b(T, P, Y)
+        not joint_return(T, Y)
+        blind(T, P, Y)
+
+rule 63(f)(4)-acuity "blind: central visual acuity not over 20/200 in the better eye with correcting lenses"
+    cites 63(f)(4) "an individual is blind only if his central visual acuity does not exceed 20/200 in the better eye with correcting lenses"
+    blind(T, P, Y)
+    when
+        visual_acuity(T, P, Y) = Denominator
+        Denominator >= 200
+
+rule 63(f)(4)-field "or a visual field no wider than 20 degrees"
+    cites 63(f)(4) "accompanied by a limitation in the fields of vision such that the widest diameter of the visual field subtends an angle no greater than 20 degrees"
+    blind(T, P, Y)
+    when
+        visual_field(T, P, Y) = Degrees
+        Degrees <= 20
+
+rule 63(f)(1) "each additional amount, for one who is married or a surviving spouse"
+    cites "The taxpayer shall be entitled to an additional amount of $600"
+    additional_each(T, Y) = Amount
+    when
+        individual_63(T, Y)
+        married(T, Y)
+        amount_63(Y, :f1) = Amount
+
+rule 63(f)(1)-surviving-spouse "a surviving spouse is not married at the close of the year, but is not under (f)(3)"
+    cites 63(f)(3) "In the case of an individual who is not married and is not a surviving spouse"
+    additional_each(T, Y) = Amount
+    when
+        surviving_spouse(T, Y)
+        not married(T, Y)
+        amount_63(Y, :f1) = Amount
+
+rule 63(f)(3) "the higher amount, for one who is neither married nor a surviving spouse"
+    cites "In the case of an individual who is not married and is not a surviving spouse, paragraphs (1) and (2) shall be applied by substituting ""$750"" for ""$600"""
+    additional_each(T, Y) = Amount
+    when
+        individual_63(T, Y)
+        not married(T, Y)
+        not surviving_spouse(T, Y)
+        amount_63(Y, :f3) = Amount
+
+# (4) and (7): the dollar amounts in effect for a year
+
+table 63(c)(4)-amounts "the dollar amounts paragraph (4) adjusts, and the year put for 2016 in the adjustment of each"
+    adjustable(Which, Base) = Amount
+    row c5a  1987  $500  cites 63(c)(5)(A) "$500" cites 63(c)(4)(B)(i) "or (5)(A) or subsection (f)"
+    row c5b  1997  $250  cites 63(c)(5)(B) "the sum of $250" cites 63(c)(4)(B)(ii) "calendar year 1997"
+    row f1   1987  $600  cites 63(f)(1) "an additional amount of $600" cites 63(c)(4)(B)(i) "calendar year 1987"
+    row f3   1987  $750  cites 63(f)(3) "by substituting ""$750"" for ""$600""" cites 63(c)(4)(B)(i) "calendar year 1987"
+
+rule 63(c)(4) "each such amount is increased by the cost-of-living adjustment from its year, the increase rounded down to a multiple of $50"
+    cites "each dollar amount contained in paragraph (2)(B), (2)(C), or (5) or subsection (f) shall be increased by an amount equal to"
+    cites 63(c)(4)(A) "such dollar amount, multiplied by"
+    cites 63(c)(4)(B) "the cost-of-living adjustment determined under section 1(f)(3) for the calendar year in which the taxable year begins"
+    cites 1(f)(7)(A) "section 63(c)(4)"
+    amount_63(Y, W) = Amount + floor(Amount * Adjustment, $50)
+    when
+        adjustable(W, Base) = Amount
+        cost_of_living_adjustment(Y, Base) = Adjustment
+        Y >= 2018
+        Y <= 2024
+
+table 63(c)(7)(A) "in 2018 through 2025, the amounts of paragraph (2)(B) and (2)(C)"
+    increased(Which) = Amount
+    row c2b  $18,000  cites 63(c)(7)(A)(i) "by substituting ""$18,000"" for ""$4,400"" in subparagraph (B)"
+    row c2c  $12,000  cites 63(c)(7)(A)(ii) "by substituting ""$12,000"" for ""$3,000"" in subparagraph (C)"
+
+rule 63(c)(7)(A) "for 2018, the increased amounts as they are"
+    cites "Paragraph (2) shall be applied"
+    cites 63(c)(7)(B)(i) "Paragraph (4) shall not apply to the dollar amounts contained in paragraphs (2)(B) and (2)(C)"
+    amount_63(Y, W) = Amount
+    when
+        increased(W) = Amount
+        Y = 2018
+
+rule 63(c)(7)(B)(ii) "after 2018, increased by the cost-of-living adjustment from 2017, rounded down to a multiple of $50"
+    cites "In the case of a taxable year beginning after 2018, the $18,000 and $12,000 amounts in subparagraph (A) shall each be increased"
+    cites 63(c)(7)(B)(ii)(II) "determined by substituting ""2017"" for ""2016"" in subparagraph (A)(ii) thereof"
+    cites 63(c)(7) "If any increase under this clause is not a multiple of $50, such increase shall be rounded to the next lowest multiple of $50"
+    amount_63(Y, W) = Amount + floor(Amount * Adjustment, $50)
+    when
+        increased(W) = Amount
+        cost_of_living_adjustment(Y, 2017) = Adjustment
+        Y > 2018
+        Y <= 2024
+
+rule 1(g)(4)(A)(ii)(I) "the amount in effect under section 63(c)(5)(A), which section 1(g) uses"
+    cites 63(c)(5)(A) "$500"
+    dependent_limit(Y) = Amount
+    when
+        amount_63(Y, :c5a) = Amount

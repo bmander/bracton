@@ -6,7 +6,10 @@ use rules.title26.sec30C
 # a home charger costing $2,500 in a rural tract: 30%, $750, under the $1,000 limit; the tax on
 # $50,000 in 2023 is well above it
 event individual(ana) on 2024-04-15 attested by ana
-assume taxable_income(ana, 2023) = $50,000
+event itemizes(ana, 2023) on 2024-04-15 attested by ana
+assume adjusted_gross_income(ana, 2023) = $50,000
+assume itemized_deductions(ana, 2023) = $0
+assume deduction_199A(ana, 2023) = $0
 event refueling_property_placed(ana, charger) = 2023-06-01 on 2024-04-15 attested by ana
 event refueling_property_cost(ana, charger) = $2,500 on 2024-04-15 attested by ana
 event eligible_census_tract_30C(ana, charger) on 2024-04-15 attested by ana
