@@ -170,7 +170,30 @@
   const plane = Plane.create($('plane'));
   $('in').addEventListener('click', () => plane.zoomBy(1.8));
   $('out').addEventListener('click', () => plane.zoomBy(1 / 1.8));
-  $('fit').addEventListener('click', () => plane.fit());
+  $('fit').addEventListener('click', () => { went(''); plane.fit(); });
+  // Where a click takes you is named after the # of the address: #p25, a page; #form, the form;
+  // #rules/title26/sec1.brac:42, the Bracton on that line; #text/rules/title26/sec1.brac:43, the words
+  // the cite on that line quotes; nothing, the whole title. Each click makes a new entry in the
+  // browser's history, and each entry keeps the view as it was last seen there, so Back and Forward
+  // return to just where you were, and a reload stays put.
+  let keeping = 0;
+  const place = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
+  const address = name => name ? '#' + encodeURI(name) : location.pathname + location.search;
+  function keep() {
+    clearTimeout(keeping);
+    try { history.replaceState({ view: plane.view() }, ''); } catch (e) { /* a host that will not have it */ }
+  }
+  function went(name) {
+    keep();                                     // where you were, for Back
+    if (name !== place()) try { history.pushState(null, '', address(name)); } catch (e) { /* as above */ }
+  }
+  plane.onnavigate = went;
+  /** Go to a place by its name. */
+  function toPlace(name) {
+    if (name === 'form') plane.toForm('tax-form');
+    else if (!name || !plane.show(name)) plane.fit();
+  }
+
   // Where a name is defined and where it is used, listed beside the name when it is clicked.
   const names = $('names'), canvas = $('plane');
   const close = () => { names.hidden = true; };
@@ -216,6 +239,7 @@
   let worker = null, asked = 0, answered = false;
   const told = { year: '2018', facts: [], denied: [] };      // every answer so far
   plane.onframe = (cam, forms) => {
+    clearTimeout(keeping); keeping = setTimeout(keep, 350);
     for (const f of forms) {
       const el = $(f.id);
       if (!el) continue;
@@ -226,7 +250,7 @@
       if (el.hidden === show) el.hidden = !show;
     }
   };
-  $('form').addEventListener('click', () => plane.toForm('tax-form'));
+  $('form').addEventListener('click', () => { went('form'); plane.toForm('tax-form'); });
 
   // A worker if the page may start one; if not, the same script, imported by the page.
   let inPage = null, heard = false, last = null;
@@ -390,12 +414,13 @@
   sheet.addEventListener('pointerup', drop);
   sheet.addEventListener('pointercancel', drop);
 
-  // a link may name a page, #p25, or the form, #form
-  const toNamedPage = () => {
-    const m = /^#p(\d+)$/.exec(location.hash);
-    if (m) plane.toPage(+m[1]); else if (location.hash === '#form') plane.toForm('tax-form');
+  plane.onready = () => {
+    const kept = history.state && history.state.view;    // a reload, or a page come back to: the view as it was left
+    if (kept) plane.setView(kept, true); else toPlace(place());
   };
-  plane.onready = toNamedPage;
-  window.addEventListener('hashchange', toNamedPage);
+  window.addEventListener('popstate', e => {
+    close();
+    if (e.state && e.state.view) plane.setView(e.state.view); else toPlace(place());
+  });
 })();
 </script>

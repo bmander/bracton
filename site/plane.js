@@ -529,6 +529,12 @@
              y: rect.y + rect.h / 2 - (pad.t + (vh - pad.t - pad.b) / 2) / k });
     };
     plane.fit = () => goTo(fitView());
+    /** Where the view is, as its middle and its scale, and back to it: what the history keeps. */
+    plane.view = () => ({ x: cam.x + vw / 2 / cam.k, y: cam.y + vh / 2 / cam.k, k: cam.k });
+    plane.setView = (v, now) => {
+      const view = { k: v.k, x: v.x - vw / 2 / v.k, y: v.y - vh / 2 / v.k };
+      if (now) { anim = null; Object.assign(cam, view); clampView(); draw(); } else goTo(view);
+    };
     /** A form, its top filling the view. */
     plane.toForm = id => {
       const f = forms.find(f => f.id === id);
@@ -856,8 +862,41 @@
       draw();
     }
 
-    /** A click on quoted words goes to the cite; on a cite, to its words; on a name or a label, to
-        the block that defines it. */
+    // ---- places, as an address names them
+
+    // Each place a click takes you to has a name, for the address after its #: p25, the page; a file
+    // and a line, rules/title26/sec1.brac:42, the Bracton written there; text/ and a file and a line,
+    // the words the cite on that line quotes, with ~2 for its second cite. A click says where it is
+    // going to plane.onnavigate before it goes, and plane.show goes to a place by its name.
+    const announce = place => { if (plane.onnavigate) plane.onnavigate(place); };
+    const lineOf = (b, n) => `${b.file.path}:${b.line + (n || 0)}`;
+    function citeOf(link) {
+      const b = blocks.find(x => x.links.includes(link)), k = b.links.filter(l => l.line === link.line).indexOf(link);
+      return `text/${lineOf(b, link.line)}${k ? '~' + (k + 1) : ''}`;
+    }
+    /** The block a line of a file is written in, and which of its lines. */
+    function blockAt(path, line) {
+      const file = C.files.find(f => f.path === path);
+      const b = file && file.blocks.find(x => line >= x.line && line < x.line + x.lines.length);
+      return b ? { b, n: line - b.line } : null;
+    }
+    plane.show = place => {
+      let m;
+      if ((m = /^p(\d+)$/.exec(place))) { plane.toPage(+m[1]); return true; }
+      if ((m = /^text\/(.+):(\d+)(?:~(\d+))?$/.exec(place))) {
+        const at = blockAt(m[1], +m[2]), link = at && at.b.links.filter(l => l.line === at.n)[(+m[3] || 1) - 1];
+        if (!link) return false;
+        toWords(link);
+        return true;
+      }
+      if ((m = /^(.+):(\d+)$/.exec(place))) {
+        const at = blockAt(m[1], +m[2]);
+        if (at) goToBlock(at.b, at.n);
+        return !!at;
+      }
+      return false;
+    };
+
     /** Go to a block where it lies, and to a line of it. */
     function goToBlock(target, line) {
       for (const sheet of sheets.get(target.home) || []) for (const item of sheet.blocks) {
@@ -867,40 +906,55 @@
         return flyToPoint(sheet.x + SHEET / 2, sheet.y + placeOf(item, line || 0, 0).y + Math.min(item.h, 240) / 3);
       }
     }
-    plane.goTo = entry => goToBlock(entry.block, entry.line);
+    /** Go to a block, and say so first. */
+    function visitBlock(target, line) {
+      announce(lineOf(target, line));
+      goToBlock(target, line);
+    }
+    plane.goTo = entry => visitBlock(entry.block, entry.line);
     /** Go to the block a line of a file is written in, as the interpreter names a rule: its file
         under the project root, and the line. Whether it is on a sheet. */
     plane.goToLine = (path, line) => {
-      const file = C.files.find(f => f.path === path);
-      const target = file && file.blocks.find(b => line >= b.line && line < b.line + b.lines.length);
-      if (!target) return false;
-      goToBlock(target, line - target.line);
-      return true;
+      const at = blockAt(path, line);
+      if (at) visitBlock(at.b, at.n);
+      return !!at;
     };
-    plane.hasLine = (path, line) => {
-      const file = C.files.find(f => f.path === path);
-      return !!(file && file.blocks.find(b => line >= b.line && line < b.line + b.lines.length));
-    };
+    plane.hasLine = (path, line) => !!blockAt(path, line);
+    /** Go to the words a cite quotes, lit with the cite where it is written beside them. */
+    function toWords(link) {
+      const at = writtenAt(link);
+      lit.lead = at ? { sheet: at.sheet, item: at.item, lead: leadOf(at.item, link) } : null;
+      lit.links = new Set([link]);
+      const e = ends(link);
+      if (e) flyToPoint(e.words.x - 120, e.words.y);
+    }
 
+    /** A click on quoted words goes to the cite; on a cite, to its words; on a name or a label, to
+        the block that defines it. */
     function follow(u, mx, my) {
       if (u.lead && u.lead.variable) return;
-      if (u.lead && u.lead.block) return goToBlock(u.lead.block);
+      if (u.lead && u.lead.block) return visitBlock(u.lead.block);
       if (u.lead && u.lead.name) {
         // a name with one other place to go goes there; with more, it lists where it is defined and
         // every block that reads it
         const name = u.lead.name, here = u.item.block, defined = definedBy(name), used = usedBy.get(name) || [];
         const elsewhere = [...defined.filter(d => d !== here).map(d => ({ block: d, line: 0 })), ...used.filter(x => x.block !== here)];
-        if (!u.lead.defines && elsewhere.length === 1) return goToBlock(elsewhere[0].block, elsewhere[0].line);
+        if (!u.lead.defines && elsewhere.length === 1) return visitBlock(elsewhere[0].block, elsewhere[0].line);
         if (plane.onnames) plane.onnames({ name, defines: u.lead.defines, defined: defined.map(b => described(b, 0, here)),
                                            used: used.map(x => described(x.block, x.line, here)) }, mx, my);
-        else if (defined.length) goToBlock(defined.find(b => b !== here) || defined[0]);
+        else if (defined.length) visitBlock(defined.find(b => b !== here) || defined[0]);
         return;
       }
-      const link = u.lead ? u.lead.link : u.links[0];
-      lit.lead = u.lead ? { sheet: u.sheet, item: u.item, lead: u.lead } : null;
-      lit.links = new Set(u.lead ? [link] : u.links);
-      const e = ends(link);
-      if (e) flyToPoint(...(u.lead ? [e.words.x - 120, e.words.y] : [e.line.x + 260, e.line.y]));
+      if (u.lead) {                             // a cite, to the words it quotes
+        announce(citeOf(u.lead.link));
+        lit.lead = { sheet: u.sheet, item: u.item, lead: u.lead };
+        return toWords(u.lead.link);
+      }
+      const link = u.links[0], e = ends(link);    // quoted words, to the cite
+      announce(lineOf(blocks.find(b => b.links.includes(link)), link.line));
+      lit.lead = null;
+      lit.links = new Set(u.links);
+      if (e) flyToPoint(e.line.x + 260, e.line.y);
     }
 
     const pointers = new Map();
@@ -942,7 +996,7 @@
       const u = under(e.offsetX, e.offsetY);
       if (!u) return;
       if (u.lead || u.links.length) follow(u, e.offsetX, e.offsetY);
-      else if (PW * cam.k < 190) flyToPage(u.slot, u.y);            // a small page: come down to it
+      else if (PW * cam.k < 190) { announce(`p${u.slot + 1}`); flyToPage(u.slot, u.y); }   // a small page: come down to it
     };
     canvas.addEventListener('pointerup', lift);
     canvas.addEventListener('pointercancel', lift);
