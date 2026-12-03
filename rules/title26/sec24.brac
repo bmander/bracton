@@ -68,8 +68,7 @@ link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/24"
 
-types Taxpayer: party, Person: party, Year: number, Amount: USD, N: number,
-    Exclusion: one of (:sec911, :sec931, :sec933), Kind: one of (:fraud, :reckless),
+types Taxpayer: party, Person: party, Year: number, Amount: USD, N: number, Kind: one of (:fraud, :reckless),
     Possession: one of (:puerto_rico, :american_samoa), Status: one of (:joint, :head, :other)
 
 # ---- what these pages take from sections not yet encoded, and from the taxpayer
@@ -311,11 +310,10 @@ rule 24(h)(4)(C) "a qualifying child denied the credit for want of a social secu
 
 rule 24(b)(1)-income "modified adjusted gross income: adjusted gross income, increased by what sections 911, 931 and 933 exclude"
     cites 24(b)(1) "the term ""modified adjusted gross income"" means adjusted gross income increased by any amount excluded from gross income under section 911, 931, or 933"
-    modified_agi_24(T, Y) = Income + Excluded
+    modified_agi_24(T, Y) = Income
     when
         claims_24(T, Y)
-        adjusted_gross_income(T, Y) = Income
-        Excluded = sum of excluded_911_931_933(T, Y, _)
+        agi_with_exclusions(T, Y) = Income
 
 rule 24(b)(2)(A) "the threshold amount: $110,000 for a joint return"
     cites "$110,000 in the case of a joint return"

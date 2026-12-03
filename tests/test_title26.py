@@ -129,8 +129,7 @@ class Children(Section1):
         self.assertEqual(self.of(m, "tax_after_g", "sis"), usd("400"))
 
     def test_who_is_such_a_child(self):
-        older = lambda earned: [e for e in child("kid", 20, "5,000", "4,400") if "born" not in e[1]] + [
-            ("kid", "born(kid) = 1973-06-15"), ("kid", "meets_age_requirements(kid, 1993)"),
+        older = lambda earned: child("kid", 20, "5,000", "4,400") + [("kid", "meets_age_requirements(kid, 1993)"),
             ("kid", f"earned_income(kid, 1993) = ${earned}"), ("kid", "support(kid, 1993) = $10,000")]
         self.assertEqual(self.of(self.run_model(*PARKS, *older("5,000")), "tax_after_g", "kid"), usd("1268"))
         self.assertEqual(self.of(self.run_model(*PARKS, *older("5,001")), "tax_after_g", "kid"), usd("660"))

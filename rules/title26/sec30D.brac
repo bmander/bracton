@@ -169,10 +169,9 @@ term modified_agi_30D(Taxpayer, Year) = Amount
 
 rule 30D(f)(10)(C) "modified adjusted gross income: adjusted gross income, with what sections 911, 931 and 933 exclude"
     cites "the term ""modified adjusted gross income"" means adjusted gross income increased by any amount excluded from gross income under section 911, 931, or 933"
-    modified_agi_30D(T, Y) = Income + Excluded
+    modified_agi_30D(T, Y) = Income
     when
-        adjusted_gross_income(T, Y) = Income
-        Excluded = sum of excluded_911_931_933(T, Y, _)
+        agi_with_exclusions(T, Y) = Income
 
 rule 30D(f)(10)-one-year "and with only this year's on record, this year's"
     cites 30D(f)(10)(A)(i)(I) "the modified adjusted gross income of the taxpayer for such taxable year"

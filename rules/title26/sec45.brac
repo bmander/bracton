@@ -32,7 +32,8 @@ public sec45 "Electricity produced from certain renewable resources, etc.: 26 U.
 # before the domestic content increase.
 # Not encoded, and taken as stated: whether a facility is a qualified facility for its resource ((c),
 # (d)), and for hydropower its date of placing in service is that of the improvements of (d)(9)(B);
-# the requirements of (b)(6)(B), (b)(7) and (b)(8); the domestic content of (b)(9) and the Secretary's
+# the requirements of (b)(6)(B)(ii) and (iii), (b)(7) and (b)(8) (a small facility of (b)(6)(B)(i) is
+# worked out from its stated net output); the domestic content of (b)(9) and the Secretary's
 # exceptions of (b)(10)(D); the energy community of (b)(11)(B); (e), but for the inflation adjustment
 # factor of (e)(2)(B).
 
@@ -54,9 +55,6 @@ fact renewable_construction_45(Taxpayer, Facility) = Year "the calendar year the
     attested by Taxpayer
 fact renewable_kwh_45(Taxpayer, Year, Facility) = Hours
     "the kilowatt hours of electricity the taxpayer produced at the facility from qualified energy resources within the credit period and sold to an unrelated person during the taxable year"
-    attested by Taxpayer
-fact renewable_net_output_45(Taxpayer, Facility) = Megawatts: number
-    "the facility's maximum net output, in megawatts, as measured in alternating current"
     attested by Taxpayer
 fact renewable_early_45(Taxpayer, Facility)
     "the facility's construction began before the date 60 days after the Secretary published guidance on the requirements of subsection (b)(7)(A) and (b)(8)"
@@ -112,7 +110,6 @@ table 45(b)(5) "the reduction of a wind facility placed in service before 2022, 
     row 2021  40%
 
 # ---- the credit period, and the electricity counted
-
 
 rule period-10 "a 10-year credit period"
     cites 45(a)(2)(A)(ii) "at a qualified facility during the 10-year period beginning on the date the facility was originally placed in service, and"
@@ -304,7 +301,7 @@ rule 45(b)(6)(B)(i)-output "a small facility: a maximum net output of less than 
     cites 45(b)(6)(B)(i) "A facility with a maximum net output of less than 1 megawatt (as measured in alternating current)"
     renewable_small_45(T, F)
     when
-        renewable_net_output_45(T, F) = Megawatts
+        net_output(T, F) = Megawatts
         Megawatts < 1
 
 rule increased "a small facility, an early one, or one meeting the wage and apprenticeship requirements"

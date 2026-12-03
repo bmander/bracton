@@ -313,10 +313,9 @@ rule 23(a)(1)-joint "or a couple making a joint return"
 
 rule 23(b)(2)(B) "adjusted gross income, without the exclusions of sections 911, 931 and 933"
     cites "adjusted gross income shall be determined without regard to sections 911, 931, and 933"
-    adoption_agi_23(T, Y) = Income + Excluded
+    adoption_agi_23(T, Y) = Income
     when
-        adjusted_gross_income(T, Y) = Income
-        Excluded = sum of excluded_911_931_933(T, Y, _)
+        agi_with_exclusions(T, Y) = Income
 
 rule 23(b)(2)(A) "the year's credit, before carryforwards: the expenses taken into account, reduced in the ratio adjusted gross income over $150,000 bears to $40,000"
     cites "The amount allowable as a credit under subsection (a) for any taxable year (determined without regard to subsection (c)) shall be reduced (but not below zero) by an amount which bears the same ratio to the amount so allowable (determined without regard to this paragraph but with regard to paragraph (1)) as"

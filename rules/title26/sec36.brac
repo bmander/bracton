@@ -75,10 +75,9 @@ term modified_agi_36(Taxpayer, Year) = Amount
 
 rule 36(b)(2)(B) "modified adjusted gross income: adjusted gross income, with what sections 911, 931 and 933 exclude"
     cites "the term ""modified adjusted gross income"" means the adjusted gross income of the taxpayer for the taxable year increased by any amount excluded from gross income under section 911, 931, or 933"
-    modified_agi_36(T, Y) = Income + Excluded
+    modified_agi_36(T, Y) = Income
     when
-        adjusted_gross_income(T, Y) = Income
-        Excluded = sum of excluded_911_931_933(T, Y, _)
+        agi_with_exclusions(T, Y) = Income
 
 rule 36(h)(1) "a residence purchased on or after April 9, 2008, and before May 1, 2010"
     cites "This section shall only apply to a principal residence purchased by the taxpayer on or after April 9, 2008, and before May 1, 2010"

@@ -78,8 +78,6 @@ fact used_clean_vehicle_meets_30D(Taxpayer, Vehicle)
 fact used_clean_vehicle_fuel_cell_30B(Taxpayer, Vehicle)
     "the vehicle is a motor vehicle (section 30D(d)(2)) that satisfies the requirements of subparagraphs (A) and (B) of section 30B(b)(3)"
     attested by Taxpayer
-fact used_clean_vehicle_weight_rating(Taxpayer, Vehicle) = Pounds: number "the gross vehicle weight rating, in pounds"
-    attested by Taxpayer
 fact used_clean_vehicle_for_use(Taxpayer, Vehicle) "the taxpayer purchased the vehicle for use and not for resale"
     attested by Taxpayer
 fact used_clean_vehicle_vin_on_return(Taxpayer, Vehicle, Year)
@@ -109,7 +107,7 @@ rule 25E(c)(1)(D)(ii) "or a fuel cell vehicle of section 30B(b)(3) rated under 1
     clean_vehicle_25E(T, V)
     when
         used_clean_vehicle_fuel_cell_30B(T, V)
-        used_clean_vehicle_weight_rating(T, V) = Pounds
+        weight_rating(T, V) = Pounds
         Pounds < 14,000
 
 rule 25E(c)(1) "previously-owned: a model year at least two years before the calendar year the taxpayer acquires it, first used by another, bought in a qualified sale"
@@ -176,10 +174,9 @@ rule 25E(e) "rules similar to those of section 30D(f): no credit for property us
 
 rule 25E(b)(3) "modified adjusted gross income: adjusted gross income increased by what sections 911, 931 and 933 exclude"
     cites "the term ""modified adjusted gross income"" means adjusted gross income increased by any amount excluded from gross income under section 911, 931, or 933"
-    modified_agi_25E(T, Y) = Income + Excluded
+    modified_agi_25E(T, Y) = Income
     when
-        adjusted_gross_income(T, Y) = Income
-        Excluded = sum of excluded_911_931_933(T, Y, _)
+        agi_with_exclusions(T, Y) = Income
 
 rule 25E(b)(2)(A) "$150,000 on a joint return"
     cites "in the case of a joint return or a surviving spouse (as defined in section 2(a)), $150,000"

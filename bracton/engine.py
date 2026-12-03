@@ -390,9 +390,6 @@ class Model:
             table[args] = self._settle(pred, args, found[args])
         else:
             del table[args]
-        # the table has changed: what was indexed of it no longer finds everything
-        for where in [w for w in self._indexes if w[0] == pred]:
-            del self._indexes[where]
 
     def cells(self, pred) -> dict:
         return self.tables.get(pred, {})
@@ -612,6 +609,16 @@ class Model:
     def candidates(self, pred, patterns, env):
         """The cells that could match: all of them, or fewer where a party, name or date is known."""
         table = self.tables.get(pred, {})
+        if pred in self._given and not any(isinstance(p, Wild) for p in patterns):
+            # read with all its arguments, as it always is, it is found by them; it is not indexed,
+            # since its table grows as it is read
+            try:
+                args = tuple(self._eval(p, Step(env)) for p in patterns)
+            except (KeyError, ValueProblem, Nothing):
+                return list(table.items())
+            if UNKNOWN not in args and ANY not in args:
+                return [(args, table[args])] if args in table else []
+            return list(table.items())
         known = {}
         for i, p in enumerate(patterns):
             v = p.value if isinstance(p, Lit) else env.get(p.name) if isinstance(p, Var) else None
