@@ -122,8 +122,26 @@ stable address). A rule whose label says too little has a `source` of its own. E
 
 A rule can go further and quote the words it encodes: `cites "6.2 percent of the wages"`, or
 `cites 3102(f)(1) "in excess of $200,000"` for words in another place. A table's row can end with
-`cites 3121(a)(2)(B)`. The address of a cite opens the published page at those words. So far only
-`rules/fica.brac` and `rules/fit.brac` cite.
+`cites 3121(a)(2)(B)`. The address of a cite opens the published page at those words. So far
+`rules/fica.brac`, `rules/fit.brac` and `rules/title26/` cite.
+
+## Title 26, from the start
+
+`rules/title26/` encodes the Internal Revenue Code in the order it is printed, a few pages at a
+time, with every rule citing the words it encodes. `site/build.py` checks each cite against the
+printed page. So far, pages 25 to 60 of the 2024 edition, which is Part I of the income tax:
+
+| | |
+|---|---|
+| `sec1.brac` | Section 1 (pages 25 to 38): the rate tables, how they are adjusted for inflation, a child's unearned income, the maximum rate on capital gains, and the changes for 2018 through 2025. |
+| `sec1_notes.brac` | The provisions printed as notes under section 1 (pages 37 to 56): which taxable years each amendment applies to, the transitional rule for a year which includes May 6, 2003, the corrected price index of 1999, and the elections for assets held on January 1, 2001 and for the additional 1993 taxes. |
+| `sec2.brac` | Section 2 (pages 56 and 57): who is a surviving spouse, who is the head of a household, and that a nonresident alien is taxed elsewhere. |
+| `sec3.brac` | Section 3 (pages 58 to 60): the tax found in the Secretary's tables, in lieu of the tax of section 1. Section 5 is cross references. |
+
+The tax is decided for a taxable year beginning in 2018, for 2019 through 2025 where the price
+indexes are on record, and for 1993; each file's header says what it reads into the text, what it
+leaves an open issue, and what it does not encode. For 2019 the method reproduces every amount in
+the tables the IRS published (Rev. Proc. 2018-57).
 
 ## The interface
 

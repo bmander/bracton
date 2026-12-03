@@ -1,0 +1,26 @@
+case sec3 "Section 3: the tax an individual finds in the Secretary's tables, in lieu of the tax of section 1"
+# The lines of the table are made up for the case: the 2018 table for an unmarried individual, at
+# taxable income of at least $50,000 and less than $50,050, shows the tax on $50,025.
+
+use rules.title26.sec1
+
+event ceiling_determined(2018, c) = $100,000 on 2018-12-01 attested by secretary
+event table_tax(2018, c, $50,000, $50,050) = $6,945 on 2018-12-01 attested by secretary
+event table_tax(2018, c, $50,050, $50,100) = $6,956 on 2018-12-01 attested by secretary
+
+# (a)(1): does not itemize, $50,000: the table's $6,945, where section 1 alone gives $6,939.50
+event individual(zed) on 2019-04-15 attested by zed
+event taxable_income(zed, 2018) = $50,000 on 2019-04-15 attested by zed
+expect tax_imposed(zed, 2018) = $6,945
+
+# (a)(1)(A): itemizes, and the Secretary has not brought itemizers under the tables: section 1
+event individual(abe) on 2019-04-15 attested by abe
+event itemizes(abe, 2018) on 2019-04-15 attested by abe
+event taxable_income(abe, 2018) = $50,000 on 2019-04-15 attested by abe
+expect tax_imposed(abe, 2018) = $6,939.50
+
+# (b)(1): a return for a short period: section 1
+event individual(bea) on 2019-04-15 attested by bea
+event short_period_return(bea, 2018) on 2019-04-15 attested by bea
+event taxable_income(bea, 2018) = $50,060 on 2019-04-15 attested by bea
+expect tax_imposed(bea, 2018) = $6,952.70

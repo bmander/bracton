@@ -1,0 +1,1197 @@
+public sec1 "Tax imposed on individuals, estates and trusts: 26 U.S.C. 1 (United States Code, 2024 edition, pages 25 to 38)"
+# Section 1 of the income tax, as the 2024 edition prints it, current to January 6, 2025. Its text
+# ends on page 32; the pages after are its notes. Page 24 is tables of contents.
+#
+# A taxable year is named by the calendar year it begins in. A joint return is one taxpayer: name
+# the couple. What other sections define (taxable income, who is married, a child's support) is
+# taken as the taxpayer states it, until those sections are encoded. Who is a surviving spouse and
+# who is the head of a household is worked out by section 2, in sec2.brac.
+#
+# What is decided:
+#   - a taxable year beginning in 2018, from the tables printed in subsection (j);
+#   - 2019 through 2025, from those tables as they are prescribed each year, where the price
+#     indexes they are prescribed from are on record;
+#   - 1993, the year the tables printed in (a) to (e) are for, on a taxpayer with no net capital
+#     gain and no child's unearned income in play.
+# Everything else is worked out as the text says, in `tax_as_figured`, and left an open issue:
+#   - before 2018 the text was not this edition's: (g), (h) and (i) read differently, and until
+#     the 2017 amendment the tables were adjusted by the CPI alone (the notes on page 33 quote it);
+#   - after 2025 this edition has the tables of (a) to (e) return, as (i) changes them, but it is
+#     current only to January 2025;
+#   - in 2018 and 2019 a child to whom (g) applies was taxed under paragraph (j)(4), since
+#     repealed, unless the taxpayer elected otherwise (note on page 37).
+# Subsection (i) is worked out for years after 2012, when all of it applies.
+#
+# Read into the text, where it does not say so in words:
+#   - an amount "reduced by" another in (h)(1) is not taken below nothing;
+#   - where a child to whom (g) applies, or the parent, has a net capital gain, how (h) bears on
+#     the amounts (g) figures is in the forms and not the text, and is an open issue.
+# Not encoded: (g)(3)(C) (a parent with a different taxable year), (g)(6) (the parent's TIN),
+# (g)(7)(B)(i) and (iii) (what the election adds to the parent's gross income and preferences: the
+# parent's taxable income is taken as stated); in (h), which sales and dividends count: (5), (6)(B),
+# (8) to (10), (11)(B) to (D), whose amounts are taken as stated; (j)(2)(F) and (j)(6), which speak
+# of other sections. Of the notes: the amendments. The provisions set out as notes from page 37,
+# the effective dates among them, are in sec1_notes.brac; a place written `PL103-66.13201(c)` is
+# section 13201(c) of Pub. L. 103-66, as those notes print it.
+
+use rules.title26.sec2
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partI.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/1"
+
+types Taxpayer: party, Child: party, Parent: party, Year: number, Amount: USD, Table: symbol,
+    N: number, Rate: number, Which: symbol, Kind: symbol
+
+# ---- what these pages take from sections not yet encoded
+
+fact taxable_income(Taxpayer, Year) = Amount
+    "taxable income for the taxable year (section 63)"
+    attested by Taxpayer
+fact individual(Taxpayer) "an individual"
+    attested by Taxpayer
+fact estate(Taxpayer) "an estate"
+    attested by Taxpayer
+fact trust(Taxpayer) "a trust"
+    attested by Taxpayer
+fact married(Taxpayer, Year) "a married individual, as section 7703 defines one"
+    attested by Taxpayer
+fact joint_return(Taxpayer, Year) "makes a single return jointly with a spouse under section 6013"
+    attested by Taxpayer
+
+term tax_imposed(Taxpayer, Year) = Amount "the tax section 1 imposes for the taxable year"
+term tax_as_figured(Taxpayer, Year) = Amount
+    "the tax as this edition's text figures it for the year, whether or not it was the text in force"
+
+# ---- (a) to (e): whose tax is determined in accordance with which table
+
+rule 1(a)(1) "a married individual who makes one return jointly with a spouse: the table in (a)"
+    cites "who makes a single return jointly with his spouse under section 6013"
+    table_for(T, Y) = :a
+    when
+        married(T, Y)
+        joint_return(T, Y)
+
+rule 1(a)(2) "a surviving spouse: the same table"
+    cites "every surviving spouse"
+    table_for(T, Y) = :a
+    when
+        surviving_spouse(T, Y)
+
+rule 1(b) "the head of a household: the table in (b)"
+    cites "every head of a household"
+    table_for(T, Y) = :b
+    when
+        head_of_household(T, Y)
+
+rule 1(c) "an individual who is not married, a surviving spouse or the head of a household: the table in (c)"
+    cites "who is not a married individual"
+    table_for(T, Y) = :c
+    when
+        taxable_income(T, Y) = _
+        individual(T)
+        not married(T, Y)
+        not surviving_spouse(T, Y)
+        not head_of_household(T, Y)
+
+rule 1(d) "a married individual who does not make a joint return: the table in (d)"
+    cites "who does not make a single return jointly with his spouse under section 6013"
+    table_for(T, Y) = :d
+    when
+        married(T, Y)
+        not joint_return(T, Y)
+
+rule 1(e)(1) "an estate: the table in (e)"
+    cites "every estate"
+    table_for(T, Y) = :e
+    when
+        taxable_income(T, Y) = _
+        estate(T)
+
+rule 1(e)(2) "a trust: the same table"
+    cites "every trust"
+    table_for(T, Y) = :e
+    when
+        taxable_income(T, Y) = _
+        trust(T)
+
+# The tables as printed, a bracket to a row: over an amount, the tax is an amount plus a percentage
+# of the excess over it. The lowest line of each is printed "Not over $36,900: 15% of taxable
+# income", which is nothing plus 15 percent of the excess over nothing. A bracket runs to where
+# the next begins.
+table 1(a)-(e) "the tables contained in subsections (a) to (e)"
+    printed(Table, N, Over, Base) = Rate
+    row a 1        $0          $0   15%    cites 1(a) "Not over $36,900"
+    row a 2   $36,900      $5,535   28%    cites 1(a) "$5,535, plus 28% of the excess over $36,900"
+    row a 3   $89,150     $20,165   31%    cites 1(a) "$20,165, plus 31% of the excess over $89,150"
+    row a 4  $140,000  $35,928.50   36%    cites 1(a) "$35,928.50, plus 36% of the excess over $140,000"
+    row a 5  $250,000  $75,528.50 39.6%    cites 1(a) "$75,528.50, plus 39.6% of the excess over $250,000"
+    row b 1        $0          $0   15%    cites 1(b) "Not over $29,600"
+    row b 2   $29,600      $4,440   28%    cites 1(b) "$4,440, plus 28% of the excess over $29,600"
+    row b 3   $76,400     $17,544   31%    cites 1(b) "$17,544, plus 31% of the excess over $76,400"
+    row b 4  $127,500     $33,385   36%    cites 1(b) "$33,385, plus 36% of the excess over $127,500"
+    row b 5  $250,000     $77,485 39.6%    cites 1(b) "$77,485, plus 39.6% of the excess over $250,000"
+    row c 1        $0          $0   15%    cites 1(c) "Not over $22,100"
+    row c 2   $22,100      $3,315   28%    cites 1(c) "$3,315, plus 28% of the excess over $22,100"
+    row c 3   $53,500     $12,107   31%    cites 1(c) "$12,107, plus 31% of the excess over $53,500"
+    row c 4  $115,000     $31,172   36%    cites 1(c) "$31,172, plus 36% of the excess over $115,000"
+    row c 5  $250,000     $79,772 39.6%    cites 1(c) "$79,772, plus 39.6% of the excess over $250,000"
+    row d 1        $0          $0   15%    cites 1(d) "Not over $18,450"
+    row d 2   $18,450   $2,767.50   28%    cites 1(d) "$2,767.50, plus 28% of the excess over $18,450"
+    row d 3   $44,575  $10,082.50   31%    cites 1(d) "$10,082.50, plus 31% of the excess over $44,575"
+    row d 4   $70,000  $17,964.25   36%    cites 1(d) "$17,964.25, plus 36% of the excess over $70,000"
+    row d 5  $125,000  $37,764.25 39.6%    cites 1(d) "$37,764.25, plus 39.6% of the excess over $125,000"
+    row e 1        $0          $0   15%    cites 1(e) "Not over $1,500"
+    row e 2    $1,500        $225   28%    cites 1(e) "$225, plus 28% of the excess over $1,500"
+    row e 3    $3,500        $785   31%    cites 1(e) "$785, plus 31% of the excess over $3,500"
+    row e 4    $5,500      $1,405   36%    cites 1(e) "$1,405, plus 36% of the excess over $5,500"
+    row e 5    $7,500      $2,125 39.6%    cites 1(e) "$2,125, plus 39.6% of the excess over $7,500"
+
+table 1(j)(2)-tables "the tables applied in lieu of those for taxable years beginning in 2018 through 2025"
+    printed_2018(Table, N, Over, Base) = Rate
+    row a 1        $0           $0  10%    cites 1(j)(2)(A) "Not over $19,050"
+    row a 2   $19,050       $1,905  12%    cites 1(j)(2)(A) "$1,905, plus 12% of the excess over $19,050"
+    row a 3   $77,400       $8,907  22%    cites 1(j)(2)(A) "$8,907, plus 22% of the excess over $77,400"
+    row a 4  $165,000      $28,179  24%    cites 1(j)(2)(A) "$28,179, plus 24% of the excess over $165,000"
+    row a 5  $315,000      $64,179  32%    cites 1(j)(2)(A) "$64,179, plus 32% of the excess over $315,000"
+    row a 6  $400,000      $91,379  35%    cites 1(j)(2)(A) "$91,379, plus 35% of the excess over $400,000"
+    row a 7  $600,000     $161,379  37%    cites 1(j)(2)(A) "$161,379, plus 37% of the excess over $600,000"
+    row b 1        $0           $0  10%    cites 1(j)(2)(B) "Not over $13,600"
+    row b 2   $13,600       $1,360  12%    cites 1(j)(2)(B) "$1,360, plus 12% of the excess over $13,600"
+    row b 3   $51,800       $5,944  22%    cites 1(j)(2)(B) "$5,944, plus 22% of the excess over $51,800"
+    row b 4   $82,500      $12,698  24%    cites 1(j)(2)(B) "$12,698, plus 24% of the excess over $82,500"
+    row b 5  $157,500      $30,698  32%    cites 1(j)(2)(B) "$30,698, plus 32% of the excess over $157,500"
+    row b 6  $200,000      $44,298  35%    cites 1(j)(2)(B) "$44,298, plus 35% of the excess over $200,000"
+    row b 7  $500,000     $149,298  37%    cites 1(j)(2)(B) "$149,298, plus 37% of the excess over $500,000"
+    row c 1        $0           $0  10%    cites 1(j)(2)(C) "Not over $9,525"
+    row c 2    $9,525      $952.50  12%    cites 1(j)(2)(C) "$952.50, plus 12% of the excess over $9,525"
+    row c 3   $38,700    $4,453.50  22%    cites 1(j)(2)(C) "$4,453.50, plus 22% of the excess over $38,700"
+    row c 4   $82,500   $14,089.50  24%    cites 1(j)(2)(C) "$14,089.50, plus 24% of the excess over $82,500"
+    row c 5  $157,500   $32,089.50  32%    cites 1(j)(2)(C) "$32,089.50, plus 32% of the excess over $157,500"
+    row c 6  $200,000   $45,689.50  35%    cites 1(j)(2)(C) "$45,689.50, plus 35% of the excess over $200,000"
+    row c 7  $500,000  $150,689.50  37%    cites 1(j)(2)(C) "$150,689.50, plus 37% of the excess over $500,000"
+    row d 1        $0           $0  10%    cites 1(j)(2)(D) "Not over $9,525"
+    row d 2    $9,525      $952.50  12%    cites 1(j)(2)(D) "$952.50, plus 12% of the excess over $9,525"
+    row d 3   $38,700    $4,453.50  22%    cites 1(j)(2)(D) "$4,453.50, plus 22% of the excess over $38,700"
+    row d 4   $82,500   $14,089.50  24%    cites 1(j)(2)(D) "$14,089.50, plus 24% of the excess over $82,500"
+    row d 5  $157,500   $32,089.50  32%    cites 1(j)(2)(D) "$32,089.50, plus 32% of the excess over $157,500"
+    row d 6  $200,000   $45,689.50  35%    cites 1(j)(2)(D) "$45,689.50, plus 35% of the excess over $200,000"
+    row d 7  $300,000   $80,689.50  37%    cites 1(j)(2)(D) "$80,689.50, plus 37% of the excess over $300,000"
+    row e 1        $0           $0  10%    cites 1(j)(2)(E) "Not over $2,550"
+    row e 2    $2,550         $255  24%    cites 1(j)(2)(E) "$255, plus 24% of the excess over $2,550"
+    row e 3    $9,150       $1,839  35%    cites 1(j)(2)(E) "$1,839, plus 35% of the excess over $9,150"
+    row e 4   $12,500    $3,011.50  37%    cites 1(j)(2)(E) "$3,011.50, plus 37% of the excess over $12,500"
+
+# ---- (f): the adjustment for the cost of living
+
+term bracket_min(Year, Table, N) = Amount "the taxable income the N-th bracket of the year's table starts over"
+term bracket_max(Year, Table, N) = Amount "the most taxable income in the bracket"
+term bracket_rate(Year, Table, N) = Rate "its rate"
+term bracket_base(Year, Table, N) = Amount over N "the tax on taxable income up to where the bracket starts"
+
+# The price indexes, month by month, as their publisher gives them.
+fact consumer_price_index(Month) = Index: number
+    "the Consumer Price Index for all-urban consumers, as the Department of Labor last published it"
+    attested by :department_of_labor
+fact chained_consumer_price_index(Month) = Index: number
+    "the Chained Consumer Price Index for All Urban Consumers, as the Bureau of Labor Statistics published it"
+    attested by :bureau_of_labor_statistics
+
+rule 1(f)(4) "the CPI for a calendar year: the average over the 12 months ending with August"
+    cites "the average of the Consumer Price Index as of the close of the 12-month period ending on August 31"
+    cites 1(f)(5) "the last Consumer Price Index for all-urban consumers published by the Department of Labor"
+    cpi(Y) = Sum / 12
+    when
+        consumer_price_index(August) = _
+        month(end(August)) = 8
+        Y = year(end(August))
+        Sum = sum of consumer_price_index(M) where M > August - 12 and M <= August
+        Months = count of consumer_price_index(M) where M > August - 12 and M <= August
+        Months = 12
+
+rule 1(f)(6)(B) "the C-CPI-U for a calendar year: the same average of the chained index"
+    cites "the average of the C-CPI-U as of the close of the 12-month period ending on August 31"
+    cites 1(f)(6)(A) "the Chained Consumer Price Index for All Urban Consumers"
+    c_cpi_u(Y) = Sum / 12
+    when
+        chained_consumer_price_index(August) = _
+        month(end(August)) = 8
+        Y = year(end(August))
+        Sum = sum of chained_consumer_price_index(M) where M > August - 12 and M <= August
+        Months = count of chained_consumer_price_index(M) where M > August - 12 and M <= August
+        Months = 12
+
+rule 1(f)(3)(A) "the cost-of-living adjustment for a year: how far last year's C-CPI-U is over the base year's CPI, carried onto the chained index at 2016"
+    cites "the percentage (if any) by which"
+    cites 1(f)(3)(A)(i) "the C-CPI-U for the preceding calendar year"
+    cites 1(f)(3)(A)(ii) "multiplied by the amount determined under subparagraph (B)"
+    cites 1(f)(3)(B) "the amount obtained by dividing"
+    cost_of_living_adjustment(Y, Base) = max(0, Last / (Then * (Chained2016 / Cpi2016)) - 1)
+    when
+        c_cpi_u(Before) = Last
+        Y = Before + 1
+        cpi(Base) = Then
+        Base <= 2016
+        c_cpi_u(2016) = Chained2016
+        cpi(2016) = Cpi2016
+
+rule 1(f)(3)(C) "with a base year after 2016, over that year's C-CPI-U"
+    cites "by substituting ""the C-CPI-U for calendar year 2016"" for ""the CPI for calendar year 2016"""
+    cost_of_living_adjustment(Y, Base) = max(0, Last / Then - 1)
+    when
+        c_cpi_u(Before) = Last
+        Y = Before + 1
+        c_cpi_u(Base) = Then
+        Base > 2016
+
+table 1(f)(2)(A)-base "the year put for 2016 in the adjustment, by the rate of the bracket that begins at the amount"
+    base_year(Rate) = Year
+    row _      1992    cites 1(f)(2)(A)(i) "by substituting ""1992"" for ""2016"""
+    row 36%    1993    cites 1(f)(2)(A)(ii) "at which the 36 percent rate bracket begins" cites 1(f)(2)(A)(ii) "by substituting ""1993"" for ""2016"""
+    row 39.6%  1993    cites 1(f)(2)(A)(ii) "at which the 39.6 percent rate bracket begins"
+
+table 1(f)(7) "an increase is rounded down to a multiple of this much"
+    rounded_to(Table) = Amount
+    row _  $50    cites 1(f)(7)(A) "rounded to the next lowest multiple of $50"
+    row d  $25    cites 1(f)(7)(B) "by substituting ""$25"" for ""$50"""
+
+rule 1(f)(2)(A) "each bracket's dollar amounts are increased by the cost-of-living adjustment"
+    cites "by increasing the minimum and maximum dollar amounts for each bracket"
+    adjusted(Y, Tab, N) = Over + floor(Over * Adjustment, Step)
+    when
+        printed(Tab, N, Over, _) = R
+        base_year(R) = Base
+        cost_of_living_adjustment(Y, Base) = Adjustment
+        rounded_to(Tab) = Step
+        Y > 1993
+
+rule 1(f)(1) "the tables so prescribed apply in lieu of the printed ones"
+    cites "shall prescribe tables which shall apply in lieu of the tables contained in subsections (a), (b), (c), (d), and (e)"
+    prescribed(Y, Tab, N) = Over
+    when
+        adjusted(Y, Tab, N) = Over
+
+rule 1(f)(8)(A) "after 2003 the 15-percent bracket of table (a) ends at twice where that of table (c) does"
+    overrides 1(f)(1)
+    cites "shall be 200 percent of the maximum taxable income in the 15-percent rate bracket in the table contained in subsection (c)"
+    cites 1(f)(8) "With respect to taxable years beginning after December 31, 2003"
+    prescribed(Y, :a, 2) = Over * 2
+    when
+        adjusted(Y, :c, 2) = Over
+        Y > 2003
+
+rule 1(f)(8)(B) "and that of table (d) at half of that"
+    overrides 1(f)(1)
+    cites "of the amounts determined under subparagraph (A)"
+    prescribed(Y, :d, 2) = Over
+    when
+        adjusted(Y, :c, 2) = Over
+        Y > 2003
+
+# ---- the tables for a year: those of (a) to (e) through 2000
+
+rule 1(f)(1)-as-printed "the tables as printed are for taxable years beginning in 1993: those the Secretary prescribes apply from the next"
+    cites 1(f)(1) "with respect to taxable years beginning in the succeeding calendar year"
+    bracket_min(1993, Tab, N) = Over
+    when
+        printed(Tab, N, Over, _) = _
+
+rule 1(f)(1)-tax-as-printed "and so are their amounts of tax"
+    cites 1(f)(1) "Not later than December 15 of 1993"
+    bracket_base(1993, Tab, N) = Base
+    when
+        printed(Tab, N, _, Base) = _
+
+rule until-2001 "until subsection (i) changes them, the tables are those"
+    bracket_min(Y, Tab, N) = Over
+    when
+        prescribed(Y, Tab, N) = Over
+        Y <= 2000
+
+rule 1(f)(2)(B) "a bracket keeps its rate"
+    cites "by not changing the rate applicable to any rate bracket"
+    bracket_rate(Y, Tab, N) = R
+    when
+        bracket_min(Y, Tab, N) = _
+        Y <= 2000
+        printed(Tab, N, _, _) = R
+
+# ---- (i): the same tables after 2000, with lower rates. Worked out for years after 2012, when
+# all of the subsection applies, and not for 2018 through 2025, when none of it does.
+
+rule 1(i)-years "subsection (i) applies to a taxable year beginning after 2012"
+    cites 1(i)(3)(A) "In the case of taxable years beginning after December 31, 2012"
+    cites 1(i)(1)(A) "In the case of taxable years beginning after December 31, 2000"
+    under_i(Y)
+    when
+        cost_of_living_adjustment(Y, 1992) = _
+        Y > 2012
+        Y < 2018
+
+rule 1(i)-after-2025 "but for 2018 through 2025, and so again after"
+    cites 1(j)(1)(A) "subsection (i) shall not apply"
+    under_i(Y)
+    when
+        cost_of_living_adjustment(Y, 1992) = _
+        Y > 2025
+
+# The tables of (a) to (e) as the subsection has them applied, a bracket to a row: where the
+# bracket starts (nothing, the initial bracket amount, where the N-th printed bracket does, or the
+# applicable threshold), and its rate.
+table 1(i) "the brackets of tables (a) to (e) as subsection (i) leaves them"
+    cites 1(i)(1)(A)(i) "shall be 10 percent"
+    cites 1(i)(1)(A)(ii) "the 15 percent rate of tax shall apply only to taxable income over the initial bracket amount"
+    cites 1(i)(2)(A) "by substituting ""25%"" for ""28%"" each place it appears"
+    cites 1(i)(2)(B) "by substituting ""28%"" for ""31%"" each place it appears"
+    cites 1(i)(2)(C) "by substituting ""33%"" for ""36%"" each place it appears"
+    cites 1(i)(3)(A)(i) "shall be 35 percent to the extent such income does not exceed"
+    cites 1(i)(3)(A)(ii) "shall apply only to the taxpayer's taxable income in such bracket in excess of the amount to which clause (i) applies"
+    reduced(Table, N, Start, Printed) = Rate
+    row a 1 nothing    0   10%
+    row a 2 initial    0   15%
+    row a 3 printed    2   25%
+    row a 4 printed    3   28%
+    row a 5 printed    4   33%
+    row a 6 printed    5   35%
+    row a 7 threshold  0 39.6%
+    row b 1 nothing    0   10%
+    row b 2 initial    0   15%
+    row b 3 printed    2   25%
+    row b 4 printed    3   28%
+    row b 5 printed    4   33%
+    row b 6 printed    5   35%
+    row b 7 threshold  0 39.6%
+    row c 1 nothing    0   10%
+    row c 2 initial    0   15%
+    row c 3 printed    2   25%
+    row c 4 printed    3   28%
+    row c 5 printed    4   33%
+    row c 6 printed    5   35%
+    row c 7 threshold  0 39.6%
+    row d 1 nothing    0   10%
+    row d 2 initial    0   15%
+    row d 3 printed    2   25%
+    row d 4 printed    3   28%
+    row d 5 printed    4   33%
+    row d 6 printed    5   35%
+    row d 7 threshold  0 39.6%
+    row e 1 printed    1   15%
+    row e 2 printed    2   25%
+    row e 3 printed    3   28%
+    row e 4 printed    4   33%
+    row e 5 printed    5 39.6%
+
+table 1(i)(1)(B) "the initial bracket amount"
+    initial_stated(Table) = Amount
+    row a $14,000    cites 1(i)(1)(B)(i) "$14,000 in the case of subsection (a)"
+    row b $10,000    cites 1(i)(1)(B)(ii) "$10,000 in the case of subsection (b)"
+
+rule 1(i)(1)(C)(i) "adjusted for the cost of living since 2002"
+    cites "by substituting ""2002"" for ""2016"""
+    cites 1(i)(1)(C) "taxable years beginning in calendar years after 2003"
+    initial_adjusted(Y, Tab) = Stated + floor(Stated * Adjustment, $50)
+    when
+        under_i(Y)
+        initial_stated(Tab) = Stated
+        cost_of_living_adjustment(Y, 2002) = Adjustment
+
+rule 1(i)(1)(B) "the initial bracket amount of tables (a) and (b)"
+    cites "the initial bracket amount is"
+    initial_amount(Y, Tab) = Amount
+    when
+        initial_adjusted(Y, Tab) = Amount
+
+rule 1(i)(1)(B)(iii)-c "of table (c), half that of table (a) after its adjustment"
+    cites 1(i)(1)(B)(iii) "the amount applicable under clause (i) (after adjustment, if any, under subparagraph (C))"
+    cites 1(i)(1)(C)(ii) "shall not apply to the amount referred to in subparagraph (B)(iii)"
+    initial_amount(Y, :c) = Amount / 2
+    when
+        initial_adjusted(Y, :a) = Amount
+
+rule 1(i)(1)(B)(iii)-d "and of table (d), the same"
+    cites 1(i)(1)(B)(iii) "in the case of subsections (c) and (d)"
+    initial_amount(Y, :d) = Amount / 2
+    when
+        initial_adjusted(Y, :a) = Amount
+
+table 1(i)(3)(B)-stated "the applicable threshold"
+    threshold_stated(Table) = Amount
+    row a $450,000    cites 1(i)(3)(B)(i) "$450,000 in the case of subsection (a)"
+    row b $425,000    cites 1(i)(3)(B)(ii) "$425,000 in the case of subsection (b)"
+    row c $400,000    cites 1(i)(3)(B)(iii) "$400,000 in the case of subsection (c)"
+
+rule 1(i)(3)(B)-2013 "in 2013, as stated"
+    threshold_adjusted(Y, Tab) = Stated
+    when
+        under_i(Y)
+        Y <= 2013
+        threshold_stated(Tab) = Stated
+
+rule 1(i)(3)(C) "after 2013, adjusted for the cost of living since 2012"
+    cites "with respect to taxable years beginning in calendar years after 2013"
+    cites "by substituting ""2012"" for ""2016"""
+    threshold_adjusted(Y, Tab) = Stated + floor(Stated * Adjustment, $50)
+    when
+        under_i(Y)
+        Y > 2013
+        threshold_stated(Tab) = Stated
+        cost_of_living_adjustment(Y, 2012) = Adjustment
+
+rule 1(i)(3)(B) "the applicable threshold of tables (a), (b) and (c)"
+    cites "the term ""applicable threshold"" means"
+    threshold(Y, Tab) = Amount
+    when
+        threshold_adjusted(Y, Tab) = Amount
+
+rule 1(i)(3)(B)(iv) "of table (d), half that of table (a) after its adjustment"
+    cites "the amount applicable under clause (i) (after adjustment, if any, under subparagraph (C)) in the case of subsection (d)"
+    threshold(Y, :d) = Amount / 2
+    when
+        threshold_adjusted(Y, :a) = Amount
+
+rule 1(i)(4)-nothing "the Secretary adjusts the tables to carry the subsection out: a bracket that starts at nothing"
+    cites 1(i)(4) "shall adjust the tables prescribed under subsection (f) to carry out this subsection"
+    bracket_min(Y, Tab, N) = $0
+    when
+        under_i(Y)
+        reduced(Tab, N, :nothing, _) = _
+
+rule 1(i)(4)-initial "one that starts at the initial bracket amount"
+    bracket_min(Y, Tab, N) = Amount
+    when
+        under_i(Y)
+        reduced(Tab, N, :initial, _) = _
+        initial_amount(Y, Tab) = Amount
+
+rule 1(i)(4)-printed "one that starts where a printed bracket does, as prescribed for the year"
+    bracket_min(Y, Tab, N) = Over
+    when
+        under_i(Y)
+        reduced(Tab, N, :printed, Printed) = _
+        prescribed(Y, Tab, Printed) = Over
+
+rule 1(i)(4)-threshold "one that starts at the applicable threshold"
+    bracket_min(Y, Tab, N) = Amount
+    when
+        under_i(Y)
+        reduced(Tab, N, :threshold, _) = _
+        threshold(Y, Tab) = Amount
+
+rule 1(i)(4)-rate "and the rate of each"
+    bracket_rate(Y, Tab, N) = R
+    when
+        under_i(Y)
+        reduced(Tab, N, _, _) = R
+
+# ---- (j): the tables for 2018 through 2025
+
+table 1(j)(3)(B)-rounding "an increase in these tables is rounded down to a multiple of this much"
+    rounded_to_j(Table) = Amount
+    row _  $50    cites 1(f)(7)(A) "rounded to the next lowest multiple of $50"
+    row c  $25    cites 1(j)(3)(B)(ii) "shall apply to any unmarried individual other than a surviving spouse or head of household"
+    row d  $25    cites 1(f)(7)(B) "In the case of a married individual filing a separate return"
+
+rule 1(j)(3)(A) "in 2018, as printed"
+    cites "shall apply without adjustment for taxable years beginning after December 31, 2017, and before January 1, 2019"
+    bracket_min(2018, Tab, N) = Over
+    when
+        printed_2018(Tab, N, Over, _) = _
+
+rule 1(j)(3)(A)-tax "with their amounts of tax"
+    cites 1(j)(3)(A) "The tables contained in paragraph (2)"
+    bracket_base(2018, Tab, N) = Base
+    when
+        printed_2018(Tab, N, _, Base) = _
+
+rule 1(j)(3)(B) "from 2019, with each dollar amount increased by the cost-of-living adjustment since 2017"
+    cites "shall prescribe tables which shall apply in lieu of the tables contained in paragraph (2)"
+    cites 1(j)(3)(B)(i) "by substituting ""calendar year 2017"" for ""calendar year 2016"""
+    cites 1(j)(3)(B)(iii) "subsection (f)(8) shall not apply"
+    bracket_min(Y, Tab, N) = Over + floor(Over * Adjustment, Step)
+    when
+        printed_2018(Tab, N, Over, _) = _
+        cost_of_living_adjustment(Y, 2017) = Adjustment
+        rounded_to_j(Tab) = Step
+        Y > 2018
+        Y <= 2025
+
+rule 1(j)(2) "the rates of those tables"
+    cites 1(j)(2)(A) "The following table shall be applied in lieu of the table contained in subsection (a)"
+    cites 1(j)(2)(B) "The following table shall be applied in lieu of the table contained in subsection (b)"
+    cites 1(j)(2)(C) "The following table shall be applied in lieu of the table contained in subsection (c)"
+    cites 1(j)(2)(D) "The following table shall be applied in lieu of the table contained in subsection (d)"
+    cites 1(j)(2)(E) "The following table shall be applied in lieu of the table contained in subsection (e)"
+    bracket_rate(Y, Tab, N) = R
+    when
+        bracket_min(Y, Tab, N) = _
+        Y >= 2018
+        Y <= 2025
+        printed_2018(Tab, N, _, _) = R
+
+# ---- whichever tables they are
+
+rule bracket-end "a bracket runs to where the next begins"
+    bracket_max(Y, Tab, N) = Over
+    when
+        bracket_min(Y, Tab, Next) = Over
+        Next > 1
+        N = Next - 1
+
+rule 1(f)(2)(C)-lowest "the amounts of tax are adjusted to fit the brackets: none at the foot of the lowest"
+    cites 1(f)(2)(C) "by adjusting the amounts setting forth the tax"
+    bracket_base(Y, Tab, 1) = $0
+    when
+        bracket_min(Y, Tab, 1) = _
+        Y != 1993
+        Y != 2018
+
+rule 1(f)(2)(C) "and at the foot of each other, the tax on all the brackets below it"
+    cites "to the extent necessary to reflect the adjustments in the rate brackets"
+    bracket_base(Y, Tab, N) = Below + (Over - Under) * R
+    when
+        bracket_min(Y, Tab, N) = Over
+        N > 1
+        Y != 1993
+        Y != 2018
+        Lower = N - 1
+        bracket_min(Y, Tab, Lower) = Under
+        bracket_rate(Y, Tab, Lower) = R
+        bracket_base(Y, Tab, Lower) = Below
+
+rule brackets-printed "how many brackets a table has: as printed in (a) to (e)"
+    brackets(Y, Tab) = Count
+    when
+        bracket_min(Y, Tab, 1) = _
+        Y <= 2000
+        Count = count of printed(Tab, _, _, _)
+
+rule brackets-reduced "as subsection (i) leaves it"
+    brackets(Y, Tab) = Count
+    when
+        under_i(Y)
+        bracket_min(Y, Tab, 1) = _
+        Count = count of reduced(Tab, _, _, _)
+
+rule brackets-2018 "as printed in (j)"
+    brackets(Y, Tab) = Count
+    when
+        bracket_min(Y, Tab, 1) = _
+        Y >= 2018
+        Y <= 2025
+        Count = count of printed_2018(Tab, _, _, _)
+
+# ---- the tax a table gives on an amount
+
+term figured_on(Taxpayer, Year, Which) = Amount
+    "an amount on which a tax is figured at the rates of the taxpayer's table"
+term tax_at_rates(Taxpayer, Year, Which) = Amount "the tax the table gives on it"
+
+rule on-taxable-income "taxable income is such an amount"
+    figured_on(T, Y, :taxable_income) = Income
+    when
+        taxable_income(T, Y) = Income
+
+rule in-lowest-bracket "not over the lowest bracket: its percentage of the amount"
+    tax_at_rates(T, Y, Which) = X * R
+    when
+        figured_on(T, Y, Which) = X
+        table_for(T, Y) = Tab
+        bracket_max(Y, Tab, 1) = Most
+        X <= Most
+        bracket_rate(Y, Tab, 1) = R
+
+rule in-bracket "over one amount but not over the next: the tax at its foot, plus its percentage of the excess"
+    tax_at_rates(T, Y, Which) = Base + (X - Over) * R
+    when
+        figured_on(T, Y, Which) = X
+        table_for(T, Y) = Tab
+        bracket_max(Y, Tab, N) = Most
+        N > 1
+        X <= Most
+        bracket_min(Y, Tab, N) = Over
+        Over < X
+        bracket_base(Y, Tab, N) = Base
+        bracket_rate(Y, Tab, N) = R
+
+rule in-highest-bracket "over the highest amount: the same, with no limit"
+    tax_at_rates(T, Y, Which) = Base + (X - Over) * R
+    when
+        figured_on(T, Y, Which) = X
+        table_for(T, Y) = Tab
+        bracket_min(Y, Tab, N) = Over
+        Over < X
+        brackets(Y, Tab) = N
+        bracket_base(Y, Tab, N) = Base
+        bracket_rate(Y, Tab, N) = R
+
+# ---- (h): the maximum capital gains rate
+
+fact net_capital_gain_1222(Taxpayer, Year) = Amount
+    "net capital gain (section 1222(11)), before paragraph (11) adds dividends to it"
+    attested by Taxpayer
+fact qualified_dividend_income(Taxpayer, Year) = Amount "qualified dividend income (paragraph (11))"
+    attested by Taxpayer
+fact gain_as_investment_income(Taxpayer, Year) = Amount
+    "what the taxpayer takes into account as investment income under section 163(d)(4)(B)(iii)"
+    attested by Taxpayer
+fact gain_from_depreciation(Taxpayer, Year) = Amount
+    "long-term capital gain that would be ordinary income if section 1250(b)(1) took in all depreciation at 100 percent, within the limit of paragraph (6)(B)"
+    attested by Taxpayer
+fact collectibles_gain(Taxpayer, Year) = Amount "collectibles gain (paragraph (5))"
+    attested by Taxpayer
+fact collectibles_loss(Taxpayer, Year) = Amount "collectibles loss (paragraph (5))"
+    attested by Taxpayer
+fact gain_excludable_but_for_limit(Taxpayer, Year) = Amount
+    "the gain section 1202 would exclude from gross income but for the percentage limitation in section 1202(a)"
+    attested by Taxpayer
+fact gain_excluded_1202(Taxpayer, Year) = Amount "the gain section 1202 excludes from gross income"
+    attested by Taxpayer
+fact net_short_term_capital_loss(Taxpayer, Year) = Amount "net short-term capital loss (section 1222(6))"
+    attested by Taxpayer
+fact long_term_loss_carried(Taxpayer, Year) = Amount
+    "long-term capital loss carried to the year under section 1212(b)(1)(B)"
+    attested by Taxpayer
+
+rule 1(h)(11)(A) "for this subsection, net capital gain takes in qualified dividend income"
+    cites "increased by qualified dividend income"
+    gain_with_dividends(T, Y) = Gain + Dividends
+    when
+        taxable_income(T, Y) = _
+        Gain = sum of net_capital_gain_1222(T, Y)
+        Dividends = sum of qualified_dividend_income(T, Y)
+
+rule 1(h)(2) "less what is taken into account as investment income, but not below nothing"
+    cites "shall be reduced (but not below zero)"
+    net_capital_gain(T, Y) = max($0, Gain - Invested)
+    when
+        gain_with_dividends(T, Y) = Gain
+        Invested = sum of gain_as_investment_income(T, Y)
+
+rule 1(h)(7) "section 1202 gain: what section 1202 would exclude but for its percentage limit, over what it does"
+    cites "means the excess of"
+    cites 1(h)(7)(A) "the gain which would be excluded from gross income under section 1202 but for the percentage limitation in section 1202(a)"
+    cites 1(h)(7)(B) "the gain excluded from gross income under section 1202"
+    section_1202_gain(T, Y) = max($0, Would - Excluded)
+    when
+        taxable_income(T, Y) = _
+        Would = sum of gain_excludable_but_for_limit(T, Y)
+        Excluded = sum of gain_excluded_1202(T, Y)
+
+rule 1(h)(4)(A) "collectibles gain and section 1202 gain"
+    cites "the sum of"
+    cites 1(h)(4)(A)(i) "collectibles gain"
+    cites 1(h)(4)(A)(ii) "section 1202 gain"
+    gains_at_28(T, Y) = Collectibles + Small
+    when
+        section_1202_gain(T, Y) = Small
+        Collectibles = sum of collectibles_gain(T, Y)
+
+rule 1(h)(4)(B) "collectibles loss, net short-term capital loss and long-term loss carried to the year"
+    cites "the sum of"
+    cites 1(h)(4)(B)(i) "collectibles loss"
+    cites 1(h)(4)(B)(ii) "the net short-term capital loss"
+    cites 1(h)(4)(B)(iii) "long-term capital loss carried under section 1212(b)(1)(B)"
+    losses_against_28(T, Y) = Lost + Short + Carried
+    when
+        taxable_income(T, Y) = _
+        Lost = sum of collectibles_loss(T, Y)
+        Short = sum of net_short_term_capital_loss(T, Y)
+        Carried = sum of long_term_loss_carried(T, Y)
+
+rule 1(h)(4) "28-percent rate gain: the first over the second"
+    cites "means the excess (if any) of"
+    rate_28_gain(T, Y) = max($0, Gains - Losses)
+    when
+        gains_at_28(T, Y) = Gains
+        losses_against_28(T, Y) = Losses
+
+rule 1(h)(6)(A) "unrecaptured section 1250 gain: the gain from depreciation, less what of those losses the 28-percent gains did not use"
+    cites "means the excess (if any) of"
+    cites 1(h)(6)(A)(i) "which would be treated as ordinary income if section 1250(b)(1) included all depreciation"
+    cites 1(h)(6)(A)(ii) "the excess (if any) of"
+    cites 1(h)(6)(A)(ii)(I) "the amount described in paragraph (4)(B)"
+    cites 1(h)(6)(A)(ii)(II) "the amount described in paragraph (4)(A)"
+    unrecaptured_1250_gain(T, Y) = max($0, Depreciation - max($0, Losses - Gains))
+    when
+        gains_at_28(T, Y) = Gains
+        losses_against_28(T, Y) = Losses
+        Depreciation = sum of gain_from_depreciation(T, Y)
+
+rule 1(h)(3) "adjusted net capital gain: net capital gain less unrecaptured section 1250 gain and 28-percent rate gain, plus qualified dividend income"
+    cites "means the sum of"
+    cites 1(h)(3)(A) "reduced (but not below zero) by the sum of"
+    cites 1(h)(3)(A)(i) "unrecaptured section 1250 gain"
+    cites 1(h)(3)(A)(ii) "28-percent rate gain"
+    cites 1(h)(3)(B) "qualified dividend income"
+    adjusted_net_capital_gain(T, Y) = max($0, Gain - (Unrecaptured + High)) + Dividends
+    when
+        rate_28_gain(T, Y) = High
+        unrecaptured_1250_gain(T, Y) = Unrecaptured
+        Gain = sum of net_capital_gain_1222(T, Y)
+        Dividends = sum of qualified_dividend_income(T, Y)
+
+rule bracket-at-rate "where the bracket at each rate starts"
+    starts_at_rate(Y, Tab, R) = Over
+    when
+        bracket_min(Y, Tab, N) = Over
+        bracket_rate(Y, Tab, N) = R
+
+# The amounts that paragraph (j)(5) puts in place of two of those for 2018 through 2025: each
+# kind (the maximum zero rate amount, the maximum 15-percent rate amount) for each table.
+table 1(j)(5)(B) "the maximum zero rate amount and the maximum 15-percent rate amount"
+    maximum_stated(Kind, Table) = Amount
+    row zero    a   $77,200    cites 1(j)(5)(B)(i)(I) "$77,200"
+    row zero    b   $51,700    cites 1(j)(5)(B)(i)(II) "$51,700"
+    row zero    e    $2,600    cites 1(j)(5)(B)(i)(IV) "$2,600"
+    row fifteen a  $479,000    cites 1(j)(5)(B)(ii)(I) "$479,000"
+    row fifteen b  $452,400    cites 1(j)(5)(B)(ii)(II) "$452,400"
+    row fifteen c  $425,800    cites 1(j)(5)(B)(ii)(III) "$425,800"
+    row fifteen e   $12,700    cites 1(j)(5)(B)(ii)(IV) "$12,700"
+
+rule 1(j)(5)(B)-2018 "in 2018, as stated"
+    cites 1(j)(5)(B) "For purposes of applying section 1(h) with the modifications described in subparagraph (A)"
+    maximum_adjusted(2018, Kind, Tab) = Stated
+    when
+        maximum_stated(Kind, Tab) = Stated
+
+rule 1(j)(5)(C) "after 2018, increased by the cost-of-living adjustment since 2017, the increase rounded down to $50"
+    cites "In the case of any taxable year beginning after 2018"
+    cites 1(j)(5)(C)(i) "such dollar amount, multiplied by"
+    cites 1(j)(5)(C)(ii) "by substituting ""calendar year 2017"" for ""calendar year 2016"""
+    cites 1(j)(5)(C) "If any increase under this subparagraph is not a multiple of $50"
+    maximum_adjusted(Y, Kind, Tab) = Stated + floor(Stated * Adjustment, $50)
+    when
+        maximum_stated(Kind, Tab) = Stated
+        cost_of_living_adjustment(Y, 2017) = Adjustment
+        Y > 2018
+        Y <= 2025
+
+rule 1(j)(5)(B)-stated "the maximum amount for the year"
+    maximum_amount(Y, Kind, Tab) = Amount
+    when
+        maximum_adjusted(Y, Kind, Tab) = Amount
+
+rule 1(j)(5)(B)(i)(III)-c "the zero rate amount of any other individual: half that of a joint return"
+    cites 1(j)(5)(B)(i)(III) "of the amount in effect for the taxable year under subclause (I)"
+    maximum_amount(Y, :zero, :c) = Amount / 2
+    when
+        maximum_adjusted(Y, :zero, :a) = Amount
+
+rule 1(j)(5)(B)(i)(III)-d "a married individual filing separately being one"
+    cites 1(j)(5)(B)(i)(III) "in the case of any other individual (other than an estate or trust)"
+    maximum_amount(Y, :zero, :d) = Amount / 2
+    when
+        maximum_adjusted(Y, :zero, :a) = Amount
+
+rule 1(j)(5)(B)(ii)(I)-d "the 15-percent rate amount of a married individual filing separately: half that of a joint return"
+    cites 1(j)(5)(B)(ii)(I) "such amount in the case of a married individual filing a separate return"
+    maximum_amount(Y, :fifteen, :d) = Amount / 2
+    when
+        maximum_adjusted(Y, :fifteen, :a) = Amount
+
+rule 1(h)(1)(A)(ii)(I) "the taxable income taxed at a rate below 25 percent"
+    cites "the amount of taxable income taxed at a rate below 25 percent"
+    below_25_percent(T, Y) = min(Income, Start)
+    when
+        taxable_income(T, Y) = Income
+        table_for(T, Y) = Tab
+        Start = min of starts_at_rate(Y, Tab, R) where R >= 25%
+
+rule 1(h)(1)(B)(i) "the room for gain at 0 percent: what would be taxed at a rate below 25 percent"
+    cites "be taxed at a rate below 25 percent"
+    under_zero_rate(T, Y) = Low
+    when
+        below_25_percent(T, Y) = Low
+
+rule 1(j)(5)(A)(i) "for 2018 through 2025, the taxable income below the maximum zero rate amount"
+    overrides 1(h)(1)(B)(i)
+    cites "by substituting ""below the maximum zero rate amount"""
+    under_zero_rate(T, Y) = min(Income, Most)
+    when
+        taxable_income(T, Y) = Income
+        table_for(T, Y) = Tab
+        maximum_amount(Y, :zero, Tab) = Most
+
+rule 1(h)(1)(C)(ii)(I) "the room for gain at 15 percent: what would be taxed at a rate below 39.6 percent"
+    cites "be taxed at a rate below 39.6 percent"
+    under_15_rate(T, Y) = min(Income, Start)
+    when
+        taxable_income(T, Y) = Income
+        table_for(T, Y) = Tab
+        Start = min of starts_at_rate(Y, Tab, R) where R >= 39.6%
+
+rule 1(j)(5)(A)(ii) "for 2018 through 2025, the taxable income below the maximum 15-percent rate amount"
+    overrides 1(h)(1)(C)(ii)(I)
+    cites "by substituting ""below the maximum 15-percent rate amount"""
+    under_15_rate(T, Y) = min(Income, Most)
+    when
+        taxable_income(T, Y) = Income
+        table_for(T, Y) = Tab
+        maximum_amount(Y, :fifteen, Tab) = Most
+
+rule 1(h)(1)(A) "taxed at the ordinary rates: taxable income less the net capital gain, or if more, the lesser of what is taxed below 25 percent and taxable income less the adjusted net capital gain"
+    cites "a tax computed at the rates and in the same manner as if this subsection had not been enacted on the greater of"
+    cites 1(h)(1)(A)(i) "taxable income reduced by the net capital gain"
+    cites 1(h)(1)(A)(ii) "the lesser of"
+    cites 1(h)(1)(A)(ii)(II) "taxable income reduced by the adjusted net capital gain"
+    figured_on(T, Y, :at_ordinary_rates) = max($0, max(Income - Gain, min(Low, Income - Adjusted)))
+    when
+        net_capital_gain(T, Y) = Gain
+        Gain > 0
+        taxable_income(T, Y) = Income
+        below_25_percent(T, Y) = Low
+        adjusted_net_capital_gain(T, Y) = Adjusted
+
+rule 1(h)(1)(B) "at 0 percent: the adjusted net capital gain, as far as it fits under what would be taxed below 25 percent"
+    cites "0 percent of so much of the adjusted net capital gain (or, if less, taxable income) as does not exceed the excess (if any) of"
+    cites 1(h)(1)(B)(ii) "the taxable income reduced by the adjusted net capital gain"
+    at_0_percent(T, Y) = min(min(Adjusted, Income), max($0, Low - max($0, Income - Adjusted)))
+    when
+        figured_on(T, Y, :at_ordinary_rates) = _
+        taxable_income(T, Y) = Income
+        under_zero_rate(T, Y) = Low
+        adjusted_net_capital_gain(T, Y) = Adjusted
+
+rule 1(h)(1)(C) "at 15 percent: the rest of it, as far as it fits under what would be taxed below 39.6 percent"
+    cites "15 percent of the lesser of"
+    cites 1(h)(1)(C)(i) "as exceeds the amount on which a tax is determined under subparagraph (B)"
+    cites 1(h)(1)(C)(ii) "the excess of"
+    cites 1(h)(1)(C)(ii)(II) "the sum of the amounts on which a tax is determined under subparagraphs (A) and (B)"
+    at_15_percent(T, Y) = min(min(Adjusted, Income) - Free, max($0, High - (Ordinary + Free)))
+    when
+        figured_on(T, Y, :at_ordinary_rates) = Ordinary
+        at_0_percent(T, Y) = Free
+        taxable_income(T, Y) = Income
+        under_15_rate(T, Y) = High
+        adjusted_net_capital_gain(T, Y) = Adjusted
+
+rule 1(h)(1)(D) "at 20 percent: what is left of it"
+    cites "20 percent of the adjusted net capital gain (or, if less, taxable income) in excess of the sum of the amounts on which tax is determined under subparagraphs (B) and (C)"
+    at_20_percent(T, Y) = max($0, min(Adjusted, Income) - (Free + Fifteen))
+    when
+        at_0_percent(T, Y) = Free
+        at_15_percent(T, Y) = Fifteen
+        taxable_income(T, Y) = Income
+        adjusted_net_capital_gain(T, Y) = Adjusted
+
+rule 1(h)(1)(E) "at 25 percent: unrecaptured section 1250 gain, less what of it the ordinary rates already reach"
+    cites "25 percent of the excess (if any) of"
+    cites 1(h)(1)(E)(i) "the unrecaptured section 1250 gain (or, if less, the net capital gain (determined without regard to paragraph (11)))"
+    cites 1(h)(1)(E)(ii) "the excess (if any) of"
+    cites 1(h)(1)(E)(ii)(I) "plus the net capital gain"
+    at_25_percent(T, Y) = max($0, min(Unrecaptured, Plain) - max($0, Ordinary + Gain - Income))
+    when
+        figured_on(T, Y, :at_ordinary_rates) = Ordinary
+        net_capital_gain(T, Y) = Gain
+        taxable_income(T, Y) = Income
+        unrecaptured_1250_gain(T, Y) = Unrecaptured
+        Plain = sum of net_capital_gain_1222(T, Y)
+
+rule 1(h)(1)(F) "at 28 percent: whatever taxable income is left"
+    cites "28 percent of the amount of taxable income in excess of the sum of the amounts on which tax is determined under the preceding subparagraphs"
+    at_28_percent(T, Y) = max($0, Income - (Ordinary + Free + Fifteen + Twenty + Quarter))
+    when
+        figured_on(T, Y, :at_ordinary_rates) = Ordinary
+        at_0_percent(T, Y) = Free
+        at_15_percent(T, Y) = Fifteen
+        at_20_percent(T, Y) = Twenty
+        at_25_percent(T, Y) = Quarter
+        taxable_income(T, Y) = Income
+
+rule 1(h)(1) "with a net capital gain, the tax is not more than the sum of those"
+    cites "the tax imposed by this section for such taxable year shall not exceed the sum of"
+    tax_before_g(T, Y) = min(Plain, Ordinary + Free * 0% + Fifteen * 15% + Twenty * 20% + Quarter * 25% + Rest * 28%)
+    when
+        tax_at_rates(T, Y, :taxable_income) = Plain
+        tax_at_rates(T, Y, :at_ordinary_rates) = Ordinary
+        at_0_percent(T, Y) = Free
+        at_15_percent(T, Y) = Fifteen
+        at_20_percent(T, Y) = Twenty
+        at_25_percent(T, Y) = Quarter
+        at_28_percent(T, Y) = Rest
+
+rule no-net-capital-gain "with none, the tax the table gives on taxable income"
+    tax_before_g(T, Y) = Plain
+    when
+        tax_at_rates(T, Y, :taxable_income) = Plain
+        net_capital_gain(T, Y) = Gain
+        Gain <= 0
+
+# ---- (g): a child's unearned income, taxed as if the parent's
+
+fact age_at_close(Child, Year) = Age: number "the age attained before the close of the taxable year"
+    attested by Child
+fact meets_age_requirements(Child, Year)
+    "meets the age requirements of section 152(c)(3), read without its subparagraph (B)"
+    attested by Child
+fact earned_income(Child, Year) = Amount "earned income, as section 911(d)(2) defines it"
+    attested by Child
+fact support(Child, Year) = Amount
+    "the individual's support (section 152(c)(1)(D), after section 152(f)(5) read without its subparagraph (A))"
+    attested by Child
+fact parent_alive_at_close(Child, Year) "either parent is alive at the close of the taxable year"
+    attested by Child
+fact income_not_from_earnings(Child, Year) = Amount
+    "the portion of adjusted gross income not attributable to earned income; what a qualified disability trust distributes counts as earned (paragraph (4)(C))"
+    attested by Child
+fact deductions_against_it(Child, Year) = Amount
+    "if the child itemizes: the itemized deductions directly connected with producing that portion"
+    attested by Child
+fact parent(Child, Parent) "a parent of the child; parents who make a joint return are one"
+    attested by Child or Parent
+fact custodial_parent(Child, Year) = Parent "the custodial parent, within the meaning of section 152(e)"
+    attested by Child or Parent
+fact gross_income(Child, Year) = Amount "gross income for the taxable year"
+    attested by Child
+fact only_interest_and_dividends(Child, Year)
+    "gross income is only from interest and dividends (including Alaska Permanent Fund dividends)"
+    attested by Child
+fact paid_or_withheld_in_own_name(Child, Year)
+    "estimated tax was paid in the child's name and TIN, or tax was deducted and withheld under section 3406"
+    attested by Child
+fact elects_for(Parent, Child, Year) "the parent elects to claim the child's income on the parent's return"
+    attested by Parent
+
+fact elects_repeal_for(Child, Year)
+    "elects that the repeal of paragraph (j)(4) apply to a taxable year beginning in 2018 or 2019 (Pub. L. 116-94, div. O, section 501(c)(3), noted on page 37)"
+    attested by Child
+
+term dependent_limit(Year) = Amount
+    "the amount in effect for the taxable year under section 63(c)(5)(A)"
+
+rule 1(g)(2)(A)(i) "the subsection applies to a child under 18 at the close of the year, with a parent living, who files no joint return"
+    cites "has not attained age 18 before the close of the taxable year"
+    cites 1(g)(2)(B) "either parent of such child is alive at the close of the taxable year"
+    cites 1(g)(2)(C) "such child does not file a joint return for the taxable year"
+    child_under_g(C, Y)
+    when
+        age_at_close(C, Y) = Age
+        Age < 18
+        parent_alive_at_close(C, Y)
+        not joint_return(C, Y)
+
+rule 1(g)(2)(A)(ii) "and to one older who meets the age requirements and earns no more than half of his support"
+    cites 1(g)(2)(A)(ii)(I) "meets the age requirements of section 152(c)(3)"
+    cites 1(g)(2)(A)(ii)(II) "does not exceed one-half of the amount of the individual's support"
+    cites 1(g)(2)(B) "either parent of such child is alive at the close of the taxable year"
+    cites 1(g)(2)(C) "such child does not file a joint return for the taxable year"
+    child_under_g(C, Y)
+    when
+        age_at_close(C, Y) = Age
+        Age >= 18
+        meets_age_requirements(C, Y)
+        earned_income(C, Y) = Earned
+        support(C, Y) = Support
+        Earned <= Support / 2
+        parent_alive_at_close(C, Y)
+        not joint_return(C, Y)
+
+rule 1(g)(4)(A) "net unearned income: income not from earnings, over the dependent's limit plus the greater of that limit and the deductions against it"
+    cites "means the excess of"
+    cites 1(g)(4)(A)(i) "the portion of the adjusted gross income for the taxable year which is not attributable to earned income"
+    cites 1(g)(4)(A)(ii)(I) "the amount in effect for the taxable year under section 63(c)(5)(A)"
+    cites 1(g)(4)(A)(ii)(II) "the greater of the amount described in subclause (I)"
+    unearned_over_limit(C, Y) = max($0, Unearned - (Limit + max(Limit, Deducted)))
+    when
+        child_under_g(C, Y)
+        income_not_from_earnings(C, Y) = Unearned
+        dependent_limit(Y) = Limit
+        Deducted = sum of deductions_against_it(C, Y)
+
+rule 1(g)(4)(B) "but not more than the child's taxable income"
+    cites "shall not exceed the individual's taxable income"
+    net_unearned_income(C, Y) = min(Over, Income)
+    when
+        unearned_over_limit(C, Y) = Over
+        taxable_income(C, Y) = Income
+
+rule 1(g)(5)(A) "the parent whose income counts: of parents not married, the custodial parent"
+    cites "the custodial parent (within the meaning of section 152(e)) of the child"
+    parent_under_g(C, Y) = P
+    when
+        child_under_g(C, Y)
+        custodial_parent(C, Y) = P
+        not married(P, Y)
+
+rule 1(g)(5)(B) "of married parents filing separately, the one with the greater taxable income"
+    cites "the individual with the greater taxable income"
+    parent_under_g(C, Y) = P
+    when
+        child_under_g(C, Y)
+        parent(C, P)
+        married(P, Y)
+        not joint_return(P, Y)
+        taxable_income(P, Y) = Mine
+        parent(C, Other)
+        taxable_income(Other, Y) = Theirs
+        Mine > Theirs
+
+rule one-return "of parents who make a joint return, that return"
+    parent_under_g(C, Y) = P
+    when
+        child_under_g(C, Y)
+        parent(C, P)
+        married(P, Y)
+        joint_return(P, Y)
+
+rule children-of-parent "a parent's children to whom the subsection applies, and the net unearned income of each"
+    unearned_of_child(P, Y, C) = Unearned
+    when
+        parent_under_g(C, Y) = P
+        net_unearned_income(C, Y) = Unearned
+
+rule 1(g)(3)(A)(i) "the parent's taxable income, as if it included the net unearned income of all those children"
+    cites "if such income included the net unearned income of all children of the parent to whom this subsection applies"
+    figured_on(P, Y, :with_childrens_income) = Income + Unearned
+    when
+        taxable_income(P, Y) = Income
+        Unearned = sum of unearned_of_child(P, Y, _)
+        Unearned > 0
+
+rule 1(g)(3)(A) "allocable parental tax: the tax on that, over the parent's tax without this subsection"
+    cites "means the excess of"
+    cites 1(g)(3)(A)(ii) "the tax imposed by this section on the parent without regard to this subsection"
+    allocable_parental_tax(P, Y) = max($0, With - Without)
+    when
+        tax_at_rates(P, Y, :with_childrens_income) = With
+        tax_before_g(P, Y) = Without
+
+rule 1(g)(3)(B) "a child's share of it: as the child's net unearned income is to that of all the children"
+    cites "bears the same ratio to the total allocable parental tax as the child's net unearned income bears to the aggregate net unearned income of all children"
+    childs_share(C, Y) = Allocable * (Unearned / All)
+    when
+        parent_under_g(C, Y) = P
+        allocable_parental_tax(P, Y) = Allocable
+        net_unearned_income(C, Y) = Unearned
+        All = sum of unearned_of_child(P, Y, _)
+        All > 0
+
+rule 1(g)(1)(B)(i) "the child's taxable income, less the net unearned income"
+    cites "if the taxable income of such child for the taxable year were reduced by the net unearned income of such child"
+    figured_on(C, Y, :less_unearned_income) = Income - Unearned
+    when
+        net_unearned_income(C, Y) = Unearned
+        taxable_income(C, Y) = Income
+
+rule 1(g)(1) "the child's tax is the greater of the tax without this subsection, and the tax on the rest plus the child's share"
+    cites "shall be equal to the greater of"
+    cites 1(g)(1)(A) "the tax imposed by this section without regard to this subsection"
+    cites 1(g)(1)(B)(ii) "such child's share of the allocable parental tax"
+    tax_after_g(C, Y) = max(Without, Rest + Share)
+    when
+        child_under_g(C, Y)
+        tax_before_g(C, Y) = Without
+        tax_at_rates(C, Y, :less_unearned_income) = Rest
+        childs_share(C, Y) = Share
+
+rule no-unearned-income "with no net unearned income, the two are the same"
+    tax_after_g(C, Y) = Without
+    when
+        tax_before_g(C, Y) = Without
+        net_unearned_income(C, Y) = Unearned
+        Unearned <= 0
+
+rule not-such-a-child "for anyone else, the tax without this subsection"
+    tax_after_g(T, Y) = Without
+    when
+        tax_before_g(T, Y) = Without
+        not child_under_g(T, Y)
+
+rule child-with-gain "how subsection (h) bears on what (g) figures, where the child has a net capital gain"
+    overrides 1(g)(1)
+    tax_after_g(C, Y) = unencoded
+    when
+        net_unearned_income(C, Y) = Unearned
+        Unearned > 0
+        net_capital_gain(C, Y) = Gain
+        Gain > 0
+
+rule parent-with-gain "or the parent has"
+    overrides 1(g)(1)
+    tax_after_g(C, Y) = unencoded
+    when
+        net_unearned_income(C, Y) = Unearned
+        Unearned > 0
+        parent_under_g(C, Y) = P
+        net_capital_gain(P, Y) = Gain
+        Gain > 0
+
+rule 1(g)(7)(A) "a parent may elect to take onto the parent's return a child's income of interest and dividends only, over the limit and under ten times it, with nothing paid or withheld in the child's name"
+    cites "If"
+    cites 1(g)(7)(A)(i) "only from interest and dividends"
+    cites 1(g)(7)(A)(ii) "less than 10 times the amount so described"
+    cites 1(g)(7)(A)(iii) "no estimated tax payments for such year are made in the name and TIN of such child"
+    cites 1(g)(7)(A)(iv) "elects the application of subparagraph (B)"
+    on_return_of(C, Y) = P
+    when
+        child_under_g(C, Y)
+        parent_under_g(C, Y) = P
+        elects_for(P, C, Y)
+        only_interest_and_dividends(C, Y)
+        gross_income(C, Y) = Gross
+        dependent_limit(Y) = Limit
+        Gross > Limit
+        Gross < Limit * 10
+        not paid_or_withheld_in_own_name(C, Y)
+
+rule 1(g)(7)(A)-child "the child is then treated as having no gross income"
+    overrides 1(g)(1) no-unearned-income child-with-gain parent-with-gain
+    cites 1(g)(7)(A) "such child shall be treated"
+    tax_after_g(C, Y) = $0
+    when
+        on_return_of(C, Y) = _
+        taxable_income(C, Y) = _
+
+rule 1(g)(7)(B)(ii)(II) "and the parent's tax goes up, for each such child, by 10 percent of the lesser of the limit and the child's gross income over it"
+    cites "for each such child, 10 percent of the lesser of"
+    added_for_child(P, Y, C) = min(Limit, Gross - Limit) * 10%
+    when
+        on_return_of(C, Y) = P
+        gross_income(C, Y) = Gross
+        dependent_limit(Y) = Limit
+
+rule 1(g)(7)(B)(ii) "the tax, with what such elections add"
+    cites "shall be the amount equal to the sum of"
+    tax_as_figured(T, Y) = Tax + Added
+    when
+        tax_after_g(T, Y) = Tax
+        Added = sum of added_for_child(T, Y, _)
+
+# ---- the tax imposed, as far as these pages settle it
+
+rule not-settled "this edition does not settle it: before 2018 the text was not as it is here; after 2025 the edition does not reach; or the price indexes the year's tables are prescribed from are not on record"
+    tax_imposed(T, Y) = unencoded
+    when
+        taxable_income(T, Y) = _
+
+rule 1(j)(1) "for a taxable year beginning in 2018 through 2025: the tax as the section figures it, with the tables of subsection (j)"
+    overrides not-settled
+    cites "In the case of a taxable year beginning after December 31, 2017, and before January 1, 2026"
+    cites 1(j)(1)(B) "shall be applied as provided in paragraphs (2) through (6)"
+    tax_imposed(T, Y) = Tax
+    when
+        tax_as_figured(T, Y) = Tax
+        Y >= 2018
+        Y <= 2025
+
+rule under-j-4 "but a child to whom (g) applies, in 2018 or 2019, was taxed under paragraph (j)(4), since repealed, unless the repeal was elected for the year"
+    overrides 1(j)(1)
+    cites PL116-94.501(c) "to also apply to taxable years of the taxpayer which begin in 2018, 2019, or both"
+    tax_imposed(C, Y) = unencoded
+    when
+        child_under_g(C, Y)
+        Y >= 2018
+        Y <= 2019
+        not elects_repeal_for(C, Y)
+
+rule 1-in-1993 "for a taxable year beginning in 1993, with no net capital gain and no child's unearned income in play: the tax the printed table gives"
+    overrides not-settled
+    cites PL103-66.13201(c) "shall apply to taxable years beginning after December 31, 1992"
+    tax_imposed(T, 1993) = Tax
+    when
+        tax_at_rates(T, 1993, :taxable_income) = Tax
+        net_capital_gain(T, 1993) = Gain
+        Gain <= 0
+        not child_under_g(T, 1993)
+        Added = sum of added_for_child(T, 1993, _)
+        Added <= 0

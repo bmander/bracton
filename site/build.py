@@ -28,7 +28,13 @@ ROOT = HERE.parent
 CACHE, OUT = HERE / "cache", HERE / "build"
 TITLE = json.loads((HERE / "title26.json").read_text())
 # each file of rules shown, and the chapters of the title whose text it cites
-RULES = {"rules/fica.brac": ["subtitleC-chap21"], "rules/fit.brac": ["subtitleC-chap24"]}
+RULES = {"rules/title26/sec1.brac": ["subtitleA-chap1-subchapA-partI"],
+         "rules/title26/sec1_notes.brac": ["subtitleA-chap1-subchapA-partI"],
+         "rules/title26/sec2.brac": ["subtitleA-chap1-subchapA-partI"],
+         "rules/title26/sec3.brac": ["subtitleA-chap1-subchapA-partI"],
+         "rules/fica.brac": ["subtitleC-chap21"], "rules/fit.brac": ["subtitleC-chap24"]}
+# a file whose rules cite provisions set out as notes: the section they are printed under
+NOTES = {"rules/title26/sec1.brac": "1", "rules/title26/sec1_notes.brac": "1"}
 N = TITLE["pages"]
 POINTS = (612, 792)                       # a page of the official PDF
 UNIT = 850 / POINTS[0]                    # the page script draws a page 850 wide
@@ -79,6 +85,61 @@ class Printed:
         at = self.text.find(n, start)
         return (at, at + len(n)) if at >= 0 else None
 
+    def noted(self, place, words):
+        """Where a note says some words. A place written PL103-66.13201(d) is section 13201(d) of
+        Pub. L. 103-66: the words are those nearest after the note that names it, by as much of the
+        provision as the note's heading gives."""
+        n = norm(words)
+        hits = [m.start() for m in re.finditer(re.escape(n), self.text)]
+        law = re.fullmatch(r"PL(\d+)-(\d+)\.(\d+)((?:\([^)]+\))*)", place)
+        if not law or not hits:
+            return (hits[0], hits[0] + len(n)) if hits else None
+        parts = re.findall(r"\(([^)]+)\)", law[4])
+        for keep in range(len(parts), -1, -1):
+            named = [m.end() for m in re.finditer(f"publ{law[1]}{law[2]}[a-z0-9]{{0,60}}?(?<![0-9]){law[3]}{''.join(parts[:keep])}"
+                                                  "(?![0-9])", self.text)]
+            near = [(h - max(a for a in named if a <= h), h) for h in hits if any(a <= h for a in named)]
+            if near:
+                at = min(near)[1]
+                return (at, at + len(n))
+        return None
+
+    def aligned(self, text, start=0):
+        """Where a paragraph is printed, as runs of letters: one run, or several where a footnote, a
+        column or a page comes between its parts. None if less than nine tenths of it is found."""
+        n = norm(text)
+        whole = self.text.find(n, start)
+        if whole >= 0:
+            return [(whole, whole + len(n))]
+        runs, at, found = [], 0, 0
+        while at < len(n):
+            seed = n[at:at + 24]
+            hit = self.text.find(seed, start)
+            if hit < 0:
+                hit = self.text.find(seed)
+            if hit < 0 or len(seed) < 8:
+                at += 1
+                continue
+            size = len(seed)
+            while at + size < len(n) and hit + size < len(self.text) and self.text[hit + size] == n[at + size]:
+                size += 1
+            runs.append((hit, hit + size))
+            at, found = at + size, found + size
+        return runs if found >= 0.9 * len(n) else None
+
+    def placed(self, paras, at, start):
+        """Where the paragraph at that place in a section is printed. A short one, or one the section
+        says twice, is known by what is printed before and after it."""
+        n = norm(paras[at]["t"])
+        before = norm(paras[at - 1]["t"]) if at else ""
+        after = norm(paras[at + 1]["t"]) if at + 1 < len(paras) else ""
+        for lead, tail in ((before, after), ("", after), (before, "")):
+            if lead or tail:
+                hit = self.text.find(lead + n + tail, start)
+                if hit >= 0:
+                    return [(hit + len(lead), hit + len(lead) + len(n))]
+        return self.aligned(paras[at]["t"], start) if len(n) >= 30 else None
+
     def rects(self, a, z):
         """A rectangle for each printed line of the words holding letters a..z: [page - 1, x, y, w, h]."""
         lines = []
@@ -111,35 +172,45 @@ def located(pdf):
             for cite in block.pop("cites"):
                 where = f"{f['path']}:{block['line'] + cite['line']}: cites {cite['place']}"
                 m = re.fullmatch(r"(\d+[A-Z]?)((?:\([^)]+\))+)", cite["place"])
-                if not m or m[1] not in text:
+                number = m[1] if m and m[1] in text else NOTES.get(f["path"])
+                if not number:
                     sys.exit(f"{where}: not a subsection of a section whose text was fetched")
-                number, path = m[1], m[2]
                 sec = text[number]
                 if number not in printed:
                     after = [p for p in starts if p > sec["page"]]
                     printed[number] = Printed(pdf, sec["page"], min((after[0] if after else N) + 1, sec["page"] + 40, N))
                 p = printed[number]
+                if not m or m[1] not in text:              # a provision set out as a note under the section
+                    hit = cite["words"] and p.noted(cite["place"], cite["words"])
+                    if not hit:
+                        sys.exit(f"{where}: the notes under section {number} do not say \"{cite['words']}\"")
+                    key = (number, cite["place"], hit)
+                    found[key] = {"sec": number, "cite": cite["place"], "runs": [hit], "head": 0, "wash": p.rects(*hit)}
+                    block["links"].append({"p": key, "line": cite["line"], "phrase": p.rects(*hit)})
+                    continue
+                path = m[2]
                 key = (number, path)
                 if key not in found:
-                    para = next((x for x in sec["paras"] if x["c"] == path and not x["h"]), None)
-                    if not para:
+                    at = next((i for i, x in enumerate(sec["paras"]) if x["c"] == path and not x["h"]), None)
+                    if at is None:
                         sys.exit(f"{where}: section {number} has no {path}")
                     head = p.find(f"{number} {sec['title'][:30]}") or (0, 0)
-                    hit = p.find(para["t"], head[1])
-                    if not hit:                                   # a footnote or a head broke it: tie its ends
-                        n = norm(para["t"])
-                        a = p.find(n[:60], head[1])
-                        z = a and p.find(n[-40:], a[0])
-                        hit = (a[0], z[1]) if a and z and 0.7 < (z[1] - a[0]) / len(n) < 1.4 else None
-                    if not hit:
+                    runs = p.placed(sec["paras"], at, head[1])
+                    if not runs:
                         sys.exit(f"{where}: not printed as the text has it")
-                    found[key] = {"sec": number, "cite": path, "span": hit, "wash": p.rects(*hit)}
+                    found[key] = {"sec": number, "cite": path, "runs": runs, "head": head[1],
+                                  "wash": [r for run in runs for r in p.rects(*run)]}
                 passage = found[key]
                 link = {"p": key, "line": cite["line"]}
                 if cite["words"]:
-                    hit = p.find(cite["words"], passage["span"][0])
-                    if not hit or hit[1] > passage["span"][1]:
-                        sys.exit(f"{where}: {number}{path} does not say \"{cite['words']}\"")
+                    n = norm(cite["words"])
+                    hit = next(((a + at, a + at + len(n)) for a, z in passage["runs"]
+                                for at in [p.text[a:z].find(n)] if at >= 0), None)
+                    # words set apart from the paragraph they belong to, as a table under it is:
+                    # the next place they are printed after it, or else the first in the section
+                    hit = hit or p.find(n, passage["runs"][-1][1]) or p.find(n, passage["head"]) or p.find(n)
+                    if not hit:
+                        sys.exit(f"{where}: section {number} does not say \"{cite['words']}\"")
                     link["phrase"] = p.rects(*hit)
                 block["links"].append(link)
     keys = sorted(found, key=lambda k: found[k]["wash"][0][:1] + [found[k]["wash"][0][1] > 425] + found[k]["wash"][0][2:3])

@@ -1,0 +1,114 @@
+public sec3 "Tax tables for individuals: 26 U.S.C. 3, and the cross references of section 5 (United States Code, 2024 edition, pages 58 to 60)"
+# Section 3 of the income tax, as the 2024 edition prints it: the tax an individual finds in the
+# tables the Secretary prescribes, in lieu of the tax of section 1. Section 4 is repealed. Section 5
+# is a list of cross references (to sections 871, 891, 1441, 55, 692 and 1341) and decides nothing.
+#
+# The tables themselves are not in the Code. A line of them is a fact the Secretary states: for a
+# year and a tax rate category, the tax on taxable income of at least one amount and less than
+# another. The tax rate category is the table of section 1 the taxpayer falls under.
+#
+# Read into the text, where it does not say so in words:
+#   - an amount under $20,000 is not a ceiling amount, whoever determines it;
+#   - how the tables bear on a taxpayer with a net capital gain, or one section 1(g) touches, is in
+#     the forms and not the text, and is an open issue. The text has the table tax "in lieu of the
+#     tax imposed by section 1"; the forms use the tables inside the computation of section 1(h).
+# Not encoded: that the tables be computed "on the basis of the rates prescribed by section 1",
+# which binds the Secretary; (d) and (e), which point to sections 63 and 6014. Of the notes on pages
+# 58 to 60: the amendments and their effective dates.
+
+use rules.title26.sec1
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/3"
+
+types Taxpayer: party, Year: number, Amount: USD, Table: symbol
+
+fact itemizes(Taxpayer, Year) "itemizes his deductions for the taxable year"
+    attested by Taxpayer
+fact short_period_return(Taxpayer, Year)
+    "makes a return under section 443(a)(1) for a period of less than 12 months, on account of a change in annual accounting period"
+    attested by Taxpayer
+fact ceiling_determined(Year, Table) = Amount
+    "the amount the Secretary determined as the ceiling for the tax rate category"
+    attested by :secretary
+fact tables_cover_itemizers(Year)
+    "the Secretary provides that the section applies also, for the taxable year, to individuals who itemize their deductions"
+    attested by :secretary
+fact table_tax(Year, Table, Least: USD, Under: USD) = Amount
+    "a line of the tables the Secretary prescribed for the taxable year: the tax, in the tax rate category, on taxable income of at least the first amount and less than the second"
+    attested by :secretary
+
+rule 3(a)(2) "the ceiling amount: what the Secretary determines for the category, and not less than $20,000"
+    cites "the amount (not less than $20,000) determined by the Secretary for the tax rate category in which such taxpayer falls"
+    ceiling_amount(Y, Tab) = Ceiling
+    when
+        ceiling_determined(Y, Tab) = Ceiling
+        Ceiling >= $20,000
+
+rule 3(a)(1)(A) "the tables are for an individual who does not itemize"
+    cites "who does not itemize his deductions for the taxable year"
+    reached_by_tables(T, Y)
+    when
+        individual(T)
+        taxable_income(T, Y) = _
+        not itemizes(T, Y)
+
+rule 3(a)(3) "and for one who does, where the Secretary so provides"
+    cites "The Secretary may provide that this section shall apply also for any taxable year to individuals who itemize their deductions"
+    reached_by_tables(T, Y)
+    when
+        individual(T)
+        itemizes(T, Y)
+        tables_cover_itemizers(Y)
+
+rule 3(a)(1) "the tax under the tables: for an individual whose taxable income is not over the ceiling amount, what the line of the table for that income shows"
+    cites "a tax determined under tables, applicable to such taxable year, which shall be prescribed by the Secretary"
+    cites 3(a)(1)(B) "whose taxable income for such taxable year does not exceed the ceiling amount"
+    cites 3(b)(1) "an individual making a return under section 443(a)(1) for a period of less than 12 months"
+    cites 3(b)(2) "an estate or trust"
+    table_tax_on(T, Y) = Tax
+    when
+        reached_by_tables(T, Y)
+        taxable_income(T, Y) = Income
+        table_for(T, Y) = Tab
+        ceiling_amount(Y, Tab) = Ceiling
+        Income <= Ceiling
+        not short_period_return(T, Y)
+        not estate(T)
+        not trust(T)
+        table_tax(Y, Tab, Least, Under) = Tax
+        Income >= Least
+        Income < Under
+
+rule 3(c) "that tax is imposed in lieu of the tax of section 1, and is treated as imposed by it"
+    overrides sec1/not-settled sec1/1(j)(1) sec1/1-in-1993
+    cites 3(a)(1) "In lieu of the tax imposed by section 1"
+    cites "the tax imposed by this section shall be treated as tax imposed by section 1"
+    tax_imposed(T, Y) = Tax
+    when
+        table_tax_on(T, Y) = Tax
+
+rule with-gain "a net capital gain is beyond what the tables say"
+    beyond_the_tables(T, Y)
+    when
+        net_capital_gain(T, Y) = Gain
+        Gain > $0
+
+rule with-child "so is a child to whom section 1(g) applies"
+    beyond_the_tables(T, Y)
+    when
+        child_under_g(T, Y)
+
+rule with-childs-income "and a parent whose tax takes in a child's income"
+    beyond_the_tables(T, Y)
+    when
+        taxable_income(T, Y) = _
+        Added = sum of added_for_child(T, Y, _)
+        Added > $0
+
+rule 3-and-1(g)-or-(h) "how the tables bear on a net capital gain, or on what section 1(g) does, is in the forms and not the text"
+    overrides 3(c) sec1/under-j-4
+    tax_imposed(T, Y) = unencoded
+    when
+        table_tax_on(T, Y) = _
+        beyond_the_tables(T, Y)

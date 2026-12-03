@@ -1,4 +1,4 @@
-"""What each rule and table of some files cites, as JSON, for the site's build.
+"""The declarations, rules and tables of some files, and what each cites, as JSON, for the site's build.
 
     python3 site/cites.py rules/fica.brac rules/fit.brac
 """
@@ -12,23 +12,30 @@ sys.path.insert(0, str(ROOT))
 from bracton import lang  # noqa: E402
 
 
+SHOWN = ("unit", "fact", "term", "judgment", "rule", "table")
+
+
 def cited(path: Path) -> dict:
-    """The file's blocks that cite, each with its text and where each cite is written in it."""
+    """The file's blocks, each with its text and where each cite is written in it."""
     program = lang.load(path)
     main = program.main
     lines = path.read_text().splitlines()
-    blocks = {}
+    blocks, first = {}, None
+    for n, line in enumerate(lines):
+        if line[:1].isspace() and line.strip() and first is not None:
+            blocks[first]["code"] += "\n" + line
+        elif line.split()[:1] and line.split()[0] in SHOWN and not line[:1].isspace():
+            first = n
+            blocks[n] = {"line": n + 1, "code": line, "cites": []}
+        else:
+            first = None                       # a blank line, a comment or another kind of block ends it
+    starts = sorted(blocks)
     for rule in program.rules:
         for c in rule.cites:
             if c.where.path != main.path:
                 continue
-            first = c.where.line - 1
-            while lines[first][:1].isspace():
-                first -= 1
-            last = first + 1
-            while last < len(lines) and lines[last][:1].isspace() and lines[last].strip():
-                last += 1
-            block = blocks.setdefault(first, {"line": first + 1, "code": "\n".join(lines[first:last]), "cites": []})
+            first = max(s for s in starts if s < c.where.line)
+            block = blocks[first]
             cite = {"place": c.place, "words": c.words, "line": c.where.line - 1 - first, "url": c.url}
             if cite not in block["cites"]:
                 block["cites"].append(cite)

@@ -21,8 +21,10 @@
     --sheet-ink: #1b2126;
     --sheet-soft: #55606b;
     --sheet-kw: #1c3fb0;
+    --sheet-head: #a84300;    /* the name a rule concludes */
     --sheet-lit: #fdf0b4;
     --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -46,6 +48,20 @@
   .controls button { height: 30px; min-width: 30px; padding: 0 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
                      font-size: 13px; font-weight: 500; }
   .controls button:hover { border-color: var(--ink-soft); }
+
+  /* where a name is defined and used: a small list beside the name that was clicked */
+  .names { position: absolute; width: min(380px, calc(100% - 32px)); max-height: min(60%, 460px); overflow-y: auto; padding: 10px 0 6px;
+           background: var(--panel); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 6px 24px rgba(0, 0, 0, .28); }
+  .names h2 { margin: 0 12px 4px; font: 600 14px/1.3 var(--mono); overflow-wrap: anywhere; }
+  .names h3 { margin: 8px 12px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); }
+  .names ul { list-style: none; margin: 0; padding: 0; }
+  .names li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; padding: 5px 12px; text-align: left; }
+  .names li button:hover, .names li button:focus-visible { background: var(--wash); color: var(--page-ink); outline: none; }
+  .names .what { font: 600 12.5px/1.35 var(--mono); overflow-wrap: anywhere; }
+  .names .what span { font-weight: 400; color: var(--ink-soft); }
+  .names .page { font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .names .gloss { grid-column: 1 / -1; font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
+  .names li button:hover .gloss, .names li button:hover .page, .names li button:hover .what span { color: var(--page-ink); }
 </style>
 
 <section class="table" aria-label="Title 26 of the United States Code, page by page, with Bracton laid beside the pages it encodes">
@@ -55,6 +71,7 @@
     <button id="in" aria-label="Zoom in">+</button>
     <button id="fit">Whole title</button>
   </div>
+  <div class="names" id="names" role="dialog" aria-label="Where the name is defined and used" tabindex="-1" hidden></div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -68,5 +85,48 @@
   $('in').addEventListener('click', () => plane.zoomBy(1.8));
   $('out').addEventListener('click', () => plane.zoomBy(1 / 1.8));
   $('fit').addEventListener('click', () => plane.fit());
+  // Where a name is defined and where it is used, listed beside the name when it is clicked.
+  const names = $('names'), canvas = $('plane');
+  const close = () => { names.hidden = true; };
+  function listed(title, entries) {
+    if (!entries.length) return [];
+    const head = document.createElement('h3'), list = document.createElement('ul');
+    head.textContent = title;
+    for (const entry of entries) {
+      const item = document.createElement('li'), go = document.createElement('button');
+      const what = document.createElement('span'), page = document.createElement('span'), kind = document.createElement('span');
+      what.className = 'what'; page.className = 'page';
+      kind.textContent = entry.kind + ' ';
+      what.append(kind, entry.label);
+      page.textContent = entry.here ? 'here' : 'p. ' + entry.page;
+      go.append(what, page);
+      if (entry.gloss) { const gloss = document.createElement('span'); gloss.className = 'gloss'; gloss.textContent = entry.gloss; go.append(gloss); }
+      go.addEventListener('click', () => { close(); plane.goTo(entry); canvas.focus(); });
+      item.append(go); list.append(item);
+    }
+    return [head, list];
+  }
+  plane.onnames = (found, x, y) => {
+    const title = document.createElement('h2');
+    title.textContent = found.name;
+    const defined = listed(found.defined.some(d => d.kind === 'rule' || d.kind === 'table') ? 'Defined by' : 'Declared', found.defined);
+    const used = listed('Used by', found.used);
+    // clicked where it is defined, its uses come first; clicked where it is used, its definitions do
+    names.replaceChildren(title, ...(found.defines ? [...used, ...defined] : [...defined, ...used]));
+    names.scrollTop = 0;
+    names.hidden = false;
+    const box = canvas.getBoundingClientRect();
+    names.style.left = Math.max(16, Math.min(x + 14, box.width - names.offsetWidth - 16)) + 'px';
+    names.style.top = Math.max(12, Math.min(y + 14, box.height - names.offsetHeight - 12)) + 'px';
+    names.focus();
+  };
+  canvas.addEventListener('pointerdown', close);
+  canvas.addEventListener('wheel', close, { passive: true });
+  names.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); canvas.focus(); } });
+
+  // a link may name a page: #p25
+  const toNamedPage = () => { const m = /^#p(\d+)$/.exec(location.hash); if (m) plane.toPage(+m[1]); };
+  plane.onready = toNamedPage;
+  window.addEventListener('hashchange', toNamedPage);
 })();
 </script>

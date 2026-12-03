@@ -23,9 +23,9 @@
 
   const WORDS = new Set(('rule table fact term judgment event answer public use types link row when where not and or of for by ' +
     'attested otherwise unencoded overrides disapplies cites source sum min max count latest over').split(' '));
-  const TOKEN = /(#.*$)|("(?:[^"\\]|\\.)*")|([A-Za-z_][\w]*)|(\s+)|(.)/g;
+  const TOKEN = /(#.*$)|("(?:[^"]|"")*")|([A-Za-z_][\w]*)|(\s+)|(.)/g;
 
-  function tokens(line, first) {
+  function tokens(line, first, concludes) {
     const out = [];
     let m, labelNext = false, i = 0;
     TOKEN.lastIndex = 0;
@@ -40,9 +40,17 @@
         continue;
       }
       if (m[3] === 'cites' || (first && i === 0 && (m[3] === 'rule' || m[3] === 'table'))) labelNext = true;
+      const head = concludes && i <= 1 && m[3] && m[3].toLowerCase() === concludes;    // the name the block concludes or declares
       if (!m[4]) i++;
-      out.push({ t: m[0], k: kind });
+      out.push({ t: m[0], k: head ? 'head' : kind });
     }
+    return out;
+  }
+
+  /** The kind of ink for each character of a line of a block. */
+  function inked(b, n) {
+    const names = n === 0 ? b.declares : n === b.concludedOn ? b.concludes : null, out = [];
+    for (const tok of tokens(b.lines[n], n === 0, names)) for (let i = 0; i < tok.t.length; i++) out.push(tok.k);
     return out;
   }
 
@@ -72,23 +80,187 @@
       link.passage = passages[link.p];
       if (!b.passages.includes(link.passage)) b.passages.push(link.passage);
       if (!link.passage.blocks.includes(b.id)) link.passage.blocks.push(b.id);
-      for (const r of link.phrase || []) onPage.get(r[0]).phrase.push({ r, p: link.passage, block: b.id });
+      for (const r of link.phrase || []) onPage.get(r[0]).phrase.push({ r, link });
     }
-    b.home = Math.min(...b.passages.map(p => p.slot));
+    b.ink = [];
+    b.home = b.passages.length ? Math.min(...b.passages.map(p => p.slot)) : -1;
     blocks.push(b);
   }));
+  // A block that cites nothing (a declaration, a rule that only helps) lies with the next block of
+  // its file that does, or after the last.
+  for (const file of C.files) {
+    const citing = file.blocks.filter(b => b.passages.length);
+    for (const b of file.blocks) if (!b.passages.length) {
+      b.with = citing.find(c => c.id > b.id) || citing[citing.length - 1] || null;
+      b.home = b.with ? b.with.home : -1;
+    }
+  }
 
   // ---- where everything lies: pages in rows, a new row for each subtitle, a sheet after an encoded page
 
-  const beside = new Map();                     // slot -> where its sheet lies
+  // What in a block's text leads somewhere: a `cites` to the words it quotes, a label after
+  // `overrides` to that rule, and a name to the rule or table that concludes it. For each line of
+  // the block, the stretches of it that lead: { from, to, link } or { from, to, block }. A variable
+  // leads nowhere, and is marked so that it lights wherever the block writes it: { from, to, variable }.
+  const VARIABLE = /"(?:[^"]|"")*"|(?<![\p{L}\p{N}_:])(?<!\d-)(\p{Lu}[\p{L}\p{N}_]*)(?!\s*\()/gu;
+  function variables(code, out) {
+    let m;
+    VARIABLE.lastIndex = 0;
+    while ((m = VARIABLE.exec(code))) if (m[1]) out.push({ from: m.index, to: m.index + m[1].length, variable: m[1] });
+  }
+  /** A line without its comment. */
+  function uncommented(text) {
+    let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === '"') quoted = !quoted;
+      else if (text[i] === '#' && !quoted) return text.slice(0, i);
+    }
+    return text;
+  }
+  const FUNCTIONS = new Set(('max min cents dollars whole minor unit_of year next_month month month_end add_months ' +
+    'quarter_start quarter_end quarter_of month_of start end day nearest floor weekday').split(' '));
+  const SETTING = new Set(['overrides', 'disapplies', 'waivable', 'source', 'cites', 'from', 'until']);
+  const concludes = new Map(), labelled = new Map(), declared = new Map();
+  const firstWord = text => text.trim().split(/\s+/)[0];
+  for (const b of blocks) {
+    const kind = firstWord(b.lines[0]), label = b.lines[0].trim().split(/\s+/)[1];
+    if (kind !== 'rule' && kind !== 'table') {            // a fact, a term, a judgment: what the name means
+      const named = /^\w+\s+([A-Za-z_]\w*)\s*\(/.exec(b.lines[0]);
+      if (named) { b.declares = named[1].toLowerCase(); declared.set(b.declares, b); }
+      continue;
+    }
+    if (!labelled.has(label)) labelled.set(label, b);
+    const head = b.lines.slice(1).find(l => !SETTING.has(firstWord(l)));
+    const m = head && firstWord(head) !== 'when' && /^\s*([A-Za-z_]\w*)\s*\(/.exec(head);
+    if (m) {
+      b.concludes = m[1].toLowerCase();
+      b.concludedOn = b.lines.indexOf(head);
+      if (!concludes.has(b.concludes)) concludes.set(b.concludes, []);
+      concludes.get(b.concludes).push(b);
+    }
+  }
+  const usedBy = new Map();                     // name -> the blocks that read it, each with the first line that does
+  const definedBy = name => [declared.get(name), ...(concludes.get(name) || [])].filter(Boolean);
+  for (const b of blocks) {
+    b.leads = b.lines.map((text, n) => {
+      const out = [];
+      if (n === 0) {
+        const at = b.declares ? text.toLowerCase().indexOf(b.declares + '(') : -1;
+        if (at >= 0) out.push({ from: at, to: at + b.declares.length, name: b.declares, defines: true });
+        if (b.declares) variables(uncommented(text), out);       // a rule's or a table's first line is its label
+        return out;
+      }
+      const code = uncommented(text);
+      let m;
+      const marks = [], word = /"(?:[^"]|"")*"|[^\s"]+/g;
+      while ((m = word.exec(code))) if (m[0] === 'cites') marks.push(m.index);
+      const links = b.links.filter(l => l.line === n);
+      marks.forEach((at, i) => {
+        const end = i + 1 < marks.length ? marks[i + 1] : code.length;
+        if (links[i]) out.push({ from: at, to: at + code.slice(at, end).trimEnd().length, link: links[i] });
+      });
+      const first = firstWord(code), stop = marks.length ? marks[0] : code.length;
+      if (first === 'overrides' || first === 'disapplies') {
+        const label = /\S+/g;
+        label.lastIndex = code.indexOf(first) + first.length;
+        while ((m = label.exec(code)) && m[0] !== 'for') {
+          const target = labelled.get(m[0]);
+          if (target && target !== b) out.push({ from: m.index, to: m.index + m[0].length, block: target });
+        }
+      }
+      const name = /"(?:[^"]|"")*"|([A-Za-z_]\w*)\s*\(/g;
+      while ((m = name.exec(code)) && m.index < stop) {
+        if (!m[1] || FUNCTIONS.has(m[1].toLowerCase())) continue;
+        const called = m[1].toLowerCase(), defines = called === b.concludes && n === b.concludedOn;
+        if (!defines) {
+          if (!usedBy.has(called)) usedBy.set(called, []);
+          if (!usedBy.get(called).some(u => u.block === b)) usedBy.get(called).push({ block: b, line: n });
+        }
+        out.push({ from: m.index, to: m.index + m[1].length, name: called, defines });
+      }
+      if (first !== 'overrides' && first !== 'disapplies') variables(code.slice(0, stop), out);
+      return out;
+    });
+  }
+
+  /** Whether a name leads anywhere but the block it is written in. */
+  const leadsOn = (name, b) => definedBy(name).some(d => d !== b) || (usedBy.get(name) || []).some(u => u.block !== b);
+  /** A block in a few words, for a list: what it is, its label or name, its gloss and the page it lies beside. */
+  function described(b, line, here) {
+    const [kind, second] = b.lines[0].trim().split(/\s+/);
+    const gloss = /"((?:[^"]|"")*)"/.exec(b.lines[0]) || /^\s*"((?:[^"]|"")*)"/.exec(b.lines[1] || '');
+    return { block: b, line: line || 0, kind, label: b.declares || second, gloss: gloss ? gloss[1].replace(/""/g, '"') : '',
+             page: b.home + 1, here: b === here };
+  }
+
+  // The Bracton for a page, set on as many sheets as it takes: each block beside the passage it
+  // cites where there is room, and onto the next sheet where there is not.
+  const CW = CODE_FS * 0.6;                     // the advance of the code face
+  const TOP = 104, FOOT = PH - 60, GAP = CODE_LH * 0.9;
+  const composed = new Map();                   // slot -> its sheets, each { blocks: [{ block, y, h, lines, again }] }
+  (function () {
+    const perLine = Math.floor((SHEET - CODE_L - CODE_R) / CW), waiting = new Map();
+    const set = b => {
+      const lines = [];
+      b.lines.forEach((text, n) => {
+        let rest = text, first = true, from = 0, pad = 0;       // where in `text` this line starts, after `pad` spaces
+        const hang = ' '.repeat(Math.min(8, text.length - text.trimStart().length + 4));
+        while (rest.length > perLine) {
+          let cut = rest.lastIndexOf(' ', perLine);
+          if (cut < 20) cut = perLine;
+          lines.push({ t: rest.slice(0, cut), n, first: first && n === 0, from, pad });
+          const tail = rest.slice(cut), kept = tail.trimStart();
+          from += cut - pad + tail.length - kept.length;
+          pad = hang.length;
+          rest = hang + kept;
+          first = false;
+        }
+        lines.push({ t: rest, n, first: first && n === 0, from, pad });
+      });
+      return lines;
+    };
+    const wanted = new Map();                   // a citing block -> how far down its home page its words are
+    for (const b of blocks) {
+      const seen = new Set();
+      for (const p of b.passages) {
+        if (seen.has(p.slot)) continue;
+        seen.add(p.slot);
+        const lines = set(b), here = b.passages.filter(q => q.slot === p.slot), again = p.slot !== b.home;
+        const want = Math.min(...here.map(q => q.wash[0][2])) - CODE_LH * 0.3;
+        if (!again) wanted.set(b, want);
+        if (!waiting.has(p.slot)) waiting.set(p.slot, []);
+        waiting.get(p.slot).push({ block: b, want, lines, again, h: (lines.length + (again ? 1 : 0)) * CODE_LH });
+      }
+    }
+    for (const b of blocks) if (b.with) {       // and those that cite nothing, beside the block they lie with
+      const lines = set(b);
+      waiting.get(b.home).push({ block: b, want: wanted.get(b.with), lines, again: false, h: lines.length * CODE_LH });
+    }
+    for (const [slot, items] of waiting) {
+      items.sort((a, b) => a.want - b.want || a.block.id - b.block.id);
+      const pages = [{ blocks: [] }];
+      let y = TOP;
+      for (const item of items) {
+        let at = Math.max(y, pages.length === 1 ? item.want : TOP);
+        if (at + item.h > FOOT) at = Math.max(y, FOOT - item.h);        // up, as far as there is room
+        if (at + item.h > FOOT && y > TOP) { pages.push({ blocks: [] }); at = TOP; }
+        item.y = at;
+        pages[pages.length - 1].blocks.push(item);
+        y = at + item.h + GAP;
+      }
+      composed.set(slot, pages);
+    }
+  })();
+
+  const beside = new Map();                     // slot -> where the first of its sheets lies
   const xs = new Float64Array(N), ys = new Float64Array(N);
   const rows = [], groups = [];
   const W = COLS * (PW + GX) - GX;
   (function () {
-    const sheeted = new Set(passages.map(p => p.slot));
     let x = 0, y = 0, sub = null, row = null, group = null;
     for (let s = 0; s < N; s++) {
-      const part = parts[partOf[s]], wide = PW + (sheeted.has(s) ? GX + SHEET : 0);
+      const part = parts[partOf[s]], count = composed.has(s) ? composed.get(s).length : 0;
+      const wide = PW + count * (GX + SHEET);
       if (part.sub !== sub || x + wide > W + 1) {
         if (row) y += PH + (part.sub !== sub ? BREAK : GY);
         x = 0;
@@ -102,22 +274,46 @@
       }
       xs[s] = x; ys[s] = y; row.to = s;
       x += PW + GX;
-      if (sheeted.has(s)) { beside.set(s, x); x += SHEET + GX; }
+      if (count) { beside.set(s, x); x += count * (SHEET + GX); }
       if (y !== group.lastY) { group.rows++; group.lastY = y; }
       group.y1 = y + PH; group.lastX = x - GX;
     }
   })();
   const H = rows[rows.length - 1].y + PH;
   const TITLE = W * 0.046;                      // the height of the title's letters, on the plane
-  const spread = s => beside.has(s) ? beside.get(s) + SHEET - xs[s] : PW;
+  const HEAD = TITLE * 0.3, HEAD_LH = HEAD * 1.18;   // a subtitle's name in the margin, and its lines
+  const HEAD_GAP = PW * 0.6;                    // between the names and the pages
+  const spread = s => PW + (composed.has(s) ? composed.get(s).length * (GX + SHEET) : 0);
 
   function create(canvas) {
     const ctx = canvas.getContext('2d');
-    const meter = document.createElement('canvas').getContext('2d');
-    const sheets = new Map();                   // slot -> { slot, x, y, blocks: [{ block, y, h, lines, again }] }
-    const bounds = { x: 0, y: -TITLE * 2.7, w: W, h: H + TITLE * 2.7 };
+    const sheets = new Map();                   // slot -> its sheets where they lie: { slot, k, x, y, blocks }
+    for (const [slot, pages] of composed)
+      sheets.set(slot, pages.map((page, k) => ({ slot, k, x: beside.get(slot) + k * (SHEET + GX), y: ys[slot], f: 1, blocks: page.blocks })));
+    // The names of the subtitles, right justified in a margin left of the pages, level with the
+    // first row of each. A name runs onto as many lines as its subtitle has room for beside it; the
+    // margin is as narrow as lets every name fit.
+    const heads = groups.filter(g => g.sub).map((g, i, all) => {
+      const next = all[i + 1];
+      return { g, room: Math.max(1, Math.floor(((next ? next.y0 : H + BREAK) - g.y0 - BREAK * 0.4) / HEAD_LH)) };
+    });
+    ctx.font = `600 100px ${SERIF}`;
+    const across = text => ctx.measureText(text).width * HEAD / 100;
+    function wrapped(name, width) {
+      const lines = [];
+      for (const word of name.split(' ')) {
+        const last = lines.length ? lines[lines.length - 1] + ' ' + word : word;
+        if (lines.length && across(last) <= width) lines[lines.length - 1] = last; else lines.push(word);
+      }
+      return lines;
+    }
+    let margin = Math.max(...heads.map(h => Math.max(...h.g.name.split(' ').map(across))));
+    while (heads.some(h => wrapped(h.g.name, margin).length > h.room)) margin *= 1.05;
+    for (const h of heads) h.lines = wrapped(h.g.name, margin);
+    const MARGIN = margin * 1.08 + HEAD_GAP;    // a little over, for the font that loads later
+    const bounds = { x: -MARGIN, y: -TITLE * 2.7, w: W + MARGIN, h: H + TITLE * 2.7 };
     const colors = {};
-    const lit = { block: -1, passages: new Set() };
+    const lit = { links: new Set(), lead: null, flash: null };   // the cites lit; what on a sheet is pointed at; a block just arrived at
     let dim = 1, dpr = 1, vw = 1, vh = 1, fitK = 0.01, ready = false, raf = 0, anim = null, tick = 0, moved = 0;
     const cam = { x: 0, y: 0, k: 0.01 };
     const plane = { blocks, passages, parts, files: C.files, tokens };
@@ -215,59 +411,28 @@
 
     // ---- the sheets of Bracton
 
-    function measure(font, text) { meter.font = FONTS[font]; return meter.measureText(text).width; }
-
-    function setSheets() {
-      sheets.clear();
-      const perLine = Math.floor((SHEET - CODE_L - CODE_R) / measure('code', 'M'));
-      for (const b of blocks) {
-        const seen = new Set();
-        for (const p of b.passages) {
-          if (seen.has(p.slot)) continue;
-          seen.add(p.slot);
-          if (!sheets.has(p.slot)) sheets.set(p.slot, { slot: p.slot, x: beside.get(p.slot), y: ys[p.slot], blocks: [] });
-          const lines = [];
-          b.lines.forEach((text, n) => {
-            let rest = text, first = true;
-            const hang = ' '.repeat(Math.min(8, text.length - text.trimStart().length + 4));
-            while (rest.length > perLine) {
-              let cut = rest.lastIndexOf(' ', perLine);
-              if (cut < 20) cut = perLine;
-              lines.push({ t: rest.slice(0, cut), n, first: first && n === 0 });
-              rest = hang + rest.slice(cut).trimStart();
-              first = false;
-            }
-            lines.push({ t: rest, n, first: first && n === 0 });
-          });
-          const here = b.passages.filter(q => q.slot === p.slot);
-          sheets.get(p.slot).blocks.push({ block: b, want: Math.min(...here.map(q => q.wash[0][2])) - CODE_LH * 0.3,
-                                           lines, again: p.slot !== b.home });
-        }
-      }
-      for (const sheet of sheets.values()) {
-        sheet.blocks.sort((a, b) => a.want - b.want || a.block.id - b.block.id);
-        const top = 104, count = b => b.lines.length + (b.again ? 1 : 0);
-        const all = sheet.blocks.reduce((sum, b) => sum + count(b) + 0.9, -0.9) * CODE_LH;
-        sheet.f = Math.min(1, (PH - 60 - top) / all);           // more than fits is set smaller
-        const gap = CODE_LH * 0.9 * sheet.f;
-        let y = top;
-        for (const s of sheet.blocks) {
-          s.h = count(s) * CODE_LH * sheet.f;
-          s.y = Math.max(y, s.want);
-          y = s.y + s.h + gap;
-        }
-        let limit = PH - 60;                       // if they run off the foot, push them back up
-        for (let i = sheet.blocks.length - 1; i >= 0; i--) {
-          const s = sheet.blocks[i];
-          s.y = Math.max(top, Math.min(s.y, limit - s.h));
-          limit = s.y - gap;
-        }
-      }
+    /** Where a place in a block's text is written on its sheet: across and down, in the sheet's units. */
+    function placeOf(item, n, at) {
+      let i = item.lines.findIndex(l => l.n === n && at >= l.from && at < l.from + l.t.length - l.pad);
+      if (i < 0) i = Math.max(0, item.lines.findIndex(l => l.n === n));
+      const line = item.lines[i];
+      return { x: CODE_L + (Math.max(at, line.from) - line.from + line.pad) * CW, y: item.y + ((item.again ? 1 : 0) + i + 0.5) * CODE_LH };
     }
-    /** Where a line of a block's text is written on its sheet: the middle of it, and how far it is indented. */
-    function lineAt(item, n, f) {
-      const i = Math.max(0, item.lines.findIndex(l => l.n === n)), text = item.lines[i].t;
-      return { y: item.y + ((item.again ? 1 : 0) + i + 0.5) * CODE_LH * f, indent: text.length - text.trimStart().length };
+    /** The sheet and the block on it where a cite is written: the one pointed at, or the one beside the words. */
+    function writtenAt(link) {
+      if (lit.lead && lit.lead.lead.link === link) return lit.lead;
+      for (const sheet of sheets.get(link.passage.slot) || [])
+        for (const item of sheet.blocks) if (item.block.links.includes(link)) return { sheet, item };
+      return null;
+    }
+    const leadOf = (item, link) => item.block.leads[link.line].find(l => l.link === link) || { from: 0 };
+    /** The ends of a cite's thread on the plane: the words on the page, and the line on the sheet. */
+    function ends(link) {
+      const at = writtenAt(link);
+      if (!at) return null;
+      const r = (link.phrase || link.passage.wash)[0], spot = placeOf(at.item, link.line, leadOf(at.item, link).from);
+      return { words: { x: xs[r[0]] + r[1] + r[3] + 3, y: ys[r[0]] + r[2] + r[4] / 2 },
+               line: { x: at.sheet.x + spot.x - 6, y: at.sheet.y + spot.y - CODE_LH * 0.12 } };
     }
 
     // ---- the view
@@ -275,12 +440,12 @@
     function readColors() {
       const style = getComputedStyle(canvas);
       for (const name of ['desk', 'ink', 'ink-soft', 'halo', 'page-ink', 'mark', 'wash', 'wash-strong', 'pen',
-                          'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-lit'])
+                          'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit'])
         colors[name] = style.getPropertyValue('--' + name).trim() || '#888';
       dim = parseFloat(style.getPropertyValue('--page-dim')) || 1;
     }
 
-    plane.pad = () => vw < 560 ? { l: 28, r: 10, t: 54, b: 14 } : { l: 44, r: 24, t: 22, b: 22 };
+    plane.pad = () => vw < 560 ? { l: 10, r: 10, t: 54, b: 14 } : { l: 24, r: 24, t: 22, b: 22 };
 
     function fitView() {
       const pad = plane.pad();
@@ -364,11 +529,17 @@
     plane.zoomBy = f => goTo(zoomed(f));
     /** A page, with the sheet beside it, around a height on it. */
     function flyToPage(slot, y) {
-      const pad = plane.pad(), w = spread(slot) + 60;
+      const pad = plane.pad(), w = Math.min(spread(slot), PW + GX + SHEET) + 60;     // the page and its first sheet
       const h = Math.min(PH + 40, w * (vh - pad.t - pad.b) / Math.max(200, vw - pad.l - pad.r));
       plane.flyTo({ x: xs[slot] - 30, y: ys[slot] + Math.max(-20, Math.min(PH + 20 - h, y - h / 2)), w, h }, 1);
     }
-    plane.flyToPassage = p => flyToPage(p.slot, p.wash[0][2] + 80);
+    plane.toPage = page => flyToPage(Math.max(0, Math.min(N - 1, page - 1)), PH * 0.3);
+    /** Bring a point of the plane to the middle, close enough to read. */
+    function flyToPoint(x, y) {
+      const pad = plane.pad(), wide = vw - pad.l - pad.r;
+      const k = Math.max(cam.k, Math.min(maxK(), wide / (PW * 2.3)));
+      goTo({ k, x: x - (pad.l + wide / 2) / k, y: y - (pad.t + (vh - pad.t - pad.b) / 2) / k });
+    }
 
     // ---- drawing
 
@@ -392,7 +563,6 @@
     }
 
     const sx = x => (x - cam.x) * cam.k, sy = y => (y - cam.y) * cam.k;
-    const isLit = p => lit.passages.has(p) || (lit.block >= 0 && p.blocks.includes(lit.block));
 
     function render() {
       const k = cam.k, w = PW * k, need = w * dpr;
@@ -401,6 +571,7 @@
       ctx.fillStyle = colors.desk;
       ctx.fillRect(0, 0, vw, vh);
       title(k);
+      headings(k);
 
       // the pages: from the PDF where they have been drawn, else the nearest picture
       let top = C.levels.findIndex(l => l.w >= need * 0.75);
@@ -419,7 +590,7 @@
         for (let s = row.from; s <= row.to; s++) {
           if (xs[s] + spread(s) < wx0 || xs[s] > wx1) continue;
           if (onPage.has(s)) marks.push(s);
-          if (sheets.has(s)) shown.push(sheets.get(s));
+          if (sheets.has(s)) shown.push(...sheets.get(s));
           if (xs[s] + PW < wx0) continue;
           const x = snap(sx(xs[s])), pw = Math.max(1 / dpr, snap(sx(xs[s] + PW)) - x);
           const drawn = reading && read.get(s);
@@ -431,25 +602,24 @@
       ctx.globalAlpha = 1;
       wanted.sort((a, b) => a.d - b.d);
 
-      // the passages that are encoded, in highlighter, once they can be made out
+      // the words that are quoted, in highlighter, once they can be made out
       ctx.globalCompositeOperation = 'multiply';
       for (const s of w < 46 ? [] : marks) {
         const x = sx(xs[s]), y = sy(ys[s]);
-        const on = onPage.get(s);
-        for (const { r, p } of on.wash) {
-          ctx.fillStyle = isLit(p) ? colors['wash-strong'] : colors.wash;
-          ctx.fillRect(x + r[1] * k, y + r[2] * k, r[3] * k, r[4] * k);
-        }
-        for (const { r, p, block } of on.phrase) {
-          ctx.fillStyle = lit.passages.has(p) || lit.block === block ? colors.mark : colors['wash-strong'];
+        for (const { r, link } of onPage.get(s).phrase) {
+          ctx.fillStyle = lit.links.has(link) ? colors.mark : colors.wash;
           ctx.fillRect(x + r[1] * k, y + r[2] * k, r[3] * k, r[4] * k);
         }
       }
+      // a cite that quotes no words lights the paragraph it names, while it is pointed at
+      ctx.fillStyle = colors['wash-strong'];
+      for (const link of lit.links) if (!link.phrase)
+        for (const r of link.passage.wash) ctx.fillRect(sx(xs[r[0]] + r[1]), sy(ys[r[0]] + r[2]), r[3] * k, r[4] * k);
       ctx.globalCompositeOperation = 'source-over';
 
       for (const sheet of shown) drawSheet(sheet, k, w);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (w >= 60) for (const sheet of shown) threads(sheet, k);
+      if (w >= 60) threads();
       labels(k, w);
     }
 
@@ -467,11 +637,27 @@
       ctx.fillStyle = colors['ink-soft'];
       ctx.font = `500 ${size * 0.36}px ${SANS}`;
       if ('letterSpacing' in ctx) ctx.letterSpacing = (size * 0.36 * 0.08) + 'px';
-      ctx.fillText(`${C.edition} · ${N.toLocaleString('en-US')} pages`.toUpperCase(), x, y + size * 0.62);
+      ctx.fillText(C.edition.toUpperCase(), x, y + size * 0.62);
       if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     }
 
-    const INK = { kw: 'sheet-kw', label: 'sheet-ink', str: 'sheet-soft', com: 'sheet-soft', '': 'sheet-ink' };
+    /** The names of the subtitles, in the margin, growing and going with the pages. */
+    function headings(k) {
+      const size = HEAD * k;
+      if (size < 4) return;
+      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'right';
+      ctx.fillStyle = colors.ink;
+      ctx.font = `600 ${size}px ${SERIF}`;
+      const x = sx(-HEAD_GAP);
+      if (x < 0) return;
+      for (const h of heads) {
+        const y = sy(h.g.y0) + size * 0.8;
+        if (y - size > vh || y + (h.lines.length - 1) * HEAD_LH * k < 0) continue;
+        h.lines.forEach((line, i) => ctx.fillText(line, x, y + i * HEAD_LH * k));
+      }
+    }
+
+    const INK = { kw: 'sheet-kw', label: 'sheet-ink', head: 'sheet-head', str: 'sheet-soft', com: 'sheet-soft', '': 'sheet-ink' };
 
     function drawSheet(sheet, k, w) {
       const f = sheet.f, FS = CODE_FS * f, LH = CODE_LH * f;
@@ -484,29 +670,33 @@
       ctx.fillStyle = colors.pen; ctx.fillRect(x0, y0, 4 * k, PH * k);
       ctx.setTransform(k * dpr, 0, 0, k * dpr, x0 * dpr, y0 * dpr);
       ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-      const cw = measure('code', 'M') * f;
-      const face = { kw: `600 ${FS}px ${MONO}`, label: `600 ${FS}px ${MONO}`, com: `italic 400 ${FS}px ${MONO}`, '': `400 ${FS}px ${MONO}` };
+      const cw = CW * f;
+      const face = { kw: `600 ${FS}px ${MONO}`, label: `600 ${FS}px ${MONO}`, head: `600 ${FS}px ${MONO}`, com: `italic 400 ${FS}px ${MONO}`, '': `400 ${FS}px ${MONO}` };
       if (fpx >= 4.5) {
         ctx.font = `400 9.5px ${MONO}`; ctx.fillStyle = colors['sheet-soft'];
-        ctx.fillText(sheet.blocks[0].block.file.path, CODE_L, 62);
-        ctx.textAlign = 'right'; ctx.fillText('beside page ' + (sheet.slot + 1), SHEET - CODE_R, 62); ctx.textAlign = 'left';
+        if (sheet.blocks.length) ctx.fillText(sheet.blocks[0].block.file.path, CODE_L, 62);
+        ctx.textAlign = 'right'; ctx.fillText('beside page ' + (sheet.slot + 1) + (sheet.k ? ', sheet ' + (sheet.k + 1) : ''), SHEET - CODE_R, 62);
+        ctx.textAlign = 'left';
       }
       for (const s of sheet.blocks) {
-        const on = s.block.id === lit.block;
-        const told = new Set(s.block.links.filter(l => lit.passages.has(l.passage)).map(l => l.line));
         let y = s.y + LH * 0.78;
         ctx.fillStyle = colors['sheet-lit'];
-        if (on) ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
-        const faint = s.again && !on && !told.size ? 0.6 : 1;
+        if (lit.flash && lit.flash.block === s.block && !s.again) ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
+        const faint = s.again && !s.block.links.some(l => lit.links.has(l)) ? 0.6 : 1;
         if (s.again) {
           if (fpx >= 3.4) { ctx.globalAlpha = faint; ctx.font = `italic 400 ${FS * 0.8}px ${SERIF}`; ctx.fillStyle = colors['sheet-soft'];
                             ctx.fillText('shown again from the sheet beside page ' + (s.block.home + 1), CODE_L, y); }
           y += LH;
         }
         for (const line of s.lines) {
-          if (!on && told.has(line.n)) {
+          for (const lead of s.block.leads[line.n]) {       // what is pointed at, and a cite whose words are
+            const pointed = lit.lead && lit.lead.item === s && (lit.lead.lead === lead ||
+              (lead.variable && lead.variable === lit.lead.lead.variable));      // a variable lights wherever its block writes it
+            if (!pointed && !(lead.link && lit.links.has(lead.link))) continue;
+            const a = Math.max(lead.from, line.from), z = Math.min(lead.to, line.from + line.t.length - line.pad);
+            if (a >= z) continue;
             ctx.globalAlpha = 1; ctx.fillStyle = colors['sheet-lit'];
-            ctx.fillRect(CODE_L - 12, y - LH * 0.78, SHEET - CODE_L - CODE_R + 24, LH);
+            ctx.fillRect(CODE_L + (a - line.from + line.pad) * cw - 2, y - LH * 0.78, (z - a) * cw + 4, LH);
           }
           if (fpx < 3.4) {                                 // too small to read: a bar for each line
             const indent = line.t.length - line.t.trimStart().length;
@@ -516,13 +706,16 @@
           } else {
             ctx.globalAlpha = faint;
             let x = CODE_L;
-            for (const tok of tokens(line.t, line.first)) {
-              if (tok.t.trim()) {
-                ctx.font = face[tok.k] || face[''];
-                ctx.fillStyle = colors[INK[tok.k]];
-                ctx.fillText(tok.t, x, y);
-              }
-              x += tok.t.length * cw;
+            // a line is coloured as it is written in the file, however many lines it is set on
+            const ink = s.block.ink[line.n] || (s.block.ink[line.n] = inked(s.block, line.n));
+            for (let c = line.pad, end; c < line.t.length; c = end) {
+              const k = ink[line.from + c - line.pad];
+              for (end = c + 1; end < line.t.length && ink[line.from + end - line.pad] === k; end++);
+              const run = line.t.slice(c, end);
+              if (!run.trim()) continue;
+              ctx.font = face[k] || face[''];
+              ctx.fillStyle = colors[INK[k]];
+              ctx.fillText(run, CODE_L + c * cw, y);
             }
           }
           y += LH;
@@ -531,77 +724,22 @@
       }
     }
 
-    /** A thread from each cited passage on the page to the line of the sheet that cites it. */
-    function threads(sheet, k) {
-      const x0 = xs[sheet.slot], y0 = ys[sheet.slot], cw = measure('code', 'M') * sheet.f;
-      for (const item of sheet.blocks) {
-        for (const link of item.block.links) {
-          const p = link.passage;
-          if (p.slot !== sheet.slot) continue;
-          const r = (link.phrase || p.wash)[0], at = lineAt(item, link.line, sheet.f);
-          const x1 = sx(x0 + r[1] + r[3] + 3), y1 = sy(y0 + r[2] + r[4] / 2);
-          const x2 = sx(sheet.x + CODE_L + at.indent * cw - 7), y2 = sy(sheet.y + at.y - CODE_LH * sheet.f * 0.12);
-          const dx = Math.max(20, (x2 - x1) * 0.45), on = lit.passages.has(p) || lit.block === item.block.id;
-          ctx.strokeStyle = colors.pen; ctx.globalAlpha = on ? 1 : 0.36; ctx.lineWidth = on ? 1.8 : 1;
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + dx, y1, x2 - dx, y2, x2, y2); ctx.stroke();
-          ctx.fillStyle = colors.pen; ctx.beginPath(); ctx.arc(x1, y1, on ? 2.6 : 2, 0, 7); ctx.fill();
-          ctx.globalAlpha = 1;
-        }
+    /** A thread from the words on the page to the cite on the sheet, for each cite that is lit. */
+    function threads() {
+      ctx.strokeStyle = ctx.fillStyle = colors.pen; ctx.lineWidth = 1.6;
+      for (const link of lit.links) {
+        const e = ends(link);
+        if (!e) continue;
+        const x1 = sx(e.words.x), y1 = sy(e.words.y), x2 = sx(e.line.x), y2 = sy(e.line.y), dx = Math.max(20, Math.abs(x2 - x1) * 0.45);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + dx, y1, x2 - dx, y2, x2, y2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x1, y1, 2.6, 0, 7); ctx.fill();
       }
     }
 
     function fade(v, a, b) { return Math.max(0, Math.min(1, (v - a) / (b - a))); }
 
     function labels(k, w) {
-      const pitch = (PH + GY) * k;
       ctx.textBaseline = 'middle';
-      // the names of the subtitles, written across them while the pages are small
-      const far = 1 - fade(w, 17, 30);
-      if (far > 0) for (const g of groups) {
-        if (!g.sub) continue;
-        const y0 = sy(g.y0), y1 = sy(g.y1), h = y1 - y0, name = g.name.toUpperCase();
-        if (g.rows >= 4) {
-          const size = Math.max(11, Math.min(30, h * 0.11, (W * k) / (name.length * 0.95)));
-          if (h < size * 2.2) continue;
-          ctx.font = `600 ${size}px ${SANS}`;
-          if ('letterSpacing' in ctx) {
-            ctx.letterSpacing = (size * 0.2) + 'px';
-            if (ctx.measureText(name).width > W * k - 10) ctx.letterSpacing = '0px';
-          }
-          if (ctx.measureText(name).width <= W * k - 6) {
-            ctx.textAlign = 'center';
-            ctx.globalAlpha = far;
-            ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, size * 0.3); ctx.strokeStyle = colors.halo;
-            ctx.strokeText(name, sx(W / 2), (y0 + y1) / 2);
-            ctx.fillStyle = colors['page-ink']; ctx.fillText(name, sx(W / 2), (y0 + y1) / 2);
-          }
-          if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-        } else if (pitch >= 9) {
-          const x = sx(g.lastX) + 10, y = sy(g.y1 - PH / 2);
-          ctx.font = `500 ${Math.max(10, Math.min(12, pitch * 0.9))}px ${SANS}`;
-          ctx.textAlign = 'left';
-          ctx.globalAlpha = far;
-          if (ctx.measureText(g.name).width <= sx(W) - x) { ctx.fillStyle = colors.ink; ctx.fillText(g.name, x, y); }
-        }
-        ctx.globalAlpha = 1;
-      }
-      // a thumb tab for each subtitle, at the left of its first row, staying in view while the subtitle is
-      const tab = Math.max(11, Math.min(20, pitch - 1.5));
-      ctx.textAlign = 'center';
-      for (const g of groups) {
-        if (!g.sub) continue;
-        const top = sy(g.y0), bottom = sy(g.y1);
-        if (bottom < tab + 6 || top > vh) continue;
-        const y = Math.max(top, Math.min(8, bottom - tab));
-        const x = Math.max(sx(0) - tab - 5, 5);
-        ctx.fillStyle = colors.ink;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(x, y, tab, tab, [tab * 0.28, 0, 0, tab * 0.28]); else ctx.rect(x, y, tab, tab);
-        ctx.fill();
-        ctx.fillStyle = colors.desk;
-        ctx.font = `600 ${Math.round(tab * 0.62)}px ${SANS}`;
-        ctx.fillText(g.sub, x + tab / 2, y + tab / 2 + 0.5);
-      }
       // chapters and subchapters, written on the table above the page each starts on
       const near = fade(w, 20, 30);
       if (near > 0 && w < 560) {
@@ -658,33 +796,68 @@
           const lx = wx - xs[s], ly = wy - row.y;
           if (lx <= PW) {
             const on = onPage.get(s);
-            if (on) for (const { r, p } of on.wash)
-              if (lx >= r[1] && lx <= r[1] + r[3] && ly >= r[2] && ly <= r[2] + r[4]) return { slot: s, y: ly, passage: p };
-            return { slot: s, y: ly };
+            const links = on ? on.phrase.filter(({ r }) => lx >= r[1] && lx <= r[1] + r[3] && ly >= r[2] && ly <= r[2] + r[4]).map(q => q.link) : [];
+            return { slot: s, y: ly, links };
           }
-          const sheet = sheets.get(s);
-          if (sheet && wx >= sheet.x) for (const item of sheet.blocks) {
-            if (ly < item.y - 6 || ly > item.y + item.h + 6) continue;
-            const i = Math.floor((ly - item.y) / (CODE_LH * sheet.f)) - (item.again ? 1 : 0);
-            return { slot: s, y: ly, block: item.block, line: item.lines[i] ? item.lines[i].n : -1 };
+          const sheet = (sheets.get(s) || []).find(q => wx >= q.x && wx <= q.x + SHEET);
+          if (sheet && PW * cam.k >= 200) for (const item of sheet.blocks) {
+            const i = Math.floor((ly - item.y) / CODE_LH) - (item.again ? 1 : 0), line = item.lines[i];
+            const col = Math.floor((wx - sheet.x - CODE_L) / CW);
+            if (!line || col < line.pad || col >= line.t.length) continue;
+            const at = line.from + col - line.pad, lead = item.block.leads[line.n].find(l => at >= l.from && at < l.to);
+            if (lead && (!lead.name || leadsOn(lead.name, item.block))) return { slot: s, y: ly, links: [], sheet, item, lead };
           }
-          return { slot: s, y: ly };
+          return { slot: s, y: ly, links: [] };
         }
       }
       return null;
     }
 
-    /** Point at a passage and its lines light; at a line that cites and its passage does; elsewhere on a block, all of it. */
+    /** Quoted words light with their cites; a cite lights with its words and shows the thread between
+        them; a name or a label that leads to another block lights alone; a variable lights wherever
+        its block writes it. */
     function hover(u) {
-      let block = -1, told = [];
-      if (u && u.passage) told = [u.passage];
-      else if (u && u.block) {
-        told = u.block.links.filter(l => l.line === u.line).map(l => l.passage);
-        if (!told.length) block = u.block.id;
-      }
-      if (block === lit.block && told.length === lit.passages.size && told.every(p => lit.passages.has(p))) return;
-      lit.block = block; lit.passages = new Set(told);
+      const lead = u && u.lead ? { sheet: u.sheet, item: u.item, lead: u.lead } : null;
+      const links = lead ? (lead.lead.link ? [lead.lead.link] : []) : u ? u.links : [];
+      const same = (lead && lit.lead ? lead.item === lit.lead.item && lead.lead === lit.lead.lead : lead === lit.lead)
+        && links.length === lit.links.size && links.every(l => lit.links.has(l));
+      if (same) return;
+      lit.lead = lead; lit.links = new Set(links);
       draw();
+    }
+
+    /** A click on quoted words goes to the cite; on a cite, to its words; on a name or a label, to
+        the block that defines it. */
+    /** Go to a block where it lies, and to a line of it. */
+    function goToBlock(target, line) {
+      for (const sheet of sheets.get(target.home) || []) for (const item of sheet.blocks) {
+        if (item.block !== target || item.again) continue;
+        lit.flash = { block: target };
+        setTimeout(() => { lit.flash = null; draw(); }, 2400);
+        return flyToPoint(sheet.x + SHEET / 2, sheet.y + placeOf(item, line || 0, 0).y + Math.min(item.h, 240) / 3);
+      }
+    }
+    plane.goTo = entry => goToBlock(entry.block, entry.line);
+
+    function follow(u, mx, my) {
+      if (u.lead && u.lead.variable) return;
+      if (u.lead && u.lead.block) return goToBlock(u.lead.block);
+      if (u.lead && u.lead.name) {
+        // a name with one other place to go goes there; with more, it lists where it is defined and
+        // every block that reads it
+        const name = u.lead.name, here = u.item.block, defined = definedBy(name), used = usedBy.get(name) || [];
+        const elsewhere = [...defined.filter(d => d !== here).map(d => ({ block: d, line: 0 })), ...used.filter(x => x.block !== here)];
+        if (!u.lead.defines && elsewhere.length === 1) return goToBlock(elsewhere[0].block, elsewhere[0].line);
+        if (plane.onnames) plane.onnames({ name, defines: u.lead.defines, defined: defined.map(b => described(b, 0, here)),
+                                           used: used.map(x => described(x.block, x.line, here)) }, mx, my);
+        else if (defined.length) goToBlock(defined.find(b => b !== here) || defined[0]);
+        return;
+      }
+      const link = u.lead ? u.lead.link : u.links[0];
+      lit.lead = u.lead ? { sheet: u.sheet, item: u.item, lead: u.lead } : null;
+      lit.links = new Set(u.lead ? [link] : u.links);
+      const e = ends(link);
+      if (e) flyToPoint(...(u.lead ? [e.words.x - 120, e.words.y] : [e.line.x + 260, e.line.y]));
     }
 
     const pointers = new Map();
@@ -699,8 +872,9 @@
       const p = pointers.get(e.pointerId);
       if (!p) {
         const u = PW * cam.k >= 110 ? under(e.offsetX, e.offsetY) : null;
-        hover(u && (u.passage || u.block) ? u : null);
-        canvas.style.cursor = u && (u.passage || u.block) ? 'pointer' : 'grab';
+        const leads = u && (u.lead || u.links.length);
+        hover(leads ? u : null);
+        canvas.style.cursor = leads && !(u.lead && u.lead.variable) ? 'pointer' : 'grab';
         return;
       }
       const dx = e.offsetX - p.x, dy = e.offsetY - p.y;
@@ -724,11 +898,8 @@
       if (was !== 1 || dragged >= 5 || e.type !== 'pointerup') return;
       const u = under(e.offsetX, e.offsetY);
       if (!u) return;
-      if (u.passage) plane.flyToPassage(u.passage);
-      else if (u.block) {
-        const cited = u.block.links.find(l => l.line === u.line);
-        plane.flyToPassage(cited ? cited.passage : u.block.passages.find(p => p.slot === u.slot) || u.block.passages[0]);
-      } else if (PW * cam.k < 190) flyToPage(u.slot, u.y);          // a small page: come down to it
+      if (u.lead || u.links.length) follow(u, e.offsetX, e.offsetY);
+      else if (PW * cam.k < 190) flyToPage(u.slot, u.y);            // a small page: come down to it
     };
     canvas.addEventListener('pointerup', lift);
     canvas.addEventListener('pointercancel', lift);
@@ -757,10 +928,10 @@
 
     function start() {
       readColors();
-      setSheets();
       atlas(C.levels[0], 0, true).pinned = true;   // every page, small: always something to show
       ready = true;
       resize();
+      if (plane.onready) plane.onready();
     }
 
     new ResizeObserver(() => { if (ready) resize(); }).observe(canvas);
@@ -772,7 +943,7 @@
     const loaded = document.fonts && document.fonts.load
       ? Promise.all(faces.map(f => document.fonts.load(f).catch(() => null))) : Promise.resolve();
     Promise.race([loaded, new Promise(r => setTimeout(r, 2500))]).then(start);
-    if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (ready) { setSheets(); draw(); } });
+    if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (ready) draw(); });
 
     return plane;
   }

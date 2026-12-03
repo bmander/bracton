@@ -1,0 +1,84 @@
+case sec2 "Section 2: who is a surviving spouse, who is the head of a household, and a nonresident alien"
+# Each status worked from the words of the section, and what it does to the tax of section 1.
+
+use rules.title26.sec1
+
+# (a): widowed in 2016, a home all of 2018 for a dependent daughter: a surviving spouse in 2018,
+# the second year after. (1)(A)
+event spouse_died_during(nan, 2016) on 2019-04-15 attested by nan
+event joint_return_possible(nan, 2016) on 2019-04-15 attested by nan
+event household_cost(nan, nan_home, 2018) = $20,000 on 2019-04-15 attested by nan
+event cost_furnished(nan, nan_home, 2018) = $12,000 on 2019-04-15 attested by nan
+event own_home(nan, nan_home, 2018) on 2019-04-15 attested by nan
+event abode_for_year(nan, nan_home, eve, 2018) on 2019-04-15 attested by nan
+event child_dependent(nan, eve, 2018) on 2019-04-15 attested by nan
+event deduction_151(nan, eve, 2018) on 2019-04-15 attested by nan
+event taxable_income(nan, 2018) = $19,050 on 2019-04-15 attested by nan
+expect surviving_spouse(nan, 2018)
+expect table_for(nan, 2018) = a
+expect tax_imposed(nan, 2018) = $1,905
+
+# the same, but remarried before the close of 2018: not a surviving spouse (2)(A), and married
+event spouse_died_during(oto, 2017) on 2019-04-15 attested by oto
+event joint_return_possible(oto, 2017) on 2019-04-15 attested by oto
+event household_cost(oto, oto_home, 2018) = $20,000 on 2019-04-15 attested by oto
+event cost_furnished(oto, oto_home, 2018) = $20,000 on 2019-04-15 attested by oto
+event own_home(oto, oto_home, 2018) on 2019-04-15 attested by oto
+event abode_for_year(oto, oto_home, pia, 2018) on 2019-04-15 attested by oto
+event child_dependent(oto, pia, 2018) on 2019-04-15 attested by oto
+event deduction_151(oto, pia, 2018) on 2019-04-15 attested by oto
+event remarried_by_close(oto, 2018) on 2019-04-15 attested by oto
+event spouse_at_close(oto, 2018) on 2019-04-15 attested by oto
+event married(oto, 2018) on 2019-04-15 attested by oto
+event taxable_income(oto, 2018) = $350,000 on 2019-04-15 attested by oto
+expect table_for(oto, 2018) = d
+
+# (a)(3): a spouse missing in a combat zone, found in 2019 to have died, where combat there ended
+# on March 1, 2015: treated as having died on March 1, 2017, the earlier date
+event spouse_missing(quin) on 2019-06-01 attested by quin
+event death_determined(quin) = 2019-05-20 on 2019-06-01 attested by quin
+event combat_ended(quin) = 2015-03-01 on 2019-06-01 attested by quin
+expect death_treated_on(quin) = 2017-03-01
+
+# (b): unmarried, furnishing $15,000 of the $24,000 a home costs, a qualifying child there for more
+# than half of 2018: the head of a household
+event individual(rae) on 2019-04-15 attested by rae
+event household_cost(rae, rae_home, 2018) = $24,000 on 2019-04-15 attested by rae
+event cost_furnished(rae, rae_home, 2018) = $15,000 on 2019-04-15 attested by rae
+event own_home(rae, rae_home, 2018) on 2019-04-15 attested by rae
+event abode_over_half(rae, rae_home, sam, 2018) on 2019-04-15 attested by rae
+event qualifying_child(rae, sam, 2018) on 2019-04-15 attested by rae
+event taxable_income(rae, 2018) = $60,000 on 2019-04-15 attested by rae
+expect head_of_household(rae, 2018)
+expect tax_imposed(rae, 2018) = $7,748
+
+# furnishing exactly half is not over half: not the head of a household, and taxed under (c)
+event individual(tad) on 2019-04-15 attested by tad
+event household_cost(tad, tad_home, 2018) = $24,000 on 2019-04-15 attested by tad
+event cost_furnished(tad, tad_home, 2018) = $12,000 on 2019-04-15 attested by tad
+event own_home(tad, tad_home, 2018) on 2019-04-15 attested by tad
+event abode_over_half(tad, tad_home, uma, 2018) on 2019-04-15 attested by tad
+event qualifying_child(tad, uma, 2018) on 2019-04-15 attested by tad
+event taxable_income(tad, 2018) = $50,000 on 2019-04-15 attested by tad
+expect table_for(tad, 2018) = c
+expect tax_imposed(tad, 2018) = $6,939.50
+
+# (b)(1)(B): a mother's home elsewhere, kept up by the taxpayer, who may take a deduction for her
+event individual(val) on 2019-04-15 attested by val
+event household_cost(val, mothers_flat, 2018) = $16,000 on 2019-04-15 attested by val
+event cost_furnished(val, mothers_flat, 2018) = $16,000 on 2019-04-15 attested by val
+event abode_for_year(val, mothers_flat, wen, 2018) on 2019-04-15 attested by val
+event father_or_mother(val, wen) on 2019-04-15 attested by val
+event deduction_151(val, wen, 2018) on 2019-04-15 attested by val
+expect head_of_household(val, 2018)
+
+# (b)(2)(B): a spouse who is a nonresident alien: counted not married, so the head of a household
+event individual(xan) on 2019-04-15 attested by xan
+event spouse_at_close(xan, 2018) on 2019-04-15 attested by xan
+event spouse_nonresident_alien(xan, 2018) on 2019-04-15 attested by xan
+event household_cost(xan, xan_home, 2018) = $30,000 on 2019-04-15 attested by xan
+event cost_furnished(xan, xan_home, 2018) = $30,000 on 2019-04-15 attested by xan
+event own_home(xan, xan_home, 2018) on 2019-04-15 attested by xan
+event abode_for_year(xan, xan_home, yul, 2018) on 2019-04-15 attested by xan
+event qualifying_child(xan, yul, 2018) on 2019-04-15 attested by xan
+expect head_of_household(xan, 2018)

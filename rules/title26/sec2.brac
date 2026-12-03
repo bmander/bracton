@@ -1,0 +1,288 @@
+public sec2 "Definitions and special rules: 26 U.S.C. 2 (United States Code, 2024 edition, pages 56 and 57)"
+# Section 2 of the income tax, as the 2024 edition prints it: who is a surviving spouse and who is
+# the head of a household for section 1, and that a nonresident alien is taxed elsewhere. Section 1
+# reads `surviving_spouse` and `head_of_household` from here.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. What other sections
+# define (who is a dependent, a qualifying child, entitled to a deduction under section 151, a
+# nonresident alien, treated as not married under section 7703(b)) is taken as the taxpayer states
+# it, until those sections are encoded.
+#
+# Read into the text, where it does not say so in words:
+#   - under (a)(3), the date a missing spouse is treated as having died falls in the taxable year
+#     named by its calendar year;
+#   - a household that is a person's principal place of abode for the taxable year is so for more
+#     than one-half of it;
+#   - in (b)(1)(A)(ii), "any other person" is one who is not a qualifying child under clause (i);
+#   - in (b)(2), the individual legally separated under a decree, or treated as not married under
+#     section 7703(b) by subsection (c), is not made married by subparagraph (C) when the spouse
+#     dies during the year;
+#   - (b)(3)(A) and (d) speak of a nonresident alien "at any time during the taxable year" and of
+#     "a nonresident alien individual": one statement serves both, and a year that is only partly
+#     such a year is not told apart.
+# Not encoded: sections 871 and 877, which say how the tax applies to a nonresident alien: under
+# (d) that tax is an open issue. Subsection (e) is a cross reference to section 63. Of the notes on
+# page 57 and the top of page 58: the amendments and their effective dates.
+
+use rules.title26.sec1
+use rules.title26.sec3
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/2"
+
+types Taxpayer: party, Person: party, Household: symbol, Year: number, Amount: USD, Day: date
+
+# ---- what these pages take from sections not yet encoded, and from the taxpayer
+
+fact spouse_died_during(Taxpayer, Year) "the taxpayer's spouse died during the taxable year"
+    attested by Taxpayer
+fact remarried_by_close(Taxpayer, Year) "has remarried at some time before the close of the taxable year"
+    attested by Taxpayer
+fact joint_return_possible(Taxpayer, Year)
+    "for that taxable year a joint return could have been made under section 6013, read without its subsection (a)(3)"
+    attested by Taxpayer
+fact household_cost(Taxpayer, Household, Year) = Amount "the cost of maintaining the household during the taxable year"
+    attested by Taxpayer
+fact cost_furnished(Taxpayer, Household, Year) = Amount "what of that cost the individual furnished"
+    attested by Taxpayer
+fact own_home(Taxpayer, Household, Year) "the individual maintains the household as his home"
+    attested by Taxpayer
+fact abode_for_year(Taxpayer, Household, Person, Year)
+    "the household is for the taxable year the person's principal place of abode, as a member of it"
+    attested by Taxpayer
+fact abode_over_half(Taxpayer, Household, Person, Year)
+    "the household is for more than one-half of the taxable year the person's principal place of abode, as a member of it"
+    attested by Taxpayer
+fact child_dependent(Taxpayer, Person, Year)
+    "a dependent who is a son, stepson, daughter or stepdaughter of the taxpayer, within the meaning of section 152 read without its subsections (b)(1), (b)(2) and (d)(1)(B)"
+    attested by Taxpayer
+fact deduction_151(Taxpayer, Person, Year)
+    "the taxpayer is entitled to a deduction for the person for the taxable year under section 151"
+    attested by Taxpayer
+fact qualifying_child(Taxpayer, Person, Year)
+    "a qualifying child of the individual, as section 152(c) defines one, read without section 152(e)"
+    attested by Taxpayer
+fact child_married(Taxpayer, Person, Year) "the child is married at the close of the taxpayer's taxable year"
+    attested by Taxpayer
+fact not_dependent_152b(Taxpayer, Person, Year)
+    "the child is not a dependent of the individual by reason of section 152(b)(2) or 152(b)(3), or both"
+    attested by Taxpayer
+fact dependent(Taxpayer, Person, Year) "a dependent of the taxpayer (section 152)"
+    attested by Taxpayer
+fact father_or_mother(Taxpayer, Person) "the father or mother of the taxpayer"
+    attested by Taxpayer
+fact dependent_only_by(Taxpayer, Person, Year)
+    "would not be a dependent for the taxable year but for subparagraph (H) of section 152(d)(2), or paragraph (3) of section 152(d)"
+    attested by Taxpayer
+fact nonresident_alien(Taxpayer, Year) "a nonresident alien at some time during the taxable year"
+    attested by Taxpayer
+fact spouse_at_close(Taxpayer, Year) "has a spouse at the close of the taxable year"
+    attested by Taxpayer
+fact legally_separated(Taxpayer, Year)
+    "legally separated from the spouse under a decree of divorce or of separate maintenance"
+    attested by Taxpayer
+fact spouse_nonresident_alien(Taxpayer, Year) "at some time during the taxable year the spouse is a nonresident alien"
+    attested by Taxpayer
+fact unmarried_7703b(Taxpayer, Year) "treated as not married at the close of the taxable year under section 7703(b)"
+    attested by Taxpayer
+fact spouse_missing(Taxpayer)
+    "the spouse was in a missing status (section 6013(f)(3)) as a result of service in a combat zone, and remained so until the date paragraph (3) fixes"
+    attested by Taxpayer
+fact death_determined(Taxpayer) = Day
+    "the date of the determination, under section 556 of title 37 or section 5566 of title 5, that the spouse died while in the missing status"
+    attested by Taxpayer
+fact combat_ended(Taxpayer) = Day
+    "the date designated under section 112 as the date combatant activities in that zone ended"
+    attested by Taxpayer
+fact vietnam_zone(Taxpayer) "the zone is the combat zone designated for purposes of the Vietnam conflict"
+    attested by Taxpayer
+
+# ---- (a): a surviving spouse
+
+rule 2(a)(1)(A) "the year the spouse died in"
+    cites "whose spouse died during either of his two taxable years immediately preceding the taxable year"
+    spouse_died_in(T, Y)
+    when
+        spouse_died_during(T, Y)
+        not spouse_missing(T)
+
+rule 2(a)(3)(A) "a spouse missing in a combat zone is treated as having died on the date it is determined that he did"
+    cites 2(a)(3) "the date on which such individual died shall be treated as the earlier of"
+    cites "the date on which the determination is made"
+    death_treated_on(T) = Determined
+    when
+        spouse_missing(T)
+        death_determined(T) = Determined
+
+rule 2(a)(3)(B) "or two years after combat in the zone ended, where that is the earlier: but not for the Vietnam zone"
+    overrides 2(a)(3)(A)
+    cites "except in the case of the combat zone designated for purposes of the Vietnam conflict"
+    cites "the date which is 2 years after the date designated under section 112"
+    death_treated_on(T) = Later
+    when
+        spouse_missing(T)
+        combat_ended(T) = Ended
+        not vietnam_zone(T)
+        Later = add_months(Ended, 24)
+        death_determined(T) = Determined
+        Later < Determined
+
+rule 2(a)(3)(B)-alone "and on that date where nothing has been determined"
+    cites 2(a)(3)(B) "the date which is 2 years after the date designated under section 112"
+    death_treated_on(T) = Later
+    when
+        spouse_missing(T)
+        combat_ended(T) = Ended
+        not vietnam_zone(T)
+        not death_determined(T)
+        Later = add_months(Ended, 24)
+
+rule 2(a)(3) "and the spouse died in the year of that date"
+    cites "for purposes of paragraph (1)(A)"
+    spouse_died_in(T, Y)
+    when
+        death_treated_on(T) = Day
+        Y = year(Day)
+
+rule 2(a)(1)(A)-first "the taxable year after the one the spouse died in"
+    cites 2(a)(1)(A) "either of his two taxable years immediately preceding"
+    widowed(T, Y, Died)
+    when
+        spouse_died_in(T, Died)
+        Y = Died + 1
+
+rule 2(a)(1)(A)-second "and the one after that"
+    cites 2(a)(1)(A) "either of his two taxable years immediately preceding"
+    widowed(T, Y, Died)
+    when
+        spouse_died_in(T, Died)
+        Y = Died + 2
+
+rule maintains "an individual maintains a household only by furnishing over half of what it costs for the year"
+    cites 2(a)(1) "only if over half of the cost of maintaining the household during the taxable year is furnished by such individual"
+    cites 2(b)(1) "only if over half of the cost of maintaining the household during the taxable year is furnished by such individual"
+    maintains(T, H, Y)
+    when
+        household_cost(T, H, Y) = Cost
+        cost_furnished(T, H, Y) = Furnished
+        Furnished > Cost / 2
+
+rule 2(a)(1)(B) "a home kept, for the whole year, for a dependent child the taxpayer may take a deduction for"
+    cites "who maintains as his home a household which constitutes for the taxable year the principal place of abode"
+    cites "is a son, stepson, daughter, or stepdaughter of the taxpayer"
+    cites "with respect to whom the taxpayer is entitled to a deduction for the taxable year under section 151"
+    home_for_child(T, Y)
+    when
+        own_home(T, H, Y)
+        maintains(T, H, Y)
+        abode_for_year(T, H, Child, Y)
+        child_dependent(T, Child, Y)
+        deduction_151(T, Child, Y)
+
+rule 2(a)(1) "a surviving spouse: widowed in one of the two years before, keeping a home for a child, not remarried, and able to have made a joint return for the year of the death"
+    cites "the term ""surviving spouse"" means a taxpayer"
+    cites 2(a)(2)(A) "if the taxpayer has remarried at any time before the close of the taxable year"
+    cites 2(a)(2)(B) "a joint return could have been made under the provisions of section 6013"
+    surviving_spouse(T, Y)
+    when
+        widowed(T, Y, Died)
+        home_for_child(T, Y)
+        not remarried_by_close(T, Y)
+        joint_return_possible(T, Died)
+
+# ---- (b): the head of a household
+
+rule 2(b)(2) "married at the close of the year, as this subsection counts it: not one legally separated, nor one whose spouse is a nonresident alien, nor one section 7703(b) treats as not married"
+    cites 2(b)(2)(A) "shall not be considered as married"
+    cites 2(b)(2)(B) "if at any time during the taxable year his spouse is a nonresident alien"
+    cites 2(c) "shall be treated as not married at the close of the taxable year if such individual is so treated under the provisions of section 7703(b)"
+    counted_married(T, Y)
+    when
+        spouse_at_close(T, Y)
+        not legally_separated(T, Y)
+        not spouse_nonresident_alien(T, Y)
+        not unmarried_7703b(T, Y)
+
+rule 2(b)(2)(C) "and one whose spouse died during the year"
+    cites "shall be considered as married at the close of his taxable year if his spouse (other than a spouse described in subparagraph (B)) died during the taxable year"
+    counted_married(T, Y)
+    when
+        spouse_died_during(T, Y)
+        not legally_separated(T, Y)
+        not spouse_nonresident_alien(T, Y)
+        not unmarried_7703b(T, Y)
+
+rule over-half "a home for the year is a home for more than half of it"
+    lives_over_half(T, H, P, Y)
+    when
+        abode_for_year(T, H, P, Y)
+
+rule over-half-stated "or for more than one-half of the year, as stated"
+    cites 2(b)(1)(A) "which constitutes for more than one-half of such taxable year the principal place of abode"
+    lives_over_half(T, H, P, Y)
+    when
+        abode_over_half(T, H, P, Y)
+
+rule 2(b)(1)(A)(i)(I) "a child married at the close of the year who is not a dependent by reason of section 152(b)(2) or (b)(3) does not count"
+    cites "is married at the close of the taxpayer's taxable year"
+    cites 2(b)(1)(A)(i)(II) "is not a dependent of such individual by reason of section 152(b)(2) or 152(b)(3), or both"
+    child_left_out(T, Child, Y)
+    when
+        child_married(T, Child, Y)
+        not_dependent_152b(T, Child, Y)
+
+rule 2(b)(1)(A)(i) "a home, for more than half the year, of a qualifying child"
+    cites 2(b)(1)(A) "maintains as his home a household"
+    cites "a qualifying child of the individual"
+    household_for(T, Y)
+    when
+        own_home(T, H, Y)
+        maintains(T, H, Y)
+        lives_over_half(T, H, Child, Y)
+        qualifying_child(T, Child, Y)
+        not child_left_out(T, Child, Y)
+
+rule 2(b)(1)(A)(ii) "or of any other dependent the taxpayer may take a deduction for"
+    cites "any other person who is a dependent of the taxpayer, if the taxpayer is entitled to a deduction for the taxable year for such person under section 151"
+    cites 2(b)(3)(B) "by reason of an individual who would not be a dependent for the taxable year but for"
+    household_for(T, Y)
+    when
+        own_home(T, H, Y)
+        maintains(T, H, Y)
+        lives_over_half(T, H, P, Y)
+        dependent(T, P, Y)
+        not qualifying_child(T, P, Y)
+        deduction_151(T, P, Y)
+        not dependent_only_by(T, P, Y)
+
+rule 2(b)(1)(B) "or a household that is for the year the home of the taxpayer's father or mother, whom the taxpayer may take a deduction for"
+    cites "maintains a household which constitutes for such taxable year the principal place of abode of the father or mother of the taxpayer"
+    cites 2(b)(3)(B) "by reason of an individual who would not be a dependent for the taxable year but for"
+    household_for(T, Y)
+    when
+        maintains(T, H, Y)
+        abode_for_year(T, H, P, Y)
+        father_or_mother(T, P)
+        deduction_151(T, P, Y)
+        not dependent_only_by(T, P, Y)
+
+rule 2(b)(1) "the head of a household: not married at the close of the year, not a surviving spouse, not a nonresident alien during it, and maintaining such a household"
+    cites "an individual shall be considered a head of a household if, and only if"
+    cites "is not a surviving spouse (as defined in subsection (a))"
+    cites 2(b)(3)(A) "if at any time during the taxable year he is a nonresident alien"
+    head_of_household(T, Y)
+    when
+        household_for(T, Y)
+        not counted_married(T, Y)
+        not surviving_spouse(T, Y)
+        not nonresident_alien(T, Y)
+
+# ---- (d): nonresident aliens
+
+rule 2(d) "a nonresident alien: the tax of section 1 applies only as sections 871 and 877 provide, which are not encoded"
+    overrides sec1/not-settled sec1/1(j)(1) sec1/under-j-4 sec1/1-in-1993 sec3/3(c) sec3/3-and-1(g)-or-(h)
+    cites "the taxes imposed by sections 1 and 55 shall apply only as provided by section 871 or 877"
+    tax_imposed(T, Y) = unencoded
+    when
+        taxable_income(T, Y) = _
+        nonresident_alien(T, Y)
