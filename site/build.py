@@ -19,6 +19,7 @@ import re
 import subprocess
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import Image
@@ -106,6 +107,10 @@ WIDTHS = (16, 32, 64, 128, 256)           # the pictures of the pages, small to 
 ATLAS = 2048
 CHUNK = 16
 TEXT = 256
+SHELF = [f"t{i:02d}.txt" for i in range(-(-N // TEXT))]   # the files of the words of the pages
+HEAD = 50                                 # the running head is above this, in points from the top
+# what the search folds the printer's quotes and dashes to, so a browser keeps the words a byte to a letter
+PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u2044": "/", "\u02b9": "'"})
 
 
 def fetched(name, url):
@@ -135,7 +140,7 @@ class Printed:
         for m in re.finditer(r"<page |<word xMin=\"([\d.]+)\" yMin=\"([\d.]+)\" xMax=\"([\d.]+)\" yMax=\"([\d.]+)\">(.*?)</word>", xml):
             if m[1] is None:
                 page += 1
-            elif float(m[4]) > 50:                                  # below the running head
+            elif float(m[4]) > HEAD:                                # below the running head
                 text = m[5].replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
                 self.words.append((page, float(m[1]), float(m[2]), float(m[3]), float(m[4]), text))
         chars, self.owner = [], []
@@ -343,17 +348,22 @@ def chunks(pdf):
 def texts(pdf):
     """The words of every page, for the search: a page to a line, the sections its running head names,
     a tab, and the text under the head, as poppler reads it (a word broken over two lines made whole
-    again), with the dots that lead across a table to a number made one."""
-    def read(top, height):
+    again), with the dots that lead across a table to a number made one, and the printer's quotes and
+    dashes made plain."""
+    def read(band):
+        top, height = band
         return subprocess.run(["pdftotext", "-x", "0", "-y", str(top), "-W", str(POINTS[0]), "-H", str(height), str(pdf), "-"],
                               capture_output=True, text=True, check=True).stdout.split("\f")[:N]
+    with ThreadPoolExecutor() as pool:          # the head and the body, read at once
+        heads, bodies = pool.map(read, [(0, HEAD), (HEAD, POINTS[1] - HEAD)])
     lines = []
-    for head, body in zip(read(0, 50), read(50, POINTS[1] - 50)):
+    for head, body in zip(heads, bodies):
         head = re.sub(r"(§+)\s*", r"\1 ", " ".join(w for w in head.split("\n") if "§" in w))
-        body = re.sub(r"\s+", " ", re.sub(r"\.{3,}(?: ?\.)*", " … ", body)).strip()
-        lines.append(head + "\t" + body)
-    for i in range(0, N, TEXT):
-        (OUT / f"t{i // TEXT:02d}.txt").write_text("\n".join(lines[i:i + TEXT]) + "\n", encoding="utf-8")
+        body = re.sub(r"\s+", " ", re.sub(r"\.{3,}(?: ?\.)*", " ... ", body)).strip()
+        body = re.sub("\u2018\u2018|\u2019\u2019", '"', body)
+        lines.append((head + "\t" + body).translate(PLAIN))
+    for i, name in enumerate(SHELF):
+        (OUT / name).write_text("\n".join(lines[i * TEXT:(i + 1) * TEXT]) + "\n", encoding="utf-8")
 
 
 def stamp(*names) -> str:
@@ -397,13 +407,12 @@ def main():
     pdf = fetched("title.pdf", TITLE["pdf"])
     files, passages = located(pdf)
     images = "--images" in sys.argv
-    shelf = [f"t{i:02d}.txt" for i in range(-(-N // TEXT))]
-    if images or not all((OUT / f).exists() for f in shelf):
+    if images or not all((OUT / f).exists() for f in SHELF):
         texts(pdf)
     data = {k: TITLE[k] for k in ("edition", "title", "name", "pages", "subtitles", "parts")}
-    data.update(files=files, passages=passages, levels=levels(), chunk=CHUNK, points=list(POINTS), forms=FORMS,
+    data.update(files=files, passages=passages, levels=levels(), chunk=CHUNK, points=list(POINTS), head=HEAD, forms=FORMS,
                 stubs=sorted({s for f in files for s in f.pop("stubs", [])}),
-                text={"per": TEXT, "files": len(shelf), "v": stamp(*shelf)})
+                text={"per": TEXT, "files": len(SHELF), "v": stamp(*SHELF)})
     for name in ("plane.js", "find.js"):
         (OUT / name).write_text((HERE / name).read_text())
     (OUT / "engine.js").write_text((HERE / "engine.js").read_text())
