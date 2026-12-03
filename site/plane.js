@@ -16,6 +16,7 @@
   const SERIF = '"Source Serif 4", "Iowan Old Style", Georgia, serif';
   const SANS = '"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif';
   const MONO = '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
+  const PRINT = '"Century Schoolbook", "New Century Schoolbook", "TeX Gyre Schola", Georgia, serif';   // near enough the code's own face
   const FONTS = { code: `400 ${CODE_FS}px ${MONO}`, codeBold: `600 ${CODE_FS}px ${MONO}`, codeItalic: `italic 400 ${CODE_FS}px ${MONO}` };   // loaded before the first sheet is set
   const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   const READ = [512, 1024, 2048];                           // the widths a page is drawn at from the PDF
@@ -322,6 +323,10 @@
     const bounds = { x: -MARGIN, y: -TITLE * 2.7, w: W + MARGIN + RIGHT, h: H + TITLE * 2.7 };
     const colors = {};
     const lit = { links: new Set(), lead: null, flash: null };   // the cites lit; what on a sheet is pointed at; a block just arrived at
+    // What is searched for: the pattern; the pages the index says have hits; where on each page they
+    // are, once its words have been read from the PDF (slot -> [rects of each hit], or a promise);
+    // the blocks with hits, and where in each line set on a sheet; and the hit gone to last.
+    const found = { re: null, on: new Set(), hits: new Map(), blocks: new Set(), lines: new WeakMap(), current: null, gen: 0, busy: 0 };
     let dim = 1, dpr = 1, vw = 1, vh = 1, fitK = 0.01, ready = false, raf = 0, anim = null, tick = 0, moved = 0;
     const cam = { x: 0, y: 0, k: 0.01 };
     const plane = { blocks, passages, parts, files: C.files, tokens };
@@ -417,6 +422,87 @@
       pump();
     }
 
+    // ---- the words of the pages, as pdf.js reads them, to find where a hit is printed
+
+    const texts = new Map();                    // slot -> a promise of { str, runs }
+    function pageText(slot) {
+      if (!pdfjs) return Promise.resolve(null);
+      let t = texts.get(slot);
+      if (!t) {
+        t = chunk(Math.floor(slot / C.chunk)).then(doc => doc.getPage(slot % C.chunk + 1))
+          .then(page => page.getTextContent()).then(laidOut);
+        t.catch(() => texts.delete(slot));
+        texts.set(slot, t);
+        if (texts.size > 64) texts.delete(texts.keys().next().value);
+      }
+      return t;
+    }
+    /** A page's words as one string, as find.js has them: the running head left out, its lines joined
+        by a space, and a word broken over two lines made whole. Each run of it knows the item it is. */
+    function laidOut(content) {
+      let str = '', eol = false;
+      const runs = [];
+      for (const it of content.items) {
+        if (typeof it.str !== 'string' || C.points[1] - it.transform[5] < 50) continue;
+        if (it.str) {
+          if (eol && /\p{L}- $/u.test(str) && /^\p{Ll}/u.test(it.str)) {
+            str = str.slice(0, -2);
+            const last = runs[runs.length - 1];
+            if (last) last.n = Math.min(last.n, str.length - last.at);
+          }
+          eol = false;
+          runs.push({ at: str.length, n: it.str.length, it });
+          str += it.str;
+        }
+        if (it.hasEOL) { if (!str.endsWith(' ')) str += ' '; eol = true; }
+      }
+      return { str, runs };
+    }
+    const ruler = document.createElement('canvas').getContext('2d');
+    /** How far into a run of print its i-th letter starts, as a share of the run. */
+    function share(text, i) {
+      if (i <= 0) return 0;
+      if (i >= text.length) return 1;
+      ruler.font = `100px ${PRINT}`;
+      const whole = ruler.measureText(text).width;
+      return whole ? ruler.measureText(text.slice(0, i)).width / whole : i / text.length;
+    }
+    /** The rectangles, in the page's units, of the letters a..z of a page's words: one to a line. */
+    function rectsOf(t, a, z) {
+      const out = [], u = PW / C.points[0];
+      for (const r of t.runs) {
+        const lo = Math.max(a, r.at), hi = Math.min(z, r.at + r.n);
+        if (lo >= hi) continue;
+        const it = r.it, [, , c, d, e, f] = it.transform, size = Math.hypot(c, d) || it.height || 8;
+        const x0 = e + it.width * share(it.str, lo - r.at), x1 = e + it.width * share(it.str, hi - r.at);
+        const y = (C.points[1] - f - size * 0.8) * u, h = size * 1.08 * u, last = out[out.length - 1];
+        if (last && Math.abs(last[1] - y) < 3 && x0 * u >= last[0] - 2) { last[2] = (x1 + 1.2) * u - last[0]; continue; }
+        out.push([(x0 - 1.2) * u, y, (x1 - x0 + 2.4) * u, h]);
+      }
+      return out;
+    }
+    /** Where the hits on a page are printed: a promise of a list, a hit to an entry, of its rectangles. */
+    function hitsOn(slot) {
+      const known = found.hits.get(slot);
+      if (known) return Array.isArray(known) ? Promise.resolve(known) : known;
+      const gen = found.gen, re = found.re;
+      found.busy++;
+      const done = out => {
+        if (gen === found.gen) { found.busy--; found.hits.set(slot, out); draw(); }
+        return out;
+      };
+      const asked = pageText(slot).then(t => t ? [...t.str.matchAll(re)].map(m => rectsOf(t, m.index, m.index + m[0].length)).filter(r => r.length) : [])
+        .then(done, () => done([]));
+      found.hits.set(slot, asked);
+      return asked;
+    }
+    /** The stretches of a line set on a sheet that the search finds. */
+    function foundIn(line) {
+      let out = found.lines.get(line);
+      if (!out) found.lines.set(line, out = [...line.t.matchAll(found.re)].filter(m => m.index >= line.pad).map(m => [m.index, m.index + m[0].length]));
+      return out;
+    }
+
     // ---- the sheets of Bracton
 
     /** Where a place in a block's text is written on its sheet: across and down, in the sheet's units. */
@@ -448,12 +534,12 @@
     function readColors() {
       const style = getComputedStyle(canvas);
       for (const name of ['desk', 'ink', 'ink-soft', 'halo', 'page-ink', 'mark', 'wash', 'wash-strong', 'pen',
-                          'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit', 'sheet-stub'])
+                          'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit', 'sheet-stub', 'find', 'find-now'])
         colors[name] = style.getPropertyValue('--' + name).trim() || '#888';
       dim = parseFloat(style.getPropertyValue('--page-dim')) || 1;
     }
 
-    plane.pad = () => vw < 560 ? { l: 10, r: 10, t: 54, b: 14 } : { l: 24, r: 24, t: 22, b: 22 };
+    plane.pad = () => vw < 560 ? { l: 10, r: 10, t: 14, b: 14 } : { l: 24, r: 24, t: 22, b: 22 };
 
     function fitView() {
       const pad = plane.pad();
@@ -596,7 +682,7 @@
       const reading = pdfjs && need >= 380, width = READ.find(r => r >= need * 0.85) || READ[READ.length - 1];
       const wy0 = cam.y, wy1 = cam.y + vh / k, wx0 = cam.x, wx1 = cam.x + vw / k, cx = cam.x + vw / 2 / k, cy = cam.y + vh / 2 / k;
       const snap = w < 40 ? v => Math.round(v * dpr) / dpr : v => v;
-      const marks = [], shown = [];
+      const marks = [], shown = [], seen = [];
       wanted = [];
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = need < 256 ? 'high' : 'medium';
@@ -609,6 +695,7 @@
           if (onPage.has(s)) marks.push(s);
           if (sheets.has(s)) shown.push(...sheets.get(s));
           if (xs[s] + PW < wx0) continue;
+          seen.push(s);
           const x = snap(sx(xs[s])), pw = Math.max(1 / dpr, snap(sx(xs[s] + PW)) - x);
           const drawn = reading && read.get(s);
           if (drawn) { drawn.used = tick; ctx.drawImage(drawn.canvas, x, y, pw, h); }
@@ -632,6 +719,7 @@
       ctx.fillStyle = colors['wash-strong'];
       for (const link of lit.links) if (!link.phrase)
         for (const r of link.passage.wash) ctx.fillRect(sx(xs[r[0]] + r[1]), sy(ys[r[0]] + r[2]), r[3] * k, r[4] * k);
+      if (found.on.size) searched(seen, k, w, cx, cy);
       ctx.globalCompositeOperation = 'source-over';
 
       for (const sheet of shown) drawSheet(sheet, k, w);
@@ -645,6 +733,38 @@
       if (w >= 60) threads();
       labels(k, w);
       if (plane.onframe) plane.onframe(cam, forms);
+    }
+
+    /** What the search finds on the pages in view: a page with hits tinted while it is small, or until
+        where they are printed is known, and then the hits, the one gone to the strongest and ringed. */
+    function searched(seen, k, w, cx, cy) {
+      const want = [];
+      let ring = null;
+      for (const s of seen) {
+        if (!found.on.has(s)) continue;
+        const x = sx(xs[s]), y = sy(ys[s]), hits = found.hits.get(s), placed = Array.isArray(hits) && hits.length;
+        if (w < 120 || !placed) {
+          ctx.globalAlpha = w < 120 ? 0.8 : 0.22;
+          ctx.fillStyle = colors.find; ctx.fillRect(x, y, w, PH * k);
+          ctx.globalAlpha = 1;
+        }
+        if (w >= 120 && !hits) want.push(s);
+        if (w < 46 || !placed) continue;
+        const now = found.current && found.current.slot === s ? Math.min(found.current.n, hits.length - 1) : -1;
+        hits.forEach((rects, n) => {
+          ctx.fillStyle = n === now ? colors['find-now'] : colors.find;
+          for (const r of rects) ctx.fillRect(x + r[0] * k, y + r[1] * k, r[2] * k, r[3] * k);
+        });
+        if (now >= 0) ring = hits[now].map(r => [x + r[0] * k, y + r[1] * k, r[2] * k, r[3] * k]);
+      }
+      // the nearest pages first, a few at a time, so as not to keep the pages themselves waiting
+      want.sort((a, b) => Math.hypot(xs[a] - cx, ys[a] - cy) - Math.hypot(xs[b] - cx, ys[b] - cy));
+      for (const s of want.slice(0, Math.max(0, 3 - found.busy))) hitsOn(s);
+      if (ring) {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = colors['find-now']; ctx.lineWidth = 2;
+        for (const r of ring) ctx.strokeRect(r[0] - 3, r[1] - 3, r[2] + 6, r[3] + 6);
+      }
     }
 
     /** The title, written on the table above the pages, so it grows and goes with them. */
@@ -687,8 +807,9 @@
       const f = sheet.f, FS = CODE_FS * f, LH = CODE_LH * f;
       const snap = w < 40 ? v => Math.round(v * dpr) / dpr : v => v;
       const x0 = snap(sx(sheet.x)), y0 = snap(sy(sheet.y)), fpx = FS * k;
+      const hit = found.re && sheet.blocks.some(s => found.blocks.has(s.block));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = colors.sheet;                       // the same quiet blue however small it is
+      ctx.fillStyle = hit && w < 14 ? colors.find : colors.sheet;   // the same quiet blue however small it is, but where the search finds something
       ctx.fillRect(x0, y0, Math.max(1 / dpr, snap(sx(sheet.x + SHEET)) - x0), Math.max(1 / dpr, snap(sy(sheet.y + PH)) - y0));
       if (w < 14) return;
       ctx.fillStyle = colors.pen; ctx.fillRect(x0, y0, 4 * k, PH * k);
@@ -722,10 +843,13 @@
             ctx.globalAlpha = 1; ctx.fillStyle = colors['sheet-lit'];
             ctx.fillRect(CODE_L + (a - line.from + line.pad) * cw - 2, y - LH * 0.78, (z - a) * cw + 4, LH);
           }
+          const hits = found.blocks.has(s.block) ? foundIn(line) : [];
+          ctx.globalAlpha = 1; ctx.fillStyle = colors.find;
+          if (fpx >= 3.4) for (const [a, z] of hits) ctx.fillRect(CODE_L + a * cw - 1, y - LH * 0.78, (z - a) * cw + 2, LH);
           if (fpx < 3.4) {                                 // too small to read: a bar for each line
             const indent = line.t.length - line.t.trimStart().length;
-            ctx.fillStyle = line.first ? colors['sheet-kw'] : colors['sheet-ink'];
-            ctx.globalAlpha = faint * (line.first ? 0.9 : 0.45);
+            ctx.fillStyle = hits.length ? colors.find : line.first ? colors['sheet-kw'] : colors['sheet-ink'];
+            ctx.globalAlpha = hits.length ? 1 : faint * (line.first ? 0.9 : 0.45);
             ctx.fillRect(CODE_L + indent * cw, y - FS * 0.62, (line.t.length - indent) * cw, FS * 0.5);
           } else {
             ctx.globalAlpha = faint;
@@ -876,6 +1000,40 @@
       if (!target) return false;
       goToBlock(target, line - target.line);
       return true;
+    };
+    /** Search for a pattern, or for nothing. The blocks it finds, each as a list describes it, with
+        the first line it finds something on and how many times. */
+    plane.find = re => {
+      Object.assign(found, { re, on: new Set(), hits: new Map(), lines: new WeakMap(), current: null, gen: found.gen + 1, busy: 0 });
+      found.blocks = new Set();
+      const out = [];
+      if (re) for (const b of blocks) {
+        const all = [...b.code.matchAll(re)];
+        if (!all.length) continue;
+        found.blocks.add(b);
+        const line = b.code.slice(0, all[0].index).split('\n').length - 1;
+        out.push(Object.assign(described(b, line), { count: all.length, text: b.lines[line], at: all[0].index - b.code.lastIndexOf('\n', all[0].index - 1) - 1, length: all[0][0].length }));
+      }
+      draw();
+      return out;
+    };
+    /** Pages the search finds something on, as it reads on. */
+    plane.foundOn = slots => { for (const s of slots) found.on.add(s); draw(); };
+    /** Go to the n-th hit on a page, as near as the PDF lets it be found. */
+    plane.toHit = (slot, n) => {
+      const current = found.current = { slot, n };
+      let flown = false;
+      const fly = hits => {
+        if (found.current !== current) return;
+        if (!hits || !hits.length) { if (!flown) flyToPage(slot, PH * 0.3); flown = true; draw(); return; }
+        const r = hits[Math.min(n, hits.length - 1)][0], y = ys[slot] + r[1];
+        const inView = flown && y > cam.y + 20 / cam.k && y < cam.y + vh / cam.k - 40 / cam.k && PW * cam.k >= 300;
+        if (!inView) flyToPoint(xs[slot] + PW / 2, y);
+        flown = true; draw();
+      };
+      const hits = hitsOn(slot);
+      hits.then(fly);
+      setTimeout(() => { if (!flown) fly(null); }, 650);       // the PDF is slow to come: go to the page meanwhile
     };
     plane.hasLine = (path, line) => {
       const file = C.files.find(f => f.path === path);

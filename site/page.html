@@ -30,29 +30,77 @@
     --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
     --field: #ffffff;         /* a field on a sheet, which is paper in either theme */
     --field-line: #9aa6c4;
+    --find: #ffb46b;          /* what the search finds, on a page or a sheet */
+    --find-now: #ff7d16;      /* the hit gone to */
+    --well: #ffffff;          /* the search field */
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --desk: #0e1114; --ink: #e8eaec; --ink-soft: #9ba4ac; --panel: #171b20; --line: #333b43;
-      --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; color-scheme: dark;
+      --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; --well: #0e1114; color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
     --desk: #0e1114; --ink: #e8eaec; --ink-soft: #9ba4ac; --panel: #171b20; --line: #333b43;
-    --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; color-scheme: dark;
+    --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; --well: #0e1114; color-scheme: dark;
   }
 
   html, body { height: 100%; }
-  body { background: var(--desk); color: var(--ink); font: 14px/1.45 var(--sans); overflow: hidden; }
+  body { background: var(--desk); color: var(--ink); font: 14px/1.45 var(--sans); overflow: hidden; display: flex; flex-direction: column; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   button:focus-visible, canvas:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
 
-  .table { position: relative; height: 100%; overflow: hidden; }
+  /* The bar across the top: the search, and the ways to move about the plane. */
+  .bar { position: relative; z-index: 3; flex: none; display: flex; align-items: center; gap: 14px; height: 48px; box-sizing: border-box;
+         padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+         background: var(--panel); border-bottom: 1px solid var(--line); }
+  .bar .name { flex: none; font: 600 17px/1 var(--serif); white-space: nowrap; }
+  .bar .name span { font-weight: 400; color: var(--ink-soft); }
+  .find { position: relative; flex: 1 1 auto; max-width: 600px; min-width: 0; display: flex; align-items: center; height: 32px; box-sizing: border-box;
+          background: var(--well); border: 1px solid var(--line); border-radius: 4px; }
+  .find:focus-within { border-color: var(--pen); box-shadow: 0 0 0 1px var(--pen); }
+  .find > svg { flex: none; margin: 0 0 0 9px; color: var(--ink-soft); }
+  .find input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0 8px; background: none; color: var(--ink); font: 14px var(--sans); outline: none; }
+  .find input::-webkit-search-cancel-button { display: none; }
+  .find .count { flex: none; padding: 0 6px; font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .find .step { flex: none; width: 28px; height: 28px; border-radius: 3px; color: var(--ink-soft); display: grid; place-items: center; }
+  .find .step:hover:not(:disabled) { background: var(--panel); color: var(--ink); }
+  .find .step:disabled { opacity: .35; cursor: default; }
+  .find .step:last-child { margin-right: 2px; }
+
+  .results { position: absolute; top: calc(100% + 6px); left: -1px; width: min(640px, calc(100vw - 24px)); max-height: min(70vh, 600px); overflow-y: auto;
+             box-sizing: border-box; padding: 6px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+             box-shadow: 0 8px 28px rgba(0, 0, 0, .28); overscroll-behavior: contain; }
+  .results .status { margin: 2px 12px 4px; font-size: 12px; color: var(--ink-soft); }
+  .results h3 { margin: 10px 12px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); }
+  .results [role="option"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; padding: 6px 12px; cursor: pointer; }
+  .results [role="option"][aria-selected="true"], .results [role="option"]:hover { background: var(--wash); color: var(--page-ink); }
+  .results .what { font: 600 13px/1.35 var(--sans); overflow-wrap: anywhere; }
+  .results .what span { font-weight: 400; color: var(--ink-soft); }
+  .results .where { font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .results .near { grid-column: 1 / -1; font: 13px/1.45 var(--serif); color: var(--ink-soft); overflow-wrap: anywhere; }
+  .results .near.code { font: 12px/1.45 var(--mono); white-space: pre-wrap; }
+  .results mark { background: var(--find); color: var(--page-ink); border-radius: 2px; padding: 0 1px; }
+  .results [aria-selected="true"] .what span, .results [aria-selected="true"] .where, .results [aria-selected="true"] .near,
+  .results [role="option"]:hover .what span, .results [role="option"]:hover .where, .results [role="option"]:hover .near { color: var(--page-ink); }
+  .results button.more { display: block; margin: 4px 12px 6px; font-size: 12.5px; color: var(--pen); text-decoration: underline; text-underline-offset: 2px; }
+
+  .table { position: relative; flex: 1; min-height: 0; overflow: hidden; }
   .table canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -3px; }
-  .controls { position: absolute; top: 12px; right: max(16px, env(safe-area-inset-right, 0px)); display: flex; gap: 6px; }
+  .controls { flex: none; margin-left: auto; display: flex; gap: 6px; }
   .controls button { height: 30px; min-width: 30px; padding: 0 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
                      font-size: 13px; font-weight: 500; }
   .controls button:hover { border-color: var(--ink-soft); }
+  .controls .short { display: none; }
+  @media (max-width: 720px) { .bar .name { display: none; } }
+  @media (max-width: 520px) {
+    .bar { gap: 8px; padding: 0 10px; }
+    .controls { gap: 4px; }
+    .controls .long { display: none; }
+    .controls .short { display: inline; }
+    .find .step:disabled { display: none; }
+    .results { position: fixed; top: 54px; left: 8px; width: calc(100vw - 16px); }
+  }
 
   /* The interview, on a sheet laid on the plane off to the right of the pages. It is drawn at the
      plane's size (1020 wide, 2330 high: two rows) and scaled with it. */
@@ -126,6 +174,27 @@
   .names li button:hover .gloss, .names li button:hover .page, .names li button:hover .what span { color: var(--page-ink); }
 </style>
 
+<header class="bar">
+  <div class="name">Title 26 <span>with Bracton</span></div>
+  <div class="find" role="search">
+    <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 15 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <input id="q" type="search" placeholder="Search the title and its Bracton" autocomplete="off" spellcheck="false"
+           role="combobox" aria-label="Search the words of the title and the Bracton beside them" aria-controls="results" aria-expanded="false" aria-autocomplete="list">
+    <span class="count" id="count" aria-live="polite"></span>
+    <button type="button" class="step" id="prev" aria-label="Previous hit in the title" title="Previous (Shift+Enter)" disabled>
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+    <button type="button" class="step" id="next" aria-label="Next hit in the title" title="Next (Enter)" disabled>
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+    <div class="results" id="results" role="listbox" aria-label="What the search finds" hidden></div>
+  </div>
+  <div class="controls">
+    <button id="form" title="The interview for the tax section 1 imposes"><span class="long">Tax form</span><span class="short">Form</span></button>
+    <button id="out" aria-label="Zoom out">−</button>
+    <button id="in" aria-label="Zoom in">+</button>
+    <button id="fit" aria-label="Whole title"><span class="long">Whole title</span><span class="short">All</span></button>
+  </div>
+</header>
+
 <section class="table" aria-label="Title 26 of the United States Code, page by page, with Bracton laid beside the pages it encodes">
   <canvas id="plane" tabindex="0" aria-label="Every page of Title 26 laid out in rows under its title, with sheets of Bracton beside some. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus from the keyboard."></canvas>
   <div class="form-sheet" id="tax-form" hidden aria-labelledby="tax-form-title">
@@ -151,18 +220,13 @@
       <ol class="proof"></ol>
     </div>
   </div>
-  <div class="controls">
-    <button id="form" title="The interview for the tax section 1 imposes">Tax form</button>
-    <button id="out" aria-label="Zoom out">−</button>
-    <button id="in" aria-label="Zoom in">+</button>
-    <button id="fit">Whole title</button>
-  </div>
   <div class="names" id="names" role="dialog" aria-label="Where the name is defined and used" tabindex="-1" hidden></div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="data.js"></script>
 <script src="plane.js"></script>
+<script src="find.js"></script>
 <script>
 (function () {
   'use strict';
@@ -389,6 +453,174 @@
   const drop = () => { drag = null; };
   sheet.addEventListener('pointerup', drop);
   sheet.addEventListener('pointercancel', drop);
+
+  // ---- the search, in the bar: the words of the title's pages, and the Bracton beside them
+
+  const q = $('q'), results = $('results'), count = $('count'), prev = $('prev'), next = $('next');
+  // what was last searched for: the pattern, the section it names, the blocks and the pages it finds,
+  // each page knowing how many hits come before it, and the hit last gone to
+  const run = { gen: 0, re: null, section: null, blocks: [], pages: [], total: 0, read: 0, done: false, at: -1, more: { pages: 60, blocks: 6 } };
+  let typing = 0, active = -1, options = [], redraw = 0, open = false;      // open: whether the list is wanted
+  function search() {
+    const text = q.value, re = Find.pattern(text), gen = ++run.gen;
+    Object.assign(run, { re, goFirst: false, failed: false, section: null, blocks: plane.find(re), pages: [], total: 0, read: 0, done: !re || !Find.ready(), at: -1, more: { pages: 60, blocks: 6 } });
+    active = -1;
+    shownList();
+    if (run.done) return;
+    Find.pages(re, (found, read) => {
+      for (const f of found) { f.first = run.total; run.total += f.count; run.pages.push(f); }
+      run.read = read;
+      plane.foundOn(found.map(f => f.slot));
+      if (run.goFirst && run.total) { run.goFirst = false; go(0); }
+      later();
+    }, () => gen === run.gen, Find.sectionOf(text), section => { run.section = section; later(); })
+      .then(() => { if (gen === run.gen) { run.done = true; shownList(); } },
+            () => { if (gen === run.gen) { run.done = true; run.failed = true; shownList(); } });
+  }
+  const later = () => { if (!redraw) redraw = requestAnimationFrame(() => { redraw = 0; shownList(); }); };
+  q.addEventListener('input', () => { open = true; clearTimeout(typing); typing = setTimeout(search, 170); });
+
+  /** Text with what was found in it marked: before, the hit, after. */
+  function marked(parent, before, hit, after) {
+    const m = document.createElement('mark');
+    m.textContent = hit;
+    parent.append(before, m, after);
+    return parent;
+  }
+  function option(what, detail, where, near, go) {
+    const o = document.createElement('div'), w = document.createElement('span'), at = document.createElement('span');
+    o.setAttribute('role', 'option'); o.id = 'found-' + options.length; o.setAttribute('aria-selected', 'false');
+    w.className = 'what'; w.append(what);
+    if (detail) w.append(' ', Object.assign(document.createElement('span'), { textContent: detail }));
+    at.className = 'where'; at.textContent = where;
+    o.append(w, at);
+    if (near) o.append(near);
+    o.addEventListener('pointerdown', e => e.preventDefault());          // keep the field focused
+    o.addEventListener('click', () => choose(options.indexOf(o)));
+    o.go = go;
+    options.push(o);
+    return o;
+  }
+  const heading = text => Object.assign(document.createElement('h3'), { textContent: text });
+  const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+  function shownList() {
+    const text = q.value.trim();
+    counted();
+    if (!text) { results.hidden = true; q.setAttribute('aria-expanded', 'false'); return; }
+    const keep = active >= 0 && options[active] ? options[active].id : null, scroll = results.scrollTop;
+    options = [];
+    const out = [];
+    const status = document.createElement('div');
+    status.className = 'status';
+    status.textContent = !run.re ? 'Type a word or a phrase.'
+      : !Find.ready() ? 'The words of the pages are not part of this build; only the Bracton is searched.'
+      : run.failed ? 'The words of some pages could not be fetched.'
+      : !run.done ? `Reading the title, ${Math.round(100 * run.read / CODE.text.files)}%…`
+      : run.total ? `${plural(run.total, 'hit', 'hits')} on ${plural(run.pages.length, 'page', 'pages')} of the title`
+      : run.blocks.length ? 'Nothing in the words of the title.' : 'Nothing found.';
+    out.push(status);
+    if (run.section) {
+      const s = run.section;
+      const f = s.n === null ? null : run.pages.find(f => f.slot === s.slot);       // the heading, if it is a hit
+      out.push(heading('Section'), option(s.head + ' ' + s.title, '', 'p. ' + (s.slot + 1), null, () => f ? go(f.first + s.n) : plane.toPage(s.slot + 1)));
+    }
+    if (run.blocks.length) {
+      out.push(heading('Bracton'));
+      for (const b of run.blocks.slice(0, run.more.blocks)) {
+        const near = document.createElement('div');
+        near.className = 'near code';
+        const line = b.text.trim(), lead = b.text.length - b.text.trimStart().length, at = Math.max(0, b.at - lead);
+        marked(near, line.slice(0, at), line.slice(at, at + b.length), line.slice(at + b.length));
+        const gloss = b.gloss && !b.text.includes(b.gloss.slice(0, 40)) ? ' · ' + b.gloss : '';   // unless the line found says it
+        out.push(option(b.label, b.kind + gloss, b.page > 0 ? 'beside p. ' + b.page : '', near, () => { shut(); plane.goTo(b); }));
+      }
+      if (run.blocks.length > run.more.blocks) out.push(more(`${run.blocks.length - run.more.blocks} more in the Bracton`, () => { run.more.blocks = Infinity; }));
+    }
+    if (run.pages.length) {
+      out.push(heading('Title ' + CODE.title.replace(/^Title /, '')));
+      for (const f of run.pages.slice(0, run.more.pages)) {
+        const near = marked(Object.assign(document.createElement('div'), { className: 'near' }), f.near.before, f.near.hit, f.near.after);
+        out.push(option('p. ' + (f.slot + 1), f.head, f.count > 1 ? `${f.count} hits` : '', near, () => go(f.first)));
+      }
+      if (run.pages.length > run.more.pages) out.push(more(`${plural(run.pages.length - run.more.pages, 'more page', 'more pages')}`, () => { run.more.pages += 200; }));
+    }
+    results.replaceChildren(...out);
+    results.scrollTop = scroll;
+    active = keep ? options.findIndex(o => o.id === keep) : -1;
+    lit();
+    results.hidden = !(open && document.activeElement === q);
+    q.setAttribute('aria-expanded', String(!results.hidden));
+  }
+  function more(text, then) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'more', textContent: text });
+    b.addEventListener('pointerdown', e => e.preventDefault());
+    b.addEventListener('click', () => { then(); shownList(); });
+    return b;
+  }
+  function lit() {
+    options.forEach((o, i) => o.setAttribute('aria-selected', String(i === active)));
+    if (active >= 0) { q.setAttribute('aria-activedescendant', options[active].id); options[active].scrollIntoView({ block: 'nearest' }); }
+    else q.removeAttribute('aria-activedescendant');
+  }
+  function counted() {
+    const text = q.value.trim();
+    count.textContent = !text || !run.re ? '' : run.at >= 0 ? `${(run.at + 1).toLocaleString()} of ${run.total.toLocaleString()}`
+      : run.total ? run.total.toLocaleString() : run.done && !run.blocks.length ? 'none' : '';
+    prev.disabled = next.disabled = !run.total;
+  }
+  const shut = () => { open = false; results.hidden = true; q.setAttribute('aria-expanded', 'false'); active = -1; lit(); };
+  function choose(i) {
+    const o = options[i];
+    if (!o) return;
+    shut();
+    o.go();
+  }
+  /** Go to a hit in the title, counted from the first. */
+  function go(at) {
+    if (!run.total) return;
+    run.at = (at + run.total) % run.total;
+    let lo = 0, hi = run.pages.length - 1;                  // the page it is on
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (run.pages[mid].first <= run.at) lo = mid; else hi = mid - 1; }
+    const f = run.pages[lo];
+    shut();
+    counted();
+    plane.toHit(f.slot, run.at - f.first);
+  }
+  next.addEventListener('click', () => go(run.at + 1));
+  prev.addEventListener('click', () => go(run.at < 0 ? -1 : run.at - 1));
+  q.addEventListener('keydown', e => {
+    const shown = !results.hidden;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!shown) { open = true; shownList(); return; }
+      if (!options.length) return;
+      active = e.key === 'ArrowDown' ? (active + 1) % options.length : (active <= 0 ? options.length : active) - 1;
+      lit();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(typing);
+      if (shown && active >= 0) choose(active);
+      else if (Find.pattern(q.value)?.source !== run.re?.source) { search(); run.goFirst = true; }   // typed, and not yet searched
+      else if (run.total) go(e.shiftKey ? (run.at < 0 ? -1 : run.at - 1) : run.at + 1);
+      else if (!run.done) run.goFirst = true;                                     // the first hit, once it is found
+      else if (run.section) choose(0);
+      else if (run.blocks.length) { shut(); plane.goTo(run.blocks[0]); }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (shown) shut();
+      else if (q.value) { q.value = ''; search(); }
+      else canvas.focus();
+    }
+  });
+  q.addEventListener('focus', () => { open = true; if (q.value.trim()) shownList(); });
+  q.addEventListener('click', () => { if (results.hidden && q.value.trim()) { open = true; shownList(); } });
+  q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) shut(); }, 0));
+  canvas.addEventListener('pointerdown', () => { if (!results.hidden) shut(); });
+  // the pages are drawn, not written, so the browser's own find cannot see them: this one stands in
+  document.addEventListener('keydown', e => {
+    const el = document.activeElement, elsewhere = el !== q && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
+    if (((e.ctrlKey || e.metaKey) && e.key === 'f') || (e.key === '/' && el !== q && !elsewhere)) { e.preventDefault(); q.focus(); q.select(); }
+  });
 
   // a link may name a page, #p25, or the form, #form
   const toNamedPage = () => {

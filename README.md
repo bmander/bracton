@@ -180,6 +180,12 @@ decided as far as the rules are written. `site/form.py` keeps the answers as a l
 in the page under Pyodide (`site/engine.js`), on the same `bracton` package and rules, which the build
 packs into `engine.json`. Each step of the proof links to the rule on its sheet.
 
+The bar across the top of the site searches the words of every page and the Bracton beside them
+(`/` or Ctrl+F). The build reads the text of each page from the PDF into `t00.txt` and on, which the
+page fetches the first time something is searched for (`site/find.js`). Pages with hits are tinted
+on the plane while small; once one is near enough to read, pdf.js finds where on it each hit is
+printed. Enter goes from one hit to the next, and a section number, `§ 32`, goes to its heading.
+
 ## The interface
 
 `python3 -m bracton serve LEDGER` serves a page on this machine, built from the declarations alone:
