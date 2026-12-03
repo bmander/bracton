@@ -329,6 +329,7 @@
     const found = { re: null, on: new Set(), hits: new Map(), blocks: new Set(), lines: new WeakMap(), current: null, busy: 0 };
     const NONE = Object.freeze([]);
     let dim = 1, dpr = 1, vw = 1, vh = 1, fitK = 0.01, ready = false, raf = 0, anim = null, tick = 0, moved = 0;
+    let inks = 0;                               // bumped when the colours or fonts change: drawn text is stale
     const cam = { x: 0, y: 0, k: 0.01 };
     const plane = { blocks, passages, parts, files: C.files, tokens };
 
@@ -371,6 +372,7 @@
     if (pdfjs) pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
     const docs = new Map(), read = new Map(), failed = new Set();
     let wanted = [], busy = false, settle = 0;
+    let rough = false;                          // the last frame was drawn quickly, while the view moved
 
     function chunk(i) {
       let d = docs.get(i);
@@ -539,6 +541,7 @@
                           'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit', 'sheet-stub', 'find', 'find-now'])
         colors[name] = style.getPropertyValue('--' + name).trim() || '#888';
       dim = parseFloat(style.getPropertyValue('--page-dim')) || 1;
+      inks++;                                      // what was drawn in the old colours is redrawn
     }
 
     plane.pad = () => vw < 560 ? { l: 10, r: 10, t: 14, b: 14 } : { l: 24, r: 24, t: 22, b: 22 };
@@ -670,7 +673,7 @@
       tick++;
       render();
       clearTimeout(settle);
-      settle = setTimeout(pump, 130);
+      settle = setTimeout(() => { if (rough) draw(); pump(); }, 130);   // once still, drawn again finely
     }
 
     const sx = x => (x - cam.x) * cam.k, sy = y => (y - cam.y) * cam.k;
@@ -692,8 +695,10 @@
       const snap = w < 40 ? v => Math.round(v * dpr) / dpr : v => v;
       const marks = [], shown = [], seen = [];
       wanted = [];
+      // the best smoothing costs the most: while the view moves, the cheapest, and the best once it stops
+      rough = !!anim || performance.now() - moved < 120;
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = need < 256 ? 'high' : 'medium';
+      ctx.imageSmoothingQuality = rough ? 'low' : need < 256 ? 'high' : 'medium';
       ctx.globalAlpha = dim;
       for (const row of rows) {
         if (row.y + PH < wy0 || row.y > wy1) continue;
@@ -715,18 +720,21 @@
       wanted.sort((a, b) => a.d - b.d);
 
       // the words that are quoted, in highlighter, once they can be made out
+      // Each blended rectangle costs the GPU a copy of what is under it, so all of a colour is one path.
       ctx.globalCompositeOperation = 'multiply';
+      const washed = new Path2D(), marked = new Path2D();
       for (const s of w < 46 ? [] : marks) {
         const x = sx(xs[s]), y = sy(ys[s]);
-        for (const { r, link } of onPage.get(s).phrase) {
-          ctx.fillStyle = lit.links.has(link) ? colors.mark : colors.wash;
-          ctx.fillRect(x + r[1] * k, y + r[2] * k, r[3] * k, r[4] * k);
-        }
+        for (const { r, link } of onPage.get(s).phrase)
+          (lit.links.has(link) ? marked : washed).rect(x + r[1] * k, y + r[2] * k, r[3] * k, r[4] * k);
       }
+      ctx.fillStyle = colors.wash; ctx.fill(washed);
+      ctx.fillStyle = colors.mark; ctx.fill(marked);
       // a cite that quotes no words lights the paragraph it names, while it is pointed at
-      ctx.fillStyle = colors['wash-strong'];
+      const strong = new Path2D();
       for (const link of lit.links) if (!link.phrase)
-        for (const r of link.passage.wash) ctx.fillRect(sx(xs[r[0]] + r[1]), sy(ys[r[0]] + r[2]), r[3] * k, r[4] * k);
+        for (const r of link.passage.wash) strong.rect(sx(xs[r[0]] + r[1]), sy(ys[r[0]] + r[2]), r[3] * k, r[4] * k);
+      ctx.fillStyle = colors['wash-strong']; ctx.fill(strong);
       if (found.on.size) searched(seen, k, w, cx, cy, reading);
       ctx.globalCompositeOperation = 'source-over';
 
@@ -746,7 +754,7 @@
     /** What the search finds on the pages in view: a page with hits tinted while it is small, or until
         where they are printed is known, and then the hits, the one gone to the strongest and ringed. */
     function searched(seen, k, w, cx, cy, reading) {
-      const want = [];
+      const want = [], others = new Path2D(), current = new Path2D();
       let ring = null;
       for (const s of seen) {
         if (!found.on.has(s)) continue;
@@ -760,11 +768,12 @@
         if (w < 46 || !placed) continue;
         const now = found.current && found.current.slot === s ? Math.min(found.current.n, hits.length - 1) : -1;
         hits.forEach((rects, n) => {
-          ctx.fillStyle = n === now ? colors['find-now'] : colors.find;
-          for (const r of rects) ctx.fillRect(x + r[0] * k, y + r[1] * k, r[2] * k, r[3] * k);
+          for (const r of rects) (n === now ? current : others).rect(x + r[0] * k, y + r[1] * k, r[2] * k, r[3] * k);
         });
         if (now >= 0) ring = hits[now].map(r => [x + r[0] * k, y + r[1] * k, r[2] * k, r[3] * k]);
       }
+      ctx.fillStyle = colors.find; ctx.fill(others);
+      ctx.fillStyle = colors['find-now']; ctx.fill(current);
       // the nearest pages first, a few at a time and not on the move, so as not to keep the pages waiting
       if (anim) want.length = 0;
       want.sort((a, b) => Math.hypot(xs[a] - cx, ys[a] - cy) - Math.hypot(xs[b] - cx, ys[b] - cy));
@@ -812,6 +821,76 @@
 
     const INK = { kw: 'sheet-kw', label: 'sheet-ink', head: 'sheet-head', stub: 'sheet-stub', str: 'sheet-soft', com: 'sheet-soft', '': 'sheet-ink' };
 
+    /** The words of a block as they are set on a sheet, in g, which is in the sheet's units. */
+    function paintText(g, s, FS, LH, cw, face) {
+      let y = s.y + LH * 0.78;
+      if (s.again) {
+        g.font = `italic 400 ${FS * 0.8}px ${SERIF}`; g.fillStyle = colors['sheet-soft'];
+        g.fillText('shown again from the sheet beside page ' + (s.block.home + 1), CODE_L, y);
+        y += LH;
+      }
+      for (const line of s.lines) {
+        // a line is coloured as it is written in the file, however many lines it is set on
+        const ink = s.block.ink[line.n] || (s.block.ink[line.n] = inked(s.block, line.n));
+        for (let c = line.pad, end; c < line.t.length; c = end) {
+          const k = ink[line.from + c - line.pad];
+          for (end = c + 1; end < line.t.length && ink[line.from + end - line.pad] === k; end++);
+          const run = line.t.slice(c, end);
+          if (!run.trim()) continue;
+          g.font = face[k] || face[''];
+          g.fillStyle = colors[INK[k]];
+          g.fillText(run, CODE_L + c * cw, y);
+          if (k === 'stub') {                        // a stub is underlined, as a mistake is in an editor
+            g.strokeStyle = colors['sheet-stub']; g.lineWidth = Math.max(1, FS * 0.08);
+            g.setLineDash([FS * 0.25, FS * 0.15]);
+            g.beginPath(); g.moveTo(CODE_L + c * cw, y + FS * 0.22); g.lineTo(CODE_L + end * cw, y + FS * 0.22); g.stroke();
+            g.setLineDash([]);
+          }
+        }
+        y += LH;
+      }
+    }
+
+    // The words on the sheets, drawn once at a step of scale and kept, so that a frame sets down a
+    // picture of each block rather than every run of its text again. Close up, where few blocks are
+    // in view, they are drawn as text, to be sharp. What is kept is let go of, the least lately seen
+    // first, past a budget of pixels.
+    const TEXT_BUDGET = 40e6, TEXT_CLOSE = 10;     // pixels kept; from this size of type up, drawn as text
+    const pictured = new Set();
+    let pixels = 0;
+    function letGo(o) {
+      pixels -= o.picture.canvas.width * o.picture.canvas.height;
+      o.picture.canvas.width = 0; o.picture = null; pictured.delete(o);
+    }
+    function textPicture(s, FS, LH, cw, face, scale) {
+      const step = Math.pow(2, Math.ceil(Math.log2(scale) * 2) / 2);    // half an octave at a time, from above
+      const top = s.y - LH, bottom = s.y + ((s.again ? 1 : 0) + s.lines.length + 1) * LH;
+      let p = s.picture;
+      if (!p || p.step !== step || p.inks !== inks) {
+        if (p) letGo(s);
+        const wide = Math.max(1, Math.ceil((SHEET - CODE_R + 20) * step)), high = Math.max(1, Math.ceil((bottom - top) * step));
+        // room is made from what this frame has not drawn, the least lately seen first; if what is in
+        // view is more than the budget holds, it is drawn as text, rather than pictured anew each frame
+        while (pixels + wide * high > TEXT_BUDGET) {
+          let oldest = null;
+          for (const o of pictured) if (o.picture.used < tick && (!oldest || o.picture.used < oldest.picture.used)) oldest = o;
+          if (!oldest) return null;
+          letGo(oldest);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = wide; canvas.height = high;
+        const g = canvas.getContext('2d');
+        g.setTransform(step, 0, 0, step, 0, -top * step);
+        g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+        paintText(g, s, FS, LH, cw, face);
+        p = s.picture = { canvas, step, inks, top, bottom };
+        pixels += wide * high;
+        pictured.add(s);
+      }
+      p.used = tick;
+      return p;
+    }
+
     function drawSheet(sheet, k, w) {
       const f = sheet.f, FS = CODE_FS * f, LH = CODE_LH * f;
       const snap = w < 40 ? v => Math.round(v * dpr) / dpr : v => v;
@@ -832,16 +911,14 @@
         ctx.textAlign = 'right'; ctx.fillText('beside page ' + (sheet.slot + 1) + (sheet.k ? ', sheet ' + (sheet.k + 1) : ''), SHEET - CODE_R, 62);
         ctx.textAlign = 'left';
       }
+      const kept = fpx >= 3.4 && fpx < TEXT_CLOSE;              // the words, as a picture kept from frame to frame
       for (const s of sheet.blocks) {
         let y = s.y + LH * 0.78;
         ctx.fillStyle = colors['sheet-lit'];
         if (lit.flash && lit.flash.block === s.block && !s.again) ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
         const faint = s.again && !s.block.links.some(l => lit.links.has(l)) ? 0.6 : 1;
-        if (s.again) {
-          if (fpx >= 3.4) { ctx.globalAlpha = faint; ctx.font = `italic 400 ${FS * 0.8}px ${SERIF}`; ctx.fillStyle = colors['sheet-soft'];
-                            ctx.fillText('shown again from the sheet beside page ' + (s.block.home + 1), CODE_L, y); }
-          y += LH;
-        }
+        if (s.again) y += LH;
+        // what is lit, and what the search finds, under the words
         for (const line of s.lines) {
           for (const lead of s.block.leads[line.n]) {       // what is pointed at, and a cite whose words are
             const pointed = lit.lead && lit.lead.item === s && (lit.lead.lead === lead ||
@@ -862,28 +939,14 @@
             ctx.fillStyle = hits.length ? colors.find : line.first ? colors['sheet-kw'] : colors['sheet-ink'];
             ctx.globalAlpha = hits.length ? 1 : faint * (line.first ? 0.9 : 0.45);
             ctx.fillRect(CODE_L + indent * cw, y - FS * 0.62, (line.t.length - indent) * cw, FS * 0.5);
-          } else {
-            ctx.globalAlpha = faint;
-            let x = CODE_L;
-            // a line is coloured as it is written in the file, however many lines it is set on
-            const ink = s.block.ink[line.n] || (s.block.ink[line.n] = inked(s.block, line.n));
-            for (let c = line.pad, end; c < line.t.length; c = end) {
-              const k = ink[line.from + c - line.pad];
-              for (end = c + 1; end < line.t.length && ink[line.from + end - line.pad] === k; end++);
-              const run = line.t.slice(c, end);
-              if (!run.trim()) continue;
-              ctx.font = face[k] || face[''];
-              ctx.fillStyle = colors[INK[k]];
-              ctx.fillText(run, CODE_L + c * cw, y);
-              if (k === 'stub') {                        // a stub is underlined, as a mistake is in an editor
-                ctx.strokeStyle = colors['sheet-stub']; ctx.lineWidth = Math.max(1, FS * 0.08);
-                ctx.setLineDash([FS * 0.25, FS * 0.15]);
-                ctx.beginPath(); ctx.moveTo(CODE_L + c * cw, y + FS * 0.22); ctx.lineTo(CODE_L + end * cw, y + FS * 0.22); ctx.stroke();
-                ctx.setLineDash([]);
-              }
-            }
           }
           y += LH;
+        }
+        if (fpx >= 3.4) {
+          ctx.globalAlpha = faint;
+          const p = kept && textPicture(s, FS, LH, cw, face, k * dpr);
+          if (p) ctx.drawImage(p.canvas, 0, p.top, p.canvas.width / p.step, p.bottom - p.top);
+          else paintText(ctx, s, FS, LH, cw, face);
         }
         ctx.globalAlpha = 1;
       }
@@ -1197,7 +1260,7 @@
     const loaded = document.fonts && document.fonts.load
       ? Promise.all(faces.map(f => document.fonts.load(f).catch(() => null))) : Promise.resolve();
     Promise.race([loaded, new Promise(r => setTimeout(r, 2500))]).then(start);
-    if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (ready) draw(); });
+    if (document.fonts) document.fonts.addEventListener('loadingdone', () => { inks++; if (ready) draw(); });
 
     return plane;
   }
