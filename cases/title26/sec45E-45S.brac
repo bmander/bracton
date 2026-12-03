@@ -52,9 +52,10 @@ event first_credit_year_45E(mill) = 2021 on 2022-04-15 attested by mill
 event rank_and_file_eligible_45E(mill, 2021) = 4 on 2022-04-15 attested by mill
 expect business_credit(mill, 2021, sec45E) = $1,000
 
-# section 45S, 2024, leave paid at 75% of normal wages: 12.5% + 0.25 x 25 points = 18.75%. One
-# employee paid $4,000 during leave: $750, under $25 an hour x 160 hours; another $10,000: $1,875
-event eligible_employer_45S(bakery, 2024) on 2025-04-15 attested by bakery
+# section 45S, 2024, a written policy of 6 weeks' leave, paid at 75% of normal wages: 12.5% + 0.25
+# x 25 points = 18.75%. One employee paid $4,000 during leave: $750, under $25 an hour x 160 hours;
+# another $10,000: $1,875
+event leave_policy_weeks_45S(bakery, 2024) = 6 on 2025-04-15 attested by bakery
 event leave_pay_rate_45S(bakery, 2024) = 75 on 2025-04-15 attested by bakery
 event leave_wages_45S(bakery, ann, 2024) = $4,000 on 2025-04-15 attested by bakery
 event hourly_rate_45S(bakery, ann, 2024) = $25 on 2025-04-15 attested by bakery
@@ -63,3 +64,52 @@ event leave_wages_45S(bakery, cat, 2024) = $10,000 on 2025-04-15 attested by bak
 event hourly_rate_45S(bakery, cat, 2024) = $40 on 2025-04-15 attested by bakery
 event leave_hours_45S(bakery, cat, 2024) = 240 on 2025-04-15 attested by bakery
 expect business_credit(bakery, 2024, sec45S) = $2,625
+expect eligible_employer_45S(bakery, 2024)
+
+# (c)(1)(A)(ii): a policy of 2 weeks, and a part-time employee expected to work 20 hours a week, who
+# must be given at least 2 x 20 = 40 hours. Given 40, the employer is eligible: 12.5% of $1,000
+event leave_policy_weeks_45S(press, 2024) = 2 on 2025-04-15 attested by press
+event leave_pay_rate_45S(press, 2024) = 50 on 2025-04-15 attested by press
+event part_time_hours_45S(press, dee, 2024) = 20 on 2025-04-15 attested by press
+event part_time_leave_45S(press, dee, 2024) = 40 on 2025-04-15 attested by press
+event leave_wages_45S(press, dee, 2024) = $1,000 on 2025-04-15 attested by press
+event hourly_rate_45S(press, dee, 2024) = $25 on 2025-04-15 attested by press
+event leave_hours_45S(press, dee, 2024) = 40 on 2025-04-15 attested by press
+expect business_credit(press, 2024, sec45S) = $125
+
+# given 39, it is not
+event leave_policy_weeks_45S(kiln, 2024) = 2 on 2025-04-15 attested by kiln
+event leave_pay_rate_45S(kiln, 2024) = 50 on 2025-04-15 attested by kiln
+event part_time_hours_45S(kiln, eve, 2024) = 20 on 2025-04-15 attested by kiln
+event part_time_leave_45S(kiln, eve, 2024) = 39 on 2025-04-15 attested by kiln
+event leave_wages_45S(kiln, eve, 2024) = $1,000 on 2025-04-15 attested by kiln
+event hourly_rate_45S(kiln, eve, 2024) = $25 on 2025-04-15 attested by kiln
+event leave_hours_45S(kiln, eve, 2024) = 40 on 2025-04-15 attested by kiln
+expect no eligible_employer_45S(kiln, 2024)
+expect no business_credit(kiln, 2024, sec45S)
+
+# (c)(1)(A)(i): a policy of one week is not 2
+event leave_policy_weeks_45S(loom, 2024) = 1 on 2025-04-15 attested by loom
+event leave_pay_rate_45S(loom, 2024) = 100 on 2025-04-15 attested by loom
+event leave_wages_45S(loom, fox, 2024) = $1,000 on 2025-04-15 attested by loom
+event hourly_rate_45S(loom, fox, 2024) = $25 on 2025-04-15 attested by loom
+event leave_hours_45S(loom, fox, 2024) = 40 on 2025-04-15 attested by loom
+expect no eligible_employer_45S(loom, 2024)
+
+# (c)(2): an employer that offers paid leave to employees the Family and Medical Leave Act does not
+# cover is eligible only with a written policy against interference; then 12.5% of $1,000
+event leave_policy_weeks_45S(mint, 2024) = 2 on 2025-04-15 attested by mint
+event leave_pay_rate_45S(mint, 2024) = 50 on 2025-04-15 attested by mint
+event leave_to_uncovered_45S(mint, 2024) on 2025-04-15 attested by mint
+event leave_wages_45S(mint, gus, 2024) = $1,000 on 2025-04-15 attested by mint
+event hourly_rate_45S(mint, gus, 2024) = $25 on 2025-04-15 attested by mint
+event leave_hours_45S(mint, gus, 2024) = 40 on 2025-04-15 attested by mint
+expect no eligible_employer_45S(mint, 2024)
+event leave_policy_weeks_45S(mint, 2025) = 2 on 2026-04-15 attested by mint
+event leave_pay_rate_45S(mint, 2025) = 50 on 2026-04-15 attested by mint
+event leave_to_uncovered_45S(mint, 2025) on 2026-04-15 attested by mint
+event noninterference_45S(mint, 2025) on 2026-04-15 attested by mint
+event leave_wages_45S(mint, gus, 2025) = $1,000 on 2026-04-15 attested by mint
+event hourly_rate_45S(mint, gus, 2025) = $25 on 2026-04-15 attested by mint
+event leave_hours_45S(mint, gus, 2025) = 40 on 2026-04-15 attested by mint
+expect business_credit(mint, 2025, sec45S) = $125

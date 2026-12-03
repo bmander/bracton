@@ -6,6 +6,11 @@ case sec25E "Section 25E: the credit for a previously-owned clean vehicle"
 
 use rules.title26.sec25E
 
+# Each vehicle but sam's meets the requirements of section 30D(d)(1) that (c)(1)(D)(i) names: a motor
+# vehicle on 4 wheels made by a qualified manufacturer, for the Clean Air Act, under 14,000 pounds,
+# on a 60 kilowatt hour battery charged from outside, reported on by its seller.
+event qualified_manufacturer_30D(volta) on 2022-01-01 attested by secretary
+
 # 2024, single, modified adjusted gross income $60,000, under $75,000: 30 percent of a $20,000
 # sale price is $6,000, more than $4,000, so $4,000 ((a)(1))
 event individual(ana) on 2025-04-15 attested by ana
@@ -17,7 +22,15 @@ event used_clean_vehicle_model_year(ana, ana_car) = 2020 on 2025-04-15 attested 
 event used_clean_vehicle_original_use_by_other(ana, ana_car) on 2025-04-15 attested by ana
 event used_clean_vehicle_sold_by_dealer(ana, ana_car) on 2025-04-15 attested by ana
 event used_clean_vehicle_first_transfer(ana, ana_car) on 2025-04-15 attested by ana
-event used_clean_vehicle_meets_30D(ana, ana_car) on 2025-04-15 attested by ana
+event road_vehicle_30D(ana, ana_car) on 2025-04-15 attested by ana
+event wheels_30D(ana, ana_car) = 4 on 2025-04-15 attested by ana
+event maker_30D(ana, ana_car) = volta on 2025-04-15 attested by ana
+event clean_air_act_30D(ana, ana_car) on 2025-04-15 attested by ana
+event electric_drive_30D(ana, ana_car) on 2025-04-15 attested by ana
+event battery_capacity_30D(ana, ana_car) = 60 on 2025-04-15 attested by ana
+event external_charging_30D(ana, ana_car) on 2025-04-15 attested by ana
+event seller_report_30D(ana, ana_car) on 2025-04-15 attested by ana
+event weight_rating(ana, ana_car) = 4,500 on 2025-04-15 attested by ana
 event used_clean_vehicle_for_use(ana, ana_car) on 2025-04-15 attested by ana
 event used_clean_vehicle_vin_on_return(ana, ana_car, 2024) on 2025-04-15 attested by ana
 expect credit(ana, 2024, sec25E) = $4,000
@@ -32,7 +45,15 @@ event used_clean_vehicle_model_year(ben, ben_car) = 2019 on 2025-04-15 attested 
 event used_clean_vehicle_original_use_by_other(ben, ben_car) on 2025-04-15 attested by ben
 event used_clean_vehicle_sold_by_dealer(ben, ben_car) on 2025-04-15 attested by ben
 event used_clean_vehicle_first_transfer(ben, ben_car) on 2025-04-15 attested by ben
-event used_clean_vehicle_meets_30D(ben, ben_car) on 2025-04-15 attested by ben
+event road_vehicle_30D(ben, ben_car) on 2025-04-15 attested by ben
+event wheels_30D(ben, ben_car) = 4 on 2025-04-15 attested by ben
+event maker_30D(ben, ben_car) = volta on 2025-04-15 attested by ben
+event clean_air_act_30D(ben, ben_car) on 2025-04-15 attested by ben
+event electric_drive_30D(ben, ben_car) on 2025-04-15 attested by ben
+event battery_capacity_30D(ben, ben_car) = 60 on 2025-04-15 attested by ben
+event external_charging_30D(ben, ben_car) on 2025-04-15 attested by ben
+event seller_report_30D(ben, ben_car) on 2025-04-15 attested by ben
+event weight_rating(ben, ben_car) = 4,500 on 2025-04-15 attested by ben
 event used_clean_vehicle_for_use(ben, ben_car) on 2025-04-15 attested by ben
 event used_clean_vehicle_vin_on_return(ben, ben_car, 2024) on 2025-04-15 attested by ben
 expect credit(ben, 2024, sec25E) = $3,000
@@ -48,7 +69,15 @@ event used_clean_vehicle_model_year(cam, cam_car) = 2019 on 2025-04-15 attested 
 event used_clean_vehicle_original_use_by_other(cam, cam_car) on 2025-04-15 attested by cam
 event used_clean_vehicle_sold_by_dealer(cam, cam_car) on 2025-04-15 attested by cam
 event used_clean_vehicle_first_transfer(cam, cam_car) on 2025-04-15 attested by cam
-event used_clean_vehicle_meets_30D(cam, cam_car) on 2025-04-15 attested by cam
+event road_vehicle_30D(cam, cam_car) on 2025-04-15 attested by cam
+event wheels_30D(cam, cam_car) = 4 on 2025-04-15 attested by cam
+event maker_30D(cam, cam_car) = volta on 2025-04-15 attested by cam
+event clean_air_act_30D(cam, cam_car) on 2025-04-15 attested by cam
+event electric_drive_30D(cam, cam_car) on 2025-04-15 attested by cam
+event battery_capacity_30D(cam, cam_car) = 60 on 2025-04-15 attested by cam
+event external_charging_30D(cam, cam_car) on 2025-04-15 attested by cam
+event seller_report_30D(cam, cam_car) on 2025-04-15 attested by cam
+event weight_rating(cam, cam_car) = 4,500 on 2025-04-15 attested by cam
 event used_clean_vehicle_for_use(cam, cam_car) on 2025-04-15 attested by cam
 event used_clean_vehicle_vin_on_return(cam, cam_car, 2024) on 2025-04-15 attested by cam
 expect credit(cam, 2024, sec25E) = $0
@@ -70,7 +99,15 @@ event used_clean_vehicle_model_year(dot, dot_car) = 2021 on 2025-04-15 attested 
 event used_clean_vehicle_original_use_by_other(dot, dot_car) on 2025-04-15 attested by dot
 event used_clean_vehicle_sold_by_dealer(dot, dot_car) on 2025-04-15 attested by dot
 event used_clean_vehicle_first_transfer(dot, dot_car) on 2025-04-15 attested by dot
-event used_clean_vehicle_meets_30D(dot, dot_car) on 2025-04-15 attested by dot
+event road_vehicle_30D(dot, dot_car) on 2025-04-15 attested by dot
+event wheels_30D(dot, dot_car) = 4 on 2025-04-15 attested by dot
+event maker_30D(dot, dot_car) = volta on 2025-04-15 attested by dot
+event clean_air_act_30D(dot, dot_car) on 2025-04-15 attested by dot
+event electric_drive_30D(dot, dot_car) on 2025-04-15 attested by dot
+event battery_capacity_30D(dot, dot_car) = 60 on 2025-04-15 attested by dot
+event external_charging_30D(dot, dot_car) on 2025-04-15 attested by dot
+event seller_report_30D(dot, dot_car) on 2025-04-15 attested by dot
+event weight_rating(dot, dot_car) = 4,500 on 2025-04-15 attested by dot
 event used_clean_vehicle_for_use(dot, dot_car) on 2025-04-15 attested by dot
 event used_clean_vehicle_vin_on_return(dot, dot_car, 2024) on 2025-04-15 attested by dot
 expect head_of_household(dot, 2024)
@@ -90,7 +127,15 @@ event used_clean_vehicle_model_year(eli_and_fay, ef_car) = 2020 on 2025-04-15 at
 event used_clean_vehicle_original_use_by_other(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
 event used_clean_vehicle_sold_by_dealer(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
 event used_clean_vehicle_first_transfer(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
-event used_clean_vehicle_meets_30D(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
+event road_vehicle_30D(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
+event wheels_30D(eli_and_fay, ef_car) = 4 on 2025-04-15 attested by eli_and_fay
+event maker_30D(eli_and_fay, ef_car) = volta on 2025-04-15 attested by eli_and_fay
+event clean_air_act_30D(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
+event electric_drive_30D(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
+event battery_capacity_30D(eli_and_fay, ef_car) = 60 on 2025-04-15 attested by eli_and_fay
+event external_charging_30D(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
+event seller_report_30D(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
+event weight_rating(eli_and_fay, ef_car) = 4,500 on 2025-04-15 attested by eli_and_fay
 event used_clean_vehicle_for_use(eli_and_fay, ef_car) on 2025-04-15 attested by eli_and_fay
 event used_clean_vehicle_vin_on_return(eli_and_fay, ef_car, 2024) on 2025-04-15 attested by eli_and_fay
 expect credit(eli_and_fay, 2024, sec25E) = $0
@@ -107,7 +152,15 @@ event used_clean_vehicle_model_year(gil_and_hope, gh_car) = 2018 on 2025-04-15 a
 event used_clean_vehicle_original_use_by_other(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
 event used_clean_vehicle_sold_by_dealer(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
 event used_clean_vehicle_first_transfer(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
-event used_clean_vehicle_meets_30D(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
+event road_vehicle_30D(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
+event wheels_30D(gil_and_hope, gh_car) = 4 on 2025-04-15 attested by gil_and_hope
+event maker_30D(gil_and_hope, gh_car) = volta on 2025-04-15 attested by gil_and_hope
+event clean_air_act_30D(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
+event electric_drive_30D(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
+event battery_capacity_30D(gil_and_hope, gh_car) = 60 on 2025-04-15 attested by gil_and_hope
+event external_charging_30D(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
+event seller_report_30D(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
+event weight_rating(gil_and_hope, gh_car) = 4,500 on 2025-04-15 attested by gil_and_hope
 event used_clean_vehicle_for_use(gil_and_hope, gh_car) on 2025-04-15 attested by gil_and_hope
 event used_clean_vehicle_vin_on_return(gil_and_hope, gh_car, 2024) on 2025-04-15 attested by gil_and_hope
 expect credit(gil_and_hope, 2024, sec25E) = $2,400
@@ -126,7 +179,15 @@ event used_clean_vehicle_model_year(ike, ike_car) = 2020 on 2025-04-15 attested 
 event used_clean_vehicle_original_use_by_other(ike, ike_car) on 2025-04-15 attested by ike
 event used_clean_vehicle_sold_by_dealer(ike, ike_car) on 2025-04-15 attested by ike
 event used_clean_vehicle_first_transfer(ike, ike_car) on 2025-04-15 attested by ike
-event used_clean_vehicle_meets_30D(ike, ike_car) on 2025-04-15 attested by ike
+event road_vehicle_30D(ike, ike_car) on 2025-04-15 attested by ike
+event wheels_30D(ike, ike_car) = 4 on 2025-04-15 attested by ike
+event maker_30D(ike, ike_car) = volta on 2025-04-15 attested by ike
+event clean_air_act_30D(ike, ike_car) on 2025-04-15 attested by ike
+event electric_drive_30D(ike, ike_car) on 2025-04-15 attested by ike
+event battery_capacity_30D(ike, ike_car) = 60 on 2025-04-15 attested by ike
+event external_charging_30D(ike, ike_car) on 2025-04-15 attested by ike
+event seller_report_30D(ike, ike_car) on 2025-04-15 attested by ike
+event weight_rating(ike, ike_car) = 4,500 on 2025-04-15 attested by ike
 event used_clean_vehicle_for_use(ike, ike_car) on 2025-04-15 attested by ike
 event used_clean_vehicle_vin_on_return(ike, ike_car, 2024) on 2025-04-15 attested by ike
 expect modified_agi_25E(ike, 2024) = $80,000
@@ -143,7 +204,15 @@ event used_clean_vehicle_model_year(jan, jan_first) = 2019 on 2024-04-15 atteste
 event used_clean_vehicle_original_use_by_other(jan, jan_first) on 2024-04-15 attested by jan
 event used_clean_vehicle_sold_by_dealer(jan, jan_first) on 2024-04-15 attested by jan
 event used_clean_vehicle_first_transfer(jan, jan_first) on 2024-04-15 attested by jan
-event used_clean_vehicle_meets_30D(jan, jan_first) on 2024-04-15 attested by jan
+event road_vehicle_30D(jan, jan_first) on 2024-04-15 attested by jan
+event wheels_30D(jan, jan_first) = 4 on 2024-04-15 attested by jan
+event maker_30D(jan, jan_first) = volta on 2024-04-15 attested by jan
+event clean_air_act_30D(jan, jan_first) on 2024-04-15 attested by jan
+event electric_drive_30D(jan, jan_first) on 2024-04-15 attested by jan
+event battery_capacity_30D(jan, jan_first) = 60 on 2024-04-15 attested by jan
+event external_charging_30D(jan, jan_first) on 2024-04-15 attested by jan
+event seller_report_30D(jan, jan_first) on 2024-04-15 attested by jan
+event weight_rating(jan, jan_first) = 4,500 on 2024-04-15 attested by jan
 event used_clean_vehicle_for_use(jan, jan_first) on 2024-04-15 attested by jan
 event used_clean_vehicle_vin_on_return(jan, jan_first, 2023) on 2024-04-15 attested by jan
 assume adjusted_gross_income(jan, 2025) = $40,000
@@ -154,7 +223,15 @@ event used_clean_vehicle_model_year(jan, jan_second) = 2020 on 2026-04-15 attest
 event used_clean_vehicle_original_use_by_other(jan, jan_second) on 2026-04-15 attested by jan
 event used_clean_vehicle_sold_by_dealer(jan, jan_second) on 2026-04-15 attested by jan
 event used_clean_vehicle_first_transfer(jan, jan_second) on 2026-04-15 attested by jan
-event used_clean_vehicle_meets_30D(jan, jan_second) on 2026-04-15 attested by jan
+event road_vehicle_30D(jan, jan_second) on 2026-04-15 attested by jan
+event wheels_30D(jan, jan_second) = 4 on 2026-04-15 attested by jan
+event maker_30D(jan, jan_second) = volta on 2026-04-15 attested by jan
+event clean_air_act_30D(jan, jan_second) on 2026-04-15 attested by jan
+event electric_drive_30D(jan, jan_second) on 2026-04-15 attested by jan
+event battery_capacity_30D(jan, jan_second) = 60 on 2026-04-15 attested by jan
+event external_charging_30D(jan, jan_second) on 2026-04-15 attested by jan
+event seller_report_30D(jan, jan_second) on 2026-04-15 attested by jan
+event weight_rating(jan, jan_second) = 4,500 on 2026-04-15 attested by jan
 event used_clean_vehicle_for_use(jan, jan_second) on 2026-04-15 attested by jan
 event used_clean_vehicle_vin_on_return(jan, jan_second, 2025) on 2026-04-15 attested by jan
 expect credit(jan, 2023, sec25E) = $3,000
@@ -171,7 +248,15 @@ event used_clean_vehicle_model_year(kit, kit_first) = 2019 on 2024-04-15 atteste
 event used_clean_vehicle_original_use_by_other(kit, kit_first) on 2024-04-15 attested by kit
 event used_clean_vehicle_sold_by_dealer(kit, kit_first) on 2024-04-15 attested by kit
 event used_clean_vehicle_first_transfer(kit, kit_first) on 2024-04-15 attested by kit
-event used_clean_vehicle_meets_30D(kit, kit_first) on 2024-04-15 attested by kit
+event road_vehicle_30D(kit, kit_first) on 2024-04-15 attested by kit
+event wheels_30D(kit, kit_first) = 4 on 2024-04-15 attested by kit
+event maker_30D(kit, kit_first) = volta on 2024-04-15 attested by kit
+event clean_air_act_30D(kit, kit_first) on 2024-04-15 attested by kit
+event electric_drive_30D(kit, kit_first) on 2024-04-15 attested by kit
+event battery_capacity_30D(kit, kit_first) = 60 on 2024-04-15 attested by kit
+event external_charging_30D(kit, kit_first) on 2024-04-15 attested by kit
+event seller_report_30D(kit, kit_first) on 2024-04-15 attested by kit
+event weight_rating(kit, kit_first) = 4,500 on 2024-04-15 attested by kit
 event used_clean_vehicle_for_use(kit, kit_first) on 2024-04-15 attested by kit
 event used_clean_vehicle_vin_on_return(kit, kit_first, 2023) on 2024-04-15 attested by kit
 assume adjusted_gross_income(kit, 2026) = $40,000
@@ -182,7 +267,15 @@ event used_clean_vehicle_model_year(kit, kit_second) = 2022 on 2027-04-15 attest
 event used_clean_vehicle_original_use_by_other(kit, kit_second) on 2027-04-15 attested by kit
 event used_clean_vehicle_sold_by_dealer(kit, kit_second) on 2027-04-15 attested by kit
 event used_clean_vehicle_first_transfer(kit, kit_second) on 2027-04-15 attested by kit
-event used_clean_vehicle_meets_30D(kit, kit_second) on 2027-04-15 attested by kit
+event road_vehicle_30D(kit, kit_second) on 2027-04-15 attested by kit
+event wheels_30D(kit, kit_second) = 4 on 2027-04-15 attested by kit
+event maker_30D(kit, kit_second) = volta on 2027-04-15 attested by kit
+event clean_air_act_30D(kit, kit_second) on 2027-04-15 attested by kit
+event electric_drive_30D(kit, kit_second) on 2027-04-15 attested by kit
+event battery_capacity_30D(kit, kit_second) = 60 on 2027-04-15 attested by kit
+event external_charging_30D(kit, kit_second) on 2027-04-15 attested by kit
+event seller_report_30D(kit, kit_second) on 2027-04-15 attested by kit
+event weight_rating(kit, kit_second) = 4,500 on 2027-04-15 attested by kit
 event used_clean_vehicle_for_use(kit, kit_second) on 2027-04-15 attested by kit
 event used_clean_vehicle_vin_on_return(kit, kit_second, 2026) on 2027-04-15 attested by kit
 expect credit(kit, 2023, sec25E) = $3,000
@@ -200,7 +293,15 @@ event used_clean_vehicle_model_year(lee, lee_first) = 2019 on 2024-04-15 atteste
 event used_clean_vehicle_original_use_by_other(lee, lee_first) on 2024-04-15 attested by lee
 event used_clean_vehicle_sold_by_dealer(lee, lee_first) on 2024-04-15 attested by lee
 event used_clean_vehicle_first_transfer(lee, lee_first) on 2024-04-15 attested by lee
-event used_clean_vehicle_meets_30D(lee, lee_first) on 2024-04-15 attested by lee
+event road_vehicle_30D(lee, lee_first) on 2024-04-15 attested by lee
+event wheels_30D(lee, lee_first) = 4 on 2024-04-15 attested by lee
+event maker_30D(lee, lee_first) = volta on 2024-04-15 attested by lee
+event clean_air_act_30D(lee, lee_first) on 2024-04-15 attested by lee
+event electric_drive_30D(lee, lee_first) on 2024-04-15 attested by lee
+event battery_capacity_30D(lee, lee_first) = 60 on 2024-04-15 attested by lee
+event external_charging_30D(lee, lee_first) on 2024-04-15 attested by lee
+event seller_report_30D(lee, lee_first) on 2024-04-15 attested by lee
+event weight_rating(lee, lee_first) = 4,500 on 2024-04-15 attested by lee
 event used_clean_vehicle_for_use(lee, lee_first) on 2024-04-15 attested by lee
 event used_clean_vehicle_vin_on_return(lee, lee_first, 2023) on 2024-04-15 attested by lee
 assume adjusted_gross_income(lee, 2025) = $40,000
@@ -211,7 +312,15 @@ event used_clean_vehicle_model_year(lee, lee_second) = 2020 on 2026-04-15 attest
 event used_clean_vehicle_original_use_by_other(lee, lee_second) on 2026-04-15 attested by lee
 event used_clean_vehicle_sold_by_dealer(lee, lee_second) on 2026-04-15 attested by lee
 event used_clean_vehicle_first_transfer(lee, lee_second) on 2026-04-15 attested by lee
-event used_clean_vehicle_meets_30D(lee, lee_second) on 2026-04-15 attested by lee
+event road_vehicle_30D(lee, lee_second) on 2026-04-15 attested by lee
+event wheels_30D(lee, lee_second) = 4 on 2026-04-15 attested by lee
+event maker_30D(lee, lee_second) = volta on 2026-04-15 attested by lee
+event clean_air_act_30D(lee, lee_second) on 2026-04-15 attested by lee
+event electric_drive_30D(lee, lee_second) on 2026-04-15 attested by lee
+event battery_capacity_30D(lee, lee_second) = 60 on 2026-04-15 attested by lee
+event external_charging_30D(lee, lee_second) on 2026-04-15 attested by lee
+event seller_report_30D(lee, lee_second) on 2026-04-15 attested by lee
+event weight_rating(lee, lee_second) = 4,500 on 2026-04-15 attested by lee
 event used_clean_vehicle_for_use(lee, lee_second) on 2026-04-15 attested by lee
 event used_clean_vehicle_vin_on_return(lee, lee_second, 2025) on 2026-04-15 attested by lee
 expect credit(lee, 2023, sec25E) = $0
@@ -228,7 +337,15 @@ event used_clean_vehicle_model_year(max, max_car) = 2023 on 2025-04-15 attested 
 event used_clean_vehicle_original_use_by_other(max, max_car) on 2025-04-15 attested by max
 event used_clean_vehicle_sold_by_dealer(max, max_car) on 2025-04-15 attested by max
 event used_clean_vehicle_first_transfer(max, max_car) on 2025-04-15 attested by max
-event used_clean_vehicle_meets_30D(max, max_car) on 2025-04-15 attested by max
+event road_vehicle_30D(max, max_car) on 2025-04-15 attested by max
+event wheels_30D(max, max_car) = 4 on 2025-04-15 attested by max
+event maker_30D(max, max_car) = volta on 2025-04-15 attested by max
+event clean_air_act_30D(max, max_car) on 2025-04-15 attested by max
+event electric_drive_30D(max, max_car) on 2025-04-15 attested by max
+event battery_capacity_30D(max, max_car) = 60 on 2025-04-15 attested by max
+event external_charging_30D(max, max_car) on 2025-04-15 attested by max
+event seller_report_30D(max, max_car) on 2025-04-15 attested by max
+event weight_rating(max, max_car) = 4,500 on 2025-04-15 attested by max
 event used_clean_vehicle_for_use(max, max_car) on 2025-04-15 attested by max
 event used_clean_vehicle_vin_on_return(max, max_car, 2024) on 2025-04-15 attested by max
 event individual(nob) on 2025-04-15 attested by nob
@@ -240,7 +357,15 @@ event used_clean_vehicle_model_year(nob, nob_car) = 2022 on 2025-04-15 attested 
 event used_clean_vehicle_original_use_by_other(nob, nob_car) on 2025-04-15 attested by nob
 event used_clean_vehicle_sold_by_dealer(nob, nob_car) on 2025-04-15 attested by nob
 event used_clean_vehicle_first_transfer(nob, nob_car) on 2025-04-15 attested by nob
-event used_clean_vehicle_meets_30D(nob, nob_car) on 2025-04-15 attested by nob
+event road_vehicle_30D(nob, nob_car) on 2025-04-15 attested by nob
+event wheels_30D(nob, nob_car) = 4 on 2025-04-15 attested by nob
+event maker_30D(nob, nob_car) = volta on 2025-04-15 attested by nob
+event clean_air_act_30D(nob, nob_car) on 2025-04-15 attested by nob
+event electric_drive_30D(nob, nob_car) on 2025-04-15 attested by nob
+event battery_capacity_30D(nob, nob_car) = 60 on 2025-04-15 attested by nob
+event external_charging_30D(nob, nob_car) on 2025-04-15 attested by nob
+event seller_report_30D(nob, nob_car) on 2025-04-15 attested by nob
+event weight_rating(nob, nob_car) = 4,500 on 2025-04-15 attested by nob
 event used_clean_vehicle_for_use(nob, nob_car) on 2025-04-15 attested by nob
 event used_clean_vehicle_vin_on_return(nob, nob_car, 2024) on 2025-04-15 attested by nob
 expect credit(max, 2024, sec25E) = $0
@@ -257,7 +382,15 @@ event used_clean_vehicle_model_year(oli, oli_car) = 2019 on 2024-04-15 attested 
 event used_clean_vehicle_original_use_by_other(oli, oli_car) on 2024-04-15 attested by oli
 event used_clean_vehicle_sold_by_dealer(oli, oli_car) on 2024-04-15 attested by oli
 event used_clean_vehicle_first_transfer(oli, oli_car) on 2024-04-15 attested by oli
-event used_clean_vehicle_meets_30D(oli, oli_car) on 2024-04-15 attested by oli
+event road_vehicle_30D(oli, oli_car) on 2024-04-15 attested by oli
+event wheels_30D(oli, oli_car) = 4 on 2024-04-15 attested by oli
+event maker_30D(oli, oli_car) = volta on 2024-04-15 attested by oli
+event clean_air_act_30D(oli, oli_car) on 2024-04-15 attested by oli
+event electric_drive_30D(oli, oli_car) on 2024-04-15 attested by oli
+event battery_capacity_30D(oli, oli_car) = 60 on 2024-04-15 attested by oli
+event external_charging_30D(oli, oli_car) on 2024-04-15 attested by oli
+event seller_report_30D(oli, oli_car) on 2024-04-15 attested by oli
+event weight_rating(oli, oli_car) = 4,500 on 2024-04-15 attested by oli
 event used_clean_vehicle_for_use(oli, oli_car) on 2024-04-15 attested by oli
 event used_clean_vehicle_vin_on_return(oli, oli_car, 2023) on 2024-04-15 attested by oli
 expect credit(oli, 2023, sec25E) = $0
@@ -273,7 +406,15 @@ event used_clean_vehicle_model_year(pam, pam_first) = 2019 on 2025-04-15 atteste
 event used_clean_vehicle_original_use_by_other(pam, pam_first) on 2025-04-15 attested by pam
 event used_clean_vehicle_sold_by_dealer(pam, pam_first) on 2025-04-15 attested by pam
 event used_clean_vehicle_first_transfer(pam, pam_first) on 2025-04-15 attested by pam
-event used_clean_vehicle_meets_30D(pam, pam_first) on 2025-04-15 attested by pam
+event road_vehicle_30D(pam, pam_first) on 2025-04-15 attested by pam
+event wheels_30D(pam, pam_first) = 4 on 2025-04-15 attested by pam
+event maker_30D(pam, pam_first) = volta on 2025-04-15 attested by pam
+event clean_air_act_30D(pam, pam_first) on 2025-04-15 attested by pam
+event electric_drive_30D(pam, pam_first) on 2025-04-15 attested by pam
+event battery_capacity_30D(pam, pam_first) = 60 on 2025-04-15 attested by pam
+event external_charging_30D(pam, pam_first) on 2025-04-15 attested by pam
+event seller_report_30D(pam, pam_first) on 2025-04-15 attested by pam
+event weight_rating(pam, pam_first) = 4,500 on 2025-04-15 attested by pam
 event used_clean_vehicle_for_use(pam, pam_first) on 2025-04-15 attested by pam
 event used_clean_vehicle_vin_on_return(pam, pam_first, 2024) on 2025-04-15 attested by pam
 event used_clean_vehicle_credit_transferred(pam, pam_first) on 2025-04-15 attested by pam
@@ -285,7 +426,15 @@ event used_clean_vehicle_model_year(pam, pam_second) = 2020 on 2026-04-15 attest
 event used_clean_vehicle_original_use_by_other(pam, pam_second) on 2026-04-15 attested by pam
 event used_clean_vehicle_sold_by_dealer(pam, pam_second) on 2026-04-15 attested by pam
 event used_clean_vehicle_first_transfer(pam, pam_second) on 2026-04-15 attested by pam
-event used_clean_vehicle_meets_30D(pam, pam_second) on 2026-04-15 attested by pam
+event road_vehicle_30D(pam, pam_second) on 2026-04-15 attested by pam
+event wheels_30D(pam, pam_second) = 4 on 2026-04-15 attested by pam
+event maker_30D(pam, pam_second) = volta on 2026-04-15 attested by pam
+event clean_air_act_30D(pam, pam_second) on 2026-04-15 attested by pam
+event electric_drive_30D(pam, pam_second) on 2026-04-15 attested by pam
+event battery_capacity_30D(pam, pam_second) = 60 on 2026-04-15 attested by pam
+event external_charging_30D(pam, pam_second) on 2026-04-15 attested by pam
+event seller_report_30D(pam, pam_second) on 2026-04-15 attested by pam
+event weight_rating(pam, pam_second) = 4,500 on 2026-04-15 attested by pam
 event used_clean_vehicle_for_use(pam, pam_second) on 2026-04-15 attested by pam
 event used_clean_vehicle_vin_on_return(pam, pam_second, 2025) on 2026-04-15 attested by pam
 expect used_clean_vehicle_credited(pam, 2024, pam_first) = 2024-03-01
@@ -304,7 +453,15 @@ event used_clean_vehicle_model_year(quin, quin_car) = 2019 on 2025-04-15 atteste
 event used_clean_vehicle_original_use_by_other(quin, quin_car) on 2025-04-15 attested by quin
 event used_clean_vehicle_sold_by_dealer(quin, quin_car) on 2025-04-15 attested by quin
 event used_clean_vehicle_first_transfer(quin, quin_car) on 2025-04-15 attested by quin
-event used_clean_vehicle_meets_30D(quin, quin_car) on 2025-04-15 attested by quin
+event road_vehicle_30D(quin, quin_car) on 2025-04-15 attested by quin
+event wheels_30D(quin, quin_car) = 4 on 2025-04-15 attested by quin
+event maker_30D(quin, quin_car) = volta on 2025-04-15 attested by quin
+event clean_air_act_30D(quin, quin_car) on 2025-04-15 attested by quin
+event electric_drive_30D(quin, quin_car) on 2025-04-15 attested by quin
+event battery_capacity_30D(quin, quin_car) = 60 on 2025-04-15 attested by quin
+event external_charging_30D(quin, quin_car) on 2025-04-15 attested by quin
+event seller_report_30D(quin, quin_car) on 2025-04-15 attested by quin
+event weight_rating(quin, quin_car) = 4,500 on 2025-04-15 attested by quin
 event used_clean_vehicle_for_use(quin, quin_car) on 2025-04-15 attested by quin
 event used_clean_vehicle_vin_on_return(quin, quin_car, 2024) on 2025-04-15 attested by quin
 expect credit(quin, 2024, sec25E) = $0
@@ -321,6 +478,8 @@ event used_clean_vehicle_original_use_by_other(sam, sam_car) on 2025-04-15 attes
 event used_clean_vehicle_sold_by_dealer(sam, sam_car) on 2025-04-15 attested by sam
 event used_clean_vehicle_first_transfer(sam, sam_car) on 2025-04-15 attested by sam
 event used_clean_vehicle_fuel_cell_30B(sam, sam_car) on 2025-04-15 attested by sam
+event road_vehicle_30D(sam, sam_car) on 2025-04-15 attested by sam
+event wheels_30D(sam, sam_car) = 4 on 2025-04-15 attested by sam
 event weight_rating(sam, sam_car) = 6,000 on 2025-04-15 attested by sam
 event used_clean_vehicle_for_use(sam, sam_car) on 2025-04-15 attested by sam
 event used_clean_vehicle_vin_on_return(sam, sam_car, 2024) on 2025-04-15 attested by sam
@@ -336,7 +495,15 @@ event used_clean_vehicle_model_year(tess, tess_car) = 2019 on 2025-04-15 atteste
 event used_clean_vehicle_original_use_by_other(tess, tess_car) on 2025-04-15 attested by tess
 event used_clean_vehicle_sold_by_dealer(tess, tess_car) on 2025-04-15 attested by tess
 event used_clean_vehicle_first_transfer(tess, tess_car) on 2025-04-15 attested by tess
-event used_clean_vehicle_meets_30D(tess, tess_car) on 2025-04-15 attested by tess
+event road_vehicle_30D(tess, tess_car) on 2025-04-15 attested by tess
+event wheels_30D(tess, tess_car) = 4 on 2025-04-15 attested by tess
+event maker_30D(tess, tess_car) = volta on 2025-04-15 attested by tess
+event clean_air_act_30D(tess, tess_car) on 2025-04-15 attested by tess
+event electric_drive_30D(tess, tess_car) on 2025-04-15 attested by tess
+event battery_capacity_30D(tess, tess_car) = 60 on 2025-04-15 attested by tess
+event external_charging_30D(tess, tess_car) on 2025-04-15 attested by tess
+event seller_report_30D(tess, tess_car) on 2025-04-15 attested by tess
+event weight_rating(tess, tess_car) = 4,500 on 2025-04-15 attested by tess
 event used_clean_vehicle_for_use(tess, tess_car) on 2025-04-15 attested by tess
 expect credit(tess, 2024, sec25E) = $0
 
@@ -350,7 +517,114 @@ event used_clean_vehicle_model_year(uma, uma_car) = 2029 on 2034-04-15 attested 
 event used_clean_vehicle_original_use_by_other(uma, uma_car) on 2034-04-15 attested by uma
 event used_clean_vehicle_sold_by_dealer(uma, uma_car) on 2034-04-15 attested by uma
 event used_clean_vehicle_first_transfer(uma, uma_car) on 2034-04-15 attested by uma
-event used_clean_vehicle_meets_30D(uma, uma_car) on 2034-04-15 attested by uma
+event road_vehicle_30D(uma, uma_car) on 2034-04-15 attested by uma
+event wheels_30D(uma, uma_car) = 4 on 2034-04-15 attested by uma
+event maker_30D(uma, uma_car) = volta on 2034-04-15 attested by uma
+event clean_air_act_30D(uma, uma_car) on 2034-04-15 attested by uma
+event electric_drive_30D(uma, uma_car) on 2034-04-15 attested by uma
+event battery_capacity_30D(uma, uma_car) = 60 on 2034-04-15 attested by uma
+event external_charging_30D(uma, uma_car) on 2034-04-15 attested by uma
+event seller_report_30D(uma, uma_car) on 2034-04-15 attested by uma
+event weight_rating(uma, uma_car) = 4,500 on 2034-04-15 attested by uma
 event used_clean_vehicle_for_use(uma, uma_car) on 2034-04-15 attested by uma
 event used_clean_vehicle_vin_on_return(uma, uma_car, 2033) on 2034-04-15 attested by uma
 expect credit(uma, 2033, sec25E) = $0
+
+# 2024: the seller's report says nothing of original use, as (c)(1)(D)(i) does not ask, and the
+# vehicle is still a clean vehicle: 30 percent of $10,000, $3,000. Of the requirements of 30D(d)(1),
+# (A), (B) and (G) are not asked either
+event individual(val) on 2025-04-15 attested by val
+assume adjusted_gross_income(val, 2024) = $40,000
+event used_clean_vehicle_bought(val, val_car) = 2024-02-01 on 2025-04-15 attested by val
+event used_clean_vehicle_placed_in_service(val, val_car) = 2024 on 2025-04-15 attested by val
+event used_clean_vehicle_sale_price(val, val_car) = $10,000 on 2025-04-15 attested by val
+event used_clean_vehicle_model_year(val, val_car) = 2019 on 2025-04-15 attested by val
+event used_clean_vehicle_original_use_by_other(val, val_car) on 2025-04-15 attested by val
+event used_clean_vehicle_sold_by_dealer(val, val_car) on 2025-04-15 attested by val
+event used_clean_vehicle_first_transfer(val, val_car) on 2025-04-15 attested by val
+event used_clean_vehicle_for_use(val, val_car) on 2025-04-15 attested by val
+event used_clean_vehicle_vin_on_return(val, val_car, 2024) on 2025-04-15 attested by val
+event road_vehicle_30D(val, val_car) on 2025-04-15 attested by val
+event wheels_30D(val, val_car) = 4 on 2025-04-15 attested by val
+event maker_30D(val, val_car) = volta on 2025-04-15 attested by val
+event clean_air_act_30D(val, val_car) on 2025-04-15 attested by val
+event electric_drive_30D(val, val_car) on 2025-04-15 attested by val
+event battery_capacity_30D(val, val_car) = 60 on 2025-04-15 attested by val
+event external_charging_30D(val, val_car) on 2025-04-15 attested by val
+event seller_report_30D(val, val_car) on 2025-04-15 attested by val
+event weight_rating(val, val_car) = 4,500 on 2025-04-15 attested by val
+expect clean_vehicle_25E(val, val_car)
+expect no meets_30D_d1(val, val_car, h_iv)
+expect credit(val, 2024, sec25E) = $3,000
+
+# 2024: a battery of 5 kilowatt hours, less than the 7 of section 30D(d)(1)(F)(i): nothing
+event individual(wes) on 2025-04-15 attested by wes
+assume adjusted_gross_income(wes, 2024) = $40,000
+event used_clean_vehicle_bought(wes, wes_car) = 2024-02-01 on 2025-04-15 attested by wes
+event used_clean_vehicle_placed_in_service(wes, wes_car) = 2024 on 2025-04-15 attested by wes
+event used_clean_vehicle_sale_price(wes, wes_car) = $10,000 on 2025-04-15 attested by wes
+event used_clean_vehicle_model_year(wes, wes_car) = 2019 on 2025-04-15 attested by wes
+event used_clean_vehicle_original_use_by_other(wes, wes_car) on 2025-04-15 attested by wes
+event used_clean_vehicle_sold_by_dealer(wes, wes_car) on 2025-04-15 attested by wes
+event used_clean_vehicle_first_transfer(wes, wes_car) on 2025-04-15 attested by wes
+event used_clean_vehicle_for_use(wes, wes_car) on 2025-04-15 attested by wes
+event used_clean_vehicle_vin_on_return(wes, wes_car, 2024) on 2025-04-15 attested by wes
+event road_vehicle_30D(wes, wes_car) on 2025-04-15 attested by wes
+event wheels_30D(wes, wes_car) = 4 on 2025-04-15 attested by wes
+event maker_30D(wes, wes_car) = volta on 2025-04-15 attested by wes
+event clean_air_act_30D(wes, wes_car) on 2025-04-15 attested by wes
+event electric_drive_30D(wes, wes_car) on 2025-04-15 attested by wes
+event battery_capacity_30D(wes, wes_car) = 5 on 2025-04-15 attested by wes
+event external_charging_30D(wes, wes_car) on 2025-04-15 attested by wes
+event seller_report_30D(wes, wes_car) on 2025-04-15 attested by wes
+event weight_rating(wes, wes_car) = 4,500 on 2025-04-15 attested by wes
+expect no clean_vehicle_25E(wes, wes_car)
+expect credit(wes, 2024, sec25E) = $0
+
+# 2024: a vehicle on three wheels is not a motor vehicle (section 30D(d)(2), by (c)(4)): nothing
+event individual(xan) on 2025-04-15 attested by xan
+assume adjusted_gross_income(xan, 2024) = $40,000
+event used_clean_vehicle_bought(xan, xan_car) = 2024-02-01 on 2025-04-15 attested by xan
+event used_clean_vehicle_placed_in_service(xan, xan_car) = 2024 on 2025-04-15 attested by xan
+event used_clean_vehicle_sale_price(xan, xan_car) = $10,000 on 2025-04-15 attested by xan
+event used_clean_vehicle_model_year(xan, xan_car) = 2019 on 2025-04-15 attested by xan
+event used_clean_vehicle_original_use_by_other(xan, xan_car) on 2025-04-15 attested by xan
+event used_clean_vehicle_sold_by_dealer(xan, xan_car) on 2025-04-15 attested by xan
+event used_clean_vehicle_first_transfer(xan, xan_car) on 2025-04-15 attested by xan
+event used_clean_vehicle_for_use(xan, xan_car) on 2025-04-15 attested by xan
+event used_clean_vehicle_vin_on_return(xan, xan_car, 2024) on 2025-04-15 attested by xan
+event road_vehicle_30D(xan, xan_car) on 2025-04-15 attested by xan
+event wheels_30D(xan, xan_car) = 3 on 2025-04-15 attested by xan
+event maker_30D(xan, xan_car) = volta on 2025-04-15 attested by xan
+event clean_air_act_30D(xan, xan_car) on 2025-04-15 attested by xan
+event electric_drive_30D(xan, xan_car) on 2025-04-15 attested by xan
+event battery_capacity_30D(xan, xan_car) = 60 on 2025-04-15 attested by xan
+event external_charging_30D(xan, xan_car) on 2025-04-15 attested by xan
+event seller_report_30D(xan, xan_car) on 2025-04-15 attested by xan
+event weight_rating(xan, xan_car) = 4,500 on 2025-04-15 attested by xan
+expect no motor_vehicle_30D(xan, xan_car)
+expect credit(xan, 2024, sec25E) = $0
+
+# 2024: no weight rating on record: whether it is under 14,000 pounds, and so the credit, is an
+# open issue
+event individual(yul) on 2025-04-15 attested by yul
+assume adjusted_gross_income(yul, 2024) = $40,000
+event used_clean_vehicle_bought(yul, yul_car) = 2024-02-01 on 2025-04-15 attested by yul
+event used_clean_vehicle_placed_in_service(yul, yul_car) = 2024 on 2025-04-15 attested by yul
+event used_clean_vehicle_sale_price(yul, yul_car) = $10,000 on 2025-04-15 attested by yul
+event used_clean_vehicle_model_year(yul, yul_car) = 2019 on 2025-04-15 attested by yul
+event used_clean_vehicle_original_use_by_other(yul, yul_car) on 2025-04-15 attested by yul
+event used_clean_vehicle_sold_by_dealer(yul, yul_car) on 2025-04-15 attested by yul
+event used_clean_vehicle_first_transfer(yul, yul_car) on 2025-04-15 attested by yul
+event used_clean_vehicle_for_use(yul, yul_car) on 2025-04-15 attested by yul
+event used_clean_vehicle_vin_on_return(yul, yul_car, 2024) on 2025-04-15 attested by yul
+event road_vehicle_30D(yul, yul_car) on 2025-04-15 attested by yul
+event wheels_30D(yul, yul_car) = 4 on 2025-04-15 attested by yul
+event maker_30D(yul, yul_car) = volta on 2025-04-15 attested by yul
+event clean_air_act_30D(yul, yul_car) on 2025-04-15 attested by yul
+event electric_drive_30D(yul, yul_car) on 2025-04-15 attested by yul
+event battery_capacity_30D(yul, yul_car) = 60 on 2025-04-15 attested by yul
+event external_charging_30D(yul, yul_car) on 2025-04-15 attested by yul
+event seller_report_30D(yul, yul_car) on 2025-04-15 attested by yul
+expect undecided clean_vehicle_25E(yul, yul_car)
+expect undecided credit(yul, 2024, sec25E)

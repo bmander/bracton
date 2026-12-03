@@ -129,10 +129,17 @@ class Children(Section1):
         self.assertEqual(self.of(m, "tax_after_g", "sis"), usd("400"))
 
     def test_who_is_such_a_child(self):
-        older = lambda earned: child("kid", 20, "5,000", "4,400") + [("kid", "meets_age_requirements(kid, 1993)"),
+        studied = lambda months: [("kid", f"full_time_student(kid, kid, 1993, {m})") for m in range(1, months + 1)]
+        older = lambda earned, age=20, months=5: child("kid", age, "5,000", "4,400") + studied(months) + [
             ("kid", f"earned_income(kid, 1993) = ${earned}"), ("kid", "support(kid, 1993) = $10,000")]
         self.assertEqual(self.of(self.run_model(*PARKS, *older("5,000")), "tax_after_g", "kid"), usd("1268"))
         self.assertEqual(self.of(self.run_model(*PARKS, *older("5,001")), "tax_after_g", "kid"), usd("660"))
+        # 152(c)(3): 18 at the close of the year, a student or not; over 18, a student (five months
+        # of full-time study, 152(f)(2)) not yet 24
+        self.assertEqual(self.of(self.run_model(*PARKS, *older("5,000", 18, 0)), "tax_after_g", "kid"), usd("1268"))
+        self.assertEqual(self.of(self.run_model(*PARKS, *older("5,000", 20, 4)), "tax_after_g", "kid"), usd("660"))
+        self.assertEqual(self.of(self.run_model(*PARKS, *older("5,000", 23)), "tax_after_g", "kid"), usd("1268"))
+        self.assertEqual(self.of(self.run_model(*PARKS, *older("5,000", 24)), "tax_after_g", "kid"), usd("660"))
         orphan = [e for e in child("kid", 12, "5,000", "4,400") if "alive" not in e[1]]
         self.assertEqual(self.of(self.run_model(*PARKS, *orphan), "tax_after_g", "kid"), usd("660"))
 
