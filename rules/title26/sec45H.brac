@@ -14,7 +14,11 @@ public sec45H "Credit for production of low sulfur diesel fuel: 26 U.S.C. 45H (U
 # Read into the text, where it does not say so in words: "the qualified costs incurred ... with
 # respect to such facility" are those incurred through the taxable year; the percentage of (b)(2) is
 # reduced in proportion, unrounded.
-# Not encoded, and taken as stated: who is a small business refiner ((c)(1), with (d)); the
+# A small business refiner is worked out from the refiner's records: the most individuals in its
+# refinery operations on a day of the year, and its 2002 runs counted as (d) has them. Read into the
+# text: (c)(1)(B)'s "average daily domestic refinery run or average retained production" is read
+# from the refinery runs; retained production is not encoded.
+# Not encoded, and taken as stated: the
 # qualified costs ((c)(2) to (c)(4)); the gallons of low sulfur diesel fuel; the certification of
 # (e); the apportionment among a cooperative's patrons under (f).
 
@@ -24,9 +28,12 @@ link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/45H"
 
-types Refiner: party, Facility: symbol, Year: number, Amount: USD, Gallons: number, Barrels: number
+types Refiner: party, Facility: symbol, Year: number, Amount: USD, Gallons: number, Barrels: number, Count: number
 
-fact small_business_refiner_45H(Refiner, Year) "a small business refiner for the taxable year, as subsection (c)(1) defines one"
+fact refiner_of_crude_oil_45H(Refiner) "a refiner of crude oil"
+    attested by Refiner
+fact refinery_workers_45H(Refiner, Year) = Count
+    "the most individuals engaged in the refinery operations of the business on any one day during the taxable year"
     attested by Refiner
 fact refinery_runs_2002_45H(Refiner) = Barrels
     "the refiner's average daily domestic refinery runs for the 1-year period ending on December 31, 2002, counting only the refineries subsection (d) names"
@@ -41,6 +48,20 @@ fact certified_45H(Refiner, Facility) "the refiner obtained the certification of
     attested by :secretary
 fact elects_out_45H(Refiner, Year) "the refiner elects not to have subsection (a) apply for the taxable year"
     attested by Refiner
+
+term small_business_refiner_45H(Refiner, Year) "a small business refiner for the taxable year, as subsection (c)(1) defines one"
+
+rule 45H(c)(1) "a small business refiner: a refiner of crude oil with no more than 1,500 in its refinery operations on any day of the year, and 2002 runs of no more than 205,000 barrels a day"
+    cites "The term ""small business refiner"" means, with respect to any taxable year, a refiner of crude oil"
+    cites 45H(c)(1)(A) "not more than 1,500 individuals are engaged in the refinery operations of the business on any day during such taxable year"
+    cites 45H(c)(1)(B) "for the 1-year period ending on December 31, 2002, did not exceed 205,000 barrels"
+    small_business_refiner_45H(T, Y)
+    when
+        refiner_of_crude_oil_45H(T)
+        refinery_workers_45H(T, Y) = Workers
+        Workers <= 1500
+        refinery_runs_2002_45H(T) = Runs
+        Runs <= 205000
 
 term facility_credit_45H(Refiner, Year, Facility) = Amount over Year
     "the credit determined under subsection (a) with respect to a facility for the taxable year, after the maximum of (b)"

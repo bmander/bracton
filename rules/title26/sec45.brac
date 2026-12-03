@@ -32,7 +32,8 @@ public sec45 "Electricity produced from certain renewable resources, etc.: 26 U.
 # before the domestic content increase.
 # Not encoded, and taken as stated: whether a facility is a qualified facility for its resource ((c),
 # (d)), and for hydropower its date of placing in service is that of the improvements of (d)(9)(B);
-# the requirements of (b)(6)(B), (b)(7) and (b)(8); the domestic content of (b)(9) and the Secretary's
+# the requirements of (b)(6)(B)(ii) and (iii), (b)(7) and (b)(8) (a small facility of (b)(6)(B)(i) is
+# worked out from its stated net output); the domestic content of (b)(9) and the Secretary's
 # exceptions of (b)(10)(D); the energy community of (b)(11)(B); (e), but for the inflation adjustment
 # factor of (e)(2)(B).
 
@@ -54,8 +55,6 @@ fact renewable_construction_45(Taxpayer, Facility) = Year "the calendar year the
     attested by Taxpayer
 fact renewable_kwh_45(Taxpayer, Year, Facility) = Hours
     "the kilowatt hours of electricity the taxpayer produced at the facility from qualified energy resources within the credit period and sold to an unrelated person during the taxable year"
-    attested by Taxpayer
-fact renewable_small_45(Taxpayer, Facility) "the facility has a maximum net output of less than 1 megawatt (alternating current)"
     attested by Taxpayer
 fact renewable_early_45(Taxpayer, Facility)
     "the facility's construction began before the date 60 days after the Secretary published guidance on the requirements of subsection (b)(7)(A) and (b)(8)"
@@ -295,6 +294,15 @@ rule wind-phased "a wind facility (b)(5) reduces"
         wind_reduction_45(Began) = _
 
 # ---- (b)(6): five times, after 2021
+
+term renewable_small_45(Taxpayer, Facility) "the facility has a maximum net output of less than 1 megawatt (alternating current)"
+
+rule 45(b)(6)(B)(i)-output "a small facility: a maximum net output of less than 1 megawatt"
+    cites 45(b)(6)(B)(i) "A facility with a maximum net output of less than 1 megawatt (as measured in alternating current)"
+    renewable_small_45(T, F)
+    when
+        net_output(T, F) = Megawatts
+        Megawatts < 1
 
 rule increased "a small facility, an early one, or one meeting the wage and apprenticeship requirements"
     increased_45(T, F)

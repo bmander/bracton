@@ -108,9 +108,6 @@ fact adoptee_tin_unknown_23(Taxpayer, Child, Year)
 fact apart_21e4_23(Taxpayer, Year)
     "a married individual filing a separate return who, by rules similar to section 21(e)(4), is not considered married: keeps as home a household that is for more than half the year the principal place of abode of an eligible child, furnishes over half its cost, and whose spouse was not a member of it during the last 6 months of the year"
     attested by Taxpayer
-fact agi_addback_23(Taxpayer, Year) = Amount
-    "the amounts excluded from gross income for the taxable year under sections 911, 931 and 933"
-    attested by Taxpayer
 fact other_credits_23c(Taxpayer, Year) = Amount
     "the sum of the credits allowable under subpart A for the taxable year, other than sections 23 and 25D"
     attested by Taxpayer
@@ -316,10 +313,9 @@ rule 23(a)(1)-joint "or a couple making a joint return"
 
 rule 23(b)(2)(B) "adjusted gross income, without the exclusions of sections 911, 931 and 933"
     cites "adjusted gross income shall be determined without regard to sections 911, 931, and 933"
-    adoption_agi_23(T, Y) = Income + Excluded
+    adoption_agi_23(T, Y) = Income
     when
-        adjusted_gross_income(T, Y) = Income
-        Excluded = sum of agi_addback_23(T, Y)
+        agi_with_exclusions(T, Y) = Income
 
 rule 23(b)(2)(A) "the year's credit, before carryforwards: the expenses taken into account, reduced in the ratio adjusted gross income over $150,000 bears to $40,000"
     cites "The amount allowable as a credit under subsection (a) for any taxable year (determined without regard to subsection (c)) shall be reduced (but not below zero) by an amount which bears the same ratio to the amount so allowable (determined without regard to this paragraph but with regard to paragraph (1)) as"

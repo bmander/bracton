@@ -3,15 +3,16 @@ case sec45H "Section 45H: the low sulfur diesel fuel production credit"
 
 use rules.title26.sec45H
 
-# A refiner of 100,000 barrels a day spends $2,000,000 by 2006 and $3,000,000 by 2007: limits of
+# A refiner of 100,000 barrels a day, with 900 in its refinery operations, spends $2,000,000 by 2006 and $3,000,000 by 2007: limits of
 # $500,000 and $750,000. It produces 6,000,000 gallons in 2006 ($300,000), 8,000,000 in 2007
 # ($400,000, but only $750,000 - $300,000 = $450,000 is left: all of it), and 8,000,000 in 2008
 # (only $50,000 is left).
+event refiner_of_crude_oil_45H(prairie) on 2007-03-15 attested by prairie
 event refinery_runs_2002_45H(prairie) = 100000 on 2007-03-15 attested by prairie
 event certified_45H(prairie, plant) on 2007-03-15 attested by secretary
-event small_business_refiner_45H(prairie, 2006) on 2007-03-15 attested by prairie
-event small_business_refiner_45H(prairie, 2007) on 2008-03-15 attested by prairie
-event small_business_refiner_45H(prairie, 2008) on 2009-03-15 attested by prairie
+event refinery_workers_45H(prairie, 2006) = 900 on 2007-03-15 attested by prairie
+event refinery_workers_45H(prairie, 2007) = 900 on 2008-03-15 attested by prairie
+event refinery_workers_45H(prairie, 2008) = 900 on 2009-03-15 attested by prairie
 event qualified_costs_45H(prairie, 2006, plant) = $2,000,000 on 2007-03-15 attested by prairie
 event qualified_costs_45H(prairie, 2007, plant) = $3,000,000 on 2008-03-15 attested by prairie
 event qualified_costs_45H(prairie, 2008, plant) = $3,000,000 on 2009-03-15 attested by prairie
@@ -22,11 +23,24 @@ expect business_credit(prairie, 2006, sec45H) = $300,000
 expect business_credit(prairie, 2007, sec45H) = $400,000
 expect business_credit(prairie, 2008, sec45H) = $50,000
 
-# a refiner of 180,000 barrels a day: 25,000 over 155,000 is half of 50,000, so 12.5 percent of
+# a refiner of 180,000 barrels a day, and 1,500 in its operations, the most (c)(1)(A) allows: 25,000 over 155,000 is half of 50,000, so 12.5 percent of
 # $4,000,000, $500,000, caps 20,000,000 gallons' $1,000,000
 event refinery_runs_2002_45H(coastal) = 180000 on 2007-03-15 attested by coastal
 event certified_45H(coastal, refinery) on 2007-03-15 attested by secretary
-event small_business_refiner_45H(coastal, 2006) on 2007-03-15 attested by coastal
+event refiner_of_crude_oil_45H(coastal) on 2007-03-15 attested by coastal
+event refinery_workers_45H(coastal, 2006) = 1500 on 2007-03-15 attested by coastal
 event qualified_costs_45H(coastal, 2006, refinery) = $4,000,000 on 2007-03-15 attested by coastal
 event diesel_gallons_45H(coastal, 2006, refinery) = 20000000 on 2007-03-15 attested by coastal
 expect business_credit(coastal, 2006, sec45H) = $500,000
+
+# 1,501 on one day of 2006 is too many, and 210,000 barrels a day in 2002 too much: neither is a
+# small business refiner
+event refiner_of_crude_oil_45H(inland) on 2007-03-15 attested by inland
+event refinery_runs_2002_45H(inland) = 100000 on 2007-03-15 attested by inland
+event refinery_workers_45H(inland, 2006) = 1501 on 2007-03-15 attested by inland
+event refiner_of_crude_oil_45H(gulf) on 2007-03-15 attested by gulf
+event refinery_runs_2002_45H(gulf) = 210000 on 2007-03-15 attested by gulf
+event refinery_workers_45H(gulf, 2006) = 800 on 2007-03-15 attested by gulf
+expect no small_business_refiner_45H(inland, 2006)
+expect no small_business_refiner_45H(gulf, 2006)
+expect small_business_refiner_45H(coastal, 2006)

@@ -21,20 +21,21 @@ event track_miles_45G(shortline, 2022) = 30 on 2023-04-15 attested by shortline
 expect business_credit(shortline, 2022, sec45G) = $50,000
 
 # section 45W, 2024: an electric van, basis $60,000, 30% = $18,000, incremental cost $12,000,
-# capped at $7,500 under 14,000 pounds; and an electric truck, basis $300,000, 30% = $90,000,
-# incremental cost $150,000, capped at $40,000
+# capped at $7,500 at 9,500 pounds, under 14,000; and an electric truck of 14,000 pounds, not under
+# it, basis $300,000, 30% = $90,000, incremental cost $150,000, capped at $40,000
 event commercial_vehicle_acquired(fleet, van1) = 2024-02-01 on 2025-04-15 attested by fleet
 event commercial_vehicle_placed(fleet, van1) = 2024 on 2025-04-15 attested by fleet
 event commercial_vehicle_basis(fleet, van1) = $60,000 on 2025-04-15 attested by fleet
 event incremental_cost_45W(fleet, van1) = $12,000 on 2025-04-15 attested by fleet
 event no_combustion_engine(fleet, van1) on 2025-04-15 attested by fleet
-event light_vehicle_45W(fleet, van1) on 2025-04-15 attested by fleet
+event weight_rating(fleet, van1) = 9500 on 2025-04-15 attested by fleet
 event vin_on_return_45W(fleet, van1) on 2025-04-15 attested by fleet
 event commercial_vehicle_acquired(fleet, truck1) = 2024-03-01 on 2025-04-15 attested by fleet
 event commercial_vehicle_placed(fleet, truck1) = 2024 on 2025-04-15 attested by fleet
 event commercial_vehicle_basis(fleet, truck1) = $300,000 on 2025-04-15 attested by fleet
 event incremental_cost_45W(fleet, truck1) = $150,000 on 2025-04-15 attested by fleet
 event no_combustion_engine(fleet, truck1) on 2025-04-15 attested by fleet
+event weight_rating(fleet, truck1) = 14000 on 2025-04-15 attested by fleet
 event vin_on_return_45W(fleet, truck1) on 2025-04-15 attested by fleet
 expect business_credit(fleet, 2024, sec45W) = $47,500
 
@@ -43,6 +44,15 @@ event commercial_vehicle_acquired(plumber, van2) = 2023-05-01 on 2024-04-15 atte
 event commercial_vehicle_placed(plumber, van2) = 2023 on 2024-04-15 attested by plumber
 event commercial_vehicle_basis(plumber, van2) = $50,000 on 2024-04-15 attested by plumber
 event incremental_cost_45W(plumber, van2) = $5,000 on 2024-04-15 attested by plumber
-event light_vehicle_45W(plumber, van2) on 2024-04-15 attested by plumber
+event weight_rating(plumber, van2) = 8600 on 2024-04-15 attested by plumber
 event vin_on_return_45W(plumber, van2) on 2024-04-15 attested by plumber
 expect business_credit(plumber, 2023, sec45W) = $5,000
+
+# a van whose gross vehicle weight rating is not on record: its cap, and so the credit, is open
+event commercial_vehicle_acquired(courier, van3) = 2024-06-01 on 2025-04-15 attested by courier
+event commercial_vehicle_placed(courier, van3) = 2024 on 2025-04-15 attested by courier
+event commercial_vehicle_basis(courier, van3) = $60,000 on 2025-04-15 attested by courier
+event incremental_cost_45W(courier, van3) = $12,000 on 2025-04-15 attested by courier
+event no_combustion_engine(courier, van3) on 2025-04-15 attested by courier
+event vin_on_return_45W(courier, van3) on 2025-04-15 attested by courier
+expect undecided business_credit(courier, 2024, sec45W) because "not on record"

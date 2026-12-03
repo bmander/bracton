@@ -37,7 +37,7 @@ class Interview(unittest.TestCase):
     def test_the_first_questions(self):
         r = json.loads(form.ask(json.dumps({"year": 2018, "facts": [], "denied": []})))
         self.assertEqual([q["key"] for q in r["questions"]],
-                         ["individual(you)", "taxable_income(you, 2018)", "age_at_close(you, 2018)"])
+                         ["individual(you)", "taxable_income(you, 2018)", "parent_alive_at_close(you, 2018)"])
         income = r["questions"][1]
         self.assertEqual((income["value"]["name"], income["value"]["kind"]), ("Amount", "unit"))
         # where it is declared, and the rule that asks for it, each a place in a file
@@ -46,6 +46,18 @@ class Interview(unittest.TestCase):
         asker = income["needed_by"]
         self.assertTrue((ROOT / asker["path"]).read_text().splitlines()[asker["line"] - 1]
                         .startswith(f"rule {asker['label'].split('/', 1)[1]} "))
+
+    def test_the_age_is_asked_as_a_day_of_birth(self):
+        told = {"year": 2018, "facts": [{"pred": "individual", "args": ["you"], "value": None},
+                                        {"pred": "taxable_income", "args": ["you", "2018"], "value": "50,000"},
+                                        {"pred": "parent_alive_at_close", "args": ["you", "2018"], "value": None}],
+                "denied": []}
+        r = json.loads(form.ask(json.dumps(told)))
+        self.assertIn("born(you)", [q["key"] for q in r["questions"]])
+        # one of 40, whose parent is living, is no child under section 1(g)
+        r, _ = interview(2018, {"individual(you)": YES, "taxable_income(you, 2018)": (None, "50,000"),
+                                "parent_alive_at_close(you, 2018)": YES, "born(you)": (None, "1978-04-02")})
+        self.assertEqual((r["decided"], r["amount"]), (True, "$6,939.50"))
 
     def test_a_single_filer(self):
         r, told = interview(2018, {"individual(you)": YES, "taxable_income(you, 2018)": (None, "50,000")})

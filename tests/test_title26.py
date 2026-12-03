@@ -105,7 +105,7 @@ PARKS = parks()
 
 
 def child(who, age, unearned, income, parent="the_parks", year=1993):
-    return [(who, f"individual({who})"), (who, f"age_at_close({who}, {year}) = {age}"),
+    return [(who, f"individual({who})"), (who, f"born({who}) = {year - age}-06-15"),
             (who, f"parent_alive_at_close({who}, {year})"), (who, f"parent({who}, {parent})"),
             (who, f"income_not_from_earnings({who}, {year}) = ${unearned}"),
             (who, f"taxable_income({who}, {year}) = ${income}")]
@@ -129,8 +129,7 @@ class Children(Section1):
         self.assertEqual(self.of(m, "tax_after_g", "sis"), usd("400"))
 
     def test_who_is_such_a_child(self):
-        older = lambda earned: [e for e in child("kid", 20, "5,000", "4,400") if "age_at_close" not in e[1]] + [
-            ("kid", "age_at_close(kid, 1993) = 20"), ("kid", "meets_age_requirements(kid, 1993)"),
+        older = lambda earned: child("kid", 20, "5,000", "4,400") + [("kid", "meets_age_requirements(kid, 1993)"),
             ("kid", f"earned_income(kid, 1993) = ${earned}"), ("kid", "support(kid, 1993) = $10,000")]
         self.assertEqual(self.of(self.run_model(*PARKS, *older("5,000")), "tax_after_g", "kid"), usd("1268"))
         self.assertEqual(self.of(self.run_model(*PARKS, *older("5,001")), "tax_after_g", "kid"), usd("660"))
@@ -151,7 +150,7 @@ class Children(Section1):
         self.assertEqual(self.of(m, "tax_after_g", "kid"), usd("1268"))
 
     def test_the_parents_election(self):
-        zed = [("zed", "age_at_close(zed, 1993) = 10"), ("zed", "parent_alive_at_close(zed, 1993)"),
+        zed = [("zed", "born(zed) = 1983-06-15"), ("zed", "parent_alive_at_close(zed, 1993)"),
                ("zed", "parent(zed, the_parks)"), ("zed", "only_interest_and_dividends(zed, 1993)"),
                ("zed", "gross_income(zed, 1993) = $2,000"), ("the_parks", "elects_for(the_parks, zed, 1993)")]
         m = self.run_model(*PARKS, *zed)
@@ -353,7 +352,7 @@ class EarnedIncomeCredit(Section1):
                *Section1.index("chained_consumer_price_index", 2020, 168), *Section1.index("chained_consumer_price_index", 2021, "173.3935")]
 
     def worker(self, who, year, earned, agi=None, age=40):
-        return [(who, f"individual({who})"), (who, f"age_at_close({who}, {year}) = {age}"),
+        return [(who, f"individual({who})"), (who, f"born({who}) = {year - age}-06-15"),
                 (who, f"abode_in_us_over_half({who}, {year})"), (who, f"tins_on_return_32({who}, {year})"),
                 (who, f"wages_includible({who}, {year}) = ${earned}"),
                 (who, f"adjusted_gross_income({who}, {year}) = ${agi or earned}")]

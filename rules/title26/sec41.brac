@@ -33,9 +33,13 @@ public sec41 "Credit for increasing research activities: 26 U.S.C. 41 (United St
 # amounts are research expenses of a business component ((b)), contract research by kind; gross
 # receipts ((c)(6)); the
 # amount of (e)(1)(A) for basic research payments; payments to energy research consortia ((f)(6));
-# the aggregation and adjustments of (f), the pass-thru limit of (g); whether a taxpayer is a
-# qualified small business ((h)(3)) that has not made the election for 5 years before ((h)(4)(B)(ii));
-# section 280C(c).
+# the aggregation and adjustments of (f), the pass-thru limit of (g); the persons (h)(5)(A) treats
+# as a single taxpayer; section 280C(c).
+# A qualified small business ((h)(3)) is worked out from its gross receipts for the year and the
+# first year it had any, and may make the election unless it made one for 5 years before
+# ((h)(4)(B)(ii), counted from the elections on record). Read into the text: the gross receipts of
+# (h)(3), "as determined under the rules of section 448(c)(3)", are those of (c)(6), less returns
+# and allowances. An election where either is not on record is an open issue.
 
 use rules.title26.elsewhere
 
@@ -90,7 +94,9 @@ fact basic_research_41(Taxpayer, Year) = Amount "the basic research payments det
 fact energy_consortium_41(Taxpayer, Year) = Amount
     "the amounts paid or incurred in carrying on a trade or business during the taxable year (including as contributions) to an energy research consortium for energy research"
     attested by Taxpayer
-fact qualified_small_business_41(Taxpayer, Year) "a qualified small business for the taxable year (subsection (h)(3)), able to make the election of (h)"
+fact first_receipts_year_41(Taxpayer) = Year "the first taxable year in which the taxpayer had gross receipts"
+    attested by Taxpayer
+fact exempt_501_41(Taxpayer) "an organization exempt from taxation under section 501"
     attested by Taxpayer
 fact payroll_election_41(Taxpayer, Year) = Amount "the amount the taxpayer specifies in an election under subsection (h) for the taxable year"
     attested by Taxpayer
@@ -381,13 +387,51 @@ rule cap "the cap for the year"
         Y >= 2016
         Cap = latest of payroll_cap_41(From) by From where From <= Y
 
+term qualified_small_business_41(Taxpayer, Year) "a qualified small business for the taxable year (subsection (h)(3))"
+term may_elect_41(Taxpayer, Year) "a qualified small business that may make the election of (h) for the taxable year"
+
+rule 41(h)(3)(A) "a qualified small business: gross receipts under $5,000,000 for the year, and none before the 5 years ending with it"
+    cites 41(h)(3)(A)(i)(I) "for the taxable year is less than $5,000,000"
+    cites 41(h)(3)(A)(i)(II) "such entity did not have gross receipts (as so determined) for any taxable year preceding the 5-taxable-year period ending with such taxable year"
+    cites 41(h)(3)(A)(ii) "any person (other than a corporation or partnership) who meets the requirements of subclauses (I) and (II) of clause (i)"
+    cites 41(h)(3)(B) "Such term shall not include an organization which is exempt from taxation under section 501."
+    qualified_small_business_41(T, Y)
+    when
+        gross_receipts_41(T, Y) = Receipts
+        Receipts < $5,000,000
+        first_receipts_year_41(T) = First
+        First >= Y - 4
+        not exempt_501_41(T)
+
+rule 41(h)(4)(B)(ii) "and may make the election, unless it has made one for 5 or more taxable years before"
+    cites "A person may not make an election under this subsection if such person (or any other person treated as a single taxpayer with such person under paragraph (5)(A)) has made an election under this subsection for 5 or more preceding taxable years."
+    may_elect_41(T, Y)
+    when
+        qualified_small_business_41(T, Y)
+        Before = count of payroll_election_41(T, Y2) where Y2 < Y
+        Before < 5
+
+rule 41(h)-receipts-unstated "an election, where the year's gross receipts are not on record: an open issue"
+    cites 41(h)(3)(A)(i)(I) "the gross receipts"
+    payroll_portion_41(T, Y) = unencoded
+    when
+        payroll_election_41(T, Y) = _
+        not gross_receipts_41(T, Y) = _
+
+rule 41(h)-first-unstated "an election, where the first year of gross receipts is not on record: an open issue"
+    cites 41(h)(3)(A)(i)(II) "did not have gross receipts (as so determined) for any taxable year preceding the 5-taxable-year period"
+    payroll_portion_41(T, Y) = unencoded
+    when
+        payroll_election_41(T, Y) = _
+        not first_receipts_year_41(T) = _
+
 rule 41(h)(2)-passthrough "the payroll tax credit portion of a partnership or S corporation: the least of the election, its cap, and the credit"
     cites 41(h)(2) "the payroll tax credit portion of the credit determined under subsection (a) with respect to any qualified small business for any taxable year is the least of"
     cites 41(h)(2)(A) "the amount specified in the election made under this subsection"
     cites 41(h)(2)(B) "the credit determined under subsection (a) for the taxable year (determined before the application of this subsection), or"
     payroll_portion_41(T, Y) = min(min(Elected, payroll_cap_for_41(Y)), Credit)
     when
-        qualified_small_business_41(T, Y)
+        may_elect_41(T, Y)
         payroll_election_41(T, Y) = Elected
         research_credit_41(T, Y) = Credit
         passthrough_41(T)
@@ -396,7 +440,7 @@ rule 41(h)(2)(C) "and of any other, the carryforward too"
     cites "in the case of a qualified small business other than a partnership or S corporation, the amount of the business credit carryforward under section 39 carried from the taxable year"
     payroll_portion_41(T, Y) = min(min(Elected, payroll_cap_for_41(Y)), min(Credit, Carried))
     when
-        qualified_small_business_41(T, Y)
+        may_elect_41(T, Y)
         payroll_election_41(T, Y) = Elected
         research_credit_41(T, Y) = Credit
         not passthrough_41(T)

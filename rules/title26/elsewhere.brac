@@ -4,13 +4,19 @@ public elsewhere "What the encoded sections of Title 26 take from sections not y
 # proofs say so. When that section is encoded, the stub becomes a term with its rules. A word only one encoded section uses is declared in that
 # section's own file.
 #
+# And records several sections read alike: the amounts excluded from gross income under sections 911,
+# 931 and 933, which sections 23, 24, 25A, 25E, 30D and 36 add back to adjusted gross income
+# (`agi_with_exclusions`); a facility's net output (45, 45Y); a vehicle's weight rating (25E, 45W).
+#
 # And the words the credits of part IV share: what each section allows, before and after the
 # limits other sections put on it.
 #
 # And what several sections work out alike: the inflation adjustment factors of sections 43(b)(3)(B)
 # and 45(e)(2)(B), each from its own base year, which the sections that use them name; and the
 # taxable year itself (section 441, not encoded), the calendar year it begins in unless the taxpayer
-# states its first or last day, as a span of days.
+# states its first or last day, as a span of days; and whether it covers less than 12 months, which
+# sections 24(f) and 32(e) ask. Read into the text: a year covers 12 months when it runs to the day
+# before the same day 12 months on (a 52-53-week year, section 441(f), is not encoded).
 
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 
@@ -29,6 +35,17 @@ stub special_refund_6413c(Taxpayer, Year) = Amount
     "the special refund of tax on wages allowable under section 6413(c), for wages received in the calendar year"
 fact abode_in_us_over_half(Taxpayer, Year)
     "the taxpayer's principal place of abode (on a joint return, either spouse's) is in the United States for more than one-half of the taxable year, a member of the Armed Forces stationed abroad counting as in it (section 32(c)(4))"
+    attested by Taxpayer
+fact excluded_911_931_933(Taxpayer, Year, Exclusion: one of (:sec911, :sec931, :sec933)) = Amount
+    "an amount excluded from gross income for the taxable year under section 911, 931 or 933, as named; one under section 911 is excluded by the taxpayer's election"
+    attested by Taxpayer
+fact spouse_on_return(Taxpayer, Person, Year) "one of the two spouses who make the joint return for the taxable year"
+    attested by Taxpayer
+fact net_output(Taxpayer, Facility: symbol) = Megawatts: number
+    "an electric generating facility's maximum net output, in megawatts, as measured in alternating current (sections 45(b)(6)(B)(i) and 45Y(a)(2)(B)(i))"
+    attested by Taxpayer
+fact weight_rating(Taxpayer, Vehicle: symbol) = Pounds: number
+    "a vehicle's gross vehicle weight rating, in pounds (sections 25E(c)(1)(D) and 45W(b)(4))"
     attested by Taxpayer
 fact taxpayer_id(Taxpayer, Person, Year)
     "the person's taxpayer identification number is included on the return for the taxable year"
@@ -67,6 +84,12 @@ term gnp_factor(Base: number, Year) = Factor: number
 term first_day(Taxpayer, Year) = Day "the first day of the taxable year"
 term last_day(Taxpayer, Year) = Day "the last day of the taxable year"
 term taxable_year(Taxpayer, Year) = Period: period "the taxable year, as a span of days"
+term short_taxable_year(Taxpayer, Year) "the taxable year covers a period of less than 12 months"
+term agi_with_exclusions(Taxpayer, Year) = Amount
+    "adjusted gross income for the taxable year, increased by what sections 911, 931 and 933 exclude from gross income: the modified adjusted gross income of sections 24, 25A, 25E, 30D and 36, and the adjusted gross income of section 23(b)(2)"
+
+fact closed_by_death(Taxpayer, Year) "the taxable year was closed by reason of the taxpayer's death"
+    attested by Taxpayer
 
 rule 45(e)(2)(B) "the GDP implicit price deflator for the year before, over the base year's"
     cites "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year"
@@ -104,3 +127,15 @@ rule fiscal-end "or on the day the taxpayer states"
 
 rule taxable-year "the days from its first to its last"
     taxable_year(T, Y) = span(first_day(T, Y), last_day(T, Y))
+
+rule agi-with-exclusions "adjusted gross income, increased by what sections 911, 931 and 933 exclude"
+    agi_with_exclusions(T, Y) = Income + Excluded
+    when
+        adjusted_gross_income(T, Y) = Income
+        Excluded = sum of excluded_911_931_933(T, Y, _)
+
+rule short-year "a taxable year that ends before the day before the same day 12 months after it begins covers less than 12 months"
+    short_taxable_year(T, Y)
+    when
+        taxable_year(T, Y) = Period
+        end(Period) + 1 < add_months(start(Period), 12)

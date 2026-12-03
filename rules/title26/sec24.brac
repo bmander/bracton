@@ -49,7 +49,9 @@ public sec24 "Child tax credit: 26 U.S.C. 24 (United States Code, 2024 edition, 
 #     the advance payments of (j)(1) reduce first the part that is refundable;
 #   - (k) applies from 2021 (Pub. L. 117-2, section 9612(b), page 86); "a plan is not approved"
 #     in (k)(3)(C)(ii) is the Secretary's not having stated that one is.
-# Not encoded: (d)(2)'s taxes and the credit of section 32, which are taken as stated; (k)(1)(A),
+# The credit of section 32 that (d)(1)(B)(ii) subtracts is the one sec32.brac works out: where that
+# is an open issue (a year it does not settle), so is the refundable part.
+# Not encoded: (d)(2)'s taxes, which are taken as stated; (k)(1)(A),
 # (k)(3)(A) and (B) and (k)(4), payments to the possessions, on which no taxpayer's credit turns; the
 # credit (k)(2)(B)(i) makes allowable to a resident of Puerto Rico, which nothing here denies; how
 # advance payments are figured (section 7527A), taken as stated. The increase in tax (j)(2) makes
@@ -60,13 +62,13 @@ public sec24 "Child tax credit: 26 U.S.C. 24 (United States Code, 2024 edition, 
 use rules.title26.elsewhere
 use rules.title26.sec2
 use rules.title26.sec26
+use rules.title26.sec32              # the earned income credit, which (d)(1)(B)(ii) subtracts
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/24"
 
-types Taxpayer: party, Person: party, Year: number, Amount: USD, N: number,
-    Exclusion: one of (:sec911, :sec931, :sec933), Kind: one of (:fraud, :reckless),
+types Taxpayer: party, Person: party, Year: number, Amount: USD, N: number, Kind: one of (:fraud, :reckless),
     Possession: one of (:puerto_rico, :american_samoa), Status: one of (:joint, :head, :other)
 
 # ---- what these pages take from sections not yet encoded, and from the taxpayer
@@ -83,10 +85,6 @@ fact tin_issued_after_due_date(Taxpayer, Person, Year)
 fact ssn_on_return_24h7(Taxpayer, Person, Year)
     "the child's social security number is on the return for the taxable year, issued by the Social Security Administration before the return's due date, to a citizen or under section 205(c)(2)(B)(i)(I) of the Social Security Act (or the part of subclause (III) that relates to it)"
     attested by Taxpayer
-fact short_taxable_year(Taxpayer, Year) "the taxable year covers a period of less than 12 months"
-    attested by Taxpayer
-fact closed_by_death(Taxpayer, Year) "the taxable year was closed by reason of the taxpayer's death"
-    attested by Taxpayer
 fact final_determination_24g(Taxpayer, Year, Kind)
     "a final determination that the taxpayer's claim of the credit of section 24 for the taxable year was due to fraud (:fraud), or to reckless or intentional disregard of rules and regulations but not to fraud (:reckless)"
     attested by :secretary or :court
@@ -96,9 +94,6 @@ fact denied_24g2(Taxpayer, Year)
 fact eligibility_shown_24g2(Taxpayer, Year)
     "the taxpayer has provided the information the Secretary requires to demonstrate eligibility for the credit of section 24 for the taxable year"
     attested by :secretary
-fact excluded_911_931_933(Taxpayer, Year, Exclusion) = Amount
-    "an amount excluded from gross income for the taxable year under section 911, 931 or 933, as named; one under section 911 is excluded by the taxpayer's election"
-    attested by Taxpayer
 fact combat_pay_112(Taxpayer, Year) = Amount "the amount excluded from gross income for the taxable year by reason of section 112"
     attested by Taxpayer
 fact taxes_3101_3201a(Taxpayer, Year) = Amount
@@ -111,8 +106,6 @@ fact taxes_3211a(Taxpayer, Year) = Amount
     attested by Taxpayer
 fact paid_under_3121l(Taxpayer, Year) = Amount
     "amounts paid under an agreement under section 3121(l), equivalent to the taxes of sections 3101 and 3201(a), for the calendar year in which the taxable year begins"
-    attested by Taxpayer
-fact credit_allowed_32(Taxpayer, Year) = Amount "the credit allowed under section 32 for the taxable year"
     attested by Taxpayer
 fact bona_fide_resident_937(Taxpayer, Year, Possession)
     "a bona fide resident of the possession, within the meaning of section 937(a), for the taxable year"
@@ -317,11 +310,10 @@ rule 24(h)(4)(C) "a qualifying child denied the credit for want of a social secu
 
 rule 24(b)(1)-income "modified adjusted gross income: adjusted gross income, increased by what sections 911, 931 and 933 exclude"
     cites 24(b)(1) "the term ""modified adjusted gross income"" means adjusted gross income increased by any amount excluded from gross income under section 911, 931, or 933"
-    modified_agi_24(T, Y) = Income + Excluded
+    modified_agi_24(T, Y) = Income
     when
         claims_24(T, Y)
-        adjusted_gross_income(T, Y) = Income
-        Excluded = sum of excluded_911_931_933(T, Y, _)
+        agi_with_exclusions(T, Y) = Income
 
 rule 24(b)(2)(A) "the threshold amount: $110,000 for a joint return"
     cites "$110,000 in the case of a joint return"
@@ -477,6 +469,7 @@ rule 24(f) "none for a taxable year of less than 12 months, unless the taxpayer'
     cites "Except in the case of a taxable year closed by reason of the death of the taxpayer, no credit shall be allowable under this section in the case of a taxable year covering a period of less than 12 months"
     barred_24(T, Y)
     when
+        claims_24(T, Y)
         short_taxable_year(T, Y)
         not closed_by_death(T, Y)
 
@@ -663,7 +656,7 @@ rule 24(d)(1)(B)(ii) "with 3 or more qualifying children, the social security ta
         social_security_taxes_24(T, Y) = Taxes
         Children = count of qualifying_child_24(T, _, Y)
         Children >= 3
-        Earned = sum of credit_allowed_32(T, Y)
+        Earned = sum of credit(T, Y, :sec32)
 
 rule 24(k)(2)(B)(ii) "after 2021, a bona fide resident of Puerto Rico has it with any number of qualifying children"
     cites "subsection (d)(1)(B)(ii) shall be applied without regard to the phrase ""in the case of a taxpayer with 3 or more qualifying children"""
@@ -673,7 +666,7 @@ rule 24(k)(2)(B)(ii) "after 2021, a bona fide resident of Puerto Rico has it wit
         social_security_taxes_24(T, Y) = Taxes
         bona_fide_resident_937(T, Y, :puerto_rico)
         Y >= 2022
-        Earned = sum of credit_allowed_32(T, Y)
+        Earned = sum of credit(T, Y, :sec32)
 
 rule 24(k)(3)(C)(ii)(II) "and so has a bona fide resident of American Samoa, where no plan is approved"
     cites "if such taxable year begins after December 31, 2021, rules similar to the rules of paragraph (2)(B) shall apply with respect to bona fide residents of American Samoa"
@@ -684,7 +677,7 @@ rule 24(k)(3)(C)(ii)(II) "and so has a bona fide resident of American Samoa, whe
         bona_fide_resident_937(T, Y, :american_samoa)
         Y >= 2022
         not samoa_plan_approved(Y)
-        Earned = sum of credit_allowed_32(T, Y)
+        Earned = sum of credit(T, Y, :sec32)
 
 rule other-credits "the credits of the other sections of subpart A, before section 26 limits them"
     cites 24(d)(1)(B) "the aggregate amount of credits allowed by this subpart (determined without regard to this subsection)"

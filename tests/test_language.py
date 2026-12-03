@@ -350,6 +350,21 @@ class Newer(Files):
         # a rule that leaves its conclusion open, which nothing reads, is a mistake, as ever
         self.refuses(rules + 'rule 3\n    loose(X)\n    when\n        paid(_, _) = _\n', "X has no value in the conclusion")
 
+    def test_a_term_worked_out_for_many_is_found_for_each(self):
+        """Read for one party after another, a term worked out for its arguments finds each, though
+        its table had been indexed by party before the later ones were worked out."""
+        rules = ('fact born(P: party) = D: date\n    attested by P\n'
+                 'fact year_of(P: party, Year: number)\n    attested by P\n'
+                 'term year_end(P: party, Year: number) = D: date "the last day of the year"\n'
+                 'fact closes_early(P: party, Year: number)\n    attested by P\n'
+                 'rule year_end\n    year_end(P, Y) = day(Y, 12, 31)\n    when\n        not closes_early(P, Y)\n'
+                 'rule old\n    old(P, Y)\n    when\n        year_of(P, Y)\n        born(P) = B\n        year_end(P, Y) = E\n'
+                 '        add_months(B, 780) <= E\n')
+        people = [f"p{i}" for i in range(12)]
+        m = self.model(rules, "".join(f"event born({p}) = 1950-01-01 on 2025-01-01 attested by {p}\n"
+                                      f"event year_of({p}, 2024) on 2025-01-01 attested by {p}\n" for p in people))
+        self.assertEqual([p for p in people if self.value(m, "old", S(p), 2024)], people)
+
     def test_conditions(self):
         rules = ('fact a(X) = N: number\n    attested by X\nfact b(X) = N: number\n    attested by X\n'
                  'fact spent(X, Y: number) = A\n    attested by X\n'

@@ -128,8 +128,7 @@ rule 45A(a)(2) "the base: what was paid or incurred in 1993"
     base_45A(T, Y) = Base
     when
         indian_employment_costs_45A(T, Y, _) = _
-        taxable_year(T, Y) = Year
-        add_months(start(Year), 12) <= end(Year) + 1
+        not short_taxable_year(T, Y)
         Base = sum of counted_1993_45A(T, _)
 
 rule 45A(e)(5) "for a short year, in the share of 365 days it has"
@@ -138,8 +137,8 @@ rule 45A(e)(5) "for a short year, in the share of 365 days it has"
     base_45A(T, Y) = Base * days(Year) / 365
     when
         indian_employment_costs_45A(T, Y, _) = _
+        short_taxable_year(T, Y)
         taxable_year(T, Y) = Year
-        add_months(start(Year), 12) > end(Year) + 1
         Base = sum of counted_1993_45A(T, _)
 
 rule 45A(a) "20 percent of what the year's costs come to over the base"

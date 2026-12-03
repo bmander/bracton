@@ -44,9 +44,6 @@ fact long_time_resident(Taxpayer, Residence) "treated as a first-time homebuyer 
     attested by Taxpayer
 fact purchase_price_36(Taxpayer, Residence) = Amount "the adjusted basis of the residence on the date it is purchased"
     attested by Taxpayer
-fact modified_agi_36(Taxpayer, Year) = Amount
-    "adjusted gross income for the taxable year increased by any amount excluded from gross income under section 911, 931 or 933"
-    attested by Taxpayer
 fact binding_contract_36(Taxpayer, Residence)
     "the taxpayer entered into a written binding contract before May 1, 2010 to close on the purchase before July 1, 2010"
     attested by Taxpayer
@@ -72,6 +69,15 @@ fact died_36(Taxpayer) = Day "the date of the taxpayer's death"
     attested by Taxpayer
 
 # ---- when a purchase counts
+
+term modified_agi_36(Taxpayer, Year) = Amount
+    "adjusted gross income for the taxable year increased by any amount excluded from gross income under section 911, 931 or 933"
+
+rule 36(b)(2)(B) "modified adjusted gross income: adjusted gross income, with what sections 911, 931 and 933 exclude"
+    cites "the term ""modified adjusted gross income"" means the adjusted gross income of the taxpayer for the taxable year increased by any amount excluded from gross income under section 911, 931, or 933"
+    modified_agi_36(T, Y) = Income
+    when
+        agi_with_exclusions(T, Y) = Income
 
 rule 36(h)(1) "a residence purchased on or after April 9, 2008, and before May 1, 2010"
     cites "This section shall only apply to a principal residence purchased by the taxpayer on or after April 9, 2008, and before May 1, 2010"

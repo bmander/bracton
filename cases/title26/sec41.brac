@@ -40,8 +40,9 @@ expect business_credit(biotech, 2022, sec41) = $31,000
 
 # appco elects the alternative simplified credit for 2022: $300,000, $400,000 and $500,000 of
 # expenses in 2019 to 2021 average $400,000, half of which is $200,000; 14 percent of the $400,000
-# 2022's $600,000 exceeds it by is $56,000. A qualified small business, an S corporation, it elects
-# to take $20,000 of it against payroll taxes: $36,000 is left as a business credit.
+# 2022's $600,000 exceeds it by is $56,000. A qualified small business (gross receipts of $4,000,000
+# in 2022, and none before 2018, the first of the 5 years ending with 2022), an S corporation, it
+# elects to take $20,000 of it against payroll taxes: $36,000 is left as a business credit.
 event section_174_41(appco, lab) on 2023-03-15 attested by appco
 answer technological_41(appco, lab) is yes on 2023-03-15 by cfo for appco because "the lab develops new compounds"
 answer experimentation_41(appco, lab) is yes on 2023-03-15 by cfo for appco because "each compound is tested against hypotheses"
@@ -51,12 +52,53 @@ event research_wages_41(appco, 2020, lab) = $400,000 on 2023-03-15 attested by a
 event research_wages_41(appco, 2021, lab) = $500,000 on 2023-03-15 attested by appco
 event research_wages_41(appco, 2022, lab) = $600,000 on 2023-03-15 attested by appco
 event elects_simplified_41(appco, 2022) on 2023-03-15 attested by appco
-event qualified_small_business_41(appco, 2022) on 2023-03-15 attested by appco
+event gross_receipts_41(appco, 2022) = $4,000,000 on 2023-03-15 attested by appco
+event first_receipts_year_41(appco) = 2018 on 2023-03-15 attested by appco
 event passthrough_41(appco) on 2023-03-15 attested by appco
 event payroll_election_41(appco, 2022) = $20,000 on 2023-03-15 attested by appco
 expect research_credit_41(appco, 2022) = $56,000
 expect payroll_portion_41(appco, 2022) = $20,000
 expect business_credit(appco, 2022, sec41) = $36,000
+
+# the same research at oldco, whose gross receipts began in 2017, before the 5 years ending with
+# 2022: not a qualified small business, its election comes to nothing, and all $56,000 is a business
+# credit
+event section_174_41(oldco, lab) on 2023-03-15 attested by oldco
+answer technological_41(oldco, lab) is yes on 2023-03-15 by cfo for oldco because "the lab develops new compounds"
+answer experimentation_41(oldco, lab) is yes on 2023-03-15 by cfo for oldco because "each compound is tested against hypotheses"
+answer excluded_research_41(oldco, lab) is no on 2023-03-15 by cfo for oldco because "none of it is excluded"
+event research_wages_41(oldco, 2019, lab) = $300,000 on 2023-03-15 attested by oldco
+event research_wages_41(oldco, 2020, lab) = $400,000 on 2023-03-15 attested by oldco
+event research_wages_41(oldco, 2021, lab) = $500,000 on 2023-03-15 attested by oldco
+event research_wages_41(oldco, 2022, lab) = $600,000 on 2023-03-15 attested by oldco
+event elects_simplified_41(oldco, 2022) on 2023-03-15 attested by oldco
+event gross_receipts_41(oldco, 2022) = $4,000,000 on 2023-03-15 attested by oldco
+event first_receipts_year_41(oldco) = 2017 on 2023-03-15 attested by oldco
+event passthrough_41(oldco) on 2023-03-15 attested by oldco
+event payroll_election_41(oldco, 2022) = $20,000 on 2023-03-15 attested by oldco
+expect no qualified_small_business_41(oldco, 2022)
+expect no payroll_portion_41(oldco, 2022)
+expect business_credit(oldco, 2022, sec41) = $56,000
+
+# and $5,000,000 of gross receipts is not less than $5,000,000; an exempt organization is never one
+event gross_receipts_41(bigco, 2022) = $5,000,000 on 2023-03-15 attested by bigco
+event first_receipts_year_41(bigco) = 2020 on 2023-03-15 attested by bigco
+event gross_receipts_41(charity, 2022) = $100,000 on 2023-03-15 attested by charity
+event first_receipts_year_41(charity) = 2020 on 2023-03-15 attested by charity
+event exempt_501_41(charity) on 2023-03-15 attested by charity
+expect no qualified_small_business_41(bigco, 2022)
+expect no qualified_small_business_41(charity, 2022)
+
+# a qualified small business that elected for each of 2017 to 2021 may not elect for 2022
+event gross_receipts_41(veteran, 2022) = $1,000,000 on 2023-03-15 attested by veteran
+event first_receipts_year_41(veteran) = 2018 on 2023-03-15 attested by veteran
+event payroll_election_41(veteran, 2017) = $10,000 on 2018-03-15 attested by veteran
+event payroll_election_41(veteran, 2018) = $10,000 on 2019-03-15 attested by veteran
+event payroll_election_41(veteran, 2019) = $10,000 on 2020-03-15 attested by veteran
+event payroll_election_41(veteran, 2020) = $10,000 on 2021-03-15 attested by veteran
+event payroll_election_41(veteran, 2021) = $10,000 on 2022-03-15 attested by veteran
+expect qualified_small_business_41(veteran, 2022)
+expect no may_elect_41(veteran, 2022)
 
 # newco elects it with research only in 2021 of the 3 years before: 6 percent of $100,000, $6,000
 event section_174_41(newco, lab) on 2023-03-15 attested by newco

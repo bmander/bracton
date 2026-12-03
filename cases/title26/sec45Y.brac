@@ -42,3 +42,14 @@ event clean_construction_began_45Y(lateco, site) = 2035 on 2037-03-15 attested b
 event wages_apprentices_45Y(lateco, site) on 2037-03-15 attested by lateco
 event clean_kwh_45Y(lateco, 2036, site) = 1000000 on 2037-03-15 attested by lateco
 expect business_credit(lateco, 2036, sec45Y) = $22,500
+
+# 2025: a rooftop array of 0.5 megawatts, without the wage and apprenticeship requirements, gets the
+# alternative 1.5 cents x 1.6 = 2.4 cents as a small facility: 1,000,000 kWh, $24,000. Begun in 2025
+# without domestic content, a small facility is still paid in full.
+event clean_facility_placed_45Y(roofco, roof) = 2025-03-01 on 2026-03-15 attested by roofco
+event clean_construction_began_45Y(roofco, roof) = 2025 on 2026-03-15 attested by roofco
+event net_output(roofco, roof) = 0.5 on 2026-03-15 attested by roofco
+event elective_payment_45Y(roofco, 2025) on 2026-03-15 attested by roofco
+event clean_kwh_45Y(roofco, 2025, roof) = 1000000 on 2026-03-15 attested by roofco
+expect small_facility_45Y(roofco, roof)
+expect business_credit(roofco, 2025, sec45Y) = $24,000

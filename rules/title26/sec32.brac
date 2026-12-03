@@ -5,7 +5,8 @@ public sec32 "Earned income: 26 U.S.C. 32 (United States Code, 2024 edition, pag
 #
 # A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
 # taxpayer, the couple, as in section 1; where the text asks about the individual's spouse, it is
-# asked of the couple.
+# asked of the couple, but for the spouses' ages, which are those of the two the return names
+# (`spouse_on_return`).
 #
 # What is decided: a taxable year beginning after 2020, when the amendments of the American Rescue
 # Plan Act (Pub. L. 117-2, sections 9621 to 9624; the notes on page 143) gave the section its
@@ -54,8 +55,6 @@ fact listed_on_return_32(Taxpayer, Person, Year)
 fact tins_on_return_32(Taxpayer, Year)
     "the return includes the individual's taxpayer identification number and, if the individual is married, the spouse's, each a social security number as subsection (m) means one"
     attested by Taxpayer
-fact spouse_age_at_close(Taxpayer, Year) = Age "the age the individual's spouse has attained before the close of the taxable year"
-    attested by Taxpayer
 fact qualifying_child_of_another(Taxpayer, Year)
     "the qualifying child of a taxpayer for a taxable year of that taxpayer beginning in the same calendar year"
     attested by Taxpayer
@@ -82,8 +81,6 @@ fact apart_last_six_months(Taxpayer, Year)
     attested by Taxpayer
 fact separation_instrument_apart(Taxpayer, Year)
     "has a decree, instrument or agreement (other than a decree of divorce) described in section 121(d)(3)(C) with respect to the spouse, and is not a member of the same household as the spouse by the end of the taxable year"
-    attested by Taxpayer
-fact short_year_not_death(Taxpayer, Year) "the taxable year covers less than 12 months, and was not closed by the taxpayer's death"
     attested by Taxpayer
 fact disqualified_item(Taxpayer, Year, Kind) = Amount
     "an amount (i)(2) counts toward disqualified income, or sets against it"
@@ -304,6 +301,7 @@ rule 32(c)(1)(A)(ii)(II) "the individual, or the spouse, has attained age 25 but
 rule own-age "the individual's age"
     some_age_32(T, Y, Age)
     when
+        abode_in_us_over_half(T, Y)  # binds T and Y: an age is worked out only for those it is asked of
         age_at_close(T, Y) = Age
 
 rule spouse-age "or, if the individual is married, the spouse's"
@@ -311,7 +309,8 @@ rule spouse-age "or, if the individual is married, the spouse's"
     some_age_32(T, Y, Age)
     when
         married(T, Y)
-        spouse_age_at_close(T, Y) = Age
+        spouse_on_return(T, Spouse, Y)
+        age_at_close(Spouse, Y) = Age
 
 rule 32(n)(1) "in 2021: the applicable minimum age, and no maximum"
     overrides 32(c)(1)(A)(ii)(II)
@@ -417,10 +416,12 @@ rule 32(d)(2)(B)(iii)(II) "or under a separation instrument and not in the same 
         separation_instrument_apart(T, Y)
 
 rule 32(e) "no credit for a taxable year of less than 12 months, unless closed by death"
-    cites "no credit shall be allowable under this section in the case of a taxable year covering a period of less than 12 months"
+    cites "Except in the case of a taxable year closed by reason of the death of the taxpayer, no credit shall be allowable under this section in the case of a taxable year covering a period of less than 12 months"
     barred_32(T, Y)
     when
-        short_year_not_death(T, Y)
+        eligible_32(T, Y)
+        short_taxable_year(T, Y)
+        not closed_by_death(T, Y)
 
 rule 32(i)(1) "no credit where disqualified income is over the limit"
     cites "No credit shall be allowed under subsection (a) for the taxable year if the aggregate amount of disqualified income of the taxpayer for the taxable year exceeds $10,000"

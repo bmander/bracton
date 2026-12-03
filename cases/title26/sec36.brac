@@ -6,7 +6,7 @@ use rules.title26.sec36
 # bought February 15, 2010 for $150,000: 10%, $15,000, capped at $8,000
 event homebuyer_purchase(ana, home) = 2010-02-15 on 2011-04-15 attested by ana
 event purchase_price_36(ana, home) = $150,000 on 2011-04-15 attested by ana
-event modified_agi_36(ana, 2010) = $60,000 on 2011-04-15 attested by ana
+assume adjusted_gross_income(ana, 2010) = $60,000
 event eighteen_at_purchase(ana, home) on 2011-04-15 attested by ana
 event settlement_statement_attached(ana, home) on 2011-04-15 attested by ana
 expect credit(ana, 2010, sec36) = $8,000
@@ -14,7 +14,7 @@ expect credit(ana, 2010, sec36) = $8,000
 # $70,000: 10% of it, $7,000; modified AGI $135,000, $10,000 over $125,000: reduced by $7,000 x 10,000/20,000
 event homebuyer_purchase(ben, flat) = 2010-03-01 on 2011-04-15 attested by ben
 event purchase_price_36(ben, flat) = $70,000 on 2011-04-15 attested by ben
-event modified_agi_36(ben, 2010) = $135,000 on 2011-04-15 attested by ben
+assume adjusted_gross_income(ben, 2010) = $135,000
 event eighteen_at_purchase(ben, flat) on 2011-04-15 attested by ben
 event settlement_statement_attached(ben, flat) on 2011-04-15 attested by ben
 expect credit(ben, 2010, sec36) = $3,500
@@ -24,7 +24,7 @@ event spouse_at_close(the_cos, 2010) on 2011-04-15 attested by the_cos
 event joint_return(the_cos, 2010) on 2011-04-15 attested by the_cos
 event homebuyer_purchase(the_cos, house) = 2010-04-20 on 2011-04-15 attested by the_cos
 event purchase_price_36(the_cos, house) = $300,000 on 2011-04-15 attested by the_cos
-event modified_agi_36(the_cos, 2010) = $230,000 on 2011-04-15 attested by the_cos
+assume adjusted_gross_income(the_cos, 2010) = $230,000
 event eighteen_at_purchase(the_cos, house) on 2011-04-15 attested by the_cos
 event settlement_statement_attached(the_cos, house) on 2011-04-15 attested by the_cos
 expect credit(the_cos, 2010, sec36) = $6,000
@@ -34,7 +34,7 @@ event homebuyer_purchase(dee, next) = 2010-09-15 on 2011-04-15 attested by dee
 event binding_contract_36(dee, next) on 2011-04-15 attested by dee
 event long_time_resident(dee, next) on 2011-04-15 attested by dee
 event purchase_price_36(dee, next) = $250,000 on 2011-04-15 attested by dee
-event modified_agi_36(dee, 2010) = $90,000 on 2011-04-15 attested by dee
+assume adjusted_gross_income(dee, 2010) = $90,000
 event eighteen_at_purchase(dee, next) on 2011-04-15 attested by dee
 event settlement_statement_attached(dee, next) on 2011-04-15 attested by dee
 expect credit(dee, 2010, sec36) = $6,500
@@ -43,7 +43,7 @@ expect credit(dee, 2010, sec36) = $6,500
 event homebuyer_purchase(eve, cottage) = 2010-03-10 on 2010-04-15 attested by eve
 event elects_prior_year_36(eve, cottage) on 2010-04-15 attested by eve
 event purchase_price_36(eve, cottage) = $120,000 on 2010-04-15 attested by eve
-event modified_agi_36(eve, 2009) = $50,000 on 2010-04-15 attested by eve
+assume adjusted_gross_income(eve, 2009) = $50,000
 event eighteen_at_purchase(eve, cottage) on 2010-04-15 attested by eve
 event settlement_statement_attached(eve, cottage) on 2010-04-15 attested by eve
 expect credit(eve, 2009, sec36) = $8,000
@@ -72,8 +72,19 @@ expect recapture_36(hal, 2013) = $2,000
 # bought in 2010 and no longer the principal residence in June 2011, within 36 months: all of it
 event homebuyer_purchase(ivy, condo) = 2010-02-15 on 2011-04-15 attested by ivy
 event purchase_price_36(ivy, condo) = $150,000 on 2011-04-15 attested by ivy
-event modified_agi_36(ivy, 2010) = $60,000 on 2011-04-15 attested by ivy
+assume adjusted_gross_income(ivy, 2010) = $60,000
 event eighteen_at_purchase(ivy, condo) on 2011-04-15 attested by ivy
 event settlement_statement_attached(ivy, condo) on 2011-04-15 attested by ivy
 event disposed_36(ivy, condo) = 2011-06-30 on 2012-04-15 attested by ivy
 expect recapture_36(ivy, 2011) = $8,000
+
+# modified adjusted gross income adds back what section 911 excludes: $120,000 of adjusted gross
+# income and $15,000 of foreign earned income excluded is $135,000, as ben's: $7,000 reduced to $3,500
+event homebuyer_purchase(abe, cottage) = 2010-03-01 on 2011-04-15 attested by abe
+event purchase_price_36(abe, cottage) = $70,000 on 2011-04-15 attested by abe
+assume adjusted_gross_income(abe, 2010) = $120,000
+event excluded_911_931_933(abe, 2010, sec911) = $15,000 on 2011-04-15 attested by abe
+event eighteen_at_purchase(abe, cottage) on 2011-04-15 attested by abe
+event settlement_statement_attached(abe, cottage) on 2011-04-15 attested by abe
+expect modified_agi_36(abe, 2010) = $135,000
+expect credit(abe, 2010, sec36) = $3,500
