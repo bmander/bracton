@@ -406,11 +406,15 @@ def stamp(*names) -> str:
 
 def engine():
     """What the browser runs the interpreter on, under Pyodide: the package, the rules the forms ask
-    of, the project file that roots them, and the forms' own Python: each file's text by its path, as
-    JSON, which any host serves."""
+    of, what was published that they rest on (the price indexes and the Tax Table), the project file
+    that roots them, and the forms' own Python: each file's text by its path, as JSON, which any host
+    serves."""
     files = [f for f in sorted((ROOT / "bracton").rglob("*"))
              if f.is_file() and "__pycache__" not in f.parts and f.suffix in (".py", ".txt")]
     files += sorted((ROOT / "rules" / "title26").glob("*.brac")) + [ROOT / "bracton.toml"]
+    published = ROOT / "cases" / "title26"
+    files += sorted((published / "price_indexes").glob("*.csv")) + [published / "tax_tables.brac"]
+    files += sorted((published / "tax_tables").glob("*.csv"))
     texts = {str(f.relative_to(ROOT)): f.read_text(encoding="utf-8") for f in files}
     texts["form.py"] = (HERE / "form.py").read_text(encoding="utf-8")
     (OUT / "engine.json").write_text(json.dumps(texts, ensure_ascii=False), encoding="utf-8")
@@ -447,10 +451,14 @@ def main():
         (OUT / name).write_text((HERE / name).read_text())
     (OUT / "engine.js").write_text((HERE / "engine.js").read_text())
     engine()
+    # the form's presets: the list in the data, each scenario's answers fetched when it is chosen
+    presets = json.loads((HERE / "presets.json").read_text())
+    (OUT / "presets.json").write_text(json.dumps(presets, separators=(",", ":")))
     # A host may let a browser keep a file a while (GitHub Pages: ten minutes), so each is asked for
     # at an address that changes with what is in it: the page names the scripts and data so, and
     # the data names the interpreter's, which the worker passes on to what it fetches.
     data["engine"] = stamp("engine.js", "engine.json")
+    data["presets"] = {"v": stamp("presets.json"), "list": [{k: p[k] for k in ("name", "status", "tax")} for p in presets]}
     (OUT / "data.js").write_text("window.CODE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     page = (HERE / "page.html").read_text()
     for name in ("data.js", "plane.js", "find.js"):

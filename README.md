@@ -232,7 +232,8 @@ sections 30B, 37 (a cross reference), 42, 45K, and the refined and Indian coal o
 indexes or reference prices the Secretary publishes (sections 43, 45, 45I, 45J, 45Q, 45U, 45V, 45Y, 45Z) are decided
 where those are on record (`elsewhere.brac`).
 
-Off to the right of the pages on the site is an interview for the tax section 1 imposes.
+Off to the right of the pages on the site is the example tax questionnaire: an interview for the tax
+section 1 imposes.
 `bracton/interview.py` walks down the rules from the goal, `tax_imposed(you, 2018)`, and asks for each
 fact a rule still needs and the person it is about would attest, leaving an argument the rules do not
 settle (which household, which child) to the answer; a premise known to fail ends its rule, so only
@@ -243,7 +244,13 @@ are not all of the wages. Only what is counted is asked for again; a rule that n
 asks for one. Each question is worded as its `asks` says, with the gloss beside it; a name is typed
 as the person likes (`Acme Corp.` is `acme_corp`), and those given already are offered again. `site/form.py` keeps the answers as a ledger, and Python runs
 in the page under Pyodide (`site/engine.js`), on the same `bracton` package and rules, which the build
-packs into `engine.json`. Each step of the proof links to the rule on its sheet.
+packs into `engine.json`, with what the year's tax rests on that was published: the price indexes the
+year's adjustments read (only those, so the interpreter does not work out every other year's too) and
+the 2024 Tax Table, added to the ledger it loads but not to the one it shows. Each step of the proof
+links to the rule on its sheet. A list at the top fills the form in from one of Direct File's
+scenarios: `tools/directfile/presets.py` writes each case's answers, runs the form to the end
+answering no to whatever else it asks, and keeps the scenario where the tax comes out as Direct File's
+(`site/presets.json`).
 
 The bar across the top of the site searches the words of every page and the Bracton beside them
 (`/` or Ctrl+F). The build reads the text of each page from the PDF into `t00.txt` and on, which the

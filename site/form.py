@@ -13,6 +13,7 @@ Runs wherever the interpreter does: in the browser, under Pyodide, from the file
 
     ask('{"year": 2018, "facts": [], "denied": []}')
 """
+import csv
 import json
 import re
 from decimal import Decimal, InvalidOperation
@@ -103,6 +104,57 @@ def ledger(year: int, facts) -> str:
         else:
             lines.append(f"event {atom} on {on} attested by {f['by']}\n")
     return 'ledger form "what the interview was told"\n\nuse rules.title26.sec1\n\n' + "".join(lines)
+
+
+PUBLISHED = ROOT / "cases" / "title26"
+
+
+def published(year: int) -> tuple[str, str]:
+    """What the Secretary and the Bureau of Labor Statistics published that the year's tax rests on,
+    as ledgers in cases/title26 record it: the uses and the events to add to the form's ledger, which
+    the page does not show. The price indexes are only those the year's adjustments read, so the
+    interpreter is not set to work out every other year's: the CPI, all of it (it is short); and of
+    the chained CPI, the twelve months ending with each August a base year or the year before ends
+    on, as they stood when the August before the year was first published (section 1(f)(6)(A)).
+    The Tax Table, for a year one is on record for."""
+    uses = "use cases.title26.tax_tables\n" if (PUBLISHED / "tax_tables" / f"{year}.csv").exists() else ""
+    indexes = PUBLISHED / "price_indexes"
+    if not indexes.exists():
+        return uses, ""
+    with open(indexes / "cpi-u.csv", newline="") as f:
+        events = [f"event consumer_price_index({r['Month']}) = {r['Index']} on 2016-12-31 attested by department_of_labor\n"
+                  for r in csv.DictReader(f)]
+    with open(indexes / "c-cpi-u.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    august = f"{year - 1}-08"
+    first = [r["Published"] for r in rows if r["Month"] == august]
+    if not first:
+        return uses, "".join(events)
+    day, ending = min(first), base_years() | {year - 1}
+    latest = {}
+    for r in rows:
+        y, m = int(r["Month"][:4]), int(r["Month"][5:])
+        if r["Month"] <= august and r["Published"] <= day and (y if m <= 8 else y + 1) in ending:
+            if r["Month"] not in latest or r["Published"] > latest[r["Month"]]["Published"]:
+                latest[r["Month"]] = r
+    events += [f"event chained_consumer_price_index({m}, {r['Published']}) = {r['Index']} on {r['Published']} "
+               "attested by bureau_of_labor_statistics\n" for m, r in sorted(latest.items())]
+    return uses, "".join(events)
+
+
+def base_years() -> set:
+    """The years whose chained CPI an adjustment is taken over: 2016, and each later base year the
+    rules name."""
+    years = {2016}
+    for f in (ROOT / "rules" / "title26").glob("*.brac"):
+        years |= {int(y) for y in re.findall(r"cost_of_living_adjustment\(\w+, (\d{4})\)", f.read_text()) if int(y) > 2016}
+    return years
+
+
+def loaded(year: int, text: str) -> str:
+    """The form's ledger, with what was published added."""
+    uses, events = published(year)
+    return text.replace("use rules.title26.sec1\n", "use rules.title26.sec1\n" + uses, 1) + events
 
 
 def attester(decl, args) -> str:
@@ -238,7 +290,7 @@ def ask(request: str) -> str:
     except (ValueError, lang.LangError) as e:
         return json.dumps({"problem": str(e)})
     text = ledger(year, facts)
-    model = Model(lang.load(path, {path: text}))
+    model = Model(lang.load(path, {path: loaded(year, text)}))
     goal = (Symbol(WHO), Fraction(year))
     interview = Interview(model, denied)
     asked = interview.questions(GOAL, goal)

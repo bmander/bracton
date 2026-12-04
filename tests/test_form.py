@@ -98,10 +98,25 @@ class Interview(unittest.TestCase):
         self.assertTrue((ROOT / step["path"]).read_text().splitlines()[step["line"] - 1].startswith("rule 2(b)(1) "))
 
     def test_what_is_not_settled_says_so(self):
+        r, _ = interview(2026, {"individual(you)": YES, "income_item(you, 2026, compensation, ?)": (["you", "2026", "compensation", "wages"], "50,000"),
+                                "deduction_199A(you, 2026)": (None, "0")})
+        self.assertFalse(r["decided"])
+        self.assertIn("Pub. L. 119-21", r["issues"][0])
+
+    def test_what_was_published_settles_a_later_year(self):
+        # the price indexes adjust the standard deduction to $14,600, and the Tax Table gives the tax
+        # on $35,400; neither is in the ledger the page shows
         r, _ = interview(2024, {"individual(you)": YES, "income_item(you, 2024, compensation, ?)": (["you", "2024", "compensation", "wages"], "50,000"),
                                 "deduction_199A(you, 2024)": (None, "0")})
-        self.assertFalse(r["decided"])
-        self.assertIn("price indexes", r["issues"][0])
+        self.assertEqual(r["amount"], "$4,019.00")
+        self.assertNotIn("consumer_price_index", r["ledger"])
+        self.assertTrue(any(s.get("label", "").startswith("sec3/") for s in r["proof"]))
+
+    def test_the_presets_are_direct_files_scenarios(self):
+        presets = json.loads((ROOT / "site" / "presets.json").read_text())
+        p = next(p for p in presets if p["name"] == "ticket-4893")
+        r = json.loads(form.ask(json.dumps({"year": 2024, "facts": p["facts"], "denied": p["denied"]})))
+        self.assertEqual((r["questions"], r["amount"], p["tax"]), ([], "$813.00", "$813"))
 
     def test_two_employers(self):
         # wages from two employers are asked for one after the other, and are taxed as the one $62,000 was
