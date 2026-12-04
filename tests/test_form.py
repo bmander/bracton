@@ -31,8 +31,8 @@ def interview(year, answers, rounds=30):
 
 
 YES = (None, None)
-# a single filer whose taxable income comes to $50,000
-SINGLE = {"individual(you)": YES, "gross_income(you, 2018)": (None, "62,000"), "deduction_199A(you, 2018)": (None, "0")}
+# a single filer whose taxable income comes to $50,000: $62,000 of wages, less the standard deduction
+SINGLE = {"individual(you)": YES, "income_item(you, 2018, compensation, ?)": (["you", "2018", "compensation", "wages"], "62,000"), "deduction_199A(you, 2018)": (None, "0")}
 
 
 class Interview(unittest.TestCase):
@@ -40,22 +40,23 @@ class Interview(unittest.TestCase):
         r = json.loads(form.ask(json.dumps({"year": 2018, "facts": [], "denied": []})))
         keys = [q["key"] for q in r["questions"]]
         self.assertEqual(keys[:5], ["individual(you)", "corporation(you)", "estate(you)", "trust_arrangement(you)",
-                                    "gross_income(you, 2018)"])
+                                    "income_item(you, 2018, compensation, ?)"])
         self.assertEqual(keys[-1], "parent_alive_at_close(you, 2018)")
         self.assertNotIn("taxable_income(you, 2018)", keys)        # section 63 works it out
         self.assertNotIn("adjusted_gross_income(you, 2018)", keys)  # and section 62
+        self.assertNotIn("gross_income(you, 2018)", keys)           # and section 61
         income = r["questions"][4]
         self.assertEqual((income["value"]["name"], income["value"]["kind"]), ("Amount", "unit"))
         # where it is declared, and the rule that asks for it, each a place in a file
         lines = (ROOT / income["declared"]["path"]).read_text().splitlines()
-        self.assertTrue(lines[income["declared"]["line"] - 1].startswith("stub gross_income("))
+        self.assertTrue(lines[income["declared"]["line"] - 1].startswith("fact income_item("))
         asker = income["needed_by"]
         self.assertTrue((ROOT / asker["path"]).read_text().splitlines()[asker["line"] - 1]
                         .startswith(f"rule {asker['label'].split('/', 1)[1]} "))
 
     def test_the_age_is_asked_as_a_day_of_birth(self):
         told = {"year": 2018, "facts": [{"pred": "individual", "args": ["you"], "value": None},
-                                        {"pred": "gross_income", "args": ["you", "2018"], "value": "62,000"},
+                                        {"pred": "income_item", "args": ["you", "2018", "compensation", "wages"], "value": "62,000"},
                                         {"pred": "parent_alive_at_close", "args": ["you", "2018"], "value": None}],
                 "denied": []}
         r = json.loads(form.ask(json.dumps(told)))
@@ -69,7 +70,9 @@ class Interview(unittest.TestCase):
         self.assertEqual((r["decided"], r["amount"]), (True, "$6,939.50"))
         # $62,000 less the standard deduction of $12,000, worked out by section 63
         self.assertIn("sec63/63(b)", [s.get("label") for s in r["proof"]])
-        self.assertTrue(any(a.startswith("gross_income(you, 2018)") for a in r["assumed"]), r["assumed"])
+        self.assertTrue(any(a.startswith("deduction_199A(you, 2018)") for a in r["assumed"]), r["assumed"])
+        # the $62,000 is wages, which section 61 makes gross income
+        self.assertIn("sec61/61(a)(1)", [s.get("label") for s in r["proof"]])
         self.assertIn("no_net_capital_gain", " ".join(s["text"] for s in r["proof"]).replace("-", "_"))
 
     def test_a_deduction_in_arriving_at_adjusted_gross_income(self):
@@ -82,7 +85,7 @@ class Interview(unittest.TestCase):
 
     def test_a_head_of_household_named_as_the_rules_ask(self):
         r, _ = interview(2018, {
-            "individual(you)": YES, "gross_income(you, 2018)": (None, "78,000"),     # less $18,000
+            "individual(you)": YES, "income_item(you, 2018, compensation, ?)": (["you", "2018", "compensation", "wages"], "78,000"),     # less $18,000
             "deduction_199A(you, 2018)": (None, "0"),
             "own_home(you, ?, 2018)": (["you", "Our home", "2018"], None),
             "household_cost(you, ?, 2018)": (["you", "our_home", "2018"], "24,000"),     # asked in the same round
@@ -94,11 +97,11 @@ class Interview(unittest.TestCase):
         self.assertTrue((ROOT / step["path"]).read_text().splitlines()[step["line"] - 1].startswith("rule 2(b)(1) "))
 
     def test_what_is_not_settled_says_so(self):
-        r, _ = interview(2024, {"individual(you)": YES, "gross_income(you, 2024)": (None, "50,000"),
+        r, _ = interview(2024, {"individual(you)": YES, "income_item(you, 2024, compensation, ?)": (["you", "2024", "compensation", "wages"], "50,000"),
                                 "deduction_199A(you, 2024)": (None, "0")})
         self.assertFalse(r["decided"])
         self.assertIn("price indexes", r["issues"][0])
 
     def test_what_cannot_be_read(self):
-        bad = {"year": 2018, "facts": [{"pred": "gross_income", "args": ["you", "2018"], "value": "lots"}], "denied": []}
+        bad = {"year": 2018, "facts": [{"pred": "income_item", "args": ["you", "2018", "compensation", "wages"], "value": "lots"}], "denied": []}
         self.assertIn("not an amount", json.loads(form.ask(json.dumps(bad)))["problem"])

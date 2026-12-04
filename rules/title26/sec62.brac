@@ -56,7 +56,8 @@ public sec62 "Adjusted gross income defined: 26 U.S.C. 62 (United States Code, 2
 #     judgment or settlement after October 22, 2004, from the day of the judgment or settlement.
 #     An award under section 7623(b), for information provided on or after December 20, 2006, as
 #     the note under (21) says, is taken to be in a taxable year beginning in 2006 or after.
-# Taken as stated (stubs, until their sections are encoded): gross income (section 61); each
+# Gross income is worked out by section 61, in sec61.brac, and so is which instruments the 2017
+# repeal of alimony reaches. Taken as stated (stubs, until their sections are encoded): each
 # deduction (a) lists that another section allows, as that section allows it; the amounts sections
 # 135, 529(c)(1) and 530(d)(2) exclude; what a judgment, settlement or award brings into gross
 # income. Taken as the taxpayer states them: the pay each employer gave for performing in the arts,
@@ -67,7 +68,8 @@ public sec62 "Adjusted gross income defined: 26 U.S.C. 62 (United States Code, 2
 # struck out. Later law
 # is not read: a year after 2024 is decided as this edition prints the section.
 
-use rules.title26.elsewhere            # gross income, the spouses on a joint return, 911, 931 and 933
+use rules.title26.elsewhere            # the spouses on a joint return, 911, 931 and 933
+use rules.title26.sec61                # gross income; the instruments alimony is paid under
 use rules.title26.sec1                 # who is an individual, joint returns, the cost-of-living adjustment
 use rules.title26.sec2                 # surviving spouses and heads of household
 use rules.title26.sec7703              # who is married
@@ -157,12 +159,6 @@ fact claim_under(Taxpayer, Matter, Law)
     "the claim, or the award, is under the law named: one that table 62(e) lists; :false_claims_31, subchapter III of chapter 37 of title 31; :medicare_secondary_payer, section 1862(b)(3)(A) of the Social Security Act; :sec7623b, section 7623(b); :securities_21F, section 21F of the Securities Exchange Act of 1934; :state_false_claims, a State false claims act; :commodity_23, section 23 of the Commodity Exchange Act"
     attested by Taxpayer
 fact judgment_day(Taxpayer, Matter) = Day "the day of the judgment or settlement on the claim"
-    attested by Taxpayer
-fact instrument_executed(Taxpayer, Instrument) = Day
-    "the day the divorce or separation instrument (as former section 71(b)(2) defined one) under which the taxpayer pays alimony was executed"
-    attested by Taxpayer
-fact modified_for_11051(Taxpayer, Instrument)
-    "the instrument was modified after December 31, 2018, and the modification expressly provides that the amendments made by section 11051 of Pub. L. 115-97 apply to it"
     attested by Taxpayer
 
 # ---- what the section works out
@@ -676,9 +672,8 @@ rule former-62(a)(10) "alimony, under an instrument executed before 2019 and not
     alimony_62(T, Y, I) = Amount
     when
         individual_62(T, Y)
-        instrument_executed(T, I) = Day
-        Day <= 2018-12-31
-        not modified_for_11051(T, I)
+        instrument_executed(T, I) = _
+        not reaches_instrument_61(T, I)
         deduction_215(T, Y, I) = Amount
 
 rule former-62(a)(10)-all "under every such instrument"

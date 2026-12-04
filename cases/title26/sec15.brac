@@ -9,7 +9,7 @@ use rules.title26.sec15
 event corporation(fiscal_co) on 2018-09-15 attested by fiscal_co
 event year_begins(fiscal_co, 2017) = 2017-07-01 on 2018-09-15 attested by fiscal_co
 event year_ends(fiscal_co, 2017) = 2018-06-30 on 2018-09-15 attested by fiscal_co
-assume gross_income(fiscal_co, 2017) = $365,000
+event gross_receipts(fiscal_co, 2017, operations) = $365,000 on 2018-09-15 attested by fiscal_co
 assume deductions_allowed(fiscal_co, 2017) = $0
 expect corporate_tax(fiscal_co, 2017) = $100,570
 
@@ -17,13 +17,13 @@ expect corporate_tax(fiscal_co, 2017) = $100,570
 event corporation(october_co) on 2019-01-15 attested by october_co
 event year_begins(october_co, 2017) = 2017-10-01 on 2019-01-15 attested by october_co
 event year_ends(october_co, 2017) = 2018-09-30 on 2019-01-15 attested by october_co
-assume gross_income(october_co, 2017) = $365,000
+event gross_receipts(october_co, 2017, operations) = $365,000 on 2019-01-15 attested by october_co
 assume deductions_allowed(october_co, 2017) = $0
 expect corporate_tax(october_co, 2017) = $88,610
 
 # the calendar year 2017 takes in no change: the old rates alone
 event corporation(calendar_co) on 2018-04-15 attested by calendar_co
-assume gross_income(calendar_co, 2017) = $365,000
+event gross_receipts(calendar_co, 2017, operations) = $365,000 on 2018-04-15 attested by calendar_co
 assume deductions_allowed(calendar_co, 2017) = $0
 expect corporate_tax(calendar_co, 2017) = $124,100
 expect highest_rate_11b(calendar_co, 2017) = 35%
