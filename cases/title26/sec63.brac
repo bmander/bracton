@@ -9,7 +9,7 @@ use rules.title26.sec11
 # (b), (c)(2)(C): single, $70,000 less the standard deduction of $12,000 and a section 199A
 # deduction of $2,000
 event individual(ana) on 2019-04-15 attested by ana
-assume adjusted_gross_income(ana, 2018) = $70,000
+assume gross_income(ana, 2018) = $70,000
 assume deduction_199A(ana, 2018) = $2,000
 expect standard_deduction(ana, 2018) = $12,000
 expect taxable_income(ana, 2018) = $56,000
@@ -17,7 +17,7 @@ expect taxable_income(ana, 2018) = $56,000
 # (c)(2)(A)(i): a joint return, 200 percent of $12,000
 event spouse_at_close(the_parks, 2018) on 2019-04-15 attested by the_parks
 event joint_return(the_parks, 2018) on 2019-04-15 attested by the_parks
-assume adjusted_gross_income(the_parks, 2018) = $124,000
+assume gross_income(the_parks, 2018) = $124,000
 assume deduction_199A(the_parks, 2018) = $0
 expect standard_deduction(the_parks, 2018) = $24,000
 expect taxable_income(the_parks, 2018) = $100,000
@@ -29,7 +29,7 @@ event cost_furnished(ruiz, ruiz_home, 2018) = $15,000 on 2019-04-15 attested by 
 event own_home(ruiz, ruiz_home, 2018) on 2019-04-15 attested by ruiz
 event abode_over_half(ruiz, ruiz_home, sol_ruiz, 2018) on 2019-04-15 attested by ruiz
 event qualifying_child(ruiz, sol_ruiz, 2018) on 2019-04-15 attested by ruiz
-assume adjusted_gross_income(ruiz, 2018) = $78,000
+assume gross_income(ruiz, 2018) = $78,000
 assume deduction_199A(ruiz, 2018) = $0
 expect head_of_household(ruiz, 2018)
 expect taxable_income(ruiz, 2018) = $60,000
@@ -43,21 +43,21 @@ event own_home(lee, lee_home, 2018) on 2019-04-15 attested by lee
 event abode_for_year(lee, lee_home, min_lee, 2018) on 2019-04-15 attested by lee
 event child_dependent(lee, min_lee, 2018) on 2019-04-15 attested by lee
 event deduction_151(lee, min_lee, 2018) on 2019-04-15 attested by lee
-assume adjusted_gross_income(lee, 2018) = $43,050
+assume gross_income(lee, 2018) = $43,050
 assume deduction_199A(lee, 2018) = $0
 expect surviving_spouse(lee, 2018)
 expect taxable_income(lee, 2018) = $19,050
 
 # (c)(2)(C): married, filing apart, the spouse not itemizing: $12,000
 event spouse_at_close(mo, 2018) on 2019-04-15 attested by mo
-assume adjusted_gross_income(mo, 2018) = $40,000
+assume gross_income(mo, 2018) = $40,000
 assume deduction_199A(mo, 2018) = $0
 expect taxable_income(mo, 2018) = $28,000
 
 # (c)(6)(A): the spouse itemizes, so none
 event spouse_at_close(ned, 2018) on 2019-04-15 attested by ned
 event spouse_itemizes(ned, 2018) on 2019-04-15 attested by ned
-assume adjusted_gross_income(ned, 2018) = $40,000
+assume gross_income(ned, 2018) = $40,000
 assume deduction_199A(ned, 2018) = $0
 expect standard_deduction(ned, 2018) = $0
 expect taxable_income(ned, 2018) = $40,000
@@ -65,35 +65,35 @@ expect taxable_income(ned, 2018) = $40,000
 # (c)(6)(B): a nonresident alien, none
 event individual(oto) on 2019-04-15 attested by oto
 assume nonresident_alien(oto, 2018)
-assume adjusted_gross_income(oto, 2018) = $40,000
+assume gross_income(oto, 2018) = $40,000
 assume deduction_199A(oto, 2018) = $0
 expect standard_deduction(oto, 2018) = $0
 
 # (c)(6)(C): a return for a short period on a change of accounting period, none
 event individual(pia) on 2019-04-15 attested by pia
 event short_period_return(pia, 2018) on 2019-04-15 attested by pia
-assume adjusted_gross_income(pia, 2018) = $40,000
+assume gross_income(pia, 2018) = $40,000
 assume deduction_199A(pia, 2018) = $0
 expect taxable_income(pia, 2018) = $40,000
 
 # (a), (d), (e): one who elects to itemize takes the itemized deductions instead, whatever they are
 event individual(quin) on 2019-04-15 attested by quin
 event itemizes(quin, 2018) on 2019-04-15 attested by quin
-assume adjusted_gross_income(quin, 2018) = $100,000
+assume gross_income(quin, 2018) = $100,000
 assume itemized_deductions(quin, 2018) = $8,000
 assume deduction_199A(quin, 2018) = $5,000
 expect taxable_income(quin, 2018) = $87,000
 
 # what the deductions come to beyond adjusted gross income leaves nothing taxable
 event individual(rex) on 2019-04-15 attested by rex
-assume adjusted_gross_income(rex, 2018) = $8,000
+assume gross_income(rex, 2018) = $8,000
 assume deduction_199A(rex, 2018) = $0
 expect taxable_income(rex, 2018) = $0
 
 # 1993, itemizing: no section 199A, and the deduction for personal exemptions as section 151 has it
 event individual(sal) on 1994-04-15 attested by sal
 event itemizes(sal, 1993) on 1994-04-15 attested by sal
-assume adjusted_gross_income(sal, 1993) = $50,000
+assume gross_income(sal, 1993) = $50,000
 assume itemized_deductions(sal, 1993) = $8,000
 assume exemptions_151(sal, 1993) = $2,350
 expect taxable_income(sal, 1993) = $39,650
@@ -116,9 +116,9 @@ expect taxable_income(estate_of_fox, 2018) = $15,000
 
 # not settled: the standard deduction of 2017, and an individual's taxable income in 2025
 event individual(tia) on 2018-04-15 attested by tia
-assume adjusted_gross_income(tia, 2017) = $40,000
+assume gross_income(tia, 2017) = $40,000
 assume exemptions_151(tia, 2017) = $4,050
 expect undecided taxable_income(tia, 2017) because "standard deduction is not settled"
-assume adjusted_gross_income(tia, 2025) = $40,000
+assume gross_income(tia, 2025) = $40,000
 assume deduction_199A(tia, 2025) = $0
 expect undecided taxable_income(tia, 2025) because "Pub. L. 119-21"
