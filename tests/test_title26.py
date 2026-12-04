@@ -14,7 +14,7 @@ from bracton.values import Symbol
 from tests.test_bracton import ROOT, Files, usd
 
 SEC1 = ROOT / "rules" / "title26" / "sec1.brac"
-STUBS = ("gross_income", "adjusted_gross_income", "itemized_deductions", "exemptions_151", "deduction_199A",
+STUBS = ("gross_income", "itemized_deductions", "exemptions_151", "deduction_199A",
          "deduction_170p", "deductions_allowed", "earned_income_32", "nonresident_alien",
          "dependent_of_another")       # law not encoded: assumed, not attested
 
@@ -26,8 +26,8 @@ def income(who, amount, year=1993):
     other = f"deduction_199A({who}, {year}) = $0" if 2018 <= year <= 2025 else f"exemptions_151({who}, {year}) = $0"
     if year == 2018:
         agi = f"{Fraction(amount.replace(',', '')) + 12000:,}"
-        return [(who, f"adjusted_gross_income({who}, {year}) = ${agi}"), (who, other)]
-    return [(who, f"itemizes({who}, {year})"), (who, f"adjusted_gross_income({who}, {year}) = ${amount}"),
+        return [(who, f"gross_income({who}, {year}) = ${agi}"), (who, other)]
+    return [(who, f"itemizes({who}, {year})"), (who, f"gross_income({who}, {year}) = ${amount}"),
             (who, f"itemized_deductions({who}, {year}) = $0"), (who, other)]
 ASSUMED = '''public assumed
 use "{}"
@@ -270,7 +270,7 @@ class Section63(Section1):
                *Section1.index("consumer_price_index", 2016, 240)]
 
     def person(self, who, agi, year=2019, *more):
-        return [(who, f"individual({who})"), (who, f"adjusted_gross_income({who}, {year}) = ${agi}"),
+        return [(who, f"individual({who})"), (who, f"gross_income({who}, {year}) = ${agi}"),
                 (who, f"deduction_199A({who}, {year}) = $0"), *[(who, e) for e in more]]
 
     def standard(self, *events, who, year=2019):
@@ -286,9 +286,9 @@ class Section63(Section1):
     def test_the_basic_standard_deduction(self):
         m = self.run_model(*self.INDEXES, *self.person("ana", "50,000"), *self.person("ana", "50,000", 2021),
                            ("the_parks", "spouse_at_close(the_parks, 2019)"), ("the_parks", "joint_return(the_parks, 2019)"),
-                           ("the_parks", "adjusted_gross_income(the_parks, 2019) = $100,000"),
+                           ("the_parks", "gross_income(the_parks, 2019) = $100,000"),
                            ("the_parks", "deduction_199A(the_parks, 2019) = $0"), *AfterSection1.HOME,
-                           ("ana", "adjusted_gross_income(ana, 2018) = $50,000"), ("ana", "deduction_199A(ana, 2018) = $0"))
+                           ("ana", "gross_income(ana, 2018) = $50,000"), ("ana", "deduction_199A(ana, 2018) = $0"))
         self.assertEqual(self.of(m, "standard_deduction", "ana", 2019), usd("12200"))
         self.assertEqual(self.of(m, "taxable_income", "ana", 2019), usd("37800"))
         self.assertEqual(self.of(m, "standard_deduction", "the_parks", 2019), usd("24400"))
@@ -308,10 +308,10 @@ class Section63(Section1):
                   ("the_olds", "spouse_on_return(the_olds, gramps, 2019)"), ("the_olds", "spouse_on_return(the_olds, gran, 2019)"),
                   ("gramps", "born(gramps) = 1940-01-01"), ("gran", "born(gran) = 1945-01-01"),
                   ("the_olds", "visual_acuity(the_olds, gran, 2019) = 400"),
-                  ("the_olds", "adjusted_gross_income(the_olds, 2019) = $50,000"), ("the_olds", "deduction_199A(the_olds, 2019) = $0")]
+                  ("the_olds", "gross_income(the_olds, 2019) = $50,000"), ("the_olds", "deduction_199A(the_olds, 2019) = $0")]
         self.assertEqual(self.standard(*couple, who="the_olds"), usd("28300"))
         # filing apart: the spouse counts only where section 151(b) allows an exemption for the spouse
-        apart = [("mo", "spouse_at_close(mo, 2019)"), ("mo", "adjusted_gross_income(mo, 2019) = $50,000"),
+        apart = [("mo", "spouse_at_close(mo, 2019)"), ("mo", "gross_income(mo, 2019) = $50,000"),
                  ("mo", "deduction_199A(mo, 2019) = $0"), ("pat", "born(pat) = 1950-01-01")]
         self.assertEqual(self.standard(*apart, who="mo"), usd("12200"))
         self.assertEqual(self.standard(*apart, ("mo", "spouse_exemption_151b(mo, pat, 2019)"), who="mo"), usd("13500"))
@@ -333,6 +333,59 @@ class Section63(Section1):
         m = self.run_model(*self.person("ana", "50,000"))
         self.assertEqual(self.of(m, "standard_deduction", "ana", 2019), "undecided")
         self.assertEqual(self.of(m, "taxable_income", "ana", 2019), "undecided")
+
+
+class Section62(Section1):
+    """The educator's limit of section 62(a)(2)(D), as (d)(3) increases it after 2017 by the
+    cost-of-living adjustment from 2014, the increase rounded to the nearest $50. The indexes are
+    chosen to give the amounts the IRS published: $250 for 2018 to 2021, $300 for 2022 and 2023."""
+
+    INDEXES = [*Section1.index("consumer_price_index", 2014, 200), *Section1.index("consumer_price_index", 2016, 240),
+               *Section1.index("chained_consumer_price_index", 2016, 240),
+               *Section1.index("chained_consumer_price_index", 2017, 205),
+               *Section1.index("chained_consumer_price_index", 2020, 212),
+               *Section1.index("chained_consumer_price_index", 2021, 222),
+               *Section1.index("chained_consumer_price_index", 2022, 220)]
+
+    def run_model(self, *events):
+        stubs = STUBS + ("educator_expenses", "educator_exclusions")
+        text = f'ledger books\nuse "{SEC1.parent / "sec62.brac"}"\n' + "".join(
+            f"assume {e}\n" if e.split("(", 1)[0] in stubs else f"event {e} on 2024-04-15 attested by {who}\n"
+            for who, e in events)
+        return Model(lang.load(self.write("ledger.brac", text)))
+
+    def teacher(self, who, year, spent, person=None):
+        person = person or who
+        return [(who, f"educator_hours({who}, {person}, {year}) = 1000"),
+                (who, f"educator_expenses({who}, {person}, {year}, development) = ${spent}")]
+
+    def test_the_limit(self):
+        m = self.run_model(*self.INDEXES)
+        # 2.5 and 6 percent come to less than $25, and so to nothing; 11 percent to $27.50, and so $50
+        for year, limit in ((2018, "250"), (2021, "250"), (2022, "300")):
+            self.assertEqual(self.value(m, "educator_limit", Fraction(year)), usd(limit), year)
+        # 10 percent is $25 exactly, a half, rounded up
+        self.assertEqual(self.value(m, "educator_limit", Fraction(2023)), usd("300"))
+        # without the indexes for the year before, not settled; and before 2016, $250 as printed
+        self.assertEqual(self.value(m, "educator_limit", Fraction(2025)), "undecided")
+        self.assertEqual(self.value(m, "educator_limit", Fraction(2015)), usd("250"))
+
+    def test_each_teacher_on_a_joint_return(self):
+        m = self.run_model(*self.INDEXES, ("the_cos", "spouse_at_close(the_cos, 2022)"), ("the_cos", "joint_return(the_cos, 2022)"),
+                           ("the_cos", "spouse_on_return(the_cos, al, 2022)"), ("the_cos", "spouse_on_return(the_cos, bea, 2022)"),
+                           ("the_cos", "gross_income(the_cos, 2022) = $90,000"),
+                           *self.teacher("the_cos", 2022, "500", "al"), *self.teacher("the_cos", 2022, "320", "bea"),
+                           ("the_cos", "educator_exclusions(the_cos, bea, 2022) = $100"))
+        # $300 for one, and $320 less the $100 excluded for the other
+        self.assertEqual(self.of(m, "deduction_62", "the_cos", 2022, Symbol("a2D")), usd("520"))
+        self.assertEqual(self.of(m, "adjusted_gross_income", "the_cos", 2022), usd("89480"))
+
+    def test_without_the_indexes_undecided(self):
+        m = self.run_model(("ana", "individual(ana)"), ("ana", "gross_income(ana, 2022) = $40,000"), *self.teacher("ana", 2022, "100"))
+        self.assertEqual(self.of(m, "adjusted_gross_income", "ana", 2022), "undecided")
+        # one who is no teacher has adjusted gross income all the same
+        m = self.run_model(("bo", "individual(bo)"), ("bo", "gross_income(bo, 2022) = $40,000"))
+        self.assertEqual(self.of(m, "adjusted_gross_income", "bo", 2022), usd("40000"))
 
 
 class TablesAfter2025(Section1):
@@ -466,7 +519,7 @@ class EarnedIncomeCredit(Section1):
         return [(who, f"individual({who})"), (who, f"born({who}) = {year - age}-06-15"),
                 (who, f"abode_in_us_over_half({who}, {year})"), (who, f"tins_on_return_32({who}, {year})"),
                 (who, f"wages_includible({who}, {year}) = ${earned}"),
-                (who, f"adjusted_gross_income({who}, {year}) = ${agi or earned}")]
+                (who, f"gross_income({who}, {year}) = ${agi or earned}")]
 
     def children(self, who, year, *kids):
         return [e for kid in kids for e in ((who, f"qualifying_child_32({who}, {kid}, {year})"),

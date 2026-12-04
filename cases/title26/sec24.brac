@@ -8,7 +8,7 @@ use rules.title26.sec24
 # (b)(2)(A) reduces nothing below $110,000: 2 x $1,000
 event spouse_at_close(the_adams, 2017) on 2018-04-15 attested by the_adams
 event joint_return(the_adams, 2017) on 2018-04-15 attested by the_adams
-assume adjusted_gross_income(the_adams, 2017) = $90,000
+assume gross_income(the_adams, 2017) = $90,000
 event qualifying_child(the_adams, ava, 2017) on 2018-04-15 attested by the_adams
 event deduction_151(the_adams, ava, 2017) on 2018-04-15 attested by the_adams
 event taxpayer_id(the_adams, ava, 2017) on 2018-04-15 attested by the_adams
@@ -21,7 +21,8 @@ expect credit(the_adams, 2017, sec24) = $2,000
 
 # 2017, not married: $80,500 is $5,500 over the $75,000 of (b)(2)(B), five thousands and a
 # fraction of one, so six: $1,000 - 6 x $50
-assume adjusted_gross_income(bo, 2017) = $80,500
+event individual(bo) on 2018-04-15 attested by bo
+assume gross_income(bo, 2017) = $80,500
 event qualifying_child(bo, cy, 2017) on 2018-04-15 attested by bo
 event deduction_151(bo, cy, 2017) on 2018-04-15 attested by bo
 event taxpayer_id(bo, cy, 2017) on 2018-04-15 attested by bo
@@ -32,21 +33,21 @@ expect credit(bo, 2017, sec24) = $700
 # 2017, married filing separately, at the edges of the $55,000 of (b)(2)(C): at it, nothing; $1,000
 # over it, one thousand: $50; a cent more, a fraction of a second thousand: $100
 event spouse_at_close(dana, 2017) on 2018-04-15 attested by dana
-assume adjusted_gross_income(dana, 2017) = $55,000
+assume gross_income(dana, 2017) = $55,000
 event qualifying_child(dana, dot, 2017) on 2018-04-15 attested by dana
 event deduction_151(dana, dot, 2017) on 2018-04-15 attested by dana
 event taxpayer_id(dana, dot, 2017) on 2018-04-15 attested by dana
 event born(dot) = 2014-06-15 on 2018-04-15 attested by dot
 expect credit(dana, 2017, sec24) = $1,000
 event spouse_at_close(eli, 2017) on 2018-04-15 attested by eli
-assume adjusted_gross_income(eli, 2017) = $56,000
+assume gross_income(eli, 2017) = $56,000
 event qualifying_child(eli, eve, 2017) on 2018-04-15 attested by eli
 event deduction_151(eli, eve, 2017) on 2018-04-15 attested by eli
 event taxpayer_id(eli, eve, 2017) on 2018-04-15 attested by eli
 event born(eve) = 2014-06-15 on 2018-04-15 attested by eve
 expect credit(eli, 2017, sec24) = $950
 event spouse_at_close(fay, 2017) on 2018-04-15 attested by fay
-assume adjusted_gross_income(fay, 2017) = $56,000.01
+assume gross_income(fay, 2017) = $56,000.01
 event qualifying_child(fay, fin, 2017) on 2018-04-15 attested by fay
 event deduction_151(fay, fin, 2017) on 2018-04-15 attested by fay
 event taxpayer_id(fay, fin, 2017) on 2018-04-15 attested by fay
@@ -55,7 +56,8 @@ expect credit(fay, 2017, sec24) = $900
 
 # 2017, a child who turned 17 during the year has attained age 17 and is not a qualifying child
 # under (c)(1); before 2018 there is nothing for another dependent: no credit
-assume adjusted_gross_income(gus, 2017) = $40,000
+event individual(gus) on 2018-04-15 attested by gus
+assume gross_income(gus, 2017) = $40,000
 event qualifying_child(gus, hal, 2017) on 2018-04-15 attested by gus
 event dependent(gus, hal, 2017) on 2018-04-15 attested by gus
 event deduction_151(gus, hal, 2017) on 2018-04-15 attested by gus
@@ -65,7 +67,8 @@ expect no child_amount(gus, hal, 2017)
 expect credit(gus, 2017, sec24) = $0
 
 # 2018, the same: not a qualifying child, but a dependent other than one, so $500 under (h)(4)(A)
-assume adjusted_gross_income(ida, 2018) = $40,000
+event individual(ida) on 2019-04-15 attested by ida
+assume gross_income(ida, 2018) = $40,000
 event qualifying_child(ida, jo, 2018) on 2019-04-15 attested by ida
 event dependent(ida, jo, 2018) on 2019-04-15 attested by ida
 event deduction_151(ida, jo, 2018) on 2019-04-15 attested by ida
@@ -80,7 +83,7 @@ expect credit(ida, 2018, sec24) = $500
 # thousands, $550. $4,500 - $550
 event spouse_at_close(the_kims, 2018) on 2019-04-15 attested by the_kims
 event joint_return(the_kims, 2018) on 2019-04-15 attested by the_kims
-assume adjusted_gross_income(the_kims, 2018) = $410,500
+assume gross_income(the_kims, 2018) = $410,500
 event qualifying_child(the_kims, kai, 2018) on 2019-04-15 attested by the_kims
 event deduction_151(the_kims, kai, 2018) on 2019-04-15 attested by the_kims
 event ssn_on_return_24h7(the_kims, kai, 2018) on 2019-04-15 attested by the_kims
@@ -99,7 +102,7 @@ expect credit(the_kims, 2018, sec24) = $3,950
 # credits of $4,000 against a limit of $2,019 would be allowed $1,981 more. The lesser: $1,981
 event spouse_at_close(the_cruzes, 2018) on 2019-04-15 attested by the_cruzes
 event joint_return(the_cruzes, 2018) on 2019-04-15 attested by the_cruzes
-assume adjusted_gross_income(the_cruzes, 2018) = $44,000
+assume gross_income(the_cruzes, 2018) = $44,000
 assume deduction_199A(the_cruzes, 2018) = $0
 assume earned_income_32(the_cruzes, 2018) = $44,000
 event qualifying_child(the_cruzes, mo, 2018) on 2019-04-15 attested by the_cruzes
@@ -117,7 +120,7 @@ expect refundable_credit(the_cruzes, 2018, sec24) = $1,981
 # 2018, no tax at all: (d)(1)(A) is $1,400 of the $2,000 credit; (d)(1)(B) is 15% of the $7,500
 # of earned income over $2,500, $1,125, which the $2,000 the limit leaves unallowed covers. $1,125
 event individual(ona) on 2019-04-15 attested by ona
-assume adjusted_gross_income(ona, 2018) = $10,000
+assume gross_income(ona, 2018) = $10,000
 assume deduction_199A(ona, 2018) = $0
 assume earned_income_32(ona, 2018) = $10,000
 event qualifying_child(ona, ole, 2018) on 2019-04-15 attested by ona
@@ -134,7 +137,7 @@ expect refundable_credit(ona, 2018, sec24) = $1,125
 # leaves unallowed. $382.50
 event spouse_at_close(the_lopez, 2018) on 2019-04-15 attested by the_lopez
 event joint_return(the_lopez, 2018) on 2019-04-15 attested by the_lopez
-assume adjusted_gross_income(the_lopez, 2018) = $25,000
+assume gross_income(the_lopez, 2018) = $25,000
 assume deduction_199A(the_lopez, 2018) = $0
 assume earned_income_32(the_lopez, 2018) = $5,000
 event taxes_3101_3201a(the_lopez, 2018) = $382.50 on 2019-04-15 attested by the_lopez
@@ -157,7 +160,8 @@ expect refundable_credit(the_lopez, 2018, sec24) = $382.50
 # individual taxpayer identification number, denied by (h)(7) and so $500 under (h)(4)(C); one with
 # no number at all, nothing under (e)(1); one living in Mexico, not a qualifying child under (c)(2)
 # and not $500 under (h)(4)(B). $2,500
-assume adjusted_gross_income(pia, 2018) = $50,000
+event individual(pia) on 2019-04-15 attested by pia
+assume gross_income(pia, 2018) = $50,000
 event qualifying_child(pia, sam, 2018) on 2019-04-15 attested by pia
 event deduction_151(pia, sam, 2018) on 2019-04-15 attested by pia
 event ssn_on_return_24h7(pia, sam, 2018) on 2019-04-15 attested by pia
@@ -186,7 +190,8 @@ expect credit(pia, 2018, sec24) = $2,500
 
 # 2018, a final determination that the claim for 2016 was due to fraud: 2018 is in the 10 years
 # after it, and (g)(1) allows no credit
-assume adjusted_gross_income(val, 2018) = $30,000
+event individual(val) on 2019-04-15 attested by val
+assume gross_income(val, 2018) = $30,000
 event qualifying_child(val, wyn, 2018) on 2019-04-15 attested by val
 event deduction_151(val, wyn, 2018) on 2019-04-15 attested by val
 event ssn_on_return_24h7(val, wyn, 2018) on 2019-04-15 attested by val
@@ -203,7 +208,7 @@ expect credit(val, 2018, sec24) = $0
 event spouse_at_close(the_garcias, 2021) on 2022-04-15 attested by the_garcias
 event joint_return(the_garcias, 2021) on 2022-04-15 attested by the_garcias
 event abode_in_us_over_half(the_garcias, 2021) on 2022-04-15 attested by the_garcias
-assume adjusted_gross_income(the_garcias, 2021) = $160,000
+assume gross_income(the_garcias, 2021) = $160,000
 event advance_payments_7527A(the_garcias, 2021) = $3,300 on 2022-01-31 attested by secretary
 event qualifying_child(the_garcias, tao, 2021) on 2022-04-15 attested by the_garcias
 event deduction_151(the_garcias, tao, 2021) on 2022-04-15 attested by the_garcias
@@ -228,7 +233,7 @@ expect refundable_credit(the_garcias, 2021, sec24) = $2,800
 event spouse_at_close(the_yus, 2021) on 2022-04-15 attested by the_yus
 event joint_return(the_yus, 2021) on 2022-04-15 attested by the_yus
 event abode_in_us_over_half(the_yus, 2021) on 2022-04-15 attested by the_yus
-assume adjusted_gross_income(the_yus, 2021) = $250,000
+assume gross_income(the_yus, 2021) = $250,000
 event qualifying_child(the_yus, zed, 2021) on 2022-04-15 attested by the_yus
 event deduction_151(the_yus, zed, 2021) on 2022-04-15 attested by the_yus
 event ssn_on_return_24h7(the_yus, zed, 2021) on 2022-04-15 attested by the_yus
@@ -243,7 +248,7 @@ expect refundable_credit(the_yus, 2021, sec24) = $2,000
 # credit after (j)(1) is nothing
 event spouse_at_close(wes, 2021) on 2022-04-15 attested by wes
 event abode_in_us_over_half(wes, 2021) on 2022-04-15 attested by wes
-assume adjusted_gross_income(wes, 2021) = $45,000
+assume gross_income(wes, 2021) = $45,000
 event advance_payments_7527A(wes, 2021) = $6,000 on 2022-01-31 attested by secretary
 event children_in_advance_7527A(wes, 2021) = 2 on 2022-01-31 attested by secretary
 event qualifying_child(wes, xia, 2021) on 2022-04-15 attested by wes
@@ -287,7 +292,7 @@ event chained_consumer_price_index(2021-07) = 110 on 2021-09-14 attested by bure
 event chained_consumer_price_index(2021-08) = 110 on 2021-09-14 attested by bureau_of_labor_statistics
 event individual(tess) on 2023-04-15 attested by tess
 event bona_fide_resident_937(tess, 2022, puerto_rico) on 2023-04-15 attested by tess
-assume adjusted_gross_income(tess, 2022) = $0
+assume gross_income(tess, 2022) = $0
 event excluded_911_931_933(tess, 2022, sec933) = $30,000 on 2023-04-15 attested by tess
 assume deduction_199A(tess, 2022) = $0
 event taxes_3101_3201a(tess, 2022) = $2,295 on 2023-04-15 attested by tess

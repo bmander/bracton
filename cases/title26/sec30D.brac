@@ -29,8 +29,8 @@ event battery_percent_30D(ana, ev1, battery_components) = 65 on 2025-04-15 attes
 event msrp_30D(ana, ev1) = $45,000 on 2025-04-15 attested by ana
 event class_30D(ana, ev1) = other on 2025-04-15 attested by ana
 event vin_on_return_30D(ana, ev1) on 2025-04-15 attested by ana
-assume adjusted_gross_income(ana, 2024) = $90,000
-assume adjusted_gross_income(ana, 2023) = $95,000
+assume gross_income(ana, 2024) = $90,000
+assume gross_income(ana, 2023) = $95,000
 expect credit(ana, 2024, sec30D) = $7,500
 
 # critical minerals at 45 percent, under 2024's 50: only the battery components' $3,750
@@ -53,7 +53,7 @@ event battery_percent_30D(ben, ev2, battery_components) = 65 on 2025-04-15 attes
 event msrp_30D(ben, ev2) = $40,000 on 2025-04-15 attested by ben
 event class_30D(ben, ev2) = other on 2025-04-15 attested by ben
 event vin_on_return_30D(ben, ev2) on 2025-04-15 attested by ben
-assume adjusted_gross_income(ben, 2024) = $70,000
+assume gross_income(ben, 2024) = $70,000
 expect credit(ben, 2024, sec30D) = $3,750
 
 # a $78,000 sport utility vehicle in 2025, under its $80,000 limit; $160,000 this year but
@@ -77,8 +77,8 @@ event battery_percent_30D(cy, ev3, battery_components) = 70 on 2026-04-15 attest
 event msrp_30D(cy, ev3) = $78,000 on 2026-04-15 attested by cy
 event class_30D(cy, ev3) = suv on 2026-04-15 attested by cy
 event vin_on_return_30D(cy, ev3) on 2026-04-15 attested by cy
-assume adjusted_gross_income(cy, 2025) = $160,000
-assume adjusted_gross_income(cy, 2024) = $140,000
+assume gross_income(cy, 2025) = $160,000
+assume gross_income(cy, 2024) = $140,000
 expect credit(cy, 2025, sec30D) = $7,500
 
 # a joint return at $290,000 both years, under its $300,000 threshold
@@ -103,8 +103,8 @@ event battery_percent_30D(the_ds, ev4, battery_components) = 65 on 2025-04-15 at
 event msrp_30D(the_ds, ev4) = $50,000 on 2025-04-15 attested by the_ds
 event class_30D(the_ds, ev4) = other on 2025-04-15 attested by the_ds
 event vin_on_return_30D(the_ds, ev4) on 2025-04-15 attested by the_ds
-assume adjusted_gross_income(the_ds, 2024) = $290,000
-assume adjusted_gross_income(the_ds, 2023) = $290,000
+assume gross_income(the_ds, 2024) = $290,000
+assume gross_income(the_ds, 2023) = $290,000
 expect credit(the_ds, 2024, sec30D) = $7,500
 
 # transferred to the dealer at the sale: the dealer has the credit; the buyer's income, $200,000
@@ -128,8 +128,9 @@ event battery_percent_30D(eve, ev5, critical_minerals) = 55 on 2025-04-15 attest
 event battery_percent_30D(eve, ev5, battery_components) = 65 on 2025-04-15 attested by eve
 event msrp_30D(eve, ev5) = $50,000 on 2025-04-15 attested by eve
 event class_30D(eve, ev5) = other on 2025-04-15 attested by eve
-assume adjusted_gross_income(eve, 2024) = $200,000
-assume adjusted_gross_income(eve, 2023) = $210,000
+event individual(eve) on 2025-04-15 attested by eve
+assume gross_income(eve, 2024) = $200,000
+assume gross_income(eve, 2023) = $210,000
 expect dealer_credit_30D(lot_motors, ev5) = $7,500
 expect recapture_30D(eve, 2024) = $7,500
 
@@ -154,8 +155,9 @@ event battery_percent_30D(flo, ev6, battery_components) = 65 on 2025-04-15 attes
 event msrp_30D(flo, ev6) = $40,000 on 2025-04-15 attested by flo
 event class_30D(flo, ev6) = other on 2025-04-15 attested by flo
 event vin_on_return_30D(flo, ev6) on 2025-04-15 attested by flo
-assume adjusted_gross_income(flo, 2024) = $100,000
-assume adjusted_gross_income(flo, 2023) = $100,000
+event individual(flo) on 2025-04-15 attested by flo
+assume gross_income(flo, 2024) = $100,000
+assume gross_income(flo, 2023) = $100,000
 event excluded_911_931_933(flo, 2024, sec933) = $60,000 on 2025-04-15 attested by flo
 event excluded_911_931_933(flo, 2023, sec933) = $60,000 on 2024-04-15 attested by flo
 expect modified_agi_30D(flo, 2023) = $160,000
@@ -182,7 +184,7 @@ event battery_percent_30D(gus, ev7, battery_components) = 65 on 2025-04-15 attes
 event msrp_30D(gus, ev7) = $45,000 on 2025-04-15 attested by gus
 event class_30D(gus, ev7) = other on 2025-04-15 attested by gus
 event vin_on_return_30D(gus, ev7) on 2025-04-15 attested by gus
-assume adjusted_gross_income(gus, 2024) = $90,000
+assume gross_income(gus, 2024) = $90,000
 expect no new_clean_vehicle_30D(gus, ev7)
 expect no credit(gus, 2024, sec30D)
 
@@ -205,7 +207,7 @@ event battery_percent_30D(hal, ev8, battery_components) = 65 on 2025-04-15 attes
 event msrp_30D(hal, ev8) = $45,000 on 2025-04-15 attested by hal
 event class_30D(hal, ev8) = other on 2025-04-15 attested by hal
 event vin_on_return_30D(hal, ev8) on 2025-04-15 attested by hal
-assume adjusted_gross_income(hal, 2024) = $90,000
+assume gross_income(hal, 2024) = $90,000
 expect undecided new_clean_vehicle_30D(hal, ev8)
 expect undecided credit(hal, 2024, sec30D)
 
@@ -229,7 +231,7 @@ event battery_percent_30D(ida, ev9, battery_components) = 65 on 2025-04-15 attes
 event msrp_30D(ida, ev9) = $45,000 on 2025-04-15 attested by ida
 event class_30D(ida, ev9) = other on 2025-04-15 attested by ida
 event vin_on_return_30D(ida, ev9) on 2025-04-15 attested by ida
-assume adjusted_gross_income(ida, 2024) = $90,000
+assume gross_income(ida, 2024) = $90,000
 expect no meets_30D_d1(ida, ev9, f)
 expect no credit(ida, 2024, sec30D)
 
@@ -253,7 +255,7 @@ event battery_percent_30D(jo, ev10, battery_components) = 65 on 2025-04-15 attes
 event msrp_30D(jo, ev10) = $45,000 on 2025-04-15 attested by jo
 event class_30D(jo, ev10) = other on 2025-04-15 attested by jo
 event vin_on_return_30D(jo, ev10) on 2025-04-15 attested by jo
-assume adjusted_gross_income(jo, 2024) = $90,000
+assume gross_income(jo, 2024) = $90,000
 expect no meets_30D_d1(jo, ev10, c)
 expect no credit(jo, 2024, sec30D)
 
@@ -276,7 +278,7 @@ event battery_percent_30D(lu, ev11, battery_components) = 65 on 2025-04-15 attes
 event msrp_30D(lu, ev11) = $45,000 on 2025-04-15 attested by lu
 event class_30D(lu, ev11) = other on 2025-04-15 attested by lu
 event vin_on_return_30D(lu, ev11) on 2025-04-15 attested by lu
-assume adjusted_gross_income(lu, 2024) = $90,000
+assume gross_income(lu, 2024) = $90,000
 expect meets_30D_d1(lu, ev11, h)
 expect no new_clean_vehicle_30D(lu, ev11)
 expect no credit(lu, 2024, sec30D)
@@ -293,6 +295,6 @@ event battery_percent_30D(max, fc1, battery_components) = 65 on 2025-04-15 attes
 event msrp_30D(max, fc1) = $45,000 on 2025-04-15 attested by max
 event class_30D(max, fc1) = other on 2025-04-15 attested by max
 event vin_on_return_30D(max, fc1) on 2025-04-15 attested by max
-assume adjusted_gross_income(max, 2024) = $90,000
+assume gross_income(max, 2024) = $90,000
 expect new_clean_vehicle_30D(max, fc1)
 expect credit(max, 2024, sec30D) = $7,500
