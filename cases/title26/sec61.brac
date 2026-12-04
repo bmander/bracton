@@ -1,0 +1,126 @@
+case sec61 "Section 61: gross income, all income from whatever source derived"
+# Each worked by hand from the words of the section and the note on the 2017 repeal of its alimony
+# paragraph.
+
+use rules.title26.sec61
+use rules.title26.sec62
+
+# ---- (a): the items it names, and the rest
+
+# (1), (4), (7): wages of $60,000, interest of $1,000 from two banks and dividends of $2,500: $63,500
+event income_item(ana, 2022, compensation, wages) = $60,000 on 2023-04-15 attested by ana
+event income_item(ana, 2022, interest, first_bank) = $600 on 2023-04-15 attested by ana
+event income_item(ana, 2022, interest, credit_union) = $400 on 2023-04-15 attested by ana
+event income_item(ana, 2022, dividends, brokerage) = $2,500 on 2023-04-15 attested by ana
+expect included_61(ana, 2022, interest) = $1,000
+expect gross_income(ana, 2022) = $63,500
+
+# (5), (6), (10), (11), (12), and an item of a kind it does not name, which it still includes:
+# $12,000 + $3,000 + $20,000 + $5,000 + $7,000 + $500 = $47,500
+event income_item(ben, 2021, rents, duplex) = $12,000 on 2022-04-15 attested by ben
+event income_item(ben, 2021, royalties, novel) = $3,000 on 2022-04-15 attested by ben
+event income_item(ben, 2021, pensions, county_plan) = $20,000 on 2022-04-15 attested by ben
+event income_item(ben, 2021, discharge_of_indebtedness, card_settlement) = $5,000 on 2022-04-15 attested by ben
+event income_item(ben, 2021, partnership_share, ben_and_co) = $7,000 on 2022-04-15 attested by ben
+event income_item(ben, 2021, other, prize) = $500 on 2022-04-15 attested by ben
+expect included_61(ben, 2021, other) = $500
+expect gross_income(ben, 2021) = $47,500
+
+# "except as otherwise provided": of $10,000 of interest, $4,000 is on state bonds that section 103
+# excludes; of $15,000 of annuity payments, $9,000 is the return of what was paid in, which
+# section 72 excludes: $6,000 + $6,000
+event income_item(cal, 2020, interest, state_bonds) = $4,000 on 2021-04-15 attested by cal
+event income_item(cal, 2020, interest, savings) = $6,000 on 2021-04-15 attested by cal
+assume excluded_part(cal, 2020, interest, state_bonds) = $4,000
+event income_item(cal, 2020, annuities, insurer) = $15,000 on 2021-04-15 attested by cal
+assume excluded_part(cal, 2020, annuities, insurer) = $9,000
+expect item_included(cal, 2020, interest, state_bonds) = $0
+expect gross_income(cal, 2020) = $12,000
+
+# and an exclusion is never more than the item: $3,000 of an award of $2,000 excluded leaves nothing
+event income_item(cal, 2021, other, award) = $2,000 on 2022-04-15 attested by cal
+assume excluded_part(cal, 2021, other, award) = $3,000
+expect gross_income(cal, 2021) = $0
+
+# (2): a bakery's receipts of $90,000 less flour and the rest at $35,000, and a shop whose cost of
+# $8,000 is more than its receipts of $6,000, which derives nothing: $55,000, with $1,000 of wages
+event gross_receipts(dee, 2022, bakery) = $90,000 on 2023-04-15 attested by dee
+assume cost_of_goods_sold(dee, 2022, bakery) = $35,000
+event gross_receipts(dee, 2022, shop) = $6,000 on 2023-04-15 attested by dee
+assume cost_of_goods_sold(dee, 2022, shop) = $8,000
+event income_item(dee, 2022, compensation, wages) = $1,000 on 2023-04-15 attested by dee
+expect business_income(dee, 2022, shop) = $0
+expect included_61(dee, 2022, business) = $55,000
+expect gross_income(dee, 2022) = $56,000
+
+# (2), a consultant with no goods sold: all $40,000 of the fees
+event gross_receipts(eli, 2023, consulting) = $40,000 on 2024-04-15 attested by eli
+expect gross_income(eli, 2023) = $40,000
+
+# (3): stock sold for $30,000 with a basis of $18,000, and a car sold at a loss, which is no gross
+# income: $12,000. A home sold for $500,000 on a basis of $300,000, of which section 121 does not
+# recognize $250,000: nothing of that
+event amount_realized(fay, 2022, stock) = $30,000 on 2023-04-15 attested by fay
+assume adjusted_basis(fay, 2022, stock) = $18,000
+event amount_realized(fay, 2022, car) = $9,000 on 2023-04-15 attested by fay
+assume adjusted_basis(fay, 2022, car) = $20,000
+event amount_realized(fay, 2022, home) = $500,000 on 2023-04-15 attested by fay
+assume adjusted_basis(fay, 2022, home) = $300,000
+assume excluded_part(fay, 2022, dealings, home) = $250,000
+expect dealing_gain(fay, 2022, car) = $0
+expect dealing_gain(fay, 2022, home) = $0
+expect gross_income(fay, 2022) = $12,000
+
+# (3), a gift: what was realized is all gain where nothing is assumed of the basis
+event amount_realized(fay, 2023, land) = $5,000 on 2024-04-15 attested by fay
+expect gross_income(fay, 2023) = $5,000
+
+# (b): what part II includes by a computation of its own, such as the $8,500 of social security
+# benefits section 86 includes, with $30,000 of a pension
+event income_item(gus, 2022, pensions, county_plan) = $30,000 on 2023-04-15 attested by gus
+assume included_by_part_ii(gus, 2022, sec86) = $8,500
+expect gross_income(gus, 2022) = $38,500
+
+# ---- sections 911, 931 and 933: off the total
+
+# wages of $90,000 abroad, $70,000 of them excluded under section 911: $20,000, and AGI is worked
+# out without the exclusion for those sections that ask for it
+event income_item(hal, 2022, compensation, wages) = $90,000 on 2023-04-15 attested by hal
+event excluded_911_931_933(hal, 2022, sec911) = $70,000 on 2023-04-15 attested by hal
+event individual(hal) on 2023-04-15 attested by hal
+expect gross_income(hal, 2022) = $20,000
+expect adjusted_gross_income(hal, 2022) = $20,000
+expect agi_with_exclusions(hal, 2022) = $90,000
+
+# and never below nothing
+event income_item(hal, 2023, compensation, wages) = $10,000 on 2024-04-15 attested by hal
+event excluded_911_931_933(hal, 2023, sec911) = $12,000 on 2024-04-15 attested by hal
+expect gross_income(hal, 2023) = $0
+
+# ---- former (8): alimony, under the instruments the 2017 repeal does not reach
+
+# $12,000 under a decree of 2015 is gross income; $6,000 under one of 2019 is not, nor $3,000 under
+# one of 2016 modified to take up the repeal: $12,000 with $50,000 of wages
+event income_item(ivy, 2019, compensation, wages) = $50,000 on 2020-04-15 attested by ivy
+event instrument_executed(ivy, decree_2015) = 2015-03-01 on 2020-04-15 attested by ivy
+event alimony_received(ivy, 2019, decree_2015) = $12,000 on 2020-04-15 attested by ivy
+event instrument_executed(ivy, decree_2019) = 2019-02-01 on 2020-04-15 attested by ivy
+event alimony_received(ivy, 2019, decree_2019) = $6,000 on 2020-04-15 attested by ivy
+event instrument_executed(ivy, decree_2016) = 2016-05-01 on 2020-04-15 attested by ivy
+event modified_for_11051(ivy, decree_2016) on 2020-04-15 attested by ivy
+event alimony_received(ivy, 2019, decree_2016) = $3,000 on 2020-04-15 attested by ivy
+expect alimony_included(ivy, 2019, decree_2015) = $12,000
+expect no alimony_included(ivy, 2019, decree_2019)
+expect no alimony_included(ivy, 2019, decree_2016)
+expect gross_income(ivy, 2019) = $62,000
+
+# an instrument executed on the last day of 2018 is still one the repeal does not reach
+event instrument_executed(jo, decree_2018) = 2018-12-31 on 2020-04-15 attested by jo
+event alimony_received(jo, 2019, decree_2018) = $9,000 on 2020-04-15 attested by jo
+expect gross_income(jo, 2019) = $9,000
+
+# ---- one who received nothing
+
+# nothing on record: no gross income is worked out, nor anything below it
+event individual(kim) on 2023-04-15 attested by kim
+expect no gross_income(kim, 2022)

@@ -11,7 +11,7 @@ use rules.title26.sec63
 # (7), (17), (19): $70,000 less retirement savings of $5,500, education loan interest of $2,500 and
 # a health savings account of $3,000 is $59,000; section 63 takes the standard deduction from that
 event individual(ana) on 2019-04-15 attested by ana
-assume gross_income(ana, 2018) = $70,000
+event income_item(ana, 2018, compensation, wages) = $70,000 on 2019-04-15 attested by ana
 assume deduction_219(ana, 2018) = $5,500
 assume deduction_221(ana, 2018) = $2,500
 assume deduction_223(ana, 2018) = $3,000
@@ -24,7 +24,7 @@ expect taxable_income(ana, 2018) = $47,000
 # one of 2016 modified to take it up: $100,000
 event spouse_at_close(the_bakers, 2019) on 2020-04-15 attested by the_bakers
 event joint_return(the_bakers, 2019) on 2020-04-15 attested by the_bakers
-assume gross_income(the_bakers, 2019) = $120,000
+event income_item(the_bakers, 2019, compensation, wages) = $120,000 on 2020-04-15 attested by the_bakers
 assume trade_or_business_deductions(the_bakers, 2019) = $8,000
 event instrument_executed(the_bakers, decree_2015) = 2015-03-01 on 2020-04-15 attested by the_bakers
 assume deduction_215(the_bakers, 2019, decree_2015) = $12,000
@@ -38,14 +38,14 @@ expect adjusted_gross_income(the_bakers, 2019) = $100,000
 
 # before 1987 the list was otherwise: an open issue
 event individual(abe) on 1987-04-15 attested by abe
-assume gross_income(abe, 1986) = $50,000
+event income_item(abe, 1986, compensation, wages) = $50,000 on 1987-04-15 attested by abe
 expect undecided adjusted_gross_income(abe, 1986) because "before 1987 the list was otherwise"
 
 # ---- (2)(A) and (c): an employee's expenses under a reimbursement arrangement
 
 # one that requires the expenses substantiated, and the excess returned: $50,000 less $1,200
 event individual(mac) on 2020-04-15 attested by mac
-assume gross_income(mac, 2019) = $50,000
+event income_item(mac, 2019, compensation, wages) = $50,000 on 2020-04-15 attested by mac
 event reimbursement_arrangement(mac, acme, travel_plan, 2019) on 2020-04-15 attested by mac
 event requires_substantiation(acme, travel_plan) on 2020-04-15 attested by acme
 assume employee_expenses_reimbursed(mac, 2019, acme, travel_plan) = $1,200
@@ -53,14 +53,14 @@ expect adjusted_gross_income(mac, 2019) = $48,800
 
 # (c)(1): one that does not require substantiation is no reimbursement arrangement
 event individual(ned) on 2020-04-15 attested by ned
-assume gross_income(ned, 2019) = $50,000
+event income_item(ned, 2019, compensation, wages) = $50,000 on 2020-04-15 attested by ned
 event reimbursement_arrangement(ned, beta, allowance, 2019) on 2020-04-15 attested by ned
 assume employee_expenses_reimbursed(ned, 2019, beta, allowance) = $1,200
 expect adjusted_gross_income(ned, 2019) = $50,000
 
 # unless the expenses are ones the regulations under section 274(d) need no substantiation of: $900
 event individual(ora) on 2020-04-15 attested by ora
-assume gross_income(ora, 2019) = $50,000
+event income_item(ora, 2019, compensation, wages) = $50,000 on 2020-04-15 attested by ora
 event reimbursement_arrangement(ora, gamma, per_diem, 2019) on 2020-04-15 attested by ora
 event substantiation_not_required(gamma, per_diem) on 2020-04-15 attested by gamma
 assume employee_expenses_reimbursed(ora, 2019, gamma, per_diem) = $900
@@ -68,7 +68,7 @@ expect adjusted_gross_income(ora, 2019) = $49,100
 
 # (c)(2): one that lets the employee keep the excess is none
 event individual(pat) on 2020-04-15 attested by pat
-assume gross_income(pat, 2019) = $50,000
+event income_item(pat, 2019, compensation, wages) = $50,000 on 2020-04-15 attested by pat
 event reimbursement_arrangement(pat, delta, flat_plan, 2019) on 2020-04-15 attested by pat
 event requires_substantiation(delta, flat_plan) on 2020-04-15 attested by delta
 event may_keep_excess(delta, flat_plan) on 2020-04-15 attested by delta
@@ -77,7 +77,7 @@ expect adjusted_gross_income(pat, 2019) = $50,000
 
 # before 1989, when (c) did not apply, any such arrangement: $30,000 less $700
 event individual(quin) on 1989-04-15 attested by quin
-assume gross_income(quin, 1988) = $30,000
+event income_item(quin, 1988, compensation, wages) = $30,000 on 1989-04-15 attested by quin
 event reimbursement_arrangement(quin, beta, allowance, 1988) on 1989-04-15 attested by quin
 assume employee_expenses_reimbursed(quin, 1988, beta, allowance) = $700
 expect adjusted_gross_income(quin, 1988) = $29,300
@@ -88,7 +88,7 @@ expect adjusted_gross_income(quin, 1988) = $29,300
 # of $2,000 exceed 10 percent of the $11,150 the performing brought in; adjusted gross income
 # without (a)(2)(B) is $14,000, not over $16,000: $14,000 less $2,000
 event individual(gil) on 2020-04-15 attested by gil
-assume gross_income(gil, 2019) = $14,000
+event income_item(gil, 2019, compensation, wages) = $14,000 on 2020-04-15 attested by gil
 event performing_arts_pay(gil, gil, 2019, stage_co) = $6,000 on 2020-04-15 attested by gil
 event performing_arts_pay(gil, gil, 2019, film_co) = $5,000 on 2020-04-15 attested by gil
 event performing_arts_pay(gil, gil, 2019, radio_co) = $150 on 2020-04-15 attested by gil
@@ -98,7 +98,7 @@ expect adjusted_gross_income(gil, 2019) = $12,000
 
 # one employer paid $200 or more: (b)(1)(A) is not met
 event individual(hal) on 2020-04-15 attested by hal
-assume gross_income(hal, 2019) = $14,000
+event income_item(hal, 2019, compensation, wages) = $14,000 on 2020-04-15 attested by hal
 event performing_arts_pay(hal, hal, 2019, stage_co) = $6,000 on 2020-04-15 attested by hal
 event performing_arts_pay(hal, hal, 2019, film_co) = $150 on 2020-04-15 attested by hal
 assume performing_arts_expenses(hal, hal, 2019) = $2,000
@@ -108,14 +108,14 @@ expect adjusted_gross_income(hal, 2019) = $14,000
 # (b)(1)(C): $17,000 is over $16,000; but less retirement savings of $1,500 it is $15,500, which is
 # not, and then the $2,000 comes off too
 event individual(ivy) on 2020-04-15 attested by ivy
-assume gross_income(ivy, 2019) = $17,000
+event income_item(ivy, 2019, compensation, wages) = $17,000 on 2020-04-15 attested by ivy
 event performing_arts_pay(ivy, ivy, 2019, stage_co) = $6,000 on 2020-04-15 attested by ivy
 event performing_arts_pay(ivy, ivy, 2019, film_co) = $5,000 on 2020-04-15 attested by ivy
 assume performing_arts_expenses(ivy, ivy, 2019) = $2,000
 expect adjusted_gross_income(ivy, 2019) = $17,000
 
 event individual(jon) on 2020-04-15 attested by jon
-assume gross_income(jon, 2019) = $17,000
+event income_item(jon, 2019, compensation, wages) = $17,000 on 2020-04-15 attested by jon
 assume deduction_219(jon, 2019) = $1,500
 event performing_arts_pay(jon, jon, 2019, stage_co) = $6,000 on 2020-04-15 attested by jon
 event performing_arts_pay(jon, jon, 2019, film_co) = $5,000 on 2020-04-15 attested by jon
@@ -125,7 +125,7 @@ expect adjusted_gross_income(jon, 2019) = $13,500
 
 # (b)(3)(A): married at the close of the year and filing apart, only if they lived apart all year
 event spouse_at_close(kay, 2019) on 2020-04-15 attested by kay
-assume gross_income(kay, 2019) = $14,000
+event income_item(kay, 2019, compensation, wages) = $14,000 on 2020-04-15 attested by kay
 event performing_arts_pay(kay, kay, 2019, stage_co) = $6,000 on 2020-04-15 attested by kay
 event performing_arts_pay(kay, kay, 2019, film_co) = $5,000 on 2020-04-15 attested by kay
 assume performing_arts_expenses(kay, kay, 2019) = $2,000
@@ -133,7 +133,7 @@ expect adjusted_gross_income(kay, 2019) = $14,000
 
 event spouse_at_close(lee, 2019) on 2020-04-15 attested by lee
 event lived_apart_62(lee, 2019) on 2020-04-15 attested by lee
-assume gross_income(lee, 2019) = $14,000
+event income_item(lee, 2019, compensation, wages) = $14,000 on 2020-04-15 attested by lee
 event performing_arts_pay(lee, lee, 2019, stage_co) = $6,000 on 2020-04-15 attested by lee
 event performing_arts_pay(lee, lee, 2019, film_co) = $5,000 on 2020-04-15 attested by lee
 assume performing_arts_expenses(lee, lee, 2019) = $2,000
@@ -145,7 +145,7 @@ event spouse_at_close(the_moras, 2019) on 2020-04-15 attested by the_moras
 event joint_return(the_moras, 2019) on 2020-04-15 attested by the_moras
 event spouse_on_return(the_moras, rita, 2019) on 2020-04-15 attested by the_moras
 event spouse_on_return(the_moras, saul, 2019) on 2020-04-15 attested by the_moras
-assume gross_income(the_moras, 2019) = $15,000
+event income_item(the_moras, 2019, compensation, wages) = $15,000 on 2020-04-15 attested by the_moras
 event performing_arts_pay(the_moras, rita, 2019, stage_co) = $4,000 on 2020-04-15 attested by the_moras
 event performing_arts_pay(the_moras, rita, 2019, film_co) = $3,000 on 2020-04-15 attested by the_moras
 assume performing_arts_expenses(the_moras, rita, 2019) = $1,000
@@ -159,7 +159,7 @@ expect adjusted_gross_income(the_moras, 2019) = $14,000
 
 # 2010: 1,000 hours in a school; only classroom expenses count before 2016, up to $250
 event individual(cal) on 2011-04-15 attested by cal
-assume gross_income(cal, 2010) = $40,000
+event income_item(cal, 2010, compensation, wages) = $40,000 on 2011-04-15 attested by cal
 event educator_hours(cal, cal, 2010) = 1000 on 2011-04-15 attested by cal
 assume educator_expenses(cal, cal, 2010, classroom) = $300
 assume educator_expenses(cal, cal, 2010, development) = $100
@@ -167,7 +167,7 @@ expect adjusted_gross_income(cal, 2010) = $39,750
 
 # (d)(2): $200, less $50 excludable under section 529(c)(1), is $150
 event individual(dot) on 2016-04-15 attested by dot
-assume gross_income(dot, 2015) = $40,000
+event income_item(dot, 2015, compensation, wages) = $40,000 on 2016-04-15 attested by dot
 event educator_hours(dot, dot, 2015) = 950 on 2016-04-15 attested by dot
 assume educator_expenses(dot, dot, 2015, classroom) = $200
 assume educator_exclusions(dot, dot, 2015) = $50
@@ -175,7 +175,7 @@ expect adjusted_gross_income(dot, 2015) = $39,850
 
 # 800 hours is not 900: no eligible educator
 event individual(fin) on 2016-04-15 attested by fin
-assume gross_income(fin, 2015) = $40,000
+event income_item(fin, 2015, compensation, wages) = $40,000 on 2016-04-15 attested by fin
 event educator_hours(fin, fin, 2015) = 800 on 2016-04-15 attested by fin
 assume educator_expenses(fin, fin, 2015, classroom) = $200
 expect adjusted_gross_income(fin, 2015) = $40,000
@@ -185,7 +185,7 @@ event spouse_at_close(the_cos, 2014) on 2015-04-15 attested by the_cos
 event joint_return(the_cos, 2014) on 2015-04-15 attested by the_cos
 event spouse_on_return(the_cos, al, 2014) on 2015-04-15 attested by the_cos
 event spouse_on_return(the_cos, bea, 2014) on 2015-04-15 attested by the_cos
-assume gross_income(the_cos, 2014) = $80,000
+event income_item(the_cos, 2014, compensation, wages) = $80,000 on 2015-04-15 attested by the_cos
 event educator_hours(the_cos, al, 2014) = 1000 on 2015-04-15 attested by the_cos
 event educator_hours(the_cos, bea, 2014) = 1000 on 2015-04-15 attested by the_cos
 assume educator_expenses(the_cos, al, 2014, classroom) = $400
@@ -194,7 +194,7 @@ expect adjusted_gross_income(the_cos, 2014) = $79,650
 
 # 2017: the limit, adjusted by the CPI alone, is an open issue, and so what rests on it
 event individual(eve) on 2018-04-15 attested by eve
-assume gross_income(eve, 2017) = $40,000
+event income_item(eve, 2017, compensation, wages) = $40,000 on 2018-04-15 attested by eve
 event educator_hours(eve, eve, 2017) = 1000 on 2018-04-15 attested by eve
 assume educator_expenses(eve, eve, 2017, classroom) = $100
 expect undecided adjusted_gross_income(eve, 2017) because "in 2016 and 2017, when the adjustment was figured on the CPI alone"
@@ -204,7 +204,7 @@ expect undecided adjusted_gross_income(eve, 2017) because "in 2016 and 2017, whe
 # a claim under the Americans with Disabilities Act, settled in 2019: fees of $40,000, all of
 # them, the settlement bringing $100,000 into gross income
 event individual(rae) on 2020-04-15 attested by rae
-assume gross_income(rae, 2019) = $150,000
+event income_item(rae, 2019, compensation, wages) = $150,000 on 2020-04-15 attested by rae
 event claim_under(rae, her_suit, americans_with_disabilities_act) on 2020-04-15 attested by rae
 event judgment_day(rae, her_suit) = 2019-06-01 on 2020-04-15 attested by rae
 assume fees_and_costs(rae, 2019, her_suit) = $40,000
@@ -213,7 +213,7 @@ expect adjusted_gross_income(rae, 2019) = $110,000
 
 # the same fees, the settlement bringing in $30,000: no more than that
 event individual(sid) on 2020-04-15 attested by sid
-assume gross_income(sid, 2019) = $80,000
+event income_item(sid, 2019, compensation, wages) = $80,000 on 2020-04-15 attested by sid
 event claim_under(sid, his_suit, fair_labor_standards_act) on 2020-04-15 attested by sid
 event judgment_day(sid, his_suit) = 2019-06-01 on 2020-04-15 attested by sid
 assume fees_and_costs(sid, 2019, his_suit) = $40,000
@@ -222,7 +222,7 @@ expect adjusted_gross_income(sid, 2019) = $50,000
 
 # settled before October 23, 2004: the note says (20) does not reach it
 event individual(tom) on 2006-04-15 attested by tom
-assume gross_income(tom, 2005) = $100,000
+event income_item(tom, 2005, compensation, wages) = $100,000 on 2006-04-15 attested by tom
 event claim_under(tom, old_suit, civil_rights_act_1964) on 2006-04-15 attested by tom
 event judgment_day(tom, old_suit) = 2004-06-01 on 2006-04-15 attested by tom
 assume fees_and_costs(tom, 2005, old_suit) = $20,000
@@ -231,7 +231,7 @@ expect adjusted_gross_income(tom, 2005) = $100,000
 
 # a claim under a law (e) does not list: none
 event individual(una) on 2020-04-15 attested by una
-assume gross_income(una, 2019) = $100,000
+event income_item(una, 2019, compensation, wages) = $100,000 on 2020-04-15 attested by una
 event claim_under(una, lease_suit, contract) on 2020-04-15 attested by una
 event judgment_day(una, lease_suit) = 2019-06-01 on 2020-04-15 attested by una
 assume fees_and_costs(una, 2019, lease_suit) = $20,000
@@ -240,8 +240,8 @@ expect adjusted_gross_income(una, 2019) = $100,000
 
 # (21)(A)(ii): an award under a State false claims act counts from 2018, not in 2017
 event individual(vic) on 2019-04-15 attested by vic
-assume gross_income(vic, 2017) = $90,000
-assume gross_income(vic, 2018) = $90,000
+event income_item(vic, 2017, compensation, wages) = $90,000 on 2019-04-15 attested by vic
+event income_item(vic, 2018, compensation, wages) = $90,000 on 2019-04-15 attested by vic
 event claim_under(vic, qui_tam, state_false_claims) on 2019-04-15 attested by vic
 assume fees_and_costs(vic, 2017, qui_tam) = $10,000
 assume includible_on_account(vic, 2017, qui_tam) = $50,000
@@ -252,7 +252,7 @@ expect adjusted_gross_income(vic, 2018) = $80,000
 
 # (21)(A)(i): an award under section 7623(b), in 2015
 event individual(wes) on 2016-04-15 attested by wes
-assume gross_income(wes, 2015) = $250,000
+event income_item(wes, 2015, compensation, wages) = $250,000 on 2016-04-15 attested by wes
 event claim_under(wes, tip_off, sec7623b) on 2016-04-15 attested by wes
 assume fees_and_costs(wes, 2015, tip_off) = $20,000
 assume includible_on_account(wes, 2015, tip_off) = $200,000
@@ -262,14 +262,14 @@ expect adjusted_gross_income(wes, 2015) = $230,000
 
 # 2020: former (22), up to $300 of contributions ($500 given), and former (18), tuition of $4,000
 event individual(xia) on 2021-04-15 attested by xia
-assume gross_income(xia, 2020) = $60,000
+event income_item(xia, 2020, compensation, wages) = $60,000 on 2021-04-15 attested by xia
 assume charitable_contributions_2020(xia, 2020) = $500
 assume deduction_222(xia, 2020) = $4,000
 expect adjusted_gross_income(xia, 2020) = $55,700
 
 # 2021: both struck out
 event individual(yan) on 2022-04-15 attested by yan
-assume gross_income(yan, 2021) = $60,000
+event income_item(yan, 2021, compensation, wages) = $60,000 on 2022-04-15 attested by yan
 assume charitable_contributions_2020(yan, 2021) = $500
 assume deduction_222(yan, 2021) = $4,000
 expect adjusted_gross_income(yan, 2021) = $60,000
@@ -277,7 +277,7 @@ expect adjusted_gross_income(yan, 2021) = $60,000
 # 1993: former (14), clean-fuel vehicles, and former (8), a lump-sum distribution; but no health
 # savings account, which (19) speaks of only from 2004
 event individual(zoe) on 1994-04-15 attested by zoe
-assume gross_income(zoe, 1993) = $50,000
+event income_item(zoe, 1993, compensation, wages) = $50,000 on 1994-04-15 attested by zoe
 assume deduction_179A(zoe, 1993) = $2,000
 assume deduction_402d3(zoe, 1993) = $1,000
 assume deduction_223(zoe, 1993) = $3,000
