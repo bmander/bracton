@@ -28,8 +28,15 @@ public sec1 "Tax imposed on individuals, estates and trusts: 26 U.S.C. 1 (United
 #   - a person's age "before the close of the taxable year" (`age_at_close`, which sections 22,
 #     24, 25B and 32 read too) is worked out from the day of birth (`born`) and the last day of the
 #     person's taxable year (elsewhere.brac): an age is attained on the anniversary of the birth,
-#     a birthday of February 29 on February 28. The Service's rule that one attains an age the
-#     day before is not in the text;
+#     a birthday of February 29 on February 28;
+#   - but where the Service reckons an age otherwise, its reckoning is taken as authoritative: that
+#     one attains an age on the day before the anniversary of the birth (`age_as_reckoned`). It is
+#     not in the text. The Service so reckons the ages of (g)(2)(A)(i) and of section 152(c)(3)
+#     that (g)(2)(A)(ii) applies: "A child born on January 1, 2006, is considered to be age 19 at
+#     the end of 2024" (Instructions for Form 8814, 2024), and a child born on January 1, 2007 "isn't
+#     under age 18" (Instructions for Form 8615, 2024); and those of sections 22, 25B(c)(1), 32
+#     (its age 25) and 63(f), as their files say. It does not so reckon section 32's age 65, nor
+#     section 24's age 17, which read `age_at_close`;
 #   - the age requirements of section 152(c)(3), which (g)(2)(A)(ii) applies to the child, are
 #     worked out from the day of birth and, for (A)(ii), who is a student (section 152(f)(2), in
 #     elsewhere.brac), at the close of the calendar year the taxable year begins in. Their words
@@ -202,8 +209,8 @@ term bracket_base(Year, Table, N) = Amount over N "the tax on taxable income up 
 fact consumer_price_index(Month) = Index: number
     "the Consumer Price Index for all-urban consumers, as the Department of Labor last published it"
     attested by :department_of_labor
-fact chained_consumer_price_index(Month) = Index: number
-    "the Chained Consumer Price Index for All Urban Consumers, as the Bureau of Labor Statistics published it"
+fact chained_consumer_price_index(Month, Published: date) = Index: number
+    "the Chained Consumer Price Index for All Urban Consumers for the month, as the Bureau of Labor Statistics published it on the day: its initial value, or a revision"
     attested by :bureau_of_labor_statistics
 
 rule 1(f)(4) "the CPI for a calendar year: the average over the 12 months ending with August"
@@ -218,16 +225,38 @@ rule 1(f)(4) "the CPI for a calendar year: the average over the 12 months ending
         Months = count of consumer_price_index(M) where M > August - 12 and M <= August
         Months = 12
 
-rule 1(f)(6)(B) "the C-CPI-U for a calendar year: the same average of the chained index"
+rule 1(f)(6)(A)-published "a day the Bureau published a value of the chained index for the month"
+    chained_published(Month, Day) = Day
+    when
+        chained_consumer_price_index(Month, Day) = _
+
+rule 1(f)(6)(A)-as-of "the values for a year's adjustment are those as of the day the Bureau publishes the initial value for the August before"
+    cites "as of the date on which such Bureau publishes the initial value of the Chained Consumer Price Index for All Urban Consumers for the month of August for the preceding calendar year"
+    chained_as_of(Y) = Day
+    when
+        chained_consumer_price_index(August, _) = _
+        month(end(August)) = 8
+        Y = year(end(August)) + 1
+        Day = min of chained_published(August, _)
+
+rule 1(f)(6)(A) "each month's value, for a year's adjustment: the latest so published by then"
+    cites "The values of the Chained Consumer Price Index for All Urban Consumers taken into account for purposes of determining the cost-of-living adjustment for any calendar year under this subsection shall be the latest values so published"
+    chained_value(Y, M) = Index
+    when
+        chained_as_of(Y) = Day
+        chained_published(M, _) = _
+        Index = latest of chained_consumer_price_index(M, D) by D where D <= Day
+
+rule 1(f)(6)(B) "the C-CPI-U for a calendar year: the same average of the chained index, in the values taken into account for a year's adjustment"
     cites "the average of the C-CPI-U as of the close of the 12-month period ending on August 31"
     cites 1(f)(6)(A) "the Chained Consumer Price Index for All Urban Consumers"
-    c_cpi_u(Y) = Sum / 12
+    c_cpi_u(For, Y) = Sum / 12
     when
-        chained_consumer_price_index(August) = _
+        chained_value(For, August) = _
         month(end(August)) = 8
         Y = year(end(August))
-        Sum = sum of chained_consumer_price_index(M) where M > August - 12 and M <= August
-        Months = count of chained_consumer_price_index(M) where M > August - 12 and M <= August
+        Sum = sum of chained_value(For, M) where M > August - 12 and M <= August
+        Months = count of chained_value(For, M) where M > August - 12 and M <= August
         Months = 12
 
 rule 1(f)(3)(A) "the cost-of-living adjustment for a year: how far last year's C-CPI-U is over the base year's CPI, carried onto the chained index at 2016"
@@ -237,20 +266,20 @@ rule 1(f)(3)(A) "the cost-of-living adjustment for a year: how far last year's C
     cites 1(f)(3)(B) "the amount obtained by dividing"
     cost_of_living_adjustment(Y, Base) = max(0, Last / (Then * (Chained2016 / Cpi2016)) - 1)
     when
-        c_cpi_u(Before) = Last
+        c_cpi_u(Y, Before) = Last
         Y = Before + 1
         cpi(Base) = Then
         Base <= 2016
-        c_cpi_u(2016) = Chained2016
+        c_cpi_u(Y, 2016) = Chained2016
         cpi(2016) = Cpi2016
 
 rule 1(f)(3)(C) "with a base year after 2016, over that year's C-CPI-U"
     cites "by substituting ""the C-CPI-U for calendar year 2016"" for ""the CPI for calendar year 2016"""
     cost_of_living_adjustment(Y, Base) = max(0, Last / Then - 1)
     when
-        c_cpi_u(Before) = Last
+        c_cpi_u(Y, Before) = Last
         Y = Before + 1
-        c_cpi_u(Base) = Then
+        c_cpi_u(Y, Base) = Then
         Base > 2016
 
 table 1(f)(2)(A)-base "the year put for 2016 in the adjustment, by the rate of the bracket that begins at the amount"
@@ -982,6 +1011,29 @@ rule age-before-birthday "a year less, the birthday that year being after the la
         Years >= 1
         add_months(Born, 12 * Years) > End
 
+term age_as_reckoned(Person, Year) = Age: number
+    "the age attained before the close of the taxable year, as the Service reckons it: on the day before the anniversary of the birth"
+
+rule as-reckoned "an age is attained, as the Service reckons it, on the day before the birthday: the years from the year of birth to the year of the day after the last day, the birthday that year being on or before that day"
+    cites 1(g)(2)(A)(i) "has not attained age 18 before the close of the taxable year"
+    age_as_reckoned(P, Y) = Years
+    when
+        born(P) = Born
+        last_day(P, Y) = End
+        Years = year(End + 1) - year(Born)
+        Years >= 0
+        add_months(Born, 12 * Years) <= End + 1
+
+rule as-reckoned-before-birthday "a year less, the birthday that year being after the day after the last day"
+    cites 1(g)(2)(A)(i) "has not attained age 18 before the close of the taxable year"
+    age_as_reckoned(P, Y) = Years - 1
+    when
+        born(P) = Born
+        last_day(P, Y) = End
+        Years = year(End + 1) - year(Born)
+        Years >= 1
+        add_months(Born, 12 * Years) > End + 1
+
 term meets_age_requirements(Child, Year)
     "meets the age requirements of section 152(c)(3), read without its subparagraph (B), for the calendar year the taxable year begins in"
 
@@ -991,7 +1043,7 @@ rule 152(c)(3)(A)(i) "the age requirements of section 152(c)(3): not yet 19 at t
     meets_age_requirements(C, Y)
     when
         born(C) = Born
-        Y - year(Born) < 19
+        Y - year(Born - 1) < 19                 # as the Service reckons it: one born on January 1 is a year older
 
 rule 152(c)(3)(A)(ii) "or a student not yet 24"
     cites 1(g)(2)(A)(ii)(I) "meets the age requirements of section 152(c)(3) (determined without regard to subparagraph (B) thereof)"
@@ -1000,7 +1052,7 @@ rule 152(c)(3)(A)(ii) "or a student not yet 24"
     when
         born(C) = Born
         student_152f2(C, C, Y)
-        Y - year(Born) < 24
+        Y - year(Born - 1) < 24
 
 term dependent_limit(Year) = Amount
     "the amount in effect for the taxable year under section 63(c)(5)(A)"
@@ -1012,7 +1064,7 @@ rule 1(g)(2)(A)(i) "the subsection applies to a child under 18 at the close of t
     child_under_g(C, Y)
     when
         parent_alive_at_close(C, Y)
-        age_at_close(C, Y) = Age
+        age_as_reckoned(C, Y) = Age
         Age < 18
         not joint_return(C, Y)
 
@@ -1024,7 +1076,7 @@ rule 1(g)(2)(A)(ii) "and to one older who meets the age requirements and earns n
     child_under_g(C, Y)
     when
         parent_alive_at_close(C, Y)
-        age_at_close(C, Y) = Age
+        age_as_reckoned(C, Y) = Age
         Age >= 18
         meets_age_requirements(C, Y)
         earned_income(C, Y) = Earned

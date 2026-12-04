@@ -9,7 +9,8 @@ public sec22 "Credit for the elderly and the permanently and totally disabled: 2
 # taxpayer, the couple, as in section 1; each spouse is named as a person on it (`spouse_on_return`). On
 # any other return the individual is the only person on it. Who is married, who makes a joint
 # return and who is an individual are read from section 1; a person's age from section 1's
-# `age_at_close`; who is a nonresident alien from section 2.
+# `age_as_reckoned`, as the Service reckons it: "You are considered age 65 on the day before your
+# 65th birthday" (Instructions for Schedule R, 2024); who is a nonresident alien from section 2.
 #
 # What is decided: a taxable year beginning after 1983, when the section took its present form
 # (Pub. L. 98-21, section 122(d)(1), page 74; the later amendments, of 1984, 1986 and 2018, change
@@ -89,7 +90,7 @@ rule 22(b)(1) "one who has attained age 65 before the close of the taxable year"
     cites "who has attained age 65 before the close of the taxable year"
     attained_65_22(P, Y)
     when
-        age_at_close(P, Y) = Age
+        age_as_reckoned(P, Y) = Age
         Age >= 65
 
 rule 22(b) "a qualified individual: any individual 65 or over"

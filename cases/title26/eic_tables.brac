@@ -1,0 +1,18 @@
+ledger eic_tables "The tables the Secretary prescribes under section 32(f), as the Service published them"
+# What section 32(f) takes from the Secretary: for a year, the earned income credit on each band of
+# an amount, for a joint return or another and the number of qualifying children. Use it in a case:
+# `use cases.title26.eic_tables`. The lines are in the files of eic_tables/, made by
+# tools/i1040tt.py.
+#
+# 2024: the 2024 Earned Income Credit (EIC) Table of the Instructions for Form 1040 Tax Tables
+# (Catalog Number 24327A), pages 16 to 27, from https://www.irs.gov/pub/irs-prior/i1040tt--2024.pdf,
+# last changed 2024-12-09. Its columns: "Single, head of household, or qualifying surviving spouse"
+# (and married filing separately, where the credit may be taken), here `other`, and "Married filing
+# jointly", here `joint`, each for 0, 1, 2 and 3 children. A line the table marks with a note is set
+# out as the note does: the credit up to the amount it gives, and none from it. The table's own
+# example (single, one child, $2,455, $842) is among the lines.
+
+use rules.title26.sec32
+
+events eic_table from "eic_tables/2024.csv" on 2024-12-09
+    attested by secretary via "Instructions for Form 1040, 2024 EIC Table"

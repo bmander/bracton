@@ -1,0 +1,121 @@
+case rev_proc_2023_34 "The amounts for 2024 worked out from the price indexes, against Revenue Procedure 2023-34"
+# The Secretary's figures for taxable years beginning in 2024, as Revenue Procedure 2023-34 states
+# them, worked out here from the statute and the price indexes as the Bureau published them
+# (price_indexes.brac). The chained index is taken as of 2023-09-13, under section 1(f)(6)(A): with
+# the values as revised since, the top of the 10 percent bracket for a single filer comes to $11,575
+# and not $11,600.
+#
+# The revenue procedure rounds the earned income credit to whole dollars; the statute does not, so
+# its $632 and $4,213 are $631.89 and $4,212.60 here.
+
+use cases.title26.price_indexes
+use rules.title26.sec1
+use rules.title26.sec25B
+use rules.title26.sec32
+
+# ---- section 1(j)(2): where each bracket starts
+# (A) married filing jointly, and a surviving spouse
+expect bracket_min(2024, a, 2) = $23,200
+expect bracket_min(2024, a, 3) = $94,300
+expect bracket_min(2024, a, 4) = $201,050
+expect bracket_min(2024, a, 5) = $383,900
+expect bracket_min(2024, a, 6) = $487,450
+expect bracket_min(2024, a, 7) = $731,200
+# (B) the head of a household
+expect bracket_min(2024, b, 2) = $16,550
+expect bracket_min(2024, b, 3) = $63,100
+expect bracket_min(2024, b, 4) = $100,500
+expect bracket_min(2024, b, 5) = $191,950
+expect bracket_min(2024, b, 6) = $243,700
+expect bracket_min(2024, b, 7) = $609,350
+# (C) unmarried individuals
+expect bracket_min(2024, c, 2) = $11,600
+expect bracket_min(2024, c, 3) = $47,150
+expect bracket_min(2024, c, 4) = $100,525
+expect bracket_min(2024, c, 5) = $191,950
+expect bracket_min(2024, c, 6) = $243,725
+expect bracket_min(2024, c, 7) = $609,350
+# (D) married filing separately
+expect bracket_min(2024, d, 2) = $11,600
+expect bracket_min(2024, d, 3) = $47,150
+expect bracket_min(2024, d, 4) = $100,525
+expect bracket_min(2024, d, 5) = $191,950
+expect bracket_min(2024, d, 6) = $243,725
+expect bracket_min(2024, d, 7) = $365,600
+# (E) estates and trusts
+expect bracket_min(2024, e, 2) = $3,100
+expect bracket_min(2024, e, 3) = $11,150
+expect bracket_min(2024, e, 4) = $15,200
+
+# ---- section 63: the standard deduction
+expect amount_63(2024, c2b) = $21,900                 # the head of a household
+expect amount_63(2024, c2c) = $14,600                 # unmarried, and half of a joint return's
+expect amount_63(2024, c5a) = $1,300                  # a dependent's, at least
+expect amount_63(2024, c5b) = $450                    # a dependent's, over earned income
+expect amount_63(2024, f1) = $1,550                   # each additional amount, married
+expect amount_63(2024, f3) = $1,950                   # each additional amount, unmarried
+
+# ---- section 25B: the saver's credit, on a joint return
+expect adjusted_amount_25B(2024, 1) = $46,000
+expect adjusted_amount_25B(2024, 2) = $50,000
+expect adjusted_amount_25B(2024, 3) = $76,500
+
+# ---- section 32: the earned income credit
+expect disqualified_limit(2024) = $11,600              # investment income
+
+# no qualifying children: $8,260 earned, phased out over $10,330; 7.65% of $8,260
+event individual(ana) on 2025-04-15 attested by ana
+event born(ana) = 1990-06-15 on 2025-04-15 attested by ana
+event abode_in_us_over_half(ana, 2024) on 2025-04-15 attested by ana
+event tins_on_return_32(ana, 2024) on 2025-04-15 attested by ana
+event wages_includible(ana, 2024) = $9,000 on 2025-04-15 attested by ana
+assume gross_income(ana, 2024) = $9,000
+expect earned_income_amount(ana, 2024) = $8,260
+expect phaseout_amount(ana, 2024) = $10,330
+expect credit(ana, 2024, sec32) = $631.89
+
+# one qualifying child: $12,390, over $22,720; 34% of $12,390
+event individual(ben) on 2025-04-15 attested by ben
+event born(ben) = 1990-06-15 on 2025-04-15 attested by ben
+event abode_in_us_over_half(ben, 2024) on 2025-04-15 attested by ben
+event tins_on_return_32(ben, 2024) on 2025-04-15 attested by ben
+event wages_includible(ben, 2024) = $20,000 on 2025-04-15 attested by ben
+event qualifying_child_32(ben, bo, 2024) on 2025-04-15 attested by ben
+event listed_on_return_32(ben, bo, 2024) on 2025-04-15 attested by ben
+assume gross_income(ben, 2024) = $20,000
+expect earned_income_amount(ben, 2024) = $12,390
+expect phaseout_amount(ben, 2024) = $22,720
+expect credit(ben, 2024, sec32) = $4,212.60
+
+# two, on a joint return: $17,400, over $29,640; 40% of $17,400
+event individual(the_ngs) on 2025-04-15 attested by the_ngs
+event joint_return(the_ngs, 2024) on 2025-04-15 attested by the_ngs
+event spouse_at_close(the_ngs, 2024) on 2025-04-15 attested by the_ngs
+event abode_in_us_over_half(the_ngs, 2024) on 2025-04-15 attested by the_ngs
+event tins_on_return_32(the_ngs, 2024) on 2025-04-15 attested by the_ngs
+event wages_includible(the_ngs, 2024) = $25,000 on 2025-04-15 attested by the_ngs
+event qualifying_child_32(the_ngs, kim, 2024) on 2025-04-15 attested by the_ngs
+event listed_on_return_32(the_ngs, kim, 2024) on 2025-04-15 attested by the_ngs
+event qualifying_child_32(the_ngs, lu, 2024) on 2025-04-15 attested by the_ngs
+event listed_on_return_32(the_ngs, lu, 2024) on 2025-04-15 attested by the_ngs
+assume gross_income(the_ngs, 2024) = $25,000
+expect earned_income_amount(the_ngs, 2024) = $17,400
+expect phaseout_amount(the_ngs, 2024) = $29,640
+expect credit(the_ngs, 2024, sec32) = $6,960
+
+# three: $17,400, over $22,720; 45% of $17,400
+event individual(cal) on 2025-04-15 attested by cal
+event born(cal) = 1985-06-15 on 2025-04-15 attested by cal
+event abode_in_us_over_half(cal, 2024) on 2025-04-15 attested by cal
+event tins_on_return_32(cal, 2024) on 2025-04-15 attested by cal
+event wages_includible(cal, 2024) = $20,000 on 2025-04-15 attested by cal
+event qualifying_child_32(cal, cy, 2024) on 2025-04-15 attested by cal
+event listed_on_return_32(cal, cy, 2024) on 2025-04-15 attested by cal
+event qualifying_child_32(cal, di, 2024) on 2025-04-15 attested by cal
+event listed_on_return_32(cal, di, 2024) on 2025-04-15 attested by cal
+event qualifying_child_32(cal, ed, 2024) on 2025-04-15 attested by cal
+event listed_on_return_32(cal, ed, 2024) on 2025-04-15 attested by cal
+assume gross_income(cal, 2024) = $20,000
+expect earned_income_amount(cal, 2024) = $17,400
+expect phaseout_amount(cal, 2024) = $22,720
+expect credit(cal, 2024, sec32) = $7,830

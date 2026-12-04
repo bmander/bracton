@@ -1,0 +1,60 @@
+case qss_75k "Direct File's scenario qss-75k"
+# The facts of qss-75k.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+
+# filing status: qualifiedSurvivingSpouse
+event individual(primary) on 2025-04-15 attested by primary
+event born(primary) = 1980-03-17 on 2025-04-15 attested by primary
+# Direct File asks only whether primary is blind; section 63(f)(4) asks the acuity, here the
+# most that is blind
+event visual_acuity(primary, primary, 2024) = 200 on 2025-04-15 attested by primary
+event spouse_died_during(primary, 2022) on 2025-04-15 attested by primary
+event joint_return_possible(primary, 2022) on 2025-04-15 attested by primary
+
+# the members of the household, and what Direct File makes of each under section 152, which is
+# not encoded here; they live in the filer's one household
+# p1: childOrDescendants
+event born(p1) = 2014-06-01 on 2025-04-15 attested by p1
+event abode_for_year(primary, home, p1, 2024) on 2025-04-15 attested by primary
+event child_152f1(primary, p1) on 2025-04-15 attested by primary
+event qualifying_child(primary, p1, 2024) on 2025-04-15 attested by primary
+event dependent(primary, p1, 2024) on 2025-04-15 attested by primary
+event deduction_151(primary, p1, 2024) on 2025-04-15 attested by primary
+event child_dependent(primary, p1, 2024) on 2025-04-15 attested by primary
+event qualifying_child_32(primary, p1, 2024) on 2025-04-15 attested by primary
+event listed_on_return_32(primary, p1, 2024) on 2025-04-15 attested by primary
+event own_home(primary, home, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether the filer paid most of the cost of keeping up the home
+event furnished_over_half(primary, home, 2024) on 2025-04-15 attested by primary
+
+# what Direct File works out under law not encoded here
+assume gross_income(primary, 2024) = $75,100 because "Direct File's total income, line 9"
+assume deduction_199A(primary, 2024) = $0
+assume deduction_221(primary, 2024) = $1,000 because "Direct File's student loan interest deduction"
+# Direct File asks only whether primary was a K-12 educator, which is 900 hours (section 62(d)(1)(A)),
+# and not which of the kinds the expenses were
+event educator_hours(primary, primary, 2024) = 900 on 2025-04-15 attested by primary
+assume educator_expenses(primary, primary, 2024, classroom) = $300 because "Direct File's educator expenses"
+
+# what section 32 asks
+# Direct File serves only those who lived all the year in a state it serves
+event abode_in_us_over_half(primary, 2024) on 2025-04-15 attested by primary
+event tins_on_return_32(primary, 2024) on 2025-04-15 attested by primary
+event wages_includible(primary, 2024) = $75,000 on 2025-04-15 attested by primary
+event disqualified_item(primary, 2024, interest_dividends) = $100 on 2025-04-15 attested by primary
+
+# what Direct File works out, and Bracton should
+expect adjusted_gross_income(primary, 2024) = $73,800
+expect standard_deduction(primary, 2024) = $30,750
+expect taxable_income(primary, 2024) = $43,050
+expect tax_imposed(primary, 2024) = $4,705
+expect surviving_spouse(primary, 2024)
+expect credit(primary, 2024, sec32) = $0

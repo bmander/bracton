@@ -1,0 +1,37 @@
+case mfj_both_savers_credit "Direct File's scenario mfj-both-savers-credit"
+# The facts of mfj-both-savers-credit.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+
+# filing status: marriedFilingJointly
+event individual(couple) on 2025-04-15 attested by couple
+event spouse_at_close(couple, 2024) on 2025-04-15 attested by couple
+event joint_return(couple, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, primary, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, spouse, 2024) on 2025-04-15 attested by couple
+event born(primary) = 1984-01-26 on 2025-04-15 attested by primary
+event born(spouse) = 1990-10-10 on 2025-04-15 attested by spouse
+
+# what Direct File works out under law not encoded here
+assume gross_income(couple, 2024) = $39,469 because "Direct File's total income, line 9"
+assume deduction_199A(couple, 2024) = $0
+
+# what section 32 asks
+# Direct File serves only those who lived all the year in a state it serves
+event abode_in_us_over_half(couple, 2024) on 2025-04-15 attested by couple
+event tins_on_return_32(couple, 2024) on 2025-04-15 attested by couple
+event wages_includible(couple, 2024) = $39,469 on 2025-04-15 attested by couple
+
+# what Direct File works out, and Bracton should
+expect adjusted_gross_income(couple, 2024) = $39,469
+expect standard_deduction(couple, 2024) = $29,200
+expect taxable_income(couple, 2024) = $10,269
+expect tax_imposed(couple, 2024) = $1,028
+expect credit(couple, 2024, sec32) = $0

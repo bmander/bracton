@@ -1,0 +1,39 @@
+case ptc_annual_amounts_rounding "Direct File's scenario ptc-annual-amounts-rounding"
+# The facts of ptc-annual-amounts-rounding.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+
+# filing status: marriedFilingSeparately
+event individual(primary) on 2025-04-15 attested by primary
+event spouse_at_close(primary, 2024) on 2025-04-15 attested by primary
+event files_as_married_separately(primary, 2024) on 2025-04-15 attested by primary
+event born(primary) = 1990-10-10 on 2025-04-15 attested by primary
+
+# what Direct File works out under law not encoded here
+assume gross_income(primary, 2024) = $45,100 because "Direct File's total income, line 9"
+assume deduction_199A(primary, 2024) = $0
+
+# what section 32 asks
+# Direct File serves only those who lived all the year in a state it serves
+event abode_in_us_over_half(primary, 2024) on 2025-04-15 attested by primary
+event tins_on_return_32(primary, 2024) on 2025-04-15 attested by primary
+# married, filing separately, and living apart from the spouse (Direct File's special rule for
+# separated spouses), with a qualifying child for more than half the year
+event with_qualifying_child_over_half(primary, 2024) on 2025-04-15 attested by primary
+event apart_last_six_months(primary, 2024) on 2025-04-15 attested by primary
+event wages_includible(primary, 2024) = $45,000 on 2025-04-15 attested by primary
+event disqualified_item(primary, 2024, interest_dividends) = $100 on 2025-04-15 attested by primary
+
+# what Direct File works out, and Bracton should
+expect adjusted_gross_income(primary, 2024) = $45,100
+expect standard_deduction(primary, 2024) = $14,600
+expect taxable_income(primary, 2024) = $30,500
+expect tax_imposed(primary, 2024) = $3,431
+expect credit(primary, 2024, sec32) = $0

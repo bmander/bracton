@@ -6,7 +6,7 @@ public sec63 "Taxable income defined: 26 U.S.C. 63 (United States Code, 2024 edi
 # A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
 # taxpayer, the couple, as in section 1; each spouse is named as a person on it (`spouse_on_return`,
 # elsewhere.brac). Who is married is worked out by section 7703, as (g) says; who is a surviving
-# spouse or the head of a household by section 2; a person's age by section 1's `age_at_close`.
+# spouse or the head of a household by section 2; a person's age by section 1's `age_as_reckoned`.
 #
 # What is decided:
 #   - the taxable income of a corporation, an estate or a trust, in any year, from its gross income
@@ -36,7 +36,11 @@ public sec63 "Taxable income defined: 26 U.S.C. 63 (United States Code, 2024 edi
 #   - on a joint return each spouse is "the taxpayer" of (f)(1)(A) and (f)(2)(A), and so is entitled
 #     to an additional amount for his own age and blindness; on any other return, (f)(1)(B) and
 #     (f)(2)(B) give one for the spouse for whom section 151(b) allows an exemption;
-#   - an age attained "before the close of the taxable year" is `age_at_close`, as in section 1;
+#   - an age attained "before the close of the taxable year" is reckoned as the Service reckons it
+#     (section 1's `age_as_reckoned`): attained on the day before the anniversary of the birth.
+#     Publication 501 (2024): "You are considered 65 on the day before your 65th birthday.
+#     Therefore, you can take a higher standard deduction for 2024 if you were born before January
+#     2, 1960.";
 #   - the earned income of (c)(5)(B), which the section does not define, is earned income as section
 #     911(d)(2) defines it, as section 1(g)(4)(C) reads it (sec1.brac's `earned_income`); none stated
 #     is none;
@@ -411,7 +415,7 @@ rule 63(f)(1)(A) "for himself, if 65 before the close of his taxable year"
     when
         individual_63(T, Y)
         not joint_return(T, Y)
-        age_at_close(T, Y) = Age
+        age_as_reckoned(T, Y) = Age
         Age >= 65
 
 rule 63(f)(1)(A)-joint "on a joint return, each spouse for himself"
@@ -420,7 +424,7 @@ rule 63(f)(1)(A)-joint "on a joint return, each spouse for himself"
     when
         joint_return(T, Y)
         spouse_on_return(T, P, Y)
-        age_at_close(P, Y) = Age
+        age_as_reckoned(P, Y) = Age
         Age >= 65
 
 rule 63(f)(1)(B) "for the spouse, if 65 and section 151(b) allows an exemption for the spouse"
@@ -429,7 +433,7 @@ rule 63(f)(1)(B) "for the spouse, if 65 and section 151(b) allows an exemption f
     when
         spouse_exemption_151b(T, P, Y)
         not joint_return(T, Y)
-        age_at_close(P, Y) = Age
+        age_as_reckoned(P, Y) = Age
         Age >= 65
 
 rule 63(f)(2)(A) "for himself, if blind at the close of the taxable year"

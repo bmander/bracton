@@ -1,0 +1,134 @@
+case ticket_6718 "Direct File's scenario ticket-6718"
+# The facts of ticket-6718.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+
+# filing status: marriedFilingJointly
+event individual(couple) on 2025-04-15 attested by couple
+event spouse_at_close(couple, 2024) on 2025-04-15 attested by couple
+event joint_return(couple, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, primary, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, spouse, 2024) on 2025-04-15 attested by couple
+event born(primary) = 1980-03-05 on 2025-04-15 attested by primary
+event born(spouse) = 1981-08-15 on 2025-04-15 attested by spouse
+
+# the members of the household, and what Direct File makes of each under section 152, which is
+# not encoded here; they live in the filer's one household
+# p1: childOrDescendants
+event born(p1) = 2021-07-16 on 2025-04-15 attested by p1
+event abode_for_year(couple, home, p1, 2024) on 2025-04-15 attested by couple
+event child_152f1(couple, p1) on 2025-04-15 attested by couple
+event qualifying_child(couple, p1, 2024) on 2025-04-15 attested by couple
+event dependent(couple, p1, 2024) on 2025-04-15 attested by couple
+event deduction_151(couple, p1, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p1, 2024) on 2025-04-15 attested by couple
+event listed_on_return_32(couple, p1, 2024) on 2025-04-15 attested by couple
+# p2: childOrDescendants
+event born(p2) = 2022-02-02 on 2025-04-15 attested by p2
+event abode_over_half(couple, home, p2, 2024) on 2025-04-15 attested by couple
+event child_152f1(couple, p2) on 2025-04-15 attested by couple
+event qualifying_child(couple, p2, 2024) on 2025-04-15 attested by couple
+event dependent(couple, p2, 2024) on 2025-04-15 attested by couple
+event deduction_151(couple, p2, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p2, 2024) on 2025-04-15 attested by couple
+event listed_on_return_32(couple, p2, 2024) on 2025-04-15 attested by couple
+# p3: notRelated
+event born(p3) = 1996-07-06 on 2025-04-15 attested by p3
+event abode_for_year(couple, home, p3, 2024) on 2025-04-15 attested by couple
+event dependent(couple, p3, 2024) on 2025-04-15 attested by couple
+event deduction_151(couple, p3, 2024) on 2025-04-15 attested by couple
+# p4: childOrDescendants
+event born(p4) = 2019-01-09 on 2025-04-15 attested by p4
+event abode_for_year(couple, home, p4, 2024) on 2025-04-15 attested by couple
+event child_152f1(couple, p4) on 2025-04-15 attested by couple
+event qualifying_child(couple, p4, 2024) on 2025-04-15 attested by couple
+event dependent(couple, p4, 2024) on 2025-04-15 attested by couple
+event deduction_151(couple, p4, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p4, 2024) on 2025-04-15 attested by couple
+event listed_on_return_32(couple, p4, 2024) on 2025-04-15 attested by couple
+# p5: childOrDescendants
+event born(p5) = 2020-01-09 on 2025-04-15 attested by p5
+event abode_for_year(couple, home, p5, 2024) on 2025-04-15 attested by couple
+event child_152f1(couple, p5) on 2025-04-15 attested by couple
+event qualifying_child(couple, p5, 2024) on 2025-04-15 attested by couple
+event dependent(couple, p5, 2024) on 2025-04-15 attested by couple
+event deduction_151(couple, p5, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p5, 2024) on 2025-04-15 attested by couple
+event listed_on_return_32(couple, p5, 2024) on 2025-04-15 attested by couple
+# p6: childOrDescendants
+event born(p6) = 2021-01-19 on 2025-04-15 attested by p6
+event abode_for_year(couple, home, p6, 2024) on 2025-04-15 attested by couple
+event child_152f1(couple, p6) on 2025-04-15 attested by couple
+event qualifying_child(couple, p6, 2024) on 2025-04-15 attested by couple
+event dependent(couple, p6, 2024) on 2025-04-15 attested by couple
+event deduction_151(couple, p6, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p6, 2024) on 2025-04-15 attested by couple
+# p7: childOrDescendants
+event born(p7) = 2022-01-09 on 2025-04-15 attested by p7
+event abode_for_year(couple, home, p7, 2024) on 2025-04-15 attested by couple
+event child_152f1(couple, p7) on 2025-04-15 attested by couple
+event qualifying_child(couple, p7, 2024) on 2025-04-15 attested by couple
+event dependent(couple, p7, 2024) on 2025-04-15 attested by couple
+event deduction_151(couple, p7, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p7, 2024) on 2025-04-15 attested by couple
+# p8: childOrDescendants
+event born(p8) = 2023-01-09 on 2025-04-15 attested by p8
+event abode_for_year(couple, home, p8, 2024) on 2025-04-15 attested by couple
+event child_152f1(couple, p8) on 2025-04-15 attested by couple
+event qualifying_child(couple, p8, 2024) on 2025-04-15 attested by couple
+event dependent(couple, p8, 2024) on 2025-04-15 attested by couple
+event deduction_151(couple, p8, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p8, 2024) on 2025-04-15 attested by couple
+# p9: childOrDescendants
+event born(p9) = 2024-01-09 on 2025-04-15 attested by p9
+event abode_for_year(couple, home, p9, 2024) on 2025-04-15 attested by couple
+event qualifying_child(couple, p9, 2024) on 2025-04-15 attested by couple
+event dependent(couple, p9, 2024) on 2025-04-15 attested by couple
+event deduction_151(couple, p9, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p9, 2024) on 2025-04-15 attested by couple
+# p10: childOrDescendants
+event born(p10) = 2019-09-08 on 2025-04-15 attested by p10
+event abode_for_year(couple, home, p10, 2024) on 2025-04-15 attested by couple
+event child_152f1(couple, p10) on 2025-04-15 attested by couple
+event qualifying_child(couple, p10, 2024) on 2025-04-15 attested by couple
+event dependent(couple, p10, 2024) on 2025-04-15 attested by couple
+event deduction_151(couple, p10, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p10, 2024) on 2025-04-15 attested by couple
+# p11: childOrDescendants
+event born(p11) = 2021-01-01 on 2025-04-15 attested by p11
+event abode_for_year(couple, home, p11, 2024) on 2025-04-15 attested by couple
+event child_152f1(couple, p11) on 2025-04-15 attested by couple
+event qualifying_child(couple, p11, 2024) on 2025-04-15 attested by couple
+event dependent(couple, p11, 2024) on 2025-04-15 attested by couple
+event deduction_151(couple, p11, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p11, 2024) on 2025-04-15 attested by couple
+event listed_on_return_32(couple, p11, 2024) on 2025-04-15 attested by couple
+event own_home(couple, home, 2024) on 2025-04-15 attested by couple
+
+# what Direct File works out under law not encoded here
+assume gross_income(couple, 2024) = $82,596 because "Direct File's total income, line 9"
+assume deduction_199A(couple, 2024) = $0
+# Direct File asks only whether primary was a K-12 educator, which is 900 hours (section 62(d)(1)(A)),
+# and not which of the kinds the expenses were
+event educator_hours(couple, primary, 2024) = 900 on 2025-04-15 attested by couple
+assume educator_expenses(couple, primary, 2024, classroom) = $12 because "Direct File's educator expenses"
+# Direct File asks only whether spouse was a K-12 educator, which is 900 hours (section 62(d)(1)(A)),
+# and not which of the kinds the expenses were
+event educator_hours(couple, spouse, 2024) = 900 on 2025-04-15 attested by couple
+assume educator_expenses(couple, spouse, 2024, classroom) = $250 because "Direct File's educator expenses"
+
+# The earned income credit is not expected: combat pay, which Direct File elects to count as
+# earned income where that gives more, or a credit disallowed before, is not translated yet.
+
+# what Direct File works out, and Bracton should
+expect adjusted_gross_income(couple, 2024) = $82,334
+expect standard_deduction(couple, 2024) = $29,200
+expect taxable_income(couple, 2024) = $53,134
+expect tax_imposed(couple, 2024) = $5,911

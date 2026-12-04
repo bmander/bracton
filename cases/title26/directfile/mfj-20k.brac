@@ -1,0 +1,50 @@
+case mfj_20k "Direct File's scenario mfj-20k"
+# The facts of mfj-20k.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+
+# filing status: marriedFilingJointly
+event individual(couple) on 2025-04-15 attested by couple
+event spouse_at_close(couple, 2024) on 2025-04-15 attested by couple
+event joint_return(couple, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, primary, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, spouse, 2024) on 2025-04-15 attested by couple
+event born(primary) = 1990-01-01 on 2025-04-15 attested by primary
+# Direct File asks only whether primary is blind; section 63(f)(4) asks the acuity, here the
+# most that is blind
+event visual_acuity(couple, primary, 2024) = 200 on 2025-04-15 attested by couple
+event born(spouse) = 1990-01-01 on 2025-04-15 attested by spouse
+
+# the members of the household, and what Direct File makes of each under section 152, which is
+# not encoded here; they live in the filer's one household
+# p1: siblingOrDescendants
+event born(p1) = 1996-01-01 on 2025-04-15 attested by p1
+event abode_for_year(couple, home, p1, 2024) on 2025-04-15 attested by couple
+event own_home(couple, home, 2024) on 2025-04-15 attested by couple
+# Direct File asks only whether the filer paid most of the cost of keeping up the home
+event furnished_over_half(couple, home, 2024) on 2025-04-15 attested by couple
+
+# what Direct File works out under law not encoded here
+assume gross_income(couple, 2024) = $20,030 because "Direct File's total income, line 9"
+assume deduction_199A(couple, 2024) = $0
+
+# what section 32 asks
+# Direct File serves only those who lived all the year in a state it serves
+event abode_in_us_over_half(couple, 2024) on 2025-04-15 attested by couple
+event tins_on_return_32(couple, 2024) on 2025-04-15 attested by couple
+event wages_includible(couple, 2024) = $20,000 on 2025-04-15 attested by couple
+event disqualified_item(couple, 2024, interest_dividends) = $30 on 2025-04-15 attested by couple
+
+# what Direct File works out, and Bracton should
+expect adjusted_gross_income(couple, 2024) = $20,030
+expect standard_deduction(couple, 2024) = $30,750
+expect taxable_income(couple, 2024) = $0
+expect tax_imposed(couple, 2024) = $0
+expect credit(couple, 2024, sec32) = $420

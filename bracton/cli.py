@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
 from datetime import date
 from pathlib import Path
 
@@ -217,8 +220,14 @@ def cmd_audit(args):
 
 def run_case(path) -> list[str]:
     """What is wrong with how a settled case came out: nothing, it is hoped."""
+    return _case(path)[1]
+
+
+def _case(path) -> tuple[str, list[str]]:
+    """The case's title, and what is wrong with how it came out."""
     model = Model(lang.load(path))
-    return list(model.warnings) + [text for _, text in unmet(model)]
+    # plain text, which can be sent back from another process
+    return model.program.main.title, [str(w) for w in model.warnings] + [str(text) for _, text in unmet(model)]
 
 
 def cmd_cases(args):
@@ -226,17 +235,17 @@ def cmd_cases(args):
     paths = []
     for f in args.files:
         paths += sorted(Path(f).rglob("*.brac")) if Path(f).is_dir() else [Path(f)]
+    paths = [p for p in paths if lang.read_blocks(p)[0][0].text.split()[0] == "case"]
     ran = failed = 0
-    for path in paths:
-        if lang.read_blocks(path)[0][0].text.split()[0] != "case":
-            continue
-        ran += 1
-        wrong = run_case(path)
-        failed += bool(wrong)
-        print(f"{'DIFFERS' if wrong else 'agrees ':8} {path.stem}: "
-              f"{lang.load(path).main.title}")
-        for w in wrong:
-            print(f"    {w}")
+    jobs = max(1, min(args.jobs, len(paths)))
+    with ProcessPoolExecutor(jobs) if jobs > 1 else nullcontext() as pool:
+        outcomes = pool.map(_case, paths) if pool else map(_case, paths)
+        for path, (title, wrong) in zip(paths, outcomes):
+            ran += 1
+            failed += bool(wrong)
+            print(f"{'DIFFERS' if wrong else 'agrees ':8} {path.stem}: {title}", flush=True)
+            for w in wrong:
+                print(f"    {w}")
     print(f"{ran - failed} of {ran} settled cases come out as they were settled")
     return 1 if failed or not ran else 0
 
@@ -277,7 +286,10 @@ def main(argv=None):
     add("ask", cmd_ask, "file")
     add("audit", cmd_audit, "file")
     add("reconcile", cmd_reconcile, "ours", "theirs")
-    add("cases", cmd_cases, about=False).add_argument("files", nargs="+")
+    p = add("cases", cmd_cases, about=False)
+    p.add_argument("files", nargs="+")
+    p.add_argument("--jobs", "-j", type=int, default=os.cpu_count() or 1,
+                   help="how many cases to work out at once (default: one for each processor)")
     add("lsp", cmd_lsp, about=False)
     p = add("serve", cmd_serve, "file", about=False)
     p.add_argument("--port", type=int, default=8765)

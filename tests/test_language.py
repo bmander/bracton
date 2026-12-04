@@ -1,11 +1,12 @@
 """What the language says more shortly: tables that fail loudly, rows for any value, premises
 that ask only whether there is a value, keys taken from the rule set aside, and file types."""
 
+from datetime import date
 from bracton import lang
 from bracton.engine import Model
 from bracton.proof import verify
 from bracton.values import Symbol
-from tests.test_bracton import Files
+from tests.test_bracton import Files, usd
 
 S = Symbol
 
@@ -583,3 +584,68 @@ class Contradictions(Files):
         self.refuses(self.KINDS + 'contradiction c\n    when\n        1 > 0\n', "reads nothing")
         with self.assertRaisesRegex(lang.LangError, "cannot hold a contradiction"):
             self.model(self.KINDS, 'contradiction c\n    when\n        individual(ana)\n')
+
+
+class EventsFromCsv(Files):
+    """`events NAME from "file.csv"`: an event for each row, the columns named as the fact's
+    declaration names its arguments and value, each cell read as the declaration types it."""
+    RULES = ('types Shop: party, Day: date, Paid: USD\n'
+             'fact paid(Shop, Day) = Paid "what the shop paid that day"\n    attested by Shop or :bank\n'
+             'fact opened(Shop, Day) "the shop opened that day"\n    attested by Shop\n'
+             'fact note(Shop) = Words: text "what the shop says of itself"\n    attested by Shop\n'
+             'rule total "all it paid"\n    total(Shop) = T\n    when\n'
+             '        paid(Shop, _) = _\n        T = sum of paid(Shop, _)\n')
+
+    def run_with(self, block, csv):
+        self.write("rows.csv", csv)
+        return self.model(self.RULES, block)
+
+    def test_rows_are_events(self):
+        m = self.run_with('events paid from "rows.csv"\n    attested by bank via "statement"\n',
+                          "Shop,Day,Paid,on\nana,2026-01-02,12.50,2026-01-03\nana,2026-01-05,$7.50,2026-01-06\n")
+        self.assertEqual(self.value(m, "total", S("ana")), usd("20"))
+        e = m.program.events[0]
+        self.assertEqual((e.on, e.where), (date(2026, 1, 3), "rows.csv:2"))
+        self.assertEqual(e.attested, ((S("bank"), "statement"),))
+
+    def test_columns_in_any_order_with_one_day(self):
+        m = self.run_with('events paid from "rows.csv" on 2026-02-01\n    attested by bank\n',
+                          "Paid,Day,Shop\n3,2026-01-02,ana\n\n4,2026-01-03,ana\n")
+        self.assertEqual(self.value(m, "total", S("ana")), usd("7"))
+        self.assertEqual({e.on for e in m.program.events}, {date(2026, 2, 1)})
+
+    def test_day_from_a_column(self):
+        m = self.run_with('events paid from "rows.csv" on Day\n    attested by bank\n',
+                          "Shop,Day,Paid\nana,2026-01-02,3\n")
+        self.assertEqual(m.program.events[0].on, date(2026, 1, 2))
+
+    def test_no_value_and_text(self):
+        self.write("notes.csv", 'Shop,Words\nana,"open late, mostly"\n')
+        m = self.run_with('events opened from "rows.csv" on 2026-02-01\n    attested by ana\n'
+                          'events note from "notes.csv" on 2026-02-01\n    attested by ana\n',
+                          "Shop,Day\nana,2026-01-02\n")
+        self.assertTrue(self.value(m, "opened", S("ana"), date(2026, 1, 2)))
+        self.assertEqual(self.value(m, "note", S("ana")), "open late, mostly")
+
+    def test_refused(self):
+        one_day = 'events paid from "rows.csv" on 2026-02-01\n    attested by bank\n'
+        for block, csv, saying in [
+            ('events paid from "rows.csv"\n    attested by bank\n', "Shop,Day,Paid\nana,2026-01-02,3\n",
+             r"rows.csv:1: the columns for paid are Shop, Day, Paid, on; missing on"),
+            ('events paid from "rows.csv"\n    attested by bank\n', "Shop,Day,Paid,on,Till\n",
+             r"not one of them: Till"),
+            (one_day, "Shop,Day,Paid\nana,2026-01-02\n", r"rows.csv:2: 2 cells, and 3 columns"),
+            (one_day, "Shop,Day,Paid\nana,,3\n", r"rows.csv:2: an empty cell"),
+            (one_day, "Shop,Day,Paid\nana,2026-01-02,3 hours\n", r"rows.csv:2"),
+            (one_day, "Shop,Day,Paid\nana,soon,3\n", r"rows.csv:2: paid: Day is a date"),
+            ('events paid from "rows.csv" on Till\n    attested by bank\n', "Shop,Day,Paid\n",
+             r"Till is not a column for paid"),
+            ('events owed from "rows.csv"\n    attested by bank\n', "Shop\n",
+             r"owed is not a fact declared in a file this one uses"),
+            ('events paid from "missing.csv"\n    attested by bank\n', "", r"no such file"),
+        ]:
+            with self.subTest(saying=saying), self.assertRaisesRegex(lang.LangError, saying):
+                self.run_with(block, csv)
+
+    def test_not_in_law(self):
+        self.refuses('events paid from "rows.csv"\n    attested by bank\n', "cannot hold a events")
