@@ -13,24 +13,19 @@ public sec7703 "Determination of marital status: 26 U.S.C. 7703 (United States C
 #
 # What the records show is stated: a spouse at the close of the year, or the spouse's death during
 # it (sec2.brac); a decree; the household and its costs, who lives in it and for how long, and the
-# taxpayer's children (sec2.brac and here).
-# Not encoded, and taken as stated: whether the taxpayer is entitled to a deduction for the child
-# under section 151, or would be but for section 152(e).
+# taxpayer's children (sec2.brac, sec152.brac). Whether a person is the taxpayer's child, and
+# whether the taxpayer is entitled to a deduction for the child under section 151, or would be but
+# for section 152(e), are section 152's and 151's (sec152.brac).
 
 use rules.title26.sec1
 use rules.title26.sec2
+use rules.title26.sec152
 
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/7703"
 
 types Taxpayer: party, Person: party, Household: symbol, Year: number
 
-fact child_152f1(Taxpayer, Person)
-    "the person is the taxpayer's child within the meaning of section 152(f)(1): a son, daughter, stepson or stepdaughter, or an eligible foster child"
-    attested by Taxpayer
-fact deduction_but_for_152e(Taxpayer, Person, Year)
-    "the taxpayer would be entitled to a deduction for the person for the taxable year under section 151 but for section 152(e)"
-    attested by Taxpayer
 fact spouse_away_last_half(Taxpayer, Household, Year)
     "during the last 6 months of the taxable year the taxpayer's spouse was not a member of the household"
     attested by Taxpayer

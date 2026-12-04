@@ -257,18 +257,6 @@ rule married "a married individual; marital status as section 7703(a) determines
         gross_income(T, Y) = _
         married_7703a(T, Y)
 
-rule surviving-spouse "a surviving spouse"
-    individual_62(T, Y)
-    when
-        gross_income(T, Y) = _
-        surviving_spouse(T, Y)
-
-rule head-of-household "the head of a household"
-    individual_62(T, Y)
-    when
-        gross_income(T, Y) = _
-        head_of_household(T, Y)
-
 rule alone "on a return that is not a joint return, the individual alone"
     person_62(T, T, Y)
     when

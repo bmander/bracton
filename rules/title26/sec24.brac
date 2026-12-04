@@ -31,10 +31,9 @@ public sec24 "Child tax credit: 26 U.S.C. 24 (United States Code, 2024 edition, 
 #   - a qualifying child "has not attained age 17" (18 in 2021) by the close of the calendar year
 #     in which the taxable year begins, as (i)(3) says of age 6 and (c)(1) said in words before
 #     2005 (the note on page 85): the child's own `age_at_close` (sec1.brac) for that year;
-#   - section 152(c) is read with section 152(e): `qualifying_child` (sec2.brac, read without
-#     152(e)) or `qualifying_child_by_152e`;
+#   - section 152(c) is read with section 152(e): `qualifying_child_152` (sec152.brac);
 #   - the deduction under section 151 is allowed for 2018 through 2025 though the exemption amount is
-#     zero (section 151(d)(5)(B)): `deduction_151` is stated so;
+#     zero (section 151(d)(5)(B)), as sec152.brac's `deduction_151` has it;
 #   - (h)(5)(A)'s cap "with respect to any qualifying child" is $1,400 times the qualifying children
 #     the credit is allowed for, against the credit without (h)(4);
 #   - (d)(1)(B)(ii) counts the qualifying children of (c), whether or not the credit is allowed for
@@ -63,6 +62,7 @@ public sec24 "Child tax credit: 26 U.S.C. 24 (United States Code, 2024 edition, 
 use rules.title26.elsewhere
 use rules.title26.sec62
 use rules.title26.sec2
+use rules.title26.sec152             # dependents and qualifying children
 use rules.title26.sec26
 use rules.title26.sec32              # the earned income credit, which (d)(1)(B)(ii) subtracts
 use rules.title26.sec6413            # the special refund (d)(2)(B) takes out
@@ -76,12 +76,6 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD, N: number, Kind
 
 # ---- what these pages take from sections not yet encoded, and from the taxpayer
 
-fact qualifying_child_by_152e(Taxpayer, Person, Year)
-    "the child is treated by section 152(e) as a qualifying child of the taxpayer, a noncustodial parent"
-    attested by Taxpayer
-fact not_citizen_national_or_resident_us(Taxpayer, Person, Year)
-    "the individual is not a citizen, national or resident of the United States, and so would not be a dependent were section 152(b)(3)(A) read without all that follows ""resident of the United States"""
-    attested by Taxpayer
 fact tin_issued_after_due_date(Taxpayer, Person, Year)
     "the person's taxpayer identification number was issued after the due date for filing the return for the taxable year (for the taxpayer itself, on a joint return, either spouse's)"
     attested by Taxpayer
@@ -133,29 +127,18 @@ fact children_in_advance_7527A(Taxpayer, Year) = N
 rule claims-child "a taxpayer with a child or dependent the section may speak of"
     claims_24(T, Y)
     when
-        qualifying_child(T, _, Y)
-
-rule claims-child-152e "or a child section 152(e) makes a qualifying child"
-    claims_24(T, Y)
-    when
-        qualifying_child_by_152e(T, _, Y)
+        qualifying_child_152(T, _, Y)
 
 rule claims-dependent "or any other dependent"
     claims_24(T, Y)
     when
         dependent(T, _, Y)
 
-rule 152(c) "a qualifying child as section 152(c) defines one"
+rule 152(c) "a qualifying child as section 152(c) defines one, section 152(e) included"
     cites 24(c)(1) "a qualifying child of the taxpayer (as defined in section 152(c))"
     child_152c(T, P, Y)
     when
-        qualifying_child(T, P, Y)
-
-rule 152(e) "or one section 152(e) treats as the qualifying child of a noncustodial parent"
-    cites 24(c)(1) "a qualifying child of the taxpayer (as defined in section 152(c))"
-    child_152c(T, P, Y)
-    when
-        qualifying_child_by_152e(T, P, Y)
+        qualifying_child_152(T, P, Y)
 
 rule 24(c)(1) "a qualifying child: a qualifying child under section 152(c) who has not attained age 17"
     cites "The term ""qualifying child"" means a qualifying child of the taxpayer (as defined in section 152(c)) who has not attained age 17"
@@ -282,6 +265,20 @@ rule 24(h)(7) "for 2018 through 2025, nothing for a qualifying child whose socia
         not ssn_on_return_24h7(T, P, Y)
 
 # ---- (h)(4): $500 for each other dependent, 2018 through 2025
+
+term not_citizen_national_or_resident_us(Taxpayer, Person, Year)
+    "the individual would not be a dependent were section 152(b)(3)(A) read without all that follows ""resident of the United States"""
+
+rule 152(b)(3)(A)-cut "not a citizen, national or resident of the United States, nor an adopted child (b)(3)(B) saves"
+    cites 24(h)(4)(B) "if subparagraph (A) of section 152(b)(3) were applied without regard to all that follows ""resident of the United States"""
+    cites 152(b)(3)(A) "The term ""dependent"" does not include an individual who is not a citizen or national of the United States unless such individual is a resident of the United States"
+    not_citizen_national_or_resident_us(T, P, Y)
+    when
+        relationship_152(T, P) = _
+        alien(P, Y)
+        not resident_alien(P, Y)
+        not us_national(P)
+        not adopted_exception(T, P, Y)
 
 rule 24(h)(4)(A) "$500 for each dependent who is not a qualifying child"
     cites "shall be increased by $500 for each dependent of the taxpayer (as defined in section 152) other than a qualifying child described in subsection (c)"

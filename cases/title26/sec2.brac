@@ -5,14 +5,15 @@ use rules.title26.sec1
 
 # (a): widowed in 2016, a home all of 2018 for a dependent daughter: a surviving spouse in 2018,
 # the second year after. (1)(A)
+event individual(nan) on 2019-04-15 attested by nan
 event spouse_died_during(nan, 2016) on 2019-04-15 attested by nan
 event joint_return_possible(nan, 2016) on 2019-04-15 attested by nan
 event household_cost(nan, nan_home, 2018) = $20,000 on 2019-04-15 attested by nan
 event cost_furnished(nan, nan_home, 2018) = $12,000 on 2019-04-15 attested by nan
 event own_home(nan, nan_home, 2018) on 2019-04-15 attested by nan
 event abode_for_year(nan, nan_home, eve, 2018) on 2019-04-15 attested by nan
-event child_dependent(nan, eve, 2018) on 2019-04-15 attested by nan
-event deduction_151(nan, eve, 2018) on 2019-04-15 attested by nan
+event relationship_152(nan, eve) = :son_or_daughter on 2019-04-15 attested by nan
+event born(eve) = 2010-06-15 on 2019-04-15 attested by eve
 event income_item(nan, 2018, compensation, wages) = $43,050 on 2019-04-15 attested by nan
 assume deduction_199A(nan, 2018) = $0
 expect surviving_spouse(nan, 2018)
@@ -26,8 +27,8 @@ event household_cost(oto, oto_home, 2018) = $20,000 on 2019-04-15 attested by ot
 event cost_furnished(oto, oto_home, 2018) = $20,000 on 2019-04-15 attested by oto
 event own_home(oto, oto_home, 2018) on 2019-04-15 attested by oto
 event abode_for_year(oto, oto_home, pia, 2018) on 2019-04-15 attested by oto
-event child_dependent(oto, pia, 2018) on 2019-04-15 attested by oto
-event deduction_151(oto, pia, 2018) on 2019-04-15 attested by oto
+event relationship_152(oto, pia) = :son_or_daughter on 2019-04-15 attested by oto
+event born(pia) = 2010-06-15 on 2019-04-15 attested by pia
 event remarried_by_close(oto, 2018) on 2019-04-15 attested by oto
 event spouse_at_close(oto, 2018) on 2019-04-15 attested by oto
 event spouse_at_close(oto, 2018) on 2019-04-15 attested by oto
@@ -49,7 +50,8 @@ event household_cost(rae, rae_home, 2018) = $24,000 on 2019-04-15 attested by ra
 event cost_furnished(rae, rae_home, 2018) = $15,000 on 2019-04-15 attested by rae
 event own_home(rae, rae_home, 2018) on 2019-04-15 attested by rae
 event abode_over_half(rae, rae_home, sam, 2018) on 2019-04-15 attested by rae
-event qualifying_child(rae, sam, 2018) on 2019-04-15 attested by rae
+event relationship_152(rae, sam) = :son_or_daughter on 2019-04-15 attested by rae
+event born(sam) = 2010-06-15 on 2019-04-15 attested by sam
 event income_item(rae, 2018, compensation, wages) = $78,000 on 2019-04-15 attested by rae
 assume deduction_199A(rae, 2018) = $0
 expect head_of_household(rae, 2018)
@@ -61,19 +63,22 @@ event household_cost(tad, tad_home, 2018) = $24,000 on 2019-04-15 attested by ta
 event cost_furnished(tad, tad_home, 2018) = $12,000 on 2019-04-15 attested by tad
 event own_home(tad, tad_home, 2018) on 2019-04-15 attested by tad
 event abode_over_half(tad, tad_home, uma, 2018) on 2019-04-15 attested by tad
-event qualifying_child(tad, uma, 2018) on 2019-04-15 attested by tad
+event relationship_152(tad, uma) = :son_or_daughter on 2019-04-15 attested by tad
+event born(uma) = 2010-06-15 on 2019-04-15 attested by uma
 event income_item(tad, 2018, compensation, wages) = $62,000 on 2019-04-15 attested by tad
 assume deduction_199A(tad, 2018) = $0
 expect table_for(tad, 2018) = c
 expect tax_imposed(tad, 2018) = $6,939.50
 
-# (b)(1)(B): a mother's home elsewhere, kept up by the taxpayer, who may take a deduction for her
+# (b)(1)(B): a mother's home elsewhere, kept up by the taxpayer, who may take a deduction for her:
+# he provides all her support, and she has no gross income, so she is his qualifying relative
 event individual(val) on 2019-04-15 attested by val
 event household_cost(val, mothers_flat, 2018) = $16,000 on 2019-04-15 attested by val
 event cost_furnished(val, mothers_flat, 2018) = $16,000 on 2019-04-15 attested by val
 event abode_for_year(val, mothers_flat, wen, 2018) on 2019-04-15 attested by val
-event father_or_mother(val, wen) on 2019-04-15 attested by val
-event deduction_151(val, wen, 2018) on 2019-04-15 attested by val
+event relationship_152(val, wen) = :father_or_mother on 2019-04-15 attested by val
+event support_total(val, wen, 2018) = $16,000 on 2019-04-15 attested by val
+event support_furnished(val, wen, 2018) = $16,000 on 2019-04-15 attested by val
 expect head_of_household(val, 2018)
 
 # (b)(2)(B): a spouse who is a nonresident alien: counted not married, so the head of a household
@@ -84,5 +89,6 @@ event household_cost(xan, xan_home, 2018) = $30,000 on 2019-04-15 attested by xa
 event cost_furnished(xan, xan_home, 2018) = $30,000 on 2019-04-15 attested by xan
 event own_home(xan, xan_home, 2018) on 2019-04-15 attested by xan
 event abode_for_year(xan, xan_home, yul, 2018) on 2019-04-15 attested by xan
-event qualifying_child(xan, yul, 2018) on 2019-04-15 attested by xan
+event relationship_152(xan, yul) = :son_or_daughter on 2019-04-15 attested by xan
+event born(yul) = 2010-06-15 on 2019-04-15 attested by yul
 expect head_of_household(xan, 2018)

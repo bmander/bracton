@@ -22,10 +22,14 @@ public sec32 "Earned income: 26 U.S.C. 32 (United States Code, 2024 edition, pag
 #     differ from them only within a bracket. The tables are not encoded;
 #   - "married" is as section 1's `married` has it (section 7703), where (d)(2)(A) says section
 #     7703(a);
-#   - an individual is "the qualifying child of a taxpayer" under (c)(1)(B), "a dependent for whom
-#     a deduction is allowable ... to another taxpayer" under (c)(1)(A)(ii)(III), and listed with a
-#     social security number as (m) means one, as the taxpayer states.
-# Not encoded: the meaning of qualifying child in section 152(c), of net earnings from
+#   - "the qualifying child of a taxpayer" in (c)(1)(B) is a qualifying child as (c)(3) has it, of a
+#     taxpayer other than the individual; a child is listed with a social security number as (m)
+#     means one, as the taxpayer states. Whether a deduction is allowable to another taxpayer under
+#     (c)(1)(A)(ii)(III), and to the taxpayer for a married child under (c)(3)(B), with or without
+#     section 152(e), is section 151's and 152's (sec152.brac).
+# Not encoded: the meaning of qualifying child in section 152(c), read without (c)(1)(D) and (e),
+# which is taken as stated (section 152's own is read with them, and chooses among taxpayers with
+# the support test in play); of net earnings from
 # self-employment in section 1402(a), of passive activities in section 469, and the other sections
 # the text names, all taken as stated; (c)(2)(B)(i) (community property, which the earned income
 # figured from the wages stated is taken to disregard); (c)(4) (the abode of military personnel, taken as stated within
@@ -34,6 +38,7 @@ public sec32 "Earned income: 26 U.S.C. 32 (United States Code, 2024 edition, pag
 use rules.title26.elsewhere
 use rules.title26.sec62
 use rules.title26.sec2
+use rules.title26.sec152
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartC.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -47,17 +52,11 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD, Rate: number, C
 fact qualifying_child_32(Taxpayer, Person, Year)
     "a qualifying child of the taxpayer as section 152(c) defines one, read without its paragraph (1)(D) and section 152(e), whose principal place of abode is in the United States"
     attested by Taxpayer
-fact deduction_151_but_for_152e(Taxpayer, Person, Year)
-    "the taxpayer would be entitled to a deduction under section 151 for the individual but for section 152(e)"
-    attested by Taxpayer
 fact listed_on_return_32(Taxpayer, Person, Year)
     "the return includes the child's name, age and taxpayer identification number, a social security number as subsection (m) means one"
     attested by Taxpayer
 fact tins_on_return_32(Taxpayer, Year)
     "the return includes the individual's taxpayer identification number and, if the individual is married, the spouse's, each a social security number as subsection (m) means one"
-    attested by Taxpayer
-fact qualifying_child_of_another(Taxpayer, Year)
-    "the qualifying child of a taxpayer for a taxable year of that taxpayer beginning in the same calendar year"
     attested by Taxpayer
 fact claims_911(Taxpayer, Year) "claims the benefits of section 911 for the taxable year"
     attested by Taxpayer
@@ -121,7 +120,7 @@ rule 32(c)(3)(B) "but not one married at the close of the year, unless the taxpa
     when
         child_married(T, P, Y)
         not deduction_151(T, P, Y)
-        not deduction_151_but_for_152e(T, P, Y)
+        not deduction_but_for_152e(T, P, Y)
 
 rule children "how many qualifying children are taken into account"
     children_32(T, Y) = N
@@ -356,6 +355,16 @@ rule homeless "or a qualified homeless youth"
         homeless_youth(T, 2021)
 
 # ---- what bars the credit
+
+term qualifying_child_of_another(Taxpayer, Year)
+    "the qualifying child of a taxpayer for a taxable year of that taxpayer beginning in the same calendar year"
+
+rule another "a qualifying child, as (c)(3) has it, of another taxpayer"
+    cites 32(c)(1)(B) "If an individual is the qualifying child of a taxpayer for any taxable year of such taxpayer beginning in a calendar year"
+    qualifying_child_of_another(T, Y)
+    when
+        qualifying_child_32(Other, T, Y)
+        Other != T
 
 rule 32(c)(1)(B) "the qualifying child of another taxpayer is not an eligible individual"
     cites "such individual shall not be treated as an eligible individual for any taxable year of such individual beginning in such calendar year"

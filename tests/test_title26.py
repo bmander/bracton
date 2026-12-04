@@ -15,7 +15,7 @@ from tests.test_bracton import ROOT, Files, usd
 
 SEC1 = ROOT / "rules" / "title26" / "sec1.brac"
 STUBS = ("itemized_deductions", "exemptions_151", "deduction_199A",
-         "deduction_170p", "deductions_allowed", "dependent_of_another")       # law not encoded: assumed, not attested
+         "deduction_170p", "deductions_allowed")       # law not encoded: assumed, not attested
 
 
 def income(who, amount, year=1993):
@@ -317,7 +317,8 @@ class Section63(Section1):
 
     def test_a_dependent(self):
         dependent = lambda earned: self.person("kid", "20,000", 2019, *([f"earned_income(kid, 2019) = ${earned}"] if earned else [])) + [
-            ("kid", "dependent_of_another(kid, 2019)")]
+            ("kid", "born(kid) = 2003-06-15"), ("par", "relationship_152(par, kid) = :son_or_daughter"),
+            ("par", "nights_with(par, kid, 2019) = 365")]      # a child of 16, living with a parent
         self.assertEqual(self.standard(*dependent(None), who="kid"), usd("1100"))
         self.assertEqual(self.standard(*dependent("3,000"), who="kid"), usd("3350"))
         self.assertEqual(self.standard(*dependent("20,000"), who="kid"), usd("12200"))     # not more than the basic
@@ -451,7 +452,7 @@ class AfterSection1(Section1):
              ("secretary", "table_tax(2018, c, $50,000, $50,050) = $6,945")]
     HOME = [("ana", "household_cost(ana, home, 2018) = $20,000"), ("ana", "cost_furnished(ana, home, 2018) = $20,000"),
             ("ana", "own_home(ana, home, 2018)"), ("ana", "abode_for_year(ana, home, kid, 2018)"),
-            ("ana", "qualifying_child(ana, kid, 2018)")]
+            ("ana", "relationship_152(ana, kid) = :son_or_daughter"), ("kid", "born(kid) = 2010-06-15")]
 
     def test_a_nonresident_alien_is_taxed_elsewhere(self):
         m = self.run_model(*self.single("ana", "50,000", 2018), *self.TABLE, ("ana", "alien(ana, 2018)"))
@@ -480,14 +481,18 @@ class AfterSection1(Section1):
         for more in ("spouse_at_close(ana, 2018)", "spouse_died_during(ana, 2018)", "alien(ana, 2018)"):
             m = self.run_model(*self.single("ana", "60,000", 2018), *self.HOME, ("ana", more))
             self.assertEqual(self.of(m, "head_of_household", "ana", 2018), None, more)
-        # a child married at the close of the year, and not a dependent by reason of section 152(b)(2)
+        # a child married at the close of the year, who files a joint return with his spouse only to
+        # claim a refund: still a qualifying child ((c)(1)(E)), but not a dependent by reason of
+        # section 152(b)(2)
         m = self.run_model(*self.single("ana", "60,000", 2018), *self.HOME, ("ana", "child_married(ana, kid, 2018)"),
-                           ("ana", "not_dependent_152b(ana, kid, 2018)"))
+                           ("kids", "spouse_on_return(kids, kid, 2018)"), ("kids", "joint_return(kids, 2018)"),
+                           ("kids", "refund_only_return(kids, 2018)"))
+        for pred in ("qualifying_child", "not_dependent_152b"):
+            self.assertTrue(m.cell(pred, (Symbol("ana"), Symbol("kid"), 2018)).holding, pred)
         self.assertEqual(self.of(m, "table_for", "ana", 2018), Symbol("c"))
 
     def test_a_surviving_spouse_for_two_years(self):
-        widowed = [("ana", "spouse_died_during(ana, 2016)"), ("ana", "joint_return_possible(ana, 2016)"),
-                   ("ana", "child_dependent(ana, kid, 2018)"), ("ana", "deduction_151(ana, kid, 2018)")]
+        widowed = [("ana", "spouse_died_during(ana, 2016)"), ("ana", "joint_return_possible(ana, 2016)")]
         m = self.run_model(*self.single("ana", "60,000", 2018), *self.HOME, *widowed)
         self.assertEqual(self.of(m, "table_for", "ana", 2018), Symbol("a"))
         self.assertEqual(self.of(m, "head_of_household", "ana", 2018), None)

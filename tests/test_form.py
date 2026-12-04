@@ -91,7 +91,7 @@ class Interview(unittest.TestCase):
             "household_cost(you, ?, 2018)": (["you", "our_home", "2018"], "24,000"),     # asked in the same round
             "cost_furnished(you, our_home, 2018)": (None, "15,000"),
             "abode_over_half(you, our_home, ?, 2018)": (["you", "our_home", "sol", "2018"], None),
-            "qualifying_child(you, sol, 2018)": YES})
+            "relationship_152(you, sol)": (None, "son_or_daughter"), "born(sol)": (None, "2010-06-15")})
         self.assertEqual(r["amount"], "$7,748.00")
         step = next(s for s in r["proof"] if s.get("label") == "sec2/2(b)(1)")
         self.assertTrue((ROOT / step["path"]).read_text().splitlines()[step["line"] - 1].startswith("rule 2(b)(1) "))
