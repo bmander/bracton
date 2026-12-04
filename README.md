@@ -1,5 +1,7 @@
 # Bracton
 
+<https://bmander.github.io/bracton>
+
 A language for who owes whom what: records and rules go in; what each party owes, with the proof, comes out.
 
 ```bracton
