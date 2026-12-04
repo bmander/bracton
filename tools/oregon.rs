@@ -31,7 +31,7 @@ fn main() {
     for (n, frequency) in PAGES {
         let text = page(&pdf, n);
         let mut edge = 0i64;
-        for line in bracton::py::splitlines(&text) {
+        for line in bracton::text::splitlines(&text) {
             if !row.is_match(line) {
                 continue;
             }

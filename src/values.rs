@@ -2,7 +2,7 @@
 
 use crate::date::Date;
 use crate::num::Num;
-use crate::py;
+use crate::text;
 use num_bigint::BigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
@@ -150,7 +150,7 @@ pub fn amount_text(x: &Num, minor: Option<u32>) -> String {
             let n = scaled.floor();
             let base = num_traits::pow(BigInt::from(10), minor as usize);
             let (whole, part) = n.div_mod_floor(&base);
-            let mut text = py::grouped(&whole.to_string());
+            let mut text = text::grouped(&whole.to_string());
             if minor > 0 {
                 text.push_str(&format!(".{:0>width$}", part.to_string(), width = minor as usize));
             }
@@ -158,9 +158,9 @@ pub fn amount_text(x: &Num, minor: Option<u32>) -> String {
         }
     }
     if x.is_integer() {
-        return py::grouped(&x.floor().to_string());
+        return text::grouped(&x.floor().to_string());
     }
-    py::fixed6(x.to_f64(), true).trim_end_matches('0').to_string()
+    text::fixed6(x.to_f64(), true).trim_end_matches('0').to_string()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -388,7 +388,7 @@ pub fn show_num(n: &Num) -> String {
     if n.is_integer() {
         n.to_string()
     } else {
-        py::fixed6(n.to_f64(), false).trim_end_matches('0').to_string()
+        text::fixed6(n.to_f64(), false).trim_end_matches('0').to_string()
     }
 }
 
@@ -628,7 +628,7 @@ fn whole_number(v: &Value) -> Option<i64> {
         Value::Bool(b) => Some(*b as i64),
         Value::Num(n) => n.trunc_i64(),
         Value::Text(t) => {
-            let t = py::strip(t).replace('_', "");
+            let t = text::strip(t).replace('_', "");
             t.parse::<i64>().ok()
         }
         _ => None,

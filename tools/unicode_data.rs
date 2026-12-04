@@ -24,14 +24,14 @@ fn read(path: &Path) -> String {
 }
 
 fn uncommented(line: &str) -> &str {
-    bracton::py::strip(line.split('#').next().unwrap_or(""))
+    bracton::text::strip(line.split('#').next().unwrap_or(""))
 }
 
 fn scripts(path: &Path) -> usize {
     let text = read(path);
     let version = text.lines().next().unwrap_or("").trim_start_matches(['#', ' ']).to_string();
     let mut runs: Vec<(u32, u32, String)> = vec![];
-    for line in bracton::py::splitlines(&text) {
+    for line in bracton::text::splitlines(&text) {
         let line = uncommented(line);
         if line.is_empty() {
             continue;
@@ -64,7 +64,7 @@ fn confusables(path: &Path) -> usize {
         .map(|c| c[1].to_string()).unwrap_or_else(|| "an unknown date".into());
     let mut out = format!("{}# From confusables.txt of {}. Character, then its prototype.\n", NOTICE, date);
     let mut n = 0;
-    for line in bracton::py::splitlines(text) {
+    for line in bracton::text::splitlines(text) {
         let line = uncommented(line);
         if line.is_empty() {
             continue;

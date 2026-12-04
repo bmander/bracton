@@ -1,6 +1,8 @@
 //! A language server: what an editor needs to check Bracton as it is written.
 //!
-//!     bracton lsp
+//! ```text
+//! bracton lsp
+//! ```
 //!
 //! Speaks the Language Server Protocol on standard input and output. For each open file it reads
 //! the program that file and all it uses make, with the editor's unsaved text in place of what is
@@ -23,7 +25,7 @@ use crate::engine::{Model, Suppose};
 use crate::lang::{self, Cited, Decl, Expr, Program, Rule};
 use crate::proof::unmet;
 use crate::where_::Where;
-use crate::{fs, names, project, py};
+use crate::{fs, names, project, text};
 use indexmap::{IndexMap, IndexSet};
 use regex::Regex;
 use serde_json::{json, Map, Value as Json};
@@ -187,12 +189,12 @@ fn words_of(code: &str) -> Vec<(String, usize, usize)> {
                 continue;
             }
         }
-        if py::is_space(chars[i]) {
+        if text::is_space(chars[i]) {
             i += 1;
             continue;
         }
         let start = i;
-        while i < chars.len() && !py::is_space(chars[i]) {
+        while i < chars.len() && !text::is_space(chars[i]) {
             i += 1;
         }
         out.push((chars[start..i].iter().collect(), start, i));
@@ -205,7 +207,7 @@ fn words_of(code: &str) -> Vec<(String, usize, usize)> {
 /// `overrides` or `disapplies`. Positions are in characters.
 pub fn labels(line: &str) -> Vec<(&'static str, String, usize, usize)> {
     let code = lang::strip_comment(line);
-    let first = if py::strip(code).is_empty() { "" } else { lang::word(code) };
+    let first = if text::strip(code).is_empty() { "" } else { lang::word(code) };
     let mut out = vec![];
     if !LABELLED.contains(&first) {
         return out;
@@ -254,9 +256,9 @@ pub fn cited(line: &str) -> Vec<(usize, usize)> {
     for (k, &(_, end)) in marks.iter().enumerate() {
         let until = marks.get(k + 1).map(|m| m.0).unwrap_or(code.len());
         let text: String = code[end..until].iter().collect();
-        if !py::strip(&text).is_empty() {
-            let start = end + text.chars().count() - py::lstrip(&text).chars().count();
-            out.push((start, start + py::strip(&text).chars().count()));
+        if !text::strip(&text).is_empty() {
+            let start = end + text.chars().count() - text::lstrip(&text).chars().count();
+            out.push((start, start + text::strip(&text).chars().count()));
         }
     }
     out
@@ -292,7 +294,7 @@ impl Document {
 type Answer = Result<Json, String>;
 
 fn key_error(k: &str) -> String {
-    format!("KeyError: {}", py::repr(k))
+    format!("KeyError: {}", text::repr(k))
 }
 
 fn at<'a>(v: &'a Json, path: &[&str]) -> Result<&'a Json, String> {
@@ -556,8 +558,8 @@ impl Server {
             Some(d) => (d.uri.clone(), d.line(line_no)),
             None => (as_uri(path.as_ref().unwrap()), String::new()),
         };
-        let start = line.chars().count() - py::lstrip(&line).chars().count();
-        let end = py::rstrip(&line).chars().count();
+        let start = line.chars().count() - text::lstrip(&line).chars().count();
+        let end = text::rstrip(&line).chars().count();
         let mut rng = span(line_no.max(0) as usize, &line, start, end);
         if target.is_none() {
             rng["end"]["character"] = json!(10_000); // the line's length is the editor's to know
@@ -732,7 +734,7 @@ impl Server {
                     out.push(json!({"range": span(n, line, start, end), "target": target}));
                 }
             }
-            if line.chars().next().map(py::is_space).unwrap_or(false) {
+            if line.chars().next().map(text::is_space).unwrap_or(false) {
                 continue;
             }
             for (kind, text, start, end) in labels(line) {
@@ -752,7 +754,7 @@ impl Server {
     fn symbols(&self, params: &Json) -> Answer {
         let uri = text_at(params, &["textDocument", "uri"])?;
         let lines: Vec<&str> = self.docs.get(&uri).map(|d| d.lines()).unwrap_or_default();
-        let blank = |l: &str| py::strip(lang::strip_comment(l)).is_empty();
+        let blank = |l: &str| text::strip(lang::strip_comment(l)).is_empty();
         let quoted = Regex::new(r#""([^"]*)""#).unwrap();
         let mut out = vec![];
         for (n, raw) in lines.iter().enumerate() {
@@ -761,7 +763,7 @@ impl Server {
             let mut last = n;
             for (k, l) in lines.iter().enumerate().skip(n + 1) {
                 // the block runs to the last indented line
-                if l.chars().next().map(py::is_space).unwrap_or(false) && !blank(l) {
+                if l.chars().next().map(text::is_space).unwrap_or(false) && !blank(l) {
                     last = k;
                 } else if !blank(l) {
                     break;

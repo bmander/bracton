@@ -193,7 +193,7 @@ fn tables_as_described() {
     })
 }
 
-/// All of the tables, as `python3 -m tests.test_oregon` reported them.
+/// A report of all of the tables: run with `--ignored --nocapture`.
 #[test]
 #[ignore = "a report, not a test: all of the tables, every way"]
 fn report() {

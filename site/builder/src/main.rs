@@ -549,7 +549,7 @@ fn texts(site: &Site, pdf: &Path) {
         let head = sections.replace_all(&head.join(" "), "$1 ").to_string();
         let body = dots.replace_all(body, " ... ");
         let body = space.replace_all(&body, " ");
-        let body = quotes.replace_all(bracton::py::strip(&body), "\"").to_string();
+        let body = quotes.replace_all(bracton::text::strip(&body), "\"").to_string();
         let line: String = format!("{}\t{}", head, body).chars().map(|c| match c {
             '\u{2018}' | '\u{2019}' | '\u{2b9}' => "'".to_string(),
             '\u{2013}' | '\u{2014}' => "-".to_string(),

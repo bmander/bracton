@@ -8,7 +8,7 @@
 //! that look alike (Unicode Technical Standard #39), and refuses outright the characters that
 //! make text display in an order other than the order it is read.
 
-use crate::py::category;
+use crate::text::category;
 use crate::where_::{Said, Where};
 use indexmap::IndexMap;
 use std::collections::{BTreeSet, HashMap};

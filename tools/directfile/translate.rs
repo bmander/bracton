@@ -47,8 +47,8 @@ fn not_yet<T>(why: impl Into<String>) -> Result<T, NotYet> {
     Err(NotYet(why.into()))
 }
 
-/// A value as Python's str() writes it, for what goes into a line or a reason.
-fn py_str(v: &Json) -> String {
+/// A value as text, for what goes into a line or a reason: null as None, yes and no as True and False.
+fn text_of(v: &Json) -> String {
     match v {
         Json::Null => "None".into(),
         Json::Bool(true) => "True".into(),
@@ -58,7 +58,7 @@ fn py_str(v: &Json) -> String {
     }
 }
 
-/// Whether Python takes a value as true.
+/// Whether a value counts as true: not null, false, zero, nor empty.
 fn truthy(v: Option<&Json>) -> bool {
     match v {
         None | Some(Json::Null) => false,
@@ -85,7 +85,7 @@ fn items(facts: &Facts, path: &str) -> Vec<String> {
     if !truthy(v) {
         return vec![];
     }
-    v.unwrap()["items"].as_array().expect("items").iter().map(py_str).collect()
+    v.unwrap()["items"].as_array().expect("items").iter().map(text_of).collect()
 }
 
 /// The first of an enum's values, or None.
@@ -97,7 +97,7 @@ fn first_value(v: Option<&Json>) -> Option<String> {
         None => None,
         Some(list) => match &list.as_array().expect("value")[0] {
             Json::Null => None,
-            x => Some(py_str(x)),
+            x => Some(text_of(x)),
         },
     }
 }
@@ -109,7 +109,7 @@ fn enum_(facts: &Facts, path: &str) -> Option<String> {
     }
     match &v.unwrap()["value"].as_array().expect("value")[0] {
         Json::Null => None,
-        x => Some(py_str(x)),
+        x => Some(text_of(x)),
     }
 }
 
@@ -125,7 +125,7 @@ fn get_or<'a>(computed: &'a Computed, path: &str, default: &'a str) -> &'a str {
     get(computed, path).unwrap_or(default)
 }
 
-/// A decimal number as Python's Decimal keeps it: a sign, the digits and an exponent.
+/// A decimal number kept exactly: a sign, the digits and an exponent.
 #[derive(Clone, Copy, Debug)]
 struct Decimal {
     negative: bool,
@@ -177,7 +177,7 @@ impl Decimal {
         self.scaled(e).cmp(&other.scaled(e))
     }
 
-    /// As Python's format(d, ",.{places}f"): rounded half to even, with commas between thousands.
+    /// Fixed to so many places, rounded half to even, with commas between thousands.
     fn fixed(&self, places: u32) -> String {
         let shift = self.exponent + places as i32;
         let n: u128 = if shift >= 0 {
@@ -237,8 +237,8 @@ fn case_name(stem: &str) -> String {
     }
 }
 
-/// Whitespace as Python's regular expressions take it.
-fn py_space(c: char) -> bool {
+/// Whitespace: Unicode's, and the four separators \x1c to \x1f.
+fn whitespace(c: char) -> bool {
     c.is_whitespace() || ('\x1c'..='\x1f').contains(&c)
 }
 
@@ -246,7 +246,7 @@ fn file_name(stem: &str) -> String {
     let mut name = String::new();
     let mut space = false;
     for c in stem.chars() {
-        if py_space(c) {
+        if whitespace(c) {
             if !space {
                 name.push('-');
             }
@@ -316,7 +316,7 @@ fn translate(stem: &str, facts: &Facts, computed: &Computed) -> Result<String, N
     for (name, fid) in &people {
         let at = |k: &str| item(facts, &format!("/filers/#{}/{}", fid, k));
         if let Some(born) = at("dateOfBirth").filter(|b| truthy(Some(b))) {
-            out.push(format!("event born({}) = {} on {} attested by {}", name, py_str(&born["date"]), ON, name));
+            out.push(format!("event born({}) = {} on {} attested by {}", name, text_of(&born["date"]), ON, name));
         }
         out.extend(citizenship(name, &at)?);
         if truthy(at("isBlind")) {
@@ -527,7 +527,7 @@ fn household(t: &str, status: &str, facts: &Facts, computed: &Computed) -> Resul
         }
         out.push(format!("# {}: {}", p, kin_name.unwrap_or("not related")));
         if let Some(born) = at("dateOfBirth").filter(|b| truthy(Some(b))) {
-            out.push(format!("event born({}) = {} on {} attested by {}", p, py_str(&born["date"]), ON, p));
+            out.push(format!("event born({}) = {} on {} attested by {}", p, text_of(&born["date"]), ON, p));
         }
         if let Some(k) = kin_name {
             out.push(format!("event relationship_152({}, {}) = :{} on {} attested by {}", t, p, k, ON, t));

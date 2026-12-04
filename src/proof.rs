@@ -779,8 +779,8 @@ fn shortfall(model: &mut Model, e: &Expect, args: &[Value]) -> Option<String> {
         if undecided.is_empty() {
             return Some(format!("expected it undecided, derived {}", winner_value()));
         }
-        if !e.words.is_empty() && !issues.iter().any(|i| crate::py::split(&i.text).join(" ").contains(&e.words)) {
-            return Some(format!("undecided, but not on {}: {}", crate::py::repr(&e.words), sorted_texts()));
+        if !e.words.is_empty() && !issues.iter().any(|i| crate::text::split(&i.text).join(" ").contains(&e.words)) {
+            return Some(format!("undecided, but not on {}: {}", crate::text::repr(&e.words), sorted_texts()));
         }
         return None;
     }

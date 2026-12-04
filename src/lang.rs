@@ -8,7 +8,7 @@ use crate::num::Num;
 use crate::types::{parse_type, Type};
 use crate::values::{arith, call, function_arity, show, Qty, Unit, Value, ValueProblem};
 use crate::where_::{Said, Where};
-use crate::{fs, names, project, py};
+use crate::{fs, names, project, text};
 use indexmap::IndexMap;
 use regex::Regex;
 use std::cell::RefCell;
@@ -540,8 +540,8 @@ fn grouped_number(b: &[u8]) -> usize {
 fn token_at(text: &str) -> Option<(&'static str, usize)> {
     let b = text.as_bytes();
     let first = text.chars().next()?;
-    if py::is_space(first) {
-        let n: usize = text.chars().take_while(|c| py::is_space(*c)).map(|c| c.len_utf8()).sum();
+    if text::is_space(first) {
+        let n: usize = text.chars().take_while(|c| text::is_space(*c)).map(|c| c.len_utf8()).sum();
         return Some(("ws", n));
     }
     if is_d(b[0]) {
@@ -639,7 +639,7 @@ impl Tokens {
                 i = end;
                 continue;
             }
-            if py::category(c) == "Sc" {
+            if text::category(c) == "Sc" {
                 // A sign and an amount, $30 or €1,470.50; a comma groups only three digits.
                 let after = &text[i + c.len_utf8()..];
                 let n = grouped_number(after.as_bytes());
@@ -651,8 +651,8 @@ impl Tokens {
                 continue;
             }
             let Some((kind, len)) = token_at(&text[i..]) else {
-                if py::is_printable(c) && !py::is_space(c) {
-                    return Err(LangError::at(place, format!("cannot read {}", py::repr(&text[i..]))));
+                if text::is_printable(c) && !text::is_space(c) {
+                    return Err(LangError::at(place, format!("cannot read {}", text::repr(&text[i..]))));
                 }
                 return Err(LangError::at(place, format!("cannot read {}: invisible characters may only be in \
                     quotes and comments", names::describe(c))));
@@ -729,7 +729,7 @@ impl Tokens {
 
     pub fn expect(&mut self, text: &str) -> LResult<()> {
         if !self.accept(text) {
-            return Err(self.error(format!("expected {}, found {}{}", py::repr(text), py::repr(self.peek_text()),
+            return Err(self.error(format!("expected {}, found {}{}", text::repr(text), text::repr(self.peek_text()),
                 self.unit_hint())));
         }
         Ok(())
@@ -738,14 +738,14 @@ impl Tokens {
     pub fn expect_kind(&mut self, kind: &str) -> LResult<String> {
         let (k, text) = self.next();
         if k != kind {
-            return Err(self.error(format!("expected a {}, found {}", kind, py::repr(&text))));
+            return Err(self.error(format!("expected a {}, found {}", kind, text::repr(&text))));
         }
         Ok(text)
     }
 
     pub fn end(&self) -> LResult<()> {
         if self.peek_kind() != "end" {
-            return Err(self.error(format!("did not expect {}{}", py::repr(self.peek_text()), self.unit_hint())));
+            return Err(self.error(format!("did not expect {}{}", text::repr(self.peek_text()), self.unit_hint())));
         }
         Ok(())
     }
@@ -915,7 +915,7 @@ pub fn parse_factor(t: &mut Tokens) -> LResult<Expr> {
         }
         _ => {}
     }
-    Err(t.error(format!("expected a value, found {}", py::repr(&text))))
+    Err(t.error(format!("expected a value, found {}", text::repr(&text))))
 }
 
 pub fn parse_args(t: &mut Tokens) -> LResult<Vec<Expr>> {
@@ -1064,7 +1064,7 @@ pub fn read_blocks(path: &Path, text: Option<&str>) -> LResult<Vec<Vec<Line>>> {
         }
     };
     let mut blocks: Vec<Vec<Line>> = vec![];
-    for (n, raw) in py::splitlines(text).into_iter().enumerate() {
+    for (n, raw) in text::splitlines(text).into_iter().enumerate() {
         let n = n + 1;
         for c in raw.chars() {
             if names::is_reordering(c) {
@@ -1072,13 +1072,13 @@ pub fn read_blocks(path: &Path, text: Option<&str>) -> LResult<Vec<Vec<Line>>> {
                     shown from the order in which it is read", names::describe(c))));
             }
         }
-        let text = py::rstrip(strip_comment(raw));
-        if py::strip(text).is_empty() {
+        let text = text::rstrip(strip_comment(raw));
+        if text::strip(text).is_empty() {
             continue;
         }
-        let indent = text.chars().count() - py::lstrip(text).chars().count();
-        let line = Line { text: py::strip(text).to_string(), where_: Where::at(path, n), indent };
-        if py::is_space(text.chars().next().unwrap()) {
+        let indent = text.chars().count() - text::lstrip(text).chars().count();
+        let line = Line { text: text::strip(text).to_string(), where_: Where::at(path, n), indent };
+        if text::is_space(text.chars().next().unwrap()) {
             let Some(last) = blocks.last_mut() else {
                 return Err(LangError::at(&line.where_, "an indented line with nothing above it"));
             };
@@ -1161,7 +1161,7 @@ fn load_file(path: &Path, program: &mut Program, seen: &mut HashSet<PathBuf>,
                 continue;
             }
             if !BLOCKS.contains(&k) {
-                return Err(LangError::at(&block[0].where_, format!("{} does not start anything", py::repr(k))));
+                return Err(LangError::at(&block[0].where_, format!("{} does not start anything", text::repr(k))));
             }
             let law: &[&str] = &["unit", "link", "types", "term", "fact", "judgment", "rule", "table", "stub",
                 "contradiction", "exclusive"];
@@ -1196,7 +1196,7 @@ fn used_file(line: &Line, path: &Path, program: &mut Program) -> LResult<PathBuf
     }
     let Some(parts) = project::parts_of(text) else {
         return Err(LangError::at(&line.where_, format!("use takes a name, such as rules.fica, or a path in \
-            quotes; not {}", py::repr(text))));
+            quotes; not {}", text::repr(text))));
     };
     let Some(root) = project::find_root(dir) else {
         return Err(LangError::at(&line.where_, format!("use {} needs a project, and there is no {} in {} or \
@@ -1217,11 +1217,11 @@ fn used_file(line: &Line, path: &Path, program: &mut Program) -> LResult<PathBuf
 }
 
 pub fn word(text: &str) -> &str {
-    py::split_once_ws(text).0
+    text::split_once_ws(text).0
 }
 
 pub fn rest(text: &str) -> &str {
-    py::split_once_ws(text).1
+    text::split_once_ws(text).1
 }
 
 /// Before the first space, and after it.
@@ -1281,7 +1281,7 @@ fn parse_symbols(t: &mut Tokens) -> LResult<Vec<Value>> {
 fn parse_typed_name(t: &mut Tokens, noted: bool) -> LResult<(Rc<str>, Option<Type>)> {
     let (kind, name) = t.next();
     if kind != "name" || reserved(&name) || name == "_" {
-        return Err(t.error(format!("expected the name of an argument, found {}", py::repr(&name))));
+        return Err(t.error(format!("expected the name of an argument, found {}", text::repr(&name))));
     }
     let mut typ = None;
     if t.accept(":") {
@@ -1487,7 +1487,7 @@ fn parse_unit(block: &[Line]) -> LResult<()> {
     let name = names::normal(&m["name"]);
     if !names::starts_name(name.chars().next().unwrap()) || names::scan_name(&name, 0) != name.len()
         || reserved(&name) {
-        return Err(LangError::at(place, format!("{} cannot be the name of a unit", py::repr(&name))));
+        return Err(LangError::at(place, format!("{} cannot be the name of a unit", text::repr(&name))));
     }
     if with_ctx(|c| c.units.contains_key(&name)) {
         return Err(LangError::at(place, format!("there is already a unit {}", name)));
@@ -1497,7 +1497,7 @@ fn parse_unit(block: &[Line]) -> LResult<()> {
     if let Some(s) = &sign {
         let mut chars = s.chars();
         let c = chars.next().unwrap();
-        if chars.next().is_some() || py::category(c) != "Sc" {
+        if chars.next().is_some() || text::category(c) != "Sc" {
             return Err(LangError::at(place, "a unit is written with one currency sign, such as € or £"));
         }
         if let Some(old) = with_ctx(|ctx| ctx.written.get(&c).cloned()) {
@@ -1583,7 +1583,7 @@ fn parse_judgment(block: &[Line], source: &Source, program: &mut Program) -> LRe
         let key = format!("{} {}", t.next().1, t.next().1);
         if !["answered by", "open to", "settled by"].contains(&key.as_str()) {
             return Err(LangError::at(&line.where_, format!("{}: expected answered by, open to or settled by",
-                py::repr(&key))));
+                text::repr(&key))));
         }
         let e = parse_factor(&mut t)?;
         parts.insert(key, e);
@@ -1591,7 +1591,7 @@ fn parse_judgment(block: &[Line], source: &Source, program: &mut Program) -> LRe
     }
     for key in ["answered by", "open to", "settled by"] {
         if !parts.contains_key(key) {
-            return Err(LangError::at(&block[0].where_, format!("a judgment needs {}", py::repr(key))));
+            return Err(LangError::at(&block[0].where_, format!("a judgment needs {}", text::repr(key))));
         }
     }
     let types = with_parties(types, &atom, &parts.values().collect::<Vec<_>>());
@@ -1639,7 +1639,7 @@ fn parse_link(block: &[Line], source: &mut Source) -> LResult<()> {
     let compiled = Regex::new(&format!("^(?:{})$", pattern)).map_err(|e| {
         let text = e.to_string();
         let last = text.lines().filter(|l| !l.trim().is_empty()).last().unwrap_or("").trim().to_string();
-        t.error(format!("{} is not a pattern: {}", py::repr(&pattern), last.trim_start_matches("error: ")))
+        t.error(format!("{} is not a pattern: {}", text::repr(&pattern), last.trim_start_matches("error: ")))
     })?;
     if !is_http(&template) {
         return Err(t.error("a link is to an http or https address"));
@@ -1665,7 +1665,7 @@ fn parse_cite(text: &str, own: &str, source: usize, place_: &Where) -> LResult<C
         text = rest(text);
     }
     let mut t = Tokens::new(text, place_, false)?;
-    let words = py::split(&parse_optional_string(&mut t)?).join(" ");
+    let words = text::split(&parse_optional_string(&mut t)?).join(" ");
     t.end()?;
     if place.is_empty() && words.is_empty() {
         return Err(LangError::at(place_, "cites needs a place, the words in quotes, or both"));
@@ -1679,7 +1679,7 @@ fn parse_cite(text: &str, own: &str, source: usize, place_: &Where) -> LResult<C
 
 fn is_word_char(c: char) -> bool {
     c == '_' || {
-        let cat = py::category(c);
+        let cat = text::category(c);
         cat.starts_with('L') || cat.starts_with('N')
     }
 }
@@ -1703,7 +1703,7 @@ pub fn split_cites(text: &str) -> Vec<String> {
             let edge = |x: Option<char>| x.map(|c| is_word_char(c) || c == '-').unwrap_or(false);
             if !edge(before) && !edge(after) {
                 if !quoted {
-                    parts.push(py::strip(&text[start..i]).to_string());
+                    parts.push(text::strip(&text[start..i]).to_string());
                     start = i + 5;
                 }
                 i += 5;
@@ -1712,7 +1712,7 @@ pub fn split_cites(text: &str) -> Vec<String> {
         }
         i += c.len_utf8();
     }
-    parts.push(py::strip(&text[start..]).to_string());
+    parts.push(text::strip(&text[start..]).to_string());
     parts
 }
 
@@ -1769,7 +1769,7 @@ fn parse_rule(block: &[Line], index: usize, program: &mut Program) -> LResult<()
             in_body = true;
             under = line.indent;
         } else if kw == "overrides" {
-            for x in py::split(rest(&line.text)) {
+            for x in text::split(rest(&line.text)) {
                 targets.push(qualify(&names::normal(x), source));
             }
         } else if kw == "waivable" {
@@ -2176,7 +2176,7 @@ fn parse_events(block: &[Line], program: &mut Program) -> LResult<()> {
     let text = fs::read_to_string(&path).map_err(|e| t.error(e.to_string()))?;
     let mut rows = read_csv(&text).into_iter();
     let header: Vec<String> = rows.next().map(|r| r.0).unwrap_or_default().iter()
-        .map(|h| py::strip(h).to_string()).collect();
+        .map(|h| text::strip(h).to_string()).collect();
     let first = Where::at(&path, 1);
     let mut a = header.clone();
     a.sort();
@@ -2198,7 +2198,7 @@ fn parse_events(block: &[Line], program: &mut Program) -> LResult<()> {
     let day_column = day_column.unwrap_or_default();
     for (row, line) in rows {
         let place = Where::at(&path, line);
-        if !row.iter().any(|c| !py::strip(c).is_empty()) {
+        if !row.iter().any(|c| !text::strip(c).is_empty()) {
             continue;
         }
         if row.len() != header.len() {
@@ -2230,7 +2230,7 @@ fn parse_events(block: &[Line], program: &mut Program) -> LResult<()> {
 /// A cell of a CSV file of events: written as in an event, a plain number being an amount in the
 /// declared unit, and text as it is.
 fn cell_value(text: &str, kind: Option<&Type>, place: &Where) -> LResult<Value> {
-    let text = py::strip(text);
+    let text = text::strip(text);
     if text.is_empty() {
         return Err(LangError::at(place, "an empty cell"));
     }
@@ -2299,7 +2299,7 @@ fn parse_expect(block: &[Line], program: &mut Program) -> LResult<()> {
         within = Some(ground_term(&parse_factor(&mut t)?, &t.where_)?);
     }
     if kind == "undecided" && t.accept("because") {
-        words = py::split(&parse_string(&mut t)?).join(" ");
+        words = text::split(&parse_string(&mut t)?).join(" ");
     }
     t.end()?;
     let atom = ground(&atom, &t.where_)?;

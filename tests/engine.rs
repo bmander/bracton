@@ -621,8 +621,7 @@ fn values_units() {
 // What the engine calls decided must come out the same however open questions are answered.
 // Random programs, every combination of answers.
 
-/// A small generator of its own (SplitMix64): Python's Mersenne Twister is not to be had here,
-/// so the programs differ from the Python test's, but not in kind.
+/// A small generator of its own (SplitMix64), seeded so that every run tries the same programs.
 struct Rng(u64);
 
 impl Rng {

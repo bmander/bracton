@@ -70,7 +70,7 @@ impl Date {
         let ok = b.len() == 10 && b[4] == b'-' && b[7] == b'-'
             && b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit());
         if !ok {
-            return Err(format!("Invalid isoformat string: {}", crate::py::repr(text)));
+            return Err(format!("Invalid isoformat string: {}", crate::text::repr(text)));
         }
         let n = |s: &str| s.parse::<i64>().unwrap();
         Date::new(n(&text[0..4]), n(&text[5..7]), n(&text[8..10]))

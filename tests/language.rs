@@ -20,7 +20,7 @@ fn n(x: i64) -> Value {
     Value::int(x)
 }
 
-/// What holds, as Python's bool() would take it: nothing is false, an open question true.
+/// Whether something holds: nothing is false, an open question true.
 fn truthy(h: &Holds) -> bool {
     match h {
         Holds::Nothing => false,

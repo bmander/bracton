@@ -115,7 +115,7 @@ pub fn clean(s: &str) -> String {
     let s = re(&SUP, r"(?s)<sup>.*?</sup>").replace_all(s, "");
     let s = re(&TAG, r"<[^>]+>").replace_all(&s, "");
     let s = unescape(&s);
-    bracton::py::strip(&re(&SPACE, r"\s+").replace_all(&s, " ")).to_string()
+    bracton::text::strip(&re(&SPACE, r"\s+").replace_all(&s, " ")).to_string()
 }
 
 /// {number: {"title", "page", "paras"}} for every section in one of govinfo's pages.

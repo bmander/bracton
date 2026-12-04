@@ -1,7 +1,7 @@
 //! The declarations, rules and tables of some files, and what each cites, for the site's build.
 
 use bracton::lang::{self, Cite};
-use bracton::{fs, py};
+use bracton::{fs, text};
 use serde_json::{json, Map, Value as Json};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -26,13 +26,13 @@ pub fn cited(root: &Path, path: &Path) -> Result<File, String> {
     let program = lang::load(path, None).map_err(|e| e.to_string())?;
     let main = program.main();
     let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    let lines = py::splitlines(&text);
+    let lines = text::splitlines(&text);
     let mut blocks: BTreeMap<usize, Block> = BTreeMap::new();
     let mut first: Option<usize> = None;
     for (n, line) in lines.iter().enumerate() {
-        let indented = line.chars().next().map(py::is_space).unwrap_or(false);
-        let word = py::split(line).first().copied();
-        if indented && !py::strip(line).is_empty() && first.is_some() {
+        let indented = line.chars().next().map(text::is_space).unwrap_or(false);
+        let word = text::split(line).first().copied();
+        if indented && !text::strip(line).is_empty() && first.is_some() {
             let b = blocks.get_mut(&first.unwrap()).unwrap();
             b.code.push('\n');
             b.code.push_str(line);

@@ -28,7 +28,7 @@ fn page(pdf: &str, n: u32) -> String {
 }
 
 fn float(s: &str) -> f64 {
-    s.parse().unwrap_or_else(|_| fail(format!("could not convert string to float: {}", bracton::py::repr(s))))
+    s.parse().unwrap_or_else(|_| fail(format!("could not convert string to float: {}", bracton::text::repr(s))))
 }
 
 fn frequency(text: &str) -> String {
@@ -50,7 +50,7 @@ fn brackets(pdf: &str) {
             "-".to_string()
         };
         let width = 2 + if form == "new" { NEW.len() } else { OLD };
-        for line in bracton::py::splitlines(&text) {
+        for line in bracton::text::splitlines(&text) {
             let found: Vec<String> = money.captures_iter(line).map(|c| c[1].replace(',', "")).collect();
             if found.is_empty() {
                 continue;
@@ -81,7 +81,7 @@ fn manual(pdf: &str) {
         let text = page(pdf, n);
         let frequency = frequency(&text);
         let mut status: Option<&str> = None;
-        for line in bracton::py::splitlines(&text) {
+        for line in bracton::text::splitlines(&text) {
             for (name, code) in [("Married Filing Jointly", "joint"), ("Head of Household", "head"),
                                  ("Single or Married Filing Separately", "single")] {
                 if line.matches(name).count() == 2 {

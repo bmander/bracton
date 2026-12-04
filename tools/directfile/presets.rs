@@ -37,7 +37,7 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("the repository").to_path_buf()
 }
 
-/// An amount as a Decimal of Python's: the digits, with their sign, and the exponent.
+/// An amount as an exact decimal: the digits, with their sign, and the exponent.
 fn amount(text: &str) -> (i128, i32) {
     let s = text.replace(['$', ','], "");
     let bad = || -> ! { panic!("decimal.InvalidOperation: {:?}", s) };
@@ -66,7 +66,7 @@ fn aligned(a: (i128, i32), b: (i128, i32)) -> (i128, i128) {
     (at(a), at(b))
 }
 
-/// Python's str.splitlines.
+/// The lines of a text, split at any line boundary.
 fn splitlines(text: &str) -> Vec<&str> {
     let mut out = vec![];
     let mut start = 0;
@@ -108,8 +108,8 @@ fn answers(root: &Path, line_re: &Regex, text: &str) -> Vec<Json> {
     out
 }
 
-/// What a value is, in a message, as Python's str() writes it.
-fn py_str(v: Option<&Json>) -> String {
+/// What a value is, in a message: a string as it is, null as None, yes and no as True and False.
+fn text_of(v: Option<&Json>) -> String {
     match v {
         None | Some(Json::Null) => "None".into(),
         Some(Json::String(s)) => s.clone(),
@@ -141,7 +141,7 @@ fn preset(root: &Path, line_re: &Regex, tax_re: &Regex, path: &Path) -> Option<J
         let answer = form::ask(root, &request).unwrap_or_else(|e| panic!("{}: {}", stem, e));
         r = serde_json::from_str(&answer).expect("the form's answer");
         if truthy(r.get("problem")) {
-            eprintln!("{}: {}", stem, py_str(r.get("problem")));
+            eprintln!("{}: {}", stem, text_of(r.get("problem")));
             return None;
         }
         let questions = r["questions"].as_array().expect("questions");
@@ -174,7 +174,7 @@ fn preset(root: &Path, line_re: &Regex, tax_re: &Regex, path: &Path) -> Option<J
         }
     };
     if differs {
-        eprintln!("{}: the form works out {}, Direct File {}", stem, py_str(r.get("amount")), &expected[1]);
+        eprintln!("{}: the form works out {}, Direct File {}", stem, text_of(r.get("amount")), &expected[1]);
         return None;
     }
     let status = Regex::new(r"(?m)^# filing status: (\w+)").unwrap().captures(&text).expect("a filing status")[1].to_string();
@@ -182,7 +182,7 @@ fn preset(root: &Path, line_re: &Regex, tax_re: &Regex, path: &Path) -> Option<J
                 "facts": facts, "denied": denied}))
 }
 
-/// JSON as Python's json.dump writes it with separators (",", ":"): compact, and anything but
+/// JSON written compactly, with no spaces after separators, and anything but
 /// printable ASCII escaped.
 fn dump(v: &Json, out: &mut String) {
     match v {

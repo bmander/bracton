@@ -1,6 +1,8 @@
 //! A generic interface, built from the declarations alone.
 //!
-//!     bracton serve LEDGER [--port 8765]
+//! ```text
+//! bracton serve LEDGER [--port 8765]
+//! ```
 //!
 //! Serves one page on this machine only. It shows what is owed and why, asks the open questions,
 //! and records events, answers and challenges by appending them to LEDGER. Every change is checked
@@ -15,7 +17,7 @@ use crate::date::Date;
 use crate::engine::{Cell, Model, Suppose};
 use crate::lang::{self, Atom, Decl, Expr, Program};
 use crate::proof::{decisions_in, describe_event, render_with_rules, Of};
-use crate::py;
+use crate::text;
 use crate::types::Type;
 use crate::values::{show, Qty, Value};
 use crate::where_::Where;
@@ -379,7 +381,7 @@ fn text_of(v: Option<&Json>) -> String {
 /// And quoted, if it is a string.
 fn repr_of(v: Option<&Json>) -> String {
     match v {
-        Some(Json::String(s)) => py::repr(s),
+        Some(Json::String(s)) => text::repr(s),
         other => text_of(other),
     }
 }
@@ -399,9 +401,9 @@ fn field(data: &Json, key: &str) -> String {
 /// One value, as it would be written in a ledger. Refuses anything that is not one value, so
 /// that nothing typed into a field can add a block of its own.
 pub fn literal(text: &str, typ: Option<&Json>) -> Result<String, Refused> {
-    let text = py::strip(text);
+    let text = text::strip(text);
     if typ.and_then(|t| t.get("kind")).and_then(|k| k.as_str()) == Some("text") {
-        if text.contains('"') || text.chars().any(|c| !py::is_printable(c)) {
+        if text.contains('"') || text.chars().any(|c| !text::is_printable(c)) {
             return Err(Refused("text cannot hold a double quote or a control character".into()));
         }
         return Ok(format!("\"{}\"", text));
@@ -409,8 +411,8 @@ pub fn literal(text: &str, typ: Option<&Json>) -> Result<String, Refused> {
     if text.is_empty() {
         return Err(Refused("a value is missing".into()));
     }
-    if text.chars().any(|c| !py::is_printable(c)) || text.contains('#') || text.contains('"') {
-        return Err(Refused(format!("{} is not one value", py::repr(text))));
+    if text.chars().any(|c| !text::is_printable(c)) || text.contains('#') || text.contains('"') {
+        return Err(Refused(format!("{} is not one value", text::repr(text))));
     }
     let place = Where::words("the form");
     let mut t = lang::Tokens::new(text, &place, true).map_err(|e| Refused(e.to_string()))?;
@@ -418,7 +420,7 @@ pub fn literal(text: &str, typ: Option<&Json>) -> Result<String, Refused> {
     if let Err(e) = parsed {
         let s = e.to_string();
         let last = s.split_once(": ").map(|x| x.1.to_string()).unwrap_or(s);
-        return Err(Refused(format!("{}: {}", py::repr(text), last)));
+        return Err(Refused(format!("{}: {}", text::repr(text), last)));
     }
     Ok(text.to_string())
 }
@@ -429,13 +431,13 @@ pub fn reason(text: &str) -> Result<String, Refused> {
 
 pub fn day(v: Option<&Json>) -> Result<String, Refused> {
     let text = text_of(v);
-    Date::parse(py::strip(&text)).map(|d| d.to_string()).map_err(|_| Refused(format!("{} is not a date", repr_of(v))))
+    Date::parse(text::strip(&text)).map(|d| d.to_string()).map_err(|_| Refused(format!("{} is not a date", repr_of(v))))
 }
 
 fn atom_text(program: &Program, table: &indexmap::IndexMap<Rc<str>, Decl>, data: &Json) -> Result<String, Refused> {
     let pred = field(data, "pred");
     let Some(decl) = table.get(pred.as_str()) else {
-        return Err(Refused(format!("nothing declares {}", py::repr(&pred))));
+        return Err(Refused(format!("nothing declares {}", text::repr(&pred))));
     };
     let _ = program;
     let given: Vec<Json> = match get(data, "args") {
@@ -469,7 +471,7 @@ pub fn entry(program: &Program, data: &Json) -> Result<String, Refused> {
             if let Some(Json::Array(all)) = get(data, "attested") {
                 for a in all {
                     let who = literal(&field(a, "who"), None)?;
-                    let how = py::strip(&field(a, "via")).to_string();
+                    let how = text::strip(&field(a, "via")).to_string();
                     attested.push(if how.is_empty() { who } else { format!("{} via {}", who, reason(&how)?) });
                 }
             }

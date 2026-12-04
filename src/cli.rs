@@ -186,7 +186,7 @@ fn print_proof(model: &mut Model, of: Of, pad: &str, links: bool, out: &mut dyn 
     for (line, rule) in render_with_rules(model, of) {
         let _ = writeln!(out, "{}{}", pad, line);
         if let (true, Some(rule)) = (links, rule) {
-            let indent = line.chars().count() - crate::py::lstrip(&line).chars().count();
+            let indent = line.chars().count() - crate::text::lstrip(&line).chars().count();
             for url in rule.cited(&program).links(&program) {
                 let _ = writeln!(out, "{}{}  {}", pad, " ".repeat(indent), url);
             }
@@ -518,8 +518,8 @@ pub fn parse(argv: &[String]) -> Result<Command, (i32, String, bool)> {
     }
     let known = ["state", "explain", "ask", "audit", "reconcile", "cases", "lsp", "serve"];
     if !known.contains(&command.as_str()) {
-        return fail(USAGE, format!("argument command: invalid choice: {} (choose from {})", crate::py::repr(command),
-            known.iter().map(|k| crate::py::repr(k)).collect::<Vec<_>>().join(", ")));
+        return fail(USAGE, format!("argument command: invalid choice: {} (choose from {})", crate::text::repr(command),
+            known.iter().map(|k| crate::text::repr(k)).collect::<Vec<_>>().join(", ")));
     }
     let usage = usage_of(command);
     let fail = |text: String| Err((2, format!("{}\nbracton {}: error: {}\n", usage, command, text), false));
@@ -565,7 +565,7 @@ pub fn parse(argv: &[String]) -> Result<Command, (i32, String, bool)> {
                 let v = value("--as-of")?;
                 match Date::parse(&v) {
                     Ok(d) => as_of = Some(d),
-                    Err(_) => return fail(format!("argument --as-of: invalid fromisoformat value: {}", crate::py::repr(&v))),
+                    Err(_) => return fail(format!("argument --as-of: invalid fromisoformat value: {}", crate::text::repr(&v))),
                 }
             }
             "--links" if command == "explain" => links = true,
@@ -573,21 +573,21 @@ pub fn parse(argv: &[String]) -> Result<Command, (i32, String, bool)> {
                 let v = value("--jobs/-j")?;
                 match v.parse::<i64>() {
                     Ok(n) => jobs = n.max(1) as usize,
-                    Err(_) => return fail(format!("argument --jobs/-j: invalid int value: {}", crate::py::repr(&v))),
+                    Err(_) => return fail(format!("argument --jobs/-j: invalid int value: {}", crate::text::repr(&v))),
                 }
             }
             "--port" if command == "serve" => {
                 let v = value("--port")?;
                 match v.parse::<u16>() {
                     Ok(n) => port = n,
-                    Err(_) => return fail(format!("argument --port: invalid int value: {}", crate::py::repr(&v))),
+                    Err(_) => return fail(format!("argument --port: invalid int value: {}", crate::text::repr(&v))),
                 }
             }
             "--open" if command == "serve" => open = true,
             _ if flag.starts_with("-j") && command == "cases" && flag.len() > 2 => {
                 match flag[2..].parse::<i64>() {
                     Ok(n) => jobs = n.max(1) as usize,
-                    Err(_) => return fail(format!("argument --jobs/-j: invalid int value: {}", crate::py::repr(&flag[2..]))),
+                    Err(_) => return fail(format!("argument --jobs/-j: invalid int value: {}", crate::text::repr(&flag[2..]))),
                 }
             }
             _ => return Err((2, format!("{}\nbracton: error: unrecognized arguments: {}\n", USAGE, a), false)),

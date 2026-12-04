@@ -118,7 +118,7 @@ impl fmt::Display for Type {
 pub fn parse_type(t: &mut Tokens, units: &indexmap::IndexMap<String, Unit>) -> Result<Type, LangError> {
     let (kind, text) = t.next();
     if kind != "name" {
-        return Err(t.error(format!("expected a type, found {}", crate::py::repr(&text))));
+        return Err(t.error(format!("expected a type, found {}", crate::text::repr(&text))));
     }
     if text == "one" {
         t.expect("of")?;
@@ -128,7 +128,7 @@ pub fn parse_type(t: &mut Tokens, units: &indexmap::IndexMap<String, Unit>) -> R
         loop {
             let (kind, text) = t.next();
             if kind != "sym" {
-                return Err(t.error(format!("a choice is a symbol, such as :single; found {}", crate::py::repr(&text))));
+                return Err(t.error(format!("a choice is a symbol, such as :single; found {}", crate::text::repr(&text))));
             }
             choices.push(text.as_str().into());
             labels.push(if t.peek().0 == "str" { crate::lang::unquoted(&t.next().1) } else { String::new() });
@@ -155,7 +155,7 @@ pub fn parse_type(t: &mut Tokens, units: &indexmap::IndexMap<String, Unit>) -> R
         let (kind, below) = t.next();
         match units.get(&below) {
             Some(u) if kind == "name" => powers.push((u.clone(), -1)),
-            _ => return Err(t.error(format!("{} is not a unit", crate::py::repr(&below)))),
+            _ => return Err(t.error(format!("{} is not a unit", crate::text::repr(&below)))),
         }
     }
     powers.sort_by(|a, b| a.0.name.cmp(&b.0.name));

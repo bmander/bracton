@@ -240,7 +240,7 @@ impl From<ValueProblem> for EvalErr {
 impl fmt::Display for EvalErr {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            EvalErr::Key(n) => write!(f, "{}", crate::py::repr(n)),
+            EvalErr::Key(n) => write!(f, "{}", crate::text::repr(n)),
             EvalErr::Nothing(t) | EvalErr::Problem(t) => f.write_str(t),
         }
     }

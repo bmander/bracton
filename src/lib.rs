@@ -15,7 +15,7 @@ pub mod names;
 pub mod num;
 pub mod project;
 pub mod proof;
-pub mod py;
+pub mod text;
 pub mod serve;
 pub mod types;
 pub mod values;

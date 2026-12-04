@@ -82,7 +82,7 @@ pub fn on(kinds: &[&str]) -> Got {
 }
 
 /// The cell's winner checked by its proof, and its value written as `show` writes it (or as
-/// `str` does in Python, with `plain`).
+/// plain text, with `plain`).
 pub fn got(m: &mut Model, cell: Option<Cell>, plain: bool) -> Got {
     let Some(cell) = cell.filter(|c| !c.holding.is_empty()) else { return Got::Nothing };
     match m.winner(&cell) {

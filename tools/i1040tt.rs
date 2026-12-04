@@ -114,7 +114,7 @@ fn eic(pdf: &str, year: i64) {
     let mut found: BTreeMap<i64, (i64, Vec<Cell>)> = BTreeMap::new();
     for page in whole[start..].split('\u{c}') {
         let mut notes: BTreeMap<String, Vec<(i64, i64, i64, i64)>> = BTreeMap::new();
-        let flat = bracton::py::split(page).join(" ");
+        let flat = bracton::text::split(page).join(" ");
         for c in note.captures_iter(&flat).filter_map(|c| c.ok()) {
             notes.entry(c[1].to_string()).or_default()
                 .push((number(&c[2]), number(&c[3]), children_of(&c[4]), number(&c[5])));

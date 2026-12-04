@@ -15,7 +15,7 @@
 //! bracton = "0.1"                      # the version of the language its files are written in
 //! ```
 
-use crate::{fs, names, py, VERSION};
+use crate::{fs, names, text, VERSION};
 use std::path::{Path, PathBuf};
 
 pub const MARKER: &str = "bracton.toml";
@@ -91,19 +91,19 @@ pub fn read(root: &Path) -> Result<Project, ProjectError> {
     let mut values = vec![];
     for field in FIELDS {
         match data.get(field) {
-            Some(toml::Value::String(s)) if !py::strip(s).is_empty() => values.push(s.clone()),
+            Some(toml::Value::String(s)) if !text::strip(s).is_empty() => values.push(s.clone()),
             _ => return Err(ProjectError(format!("{}: {} is required, as text in quotes: {} = \"...\"", shown, field, field))),
         }
     }
     let (name, description, wanted) = (values[0].clone(), values[1].clone(), values[2].clone());
     if !is_name(&name) {
         return Err(ProjectError(format!("{}: name is a name as the language writes them, of letters, digits \
-            and _; not {}", shown, py::repr(&name))));
+            and _; not {}", shown, text::repr(&name))));
     }
     let parts: Vec<&str> = wanted.split('.').collect();
     if parts.len() != 2 || !parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit())) {
         return Err(ProjectError(format!("{}: bracton is the version of the language, such as \"0.1\"; not {}",
-            shown, py::repr(&wanted))));
+            shown, text::repr(&wanted))));
     }
     if version(&wanted) > version(VERSION) {
         return Err(ProjectError(format!("{}: this project is written in Bracton {}, and this is Bracton {}",

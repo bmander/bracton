@@ -13,7 +13,9 @@
 //! site's build packs (rules/title26, what was published that they rest on, and bracton.toml), or
 //! here, for the tests.
 //!
-//!     ask(root, r#"{"year": 2018, "facts": [], "denied": []}"#)
+//! ```text
+//! ask(root, r#"{"year": 2018, "facts": [], "denied": []}"#)
+//! ```
 
 use crate::engine::{Model, Suppose};
 use crate::interview::{none_wording, wording, Interview, Question};
@@ -23,7 +25,7 @@ use crate::proof::{render_with_rules, Named, Of};
 use crate::types::Type;
 use crate::values::{show, Value};
 use crate::where_::Where;
-use crate::{fs, py};
+use crate::{fs, text};
 use num_bigint::BigInt;
 use num_integer::Integer;
 use num_traits::Signed;
@@ -78,7 +80,7 @@ pub fn to_name(text: &str) -> Result<String, String> {
     let name = words.join("_");
     let first = name.chars().next();
     if name.is_empty() || !names::starts_name(first.unwrap()) || names::scan_name(&name, 0) != name.len() {
-        return Err(format!("a name starts with a letter, as acme does, not {}", py::repr(text)));
+        return Err(format!("a name starts with a letter, as acme does, not {}", text::repr(text)));
     }
     if lang::reserved(&name) {
         return Err(format!("{} is a word the rules use; choose another name", name));
@@ -89,7 +91,7 @@ pub fn to_name(text: &str) -> Result<String, String> {
 /// A number as a decimal literal writes it: its sign, its digits, and the power of ten they are
 /// multiplied by. None if it is not one.
 fn decimal(text: &str) -> Option<(bool, String, i64)> {
-    let t = py::strip(text).replace('_', "");
+    let t = text::strip(text).replace('_', "");
     let (negative, t) = match t.as_bytes().first() {
         Some(b'-') => (true, &t[1..]),
         Some(b'+') => (false, &t[1..]),
@@ -110,7 +112,7 @@ fn decimal(text: &str) -> Option<(bool, String, i64)> {
 }
 
 fn grouped(digits: &str) -> String {
-    py::grouped(digits)
+    text::grouped(digits)
 }
 
 /// `f"${n:,.2f}"` of a Decimal: rounded half to even.
@@ -157,7 +159,7 @@ fn plain_number(negative: bool, digits: &str, exponent: i64) -> String {
 
 /// What was typed, as the ledger writes a value of that type; an error if it is not one.
 pub fn read(text: &str, typ: Option<&Type>) -> Result<String, String> {
-    let text = py::strip(text);
+    let text = text::strip(text);
     if text.is_empty() {
         return Err("nothing was entered".into());
     }
@@ -526,7 +528,7 @@ fn answered(program: &Program, a: &Json) -> Result<Json, String> {
 fn year_of(req: &Json) -> Result<i64, String> {
     match req.get("year") {
         Some(Json::Number(n)) => n.as_i64().ok_or_else(|| format!("invalid year: {}", n)),
-        Some(Json::String(s)) => py::strip(s).parse().map_err(|_| format!("invalid literal for int() with base 10: {}", py::repr(s))),
+        Some(Json::String(s)) => text::strip(s).parse().map_err(|_| format!("invalid literal for int() with base 10: {}", text::repr(s))),
         _ => Err("KeyError: 'year'".into()),
     }
 }

@@ -189,7 +189,7 @@ fn a_wrong_figure_would_show() {
     })
 }
 
-/// All of the tables, and section 4, as `python3 -m tests.test_withholding` reported them.
+/// A report of all of the tables, and section 4: run with `--ignored --nocapture`.
 #[test]
 #[ignore = "a report, not a test: all of the tables"]
 fn report() {

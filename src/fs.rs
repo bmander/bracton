@@ -22,14 +22,14 @@ fn in_memory<T>(f: impl FnOnce(&BTreeMap<PathBuf, String>) -> T) -> Option<T> {
 pub fn read_to_string(path: &Path) -> io::Result<String> {
     if let Some(found) = in_memory(|files| files.get(path).cloned()) {
         return found.ok_or_else(|| io::Error::new(io::ErrorKind::NotFound,
-            format!("[Errno 2] No such file or directory: {}", crate::py::repr(&path.to_string_lossy()))));
+            format!("[Errno 2] No such file or directory: {}", crate::text::repr(&path.to_string_lossy()))));
     }
     std::fs::read_to_string(path).map_err(|e| describe(e, path))
 }
 
 /// An error as it reads: what went wrong, and the file.
 fn describe(e: io::Error, path: &Path) -> io::Error {
-    let p = crate::py::repr(&path.to_string_lossy());
+    let p = crate::text::repr(&path.to_string_lossy());
     let text = match e.kind() {
         io::ErrorKind::NotFound => format!("[Errno 2] No such file or directory: {}", p),
         io::ErrorKind::PermissionDenied => format!("[Errno 13] Permission denied: {}", p),
