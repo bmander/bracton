@@ -114,13 +114,19 @@ def cmd_explain(args):
             print()
         first = False
         print(headline(key, cell))
-        for inst in cell.holding:
-            for line, rule in render(model, inst, with_rules=True):
-                print("  " + line)
+
+        def proof(of, pad):
+            for line, rule in render(model, of, with_rules=True):
+                print(pad + line)
                 for url in rule.links if args.links and rule is not None else ():
-                    print("  " + " " * (len(line) - len(line.lstrip())) + "  " + url)
+                    print(pad + " " * (len(line) - len(line.lstrip())) + "  " + url)
+        for inst in cell.holding:
+            proof(inst, "  ")
         for issue in sorted(cell.issues, key=lambda i: i.text):
             print(f"  {issue.kind}: {issue.text}")
+            for v in model.violations:
+                if v.issue == issue:
+                    proof(v, "    ")
     return 0
 
 

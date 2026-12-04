@@ -1,0 +1,36 @@
+public sec7701 "Definitions: 26 U.S.C. 7701(a)(1) (United States Code, 2024 edition, page 4006)"
+# What kind of person a taxpayer is. Section 7701(a)(1) names the kinds a person may be: an
+# individual, a trust, an estate, a partnership, an association, a company or a corporation. The
+# Code keeps them apart outright only for a partnership, which (a)(2) makes something "not, within
+# the meaning of this title, a trust or estate or a corporation". The regulations under section
+# 7701 classify each organization once: as a trust under section 301.7701-4, or else as a business
+# entity, "either a corporation or a partnership" (301.7701-1(b), 301.7701-2(a)); and an individual
+# is not an organization. Read into the text: a person is one kind of person, not two, so an
+# individual, a trust, an estate and a corporation are each none of the others. Where a ledger says
+# a taxpayer is two of them, both are undecided, and so is everything that rests on either: the law
+# does not say which is wrong.
+#
+# The kinds are declared where they are read: an individual and an estate in sec1.brac, a trust by
+# the regulation in reg301_7701_4.brac, a corporation in elsewhere.brac. Section 1 uses this file,
+# so the exclusion holds wherever they are read.
+#
+# Not encoded: a partnership, an association or a company, which no encoded section reads; an
+# entity disregarded as separate from its owner (301.7701-2(a), 301.7701-3), which is not a person
+# of its own but its owner's branch or division; and the special treatment some provisions of the
+# Code give some organizations (301.7701-1(b)).
+
+use rules.title26.elsewhere            # a corporation
+use rules.title26.sec1                 # an individual, an estate
+use rules.title26.reg301_7701_4        # a trust
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/7701"
+
+types Taxpayer: party
+
+exclusive 7701(a)(1) "a person: an individual, a trust, an estate or a corporation, and not two of them"
+    cites "shall be construed to mean and include an individual, a trust, estate, partnership, association, company or corporation"
+    individual(Taxpayer)
+    trust(Taxpayer)
+    estate(Taxpayer)
+    corporation(Taxpayer)

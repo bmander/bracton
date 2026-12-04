@@ -468,3 +468,118 @@ class Stubs(Files):
             self.model('fact income(X) = A\n    attested by X\n', "assume income(a) = $5\n")
         with self.assertRaisesRegex(lang.LangError, "cannot hold a assume"):
             self.model(self.RULES + "assume taxable_income(a, 2018) = $5\n")
+
+
+class Contradictions(Files):
+    """Premises the law says cannot all be so: each is undecided, and so is all that rests on it."""
+    KINDS = ('types T: party, Y: number, A: USD\n'
+             'fact individual(T) "an individual"\n    attested by T\n'
+             'fact trust_deed(T) "a deed of trust"\n    attested by T\n'
+             'fact estate(T) "an estate"\n    attested by T\n'
+             'fact member(T) "a member of a business"\n    attested by T\n'
+             'fact income(T, Y) = A "income"\n    attested by T\n'
+             'judgment conserving(T) "Does {T} hold property to conserve it?"\n'
+             '    answered by T\n    open to :secretary\n    settled by :court\n'
+             'rule trust "a trust: a deed, to conserve property"\n    trust(T)\n    when\n'
+             '        trust_deed(T)\n        judged conserving(T)\n'
+             'exclusive kinds "an individual, a trust or an estate, and not two of them"\n'
+             '    individual(T)\n    trust(T)\n    estate(T)\n'
+             'rule tax "a tax on an individual"\n    tax(T, Y) = A * 10%\n    when\n'
+             '        individual(T)\n        income(T, Y) = A\n'
+             'rule other "a tax on the rest"\n    other_tax(T, Y) = A * 20%\n    when\n'
+             '        income(T, Y) = A\n        not individual(T)\n')
+
+    @staticmethod
+    def events(who, *facts):
+        return "".join(f"event {f}({who}) on 2026-01-01 attested by {who}\n" for f in facts) + \
+            f"event income({who}, 2025) = $100 on 2026-01-01 attested by {who}\n"
+
+    YES = 'answer conserving(ana) is yes on 2026-01-02 by ana for ana because "x"\n'
+    NO = 'answer conserving(ana) is no on 2026-01-02 by ana for ana because "x"\n'
+
+    def issues(self, m, pred, *args):
+        return " ".join(sorted(i.text for i in m.cell(pred, args).issues))
+
+    def test_both_so(self):
+        m = self.model(self.KINDS, self.events("ana", "individual", "trust_deed") + self.YES
+                       + self.events("bo", "individual"))
+        for pred, args in (("individual", (S("ana"),)), ("trust", (S("ana"),)),
+                           ("tax", (S("ana"), 2025)), ("other_tax", (S("ana"), 2025))):
+            self.assertEqual(self.value(m, pred, *args), "undecided", pred)
+            self.assertIn("individual(ana) and trust(ana) cannot both be so (law/kinds",
+                          self.issues(m, pred, *args))
+        self.assertEqual([i.kind for i in m.cell("tax", (S("ana"), 2025)).issues], ["inconsistent"])
+        # one who is only an individual is not touched
+        self.assertEqual(str(self.value(m, "tax", S("bo"), 2025)), "$10.00")
+        self.assertIsNone(self.value(m, "other_tax", S("bo"), 2025))
+        verify(m, m.cell("tax", (S("bo"), 2025)).winner)
+        [v] = m.violations
+        self.assertTrue(v.certain)
+        from bracton.proof import render
+        lines = render(m, v)
+        self.assertEqual(lines[0], "contradiction law/kinds")
+        self.assertIn("  individual(ana)    [attested by ana, 2026-01-01]", lines)
+        self.assertTrue(any("conserving(ana)?  yes: judged by ana" in l for l in lines))
+
+    def test_as_what_is_open_goes(self):
+        """Whatever is called decided comes out the same however the open questions go."""
+        events = self.events("ana", "individual", "trust_deed")
+        m = self.model(self.KINDS, events)
+        self.assertEqual(self.value(m, "tax", S("ana"), 2025), "undecided")
+        said = self.issues(m, "tax", S("ana"), 2025)
+        self.assertIn("Does ana hold property to conserve it?", said)
+        self.assertIn("individual(ana) and trust(ana) may both be so, which cannot be", said)
+        self.assertFalse(m.violations[0].certain)
+        self.assertEqual(str(self.value(self.model(self.KINDS, events + self.NO), "tax", S("ana"), 2025)), "$10.00")
+        self.assertEqual(self.value(self.model(self.KINDS, events + self.YES), "tax", S("ana"), 2025), "undecided")
+
+    def test_round_after_round(self):
+        """What a contradiction leaves undecided may bring another within reach."""
+        rules = self.KINDS + ('rule nonperson "a trust that is not an individual"\n    nonperson(T)\n    when\n'
+                              '        trust(T)\n        not individual(T)\n'
+                              'contradiction no-members "what is not a person has no members"\n    when\n'
+                              '        nonperson(T)\n        member(T)\n')
+        m = self.model(rules, self.events("ana", "individual", "trust_deed", "member") + self.YES)
+        self.assertEqual(self.value(m, "member", S("ana")), "undecided")
+        self.assertIn("nonperson(ana) and member(ana) may both be so", self.issues(m, "member", S("ana")))
+        self.assertEqual(len(m.violations), 2)
+
+    def test_conditions(self):
+        rules = ('fact spouse(T: party, P: party) "a spouse"\n    attested by T\n'
+                 'fact age(T: party) = N: number "age in years"\n    attested by T\n'
+                 'contradiction spouses "no more than one spouse at once"\n    when\n'
+                 '        spouse(T, _)\n        N = count of spouse(T, _)\n        N > 1\n'
+                 'contradiction age "an age is not less than nothing"\n    when\n'
+                 '        age(_) = N\n        N < 0\n')
+        m = self.model(rules, "".join(f"event spouse(ana, {p}) on 2026-01-01 attested by ana\n" for p in ("bo", "cy"))
+                       + "event spouse(dee, bo) on 2026-01-01 attested by dee\n"
+                       + "event age(ana) = -1 on 2026-01-01 attested by ana\n"
+                       + "event age(dee) = 30 on 2026-01-01 attested by dee\n")
+        self.assertEqual(self.value(m, "spouse", S("ana"), S("bo")), "undecided")
+        self.assertEqual(self.value(m, "spouse", S("ana"), S("cy")), "undecided")
+        self.assertIs(self.value(m, "spouse", S("dee"), S("bo")), True)
+        self.assertIn("age(ana) = -1 cannot be so (law/age", self.issues(m, "age", S("ana")))
+        self.assertEqual(str(self.value(m, "age", S("dee"))), "30")
+
+    def test_not_asked(self):
+        """An individual is not asked whether it is also an estate."""
+        from bracton.interview import Interview
+        rules = self.KINDS + 'rule estate-tax "a tax on an estate"\n    estate_tax(T)\n    when\n        estate(T)\n'
+        asked = lambda events: [q.pred for q in Interview(self.model(rules, events)).questions("estate_tax", (S("ana"),))]
+        self.assertEqual(asked(""), ["estate"])
+        self.assertEqual(asked(self.events("ana", "individual")), [])
+        # where the other premise is still open, the question stands
+        self.assertEqual(asked(self.events("ana", "trust_deed")), ["estate"])
+
+    def test_refused(self):
+        self.refuses(self.KINDS + 'contradiction c\n    when\n        individual(T)\n        not estate(T)\n',
+                     "contradiction c rests on what is not so")
+        self.refuses(self.KINDS + 'exclusive e\n    individual(T)\n', "fewer than two")
+        self.refuses(self.KINDS + 'exclusive e\n    individual(T)\n    corporation(T)\n',
+                     "nothing declares or concludes corporation")
+        self.refuses(self.KINDS + 'exclusive e\n    individual(T)\n    income(T)\n', "income takes 2 argument")
+        self.refuses(self.KINDS + 'exclusive e\n    individual(T)\n    income(P, _) = _\n', "written only once")
+        self.refuses(self.KINDS + 'contradiction c\n    individual(T)\n', "`when` goes on a line of its own")
+        self.refuses(self.KINDS + 'contradiction c\n    when\n        1 > 0\n', "reads nothing")
+        with self.assertRaisesRegex(lang.LangError, "cannot hold a contradiction"):
+            self.model(self.KINDS, 'contradiction c\n    when\n        individual(ana)\n')

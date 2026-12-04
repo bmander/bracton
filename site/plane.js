@@ -24,7 +24,7 @@
   // ---- Bracton, coloured the way the editor grammar colours it
 
   const WORDS = new Set(('rule table fact term judgment event answer public use types link row when where not and or of for by ' +
-    'attested otherwise unencoded overrides disapplies cites source sum min max count latest over').split(' '));
+    'attested otherwise unencoded overrides disapplies cites source sum min max count latest over contradiction exclusive').split(' '));
   const TOKEN = /(#.*$)|("(?:[^"]|"")*")|([A-Za-z_][\w]*)|(\s+)|(.)/g;
 
   function tokens(line, first, concludes) {
@@ -127,6 +127,7 @@
   const firstWord = text => text.trim().split(/\s+/)[0];
   for (const b of blocks) {
     const kind = firstWord(b.lines[0]), label = b.lines[0].trim().split(/\s+/)[1];
+    if (kind === 'contradiction' || kind === 'exclusive') continue;      // it concludes and declares nothing
     if (kind !== 'rule' && kind !== 'table') {            // a fact, a term, a judgment: what the name means
       const named = /^\w+\s+([A-Za-z_]\w*)\s*\(/.exec(b.lines[0]);
       if (named) { b.declares = named[1].toLowerCase(); declared.set(b.declares, b); }

@@ -5,10 +5,11 @@ predicate and its arguments) all the rules that speak about it are collected; th
 prevailing rule takes out are removed; what is left is the conclusion.
 
 There are three outcomes, not two. A conclusion may hold, not hold, or be *undecided*,
-because it turns on a judgment nobody has made, a fact the parties dispute, or two rules
-that conflict with neither prevailing. The engine never guesses at an undecided matter; it
-carries the open issue forward to whatever depends on it. An issue that cannot make a
-difference, because some other rule settles the matter, is dropped on the way.
+because it turns on a judgment nobody has made, a fact the parties dispute, two rules
+that conflict with neither prevailing, or premises the law says cannot all be so. The engine
+never guesses at an undecided matter; it carries the open issue forward to whatever depends
+on it. An issue that cannot make a difference, because some other rule settles the matter,
+is dropped on the way.
 """
 
 from __future__ import annotations
@@ -16,8 +17,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
-from .lang import (IMPLICIT, Answer, Atom, first_read, Bin, Both, Call, Cmp, Either, Event, Judged, Lit, Lookup, Not,
-                   Program, Rule, Sum, Unencoded, Var, Wild, show_expr)
+from .lang import (IMPLICIT, Answer, Atom, first_read, Bin, Both, Call, Cmp, Contradiction, Either, Event, Judged, Lit,
+                   Lookup, Not, Program, Rule, Sum, Unencoded, Var, Wild, show_expr, variables)
 from .types import mismatch
 from .where import Said
 from .values import ANY, UNKNOWN, Quantity, Symbol, ValueProblem, arith, call, compare, show
@@ -34,7 +35,7 @@ def show_key(pred, args, value=True) -> str:
 
 @dataclass(frozen=True)
 class Issue:
-    kind: str                   # judgment | disputed | conflict | gap | error
+    kind: str                   # judgment | disputed | conflict | inconsistent | gap | error
     pred: str
     args: tuple
     text: str
@@ -121,6 +122,35 @@ class Cell:
         return frozenset().union(*(i.issues for i in self.holding))
 
 
+def reads(premises) -> list:
+    """The instances some premises read, each once."""
+    out = [p.inst for p in premises if isinstance(p, Read)]
+    out += [i for p in premises if isinstance(p, Total) for i in p.insts]
+    return list({id(i): i for i in out}.values())
+
+
+@dataclass
+class Violation:
+    """Premises that a contradiction says cannot all be so, and that are; or that may be, as the
+    open issues they turn on are answered."""
+    contradiction: Contradiction
+    premises: list
+    issue: Issue
+    issues: frozenset           # what each premise is left undecided on: the issue, and those it turns on
+
+    @property
+    def certain(self) -> bool:
+        return self.issues == {self.issue}
+
+    @property
+    def read(self) -> list:
+        """What it reads, each of which it leaves undecided."""
+        return reads(self.premises)
+
+    def __str__(self):
+        return self.issue.text
+
+
 class Step:
     """The state of matching one rule's body."""
 
@@ -180,7 +210,26 @@ class Model:
         self._given: dict = {}              # a term worked out for the arguments given: its rules
         self.answers = self._accept_answers()
         self.contested = self._accept_challenges()
-        self._run()
+        # Premises a contradiction finds all so are each undecided, and so is all that rests on
+        # them; worked out again with them so, that may bring others in reach, and so on. Taking
+        # something from holding to undecided cannot make anything else hold that did not, so
+        # each round finds what the one before did, and more, until there is no more.
+        self._forced: dict[tuple, frozenset] = {}   # (pred, args): the issues it is undecided on
+        self.violations: list[Violation] = []
+        before, found = list(self.warnings), set()
+        while True:
+            self._run()
+            new = [(key, v) for key, v in self._contradicted() if key not in found]
+            if not new:
+                break
+            for key, v in new:
+                found.add(key)
+                self.violations.append(v)
+                for inst in v.read:
+                    k = (inst.pred, inst.args)
+                    self._forced[k] = self._forced.get(k, frozenset()) | v.issues
+            self.warnings, self.asked, self.tables, self._indexes = list(before), set(), {}, {}
+            self._now, self._time, self._given = {}, {}, {}
 
     # ---- what counts as established
 
@@ -779,6 +828,14 @@ class Model:
     # ---- deciding between rules that speak about the same key
 
     def _settle(self, pred, args, instances) -> Cell:
+        cell = self._decide(pred, args, instances)
+        forced = self._forced.get((pred, args))
+        if forced:
+            for i in cell.holding:
+                i.final, i.issues = UNDECIDED, i.issues | forced
+        return cell
+
+    def _decide(self, pred, args, instances) -> Cell:
         def decide(inst: Instance) -> str:
             if inst.final:
                 return inst.final
@@ -827,6 +884,47 @@ class Model:
         for i in perhaps:
             i.final, i.issues = UNDECIDED, issues
         return Cell(instances, perhaps)
+
+    # ---- contradictions
+
+    def _contradicted(self):
+        """(key, Violation) for each way a contradiction's premises are, or may be, all so."""
+        for n, c in enumerate(self.program.contradictions):
+            for step, failed in self._match(c.body, 0, Step()):
+                if failed:
+                    continue
+                names = sorted(step.env)
+                args = tuple(step.env[k] for k in names)
+                read = reads(step.premises)
+                said = " and ".join(map(str, read))
+                about = f"{c.label}" + (f": {c.gloss}" if c.gloss else "")
+                every = "" if len(read) == 1 else " both" if len(read) == 2 else " all"
+                text = (f"{said} may{every} be so, which cannot be ({about})" if step.issues else
+                        f"{said} cannot{every} be so ({about})")
+                issue = Issue("inconsistent", c.label, args, text)
+                yield (n, tuple(zip(names, map(show, args)))), \
+                    Violation(c, step.premises, issue, step.issues | {issue})
+
+    def ruled_out(self, pred, args) -> bool:
+        """Whether pred(args) could be so only in contradiction with what is established: some
+        contradiction's other premises all hold, and nothing they rest on is open."""
+        for c in self.program.contradictions:
+            for j, lit in enumerate(c.body):
+                if not isinstance(lit, Atom) or lit.pred != pred or \
+                        not (lit.value is IMPLICIT or isinstance(lit.value, Wild)):
+                    continue                    # one value of several is not all of them
+                env = {}
+                try:
+                    if not all(self._unify(p, a, env) for p, a in zip(lit.args, args)):
+                        continue
+                    if not variables(Atom(pred, lit.args)) <= env.keys():
+                        continue
+                    for step, failed in self._match(c.body[:j] + c.body[j + 1:], 0, Step(env)):
+                        if not failed and not step.issues:
+                            return True
+                except (KeyError, ValueProblem, Nothing):
+                    continue
+        return False
 
     @staticmethod
     def _said_by(inst):

@@ -7,7 +7,8 @@ the walk down that rule until it is answered. A fact is asked of the person it i
 by one of its own arguments); what an authority attests is taken as the record has it.
 
 Asked again after each answer, the questions move down the rules, until there are none: the goal is
-then decided by what is known, as far as the rules are written."""
+then decided by what is known, as far as the rules are written. What a contradiction rules out, given
+what is known, is not asked about: an individual is not asked whether it is also a trust."""
 
 from __future__ import annotations
 
@@ -73,6 +74,9 @@ class Interview:
         if key in self.memo:
             return self.memo[key]
         if key in visiting:
+            return []
+        if None not in pattern and self.model.ruled_out(pred, pattern):
+            self.memo[key] = []                         # it cannot be so: nothing to ask
             return []
         if pred in self.program.facts or self.is_stub(pred):
             self.memo[key] = found = self._fact(pred, pattern)

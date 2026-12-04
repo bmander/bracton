@@ -40,9 +40,9 @@ from .where import Where
 
 ERROR, WARNING = 1, 2
 FUNCTION, KEYWORD = 3, 14
-LABELLED = ("rule", "table", "overrides", "disapplies", "use")      # lines that write labels, or a file
-HEAD = re.compile(r'(?:rule|table)\s+(?P<label>[^\s"]+)|(?:fact|term|judgment|event)\s+(?P<pred>[^\s"(]+)')
-SYMBOL_KINDS = {"rule": 12, "table": 18, "fact": 8, "term": 14, "judgment": 11, "event": 24}
+LABELLED = ("rule", "table", "contradiction", "exclusive", "overrides", "disapplies", "use")  # lines that write labels, or a file
+HEAD = re.compile(r'(?:rule|table|contradiction|exclusive)\s+(?P<label>[^\s"]+)|(?:fact|term|judgment|event)\s+(?P<pred>[^\s"(]+)')
+SYMBOL_KINDS = {"rule": 12, "table": 18, "contradiction": 12, "exclusive": 12, "fact": 8, "term": 14, "judgment": 11, "event": 24}
 DECLARED_AS = {lang.FactDecl: "fact", lang.TermDecl: "term", lang.JudgmentDecl: "judgment"}
 
 
@@ -88,7 +88,8 @@ def concluding(program, pred) -> list:
 
 def labels(line: str):
     """(kind, text, start, end) for each rule label a line writes, or the file it uses, as
-    written: the word after `rule`, `table` or `use`, and those after `overrides` or `disapplies`."""
+    written: the word after `rule`, `table`, `contradiction`, `exclusive` or `use`, and those after
+    `overrides` or `disapplies`."""
     code = lang.strip_comment(line)
     first = lang.word(code) if code.strip() else ""
     if first not in LABELLED:
@@ -98,7 +99,7 @@ def labels(line: str):
         if first == "disapplies" and m.group() == "for":
             return
         yield ("use" if first == "use" else "label"), m.group(), offset + m.start(), offset + m.end()
-        if first in ("rule", "table", "use"):
+        if first not in ("overrides", "disapplies"):
             return                              # only the first word after it
 
 

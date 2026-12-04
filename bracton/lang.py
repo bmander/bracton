@@ -194,8 +194,25 @@ def published(source: "Source", label: str) -> str:
     return ""
 
 
+class Cited:
+    """What a rule or a contradiction encodes: where its text is published, and what it quotes."""
+
+    @property
+    def url(self) -> str:
+        """The published text this encodes: its own source, or its file's link for its label."""
+        return self.source or published(self.ruleset, self.label.split("/", 1)[1])
+
+    @property
+    def links(self) -> list[str]:
+        """Its address, and that of each place it cites, opening at the words it takes from there."""
+        own = self.label.split("/", 1)[1]
+        cited = list(dict.fromkeys(c.url for c in self.cites if c.url))
+        mine = [] if any(c.place == own and c.url for c in self.cites) else [self.url]
+        return [u for u in mine + cited if u]
+
+
 @dataclass
-class Rule:
+class Rule(Cited):
     label: str                  # ruleset/label
     gloss: str
     head: Atom | None           # None: the rule only takes another rule out of play
@@ -211,18 +228,26 @@ class Rule:
     source: str = ""            # where the text it encodes is published, if its file's links miss
     cites: tuple = ()           # the words it takes from that text
 
-    @property
-    def url(self) -> str:
-        """The published text this rule encodes: its own source, or its file's link for its label."""
-        return self.source or published(self.ruleset, self.label.split("/", 1)[1])
 
-    @property
-    def links(self) -> list[str]:
-        """Its address, and that of each place it cites, opening at the words it takes from there."""
-        own = self.label.split("/", 1)[1]
-        cited = list(dict.fromkeys(c.url for c in self.cites if c.url))
-        mine = [] if any(c.place == own and c.url for c in self.cites) else [self.url]
-        return [u for u in mine + cited if u]
+NOTHING = Atom("", ())          # what a contradiction concludes, for the checks it shares with rules
+
+
+@dataclass
+class Contradiction(Cited):
+    """Premises the law says cannot all be so. Where they are, each is undecided, and so is all
+    that rests on it: the law does not say which is wrong."""
+    label: str                  # ruleset/label
+    gloss: str
+    body: tuple
+    ruleset: "Source"
+    where: str
+    source: str = ""
+    cites: tuple = ()
+
+    def as_rule(self) -> Rule:
+        """As a rule that concludes nothing, for the checks of its premises."""
+        return Rule(self.label, self.gloss, None, NOTHING, (), self.body, None, (), None, False,
+                    self.ruleset, self.where, self.source, self.cites)
 
 
 @dataclass
@@ -296,6 +321,7 @@ class Program:
     challenges: list = field(default_factory=list)
     expects: list = field(default_factory=list)
     assumptions: list = field(default_factory=list)
+    contradictions: list = field(default_factory=list)
     order: list = field(default_factory=list)       # predicates, premises before conclusions
     groups: dict = field(default_factory=dict)      # a term declared over: the terms worked out with it
     demand: set = field(default_factory=set)        # predicates worked out for the arguments read with
@@ -328,7 +354,7 @@ RESERVED = set("""
     public contract ledger case use term fact judgment rule table row event answer challenge
     expect unit link source cites types otherwise over when overrides disapplies waivable from until at due for where and not judged sum
     of unencoded yes no attested by or via on is because within asks between answered open to
-    settled stub assume""".split())
+    settled stub assume contradiction exclusive""".split())
 
 
 class Tokens:
@@ -705,7 +731,8 @@ def _load_file(path: Path, program: Program, seen: set, open_files: dict):
         if kind != "use":
             if kind not in BLOCKS:
                 raise LangError(block[0].where, f"{kind!r} does not start anything")
-            law = ("unit", "link", "types", "term", "fact", "judgment", "rule", "table", "stub")
+            law = ("unit", "link", "types", "term", "fact", "judgment", "rule", "table", "stub",
+                   "contradiction", "exclusive")
             allowed = {"public": law, "contract": law,
                        "ledger": ("event", "answer", "challenge", "assume"),
                        "case": ("event", "answer", "challenge", "assume", "expect")}[source.kind]
@@ -1042,13 +1069,30 @@ def split_cites(text: str) -> list[str]:
     return parts + [text[start:].strip()]
 
 
+def parse_labelled(block, kind) -> tuple:
+    """The label and gloss on a block's first line: `rule LABEL "gloss"`."""
+    label, _, gloss = rest(block[0].text).partition(" ")
+    if not label:
+        raise LangError(block[0].where, f"a {kind} needs a label")
+    t = Tokens(gloss, block[0].where)
+    gloss = parse_optional_string(t)
+    t.end()
+    return names.normal(label), gloss
+
+
+def parse_source(line) -> str:
+    """`source "ADDRESS"`: where the text is published, if its file's links miss."""
+    t = Tokens(rest(line.text), line.where)
+    address = parse_string(t)
+    t.end()
+    if not re.match(r"https?://", address):
+        raise LangError(line.where, f"a source is an http or https address")
+    return address
+
+
 def parse_rule(block, source, program):
     where = block[0].where
-    label, _, gloss = rest(block[0].text).partition(" ")
-    label = names.normal(label)
-    gloss_t = Tokens(gloss, where)
-    gloss = parse_optional_string(gloss_t)
-    gloss_t.end()
+    label, gloss = parse_labelled(block, "rule")
     qualified = f"{source.name}/{label}"
     head = key = due = at = None
     targets, body, periods, waivable, in_body = [], [], [], False, False
@@ -1073,11 +1117,7 @@ def parse_rule(block, source, program):
         elif kw == "cites":
             cites.append(parse_cite(rest(line.text), label, source, line.where))
         elif kw == "source":
-            t = Tokens(rest(line.text), line.where)
-            cited = parse_string(t)
-            t.end()
-            if not re.match(r"https?://", cited):
-                raise LangError(line.where, f"a source is an http or https address")
+            cited = parse_source(line)
         elif kw == "disapplies":
             label_text, _, tail = rest(line.text).partition(" ")
             targets.append(qualify(names.normal(label_text), source))
@@ -1116,6 +1156,65 @@ def parse_rule(block, source, program):
         raise LangError(where, f"an obligation needs a due date")
     program.rules.append(Rule(qualified, gloss, head, key, tuple(targets), tuple(body), due,
                               tuple(periods), at, waivable, source, where, cited, tuple(cites)))
+
+
+def parse_cited(block, source, kind):
+    """The first line of a contradiction or an exclusion, and its cites and source: (label, gloss,
+    cites, source, the lines left)."""
+    label, gloss = parse_labelled(block, kind)
+    cites, cited, left = [], "", []
+    for line in block[1:]:
+        kw = word(line.text)
+        if kw == "cites":
+            cites.append(parse_cite(rest(line.text), label, source, line.where))
+        elif kw == "source":
+            cited = parse_source(line)
+        else:
+            left.append(line)
+    return label, gloss, tuple(cites), cited, left
+
+
+def parse_contradiction(block, source, program):
+    """contradiction LABEL "gloss", then its cites, and `when` with the premises that cannot all
+    be so. They say what is so: a premise with `not` would make a contradiction of what has not
+    yet been said."""
+    label, gloss, cites, cited, lines = parse_cited(block, source, "contradiction")
+    where = block[0].where
+    if not lines or word(lines[0].text) != "when" or rest(lines[0].text):
+        raise LangError(where, f"contradiction {label}: `when` goes on a line of its own, "
+                        "with the premises that cannot all be so indented under it")
+    body = []
+    for line in lines[1:]:
+        if line.indent <= lines[0].indent:
+            raise LangError(line.where, f"a premise is indented under `when`")
+        lit = parse_literal(Tokens(line.text, line.where))
+        if isinstance(lit, Not):
+            raise LangError(line.where, f"contradiction {label} rests on what is not so: a "
+                            "contradiction is of what is so, and `not` would make one of what "
+                            "nobody has said yet")
+        body.append(lit)
+    if not any(True for lit in body for _ in lit_atoms(lit)):
+        raise LangError(where, f"contradiction {label} reads nothing")
+    program.contradictions.append(Contradiction(
+        f"{source.name}/{label}", gloss, tuple(body), source, where, cited, cites))
+
+
+def parse_exclusive(block, source, program):
+    """exclusive LABEL "gloss", then its cites, and two or more atoms, a line each, of which no
+    two may be so together: a contradiction for each pair of them."""
+    label, gloss, cites, cited, lines = parse_cited(block, source, "exclusion")
+    where = block[0].where
+    atoms = []
+    for line in lines:
+        t = Tokens(line.text, line.where)
+        atoms.append(parse_valued_atom(t))
+        t.end()
+    if len(atoms) < 2:
+        raise LangError(where, f"exclusive {label} names fewer than two things to keep apart")
+    for i, a in enumerate(atoms):
+        for b in atoms[i + 1:]:
+            program.contradictions.append(Contradiction(
+                f"{source.name}/{label}", gloss, (a, b), source, where, cited, cites))
 
 
 def signatures(source) -> list:
@@ -1281,6 +1380,7 @@ def ground(atom: Atom, where) -> Atom:
 BLOCKS = {"unit": parse_unit, "link": parse_link, "types": parse_types, "term": parse_term_decl, "fact": parse_fact, "judgment": parse_judgment, "rule": parse_rule, "table": parse_table,
           "event": parse_event, "answer": parse_answer, "challenge": parse_challenge,
           "stub": parse_stub, "assume": parse_assume,
+          "contradiction": parse_contradiction, "exclusive": parse_exclusive,
           "expect": parse_expect}
 
 
@@ -1459,7 +1559,7 @@ def read_implicit_values(program):
             return Atom(atom.pred, atom.args, Wild())
         return atom
 
-    for r in program.rules:
+    for r in (*program.rules, *program.contradictions):
         r.body = tuple(fix(b) if isinstance(b, Atom)
                        else Not(fix(b.atom), b.where) if isinstance(b, Not) else b
                        for b in r.body)
@@ -1489,7 +1589,8 @@ def check(program: Program):
     for r in program.rules:
         by_label.setdefault(r.label, []).append(r)
 
-    for r in program.rules:
+    denials = [c.as_rule() for c in program.contradictions]
+    for r in (*program.rules, *denials):
         for atom, role in rule_atoms(r):
             if role == "judged":
                 arity = program.judgments[atom.pred].atom.args \
@@ -1514,13 +1615,14 @@ def check(program: Program):
             if arity != len(atom.args):
                 raise LangError(r.where, f"{atom.pred} takes {arity} argument(s)")
         check_targets(r, by_label)
-        check_parties(r)
+        if r.key is not NOTHING:            # a contradiction speaks of no one in particular
+            check_parties(r)
 
     program.demand = infer_demand(program)
     for p in program.demand:
         if p in program.terms:
             program.terms[p].given = True
-    for r in program.rules:
+    for r in (*program.rules, *denials):
         check_safety(r, program.demand)
         check_singletons(r)
     check_attack_cycles(program, by_label)
@@ -1593,7 +1695,7 @@ def check_types(program: Program):
             raise LangError(a.where, f"an answer is yes or no")
     for e in program.expects:
         need(e.where, declared(program, e.atom.pred), e.atom, e.kind == "value")
-    for r in program.rules:
+    for r in (*program.rules, *(c.as_rule() for c in program.contradictions)):
         # A value written in a premise that cannot fit could never match.
         for atom in [a for a, _ in rule_atoms(r)] + ([r.head] if r.head else []):
             need(r.where, declared(program, atom.pred), atom)
@@ -1627,6 +1729,7 @@ def infer_demand(program) -> set:
     such a term. Only a declared term, or a conclusion something reads, can be one; any other rule
     that leaves its conclusion without a value is refused, as it always was."""
     read = {a.pred for r in program.rules for a, role in rule_atoms(r) if role == "read"}
+    read |= {a.pred for c in program.contradictions for a, role in body_atoms(c) if role == "read"}
     read |= {e.atom.pred for e in program.expects}
     demand: set = set()
     while True:
