@@ -48,11 +48,26 @@ link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/61"
 
-types Taxpayer: party, Year: number, Amount: USD, Source: symbol, Business: symbol, Property: symbol,
-    Instrument: symbol, Day: date, Section: symbol,
-    Kind: one of (:compensation, :interest, :rents, :royalties, :dividends, :annuities, :life_insurance,
-                  :pensions, :discharge_of_indebtedness, :partnership_share, :decedent, :estate_or_trust,
-                  :other),
+types Taxpayer: party, Year: number, Amount: USD,
+    Source: symbol "who paid it: an employer, a bank, a tenant, a fund; any name that tells it apart, such as acme",
+    Business: symbol "a name for the business, such as bakery",
+    Property: symbol "a name for what was sold or exchanged, such as the house or acme shares",
+    Instrument: symbol "a name for the decree or agreement, such as the 2015 decree",
+    Day: date, Section: symbol,
+    Kind: one of (
+        :compensation "compensation for services (wages, salary, fees, commissions, tips, fringe benefits and the like)",
+        :interest "interest, as from a bank account, bonds or a loan you made",
+        :rents "rents from property you let to others",
+        :royalties "royalties, as from a book, a patent or mineral rights",
+        :dividends "dividends, as from shares in a corporation or a mutual fund",
+        :annuities "payments under an annuity",
+        :life_insurance "income from a life insurance or endowment contract",
+        :pensions "a pension",
+        :discharge_of_indebtedness "income from discharge of indebtedness (a debt of yours that was forgiven or cancelled)",
+        :partnership_share "a distributive share of a partnership's gross income",
+        :decedent "income in respect of a decedent (income earned by someone who died, paid to you)",
+        :estate_or_trust "income from an interest in an estate or trust",
+        :other "income of any other kind, from any other source, as gambling winnings are"),
     Item: one of (:compensation, :interest, :rents, :royalties, :dividends, :annuities, :life_insurance,
                   :pensions, :discharge_of_indebtedness, :partnership_share, :decedent, :estate_or_trust,
                   :other, :business, :dealings, :alimony, :part_ii)
@@ -61,6 +76,7 @@ types Taxpayer: party, Year: number, Amount: USD, Source: symbol, Business: symb
 
 stub excluded_part(Taxpayer, Year, Item, Source) = Amount
     "the part of the item that this subtitle excludes from gross income or does not recognize: part III (sections 101 to 140), section 72's exclusion of part of an annuity, section 1001(c)'s nonrecognition and the like; other than what sections 911, 931 and 933 exclude, which is stated as excluded_911_931_933"
+    asks "Of the {Item} {Taxpayer} received in {Year} from {Source}, how much does the tax law exclude from gross income, or not recognize (part III, sections 101 to 140, and the like)? Not what sections 911, 931 and 933 exclude for income earned abroad."
 stub cost_of_goods_sold(Taxpayer, Year, Business) = Amount
     "the cost of goods sold in the business, with its returns and allowances, for the taxable year (Treas. Reg. 1.61-3(a))"
 stub adjusted_basis(Taxpayer, Year, Property) = Amount
@@ -72,14 +88,18 @@ stub included_by_part_ii(Taxpayer, Year, Section) = Amount
 
 fact income_item(Taxpayer, Year, Kind, Source) = Amount
     "an item of income the taxpayer received during the taxable year, of the kind named, from the source named (a payer, an account, a property): :compensation for services, including fees, commissions, fringe benefits and similar items; :interest; :rents; :royalties; :dividends; :annuities; :life_insurance, income from life insurance and endowment contracts; :pensions; :discharge_of_indebtedness; :partnership_share, the distributive share of partnership gross income; :decedent, income in respect of a decedent; :estate_or_trust, income from an interest in an estate or trust; :other, income from any other source"
+    asks "In {Year}, did {Taxpayer} receive {Kind}? Each payer, and how much."
     attested by Taxpayer
 fact gross_receipts(Taxpayer, Year, Business) = Amount "the gross receipts of a business the taxpayer carries on, for the taxable year"
+    asks "In {Year}, did {Taxpayer} carry on a business? Each business, and its gross receipts for the year."
     attested by Taxpayer
 fact amount_realized(Taxpayer, Year, Property) = Amount
     "what the sale or other disposition of the property during the taxable year realized: the money received and the fair market value of property received (section 1001(b))"
+    asks "In {Year}, did {Taxpayer} sell or otherwise dispose of property? Each, and what it realized: the money received, and the fair market value of any property received."
     attested by Taxpayer
 fact alimony_received(Taxpayer, Year, Instrument) = Amount
     "alimony or separate maintenance payments the taxpayer received during the taxable year under the divorce or separation instrument"
+    asks "In {Year}, did {Taxpayer} receive alimony or separate maintenance payments? Under each decree or agreement, how much."
     attested by Taxpayer
 fact instrument_executed(Taxpayer, Instrument) = Day
     "the day the divorce or separation instrument (as former section 71(b)(2) defined one) under which the taxpayer pays or receives alimony was executed"

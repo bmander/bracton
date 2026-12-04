@@ -136,6 +136,7 @@ class FactDecl:
     where: str
     types: tuple = ()           # a Type or None for each argument
     value_type: object = None
+    asks: str = ""              # how to ask for it, in words, with {Arg} where an argument goes
 
 
 @dataclass
@@ -149,6 +150,7 @@ class TermDecl:
     over: int | None = None     # the argument over which it may rest on itself, at earlier values
     given: bool = False         # worked out for whatever arguments it is read with: see infer_demand
     stub: bool = False          # law not encoded yet: no rule concludes it; a ledger may assume it
+    asks: str = ""              # for a stub: how to ask for it, as a fact's `asks` says
 
 
 @dataclass
@@ -814,8 +816,9 @@ def parse_symbols(t: Tokens) -> list:
     return [s.value for s in out]
 
 
-def parse_typed_name(t: Tokens):
-    """Name, or Name: type: an argument's name and its type, or None."""
+def parse_typed_name(t: Tokens, noted=True):
+    """Name, or Name: type: an argument's name and its type, or None. Where `noted`, words in
+    quotes after the type say what the argument is: Payer: symbol "who paid it"."""
     kind, name = t.next()
     if kind != "name" or name in RESERVED or name == "_":
         raise t.error(f"expected the name of an argument, found {name!r}")
@@ -825,6 +828,8 @@ def parse_typed_name(t: Tokens):
     elif t.peek()[0] == "sym":              # Name:type, without the space
         t.items[t.pos] = ("name", t.peek()[1])
         typ = parse_type(t, Tokens.units)
+    if typ is not None and noted and t.peek()[0] == "str":
+        typ = typ.noted(parse_string(t))
     return Var(name), typ
 
 
@@ -846,7 +851,7 @@ def parse_declared(t: Tokens, source, valued=True):
     t.expect(")")
     value, value_type = Lit(True), None
     if valued and t.accept("="):
-        value, value_type = parse_typed_name(t)
+        value, value_type = parse_typed_name(t, noted=False)     # words after it are the gloss
     names_used = [a.name for a in args] + ([value.name] if isinstance(value, Var) else [])
     if len(set(names_used)) != len(names_used):
         raise t.error(f"{pred} names an argument twice")
@@ -892,13 +897,28 @@ def with_parties(types, atom, patterns):
     return tuple(types)
 
 
+def parse_asks(t: Tokens, atom) -> str:
+    """asks "words": how an interview asks for it, with {Arg} where an argument's value goes."""
+    text = parse_string(t)
+    known = {a.name for a in atom.args} | ({atom.value.name} if isinstance(atom.value, Var) else set())
+    for name in re.findall(r"\{([^{}]*)\}", text):
+        if name not in known:
+            raise t.error(f"{atom.pred} has no argument {name} to ask with")
+    return text
+
+
 def parse_fact(block, source, program):
-    head = head_lines(block, ("attested",))
+    head = head_lines(block, ("attested", "asks"))
     atom, types, value_type = parse_declared(head, source)
     gloss = parse_optional_string(head)
     head.end()
-    attesters = ()
+    attesters, asks = (), ""
     for line in block[1:]:
+        if word(line.text) == "asks":
+            t = Tokens(line.text, line.where)
+            t.expect("asks")
+            asks = parse_asks(t, atom)
+            t.end()
         if word(line.text) != "attested":
             continue
         t = Tokens(line.text, line.where)
@@ -912,7 +932,7 @@ def parse_fact(block, source, program):
     if not attesters:
         raise LangError(block[0].where, f"say who may attest {atom.pred}")
     declare(program.facts, FactDecl(atom, gloss, attesters, block[0].where,
-                                    with_parties(types, atom, attesters), value_type))
+                                    with_parties(types, atom, attesters), value_type, asks))
 
 
 def declare(table, decl):
@@ -971,12 +991,13 @@ def parse_stub(block, source, program):
     """stub NAME(Arg[: type], ...) [= Var[: type]] "gloss": a word the rules rest on whose law is
     not encoded yet. No rule may conclude it; a ledger or case assumes what it comes to, and every
     proof that rests on such a value says it was assumed. Where nothing is assumed, there is none,
-    as for a fact nobody attested."""
+    as for a fact nobody attested. `asks "words"` after the gloss is how an interview asks for it."""
     t = joined(block)
     atom, types, value_type = parse_declared(t, source)
     gloss = parse_string(t)
+    asks = parse_asks(t, atom) if t.accept("asks") else ""
     t.end()
-    declare(program.terms, TermDecl(atom, gloss, t.where, types, value_type, stub=True))
+    declare(program.terms, TermDecl(atom, gloss, t.where, types, value_type, stub=True, asks=asks))
 
 
 def parse_assume(block, source, program):

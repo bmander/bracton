@@ -13,16 +13,17 @@ form = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(form)
 
 
-def interview(year, answers, rounds=30):
+def interview(year, answers, rounds=30, first=()):
     """Ask until nothing is left: `answers` gives (args, value) for a question by its key, or
-    (None, None) to say yes; any other question is answered no."""
-    told = {"year": year, "facts": [], "denied": []}
+    (None, None) to say yes; any other question is answered no, and "are there more?" no more.
+    `first`: answers given before any question is asked."""
+    told = {"year": year, "facts": list(first), "denied": []}
     for _ in range(rounds):
         r = json.loads(form.ask(json.dumps(told)))
         if not r["questions"]:
             return r, told
         for q in r["questions"]:
-            if q["key"] in answers:
+            if answers.get(q["key"]) and not q["more"]:
                 args, value = answers[q["key"]]
                 told["facts"].append({"pred": q["pred"], "args": args or [a["value"] for a in q["args"]], "value": value})
             else:
@@ -101,6 +102,43 @@ class Interview(unittest.TestCase):
                                 "deduction_199A(you, 2024)": (None, "0")})
         self.assertFalse(r["decided"])
         self.assertIn("price indexes", r["issues"][0])
+
+    def test_two_employers(self):
+        # wages from two employers are asked for one after the other, and are taxed as the one $62,000 was
+        told = {"year": 2018, "facts": [{"pred": "individual", "args": ["you"], "value": None},
+                                        {"pred": "income_item", "args": ["you", "2018", "compensation", "Acme Corp."], "value": "30,000"}],
+                "denied": []}
+        r = json.loads(form.ask(json.dumps(told)))
+        more = next(q for q in r["questions"] if q["key"] == "income_item(you, 2018, compensation, ?)")
+        self.assertTrue(more["more"])
+        self.assertEqual(more["given"], [{"args": ["acme_corp"], "value": "$30,000.00"}])
+        self.assertEqual(r["names"], ["acme_corp"])
+        r, _ = interview(2018, {**SINGLE, "income_item(you, 2018, compensation, ?)": None}, first=[
+            {"pred": "income_item", "args": ["you", "2018", "compensation", "acme"], "value": "30,000"},
+            {"pred": "income_item", "args": ["you", "2018", "compensation", "bolt"], "value": "32,000"}])
+        self.assertEqual((r["decided"], r["amount"]), (True, "$6,939.50"))
+        # the same payer twice is refused, not added up
+        told["facts"].append({"pred": "income_item", "args": ["you", "2018", "compensation", "acme corp"], "value": "1"})
+        self.assertIn("answered twice", json.loads(form.ask(json.dumps(told)))["problem"])
+
+    def test_the_question_in_words(self):
+        r = json.loads(form.ask(json.dumps({"year": 2018, "facts": [], "denied": []})))
+        income = next(q for q in r["questions"] if q["key"] == "income_item(you, 2018, compensation, ?)")
+        self.assertTrue(income["text"].startswith("In 2018, did you receive compensation for services (wages"), income["text"])
+        self.assertNotIn(":interest", income["text"])                  # only the kind asked about
+        self.assertIn(":interest", income["gloss"])                    # the rules' own words, beside it
+        source = income["args"][3]
+        self.assertEqual((source["name"], source["kind"]), ("Source", "name"))
+        self.assertTrue(source["describe"].startswith("who paid it"), source["describe"])
+        self.assertNotIn("choices", income["args"][2])                  # the kind is known: nothing to choose
+
+    def test_names_as_typed(self):
+        self.assertEqual(form.to_name("Acme Corp."), "acme_corp")
+        self.assertEqual(form.to_name("  Bank of  America "), "bank_of_america")
+        self.assertEqual(form.to_name("AT&T"), "at_t")
+        for bad, saying in (("7-Eleven", "starts with a letter"), ("!!", "starts with a letter"), ("Due", "a word the rules use")):
+            with self.assertRaisesRegex(ValueError, saying):
+                form.to_name(bad)
 
     def test_what_cannot_be_read(self):
         bad = {"year": 2018, "facts": [{"pred": "income_item", "args": ["you", "2018", "compensation", "wages"], "value": "lots"}], "denied": []}
