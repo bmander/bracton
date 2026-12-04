@@ -250,7 +250,8 @@ the 2024 Tax Table, added to the ledger it loads but not to the one it shows. Ea
 links to the rule on its sheet. A list at the top fills the form in from one of Direct File's
 scenarios: `tools/directfile/presets.py` writes each case's answers, runs the form to the end
 answering no to whatever else it asks, and keeps the scenario where the tax comes out as Direct File's
-(`site/presets.json`).
+(`site/presets.json`). A scenario has an address, `#form/` and its name (`#form/mfj-30k`), which the
+address bar shows once it is chosen: a link to it lands on the form with the scenario filled in.
 
 The bar across the top of the site searches the words of every page and the Bracton beside them
 (`/` or Ctrl+F). The build reads the text of each page from the PDF into `t00.txt` and on, which the

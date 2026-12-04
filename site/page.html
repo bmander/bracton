@@ -249,6 +249,7 @@
   $('out').addEventListener('click', () => plane.zoomBy(1 / 1.8));
   $('fit').addEventListener('click', () => { went(''); plane.fit(); });
   // Where a click takes you is named after the # of the address: #p25, a page; #form, the form;
+  // #form/hoh-20k, the form filled in from that Direct File scenario;
   // #rules/title26/sec1.brac:42, the Bracton on that line; #text/rules/title26/sec1.brac:43, the words
   // the cite on that line quotes; nothing, the whole title. Each click makes a new entry in the
   // browser's history, and each entry keeps the view as it was last seen there, so Back and Forward
@@ -267,7 +268,7 @@
   plane.onnavigate = went;
   /** Go to a place by its name. */
   function toPlace(name) {
-    if (name === 'form') plane.toForm('tax-form');
+    if (name === 'form' || name.startsWith('form/')) plane.toForm('tax-form');
     else if (!name || !plane.show(name)) plane.fit();
   }
 
@@ -370,15 +371,24 @@
     }, 1000);
   }
   // A preset: one of Direct File's test scenarios, as tools/directfile/presets.py writes its answers,
-  // and the answer no to whatever else the form asks; fetched when first chosen.
+  // and the answer no to whatever else the form asks; fetched when first chosen. Its address is
+  // #form/ and its name, which the address bar shows once it is chosen, so a link lands on the form
+  // with the scenario filled in.
   const presetEl = $('tax-preset'), presetNote = sheet.querySelector('.preset-note');
+  const scenarios = new Set(((CODE.presets || {}).list || []).map(p => p.name));
   let presets = null;
   for (const p of (CODE.presets || {}).list || [])
     presetEl.append(new Option(`${p.name} (${p.status})`, p.name));
-  function unpreset() { presetEl.value = ''; presetNote.hidden = true; }
-  presetEl.addEventListener('change', async () => {
-    const name = presetEl.value;
-    if (!name) { unpreset(); told.facts = []; told.denied = []; work(); return; }
+  /** The address of the form, with the scenario chosen, if one is: in place of the one shown, not
+   *  a new entry in the history. Where the address is not the form's, it is left alone unless a
+   *  scenario is chosen. */
+  function addressed(name) {
+    if (!name && !place().startsWith('form/')) return;
+    try { history.replaceState(history.state, '', address(name ? 'form/' + name : 'form')); } catch (e) { /* as above */ }
+  }
+  function unpreset() { presetEl.value = ''; presetNote.hidden = true; addressed(''); }
+  async function preset(name) {
+    presetEl.value = name;
     try {
       presets = presets || await fetch(`presets.json?v=${CODE.presets.v}`).then(r => {
         if (!r.ok) throw new Error(`presets.json: ${r.status}`);
@@ -390,10 +400,21 @@
     const copy = JSON.parse(JSON.stringify(p));
     told.year = '2024'; $('tax-year').value = '2024';
     told.facts = copy.facts; told.denied = copy.denied;
-    presetNote.textContent = `Direct File's scenario ${p.name}, ${p.status}: its answers, and no to the rest. `
-      + `Direct File's own fact graph works out the tax as ${p.tax}.`;
+    const link = Object.assign(document.createElement('a'), { href: address('form/' + name), textContent: 'Link to this scenario' });
+    presetNote.replaceChildren(`Direct File's scenario ${p.name}, ${p.status}: its answers, and no to the rest. `
+      + `Direct File's own fact graph works out the tax as ${p.tax}. `, link);
     presetNote.hidden = false;
+    addressed(name);
     work();
+  }
+  /** The scenario the address names, #form/ and its name, chosen if it is not already. */
+  function presetFromAddress() {
+    const m = place().match(/^form\/(.+)$/);
+    if (m && scenarios.has(m[1]) && presetEl.value !== m[1]) preset(m[1]);
+  }
+  presetEl.addEventListener('change', () => {
+    if (presetEl.value) preset(presetEl.value);
+    else { unpreset(); told.facts = []; told.denied = []; work(); }
   });
   $('tax-year').addEventListener('change', e => { unpreset(); told.year = e.target.value; told.facts = []; told.denied = []; work(); });
   $('tax-restart').addEventListener('click', () => { unpreset(); told.facts = []; told.denied = []; work(); });
@@ -730,10 +751,12 @@
   plane.onready = () => {
     const kept = history.state && history.state.view;    // a reload, or a page come back to: the view as it was left
     if (kept) plane.setView(kept, true); else toPlace(place());
+    presetFromAddress();                                  // a scenario's link, or a reload on one
   };
   window.addEventListener('popstate', e => {
     close();
     if (e.state && e.state.view) plane.setView(e.state.view); else toPlace(place());
+    presetFromAddress();
   });
 })();
 </script>
