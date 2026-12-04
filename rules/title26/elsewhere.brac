@@ -6,8 +6,8 @@ public elsewhere "What the encoded sections of Title 26 take from sections not y
 #
 # And records several sections read alike: the amounts excluded from gross income under sections 911,
 # 931 and 933, which sections 23, 24, 25A, 25E, 30D and 36 add back to adjusted gross income
-# (`agi_with_exclusions`); a facility's net output (45, 45Y); a vehicle's weight rating (25E, 30D,
-# 45W).
+# (`agi_with_exclusions`, sec62.brac); a facility's net output (45, 45Y); a vehicle's weight rating
+# (25E, 30D, 45W).
 #
 # And the words the credits of part IV share: what each section allows, before and after the
 # limits other sections put on it.
@@ -26,7 +26,6 @@ link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26
 types Taxpayer: party, Person: party, Year: number, Amount: USD, Section: symbol, Day: date
 
 stub gross_income(Taxpayer, Year) = Amount "gross income for the taxable year (section 61)"
-stub adjusted_gross_income(Taxpayer, Year) = Amount "adjusted gross income for the taxable year (section 62)"
 stub earned_income_32(Taxpayer, Year) = Amount "earned income for the taxable year, as section 32(c)(2) defines it"
 stub nonresident_alien(Person, Year)
     "a nonresident alien at some time during the taxable year or calendar year (section 7701(b))"
@@ -94,8 +93,6 @@ term taxable_year(Taxpayer, Year) = Period: period "the taxable year, as a span 
 term short_taxable_year(Taxpayer, Year) "the taxable year covers a period of less than 12 months"
 term student_152f2(Taxpayer, Person, Year)
     "the person is a student as section 152(f)(2) defines one: full-time in each of 5 calendar months of the calendar year the taxable year begins in"
-term agi_with_exclusions(Taxpayer, Year) = Amount
-    "adjusted gross income for the taxable year, increased by what sections 911, 931 and 933 exclude from gross income: the modified adjusted gross income of sections 24, 25A, 25E, 30D and 36, and the adjusted gross income of section 23(b)(2)"
 
 fact closed_by_death(Taxpayer, Year) "the taxable year was closed by reason of the taxpayer's death"
     attested by Taxpayer
@@ -146,12 +143,6 @@ rule 152(f)(2) "a student: full-time in each of 5 calendar months of the calenda
         full_time_student(T, P, Y, _)
         Months = count of full_time_student(T, P, Y, M) where M >= 1 and M <= 12
         Months >= 5
-
-rule agi-with-exclusions "adjusted gross income, increased by what sections 911, 931 and 933 exclude"
-    agi_with_exclusions(T, Y) = Income + Excluded
-    when
-        adjusted_gross_income(T, Y) = Income
-        Excluded = sum of excluded_911_931_933(T, Y, _)
 
 rule short-year "a taxable year that ends before the day before the same day 12 months after it begins covers less than 12 months"
     short_taxable_year(T, Y)

@@ -1,0 +1,720 @@
+public sec62 "Adjusted gross income defined: 26 U.S.C. 62 (United States Code, 2024 edition, pages 445 to 453)"
+# Section 62 of the income tax, as the 2024 edition prints it: adjusted gross income, the deductions
+# taken from gross income to arrive at it, and the definitions that bound some of them: a qualified
+# performing artist (b), an arrangement that is not a reimbursement arrangement (c), an eligible
+# educator and the inflation adjustment of the educator's limit (d), unlawful discrimination (e).
+# Adjusted gross income is what section 63 starts an individual's taxable income from, and what
+# the credits of part IV measure their phaseouts by. Its text ends on page 447; the pages after are
+# its notes, from which the paragraphs since struck out are read for the years they applied.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1; each spouse is named as a person on it (`spouse_on_return`,
+# elsewhere.brac). Who is married at the close of the year is worked out by section 7703(a), as
+# (b)(3)(C) says; who is a surviving spouse or the head of a household by section 2.
+#
+# What is decided:
+#   - an individual's adjusted gross income for a taxable year beginning after 1986, from gross
+#     income and the deductions (a) lists. Each paragraph is applied from the year the note on the
+#     amendment that added it says it applies, and the paragraphs struck out since 1986 whose text
+#     the notes print ((8), (10), (14), (18) and (22)) until the year the note on their repeal says;
+#   - which of the deductions of paragraph (2) an employee may take: under a reimbursement
+#     arrangement, as (c) limits it; as a qualified performing artist, as (b) defines one, from what
+#     each employer paid and the adjusted gross income without (a)(2)(B); as an eligible educator,
+#     from the hours worked in a school, up to the limit (d)(3) adjusts, less what (d)(2) says;
+#   - the attorney fees and court costs of (20) and (21), up to what the judgment, settlement or
+#     award brings into gross income; which claims (20) speaks of, as (e) lists them;
+#   - adjusted gross income increased by what sections 911, 931 and 933 exclude, which sections 23,
+#     24, 25A, 25E, 30D and 36 read as their modified adjusted gross income.
+# Left an open issue:
+#   - adjusted gross income before 1987. The Tax Reform Act of 1986 renumbered the list for taxable
+#     years beginning after 1986 and struck paragraphs whose text the notes do not print (the
+#     travel expenses of employees, the expenses of outside salesmen);
+#   - the educator's limit in 2016 and 2017, which (d)(3) adjusts by the cost-of-living adjustment
+#     of section 1(f)(3) as it read before the 2017 amendment, figured on the CPI alone (not
+#     encoded, as in section 1); and in a later year whose price indexes are not on record.
+#
+# Read into the text, where it does not say so in words:
+#   - "in the case of an individual": one stated to be, or one who is married, a surviving spouse or
+#     the head of a household, or the two spouses who make a joint return, as in section 63;
+#   - adjusted gross income, gross income "minus" the deductions, may be less than nothing;
+#   - the deductions (a) lists are taken as the sections that allow them allow them (stubs, below),
+#     each stated once: "Nothing in this section shall permit the same item to be deducted more than
+#     once". A matter that is both a claim (20) speaks of and an award (21) speaks of is counted
+#     under (20) only. The deduction of section 199A is none of them (sec63.brac subtracts it);
+#   - (a)(2)(D) and (d)(2) are applied to each eligible educator on the return: the expenses, less
+#     what sections 135, 529(c)(1) and 530(d)(2) exclude of them, up to the limit. The limit's
+#     increase is rounded to the nearest multiple of $50, a half up;
+#   - the "amount received" from an employer in (b)(2), and the "gross income attributable to the
+#     performance of such services" in (b)(1)(B), are the pay for performing in the arts as an
+#     employee, as each employer reports it;
+#   - the hours of (d)(1)(A) are worked in a school year that falls in the taxable year;
+#   - an arrangement that does not require substantiation is a reimbursement arrangement still,
+#     under the last sentence of (c), where the expenses it covers are ones the regulations under
+#     the second sentence of section 274(d) do not require substantiated;
+#   - the notes give dates of payment or of judgment for some paragraphs; a paragraph is applied
+#     from the first taxable year in which those can fall, and for (20), whose note speaks of a
+#     judgment or settlement after October 22, 2004, from the day of the judgment or settlement.
+#     An award under section 7623(b), for information provided on or after December 20, 2006, as
+#     the note under (21) says, is taken to be in a taxable year beginning in 2006 or after.
+# Taken as stated (stubs, until their sections are encoded): gross income (section 61); each
+# deduction (a) lists that another section allows, as that section allows it; the amounts sections
+# 135, 529(c)(1) and 530(d)(2) exclude; what a judgment, settlement or award brings into gross
+# income. Taken as the taxpayer states them: the pay each employer gave for performing in the arts,
+# the hours worked as an educator, a reimbursement arrangement and what it requires, the law a claim
+# or award is under, the day of its judgment, and the divorce or separation instrument alimony is
+# paid under.
+# Not encoded: the notes, but for the effective dates of amendments and the text of paragraphs
+# struck out. Later law
+# is not read: a year after 2024 is decided as this edition prints the section.
+
+use rules.title26.elsewhere            # gross income, the spouses on a joint return, 911, 931 and 933
+use rules.title26.sec1                 # who is an individual, joint returns, the cost-of-living adjustment
+use rules.title26.sec2                 # surviving spouses and heads of household
+use rules.title26.sec7703              # who is married
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/62"
+
+types Taxpayer: party, Person: party, Year: number, Amount: USD, Employer: party, Arrangement: symbol,
+    Matter: symbol, Law: symbol, Instrument: symbol, Day: date,
+    Paragraph: one of (:a1, :a2A, :a2C, :a2D, :a2E, :a3, :a4, :a5, :a6, :a7, :a8, :a9, :a10, :a11, :a12,
+                       :a13, :a14, :a15, :a16, :a17, :a18, :a19, :a20, :a21, :a22),
+    Kind: one of (:development, :classroom)
+
+# ---- what these pages take from sections not yet encoded: each deduction as its section allows it
+
+stub trade_or_business_deductions(Taxpayer, Year) = Amount
+    "the deductions this chapter allows (other than by part VII of subchapter B) that are attributable to a trade or business the taxpayer carries on, not consisting of the performance of services as an employee (section 62(a)(1))"
+stub employee_expenses_reimbursed(Taxpayer, Year, Employer, Arrangement) = Amount
+    "the deductions part VI (section 161 and following) allows that consist of expenses paid or incurred by the taxpayer under the arrangement, in performing services as an employee of the employer (section 62(a)(2)(A))"
+stub performing_arts_expenses(Taxpayer, Person, Year) = Amount
+    "the aggregate amount allowable as a deduction under section 162 in connection with the person's performance of services in the performing arts as an employee (section 62(a)(2)(B) and (b)(1)(B))"
+stub fee_basis_official_expenses(Taxpayer, Year) = Amount
+    "the deductions section 162 allows that consist of expenses paid or incurred with respect to services performed as an employee of a State or a political subdivision of one, in a position compensated in whole or in part on a fee basis (section 62(a)(2)(C))"
+stub educator_expenses(Taxpayer, Person, Year, Kind) = Amount
+    "the deductions section 162 allows that consist of expenses the person paid or incurred: :development, by reason of participating in professional development courses related to the curriculum the person teaches or to its students; :classroom, for books, supplies (other than nonathletic supplies for courses in health or physical education), computer equipment and related software and services, other equipment, and supplementary materials used in the classroom (section 62(a)(2)(D))"
+stub educator_exclusions(Taxpayer, Person, Year) = Amount
+    "the amount excludable under section 135, 529(c)(1) or 530(d)(2) for the taxable year, so far as it is of the person's expenses that (a)(2)(D) describes (section 62(d)(2))"
+stub reservist_travel_expenses(Taxpayer, Year) = Amount
+    "the deductions section 162 allows that consist of expenses, at rates not over those for travel expenses (per diem included) of federal employees under subchapter I of chapter 57 of title 5, paid or incurred in performing services as a member of a reserve component of the Armed Forces while more than 100 miles from home (section 62(a)(2)(E))"
+stub property_losses(Taxpayer, Year) = Amount
+    "the deductions part VI allows as losses from the sale or exchange of property (section 62(a)(3))"
+stub rents_and_royalties_deductions(Taxpayer, Year) = Amount
+    "the deductions part VI, section 212 and section 611 allow that are attributable to property held for the production of rents or royalties (section 62(a)(4))"
+stub life_tenant_deductions(Taxpayer, Year) = Amount
+    "for a life tenant of property, an income beneficiary of property held in trust, or an heir, legatee or devisee of an estate: the deduction for depreciation section 167 allows and the deduction section 611 allows (section 62(a)(5))"
+stub deduction_404(Taxpayer, Year) = Amount
+    "for an individual who is an employee within the meaning of section 401(c)(1): the deduction section 404 allows (section 62(a)(6))"
+stub deduction_219(Taxpayer, Year) = Amount "the deduction section 219 allows, for retirement savings (section 62(a)(7))"
+stub premature_withdrawal_penalties(Taxpayer, Year) = Amount
+    "the deductions section 165 allows for losses in transactions entered into for profit, so far as they are amounts forfeited to a bank, savings and loan or like institution as a penalty for the premature withdrawal of funds from a time savings account, certificate of deposit or like deposit (section 62(a)(9))"
+stub deduction_194(Taxpayer, Year) = Amount "the deduction section 194 allows, for reforestation expenses (section 62(a)(11))"
+stub benefits_repaid(Taxpayer, Year) = Amount
+    "the deduction section 165 allows for repaying to a trust described in section 501(c)(9) or (17) supplemental unemployment compensation benefits received from it, where the repayment is required because trade readjustment allowances were received under section 231 or 232 of the Trade Act of 1974 (section 62(a)(12))"
+stub jury_pay_remitted(Taxpayer, Year) = Amount
+    "any deduction this chapter allows by reason of the individual remitting any part of jury pay to the employer in exchange for compensation for the period of jury duty (section 62(a)(13))"
+stub deduction_217(Taxpayer, Year) = Amount "the deduction section 217 allows, for moving expenses (section 62(a)(15))"
+stub deduction_220(Taxpayer, Year) = Amount "the deduction section 220 allows, for an Archer MSA (section 62(a)(16))"
+stub deduction_221(Taxpayer, Year) = Amount "the deduction section 221 allows, for interest on education loans (section 62(a)(17))"
+stub deduction_223(Taxpayer, Year) = Amount "the deduction section 223 allows, for a health savings account (section 62(a)(19))"
+stub fees_and_costs(Taxpayer, Year, Matter) = Amount
+    "any deduction this chapter allows for attorney fees and court costs paid by, or on behalf of, the taxpayer in connection with the action on the claim, or the award (section 62(a)(20) and (21))"
+stub includible_on_account(Taxpayer, Year, Matter) = Amount
+    "the amount includible in the taxpayer's gross income for the taxable year on account of a judgment or settlement (by suit or agreement, in a lump sum or periodic payments) resulting from the claim, or on account of the award (section 62(a)(20) and (21)(B))"
+stub deduction_402d3(Taxpayer, Year) = Amount
+    "the deduction section 402(d)(3) (before 1993, 402(e)(3)) allowed, for a portion of a lump-sum distribution from a pension plan (former section 62(a)(8))"
+stub deduction_215(Taxpayer, Year, Instrument) = Amount
+    "the deduction section 215, as in effect before Pub. L. 115-97, allows for alimony or separate maintenance payments under the divorce or separation instrument (former section 62(a)(10))"
+stub deduction_179A(Taxpayer, Year) = Amount "the deduction section 179A allowed, for clean-fuel vehicles and refueling property (former section 62(a)(14))"
+stub deduction_222(Taxpayer, Year) = Amount "the deduction section 222 allowed, for qualified tuition and related expenses (former section 62(a)(18))"
+stub charitable_contributions_2020(Taxpayer, Year) = Amount
+    "the qualified charitable contributions made during the taxable year by an eligible individual, as former section 62(f) defined them (former section 62(a)(22))"
+
+# ---- what the taxpayer states
+
+fact reimbursement_arrangement(Taxpayer, Employer, Arrangement, Year)
+    "the taxpayer paid or incurred expenses during the taxable year, in performing services as an employee of the employer, under a reimbursement or other expense allowance arrangement with it, whoever provides the reimbursement"
+    attested by Taxpayer
+fact requires_substantiation(Employer, Arrangement)
+    "the arrangement requires the employee to substantiate the expenses it covers to the person providing the reimbursement"
+    attested by Employer
+fact substantiation_not_required(Employer, Arrangement)
+    "the expenses the arrangement covers are ones for which regulations prescribed under the second sentence of section 274(d) do not require substantiation"
+    attested by Employer
+fact may_keep_excess(Employer, Arrangement)
+    "the arrangement gives the employee the right to retain any amount in excess of the substantiated expenses it covers"
+    attested by Employer
+fact performing_arts_pay(Taxpayer, Person, Year, Employer) = Amount
+    "what the employer paid the person for services in the performing arts performed as its employee during the taxable year"
+    attested by Taxpayer or Employer
+fact lived_apart_62(Taxpayer, Year) "the taxpayer and his spouse lived apart at all times during the taxable year"
+    attested by Taxpayer
+fact educator_hours(Taxpayer, Person, Year) = Hours: number
+    "the hours the person was a kindergarten through grade 12 teacher, instructor, counselor, principal or aide in a school (one that provides elementary or secondary education, kindergarten through grade 12, as State law determines), during a school year in the taxable year"
+    attested by Taxpayer
+fact claim_under(Taxpayer, Matter, Law)
+    "the claim, or the award, is under the law named: one that table 62(e) lists; :false_claims_31, subchapter III of chapter 37 of title 31; :medicare_secondary_payer, section 1862(b)(3)(A) of the Social Security Act; :sec7623b, section 7623(b); :securities_21F, section 21F of the Securities Exchange Act of 1934; :state_false_claims, a State false claims act; :commodity_23, section 23 of the Commodity Exchange Act"
+    attested by Taxpayer
+fact judgment_day(Taxpayer, Matter) = Day "the day of the judgment or settlement on the claim"
+    attested by Taxpayer
+fact instrument_executed(Taxpayer, Instrument) = Day
+    "the day the divorce or separation instrument (as former section 71(b)(2) defined one) under which the taxpayer pays alimony was executed"
+    attested by Taxpayer
+fact modified_for_11051(Taxpayer, Instrument)
+    "the instrument was modified after December 31, 2018, and the modification expressly provides that the amendments made by section 11051 of Pub. L. 115-97 apply to it"
+    attested by Taxpayer
+
+# ---- what the section works out
+
+term adjusted_gross_income(Taxpayer, Year) = Amount "adjusted gross income for the taxable year (section 62)"
+term agi_with_exclusions(Taxpayer, Year) = Amount
+    "adjusted gross income for the taxable year, increased by what sections 911, 931 and 933 exclude from gross income: the modified adjusted gross income of sections 24, 25A, 25E, 30D and 36, and the adjusted gross income of section 23(b)(2)"
+term individual_62(Taxpayer, Year) "an individual, or the two spouses who make a joint return, with gross income for the taxable year"
+term person_62(Taxpayer, Person, Year) "the individual whose return it is, or on a joint return each spouse"
+term deduction_62(Taxpayer, Year, Paragraph) = Amount
+    "the deductions a paragraph of subsection (a) lists, other than (2)(B), as :a1, :a2A, :a7 and so on; :a8, :a10, :a14, :a18 and :a22 are paragraphs since struck out"
+term agi_without_62a2B(Taxpayer, Year) = Amount
+    "adjusted gross income, determined without regard to subsection (a)(2)(B) (section 62(b)(1)(C))"
+term performing_artist_deduction(Taxpayer, Year) = Amount
+    "the deductions subsection (a)(2)(B) lists: the expenses of each qualified performing artist on the return"
+term performing_artist_expenses(Taxpayer, Person, Year) = Amount "the person's expenses (a)(2)(B) allows, as a qualified performing artist"
+term qualified_performing_artist(Taxpayer, Person, Year) "a qualified performing artist for the taxable year (section 62(b))"
+term accountable_62(Employer, Arrangement, Year) "a reimbursement or other expense allowance arrangement, as subsection (c) lets one be treated"
+term reimbursed_62(Taxpayer, Year, Employer, Arrangement) = Amount "the expenses (a)(2)(A) allows under the arrangement"
+term eligible_educator(Taxpayer, Person, Year) "an eligible educator for the taxable year (section 62(d)(1))"
+term educator_limit(Year) = Amount "the dollar amount of subsection (a)(2)(D), as (d)(3) increases it"
+term educator_qualifying(Taxpayer, Person, Year) = Amount "the expenses of the person (a)(2)(D) describes, as the text in force for the year does"
+term educator_deduction(Taxpayer, Person, Year) = Amount "what (a)(2)(D) allows for the person, as (d)(2) limits it"
+term claim_62a20(Taxpayer, Matter) "an action involving a claim (a)(20) speaks of, judged or settled after October 22, 2004"
+term award_62a21(Taxpayer, Matter, Year) "an award (a)(21)(A) speaks of, for the taxable year"
+term fees_allowed(Taxpayer, Year, Matter, Paragraph) = Amount
+    "the attorney fees and court costs paragraph (20) or (21) allows for the matter, up to what it brings into gross income"
+term alimony_62(Taxpayer, Year, Instrument) = Amount "the alimony deduction former paragraph (10) allows under the instrument"
+
+table 62(e) "unlawful discrimination: an act unlawful under any of these"
+    cites "the term ""unlawful discrimination"" means an act that is unlawful under any of the following"
+    claim_law_62a20(Law)
+    row civil_rights_act_1991_302          cites 62(e)(1) "Section 302 of the Civil Rights Act of 1991"
+    row congressional_accountability_act   cites 62(e)(2) "Section 201, 202, 203, 204, 205, 206, 207, or 208 of the Congressional Accountability Act of 1995"
+    row national_labor_relations_act       cites 62(e)(3) "The National Labor Relations Act"
+    row fair_labor_standards_act           cites 62(e)(4) "The Fair Labor Standards Act of 1938"
+    row age_discrimination_act             cites 62(e)(5) "Section 4 or 15 of the Age Discrimination in Employment Act of 1967"
+    row rehabilitation_act                 cites 62(e)(6) "Section 501 or 504 of the Rehabilitation Act of 1973"
+    row erisa_510                          cites 62(e)(7) "Section 510 of the Employee Retirement Income Security Act of 1974"
+    row title_ix                           cites 62(e)(8) "Title IX of the Education Amendments of 1972"
+    row employee_polygraph_protection_act  cites 62(e)(9) "The Employee Polygraph Protection Act of 1988"
+    row warn_act                           cites 62(e)(10) "The Worker Adjustment and Retraining Notification Act"
+    row family_and_medical_leave_act_105   cites 62(e)(11) "Section 105 of the Family and Medical Leave Act of 1993"
+    row uniformed_services_employment      cites 62(e)(12) "Chapter 43 of title 38, United States Code"
+    row revised_statutes_1977_1979_1980    cites 62(e)(13) "Section 1977, 1979, or 1980 of the Revised Statutes"
+    row civil_rights_act_1964              cites 62(e)(14) "Section 703, 704, or 717 of the Civil Rights Act of 1964"
+    row fair_housing_act                   cites 62(e)(15) "Section 804, 805, 806, 808, or 818 of the Fair Housing Act"
+    row americans_with_disabilities_act    cites 62(e)(16) "Section 102, 202, 302, or 503 of the Americans with Disabilities Act of 1990"
+    row federal_whistleblower_protection   cites 62(e)(17) "Any provision of Federal law (popularly known as whistleblower protection provisions)"
+    row civil_rights_enforcement           cites 62(e)(18)(i) "providing for the enforcement of civil rights"
+    row employment_relationship            cites 62(e)(18) "regulating any aspect of the employment relationship, including claims for wages, compensation, or benefits"
+
+# ---- (a): adjusted gross income
+
+rule 62(a) "adjusted gross income: gross income minus the deductions (a) lists"
+    cites "For purposes of this subtitle, the term ""adjusted gross income"" means, in the case of an individual, gross income minus the following deductions"
+    adjusted_gross_income(T, Y) = Gross - Listed - Artists
+    when
+        individual_62(T, Y)
+        gross_income(T, Y) = Gross
+        Listed = sum of deduction_62(T, Y, _)
+        Artists = sum of performing_artist_deduction(T, Y)
+
+rule before-1987 "before 1987 the list was otherwise, and the notes do not print all it was"
+    overrides 62(a)
+    cites PL99-514.301(c) "shall apply to taxable years beginning after December 31, 1986"
+    adjusted_gross_income(T, Y) = unencoded
+    when
+        individual_62(T, Y)
+        Y < 1987
+
+rule agi-with-exclusions "adjusted gross income, increased by what sections 911, 931 and 933 exclude"
+    agi_with_exclusions(T, Y) = Income + Excluded
+    when
+        adjusted_gross_income(T, Y) = Income
+        Excluded = sum of excluded_911_931_933(T, Y, _)
+
+rule individual "an individual"
+    cites 62(a) "in the case of an individual"
+    individual_62(T, Y)
+    when
+        gross_income(T, Y) = _
+        individual(T)
+
+rule joint-return "the two spouses who make a joint return"
+    cites 62(b)(3)(B) "In the case of a joint return"
+    individual_62(T, Y)
+    when
+        gross_income(T, Y) = _
+        joint_return(T, Y)
+
+rule married "a married individual; marital status as section 7703(a) determines it"
+    cites 62(b)(3)(C) "marital status shall be determined under section 7703(a)"
+    individual_62(T, Y)
+    when
+        gross_income(T, Y) = _
+        married_7703a(T, Y)
+
+rule surviving-spouse "a surviving spouse"
+    individual_62(T, Y)
+    when
+        gross_income(T, Y) = _
+        surviving_spouse(T, Y)
+
+rule head-of-household "the head of a household"
+    individual_62(T, Y)
+    when
+        gross_income(T, Y) = _
+        head_of_household(T, Y)
+
+rule alone "on a return that is not a joint return, the individual alone"
+    person_62(T, T, Y)
+    when
+        individual_62(T, Y)
+        not joint_return(T, Y)
+
+rule spouses "on a joint return, each spouse"
+    cites 62(b)(3)(B)(i) "shall be applied separately with respect to each spouse"
+    person_62(T, P, Y)
+    when
+        individual_62(T, Y)
+        joint_return(T, Y)
+        spouse_on_return(T, P, Y)
+
+# (1): trade and business
+
+rule 62(a)(1) "the deductions of a trade or business the taxpayer carries on, not as an employee"
+    cites "The deductions allowed by this chapter (other than by part VII of this subchapter) which are attributable to a trade or business carried on by the taxpayer, if such trade or business does not consist of the performance of services by the taxpayer as an employee"
+    deduction_62(T, Y, :a1) = Amount
+    when
+        individual_62(T, Y)
+        trade_or_business_deductions(T, Y) = Amount
+
+# (2)(A) and (c): expenses reimbursed by an employer
+
+rule 62(a)(2)(A) "an employee's expenses under a reimbursement or other expense allowance arrangement with the employer"
+    cites "The deductions allowed by part VI (section 161 and following) which consist of expenses paid or incurred by the taxpayer, in connection with the performance by him of services as an employee, under a reimbursement or other expense allowance arrangement with his employer"
+    cites "The fact that the reimbursement may be provided by a third party shall not be determinative"
+    reimbursed_62(T, Y, E, A) = Amount
+    when
+        individual_62(T, Y)
+        reimbursement_arrangement(T, E, A, Y)
+        accountable_62(E, A, Y)
+        employee_expenses_reimbursed(T, Y, E, A) = Amount
+
+rule 62(a)(2)(A)-all "all of them"
+    cites 62(a)(2)(A) "The deductions allowed by part VI"
+    deduction_62(T, Y, :a2A) = Amount
+    when
+        reimbursed_62(T, Y, _, _) = _
+        Amount = sum of reimbursed_62(T, Y, _, _)
+
+rule 62(c) "an arrangement that requires the expenses substantiated, and the excess returned"
+    cites "an arrangement shall in no event be treated as a reimbursement or other expense allowance arrangement if"
+    cites 62(c)(1) "such arrangement does not require the employee to substantiate the expenses covered by the arrangement to the person providing the reimbursement"
+    cites 62(c)(2) "such arrangement provides the employee the right to retain any amount in excess of the substantiated expenses covered under the arrangement"
+    accountable_62(E, A, Y)
+    when
+        reimbursement_arrangement(_, E, A, Y)
+        Y >= 1989
+        requires_substantiation(E, A)
+        not may_keep_excess(E, A)
+
+rule 62(c)-274(d) "or one whose expenses need no substantiation, under the regulations of section 274(d)"
+    cites 62(c) "The substantiation requirements of the preceding sentence shall not apply to any expense to the extent that substantiation is not required under section 274(d) for such expense by reason of the regulations prescribed under the 2nd sentence thereof"
+    accountable_62(E, A, Y)
+    when
+        reimbursement_arrangement(_, E, A, Y)
+        Y >= 1989
+        substantiation_not_required(E, A)
+        not may_keep_excess(E, A)
+
+rule before-62(c) "before 1989, any such arrangement"
+    cites PL100-485.702(b) "shall apply to taxable years beginning after December 31, 1988"
+    accountable_62(E, A, Y)
+    when
+        reimbursement_arrangement(_, E, A, Y)
+        Y < 1989
+
+# (2)(B) and (b): performing artists
+
+rule 62(a)(2)(B) "a qualified performing artist's expenses of performing as an employee"
+    cites "The deductions allowed by section 162 which consist of expenses paid or incurred by a qualified performing artist in connection with the performances by him of services in the performing arts as an employee"
+    performing_artist_expenses(T, P, Y) = Expenses
+    when
+        qualified_performing_artist(T, P, Y)
+        performing_arts_expenses(T, P, Y) = Expenses
+
+rule 62(a)(2)(B)-all "of each on the return"
+    cites 62(a)(2)(B) "The deductions allowed by section 162"
+    performing_artist_deduction(T, Y) = Amount
+    when
+        performing_artist_expenses(T, _, Y) = _
+        Amount = sum of performing_artist_expenses(T, _, Y)
+
+rule 62(b)(1) "a qualified performing artist: for 2 employers, with expenses over 10 percent of the pay, and adjusted gross income of $16,000 or less"
+    cites "the term ""qualified performing artist"" means, with respect to any taxable year, any individual if"
+    cites 62(b)(1)(A) "such individual performed services in the performing arts as an employee during the taxable year for at least 2 employers"
+    cites 62(b)(1)(B) "the aggregate amount allowable as a deduction under section 162 in connection with the performance of such services exceeds 10 percent of such individual's gross income attributable to the performance of such services"
+    cites 62(b)(1)(C) "the adjusted gross income of such individual for the taxable year (determined without regard to subsection (a)(2)(B)) does not exceed $16,000"
+    cites 62(b)(2) "unless the amount received by such individual from such employer for the performance of such services during the taxable year equals or exceeds $200"
+    cites 62(b)(3)(B)(ii) "paragraph (1)(C) shall be applied with respect to their combined adjusted gross income"
+    qualified_performing_artist(T, P, Y)
+    when
+        person_62(T, P, Y)
+        performing_arts_pay(T, P, Y, _) = _
+        Employers = count of performing_arts_pay(T, P, Y, _) = Pay where Pay >= $200
+        Employers >= 2
+        Attributable = sum of performing_arts_pay(T, P, Y, _)
+        performing_arts_expenses(T, P, Y) = Expenses
+        Expenses > Attributable * 10%
+        agi_without_62a2B(T, Y) = Income
+        Income <= $16,000
+
+rule 62(b)(1)(C) "adjusted gross income, determined without regard to (a)(2)(B)"
+    cites "determined without regard to subsection (a)(2)(B)"
+    agi_without_62a2B(T, Y) = Gross - Listed
+    when
+        individual_62(T, Y)
+        Y >= 1987
+        gross_income(T, Y) = Gross
+        Listed = sum of deduction_62(T, Y, _)
+
+rule 62(b)(3)(A) "a married taxpayer takes it only on a joint return, unless the spouses lived apart all year"
+    cites "Except in the case of a husband and wife who lived apart at all times during the taxable year, if the taxpayer is married at the close of the taxable year, subsection (a)(2)(B) shall apply only if the taxpayer and his spouse file a joint return for the taxable year"
+    disapplies 62(a)(2)(B)-all for performing_artist_deduction(T, Y)
+    when
+        married_7703a(T, Y)
+        not joint_return(T, Y)
+        not lived_apart_62(T, Y)
+
+# (2)(C): officials paid by fees
+
+rule 62(a)(2)(C) "an official's expenses in a position of a State compensated by fees"
+    cites "The deductions allowed by section 162 which consist of expenses paid or incurred with respect to services performed by an official as an employee of a State or a political subdivision thereof in a position compensated in whole or in part on a fee basis"
+    deduction_62(T, Y, :a2C) = Amount
+    when
+        individual_62(T, Y)
+        fee_basis_official_expenses(T, Y) = Amount
+
+# (2)(D) and (d): teachers
+
+rule 62(a)(2)(D) "an eligible educator's expenses, less what (d)(2) says, up to the limit"
+    cites "The deductions allowed by section 162 which consist of expenses, not in excess of $250, paid or incurred by an eligible educator"
+    cites 62(d)(2) "A deduction shall be allowed under subsection (a)(2)(D) for expenses only to the extent the amount of such expenses exceeds the amount excludable under section 135, 529(c)(1), or 530(d)(2) for the taxable year"
+    educator_deduction(T, P, Y) = min(Limit, max($0, Expenses - Excluded))
+    when
+        eligible_educator(T, P, Y)
+        educator_qualifying(T, P, Y) = Expenses
+        Excluded = sum of educator_exclusions(T, P, Y)
+        educator_limit(Y) = Limit
+
+rule 62(a)(2)(D)-all "of each on the return"
+    cites 62(a)(2)(D) "The deductions allowed by section 162"
+    deduction_62(T, Y, :a2D) = Amount
+    when
+        educator_deduction(T, _, Y) = _
+        Amount = sum of educator_deduction(T, _, Y)
+
+rule 62(d)(1)(A) "an eligible educator: a teacher, instructor, counselor, principal or aide in a school for 900 hours in a school year"
+    cites "the term ""eligible educator"" means, with respect to any taxable year, an individual who is a kindergarten through grade 12 teacher, instructor, counselor, principal, or aide in a school for at least 900 hours during a school year"
+    cites 62(d)(1)(B) "any school which provides elementary education or secondary education (kindergarten through grade 12), as determined under State law"
+    eligible_educator(T, P, Y)
+    when
+        person_62(T, P, Y)
+        Y >= 2002
+        educator_hours(T, P, Y) = Hours
+        Hours >= 900
+
+rule 62(a)(2)(D)(i) "from 2016: professional development courses"
+    cites "by reason of the participation of the educator in professional development courses related to the curriculum in which the educator provides instruction or to the students for which the educator provides instruction"
+    cites 62(a)(2)(D)(ii) "in connection with books, supplies (other than nonathletic supplies for courses of instruction in health or physical education), computer equipment (including related software and services) and other equipment, and supplementary materials used by the eligible educator in the classroom"
+    cites PL114-113.104(d) "The amendments made by subsections (b) and (c) [amending this section] shall apply to taxable years beginning after December 31, 2015"
+    educator_qualifying(T, P, Y) = Expenses
+    when
+        eligible_educator(T, P, Y)
+        Y >= 2016
+        Expenses = sum of educator_expenses(T, P, Y, _)
+
+rule before-2016 "from 2002 to 2015: only what is used in the classroom"
+    cites PL114-113.104(c) "substituted ""educator—"" for ""educator in connection with books, supplies"
+    cites PL107-147.406(c) "shall apply to taxable years beginning after December 31, 2001"
+    educator_qualifying(T, P, Y) = Expenses
+    when
+        eligible_educator(T, P, Y)
+        Y <= 2015
+        Expenses = sum of educator_expenses(T, P, Y, :classroom)
+
+rule 62(a)(2)(D)-limit "$250, before 2016"
+    cites 62(a)(2)(D) "not in excess of $250"
+    cites 62(d)(3) "In the case of any taxable year beginning after 2015"
+    educator_limit(Y) = $250
+    when
+        Y <= 2015
+
+rule limit-not-settled "the limit from 2016 is not settled in 2016 and 2017, when the adjustment was figured on the CPI alone, by section 1(f)(3) as it then read; or where the price indexes it is adjusted by are not on record"
+    cites PL115-97.11002(d)(1)(J) "applicable to taxable years beginning after Dec. 31, 2017"
+    educator_limit(Y) = unencoded
+    when
+        Y >= 2016
+
+rule 62(d)(3) "from 2018, increased by the cost-of-living adjustment from 2014, the increase rounded to the nearest $50"
+    overrides limit-not-settled
+    cites "the $250 amount in subsection (a)(2)(D) shall be increased by an amount equal to"
+    cites 62(d)(3)(A) "such dollar amount, multiplied by"
+    cites 62(d)(3)(B) "the cost-of-living adjustment determined under section 1(f)(3) for the calendar year in which the taxable year begins, determined by substituting ""calendar year 2014"" for ""calendar year 2016"" in subparagraph (A)(ii) thereof"
+    cites 62(d)(3) "Any increase determined under the preceding sentence shall be rounded to the nearest multiple of $50"
+    educator_limit(Y) = $250 + nearest($250 * Adjustment, $50)
+    when
+        cost_of_living_adjustment(Y, 2014) = Adjustment
+        Y >= 2018
+
+# (2)(E): reservists
+
+rule 62(a)(2)(E) "a reservist's travel expenses more than 100 miles from home, from 2003"
+    cites "The deductions allowed by section 162 which consist of expenses, determined at a rate not in excess of the rates for travel expenses (including per diem in lieu of subsistence) authorized for employees of agencies under subchapter I of chapter 57 of title 5"
+    cites "as a member of a reserve component of the Armed Forces of the United States for any period during which such individual is more than 100 miles away from home in connection with such services"
+    cites PL108-121.109(c) "shall apply to amounts paid or incurred in taxable years beginning after December 31, 2002"
+    deduction_62(T, Y, :a2E) = Amount
+    when
+        individual_62(T, Y)
+        Y >= 2003
+        reservist_travel_expenses(T, Y) = Amount
+
+# (3) to (19)
+
+rule 62(a)(3) "losses from the sale or exchange of property"
+    cites "The deductions allowed by part VI (sec. 161 and following) as losses from the sale or exchange of property"
+    deduction_62(T, Y, :a3) = Amount
+    when
+        individual_62(T, Y)
+        property_losses(T, Y) = Amount
+
+rule 62(a)(4) "the deductions of property held for rents or royalties"
+    cites "by section 212 (relating to expenses for production of income), and by section 611 (relating to depletion) which are attributable to property held for the production of rents or royalties"
+    deduction_62(T, Y, :a4) = Amount
+    when
+        individual_62(T, Y)
+        rents_and_royalties_deductions(T, Y) = Amount
+
+rule 62(a)(5) "depreciation and depletion, for a life tenant, an income beneficiary or an heir"
+    cites "In the case of a life tenant of property, or an income beneficiary of property held in trust, or an heir, legatee, or devisee of an estate, the deduction for depreciation allowed by section 167 and the deduction allowed by section 611"
+    deduction_62(T, Y, :a5) = Amount
+    when
+        individual_62(T, Y)
+        life_tenant_deductions(T, Y) = Amount
+
+rule 62(a)(6) "a self-employed individual's contributions to a pension, profit-sharing or annuity plan"
+    cites "In the case of an individual who is an employee within the meaning of section 401(c)(1), the deduction allowed by section 404"
+    deduction_62(T, Y, :a6) = Amount
+    when
+        individual_62(T, Y)
+        deduction_404(T, Y) = Amount
+
+rule 62(a)(7) "retirement savings"
+    cites "The deduction allowed by section 219 (relating to deduction of certain retirement savings)"
+    deduction_62(T, Y, :a7) = Amount
+    when
+        individual_62(T, Y)
+        deduction_219(T, Y) = Amount
+
+rule 62(a)(9) "penalties for withdrawing from a time deposit early"
+    cites "to the extent that such losses include amounts forfeited to a bank, mutual savings bank, savings and loan association, building and loan association, cooperative bank or homestead association as a penalty for premature withdrawal of funds from a time savings account, certificate of deposit, or similar class of deposit"
+    deduction_62(T, Y, :a9) = Amount
+    when
+        individual_62(T, Y)
+        premature_withdrawal_penalties(T, Y) = Amount
+
+rule 62(a)(11) "reforestation expenses"
+    cites "The deduction allowed by section 194"
+    deduction_62(T, Y, :a11) = Amount
+    when
+        individual_62(T, Y)
+        deduction_194(T, Y) = Amount
+
+rule 62(a)(12) "supplemental unemployment compensation benefits repaid"
+    cites "The deduction allowed by section 165 for the repayment to a trust described in paragraph (9) or (17) of section 501(c) of supplemental unemployment compensation benefits received from such trust"
+    deduction_62(T, Y, :a12) = Amount
+    when
+        individual_62(T, Y)
+        benefits_repaid(T, Y) = Amount
+
+rule 62(a)(13) "jury pay remitted to the employer"
+    cites "Any deduction allowable under this chapter by reason of an individual remitting any portion of any jury pay to such individual's employer in exchange for payment by the employer of compensation for the period such individual was performing jury duty"
+    deduction_62(T, Y, :a13) = Amount
+    when
+        individual_62(T, Y)
+        jury_pay_remitted(T, Y) = Amount
+
+rule 62(a)(15) "moving expenses, from 1994"
+    cites "The deduction allowed by section 217"
+    cites PL103-66.13213(e) "shall apply to expenses incurred after December 31, 1993"
+    deduction_62(T, Y, :a15) = Amount
+    when
+        individual_62(T, Y)
+        Y >= 1994
+        deduction_217(T, Y) = Amount
+
+rule 62(a)(16) "an Archer MSA, from 1997"
+    cites "The deduction allowed by section 220"
+    cites PL104-191.301(j) "shall apply to taxable years beginning after December 31, 1996"
+    deduction_62(T, Y, :a16) = Amount
+    when
+        individual_62(T, Y)
+        Y >= 1997
+        deduction_220(T, Y) = Amount
+
+rule 62(a)(17) "interest on education loans, from 1998"
+    cites "The deduction allowed by section 221"
+    cites PL105-34.202(e) "any loan interest payment due and paid after December 31, 1997"
+    deduction_62(T, Y, :a17) = Amount
+    when
+        individual_62(T, Y)
+        Y >= 1998
+        deduction_221(T, Y) = Amount
+
+rule 62(a)(19) "a health savings account, from 2004"
+    cites "The deduction allowed by section 223"
+    cites PL108-173.1201(k) "shall apply to taxable years beginning after December 31, 2003"
+    deduction_62(T, Y, :a19) = Amount
+    when
+        individual_62(T, Y)
+        Y >= 2004
+        deduction_223(T, Y) = Amount
+
+# (20), (21) and (e): attorney fees and court costs
+
+table 62(a)(20) "and the other claims (20) speaks of"
+    claim_law_62a20(Law)
+    row false_claims_31            cites "a claim of a violation of subchapter III of chapter 37 of title 31, United States Code"
+    row medicare_secondary_payer   cites "a claim made under section 1862(b)(3)(A) of the Social Security Act"
+
+rule 62(a)(20)-claim "an action involving a claim of unlawful discrimination, or one of the others (20) names, judged or settled after October 22, 2004"
+    cites "in connection with any action involving a claim of unlawful discrimination (as defined in subsection (e))"
+    cites PL108-357.703(c) "with respect to any judgment or settlement occurring after such date"
+    claim_62a20(T, M)
+    when
+        claim_under(T, M, Law)
+        claim_law_62a20(Law)
+        judgment_day(T, M) = Day
+        Day > 2004-10-22
+
+rule 62(a)(20)-fees "the attorney fees and court costs of the action, up to what the judgment or settlement brings into gross income"
+    cites "Any deduction allowable under this chapter for attorney fees and court costs paid by, or on behalf of, the taxpayer in connection with any action"
+    cites "The preceding sentence shall not apply to any deduction in excess of the amount includible in the taxpayer's gross income for the taxable year on account of a judgment or settlement"
+    fees_allowed(T, Y, M, :a20) = min(Fees, Includible)
+    when
+        individual_62(T, Y)
+        claim_62a20(T, M)
+        fees_and_costs(T, Y, M) = Fees
+        Includible = sum of includible_on_account(T, Y, M)
+
+rule 62(a)(20)-all "all of them"
+    cites 62(a)(20) "Any deduction allowable under this chapter for attorney fees and court costs"
+    deduction_62(T, Y, :a20) = Amount
+    when
+        fees_allowed(T, Y, _, :a20) = _
+        Amount = sum of fees_allowed(T, Y, _, :a20)
+
+table 62(a)(21)(A) "the awards (21) speaks of, and the first taxable year each is for"
+    award_law_62a21(Law) = Year
+    row sec7623b             2006  cites 62(a)(21)(A)(i) "section 7623(b)" cites PL109-432.406(d) "shall apply to information provided on or after the date of the enactment of this Act [Dec. 20, 2006]"
+    cites 62(a)(21)(A)(ii) "in the case of taxable years beginning after December 31, 2017, any action brought under"
+    row securities_21F       2018  cites 62(a)(21)(A)(ii)(I) "section 21F of the Securities Exchange Act of 1934"
+    row state_false_claims   2018  cites 62(a)(21)(A)(ii)(II) "a State false claims act, including a State false claims act with qui tam provisions"
+    row commodity_23         2018  cites 62(a)(21)(A)(ii)(III) "section 23 of the Commodity Exchange Act"
+
+rule 62(a)(21)(A) "an award under one of those laws, in a year it is for"
+    cites "Any deduction allowable under this chapter for attorney fees and court costs paid by, or on behalf of, the taxpayer in connection with any award under"
+    award_62a21(T, M, Y)
+    when
+        individual_62(T, Y)
+        claim_under(T, M, Law)
+        award_law_62a21(Law) = From
+        Y >= From
+
+rule 62(a)(21)-fees "the attorney fees and court costs of the award, up to what it brings into gross income; a matter (20) speaks of counted there"
+    cites 62(a)(21)(A) "Any deduction allowable under this chapter for attorney fees and court costs paid by, or on behalf of, the taxpayer in connection with any award under"
+    cites 62(a)(21)(B) "Subparagraph (A) shall not apply to any deduction in excess of the amount includible in the taxpayer's gross income for the taxable year on account of such award"
+    cites 62(a) "Nothing in this section shall permit the same item to be deducted more than once"
+    fees_allowed(T, Y, M, :a21) = min(Fees, Includible)
+    when
+        award_62a21(T, M, Y)
+        not claim_62a20(T, M)
+        fees_and_costs(T, Y, M) = Fees
+        Includible = sum of includible_on_account(T, Y, M)
+
+rule 62(a)(21)-all "all of them"
+    cites 62(a)(21)(A) "Any deduction allowable under this chapter for attorney fees and court costs"
+    deduction_62(T, Y, :a21) = Amount
+    when
+        fees_allowed(T, Y, _, :a21) = _
+        Amount = sum of fees_allowed(T, Y, _, :a21)
+
+# ---- the paragraphs struck out, in the years they applied, as the notes print them
+
+rule former-62(a)(8) "before 2000: a portion of a lump-sum distribution from a pension plan"
+    cites PL104-188 "Certain portion of lump-sum distributions from pension plans taxed under section 402(d)"
+    cites PL104-188 "The deduction allowed by section 402(d)(3)"
+    cites PL104-188 "Amendment by Pub. L. 104–188 applicable to taxable years beginning after Dec. 31, 1999"
+    deduction_62(T, Y, :a8) = Amount
+    when
+        individual_62(T, Y)
+        Y <= 1999
+        deduction_402d3(T, Y) = Amount
+
+rule former-62(a)(10) "alimony, under an instrument executed before 2019 and not modified to take up the 2017 repeal"
+    cites PL115-97.11051(b)(2)(A) "struck out par. (10). Text read as follows: ""The deduction allowed by section 215."""
+    cites PL115-97.11051(b)(2)(A) "applicable to any divorce or separation instrument (as defined in former section 71(b)(2) of this title as in effect before Dec. 22, 2017) executed after Dec. 31, 2018"
+    cites PL115-97.11051(b)(2)(A) "and to such instruments executed on or before Dec. 31, 2018, and modified after Dec. 31, 2018, if the modification expressly provides that the amendment made by section 11051 of Pub. L. 115–97 applies to such modification"
+    alimony_62(T, Y, I) = Amount
+    when
+        individual_62(T, Y)
+        instrument_executed(T, I) = Day
+        Day <= 2018-12-31
+        not modified_for_11051(T, I)
+        deduction_215(T, Y, I) = Amount
+
+rule former-62(a)(10)-all "under every such instrument"
+    cites PL115-97.11051(b)(2)(A) "The deduction allowed by section 215."
+    deduction_62(T, Y, :a10) = Amount
+    when
+        alimony_62(T, Y, _) = _
+        Amount = sum of alimony_62(T, Y, _)
+
+rule former-62(a)(14) "from 1993 to 2014: clean-fuel vehicles and refueling property"
+    cites PL113-295.221(a)(34)(C) "struck out par. (14). Text read as follows: ""The deduction allowed by section 179A."""
+    cites PL113-295.221(a)(34)(C) "effective Dec. 19, 2014, subject to a savings provision"
+    cites PL102-486 "applicable to property placed in service after June 30, 1993"
+    deduction_62(T, Y, :a14) = Amount
+    when
+        individual_62(T, Y)
+        Y >= 1993
+        Y <= 2014
+        deduction_179A(T, Y) = Amount
+
+rule former-62(a)(18) "from 2002 to 2020: qualified tuition and related expenses"
+    cites PL116-260.104(b)(2)(A) "struck out par. (18). Text read as follows: ""The deduction allowed by section 222."""
+    cites PL116-260.104(b)(2)(A) "applicable to taxable years beginning after Dec. 31, 2020"
+    cites PL107-16.431(d) "shall apply to payments made in taxable years beginning after December 31, 2001"
+    deduction_62(T, Y, :a18) = Amount
+    when
+        individual_62(T, Y)
+        Y >= 2002
+        Y <= 2020
+        deduction_222(T, Y) = Amount
+
+rule former-62(a)(22) "in 2020: up to $300 of qualified charitable contributions"
+    cites PL116-260.212(c)(1) "In the case of taxable years beginning in 2020, the amount (not to exceed $300) of qualified charitable contributions made by an eligible individual during the taxable year"
+    cites PL116-260.212(d) "shall apply to taxable years beginning after December 31, 2020"
+    deduction_62(T, Y, :a22) = min($300, Gifts)
+    when
+        individual_62(T, Y)
+        Y = 2020
+        charitable_contributions_2020(T, Y) = Gifts
