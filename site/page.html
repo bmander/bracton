@@ -206,7 +206,7 @@
 <section class="table" aria-label="Title 26 of the United States Code, page by page, with Bracton laid beside the pages it encodes">
   <canvas id="plane" tabindex="0" aria-label="Every page of Title 26 laid out in rows under its title, with sheets of Bracton beside some. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus from the keyboard."></canvas>
   <div class="form-sheet" id="tax-form" hidden aria-labelledby="tax-form-title">
-    <div class="running"><span>bracton/interview.py, on rules/title26/sec1.brac and what it uses</span><span>beside the title</span></div>
+    <div class="running"><span>src/interview.rs, on rules/title26/sec1.brac and what it uses</span><span>beside the title</span></div>
     <h2 id="tax-form-title">Example tax questionnaire</h2>
     <p class="lede">The interpreter, running in this page, walks down the rules from the tax and asks for each fact a
       rule still needs, as far as the rules are written. Each answer lets it go further. When nothing is left to ask,
@@ -324,7 +324,7 @@
       const k = cam.k, x = (f.x - cam.x) * k, y = (f.y - cam.y) * k, box = canvas.getBoundingClientRect();
       const near = x < box.width && y < box.height && x + f.w * k > 0 && y + f.h * k > 0, show = near && f.w * k >= 230;
       if (show) el.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
-      if (near && f.w * k >= 40 && el === sheet && !worker) work();     // Python is slow to start: begin on the way in
+      if (near && f.w * k >= 40 && el === sheet && !worker) work();     // the interpreter takes a moment to fetch: begin on the way in
       if (el.hidden === show) el.hidden = !show;
     }
   };
@@ -361,16 +361,15 @@
     const began = performance.now(), waiting = setInterval(() => {
       const s = Math.round((performance.now() - began) / 1000);
       if (answered) clearInterval(waiting);
-      else if (s < 90) say(`<span class="note">Starting Python in this page, ${s} s: some seconds, more on a slow machine; `
-        + 'a few megabytes to fetch the first time.</span>');
+      else if (s < 90) say(`<span class="note">Starting the interpreter in this page, ${s} s: a few megabytes to fetch the first time.</span>`);
       else {
         clearInterval(waiting);
-        say('<span class="note">Python has not started. This host may not let a page run it; served from the '
-          + 'site\'s own address, or by <code>python3 -m http.server</code> in site/build, it does.</span>');
+        say('<span class="note">The interpreter has not started. This host may not let a page run it; served from the '
+          + 'site\'s own address, or by any static file server in site/build, it does.</span>');
       }
     }, 1000);
   }
-  // A preset: one of Direct File's test scenarios, as tools/directfile/presets.py writes its answers,
+  // A preset: one of Direct File's test scenarios, as tools/directfile/presets.rs writes its answers,
   // and the answer no to whatever else the form asks; fetched when first chosen. Its address is
   // #form/ and its name, which the address bar shows once it is chosen, so a link lands on the form
   // with the scenario filled in.
@@ -439,7 +438,7 @@
     l.append(input);
     return [l, input];
   }
-  // a name as form.py writes it, to tell whether one typed is one already given
+  // a name as src/form.rs writes it, to tell whether one typed is one already given
   const asName = s => (s.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join('_');
   /** A name that takes you to where it is written on the sheets, or plain where it is not on them. */
   function lead(text, at) {

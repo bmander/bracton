@@ -86,7 +86,7 @@ pub fn to_name(text: &str) -> Result<String, String> {
     Ok(name)
 }
 
-/// A number as Python's Decimal reads it: its sign, its digits, and the power of ten they are
+/// A number as a decimal literal writes it: its sign, its digits, and the power of ten they are
 /// multiplied by. None if it is not one.
 fn decimal(text: &str) -> Option<(bool, String, i64)> {
     let t = py::strip(text).replace('_', "");

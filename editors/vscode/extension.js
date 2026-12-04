@@ -1,4 +1,4 @@
-// Starts Bracton's language server for .brac files: `python3 -m bracton lsp`, or whatever
+// Starts Bracton's language server for .brac files: `bracton lsp`, or whatever
 // bracton.server.command says, in the workspace folder. Colouring needs none of this.
 const vscode = require('vscode');
 const { LanguageClient } = require('vscode-languageclient/node');
@@ -17,7 +17,7 @@ async function start() {
     client = undefined;
     vscode.window.showWarningMessage(
       `Bracton: the language server did not start (${command} ${args.join(' ')}). ` +
-      'Files are still coloured. Install it with "pip install git+https://github.com/bmander/bracton", or set bracton.server.command.');
+      'Files are still coloured. Install it with "cargo install --git https://github.com/bmander/bracton", or set bracton.server.command.');
   }
 }
 

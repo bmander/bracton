@@ -3,7 +3,7 @@
 Bracton is the language of this repository: records of what happened and rules that apply go in;
 what each party owes, with the proof of it, comes out. The design and its reasons are in
 [who-owes-whom.md](who-owes-whom.md); how far the encoded law is checked is in the
-[README](README.md). The parser is `bracton/lang.py`, and where this primer and the parser disagree,
+[README](README.md). The parser is `src/lang.rs`, and where this primer and the parser disagree,
 the parser is right.
 
 The first part builds one example in eighteen steps, from a two-line rule to an ordinance, a
@@ -52,7 +52,7 @@ event delivered(corner_shop, quick_bikes, 2026-03-03) on 2026-03-03 attested by 
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac
+$ bracton state scratch/spring.brac
 corner_shop owes quick_bikes $5.00 for carriage, 2026-03-02, due 2026-03-09
 corner_shop owes quick_bikes $5.00 for carriage, 2026-03-03, due 2026-03-10
 ```
@@ -104,7 +104,7 @@ event parcels(corner_shop, quick_bikes, 2026-04-01) = 140 on 2026-04-30 attested
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac
+$ bracton state scratch/spring.brac
 corner_shop owes quick_bikes $600.00 for carriage, 2026-03-01, due 2026-04-15
 corner_shop owes quick_bikes $700.00 for carriage, 2026-04-01, due 2026-05-15
 ```
@@ -120,7 +120,7 @@ corner_shop owes quick_bikes $700.00 for carriage, 2026-04-01, due 2026-05-15
 `explain` shows the proof:
 
 ```console
-$ python3 -m bracton explain scratch/spring.brac --about 2026-03-01
+$ bracton explain scratch/spring.brac --about 2026-03-01
 corner_shop owes quick_bikes $600.00 for carriage, 2026-03-01, due 2026-04-15
   owes(corner_shop, quick_bikes, carriage, 2026-03-01) = $600.00    delivery/1
       “parcels delivered in a month are paid $5 each, by the 15th of the next”
@@ -145,7 +145,7 @@ event parcels(corner_shop, quick_bikes, 2026-05-01) = 90 on 2026-05-31
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac
+$ bracton state scratch/spring.brac
 warning: spring.brac:12: parcels(corner_shop, quick_bikes, 2026-05-01) ignored: slow_vans cannot attest it, only corner_shop or quick_bikes
 corner_shop owes quick_bikes $600.00 for carriage, 2026-03-01, due 2026-04-15
 corner_shop owes quick_bikes ? for carriage, 2026-04-01: undecided
@@ -196,7 +196,7 @@ event late(corner_shop, quick_bikes, 2026-04-01) = 6 on 2026-04-30
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac
+$ bracton state scratch/spring.brac
 corner_shop owes quick_bikes $600.00 for carriage, 2026-03-01, due 2026-04-15
 corner_shop owes quick_bikes $685.00 for carriage, 2026-04-01, due 2026-05-15
 ```
@@ -267,7 +267,7 @@ event signed(shop_bikes, quick_bikes) on 2025-12-01 attested by quick_bikes
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac
+$ bracton state scratch/spring.brac
 corner_shop owes quick_bikes $510.00 for carriage, 2026-03-01, due 2026-04-15; $510.00 outstanding
 corner_shop owes quick_bikes $582.25 for carriage, 2026-04-01, due 2026-05-15; $582.25 outstanding
 ```
@@ -316,7 +316,7 @@ event parcels(corner_shop, quick_bikes, 2025-12-01) = 100 on 2025-12-31
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac
+$ bracton state scratch/spring.brac
 corner_shop owes quick_bikes $450.00 for carriage, 2025-12-01, due 2026-01-15; $450.00 outstanding
 corner_shop owes quick_bikes $540.00 for carriage, 2026-03-01, due 2026-04-15; $540.00 outstanding
 corner_shop owes quick_bikes $617.25 for carriage, 2026-04-01, due 2026-05-15; $617.25 outstanding
@@ -362,7 +362,7 @@ rule 1-floor "but never less than the floor for the year"
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac
+$ bracton state scratch/spring.brac
 corner_shop owes quick_bikes $425.00 for carriage, 2025-12-01, due 2026-01-15; $425.00 outstanding
 corner_shop owes quick_bikes $540.00 for carriage, 2026-03-01, due 2026-04-15; $540.00 outstanding
 corner_shop owes quick_bikes $617.25 for carriage, 2026-04-01, due 2026-05-15; $617.25 outstanding
@@ -398,7 +398,7 @@ event parcels(corner_shop, slow_vans, 2026-03-01) = 30 on 2026-03-31
 ```
 
 ```console
-$ python3 -m bracton explain scratch/spring.brac --about slow_vans
+$ bracton explain scratch/spring.brac --about slow_vans
 corner_shop owes slow_vans $135.00 for carriage, 2026-03-01, due 2026-04-15
   owes(corner_shop, slow_vans, carriage, 2026-03-01) = $135.00    delivery/3
       “what is earned in a month is owed by the 15th of the next”
@@ -435,7 +435,7 @@ rule 1-unlisted "the floor for a year not in the table"
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac
+$ bracton state scratch/spring.brac
 corner_shop owes quick_bikes ? for carriage, 2025-12-01: undecided
     gap: not encoded: the floor for a year not in the table: earned(corner_shop, quick_bikes, 2025-12-01, parcels)
 corner_shop owes quick_bikes $540.00 for carriage, 2026-03-01, due 2026-04-15; $540.00 outstanding
@@ -518,11 +518,11 @@ rule 2(a) "unless the lateness is excused"
 Remove the `waived_lateness` event.
 
 ```console
-$ python3 -m bracton state scratch/spring.brac --about 2026-04-01
+$ bracton state scratch/spring.brac --about 2026-04-01
 corner_shop owes quick_bikes ? for carriage, 2026-04-01: undecided
     judgment: Were quick_bikes's late deliveries in 2026-04-01 caused by corner_shop, or by something nobody could foresee?
 
-$ python3 -m bracton ask scratch/spring.brac
+$ bracton ask scratch/spring.brac
 gap: not encoded: the floor for a year not in the table: earned(corner_shop, quick_bikes, 2025-12-01, parcels)
 judgment: Were quick_bikes's late deliveries in 2026-04-01 caused by corner_shop, or by something nobody could foresee?
     to be answered by quick_bikes
@@ -557,10 +557,10 @@ answer excused(corner_shop, quick_bikes, 2026-04-01) is no on 2026-06-20
 the shop has challenged:
 
 ```console
-$ python3 -m bracton state scratch/spring.brac --as-of 2026-05-10 --about 2026-04-01
+$ bracton state scratch/spring.brac --as-of 2026-05-10 --about 2026-04-01
 corner_shop owes quick_bikes $630.00 for carriage, 2026-04-01, due 2026-05-15; $630.00 outstanding
 
-$ python3 -m bracton ask scratch/spring.brac --as-of 2026-05-10
+$ bracton ask scratch/spring.brac --as-of 2026-05-10
 gap: not encoded: the floor for a year not in the table: earned(corner_shop, quick_bikes, 2025-12-01, parcels)
 contested: Were quick_bikes's late deliveries in 2026-04-01 caused by corner_shop, or by something nobody could foresee?
     answered yes by dispatcher for quick_bikes: the bridge was shut for two days
@@ -653,7 +653,7 @@ event released(quick_bikes, corner_shop, carriage, 2026-04-01, email) = $17.25 o
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac --as-of 2026-06-30
+$ bracton state scratch/spring.brac --as-of 2026-06-30
 corner_shop owes quick_bikes ? for carriage, 2025-12-01: undecided
     gap: not encoded: the floor for a year not in the table: earned(corner_shop, quick_bikes, 2025-12-01, parcels)
 corner_shop owes quick_bikes $540.00 for carriage, 2026-03-01, due 2026-04-15; discharged
@@ -696,7 +696,7 @@ event paid(corner_shop, quick_bikes, carriage, 2026-05-01, book_1) = 425 voucher
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac --about 2026-05-01
+$ bracton state scratch/spring.brac --about 2026-05-01
 corner_shop owes quick_bikes $450.00 for carriage, 2026-05-01, due 2026-06-15; $450.00 outstanding
 ```
 
@@ -708,7 +708,7 @@ rule clause-2 "the shop may pay in its vouchers, at a dollar each"
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac --about 2026-05-01
+$ bracton state scratch/spring.brac --about 2026-05-01
 corner_shop owes quick_bikes $450.00 for carriage, 2026-05-01, due 2026-06-15; $25.00 outstanding
 ```
 
@@ -767,7 +767,7 @@ expect owes(corner_shop, quick_bikes, carriage, 2028-01-01) = $42.50
 ```
 
 ```console
-$ python3 -m bracton cases scratch/cases
+$ bracton cases scratch/cases
 agrees   april-excused: April's lateness, excused by the court
 agrees   april-open: April's lateness, before anyone has answered
 DIFFERS  next-year: A month in 2028, for which no floor is published
@@ -798,7 +798,7 @@ event parcels(corner_shop, quick_bikes, 2026-03-01) = 118 on 2026-03-31
 of a rule:
 
 ```console
-$ python3 -m bracton reconcile scratch/spring.brac scratch/shop.brac
+$ bracton reconcile scratch/spring.brac scratch/shop.brac
 corner_shop owes quick_bikes for carriage, 2025-12-01: undecided, agreed
 corner_shop owes quick_bikes for carriage, 2026-03-01: spring has $540.00, shop has $531.00
     they part on a fact: parcels(corner_shop, quick_bikes, 2026-03-01)
@@ -813,7 +813,7 @@ corner_shop owes slow_vans for carriage, 2026-03-01: $135.00, agreed
 many parties attest each fact:
 
 ```console
-$ python3 -m bracton audit scratch/spring.brac --about 2026-04-01
+$ bracton audit scratch/spring.brac --about 2026-04-01
 corner_shop owes quick_bikes $617.25 for carriage, 2026-04-01, due 2026-05-15
     proof checked
     one side only  parcels(corner_shop, quick_bikes, 2026-04-01) = 140    [attested by quick_bikes (dispatch app), 2026-04-30]
@@ -962,7 +962,7 @@ event paid(corner_shop, quick_bikes, carriage, 2026-05-01, book_1) = 425 voucher
 ```
 
 ```console
-$ python3 -m bracton state scratch/spring.brac
+$ bracton state scratch/spring.brac
 corner_shop owes quick_bikes ? for carriage, 2025-12-01: undecided
     gap: not encoded: the floor for a year not in the table: earned(corner_shop, quick_bikes, 2025-12-01, parcels)
 corner_shop owes quick_bikes $540.00 for carriage, 2026-03-01, due 2026-04-15; discharged
@@ -1312,13 +1312,13 @@ path is from the file that says it. Whatever is wrong is reported at the row of 
 
 | | |
 |---|---|
-| `python3 -m bracton state FILE` | each obligation and what is left of it |
-| `python3 -m bracton explain FILE` | each obligation with its proof; `--links` adds where each rule is published |
-| `python3 -m bracton ask FILE` | the open issues, who answers each, and what each answer would change |
-| `python3 -m bracton audit FILE` | each proof rechecked, and how its facts are attested |
-| `python3 -m bracton reconcile OURS THEIRS` | where two ledgers part |
-| `python3 -m bracton cases FILE_OR_DIR ...` | run the cases |
-| `python3 -m bracton serve LEDGER` | the same in a browser, with forms that record events and answers in the ledger |
+| `bracton state FILE` | each obligation and what is left of it |
+| `bracton explain FILE` | each obligation with its proof; `--links` adds where each rule is published |
+| `bracton ask FILE` | the open issues, who answers each, and what each answer would change |
+| `bracton audit FILE` | each proof rechecked, and how its facts are attested |
+| `bracton reconcile OURS THEIRS` | where two ledgers part |
+| `bracton cases FILE_OR_DIR ...` | run the cases |
+| `bracton serve LEDGER` | the same in a browser, with forms that record events and answers in the ledger |
 
 All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kind or period; repeatable).
 

@@ -5,23 +5,24 @@ rules that apply go in; what each party owes, with the proof of it, comes out. T
 Bracton, and its files end in `.brac`. It is named for Henry de Bracton, who set out the laws of
 England as rules, from a notebook of cases, around 1235.
 
-Python 3.12 or later, no dependencies.
+Rust, stable; nothing else. `cargo install --path .` gives the `bracton` command; in this repository,
+`cargo run --release --` in place of `bracton` does the same without installing it.
 
 ```sh
-python3 -m bracton explain   examples/ana/ledger.brac       # the document's example, with its proof
-python3 -m bracton ask       examples/ana/unanswered.brac   # stops, and says what turns on the answer
-python3 -m bracton reconcile examples/ana/acme.brac examples/ana/ana.brac   # where two ledgers part
-python3 -m bracton state     examples/ana/november.brac --as-of 2026-12-01   # owed, paid, outstanding
-python3 -m bracton audit     examples/ana/november.brac --about irs   # recheck the proofs
-python3 -m bracton cases     cases                          # settled cases
-python3 -m unittest                                         # tests
-python3 -m tests.test_withholding                           # every published withholding amount, under a minute
-python3 -m bracton state     examples/ana/oregon.brac       # the same November, with Oregon's share
-python3 -m bracton ask       examples/seattle/ledger.brac   # Seattle's taxes, and what they turn on
-python3 -m tests.test_oregon                                # Oregon's tables, three minutes
-python3 -m bracton state     examples/points/ledger.brac    # coffee paid for in part with points
-python3 -m bracton serve     examples/ana/unanswered.brac   # the same, in the browser: ask, answer, record
-python3 -m bracton lsp                                  # a language server, for editors
+bracton explain   examples/ana/ledger.brac       # the document's example, with its proof
+bracton ask       examples/ana/unanswered.brac   # stops, and says what turns on the answer
+bracton reconcile examples/ana/acme.brac examples/ana/ana.brac   # where two ledgers part
+bracton state     examples/ana/november.brac --as-of 2026-12-01   # owed, paid, outstanding
+bracton audit     examples/ana/november.brac --about irs   # recheck the proofs
+bracton cases     cases                          # settled cases
+cargo test --release                             # tests
+cargo test --release --test withholding          # every published withholding amount
+bracton state     examples/ana/oregon.brac       # the same November, with Oregon's share
+bracton ask       examples/seattle/ledger.brac   # Seattle's taxes, and what they turn on
+cargo test --release --test oregon               # Oregon's tables
+bracton state     examples/points/ledger.brac    # coffee paid for in part with points
+bracton serve     examples/ana/unanswered.brac   # the same, in the browser: ask, answer, record
+bracton lsp                                      # a language server, for editors
 ```
 
 ## The language
@@ -148,8 +149,8 @@ A rule can go further and quote the words it encodes: `cites "6.2 percent of the
 ## Title 26, from the start
 
 `rules/title26/` encodes the Internal Revenue Code in the order it is printed, a few pages at a
-time, with every rule citing the words it encodes. `site/build.py` checks each cite against the
-printed page (`python3 site/build.py --check FILE` checks one file). So far, of the 2024 edition:
+time, with every rule citing the words it encodes. `site/builder` checks each cite against the
+printed page (`cargo run --release -p site-build -- --check FILE` checks one file). So far, of the 2024 edition:
 parts I to III of the income tax and much of part IV, the credits (pages 24 to 323, with the
 sections listed at the end of this part still to do); and, ahead of the order, sections 61 to 63,
 which define the gross income and adjusted gross income the credits are measured by and the taxable
@@ -220,10 +221,10 @@ income, adjusted gross income, the standard deduction, taxable income, the tax, 
 the earned income credit, and who in the household is a qualifying child and a dependent (section
 152 works it out from the relationships, ages, abodes and support stated). 156 agree; the five that
 do not are filers Direct File treats as another's dependent on their word alone, which section 152
-cannot find from what Direct File asks (`tests/test_directfile.py`). Where Direct File follows the Service's
+cannot find from what Direct File asks (`tests/directfile.rs`). Where Direct File follows the Service's
 reading of the law, the Service's reading is encoded: an age is reckoned as the Service reckons it
 where it says so (sec1.brac's `age_as_reckoned`); section 32's credit comes from the table of 32(f)
-(`cases/title26/eic_tables.brac`, from the same PDF as the Tax Table, by `tools/i1040tt.py`); and
+(`cases/title26/eic_tables.brac`, from the same PDF as the Tax Table, by `tools/i1040tt.rs`); and
 the filing status is the one the return claims among those that apply (`files_as_single` in
 sec2.brac, `files_as_married_separately` in sec7703.brac).
 
@@ -234,7 +235,7 @@ where those are on record (`elsewhere.brac`).
 
 Off to the right of the pages on the site is the example tax questionnaire: an interview for the tax
 section 1 imposes.
-`bracton/interview.py` walks down the rules from the goal, `tax_imposed(you, 2018)`, and asks for each
+`src/interview.rs` walks down the rules from the goal, `tax_imposed(you, 2018)`, and asks for each
 fact a rule still needs and the person it is about would attest, leaving an argument the rules do not
 settle (which household, which child) to the answer; a premise known to fail ends its rule, so only
 live rules ask. Each answer lets the walk go further, until nothing is left to ask and the goal is
@@ -242,13 +243,13 @@ decided as far as the rules are written. What a rule takes every one of, as `sum
 for again with the answers so far, until the person says there is no more: wages from one employer
 are not all of the wages. Only what is counted is asked for again; a rule that needs one household
 asks for one. Each question is worded as its `asks` says, with the gloss beside it; a name is typed
-as the person likes (`Acme Corp.` is `acme_corp`), and those given already are offered again. `site/form.py` keeps the answers as a ledger, and Python runs
-in the page under Pyodide (`site/engine.js`), on the same `bracton` package and rules, which the build
+as the person likes (`Acme Corp.` is `acme_corp`), and those given already are offered again. `src/form.rs` keeps the answers as a ledger, and
+the interpreter runs in the page compiled to WebAssembly (`site/engine/`, loaded by `site/engine.js`), on the same rules, which the build
 packs into `engine.json`, with what the year's tax rests on that was published: the price indexes the
 year's adjustments read (only those, so the interpreter does not work out every other year's too) and
 the 2024 Tax Table, added to the ledger it loads but not to the one it shows. Each step of the proof
 links to the rule on its sheet. A list at the top fills the form in from one of Direct File's
-scenarios: `tools/directfile/presets.py` writes each case's answers, runs the form to the end
+scenarios: `tools/directfile/presets.rs` writes each case's answers, runs the form to the end
 answering no to whatever else it asks, and keeps the scenario where the tax comes out as Direct File's
 (`site/presets.json`). A scenario has an address, `#form/` and its name (`#form/mfj-30k`), which the
 address bar shows once it is chosen: a link to it lands on the form with the scenario filled in.
@@ -261,7 +262,7 @@ printed. Enter goes from one hit to the next, and a section number, `§ 32`, goe
 
 ## The interface
 
-`python3 -m bracton serve LEDGER` serves a page on this machine, built from the declarations alone:
+`bracton serve LEDGER` serves a page on this machine, built from the declarations alone:
 what is owed and the proof of it, as a tree, each rule linked to the text it encodes; the open questions, who must answer each and what
 each answer would change; a form for each fact, its fields chosen by the types and its attesters by
 who may attest it; and the ledger. What the forms record is appended to the ledger as ordinary
@@ -272,17 +273,19 @@ only, and every request must carry a token the page was given.
 
 | | |
 |---|---|
-| `bracton/lang.py` | Syntax, parser, and what is refused before anything runs |
-| `bracton/engine.py` | Derivation |
-| `bracton/proof.py` | Showing, checking and comparing proofs |
-| `bracton/cli.py` | The views |
-| `bracton/types.py` | Types on declarations |
-| `bracton/serve.py`, `bracton/ui.html` | The interface in the browser |
-| `bracton/lsp.py` | The language server, for editors |
-| `bracton/where.py` | A place in a file, and a message about it |
-| `bracton/project.py` | `bracton.toml`, and the files that names after `use` mean |
+| `src/lang.rs` | Syntax, parser, and what is refused before anything runs |
+| `src/engine.rs` | Derivation |
+| `src/proof.rs`, `src/check.rs` | Showing, checking and comparing proofs |
+| `src/cli.rs`, `src/main.rs` | The views |
+| `src/types.rs` | Types on declarations |
+| `src/serve.rs`, `src/ui.html` | The interface in the browser |
+| `src/lsp.rs` | The language server, for editors |
+| `src/where_.rs` | A place in a file, and a message about it |
+| `src/project.rs`, `src/fs.rs` | `bracton.toml`, and the files that names after `use` mean |
+| `src/interview.rs`, `src/form.rs` | The tax questionnaire, and its form as a ledger |
+| `site/engine/`, `site/builder/` | The interpreter for the browser, and the build of the site |
 | `editors/` | The VS Code extension and the TextMate grammar |
-| `bracton/values.py`, `bracton/names.py` | Values and units; names and the Unicode data behind their warnings |
+| `src/values.rs`, `src/num.rs`, `src/date.rs`, `src/names.rs` | Values and units; names and the Unicode data behind their warnings |
 | `rules/` | Discharge; currencies; federal overtime; Washington's minimum wage, overtime, and paid leave and WA Cares premiums; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit; Seattle's payroll expense, social housing and B&O taxes; Seattle's minimum wage, sick time, scheduling and app-work laws |
 | `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, Oregon's and Seattle's examples, IRS Direct File's scenarios, and the published tables and price indexes as CSV |
 | `examples/points/` | A made-up rewards programme: points earned, spent at a cent each, lapsing after a year, oldest first |
@@ -453,7 +456,7 @@ searched for. A file outside a project is used by its path in quotes.
 
 ## Editors
 
-`python3 -m bracton lsp` is a language server, for any editor that speaks the Language Server
+`bracton lsp` is a language server, for any editor that speaks the Language Server
 Protocol. For each open file it reads the program that file and all it uses make, with the
 editor's unsaved text in place of what is saved, and gives:
 
@@ -477,14 +480,13 @@ npx @vscode/vsce package
 code --install-extension bracton-0.3.0.vsix
 ```
 
-The extension starts the server as `python3 -m bracton lsp` in the workspace folder, which works
-in this repository as it is. Elsewhere, install the package first (`pip install .` here, or
-`pip install git+https://github.com/bmander/bracton`), which also gives the `bracton` command; or
+The extension starts the server as `bracton lsp` in the workspace folder; install the command first
+(`cargo install --path .` here, or `cargo install --git https://github.com/bmander/bracton`), or
 set `bracton.server.command`.
 
 GitHub does not know Bracton, so it shows `.brac` files and `bracton` code blocks uncoloured.
 
 ## License
 
-MIT; see [LICENSE](LICENSE). The files in `bracton/unicode/` are derived from Unicode data files,
+MIT; see [LICENSE](LICENSE). The files in `src/unicode/` are derived from Unicode data files,
 copyright Unicode, Inc., and are used under the [Unicode License v3](https://www.unicode.org/license.txt).

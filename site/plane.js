@@ -1,7 +1,7 @@
 /* The plane: every official page of a title laid out in rows on one surface, to pan and zoom, with a
    sheet of Bracton laid beside each page that has an encoded passage.
 
-   window.CODE (data.js, written by build.py) names the title's parts, the Bracton blocks and where the
+   window.CODE (data.js, written by site/builder) names the title's parts, the Bracton blocks and where the
    passages they cite are printed. The pages themselves come from two places: pictures of them, many to
    a file, while they are small; and the official PDF, a few pages to a file, drawn here by pdf.js once
    they are large enough to read. */

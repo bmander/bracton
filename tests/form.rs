@@ -1,0 +1,317 @@
+//! The interview on the site: answered as a person would, it ends with the tax and its proof.
+//!
+//! The site's form runs in the browser; here it runs on the same rules, natively, through
+//! bracton::form::ask with the repository as its root.
+
+mod common;
+
+use bracton::form;
+use common::*;
+use serde_json::{json, Value as Json};
+use std::collections::{BTreeSet, HashMap};
+
+fn ask(request: &Json) -> Json {
+    let reply = form::ask(&root(), &request.to_string()).unwrap_or_else(|e| panic!("{}", e));
+    serde_json::from_str(&reply).unwrap()
+}
+
+/// An answer to a question by its key: the args and the value to give, each null where the
+/// question's own args are taken, or to say yes. None answers no.
+type Answer = Option<(Json, Json)>;
+
+const YES: Answer = Some((Json::Null, Json::Null));
+
+fn give(args: Json, value: &str) -> Answer {
+    Some((args, json!(value)))
+}
+
+fn answers(pairs: Vec<(&str, Answer)>) -> HashMap<String, Answer> {
+    pairs.into_iter().map(|(k, a)| (k.to_string(), a)).collect()
+}
+
+/// A single filer whose taxable income comes to $50,000: $62,000 of wages, less the standard deduction.
+fn single() -> Vec<(&'static str, Answer)> {
+    vec![("individual(you)", YES),
+         ("income_item(you, 2018, compensation, ?)", give(json!(["you", "2018", "compensation", "wages"]), "62,000")),
+         ("deduction_199A(you, 2018)", give(Json::Null, "0"))]
+}
+
+/// SINGLE, with these answers too, or instead.
+fn single_and(more: Vec<(&'static str, Answer)>) -> HashMap<String, Answer> {
+    let mut all = single();
+    all.extend(more);
+    answers(all)
+}
+
+fn values_of(q: &Json) -> Json {
+    Json::Array(q["args"].as_array().unwrap().iter().map(|a| a["value"].clone()).collect())
+}
+
+/// Ask until nothing is left: `answers` gives (args, value) for a question by its key, or
+/// (null, null) to say yes; any other question is answered no, and "are there more?" no more.
+/// `first`: answers given before any question is asked.
+fn interview(year: i64, answers: &HashMap<String, Answer>, first: Vec<Json>) -> (Json, Json) {
+    let mut told = json!({"year": year, "facts": first, "denied": []});
+    for _ in 0..30 {
+        let r = ask(&told);
+        if r["questions"].as_array().unwrap().is_empty() {
+            return (r, told);
+        }
+        for q in r["questions"].as_array().unwrap() {
+            match answers.get(q["key"].as_str().unwrap()) {
+                Some(Some((args, value))) if q["more"] != json!(true) => {
+                    let args = if args.is_null() { values_of(q) } else { args.clone() };
+                    told["facts"].as_array_mut().unwrap().push(json!({"pred": q["pred"], "args": args, "value": value}));
+                }
+                _ => told["denied"].as_array_mut().unwrap().push(json!({"pred": q["pred"], "pattern": values_of(q)})),
+            }
+        }
+    }
+    panic!("the interview did not end")
+}
+
+fn labels(r: &Json) -> Vec<String> {
+    r["proof"].as_array().unwrap().iter().filter_map(|s| s.get("label").and_then(|l| l.as_str()).map(String::from)).collect()
+}
+
+fn keys(r: &Json) -> Vec<String> {
+    r["questions"].as_array().unwrap().iter().map(|q| q["key"].as_str().unwrap().to_string()).collect()
+}
+
+/// The line of a file in the repository, counted from 1.
+fn line_of(path: &Json, line: &Json) -> String {
+    let text = std::fs::read_to_string(root().join(path.as_str().unwrap())).unwrap();
+    text.lines().nth(line.as_u64().unwrap() as usize - 1).unwrap().to_string()
+}
+
+fn decided_amount(r: &Json) -> (Json, Json) {
+    (r["decided"].clone(), r["amount"].clone())
+}
+
+#[test]
+fn the_first_questions() {
+    deep(|| {
+        let r = ask(&json!({"year": 2018, "facts": [], "denied": []}));
+        let keys = keys(&r);
+        assert_eq!(keys[..5], ["individual(you)", "corporation(you)", "estate(you)", "trust_arrangement(you)",
+                               "income_item(you, 2018, compensation, ?)"]);
+        assert_eq!(keys.last().unwrap(), "parent_alive_at_close(you, 2018)");
+        assert!(!keys.contains(&"taxable_income(you, 2018)".to_string())); // section 63 works it out
+        assert!(!keys.contains(&"adjusted_gross_income(you, 2018)".to_string())); // and section 62
+        assert!(!keys.contains(&"gross_income(you, 2018)".to_string())); // and section 61
+        let income = &r["questions"][4];
+        assert_eq!((&income["value"]["name"], &income["value"]["kind"]), (&json!("Amount"), &json!("unit")));
+        // where it is declared, and the rule that asks for it, each a place in a file
+        assert!(line_of(&income["declared"]["path"], &income["declared"]["line"]).starts_with("fact income_item("));
+        let asker = &income["needed_by"];
+        let label = asker["label"].as_str().unwrap().split_once('/').unwrap().1;
+        assert!(line_of(&asker["path"], &asker["line"]).starts_with(&format!("rule {} ", label)));
+    })
+}
+
+#[test]
+fn the_age_is_asked_as_a_day_of_birth() {
+    deep(|| {
+        let told = json!({"year": 2018, "facts": [
+            {"pred": "individual", "args": ["you"], "value": null},
+            {"pred": "income_item", "args": ["you", "2018", "compensation", "wages"], "value": "62,000"},
+            {"pred": "parent_alive_at_close", "args": ["you", "2018"], "value": null}],
+            "denied": []});
+        let r = ask(&told);
+        assert!(keys(&r).contains(&"born(you)".to_string()));
+        // one of 40, whose parent is living, is no child under section 1(g)
+        let (r, _) = interview(2018, &single_and(vec![("parent_alive_at_close(you, 2018)", YES),
+                                                      ("born(you)", give(Json::Null, "1978-04-02"))]), vec![]);
+        assert_eq!(decided_amount(&r), (json!(true), json!("$6,939.50")));
+    })
+}
+
+#[test]
+fn a_single_filer() {
+    deep(|| {
+        let (r, _told) = interview(2018, &answers(single()), vec![]);
+        assert_eq!(decided_amount(&r), (json!(true), json!("$6,939.50")));
+        // $62,000 less the standard deduction of $12,000, worked out by section 63
+        assert!(labels(&r).contains(&"sec63/63(b)".to_string()));
+        let assumed = r["assumed"].as_array().unwrap();
+        assert!(assumed.iter().any(|a| a.as_str().unwrap().starts_with("deduction_199A(you, 2018)")), "{:?}", assumed);
+        // the $62,000 is wages, which section 61 makes gross income
+        assert!(labels(&r).contains(&"sec61/61(a)(1)".to_string()));
+        let texts: Vec<&str> = r["proof"].as_array().unwrap().iter().map(|s| s["text"].as_str().unwrap()).collect();
+        assert!(texts.join(" ").replace('-', "_").contains("no_net_capital_gain"));
+    })
+}
+
+#[test]
+fn a_deduction_in_arriving_at_adjusted_gross_income() {
+    deep(|| {
+        // section 62 asks for the deductions it lists; $5,500 to an IRA comes off the $62,000
+        let (r, told) = interview(2018, &single_and(vec![("deduction_219(you, 2018)", give(Json::Null, "5,500"))]), vec![]);
+        assert_eq!(decided_amount(&r), (json!(true), json!("$5,729.50")));
+        assert!(labels(&r).contains(&"sec62/62(a)(7)".to_string()));
+        let asked: BTreeSet<&str> = told["denied"].as_array().unwrap().iter().map(|d| d["pred"].as_str().unwrap()).collect();
+        for pred in ["trade_or_business_deductions", "deduction_223", "claim_under"] {
+            assert!(asked.contains(pred), "{:?}", asked);
+        }
+    })
+}
+
+#[test]
+fn a_head_of_household_named_as_the_rules_ask() {
+    deep(|| {
+        let (r, _) = interview(2018, &answers(vec![
+            ("individual(you)", YES),
+            ("income_item(you, 2018, compensation, ?)", give(json!(["you", "2018", "compensation", "wages"]), "78,000")), // less $18,000
+            ("deduction_199A(you, 2018)", give(Json::Null, "0")),
+            ("own_home(you, ?, 2018)", Some((json!(["you", "Our home", "2018"]), Json::Null))),
+            ("household_cost(you, ?, 2018)", give(json!(["you", "our_home", "2018"]), "24,000")), // asked in the same round
+            ("cost_furnished(you, our_home, 2018)", give(Json::Null, "15,000")),
+            ("abode_over_half(you, our_home, ?, 2018)", Some((json!(["you", "our_home", "sol", "2018"]), Json::Null))),
+            ("relationship_152(you, sol)", give(Json::Null, "son_or_daughter")),
+            ("born(sol)", give(Json::Null, "2010-06-15"))]), vec![]);
+        assert_eq!(r["amount"], json!("$7,748.00"));
+        let step = r["proof"].as_array().unwrap().iter().find(|s| s.get("label") == Some(&json!("sec2/2(b)(1)"))).unwrap();
+        assert!(line_of(&step["path"], &step["line"]).starts_with("rule 2(b)(1) "));
+    })
+}
+
+#[test]
+fn what_is_not_settled_says_so() {
+    deep(|| {
+        let (r, _) = interview(2026, &answers(vec![
+            ("individual(you)", YES),
+            ("income_item(you, 2026, compensation, ?)", give(json!(["you", "2026", "compensation", "wages"]), "50,000")),
+            ("deduction_199A(you, 2026)", give(Json::Null, "0"))]), vec![]);
+        assert_eq!(r["decided"], json!(false));
+        assert!(r["issues"][0].as_str().unwrap().contains("Pub. L. 119-21"));
+    })
+}
+
+#[test]
+fn what_was_published_settles_a_later_year() {
+    deep(|| {
+        // the price indexes adjust the standard deduction to $14,600, and the Tax Table gives the tax
+        // on $35,400; neither is in the ledger the page shows
+        let (r, _) = interview(2024, &answers(vec![
+            ("individual(you)", YES),
+            ("income_item(you, 2024, compensation, ?)", give(json!(["you", "2024", "compensation", "wages"]), "50,000")),
+            ("deduction_199A(you, 2024)", give(Json::Null, "0"))]), vec![]);
+        assert_eq!(r["amount"], json!("$4,019.00"));
+        assert!(!r["ledger"].as_str().unwrap().contains("consumer_price_index"));
+        assert!(labels(&r).iter().any(|l| l.starts_with("sec3/")));
+    })
+}
+
+#[test]
+fn the_presets_are_direct_files_scenarios() {
+    deep(|| {
+        let presets: Json = serde_json::from_str(&std::fs::read_to_string(root().join("site").join("presets.json")).unwrap()).unwrap();
+        let p = presets.as_array().unwrap().iter().find(|p| p["name"] == "ticket-4893").unwrap();
+        let r = ask(&json!({"year": 2024, "facts": p["facts"], "denied": p["denied"]}));
+        assert_eq!((&r["questions"], &r["amount"], &p["tax"]), (&json!([]), &json!("$813.00"), &json!("$813")));
+    })
+}
+
+#[test]
+fn two_employers() {
+    deep(|| {
+        // wages from two employers are asked for one after the other, and are taxed as the one $62,000 was
+        let mut told = json!({"year": 2018, "facts": [
+            {"pred": "individual", "args": ["you"], "value": null},
+            {"pred": "income_item", "args": ["you", "2018", "compensation", "Acme Corp."], "value": "30,000"}],
+            "denied": []});
+        let r = ask(&told);
+        let more = r["questions"].as_array().unwrap().iter()
+            .find(|q| q["key"] == "income_item(you, 2018, compensation, ?)").unwrap();
+        assert_eq!(more["more"], json!(true));
+        assert_eq!(more["given"], json!([{"args": ["acme_corp"], "value": "$30,000.00"}]));
+        assert_eq!(r["names"], json!(["acme_corp"]));
+        let (r, _) = interview(2018, &single_and(vec![("income_item(you, 2018, compensation, ?)", None)]), vec![
+            json!({"pred": "income_item", "args": ["you", "2018", "compensation", "acme"], "value": "30,000"}),
+            json!({"pred": "income_item", "args": ["you", "2018", "compensation", "bolt"], "value": "32,000"})]);
+        assert_eq!(decided_amount(&r), (json!(true), json!("$6,939.50")));
+        // the same payer twice is refused, not added up
+        told["facts"].as_array_mut().unwrap()
+            .push(json!({"pred": "income_item", "args": ["you", "2018", "compensation", "acme corp"], "value": "1"}));
+        assert!(ask(&told)["problem"].as_str().unwrap().contains("answered twice"));
+    })
+}
+
+#[test]
+fn the_question_in_words() {
+    deep(|| {
+        let r = ask(&json!({"year": 2018, "facts": [], "denied": []}));
+        let income = r["questions"].as_array().unwrap().iter()
+            .find(|q| q["key"] == "income_item(you, 2018, compensation, ?)").unwrap();
+        let text = income["text"].as_str().unwrap();
+        assert!(text.starts_with("In 2018, did you receive compensation for services (wages"), "{}", text);
+        assert!(!text.contains(":interest")); // only the kind asked about
+        assert!(income["gloss"].as_str().unwrap().contains(":interest")); // the rules' own words, beside it
+        let source = &income["args"][3];
+        assert_eq!((&source["name"], &source["kind"]), (&json!("Source"), &json!("name")));
+        let describe = source["describe"].as_str().unwrap();
+        assert!(describe.starts_with("who paid it"), "{}", describe);
+        assert!(income["args"][2].get("choices").is_none()); // the kind is known: nothing to choose
+        assert_eq!(income.get("none"), Some(&Json::Null)); // none is no income of the kind, and says so
+    })
+}
+
+#[test]
+fn what_none_means() {
+    deep(|| {
+        // the taxable year is worked out by section 441, from two questions: each offers first the
+        // answer nearly everyone gives, the calendar year and a full year, and saying it is answering none
+        let mut told = json!({"year": 2018, "facts": [
+            {"pred": "individual", "args": ["you"], "value": null},
+            {"pred": "parent_alive_at_close", "args": ["you", "2018"], "value": null},
+            {"pred": "born", "args": ["you"], "value": "2002-04-02"}],
+            "denied": []});
+        let mut asked: HashMap<String, Json> = HashMap::new();
+        let mut r = Json::Null;
+        for _ in 0..12 {
+            r = ask(&told);
+            let questions = r["questions"].as_array().unwrap();
+            if questions.is_empty() {
+                break;
+            }
+            for q in questions {
+                asked.insert(q["pred"].as_str().unwrap().to_string(), q.clone());
+                told["denied"].as_array_mut().unwrap().push(json!({"pred": q["pred"], "pattern": values_of(q)}));
+            }
+        }
+        let (fiscal, short) = (&asked["fiscal_year"], &asked["short_return"]);
+        assert_eq!((fiscal["text"].as_str().unwrap().split('?').next().unwrap(), &fiscal["none"]),
+                   ("Are your books kept on a fiscal year: 12 months ending on the last day of a month other than December",
+                    &json!("No: the calendar year")));
+        let choices: Vec<&str> = fiscal["value"]["choices"].as_array().unwrap().iter().map(|c| c["label"].as_str().unwrap()).collect();
+        assert_eq!(choices.iter().step_by(10).copied().collect::<Vec<_>>(), ["January", "November"]); // not December
+        assert_eq!(short["none"], json!("No: a full year"));
+        // what a short year turns on is asked only of one who says the year is short
+        for pred in ["died", "ceased_to_exist", "period_changed_to", "year_ends"] {
+            assert!(!asked.contains_key(pred), "{}", pred);
+        }
+        assert_eq!(r["questions"], json!([]));
+    })
+}
+
+#[test]
+fn names_as_typed() {
+    assert_eq!(form::to_name("Acme Corp.").unwrap(), "acme_corp");
+    assert_eq!(form::to_name("  Bank of  America ").unwrap(), "bank_of_america");
+    assert_eq!(form::to_name("AT&T").unwrap(), "at_t");
+    for (bad, saying) in [("7-Eleven", "starts with a letter"), ("!!", "starts with a letter"), ("Due", "a word the rules use")] {
+        match form::to_name(bad) {
+            Ok(name) => panic!("{:?} was taken as {:?}", bad, name),
+            Err(e) => assert!(regex::Regex::new(saying).unwrap().is_match(&e), "{:?} does not say {:?}", e, saying),
+        }
+    }
+}
+
+#[test]
+fn what_cannot_be_read() {
+    deep(|| {
+        let bad = json!({"year": 2018, "facts": [
+            {"pred": "income_item", "args": ["you", "2018", "compensation", "wages"], "value": "lots"}], "denied": []});
+        assert!(ask(&bad)["problem"].as_str().unwrap().contains("not an amount"));
+    })
+}

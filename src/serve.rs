@@ -90,7 +90,7 @@ fn suggestions(program: &Program) -> Json {
             }
         }
     }
-    // Sorted keys differ from Python's insertion order only in the order of the object.
+    // Sorted by key.
     Json::Object(found.into_iter().map(|(k, v)| (k, json!(v.into_iter().collect::<Vec<_>>()))).collect())
 }
 
@@ -365,7 +365,7 @@ impl fmt::Display for Refused {
 
 impl std::error::Error for Refused {}
 
-/// A value from the page as Python's str() would write it.
+/// A value from the page as text: a string as it is, true and false capitalised, a number as written.
 fn text_of(v: Option<&Json>) -> String {
     match v {
         None | Some(Json::Null) => "None".into(),
@@ -376,7 +376,7 @@ fn text_of(v: Option<&Json>) -> String {
     }
 }
 
-/// And as repr() would.
+/// And quoted, if it is a string.
 fn repr_of(v: Option<&Json>) -> String {
     match v {
         Some(Json::String(s)) => py::repr(s),

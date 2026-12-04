@@ -1224,7 +1224,7 @@ pub fn rest(text: &str) -> &str {
     py::split_once_ws(text).1
 }
 
-/// Python's `text.partition(" ")`: before the first space, and after it.
+/// Before the first space, and after it.
 fn partition_space(text: &str) -> (&str, &str) {
     match text.split_once(' ') {
         Some((a, b)) => (a, b),
