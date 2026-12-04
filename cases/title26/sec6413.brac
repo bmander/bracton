@@ -1,0 +1,62 @@
+case sec6413 "Section 6413(c)(1): the special refund of social security tax to one with more than one employer"
+# Each worked by hand. In 2026 the contribution and benefit base is $184,500, and the tax on it
+# 6.2 percent of it, $11,439.
+
+use cases.terms
+use rules.fica
+use rules.title26.sec31
+
+# Two employers in the ledger, $2,500 an hour for 40 hours. The first pays $100,000 for each of two
+# weeks of March: the tax on $100,000 and on the $84,500 left of the base, $6,200 and $5,239. The
+# second pays $100,000 for one week: $6,200. Wages of $284,500 are over the base; of the $17,639
+# deducted, $6,200 is over the tax on the base.
+event employs(acme, ana) on 2026-01-05 attested by acme
+event agreed_nonexempt(acme, ana) on 2026-01-05 attested by acme
+event agreed_rate(acme, ana) = $2,500 on 2026-01-05 attested by acme
+event hours(acme, ana, 2026-03-02) = 40 on 2026-03-08 attested by acme
+event hours(acme, ana, 2026-03-09) = 40 on 2026-03-15 attested by acme
+event employs(bolt, ana) on 2026-01-05 attested by bolt
+event agreed_nonexempt(bolt, ana) on 2026-01-05 attested by bolt
+event agreed_rate(bolt, ana) = $2,500 on 2026-01-05 attested by bolt
+event hours(bolt, ana, 2026-03-02) = 40 on 2026-03-08 attested by bolt
+expect wages_6413(ana, 2026, acme) = $184,500
+expect deducted_6413(ana, 2026, acme) = $11,439
+expect deducted_6413(ana, 2026, bolt) = $6,200
+expect special_refund_6413c(ana, 2026) = $6,200
+
+# One employer in the ledger paying $100,000, and another whose Form W-2 shows $150,000 of social
+# security wages and $9,300 withheld: $250,000, over the base; $15,500 deducted, $4,061 over
+event employs(acme, bo) on 2026-01-05 attested by acme
+event agreed_nonexempt(acme, bo) on 2026-01-05 attested by acme
+event agreed_rate(acme, bo) = $2,500 on 2026-01-05 attested by acme
+event hours(acme, bo, 2026-03-02) = 40 on 2026-03-08 attested by acme
+event social_security_wages_stated(bo, 2026, cargo) = $150,000 on 2027-02-01 attested by bo
+event social_security_tax_stated(bo, 2026, cargo) = $9,300 on 2027-02-01 attested by bo
+expect special_refund_6413c(bo, 2026) = $4,061
+
+# Two employers, $90,000 each: $180,000 is not over the base, so no refund
+event social_security_wages_stated(cy, 2026, acme) = $90,000 on 2027-02-01 attested by cy
+event social_security_tax_stated(cy, 2026, acme) = $5,580 on 2027-02-01 attested by cy
+event social_security_wages_stated(cy, 2026, bolt) = $90,000 on 2027-02-01 attested by cy
+event social_security_tax_stated(cy, 2026, bolt) = $5,580 on 2027-02-01 attested by cy
+expect no special_refund_6413c(cy, 2026)
+
+# One employer, three weeks of $100,000: it stops at the base, and there is nothing to refund
+event employs(acme, dee) on 2026-01-05 attested by acme
+event agreed_nonexempt(acme, dee) on 2026-01-05 attested by acme
+event agreed_rate(acme, dee) = $2,500 on 2026-01-05 attested by acme
+event hours(acme, dee, 2026-03-02) = 40 on 2026-03-08 attested by acme
+event hours(acme, dee, 2026-03-09) = 40 on 2026-03-15 attested by acme
+event hours(acme, dee, 2026-03-16) = 40 on 2026-03-22 attested by acme
+expect deducted_6413(dee, 2026, acme) = $11,439
+expect no special_refund_6413c(dee, 2026)
+
+# Section 31(b): two employers known by their Forms W-2 only, $120,000 and $7,440 each: $3,441 over
+# the tax on the base, a credit against the income tax with the $30,000 of income tax they withheld
+event social_security_wages_stated(eve, 2026, acme) = $120,000 on 2027-02-01 attested by eve
+event social_security_tax_stated(eve, 2026, acme) = $7,440 on 2027-02-01 attested by eve
+event social_security_wages_stated(eve, 2026, bolt) = $120,000 on 2027-02-01 attested by eve
+event social_security_tax_stated(eve, 2026, bolt) = $7,440 on 2027-02-01 attested by eve
+event withheld_by_others(eve, 2026) = $30,000 on 2027-02-01 attested by eve
+expect special_refund_6413c(eve, 2026) = $3,441
+expect credit(eve, 2026, sec31) = $33,441
