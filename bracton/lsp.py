@@ -75,7 +75,8 @@ def point(uri: str, line_no: int) -> dict:
 
 def signature(decl) -> str:
     types = decl.types or (None,) * len(decl.atom.args)
-    args = ", ".join(a.name + (f": {t}" if t else "") for a, t in zip(decl.atom.args, types))
+    args = ", ".join(a.name + (f": {t}" if t else "") + (f' "{t.note}"' if t and t.note else "")
+                     for a, t in zip(decl.atom.args, types))
     text = f"{DECLARED_AS[type(decl)]} {decl.atom.pred}({args})"
     if isinstance(decl.atom.value, lang.Var):
         text += f" = {decl.atom.value.name}" + (f": {decl.value_type}" if decl.value_type else "")

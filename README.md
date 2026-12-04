@@ -113,6 +113,22 @@ answer is a party without saying so. Every value written down is checked when th
 and every value a rule gives a term when it is derived. Every fact and judgment in `rules/` is
 typed, but for the periods of `paid`, `released` and `owes`, which may be anything.
 
+What is asked of a person can say, in words, what each part means, and how to ask for it:
+
+```bracton
+types Source: symbol "who paid it: an employer, a bank, a tenant, a fund; any name that tells it apart",
+    Kind: one of (:compensation "compensation for services (wages, salary, fees, ...)", :interest, ...)
+
+fact income_item(Taxpayer, Year, Kind, Source) = Amount "an item of income the taxpayer received ..."
+    asks "In {Year}, did {Taxpayer} receive {Kind}? Each payer, and how much."
+    attested by Taxpayer
+```
+
+Words in quotes after a choice say what it means, and after an argument's type what the argument
+is; neither changes what the type admits. `asks` is the question, with each `{Argument}` filled in
+from what is known, a choice as what it means; the gloss stays the rules' own description. A stub
+may say `asks "..."` after its gloss.
+
 ## Links to the law
 
 Each rules file says where its rules are published, with `link` lines that turn a label into an
@@ -196,7 +212,11 @@ Off to the right of the pages on the site is an interview for the tax section 1 
 fact a rule still needs and the person it is about would attest, leaving an argument the rules do not
 settle (which household, which child) to the answer; a premise known to fail ends its rule, so only
 live rules ask. Each answer lets the walk go further, until nothing is left to ask and the goal is
-decided as far as the rules are written. `site/form.py` keeps the answers as a ledger, and Python runs
+decided as far as the rules are written. What a rule takes every one of, as `sum of` does, is asked
+for again with the answers so far, until the person says there is no more: wages from one employer
+are not all of the wages. Only what is counted is asked for again; a rule that needs one household
+asks for one. Each question is worded as its `asks` says, with the gloss beside it; a name is typed
+as the person likes (`Acme Corp.` is `acme_corp`), and those given already are offered again. `site/form.py` keeps the answers as a ledger, and Python runs
 in the page under Pyodide (`site/engine.js`), on the same `bracton` package and rules, which the build
 packs into `engine.json`. Each step of the proof links to the rule on its sheet.
 
