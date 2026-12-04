@@ -24,25 +24,28 @@ expect taxable_income(the_parks, 2018) = $100,000
 expect tax_imposed(the_parks, 2018) = $13,879
 
 # (c)(2)(B): the head of a household, $18,000
+event individual(ruiz) on 2019-04-15 attested by ruiz
 event household_cost(ruiz, ruiz_home, 2018) = $24,000 on 2019-04-15 attested by ruiz
 event cost_furnished(ruiz, ruiz_home, 2018) = $15,000 on 2019-04-15 attested by ruiz
 event own_home(ruiz, ruiz_home, 2018) on 2019-04-15 attested by ruiz
 event abode_over_half(ruiz, ruiz_home, sol_ruiz, 2018) on 2019-04-15 attested by ruiz
-event qualifying_child(ruiz, sol_ruiz, 2018) on 2019-04-15 attested by ruiz
+event relationship_152(ruiz, sol_ruiz) = :son_or_daughter on 2019-04-15 attested by ruiz
+event born(sol_ruiz) = 2010-06-15 on 2019-04-15 attested by sol_ruiz
 event income_item(ruiz, 2018, compensation, wages) = $78,000 on 2019-04-15 attested by ruiz
 assume deduction_199A(ruiz, 2018) = $0
 expect head_of_household(ruiz, 2018)
 expect taxable_income(ruiz, 2018) = $60,000
 
 # (c)(2)(A)(ii): a surviving spouse, as a joint return
+event individual(lee) on 2019-04-15 attested by lee
 event spouse_died_during(lee, 2017) on 2019-04-15 attested by lee
 event joint_return_possible(lee, 2017) on 2019-04-15 attested by lee
 event household_cost(lee, lee_home, 2018) = $18,000 on 2019-04-15 attested by lee
 event cost_furnished(lee, lee_home, 2018) = $18,000 on 2019-04-15 attested by lee
 event own_home(lee, lee_home, 2018) on 2019-04-15 attested by lee
 event abode_for_year(lee, lee_home, min_lee, 2018) on 2019-04-15 attested by lee
-event child_dependent(lee, min_lee, 2018) on 2019-04-15 attested by lee
-event deduction_151(lee, min_lee, 2018) on 2019-04-15 attested by lee
+event relationship_152(lee, min_lee) = :son_or_daughter on 2019-04-15 attested by lee
+event born(min_lee) = 2010-06-15 on 2019-04-15 attested by min_lee
 event income_item(lee, 2018, compensation, wages) = $43,050 on 2019-04-15 attested by lee
 assume deduction_199A(lee, 2018) = $0
 expect surviving_spouse(lee, 2018)
@@ -64,7 +67,7 @@ expect taxable_income(ned, 2018) = $40,000
 
 # (c)(6)(B): a nonresident alien, none
 event individual(oto) on 2019-04-15 attested by oto
-assume nonresident_alien(oto, 2018)
+event alien(oto, 2018) on 2019-04-15 attested by oto
 event income_item(oto, 2018, compensation, wages) = $40,000 on 2019-04-15 attested by oto
 assume deduction_199A(oto, 2018) = $0
 expect standard_deduction(oto, 2018) = $0

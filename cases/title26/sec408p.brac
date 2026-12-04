@@ -1,0 +1,34 @@
+case sec408p "Section 408(p)(2)(C)(i): the eligible employer"
+# Each worked from the text, as rules/title26/sec408p.brac reads it.
+
+use rules.title26.sec408p
+
+# (I): 100 employees with $5,000 of compensation in 2023 is no more than 100; 101 is more
+event employees_408p(alder, 2023) = 100 on 2024-01-31 attested by alder
+expect eligible_employer_408p(alder, 2024)
+event employees_408p(birch, 2023) = 101 on 2024-01-31 attested by birch
+expect no eligible_employer_408p(birch, 2024)
+
+# (II): an eligible employer for 2023 with a plan that year, which grew to 140 employees in 2023 and
+# 2024 and 2025. Eligible for 2024 and 2025, the two years after 2023, but not for 2026
+event employees_408p(cedar, 2022) = 60 on 2023-01-31 attested by cedar
+event maintains_408p_plan(cedar, 2023) on 2024-01-31 attested by cedar
+event employees_408p(cedar, 2023) = 140 on 2024-01-31 attested by cedar
+event employees_408p(cedar, 2024) = 140 on 2025-01-31 attested by cedar
+event employees_408p(cedar, 2025) = 140 on 2026-01-31 attested by cedar
+expect eligible_employer_408p(cedar, 2023)
+expect eligible_employer_408p(cedar, 2024)
+expect eligible_employer_408p(cedar, 2025)
+expect no eligible_employer_408p(cedar, 2026)
+
+# the same, without a plan: not eligible after 2023
+event employees_408p(elm, 2022) = 60 on 2023-01-31 attested by elm
+event employees_408p(elm, 2023) = 140 on 2024-01-31 attested by elm
+expect no eligible_employer_408p(elm, 2024)
+
+# the same as cedar, but it grew by buying another business: no grace
+event employees_408p(fir, 2022) = 60 on 2023-01-31 attested by fir
+event maintains_408p_plan(fir, 2023) on 2024-01-31 attested by fir
+event employees_408p(fir, 2023) = 140 on 2024-01-31 attested by fir
+event ceased_by_transaction_408p(fir, 2024) on 2025-01-31 attested by fir
+expect no eligible_employer_408p(fir, 2024)

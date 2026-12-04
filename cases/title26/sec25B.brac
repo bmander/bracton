@@ -60,7 +60,8 @@ event household_cost(ruiz, ruiz_home, 2024) = $24,000 on 2025-04-15 attested by 
 event cost_furnished(ruiz, ruiz_home, 2024) = $15,000 on 2025-04-15 attested by ruiz
 event own_home(ruiz, ruiz_home, 2024) on 2025-04-15 attested by ruiz
 event abode_over_half(ruiz, ruiz_home, sol_ruiz, 2024) on 2025-04-15 attested by ruiz
-event qualifying_child(ruiz, sol_ruiz, 2024) on 2025-04-15 attested by ruiz
+event relationship_152(ruiz, sol_ruiz) = :son_or_daughter on 2025-04-15 attested by ruiz
+event born(sol_ruiz) = 2016-06-15 on 2025-04-15 attested by sol_ruiz
 event income_item(ruiz, 2024, compensation, wages) = $36,000 on 2025-04-15 attested by ruiz
 event born(ruiz) = 1986-06-15 on 2025-04-15 attested by ruiz
 event retirement_contribution_25B(ruiz, ruiz, 2024, sec4974c) = $1,000 on 2025-04-15 attested by ruiz
@@ -124,13 +125,19 @@ event retirement_contribution_25B(the_rays, sol, 2024, sec219e) = $1,000 on 2025
 expect eligible_individual_25B(the_rays, sol, 2024)
 expect credit(the_rays, 2024, sec25B) = $1,500
 
-# (c)(2)(A), a 19-year-old for whom a parent is allowed a deduction under section 151: not an
-# eligible individual, so nothing, though $10,000 would be 50 percent
+# (c)(2)(A), a 19-year-old student, living at home, for whom a parent is allowed a deduction under
+# section 151 as a qualifying child: not an eligible individual, so nothing, though $10,000 would be 50 percent
 event individual(fay) on 2025-04-15 attested by fay
 event income_item(fay, 2024, compensation, wages) = $10,000 on 2025-04-15 attested by fay
 event born(fay) = 2005-06-15 on 2025-04-15 attested by fay
 event retirement_contribution_25B(fay, fay, 2024, sec219e) = $1,000 on 2025-04-15 attested by fay
-event deduction_151(gus, fay, 2024) on 2025-04-15 attested by gus
+event relationship_152(gus, fay) = :son_or_daughter on 2025-04-15 attested by gus
+event nights_with(gus, fay, 2024) = 366 on 2025-04-15 attested by gus
+event full_time_student(gus, fay, 2024, 1) on 2025-04-15 attested by gus
+event full_time_student(gus, fay, 2024, 2) on 2025-04-15 attested by gus
+event full_time_student(gus, fay, 2024, 3) on 2025-04-15 attested by gus
+event full_time_student(gus, fay, 2024, 4) on 2025-04-15 attested by gus
+event full_time_student(gus, fay, 2024, 5) on 2025-04-15 attested by gus
 expect no eligible_individual_25B(fay, fay, 2024)
 expect credit(fay, 2024, sec25B) = $0
 

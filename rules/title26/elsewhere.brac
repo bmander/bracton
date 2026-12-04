@@ -21,20 +21,14 @@ public elsewhere "What the encoded sections of Title 26 take from sections not y
 # student as section 152(f)(2) defines one, which sections 1(g) (by way of 152(c)(3)) and 25B ask,
 # from the months (1 to 12) of full-time study the taxpayer states for the person.
 
+use rules.title26.sec7701b             # who is a nonresident alien
+
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 
 types Taxpayer: party, Person: party, Year: number, Amount: USD, Section: symbol, Day: date
 
-stub earned_income_32(Taxpayer, Year) = Amount "earned income for the taxable year, as section 32(c)(2) defines it"
-stub nonresident_alien(Person, Year)
-    "a nonresident alien at some time during the taxable year or calendar year (section 7701(b))"
-stub dependent_of_another(Person, Year)
-    "a dependent for whom a deduction under section 151 is allowable to another taxpayer for a taxable year beginning in the same calendar year"
-stub eligible_employer_408p(Taxpayer, Year) "an eligible employer, as section 408(p)(2)(C)(i) defines one, for the taxable year"
 fact corporation(Taxpayer) "a corporation"
     attested by Taxpayer
-stub special_refund_6413c(Taxpayer, Year) = Amount
-    "the special refund of tax on wages allowable under section 6413(c), for wages received in the calendar year"
 fact abode_in_us_over_half(Taxpayer, Year)
     "the taxpayer's principal place of abode (on a joint return, either spouse's) is in the United States for more than one-half of the taxable year, a member of the Armed Forces stationed abroad counting as in it (section 32(c)(4))"
     attested by Taxpayer

@@ -14,14 +14,15 @@ assume exemptions_151(the_parks, 1993) = $0
 expect tax_imposed(the_parks, 1993) = $23,528.50
 
 # (a), a surviving spouse, at the top of the lowest bracket: 15% of taxable income
+event individual(lee) on 1994-04-15 attested by lee
 event spouse_died_during(lee, 1992) on 1994-04-15 attested by lee
 event joint_return_possible(lee, 1992) on 1994-04-15 attested by lee
 event household_cost(lee, lee_home, 1993) = $18,000 on 1994-04-15 attested by lee
 event cost_furnished(lee, lee_home, 1993) = $18,000 on 1994-04-15 attested by lee
 event own_home(lee, lee_home, 1993) on 1994-04-15 attested by lee
 event abode_for_year(lee, lee_home, min_lee, 1993) on 1994-04-15 attested by lee
-event child_dependent(lee, min_lee, 1993) on 1994-04-15 attested by lee
-event deduction_151(lee, min_lee, 1993) on 1994-04-15 attested by lee
+event relationship_152(lee, min_lee) = :son_or_daughter on 1994-04-15 attested by lee
+event born(min_lee) = 1985-06-15 on 1994-04-15 attested by min_lee
 expect surviving_spouse(lee, 1993)
 event itemizes(lee, 1993) on 1994-04-15 attested by lee
 event income_item(lee, 1993, compensation, wages) = $36,900 on 1994-04-15 attested by lee
@@ -30,11 +31,13 @@ assume exemptions_151(lee, 1993) = $0
 expect tax_imposed(lee, 1993) = $5,535
 
 # (b): $4,440, plus 28% of the excess over $29,600
+event individual(ruiz) on 1994-04-15 attested by ruiz
 event household_cost(ruiz, ruiz_home, 1993) = $24,000 on 1994-04-15 attested by ruiz
 event cost_furnished(ruiz, ruiz_home, 1993) = $15,000 on 1994-04-15 attested by ruiz
 event own_home(ruiz, ruiz_home, 1993) on 1994-04-15 attested by ruiz
 event abode_over_half(ruiz, ruiz_home, sol_ruiz, 1993) on 1994-04-15 attested by ruiz
-event qualifying_child(ruiz, sol_ruiz, 1993) on 1994-04-15 attested by ruiz
+event relationship_152(ruiz, sol_ruiz) = :son_or_daughter on 1994-04-15 attested by ruiz
+event born(sol_ruiz) = 1985-06-15 on 1994-04-15 attested by sol_ruiz
 expect head_of_household(ruiz, 1993)
 event itemizes(ruiz, 1993) on 1994-04-15 attested by ruiz
 event income_item(ruiz, 1993, compensation, wages) = $50,000 on 1994-04-15 attested by ruiz

@@ -91,7 +91,8 @@ event household_cost(dot, dot_home, 2024) = $30,000 on 2025-04-15 attested by do
 event cost_furnished(dot, dot_home, 2024) = $30,000 on 2025-04-15 attested by dot
 event own_home(dot, dot_home, 2024) on 2025-04-15 attested by dot
 event abode_over_half(dot, dot_home, dot_son, 2024) on 2025-04-15 attested by dot
-event qualifying_child(dot, dot_son, 2024) on 2025-04-15 attested by dot
+event relationship_152(dot, dot_son) = :son_or_daughter on 2025-04-15 attested by dot
+event born(dot_son) = 2016-06-15 on 2025-04-15 attested by dot_son
 event used_clean_vehicle_bought(dot, dot_car) = 2024-07-01 on 2025-04-15 attested by dot
 event used_clean_vehicle_placed_in_service(dot, dot_car) = 2024 on 2025-04-15 attested by dot
 event used_clean_vehicle_sale_price(dot, dot_car) = $12,000 on 2025-04-15 attested by dot
@@ -441,11 +442,18 @@ expect used_clean_vehicle_credited(pam, 2024, pam_first) = 2024-03-01
 expect credit(pam, 2024, sec25E) = $0
 expect credit(pam, 2025, sec25E) = $0
 
-# 2024: a student for whom a parent is allowed a deduction under section 151 is not a qualified
-# buyer ((c)(3)(C)): nothing
+# 2024: a student of 20, at home, for whom a parent is allowed a deduction under section 151 (a
+# qualifying child, whatever his income), is not a qualified buyer ((c)(3)(C)): nothing
 event individual(quin) on 2025-04-15 attested by quin
 event income_item(quin, 2024, compensation, wages) = $20,000 on 2025-04-15 attested by quin
-event deduction_151(rae, quin, 2024) on 2025-04-15 attested by rae
+event relationship_152(rae, quin) = :son_or_daughter on 2025-04-15 attested by rae
+event born(quin) = 2004-06-15 on 2025-04-15 attested by quin
+event full_time_student(rae, quin, 2024, 1) on 2025-04-15 attested by rae
+event full_time_student(rae, quin, 2024, 2) on 2025-04-15 attested by rae
+event full_time_student(rae, quin, 2024, 3) on 2025-04-15 attested by rae
+event full_time_student(rae, quin, 2024, 4) on 2025-04-15 attested by rae
+event full_time_student(rae, quin, 2024, 5) on 2025-04-15 attested by rae
+event nights_with(rae, quin, 2024) = 366 on 2025-04-15 attested by rae
 event used_clean_vehicle_bought(quin, quin_car) = 2024-02-01 on 2025-04-15 attested by quin
 event used_clean_vehicle_placed_in_service(quin, quin_car) = 2024 on 2025-04-15 attested by quin
 event used_clean_vehicle_sale_price(quin, quin_car) = $10,000 on 2025-04-15 attested by quin

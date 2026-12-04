@@ -17,14 +17,15 @@ public sec45E "Small employer pension plan startup costs: 26 U.S.C. 45E (United 
 # Read into the text, where it does not say so in words: an employer "which would be an eligible
 # employer ... if section 408(p)(2)(C)(i) was applied by substituting 50 employees" is one that had
 # no more than 50 employees, among those an eligible employer counts, for the year before
-# (`employees_45E`, the count (f)(2)(B) reads too); after 2022 the startup cost credit of an employer
-# whose count is not on record is an open issue. The table
+# (`employees_408p`, the count (f)(2)(B) reads too). An eligible employer's count is on record: it is
+# what makes it one. The table
 # of (f)(3) gives "any taxable year thereafter" 0 percent, which is no credit.
-# Not encoded, and taken as stated: who is an eligible employer, including (c)(2)'s requirement that
-# the plan be new; the qualified startup costs of (d)(1); the employees who are not highly
+# Who is an eligible employer is section 408(p)(2)(C)(i)'s (sec408p.brac). Not encoded, and taken as
+# stated: (c)(2)'s requirement that the plan be new, which is not asked; the qualified startup costs of (d)(1); the employees who are not highly
 # compensated and may take part; the aggregation of (e)(1).
 
 use rules.title26.sec1
+use rules.title26.sec408p             # who is an eligible employer, and the count of employees it reads
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -41,9 +42,6 @@ fact rank_and_file_eligible_45E(Employer, Year) = Count
     "the number of employees, not highly compensated (section 414(q)), eligible to participate in the plan"
     attested by Employer
 fact plan_established_45E(Employer) = Year "the taxable year during which the plan is established"
-    attested by Employer
-fact employees_45E(Employer, Year) = Count
-    "the number of employees, counted as subsection (c) counts them: for section 408(p)(2)(C)(i), those who received at least $5,000 of compensation from the employer for the year"
     attested by Employer
 fact contributions_45E(Employer, Worker, Year) = Amount
     "the employer's contributions for the employee to the plan, a plan other than a defined benefit plan, other than elective deferrals"
@@ -62,17 +60,8 @@ rule 45E(e)(4)-employees "an employer of 50 or fewer: no more than 50 employees,
     fifty_or_fewer_45E(E, Y)
     when
         startup_costs_45E(E, Y) = _
-        employees_45E(E, Y - 1) = Employees
+        employees_408p(E, Y - 1) = Employees
         Employees <= 50
-
-rule 45E(e)(4)-unstated "after 2022, an employer whose employees of the year before are not on record: an open issue"
-    overrides rate-half
-    cites 45E(e)(4) "In the case of an employer which would be an eligible employer under subsection (c)"
-    startup_rate_45E(E, Y) = unencoded
-    when
-        startup_costs_45E(E, Y) = _
-        Y >= 2023
-        not employees_45E(E, Y - 1) = _
 
 rule rate-half "50 percent"
     cites 45E(a) "an amount equal to 50 percent of the qualified startup costs"
@@ -171,7 +160,7 @@ rule 45E(f)(2)(B) "reduced by 2 percentage points for each employee over 50 last
     when
         contribution_part_45E(E, Y, _) = _
         Total = sum of contribution_part_45E(E, Y, _)
-        employees_45E(E, Y - 1) = Employees
+        employees_408p(E, Y - 1) = Employees
 
 rule 45E-credit "the credit: startup costs and contributions"
     cites 45E(f)(1) "the credit allowed for the taxable year under subsection (a) (determined without regard to this subsection) shall be increased"

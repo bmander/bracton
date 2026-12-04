@@ -9,8 +9,9 @@ public sec31 "Tax withheld on wages: 26 U.S.C. 31 (United States Code, 2024 edit
 # What is decided: the credit for the year, from two sources. What the withholding rules of
 # chapter 24 work out (`withheld(E, W, P, :income_tax)` in rules/fit.brac, an employer's withholding
 # from a worker's wages) counts in the calendar year its pay date falls in. And what other payers
-# withheld, which the recipient states (a Form W-2 not in the ledger), with the special refunds of
-# (b) and the backup withholding of (c).
+# withheld, which the recipient states (a Form W-2 not in the ledger), and the backup withholding
+# of (c). The special refund of (b) is section 6413(c)'s, which sec6413.brac works out from the
+# payroll and the Forms W-2.
 #
 # Read into the text, where it does not say so in words: an amount is withheld "during" the
 # calendar year in which the wages it is withheld from are paid.
@@ -20,6 +21,7 @@ public sec31 "Tax withheld on wages: 26 U.S.C. 31 (United States Code, 2024 edit
 
 use rules.title26.elsewhere
 use rules.fit
+use rules.title26.sec6413              # the special refund of (b)
 
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/31"

@@ -1,0 +1,73 @@
+public sec408p "Simple retirement accounts, the eligible employer: 26 U.S.C. 408(p)(2)(C)(i) (United States Code, 2024 edition, page 1317)"
+# Who is an eligible employer, which sections 45E and 45T ask by way of section 408(p)(2)(C)(i): for
+# a year, an employer that had no more than 100 employees who received at least $5,000 of
+# compensation from it for the year before ((C)(i)(I)); and, for the 2 years after the last year it
+# was one, an employer that maintains a simple retirement account plan under section 408(p) and then
+# fails to be one, unless the failure is due to an acquisition, disposition or similar transaction
+# ((C)(i)(II)).
+#
+# A year is named by the calendar year it begins in, as in section 1. The count of employees is
+# stated, as the employer's Forms W-2 show it; compensation is as (p)(6)(A) defines it.
+# Read into the text: an employer whose count for the year before is not on record is not an
+# eligible employer; one "fails to be an eligible employer" for a year whose count of the year before
+# is on record and over 100; and one "establishes and maintains a plan ... for 1 or more years" that
+# maintained it in the last year it was an eligible employer.
+# Not encoded: the rest of section 408, and the aggregation of employers section 414(b), (c), (m)
+# and (o) would bring to the count, which is taken to be stated with it.
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/408"
+
+types Employer: party, Year: number, Count: number
+
+fact employees_408p(Employer, Year) = Count
+    "the number of the employer's employees who received at least $5,000 of compensation from it for the year, compensation as section 408(p)(6)(A) defines it"
+    attested by Employer
+fact maintains_408p_plan(Employer, Year)
+    "the employer maintains a simple retirement account plan under section 408(p) for the year"
+    attested by Employer
+fact ceased_by_transaction_408p(Employer, Year)
+    "the employer fails to be an eligible employer for the year due to an acquisition, disposition or similar transaction"
+    attested by Employer
+
+term eligible_by_count_408p(Employer, Year) "had no more than 100 employees who received at least $5,000 of compensation from the employer for the preceding year"
+term failed_408p(Employer, Year) "fails to be an eligible employer for the year: more than 100 such employees for the preceding year"
+term eligible_employer_408p(Employer, Year) "an eligible employer, as section 408(p)(2)(C)(i) defines one, for the year"
+
+rule 408(p)(2)(C)(i)(I) "no more than 100 employees with $5,000 of compensation, the year before"
+    cites "The term ""eligible employer"" means, with respect to any year, an employer which had no more than 100 employees who received at least $5,000 of compensation from the employer for the preceding year."
+    eligible_by_count_408p(E, Y)
+    when
+        employees_408p(E, Y - 1) = Count
+        Count <= 100
+
+rule over-100 "more than 100 of them"
+    failed_408p(E, Y)
+    when
+        employees_408p(E, Y - 1) = Count
+        Count > 100
+
+rule eligible "an eligible employer by its count"
+    eligible_employer_408p(E, Y)
+    when
+        eligible_by_count_408p(E, Y)
+
+rule 408(p)(2)(C)(i)(II) "one that maintained a plan and fails: for the first year after the last it was eligible"
+    cites "An eligible employer who establishes and maintains a plan under this subsection for 1 or more years and who fails to be an eligible employer for any subsequent year shall be treated as an eligible employer for the 2 years following the last year the employer was an eligible employer."
+    cites "If such failure is due to any acquisition, disposition, or similar transaction involving an eligible employer, the preceding sentence shall not apply."
+    eligible_employer_408p(E, Y)
+    when
+        failed_408p(E, Y)
+        eligible_by_count_408p(E, Y - 1)
+        maintains_408p_plan(E, Y - 1)
+        not ceased_by_transaction_408p(E, Y)
+
+rule grace-second "and for the second"
+    cites 408(p)(2)(C)(i)(II) "for the 2 years following the last year the employer was an eligible employer"
+    eligible_employer_408p(E, Y)
+    when
+        failed_408p(E, Y)
+        failed_408p(E, Y - 1)
+        eligible_by_count_408p(E, Y - 2)
+        maintains_408p_plan(E, Y - 2)
+        not ceased_by_transaction_408p(E, Y - 1)

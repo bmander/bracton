@@ -8,12 +8,11 @@ use rules.title26.sec45S
 # greater of $500 and $250 x 12 eligible rank-and-file employees ($3,000): $3,000. Contributions in
 # the year the plan is established, at 100%: $1,500 for one employee, capped at $1,000; another
 # earned $120,000, over $100,000, and does not count
-assume eligible_employer_408p(bakery, 2023)
 event startup_costs_45E(bakery, 2023) = $4,000 on 2024-04-15 attested by bakery
 event first_credit_year_45E(bakery) = 2023 on 2024-04-15 attested by bakery
 event rank_and_file_eligible_45E(bakery, 2023) = 12 on 2024-04-15 attested by bakery
 event plan_established_45E(bakery) = 2023 on 2024-04-15 attested by bakery
-event employees_45E(bakery, 2022) = 30 on 2023-04-15 attested by bakery
+event employees_408p(bakery, 2022) = 30 on 2023-04-15 attested by bakery
 event contributions_45E(bakery, ann, 2023) = $1,500 on 2024-04-15 attested by bakery
 event wages_45E(bakery, ann, 2023) = $60,000 on 2024-04-15 attested by bakery
 event contributions_45E(bakery, bob, 2023) = $600 on 2024-04-15 attested by bakery
@@ -25,12 +24,11 @@ expect business_credit(bakery, 2023, sec45E) = $4,000
 
 # the same in 2023 for an employer of 51 in 2022: startup costs at 50%, $2,000; contributions at
 # 100% less 2 points for the one employee over 50, $1,000 x 98% = $980
-assume eligible_employer_408p(dairy, 2023)
 event startup_costs_45E(dairy, 2023) = $4,000 on 2024-04-15 attested by dairy
 event first_credit_year_45E(dairy) = 2023 on 2024-04-15 attested by dairy
 event rank_and_file_eligible_45E(dairy, 2023) = 12 on 2024-04-15 attested by dairy
 event plan_established_45E(dairy) = 2023 on 2024-04-15 attested by dairy
-event employees_45E(dairy, 2022) = 51 on 2023-04-15 attested by dairy
+event employees_408p(dairy, 2022) = 51 on 2023-04-15 attested by dairy
 event contributions_45E(dairy, dan, 2023) = $1,500 on 2024-04-15 attested by dairy
 event wages_45E(dairy, dan, 2023) = $60,000 on 2024-04-15 attested by dairy
 expect no fifty_or_fewer_45E(dairy, 2023)
@@ -38,15 +36,16 @@ expect startup_credit_45E(dairy, 2023) = $2,000
 expect contribution_credit_45E(dairy, 2023) = $980
 expect business_credit(dairy, 2023, sec45E) = $2,980
 
-# and for one whose employees of 2022 are not on record, the startup cost credit is an open issue
-assume eligible_employer_408p(forge, 2023)
+# and one whose employees of 2022 are not on record is not shown to be an eligible employer: no credit
 event startup_costs_45E(forge, 2023) = $4,000 on 2024-04-15 attested by forge
 event first_credit_year_45E(forge) = 2023 on 2024-04-15 attested by forge
 event rank_and_file_eligible_45E(forge, 2023) = 12 on 2024-04-15 attested by forge
-expect undecided startup_credit_45E(forge, 2023) because "not on record"
+expect no eligible_employer_408p(forge, 2023)
+expect no business_credit(forge, 2023, sec45E)
 
-# 2021, a larger employer: 50% of $3,000, capped at the greater of $500 and $250 x 4 = $1,000
-assume eligible_employer_408p(mill, 2021)
+# 2021, a larger employer, of 80 in 2020: 50% of $3,000, capped at the greater of $500 and $250 x 4 =
+# $1,000
+event employees_408p(mill, 2020) = 80 on 2021-04-15 attested by mill
 event startup_costs_45E(mill, 2021) = $3,000 on 2022-04-15 attested by mill
 event first_credit_year_45E(mill) = 2021 on 2022-04-15 attested by mill
 event rank_and_file_eligible_45E(mill, 2021) = 4 on 2022-04-15 attested by mill

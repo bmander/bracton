@@ -1,0 +1,413 @@
+case sec152 "Section 152: who is a dependent, and section 151(c) and (d): the deduction for one, and the exemption amount"
+# Each worked by hand from the words of the sections. A year is a calendar year; 2024 has 366 days,
+# so 366 nights is the whole of it and more than 183 more than half. One whose day of birth is not
+# stated is taken to be older than the child.
+
+use rules.title26.sec152
+
+# ---- (c): a qualifying child
+
+# A daughter of 10 who lives with her mother all year: (c)(2)(A), (c)(1)(B), (c)(3)(A)(i). No one
+# else may claim her, so (c)(4) has nothing to do. She is a dependent ((a)(1)), her mother is
+# entitled to the deduction for her (151(c)), and it is allowable to another taxpayer (151(d)(2)).
+event relationship_152(ada, bea) = :son_or_daughter on 2025-04-15 attested by ada
+event nights_with(ada, bea, 2024) = 366 on 2025-04-15 attested by ada
+event born(bea) = 2014-03-01 on 2025-04-15 attested by bea
+expect qualifying_child(ada, bea, 2024)
+expect qualifying_child_152(ada, bea, 2024)
+expect dependent(ada, bea, 2024)
+expect deduction_151(ada, bea, 2024)
+expect dependent_of_another(bea, 2024)
+expect child_dependent(ada, bea, 2024)
+expect child_152f1(ada, bea)
+expect no dependent_of_another(ada, 2024)
+
+# Away at school, home only for the holidays, he spends 120 nights at home; the other nights are a
+# temporary absence, which counts as time at home ((c)(1)(B)): 366. At 21, a student (5 months of
+# full-time study, (f)(2)) who has not attained 24 ((c)(3)(A)(ii))
+event relationship_152(cal, dan) = :son_or_daughter on 2025-04-15 attested by cal
+event nights_with(cal, dan, 2024) = 366 on 2025-04-15 attested by cal
+event born(dan) = 2003-05-01 on 2025-04-15 attested by dan
+event full_time_student(cal, dan, 2024, 1) on 2025-04-15 attested by cal
+event full_time_student(cal, dan, 2024, 2) on 2025-04-15 attested by cal
+event full_time_student(cal, dan, 2024, 3) on 2025-04-15 attested by cal
+event full_time_student(cal, dan, 2024, 4) on 2025-04-15 attested by cal
+event full_time_student(cal, dan, 2024, 9) on 2025-04-15 attested by cal
+expect qualifying_child(cal, dan, 2024)
+expect dependent(cal, dan, 2024)
+
+# The same at 24 at the close of the year: too old, a student or not; and at 19, not a student
+# (four months): not 19 at the close of the year. Neither a qualifying child, nor, without support
+# stated, a qualifying relative
+event relationship_152(eli, fay) = :son_or_daughter on 2025-04-15 attested by eli
+event nights_with(eli, fay, 2024) = 366 on 2025-04-15 attested by eli
+event born(fay) = 2000-02-01 on 2025-04-15 attested by fay
+event full_time_student(eli, fay, 2024, 1) on 2025-04-15 attested by eli
+event full_time_student(eli, fay, 2024, 2) on 2025-04-15 attested by eli
+event full_time_student(eli, fay, 2024, 3) on 2025-04-15 attested by eli
+event full_time_student(eli, fay, 2024, 4) on 2025-04-15 attested by eli
+event full_time_student(eli, fay, 2024, 9) on 2025-04-15 attested by eli
+event relationship_152(eli, gus) = :son_or_daughter on 2025-04-15 attested by eli
+event nights_with(eli, gus, 2024) = 366 on 2025-04-15 attested by eli
+event born(gus) = 2005-12-31 on 2025-04-15 attested by gus
+event full_time_student(eli, gus, 2024, 1) on 2025-04-15 attested by eli
+event full_time_student(eli, gus, 2024, 2) on 2025-04-15 attested by eli
+event full_time_student(eli, gus, 2024, 3) on 2025-04-15 attested by eli
+event full_time_student(eli, gus, 2024, 4) on 2025-04-15 attested by eli
+expect no meets_age_152(eli, fay, 2024)
+expect no meets_age_152(eli, gus, 2024)
+expect no dependent(eli, fay, 2024)
+expect no dependent(eli, gus, 2024)
+
+# A brother of 40, permanently and totally disabled, living with his sister of 35: (c)(3)(B)
+# treats the age requirements as met, the requirement that he be younger among them
+event relationship_152(hal, ike) = :brother_or_sister on 2025-04-15 attested by hal
+event nights_with(hal, ike, 2024) = 366 on 2025-04-15 attested by hal
+event born(hal) = 1989-01-01 on 2025-04-15 attested by hal
+event born(ike) = 1984-01-01 on 2025-04-15 attested by ike
+event disabled_22e3(ike, 2024) on 2025-04-15 attested by ike
+expect qualifying_child(hal, ike, 2024)
+
+# A sister of 18 living with her brother of 17: under 19, but not younger than he is ((c)(3)(A)).
+# On a joint return, a nephew of 18 is younger than one spouse, of 30, though not the other, of 17:
+# younger than either is enough (Publication 501), and he is the couple's qualifying child
+event relationship_152(jay, kay) = :brother_or_sister on 2025-04-15 attested by jay
+event nights_with(jay, kay, 2024) = 366 on 2025-04-15 attested by jay
+event born(jay) = 2007-03-01 on 2025-04-15 attested by jay
+event born(kay) = 2006-03-01 on 2025-04-15 attested by kay
+expect no qualifying_child(jay, kay, 2024)
+event joint_return(the_lees, 2024) on 2025-04-15 attested by the_lees
+event spouse_on_return(the_lees, lee, 2024) on 2025-04-15 attested by the_lees
+event spouse_on_return(the_lees, lia, 2024) on 2025-04-15 attested by the_lees
+event born(lee) = 1994-01-01 on 2025-04-15 attested by lee
+event born(lia) = 2007-01-01 on 2025-04-15 attested by lia
+event relationship_152(the_lees, max) = :child_of_brother_or_sister on 2025-04-15 attested by the_lees
+event nights_with(the_lees, max, 2024) = 366 on 2025-04-15 attested by the_lees
+event born(max) = 2006-06-01 on 2025-04-15 attested by max
+expect qualifying_child(the_lees, max, 2024)
+
+# A son of 17 who provided over one-half of his own support ((c)(1)(D)): not a qualifying child
+event relationship_152(ned, ola) = :son_or_daughter on 2025-04-15 attested by ned
+event nights_with(ned, ola, 2024) = 366 on 2025-04-15 attested by ned
+event born(ola) = 2007-01-01 on 2025-04-15 attested by ola
+event provides_own_support(ola, 2024) on 2025-04-15 attested by ola
+expect no qualifying_child(ned, ola, 2024)
+
+# A daughter of 18, married, who files a joint return with her husband: not a qualifying child
+# ((c)(1)(E)), and not a dependent ((b)(2)). The same, where the joint return is only a claim of
+# refund: a qualifying child, but still, by (b)(2), not a dependent
+event relationship_152(pam, rae) = :son_or_daughter on 2025-04-15 attested by pam
+event nights_with(pam, rae, 2024) = 366 on 2025-04-15 attested by pam
+event born(rae) = 2006-01-01 on 2025-04-15 attested by rae
+event joint_return(rae_and_sid, 2024) on 2025-04-15 attested by rae_and_sid
+event spouse_on_return(rae_and_sid, rae, 2024) on 2025-04-15 attested by rae_and_sid
+expect no qualifying_child(pam, rae, 2024)
+expect no dependent(pam, rae, 2024)
+event relationship_152(pam, tia) = :son_or_daughter on 2025-04-15 attested by pam
+event nights_with(pam, tia, 2024) = 366 on 2025-04-15 attested by pam
+event born(tia) = 2006-01-01 on 2025-04-15 attested by tia
+event joint_return(tia_and_uri, 2024) on 2025-04-15 attested by tia_and_uri
+event spouse_on_return(tia_and_uri, tia, 2024) on 2025-04-15 attested by tia_and_uri
+event refund_only_return(tia_and_uri, 2024) on 2025-04-15 attested by tia_and_uri
+expect qualifying_child(pam, tia, 2024)
+expect not_dependent_152b(pam, tia, 2024)
+expect no dependent(pam, tia, 2024)
+
+# A son born on July 1, 2024, at home from then: 184 days of the year are his, and 184 nights more
+# than half of them
+event relationship_152(val, wes) = :son_or_daughter on 2025-04-15 attested by val
+event nights_with(val, wes, 2024) = 184 on 2025-04-15 attested by val
+event born(wes) = 2024-07-01 on 2025-04-15 attested by wes
+expect qualifying_child(val, wes, 2024)
+
+# ---- (c)(4): two or more who may claim the same child
+
+# A mother and the grandmother she lives with, all year, with her son of 5: both may claim him.
+# Neither claims him, or both do: the parent ((c)(4)(A)(i))
+event relationship_152(amy, bo) = :son_or_daughter on 2025-04-15 attested by amy
+event nights_with(amy, bo, 2024) = 366 on 2025-04-15 attested by amy
+event relationship_152(gran, bo) = :descendant_of_child on 2025-04-15 attested by gran
+event nights_with(gran, bo, 2024) = 366 on 2025-04-15 attested by gran
+event born(bo) = 2019-05-01 on 2025-04-15 attested by bo
+event individual(amy) on 2025-04-15 attested by amy
+event income_item(amy, 2024, compensation, wages) = $20,000 on 2025-04-15 attested by amy
+event individual(gran) on 2025-04-15 attested by gran
+event income_item(gran, 2024, compensation, wages) = $40,000 on 2025-04-15 attested by gran
+expect qualifying_child(amy, bo, 2024)
+expect no qualifying_child(gran, bo, 2024)
+expect deduction_151(amy, bo, 2024)
+
+# The same household, but only the grandmother claims the child: no parent claims him, and her
+# adjusted gross income, $40,000, is higher than the mother's, $20,000: hers ((c)(4)(C))
+event relationship_152(cy, di) = :son_or_daughter on 2025-04-15 attested by cy
+event nights_with(cy, di, 2024) = 366 on 2025-04-15 attested by cy
+event relationship_152(nan, di) = :descendant_of_child on 2025-04-15 attested by nan
+event nights_with(nan, di, 2024) = 366 on 2025-04-15 attested by nan
+event born(di) = 2019-05-01 on 2025-04-15 attested by di
+event individual(cy) on 2025-04-15 attested by cy
+event income_item(cy, 2024, compensation, wages) = $20,000 on 2025-04-15 attested by cy
+event individual(nan) on 2025-04-15 attested by nan
+event income_item(nan, 2024, compensation, wages) = $40,000 on 2025-04-15 attested by nan
+event claims_as_qualifying_child(nan, di, 2024) on 2025-04-15 attested by nan
+expect qualifying_child(nan, di, 2024)
+expect no qualifying_child(cy, di, 2024)
+
+# Where the grandmother who claims has the lower income, $15,000: she may not; the mother may
+event relationship_152(ed, flo) = :son_or_daughter on 2025-04-15 attested by ed
+event nights_with(ed, flo, 2024) = 366 on 2025-04-15 attested by ed
+event relationship_152(ma, flo) = :descendant_of_child on 2025-04-15 attested by ma
+event nights_with(ma, flo, 2024) = 366 on 2025-04-15 attested by ma
+event born(flo) = 2019-05-01 on 2025-04-15 attested by flo
+event individual(ed) on 2025-04-15 attested by ed
+event income_item(ed, 2024, compensation, wages) = $20,000 on 2025-04-15 attested by ed
+event individual(ma) on 2025-04-15 attested by ma
+event income_item(ma, 2024, compensation, wages) = $15,000 on 2025-04-15 attested by ma
+event claims_as_qualifying_child(ma, flo, 2024) on 2025-04-15 attested by ma
+expect qualifying_child(ed, flo, 2024)
+expect no qualifying_child(ma, flo, 2024)
+
+# Parents who are not married to each other live together with their daughter all year, and both
+# claim her: the same time with each, so the one with the higher adjusted gross income
+# ((c)(4)(B)(ii)). Had she lived with her father more of it, it would be his ((c)(4)(B)(i))
+event relationship_152(gil, hope) = :son_or_daughter on 2025-04-15 attested by gil
+event nights_with(gil, hope, 2024) = 366 on 2025-04-15 attested by gil
+event relationship_152(iva, hope) = :son_or_daughter on 2025-04-15 attested by iva
+event nights_with(iva, hope, 2024) = 366 on 2025-04-15 attested by iva
+event born(hope) = 2016-05-01 on 2025-04-15 attested by hope
+event individual(gil) on 2025-04-15 attested by gil
+event income_item(gil, 2024, compensation, wages) = $30,000 on 2025-04-15 attested by gil
+event individual(iva) on 2025-04-15 attested by iva
+event income_item(iva, 2024, compensation, wages) = $35,000 on 2025-04-15 attested by iva
+event claims_as_qualifying_child(gil, hope, 2024) on 2025-04-15 attested by gil
+event claims_as_qualifying_child(iva, hope, 2024) on 2025-04-15 attested by iva
+expect qualifying_child(iva, hope, 2024)
+expect no qualifying_child(gil, hope, 2024)
+event relationship_152(jon, kit) = :son_or_daughter on 2025-04-15 attested by jon
+event nights_with(jon, kit, 2024) = 366 on 2025-04-15 attested by jon
+event relationship_152(kim, kit) = :son_or_daughter on 2025-04-15 attested by kim
+event nights_with(kim, kit, 2024) = 300 on 2025-04-15 attested by kim
+event born(kit) = 2016-05-01 on 2025-04-15 attested by kit
+event individual(jon) on 2025-04-15 attested by jon
+event income_item(jon, 2024, compensation, wages) = $30,000 on 2025-04-15 attested by jon
+event individual(kim) on 2025-04-15 attested by kim
+event income_item(kim, 2024, compensation, wages) = $35,000 on 2025-04-15 attested by kim
+event claims_as_qualifying_child(jon, kit, 2024) on 2025-04-15 attested by jon
+event claims_as_qualifying_child(kim, kit, 2024) on 2025-04-15 attested by kim
+expect qualifying_child(jon, kit, 2024)
+expect no qualifying_child(kim, kit, 2024)
+
+# No parent in the house: an aunt and a grandfather, the girl's whole year with both, and neither
+# claims: the higher adjusted gross income ((c)(4)(A)(ii))
+event relationship_152(liz, mia) = :child_of_brother_or_sister on 2025-04-15 attested by liz
+event nights_with(liz, mia, 2024) = 366 on 2025-04-15 attested by liz
+event relationship_152(pa, mia) = :descendant_of_child on 2025-04-15 attested by pa
+event nights_with(pa, mia, 2024) = 366 on 2025-04-15 attested by pa
+event born(mia) = 2012-05-01 on 2025-04-15 attested by mia
+event individual(liz) on 2025-04-15 attested by liz
+event income_item(liz, 2024, compensation, wages) = $50,000 on 2025-04-15 attested by liz
+event individual(pa) on 2025-04-15 attested by pa
+event income_item(pa, 2024, compensation, wages) = $25,000 on 2025-04-15 attested by pa
+expect qualifying_child(liz, mia, 2024)
+expect no qualifying_child(pa, mia, 2024)
+
+# ---- (e): divorced or separated parents
+
+# Divorced; the son spends 250 nights with his mother and 110 with his father, who together
+# provide all his support. She is the custodial parent ((e)(4)(A)); she signs the release and he
+# attaches it: the son is the father's qualifying child and dependent, though he does not live
+# with him for more than half the year ((e)(1)); she has a qualifying child without (e), whom but
+# for (e) she would take a deduction for
+event relationship_152(ora, pip) = :son_or_daughter on 2025-04-15 attested by ora
+event nights_with(ora, pip, 2024) = 250 on 2025-04-15 attested by ora
+event parents_apart_152e(ora, pip, 2024) on 2025-04-15 attested by ora
+event releases_claim_152e(ora, pip, 2024) on 2025-04-15 attested by ora
+event relationship_152(quin, pip) = :son_or_daughter on 2025-04-15 attested by quin
+event nights_with(quin, pip, 2024) = 110 on 2025-04-15 attested by quin
+event attaches_release_152e(quin, pip, 2024) on 2025-04-15 attested by quin
+event born(pip) = 2015-05-01 on 2025-04-15 attested by pip
+expect custodial_parent_152e(ora, pip, 2024)
+expect noncustodial_parent_152e(quin, pip, 2024)
+expect qualifying_child_152(quin, pip, 2024)
+expect dependent(quin, pip, 2024)
+expect no dependent(ora, pip, 2024)
+expect qualifying_child(ora, pip, 2024)
+expect deduction_but_for_152e(ora, pip, 2024)
+
+# Without the release attached to the father's return, (e) gives him nothing: the son is his
+# mother's
+event relationship_152(rita, sal) = :son_or_daughter on 2025-04-15 attested by rita
+event nights_with(rita, sal, 2024) = 250 on 2025-04-15 attested by rita
+event parents_apart_152e(rita, sal, 2024) on 2025-04-15 attested by rita
+event releases_claim_152e(rita, sal, 2024) on 2025-04-15 attested by rita
+event relationship_152(tom, sal) = :son_or_daughter on 2025-04-15 attested by tom
+event nights_with(tom, sal, 2024) = 110 on 2025-04-15 attested by tom
+event born(sal) = 2015-05-01 on 2025-04-15 attested by sal
+expect dependent(rita, sal, 2024)
+expect no dependent(tom, sal, 2024)
+
+# ---- (d): a qualifying relative
+
+# A mother of 70 who lives alone, whose $12,000 of support her son provides $9,000 of: over half
+# ((d)(1)(C)). She has $1,500 of interest, under any exemption amount ((d)(1)(B)), and is no one's
+# qualifying child ((d)(1)(D)): his dependent
+event relationship_152(uly, vera) = :father_or_mother on 2025-04-15 attested by uly
+event support_total(uly, vera, 2024) = $12,000 on 2025-04-15 attested by uly
+event support_furnished(uly, vera, 2024) = $9,000 on 2025-04-15 attested by uly
+event income_item(vera, 2024, interest, bank) = $1,500 on 2025-04-15 attested by vera
+expect qualifying_relative(uly, vera, 2024)
+expect dependent(uly, vera, 2024)
+expect father_or_mother(uly, vera)
+expect no dependent_only_by(uly, vera, 2024)
+
+# Exactly half is not over half
+event relationship_152(wil, xena) = :father_or_mother on 2025-04-15 attested by wil
+event support_total(wil, xena, 2024) = $12,000 on 2025-04-15 attested by wil
+event support_furnished(wil, xena, 2024) = $6,000 on 2025-04-15 attested by wil
+expect no dependent(wil, xena, 2024)
+
+# A friend who lives with him all year, whom he supports: a member of his household ((d)(2)(H)),
+# and so his dependent, but only by (H). The same, where the relationship violates local law
+# ((f)(3)): no member of the household, and no dependent
+event nights_with(yul, zoe, 2024) = 366 on 2025-04-15 attested by yul
+event support_total(yul, zoe, 2024) = $10,000 on 2025-04-15 attested by yul
+event support_furnished(yul, zoe, 2024) = $10,000 on 2025-04-15 attested by yul
+expect dependent(yul, zoe, 2024)
+expect dependent_only_by(yul, zoe, 2024)
+event nights_with(yul, zed, 2024) = 366 on 2025-04-15 attested by yul
+event support_total(yul, zed, 2024) = $10,000 on 2025-04-15 attested by yul
+event support_furnished(yul, zed, 2024) = $10,000 on 2025-04-15 attested by yul
+event relationship_violates_local_law(yul, zed, 2024) on 2025-04-15 attested by yul
+expect no dependent(yul, zed, 2024)
+
+# A father whom four children support, none over half: the one the others' declarations let claim
+# him under a multiple support agreement ((d)(3)), only by it
+event relationship_152(abe, old_abe) = :father_or_mother on 2025-04-15 attested by abe
+event support_total(abe, old_abe, 2024) = $20,000 on 2025-04-15 attested by abe
+event support_furnished(abe, old_abe, 2024) = $5,000 on 2025-04-15 attested by abe
+event multiple_support_152d3(abe, old_abe, 2024) on 2025-04-15 attested by abe
+expect dependent(abe, old_abe, 2024)
+expect dependent_only_by(abe, old_abe, 2024)
+
+# A grandson of 10 who lives with his mother, whose qualifying child he is; his grandfather, who
+# lives elsewhere, provides most of his support: no qualifying relative, being a qualifying child
+# of another taxpayer ((d)(1)(D))
+event relationship_152(bev, cole) = :son_or_daughter on 2025-04-15 attested by bev
+event nights_with(bev, cole, 2024) = 366 on 2025-04-15 attested by bev
+event born(cole) = 2014-01-01 on 2025-04-15 attested by cole
+event relationship_152(gramps, cole) = :descendant_of_child on 2025-04-15 attested by gramps
+event support_total(gramps, cole, 2024) = $15,000 on 2025-04-15 attested by gramps
+event support_furnished(gramps, cole, 2024) = $10,000 on 2025-04-15 attested by gramps
+expect dependent(bev, cole, 2024)
+expect no dependent(gramps, cole, 2024)
+
+# The exemption amount for 2018, from price indexes made up for the case: the CPI is 100 in each
+# month from September 1987 to August 1988 and 200 in each from September 2015 to August 2016; the
+# C-CPI-U is 200 in each of those months and 202 in each from September 2016 to August 2017. The
+# cost-of-living adjustment for 2018 from 1988 is 202 / (100 x 200 / 200) - 1 = 102%; $2,000 x
+# 102% = $2,040, rounded down to a multiple of $50, $2,000: $4,000 ((d)(4), 1(f)(7)(A)). A mother
+# with $3,500 of gross income is a qualifying relative; one with $4,000, not less than it, is not
+event consumer_price_index(1987-09) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(1987-10) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(1987-11) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(1987-12) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(1988-01) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(1988-02) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(1988-03) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(1988-04) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(1988-05) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(1988-06) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(1988-07) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(1988-08) = 100 on 1988-09-14 attested by department_of_labor
+event consumer_price_index(2015-09) = 200 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2015-10) = 200 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2015-11) = 200 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2015-12) = 200 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-01) = 200 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-02) = 200 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-03) = 200 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-04) = 200 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-05) = 200 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-06) = 200 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-07) = 200 on 2016-09-14 attested by department_of_labor
+event consumer_price_index(2016-08) = 200 on 2016-09-14 attested by department_of_labor
+event chained_consumer_price_index(2015-09) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2015-10) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2015-11) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2015-12) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-01) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-02) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-03) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-04) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-05) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-06) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-07) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-08) = 200 on 2016-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-09) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-10) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-11) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2016-12) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-01) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-02) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-03) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-04) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-05) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-06) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-07) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+event chained_consumer_price_index(2017-08) = 202 on 2017-09-14 attested by bureau_of_labor_statistics
+expect exemption_amount_151(2018) = $4,000
+event relationship_152(dot, eve) = :father_or_mother on 2019-04-15 attested by dot
+event support_total(dot, eve, 2018) = $12,000 on 2019-04-15 attested by dot
+event support_furnished(dot, eve, 2018) = $9,000 on 2019-04-15 attested by dot
+event income_item(eve, 2018, interest, bank) = $3,500 on 2019-04-15 attested by eve
+expect dependent(dot, eve, 2018)
+event relationship_152(dot, fran) = :father_or_mother on 2019-04-15 attested by dot
+event support_total(dot, fran, 2018) = $12,000 on 2019-04-15 attested by dot
+event support_furnished(dot, fran, 2018) = $9,000 on 2019-04-15 attested by dot
+event income_item(fran, 2018, interest, bank) = $4,000 on 2019-04-15 attested by fran
+expect no dependent(dot, fran, 2018)
+
+# For 2024, without the price indexes, $3,500 is over the $2,000 the amount never falls below:
+# whether it is less than the exemption amount is an open issue
+event support_total(dot, eve, 2024) = $12,000 on 2025-04-15 attested by dot
+event support_furnished(dot, eve, 2024) = $9,000 on 2025-04-15 attested by dot
+event income_item(eve, 2024, interest, bank) = $3,500 on 2025-04-15 attested by eve
+expect undecided dependent(dot, eve, 2024) because "where the exemption amount is not on record"
+
+# ---- (b): the exceptions
+
+# (b)(1): a mother of 17 lives with her own mother and her son of 1. Her mother may claim them
+# both, and she her son. Nobody claims: her son is her qualifying child, as his parent
+# ((c)(4)(A)(i)); but she is her mother's dependent, and so has none
+event relationship_152(gwen, hana) = :son_or_daughter on 2025-04-15 attested by gwen
+event nights_with(gwen, hana, 2024) = 366 on 2025-04-15 attested by gwen
+event born(hana) = 2007-02-01 on 2025-04-15 attested by hana
+event relationship_152(hana, ian) = :son_or_daughter on 2025-04-15 attested by hana
+event nights_with(hana, ian, 2024) = 366 on 2025-04-15 attested by hana
+event relationship_152(gwen, ian) = :descendant_of_child on 2025-04-15 attested by gwen
+event nights_with(gwen, ian, 2024) = 366 on 2025-04-15 attested by gwen
+event born(ian) = 2023-03-01 on 2025-04-15 attested by ian
+expect dependent(gwen, hana, 2024)
+expect qualifying_child(hana, ian, 2024)
+expect no dependent(hana, ian, 2024)
+expect no deduction_151(hana, ian, 2024)
+
+# (b)(3): a niece who is not a citizen or national, living in France, whom her aunt supports: no
+# dependent; living in Mexico, a dependent ((b)(3)(A)). An adopted son, an alien living abroad
+# with his adoptive mother, a citizen, all year: a dependent ((b)(3)(B))
+event relationship_152(joy, kai) = :child_of_brother_or_sister on 2025-04-15 attested by joy
+event support_total(joy, kai, 2024) = $8,000 on 2025-04-15 attested by joy
+event support_furnished(joy, kai, 2024) = $8,000 on 2025-04-15 attested by joy
+event alien(kai, 2024) on 2025-04-15 attested by kai
+expect no dependent(joy, kai, 2024)
+expect not_dependent_152b(joy, kai, 2024)
+event relationship_152(joy, lou) = :child_of_brother_or_sister on 2025-04-15 attested by joy
+event support_total(joy, lou, 2024) = $8,000 on 2025-04-15 attested by joy
+event support_furnished(joy, lou, 2024) = $8,000 on 2025-04-15 attested by joy
+event alien(lou, 2024) on 2025-04-15 attested by lou
+event resident_of_contiguous(lou, 2024) on 2025-04-15 attested by lou
+expect dependent(joy, lou, 2024)
+event relationship_152(mae, nil) = :adopted_child on 2025-04-15 attested by mae
+event nights_with(mae, nil, 2024) = 366 on 2025-04-15 attested by mae
+event born(nil) = 2018-01-01 on 2025-04-15 attested by nil
+event alien(nil, 2024) on 2025-04-15 attested by nil
+expect dependent(mae, nil, 2024)

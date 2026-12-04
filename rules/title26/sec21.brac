@@ -6,11 +6,12 @@ public sec21 "Expenses for household and dependent care services necessary for g
 # (g)(1) makes it a credit of subpart C, it is also `refundable_credit(T, 2021, :sec21)`.
 #
 # A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
-# taxpayer: name the couple. What other sections define (a dependent and a qualifying child under
-# section 152, a deduction under section 151(c), adjusted gross income, the section 129 exclusion,
-# who is a custodial parent under section 152(e)) is taken as the taxpayer states it, until those
-# sections are encoded. Who is married at the close of the year is worked out here, by (e)(3) and
-# (e)(4), from what sec2.brac takes from the taxpayer (`spouse_at_close`, `legally_separated`).
+# taxpayer: name the couple. Who is a dependent and a qualifying child, who has the same principal
+# place of abode as the taxpayer for more than one-half of the year, and who is the custodial parent
+# under section 152(e), are section 152's (sec152.brac); adjusted gross income section 62's; the
+# section 129 exclusion is taken as the taxpayer states it. Who is married at the close of the year
+# is worked out here, by (e)(3) and (e)(4), from what sec2.brac takes from the taxpayer
+# (`spouse_at_close`, `legally_separated`).
 #
 # What is decided:
 #   - a taxable year beginning in 2005 through 2025, by the text as printed. Its percentages and
@@ -29,8 +30,10 @@ public sec21 "Expenses for household and dependent care services necessary for g
 #
 # Read into the text, where it does not say so in words:
 #   - "a dependent of the taxpayer (as defined in section 152(a)(1))" in (b)(1)(A) is a dependent
-#     who is a qualifying child. The qualifying child is read without section 152(e), as sec2.brac
-#     reads it: (e)(5) puts the custodial parent in the place section 152(e) would take from him;
+#     who is a qualifying child. The qualifying child is read without section 152(e), as section 2
+#     reads it (`qualifying_child`): (e)(5) puts the custodial parent in the place section 152(e)
+#     would take from him; "section 152(e) applies" to a child whose parents (e)(1) describes,
+#     whether or not the custodial parent releases the claim;
 #   - a dependent under all of section 152 is one also when its subsections (b)(1), (b)(2) and
 #     (d)(1)(B) are disregarded, as (b)(1)(B) asks;
 #   - whether a person is a qualifying individual is asked of the taxable year: one who is under 13,
@@ -58,6 +61,7 @@ public sec21 "Expenses for household and dependent care services necessary for g
 use rules.title26.elsewhere
 use rules.title26.sec62
 use rules.title26.sec1
+use rules.title26.sec152             # dependents, qualifying children, the abode, and section 152(e)
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -71,23 +75,8 @@ types Taxpayer: party, Person: party, Provider: party, Household: symbol, Year: 
 fact incapable_of_self_care(Taxpayer, Person, Year)
     "the person is physically or mentally incapable of caring for himself or herself during the taxable year"
     attested by Taxpayer
-fact dependent_without_152b1_b2_d1b(Taxpayer, Person, Year)
-    "a dependent of the taxpayer as section 152 defines one, determined without regard to its subsections (b)(1), (b)(2) and (d)(1)(B)"
-    attested by Taxpayer
 fact spouse_21(Taxpayer, Person, Year)
     "the person is the taxpayer's spouse during the taxable year (on a joint return, the one of the two whose earned income is stated as the spouse's)"
-    attested by Taxpayer
-fact same_abode_over_half_21(Taxpayer, Person, Year)
-    "the person has the same principal place of abode as the taxpayer for more than one-half of the taxable year"
-    attested by Taxpayer
-fact relationship_violates_local_law(Taxpayer, Person, Year)
-    "at some time during the taxable year the relationship between the person and the taxpayer is in violation of local law"
-    attested by Taxpayer
-fact custodial_parent_152e(Taxpayer, Person, Year)
-    "section 152(e) applies to the child for the calendar year the taxable year begins in, and the taxpayer is the custodial parent (section 152(e)(4)(A))"
-    attested by Taxpayer
-fact noncustodial_parent_152e(Taxpayer, Person, Year)
-    "section 152(e) applies to the child for the calendar year the taxable year begins in, and the taxpayer is the noncustodial parent"
     attested by Taxpayer
 
 fact household_services_paid_21(Taxpayer, Provider, Year) = Amount
@@ -184,24 +173,24 @@ rule dependent-of-152 "a dependent under all of section 152 is one with some of 
     when
         dependent(T, P, Y)
 
-rule dependent-disregarding "or as the taxpayer states it, with those subsections disregarded"
+rule dependent-disregarding "or one with those subsections disregarded"
     cites 21(b)(1)(B) "a dependent of the taxpayer (as defined in section 152, determined without regard to subsections (b)(1), (b)(2), and (d)(1)(B))"
     dependent_for_21b1b(T, P, Y)
     when
-        dependent_without_152b1_b2_d1b(T, P, Y)
+        dependent_loose(T, P, Y)
 
 rule 21(b)(1)-abode "the same principal place of abode as the taxpayer for more than one-half of the year"
     cites 21(b)(1)(B) "who has the same principal place of abode as the taxpayer for more than one-half of such taxable year"
     cites 21(b)(1)(C) "who has the same principal place of abode as the taxpayer for more than one-half of such taxable year"
     shares_abode_21(T, P, Y)
     when
-        same_abode_over_half_21(T, P, Y)
+        shares_abode_over_half(T, P, Y)
 
 rule 21(e)(1) "but not one whose relationship with the taxpayer is in violation of local law"
     cites "An individual shall not be treated as having the same principal place of abode of the taxpayer if at any time during the taxable year of the taxpayer the relationship between the individual and the taxpayer is in violation of local law"
     disapplies 21(b)(1)-abode for shares_abode_21(T, P, Y)
     when
-        same_abode_over_half_21(T, P, Y)
+        shares_abode_over_half(T, P, Y)
         relationship_violates_local_law(T, P, Y)
 
 rule 21(b)(1)(B) "a dependent, so counted, incapable of caring for himself or herself, living with the taxpayer for more than half the year"
