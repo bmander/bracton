@@ -27,8 +27,8 @@ public sec32 "Earned income: 26 U.S.C. 32 (United States Code, 2024 edition, pag
 #     social security number as (m) means one, as the taxpayer states.
 # Not encoded: the meaning of qualifying child in section 152(c), of net earnings from
 # self-employment in section 1402(a), of passive activities in section 469, and the other sections
-# the text names, all taken as stated; (c)(2)(B)(i) (community property, which the stated earned
-# income is taken to disregard); (c)(4) (the abode of military personnel, taken as stated within
+# the text names, all taken as stated; (c)(2)(B)(i) (community property, which the earned income
+# figured from the wages stated is taken to disregard); (c)(4) (the abode of military personnel, taken as stated within
 # the facts about abode); (k)(2)'s information, taken as stated; (l), which speaks of other laws.
 
 use rules.title26.elsewhere
@@ -245,29 +245,26 @@ rule 32(n)(4)-phaseout "and the phaseout amount, but for a joint return's $5,000
 
 # ---- (c)(2): earned income
 
+term earned_income_32(Taxpayer, Year) = Amount
+    "earned income for the taxable year, as section 32(c)(2) defines it, without the election (c)(2)(B)(vi) allows"
+
 rule 32(c)(2) "earned income: wages includible in gross income and net earnings from self-employment, less what (c)(2)(B) leaves out"
     cites 32(c)(2)(A)(i) "wages, salaries, tips, and other employee compensation, but only if such amounts are includible in gross income for the taxable year"
     cites 32(c)(2)(A)(ii) "the amount of the taxpayer's net earnings from self-employment for the taxable year"
     cites 32(c)(2)(B)(ii) "no amount received as a pension or annuity shall be taken into account"
-    cites 32(c)(2)(B)(vi) "a taxpayer may elect to treat amounts excluded from gross income by reason of section 112 as earned income"
-    earned_income_figured(T, Y) = Wages + Self + Combat - Left
+    earned_income_32(T, Y) = Wages + Self - Left
     when
         adjusted_gross_income(T, Y) = _
         Wages = sum of wages_includible(T, Y)
         Self = sum of self_employment_earnings(T, Y)
-        Combat = sum of combat_pay_elected(T, Y)
         Left = sum of not_earned_32(T, Y, _)
 
-rule earned-figured "the earned income the credit uses, as figured"
-    earned_income_used(T, Y) = Earned
-    when
-        earned_income_figured(T, Y) = Earned
-        not earned_income_32(T, Y) = _
-
-rule earned-stated "or as the taxpayer states it"
-    earned_income_used(T, Y) = Earned
+rule 32(c)(2)(B)(vi) "the earned income the credit uses: with the pay section 112 excludes, which the taxpayer elects to treat as earned income"
+    cites "a taxpayer may elect to treat amounts excluded from gross income by reason of section 112 as earned income"
+    earned_income_used(T, Y) = Earned + Combat
     when
         earned_income_32(T, Y) = Earned
+        Combat = sum of combat_pay_elected(T, Y)
 
 # ---- (c)(1): who is an eligible individual
 

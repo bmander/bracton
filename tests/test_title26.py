@@ -15,7 +15,7 @@ from tests.test_bracton import ROOT, Files, usd
 
 SEC1 = ROOT / "rules" / "title26" / "sec1.brac"
 STUBS = ("itemized_deductions", "exemptions_151", "deduction_199A",
-         "deduction_170p", "deductions_allowed", "earned_income_32", "dependent_of_another")       # law not encoded: assumed, not attested
+         "deduction_170p", "deductions_allowed", "dependent_of_another")       # law not encoded: assumed, not attested
 
 
 def income(who, amount, year=1993):

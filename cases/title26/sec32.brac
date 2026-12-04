@@ -52,7 +52,7 @@ event tins_on_return_32(eve, 2021) on 2022-04-15 attested by eve
 event wages_includible(eve, 2021) = $13,000 on 2022-04-15 attested by eve
 event not_earned_32(eve, 2021, pension) = $4,000 on 2022-04-15 attested by eve
 event income_item(eve, 2021, compensation, wages) = $9,000 on 2022-04-15 attested by eve
-expect earned_income_figured(eve, 2021) = $9,000
+expect earned_income_32(eve, 2021) = $9,000
 expect credit(eve, 2021, sec32) = $1,377
 
 # age 19 is old enough in 2021; and $10,000 of disqualified income is not over (i)(1)'s $10,000
@@ -110,3 +110,24 @@ event born(ned) = 1995-11-20 on 2022-04-15 attested by ned
 expect age_at_close(nia, 2021) = 18
 expect age_at_close(ned, 2021) = 26
 expect of_age_32(the_ngs, 2021)
+
+# (c)(2)(B)(vi): age 30, wages of $6,000 and $3,000 of combat pay section 112 excludes, which she
+# elects to treat as earned income. Earned income is $6,000; the credit counts $9,000: 15.3% of it,
+# $1,377. Without the election, 15.3% of $6,000, $918
+event individual(zoe) on 2022-04-15 attested by zoe
+event born(zoe) = 1991-06-15 on 2022-04-15 attested by zoe
+event abode_in_us_over_half(zoe, 2021) on 2022-04-15 attested by zoe
+event tins_on_return_32(zoe, 2021) on 2022-04-15 attested by zoe
+event wages_includible(zoe, 2021) = $6,000 on 2022-04-15 attested by zoe
+event income_item(zoe, 2021, compensation, wages) = $6,000 on 2022-04-15 attested by zoe
+event combat_pay_elected(zoe, 2021) = $3,000 on 2022-04-15 attested by zoe
+expect earned_income_32(zoe, 2021) = $6,000
+expect credit(zoe, 2021, sec32) = $1,377
+
+event individual(yan) on 2022-04-15 attested by yan
+event born(yan) = 1991-06-15 on 2022-04-15 attested by yan
+event abode_in_us_over_half(yan, 2021) on 2022-04-15 attested by yan
+event tins_on_return_32(yan, 2021) on 2022-04-15 attested by yan
+event wages_includible(yan, 2021) = $6,000 on 2022-04-15 attested by yan
+event income_item(yan, 2021, compensation, wages) = $6,000 on 2022-04-15 attested by yan
+expect credit(yan, 2021, sec32) = $918
