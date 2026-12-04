@@ -1,0 +1,426 @@
+# Bracton: an overview
+
+A first draft of the system in [who-owes-whom.md](../who-owes-whom.md): records of what happened and
+rules that apply go in; what each party owes, with the proof of it, comes out. The language is
+Bracton, and its files end in `.brac`. It is named for Henry de Bracton, who set out the laws of
+England as rules, from a notebook of cases, around 1235.
+
+Python 3.12 or later, no dependencies. The commands are run from the root of the repository. The
+language is taught step by step in the [primer](../primer.md).
+
+```sh
+python3 -m bracton explain   examples/ana/ledger.brac       # the document's example, with its proof
+python3 -m bracton ask       examples/ana/unanswered.brac   # stops, and says what turns on the answer
+python3 -m bracton reconcile examples/ana/acme.brac examples/ana/ana.brac   # where two ledgers part
+python3 -m bracton state     examples/ana/november.brac --as-of 2026-12-01   # owed, paid, outstanding
+python3 -m bracton audit     examples/ana/november.brac --about irs   # recheck the proofs
+python3 -m bracton cases     cases                          # settled cases
+python3 -m unittest                                         # tests
+python3 -m tests.test_withholding                           # every published withholding amount, under a minute
+python3 -m bracton state     examples/ana/oregon.brac       # the same November, with Oregon's share
+python3 -m bracton ask       examples/seattle/ledger.brac   # Seattle's taxes, and what they turn on
+python3 -m tests.test_oregon                                # Oregon's tables, three minutes
+python3 -m bracton state     examples/points/ledger.brac    # coffee paid for in part with points
+python3 -m bracton serve     examples/ana/unanswered.brac   # the same, in the browser: ask, answer, record
+python3 -m bracton lsp                                  # a language server, for editors
+```
+
+## The language
+
+```bracton
+rule 207(a)(1) "hours over 40 in a workweek at one and one-half times the regular rate"
+    premium(E, W, Week) = max($0, cents((H - 40) / 2 * R + Straight) - Credit)
+    when
+        employs(E, W)
+        hours(E, W, Week) = H
+        H > 40
+        regular_rate(E, W, Week) = R
+        uncovered_pay(E, W, Week) = Straight
+        overtime_credit(E, W, Week) = Credit
+
+rule 213(a)(1) "not one employed in a bona fide executive, administrative or professional capacity"
+    disapplies 207(a)(1) for premium(E, W, Week)
+    when
+        employs(E, W)
+        hours(E, W, Week) = _
+        capacity_1(Capacity)
+        eligible(E, W, Week, Capacity)
+        judged exempt_capacity(E, W, Capacity)
+```
+
+| What legal text carries | Here |
+|---|---|
+| Exceptions, and exceptions to those | `disapplies` takes a rule out, and its own exceptions bring it back; `overrides` replaces its result, and whatever that would have replaced |
+| Definitions other rules lean on | Any conclusion can be a premise; `term` leaves a word for a contract to fill in |
+| Dates in force | `from DATE until DATE at WHEN` |
+| Who may create an obligation | A contract can speak only of its parties, and only once they have all signed |
+| Who may change one | A contract can set aside a public rule only if that rule is `waivable` |
+| Who may release one | `may_release`, an ordinary conclusion that other rules can take away |
+| Published schedules | `table`: one rule for each row |
+| Law nobody has encoded yet | `= unencoded`: an open issue, not zero |
+| Words that cannot be computed | `judgment`: who answers, who may challenge, who settles it |
+| Facts | `fact`: who is competent to attest it. Anyone else's word is ignored, with a warning |
+
+A conclusion holds, does not hold, or is **undecided**: it turns on a judgment nobody has made, a
+fact the parties dispute, rules that conflict with neither prevailing, or law not yet encoded, such
+as the tax tables for another year, a kind of payment no rule lists, or a place of work nobody
+recorded. The engine does not
+guess. It carries the open issue to what depends on it, and drops it where it cannot matter.
+
+Arithmetic is exact, and amounts carry their units. A `unit` is declared, with the decimal
+places of its least part and, if it has one, the sign written before it:
+
+```bracton
+unit EUR "Euro" minor 2 written €
+unit cafe_points "Corner Café points" minor 0
+unit hour "an hour of work"
+```
+
+`$` is the US dollar, built in; `rules/currencies.brac` declares the rest of ISO 4217. Amounts are
+written `€1,470.50`, `800 JPY` or `500 cafe_points`. Units multiply and divide: `$30 / 1 hour * 46
+hour` is `$1,380.00`. Adding dollars to yen, or dollars times dollars, is an error, which leaves
+what rests on it undecided. Nothing converts one unit into another except a rule: an exchange rate
+is a fact someone attests or a table someone publishes, and the proof says which.
+
+A payment discharges an obligation only in the unit owed, unless the creditor `accepts` another,
+at a rate, and may: `settlement/power-to-accept` is an ordinary conclusion that other rules take
+away. The Fair Labor Standards Act takes it away for wages (29 CFR 531.27, 531.34): scrip does not
+pay them.
+
+Names are any Unicode identifier. In a rule a bare name is a variable and `:name` a symbol; in a
+ledger, where nothing is a variable, a bare name is a symbol. Case means nothing. A variable
+written only once is refused, names that mix scripts or look like other names are warned of, and
+characters that reorder displayed text are refused.
+
+A table may say where its law stops (`otherwise unencoded`: no row is a gap, not silence), and
+have rows for any value of an argument (`row 2026 _ 2.25`). Premises take `sum`, `min`, `max`,
+`count` and `latest … by` of what matches. A judgment may be answered with an amount, not only yes
+or no: "the fair value of board and lodging". A term declared `over` an argument may rest on itself
+at earlier values of it, as a balance does from year to year. Months and quarters are values
+(`2026-11`, `2026-Q3`), with functions for the dates they start and end.
+
+Declarations may say what each argument is:
+
+```bracton
+fact hours(Employer: party, Worker: party, Week: date) = H: number
+fact w4(Employer: party, Worker: party, From: date) = Status: one of (:single, :joint, :head)
+term rate(Shop: party, Courier: party) = Price: USD
+```
+
+The types are `party`, `symbol`, `date`, `number`, `text`, `yes_or_no`, `amount` (in any unit), a
+unit or rate (`USD`, `USD/hour`), and `one of (...)`. An argument that names who may attest or
+answer is a party without saying so. Every value written down is checked when the files are read,
+and every value a rule gives a term when it is derived. Every fact and judgment in `rules/` is
+typed, but for the periods of `paid`, `released` and `owes`, which may be anything.
+
+## Links to the law
+
+Each rules file says where its rules are published, with `link` lines that turn a label into an
+address: `207(a)(1)` to the U.S. Code at Cornell's LII, `778.113(b)` to the eCFR, `14.22.035.A` to
+the Seattle ordinance as passed (the Municipal Code itself is published only where sections have no
+stable address). A rule whose label says too little has a `source` of its own. Every rule in
+`rules/` is linked, but for `settlement`, which is common sense. `explain --links` prints them.
+
+A rule can go further and quote the words it encodes: `cites "6.2 percent of the wages"`, or
+`cites 3102(f)(1) "in excess of $200,000"` for words in another place. A table's row can end with
+`cites 3121(a)(2)(B)`. The address of a cite opens the published page at those words. So far
+`rules/fica.brac`, `rules/fit.brac` and `rules/title26/` cite.
+
+## Title 26, from the start
+
+`rules/title26/` encodes the Internal Revenue Code in the order it is printed, a few pages at a
+time, with every rule citing the words it encodes. `site/build.py` checks each cite against the
+printed page (`python3 site/build.py --check FILE` checks one file). So far, of the 2024 edition:
+parts I to III of the income tax and much of part IV, the credits (pages 24 to 323, with the
+sections listed at the end of this part still to do); and, ahead of the order, section 63, which
+defines the taxable income section 1 taxes (pages 453 to 457).
+
+| | |
+|---|---|
+| `sec1.brac`, `sec1_notes.brac` | Section 1: the rate tables, their inflation adjustment, a child's unearned income, capital gains, 2018 to 2025; and the provisions printed as notes under it. |
+| `sec2.brac`, `sec3.brac` | Surviving spouse, head of household, nonresident aliens; the Secretary's tax tables. |
+| `sec11.brac`, `sec15.brac` | The tax on corporations (21 percent, and the graduated rates of 1993 to 2017); a fiscal year that takes in a change of rate. |
+| `sec21.brac` to `sec26.brac` | Subpart A, the nonrefundable personal credits: dependent care, the elderly and disabled, adoption, the child tax credit, mortgage credit certificates, education, the saver's credit, energy home improvements, residential clean energy, used clean vehicles; and section 26's limit on them all. |
+| `sec27.brac`, `sec30C.brac`, `sec30D.brac` | Subpart B: foreign taxes, refueling property, clean vehicles. |
+| `sec31.brac` to `sec36B.brac` | Subpart C, the refundable credits: withholding (from the payroll rules of `rules/fit.brac`), the earned income credit, tax withheld at source, fuel, the health coverage tax credit, the first-time homebuyer credit, the premium tax credit. |
+| `sec38.brac`, `sec39.brac` | Subpart D: the general business credit and its limit, and the carrying of unused credit back a year and forward twenty, kept year by year. |
+| `sec40.brac` to `sec45AA.brac` | The business credits of sections 40, 40A, 40B, 41, 43, 45 (for electricity), 44, 45A, 45B, 45C, 45D, 45E, 45F, 45G, 45H, 45I, 45J, 45L, 45N, 45O, 45P, 45Q, 45R, 45S, 45T, 45U, 45V, 45W, 45X, 45Y, 45Z and 45AA. |
+| `sec63.brac` | Section 63: taxable income, for an individual who itemizes or does not, and for corporations, estates and trusts; the standard deduction of 2018 to 2024, with the limit for a dependent and the additional amounts for the aged and the blind, adjusted for inflation where the price indexes are on record; the election to itemize. |
+| `sec7703.brac` | Section 7703: who is married, at the close of the year or a spouse's death, and not legally separated; and who, married but living apart with a child, is treated as not married. |
+| `reg301_7701_4.brac` | What a trust is (Treas. Reg. 301.7701-4, which the Code relies on but does not set out): an ordinary, investment, liquidating or environmental remediation trust, from what the trust instrument shows and judgments of its purpose. |
+| `elsewhere.brac` | Words several sections share that sections not yet encoded define (gross income, adjusted gross income, earned income, the GDP and GNP price deflators, the reference prices of oil and electricity), the terms `credit` and `business_credit` each credit concludes, the inflation adjustment factors of sections 43 and 45 from any base year, the taxable year as a span of days, whether it covers less than 12 months, and who is a student (section 152(f)(2)); and two records several sections read: the amounts excluded under sections 911, 931 and 933, and the spouses a joint return names. |
+
+Each file's header says what it decides (which years, for whom), what it reads into the text, what
+it leaves an open issue, and what it does not encode.
+
+A fact should be something a record shows: a spec sheet, a lab report, a payroll, a certificate.
+Where the statute classifies by measures, the rules do the classifying (section 45X's components and
+critical minerals, from area, purity, energy density, capacity, voltage and phase). Where it turns
+on judgment ("substantially all", "technological in nature"), it is a `judgment` the taxpayer
+answers and the Secretary may challenge, and what rests on it stays undecided until it is answered
+(sections 41 and 45A). A certification or determination is attested by whoever makes it, not by the
+taxpayer. A word whose law is not encoded yet, such as gross income (section 61) or adjusted gross
+income (section 62), is a `stub`, not a fact: a ledger or case assumes its value, every proof that
+rests on it says so, and the site draws it as an error. An age is worked out from the day of birth
+(`born`), a short taxable year or one that includes a date from the year's first and last days, a
+modified adjusted gross income from adjusted gross income and the amounts sections 911, 931 and 933
+exclude, a small business (sections 41, 45E, 45H) from its receipts, employees and refinery runs,
+and a small facility or light vehicle (45, 45Y, 45W) from its output or weight rating. Where a
+section asks whether something "meets the requirements" of a provision that can be worked out, the
+rules work it out: the age requirements of section 152(c)(3) that 1(g) asks of a child, from the day
+of birth and the months of full-time study that make a student (152(f)(2), which 25B asks too); a
+new clean vehicle (30D(d)), and the requirements of it that 25E asks of a used one, from the
+vehicle's wheels, weight rating, battery and maker, and the seller's report; and an eligible
+employer for paid family leave (45S(c)), from the weeks, hours and rate its written policy provides.
+Older files still take more as stated than this; each header says what. Most dollar amounts after 2017 are increased
+by the cost-of-living adjustment of section 1(f)(3), so a year is decided where the price indexes
+are on record; the tests reproduce IRS figures (Rev. Proc. 2018-57 for section 1, Rev. Proc.
+2021-45 for section 32) from index numbers chosen to give them. Not yet encoded in part IV:
+sections 30B, 37 (a cross reference), 42, 45K, and the refined and Indian coal of 45(e)(8). Credits that rest on price
+indexes or reference prices the Secretary publishes (sections 43, 45, 45I, 45J, 45Q, 45U, 45V, 45Y, 45Z) are decided
+where those are on record (`elsewhere.brac`).
+
+Off to the right of the pages on the site is an interview for the tax section 1 imposes.
+`bracton/interview.py` walks down the rules from the goal, `tax_imposed(you, 2018)`, and asks for each
+fact a rule still needs and the person it is about would attest, leaving an argument the rules do not
+settle (which household, which child) to the answer; a premise known to fail ends its rule, so only
+live rules ask. Each answer lets the walk go further, until nothing is left to ask and the goal is
+decided as far as the rules are written. `site/form.py` keeps the answers as a ledger, and Python runs
+in the page under Pyodide (`site/engine.js`), on the same `bracton` package and rules, which the build
+packs into `engine.json`. Each step of the proof links to the rule on its sheet.
+
+The bar across the top of the site searches the words of every page and the Bracton beside them
+(`/` or Ctrl+F). The build reads the text of each page from the PDF into `t00.txt` and on, which the
+page fetches the first time something is searched for (`site/find.js`). Pages with hits are tinted
+on the plane while small; once one is near enough to read, pdf.js finds where on it each hit is
+printed. Enter goes from one hit to the next, and a section number, `§ 32`, goes to its heading.
+
+## The interface
+
+`python3 -m bracton serve LEDGER` serves a page on this machine, built from the declarations alone:
+what is owed and the proof of it, as a tree, each rule linked to the text it encodes; the open questions, who must answer each and what
+each answer would change; a form for each fact, its fields chosen by the types and its attesters by
+who may attest it; and the ledger. What the forms record is appended to the ledger as ordinary
+entries, and kept only if the program still loads without a new warning. It listens on 127.0.0.1
+only, and every request must carry a token the page was given.
+
+## What is where
+
+| | |
+|---|---|
+| `bracton/lang.py` | Syntax, parser, and what is refused before anything runs |
+| `bracton/engine.py` | Derivation |
+| `bracton/proof.py` | Showing, checking and comparing proofs |
+| `bracton/cli.py` | The views |
+| `bracton/types.py` | Types on declarations |
+| `bracton/serve.py`, `bracton/ui.html` | The interface in the browser |
+| `bracton/lsp.py` | The language server, for editors |
+| `bracton/where.py` | A place in a file, and a message about it |
+| `bracton/project.py` | `bracton.toml`, and the files that names after `use` mean |
+| `editors/` | The VS Code extension and the TextMate grammar |
+| `bracton/values.py`, `bracton/names.py` | Values and units; names and the Unicode data behind their warnings |
+| `rules/` | Discharge; currencies; federal overtime; Washington's minimum wage, overtime, and paid leave and WA Cares premiums; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit; Seattle's payroll expense, social housing and B&O taxes; Seattle's minimum wage, sick time, scheduling and app-work laws |
+| `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, Oregon's and Seattle's examples, and the published tables as CSV |
+| `examples/points/` | A made-up rewards programme: points earned, spent at a cent each, lapsing after a year, oldest first |
+| `tools/` | Copies published tables out of their PDFs; writes Seattle's examples as cases; writes `currencies.brac` and the Unicode tables from their publishers' files |
+
+## Where the rules come from
+
+| File | Source | Read in full? |
+|---|---|---|
+| `seattle_schedule` | Ordinances 125135 and 125499; SHRR 120 | The sections used. The adopted draft, checked against the signed scan for 14.22.035 to .050 |
+| `seattle_sick_time` | Ordinance 125499; SHRR 70 | The sections used, 14.16.010 to .025 against the signed scan; the rest from the draft |
+| `seattle_wage` | Ordinances 124490 and 124960; SHRR 90 | The sections used, from the signed scans. Rates are from announcements |
+| `seattle_app_work` | Ordinance 126595; SHRR 240 | The sections used. Rates are from the City's memo and page |
+| `seattle_pay`, `_payroll`, `_housing` | SMC 5.38 (Ordinances 126108, 126309), 5.37 (Initiative 137); Director's Rules 5-980, 5-981 | The ordinances. Rates from 2024 and the healthcare deduction after 2023 are the City's table: the legislation of November 2023 was not found |
+| `seattle_bo` | SMC 5.45.050, 5.45.100.W, 5.55.040 (Ordinances 127259, 127267); RCW 82.32.045; Director's Rule 5-013 | The sections used |
+| `fit` | 26 U.S.C. 3401, 3402 (2024 edition); 26 CFR 31.3402 (eCFR); IRS Publication 15-T (2026) | 3401(a) and 3402 in outline; the regulations on certificates, exemption and supplemental wages. The amounts are the publication's tables, which 3402(a)(1) leaves to the Secretary |
+| `oregon` | ORS 316.162 to 316.197, 316.085; 150-206-436 (2026) | The sections used. The amounts are the Department's, as ORS 316.172 leaves them. Its administrative rules were not to be had |
+| `flsa` | 29 U.S.C. 206, 207, 213 (2024 edition); 29 CFR part 778 (eCFR, 30 November 2026); 29 CFR 531.27, 531.34 (eCFR, 1 November 2026) | 207 to (n) and the sections of 778 used; 206 and 213 in the parts used. Long paragraphs of 778 were cut short. 531.27 and .34 in full; the facilities and tips of 3(m) are not encoded |
+| `cfr541` | 29 CFR part 541 (the same date) | The general rules, and subpart G but for 541.603 and .606 |
+| `fica` | 26 U.S.C. 3101, 3102, 3111, 3121 (2024 edition); 26 CFR 31.3121(a)(1)-1 | 3101, 3121(a) in the parts used, 3102, and 3111(a) and (b). The wage base is announced |
+| `withholding` | 26 CFR 31.6302-1 (the same date) | (a) to (f). Not its examples. The 2026 holidays are from memory |
+| `wa_wage` | RCW 49.46.020; WAC 296-126-021 (2 December 2026) | Both. Rates from 2021 are L&I's announcements |
+| `wa_overtime` | RCW 49.46.130, 49.46.010(4)(c); WAC 296-128-510, -535, -540, -545 | The sections used, and 510 to 545 for the capacities. The regular rate is taken to be the federal one |
+| `wa_pfml` | RCW 50A.05.010, 50A.10.030; WAC 192-510, 192-540 | 50A.10.030 and the definitions used; of the rules, 192-510-025, -031, -040, -050, -060, -065 and 192-540-050, and the headings of the rest. Rates and shares are ESD's announcements for 2024 to 2027 |
+| `wa_cares` | RCW 50B.04.010, .055, .080, .085, .090; WAC 192-905, 192-910 | The statutes; of the rules, 192-905-008 and 192-910-010 and -015, and the headings of the rest. The rate for 2026 is ESD's |
+| `settlement` | Common sense | No |
+| `currencies` | ISO 4217 list one, published by SIX on 17 September 2026 | All of it. € £ ₹ are assigned as signs here; the list has none |
+
+No code as now in force was read: the publisher of the Seattle Municipal Code refuses automated
+access, so these are ordinances as passed, and an amendment nobody found would be missed.
+
+## How far it is checked
+
+- **Federal income tax withholding is the cleanest test.** The rules were written from the method in IRS
+  Publication 15-T (2026), worksheet 1A and the annual table, and then frozen before its other
+  tables were opened. The first comparison was that each amount in its wage bracket tables is the
+  percentage method at the middle of the range, rounded to the dollar. 16,408 of 17,939 agreed;
+  all 1,531 misses were in the daily tables, which turned out to be in dimes. Compared to the
+  dime, with no rule changed, all 17,939 agree.
+- Those tables stop near $100,000 a year and use about half the rate rows. Section 4's tables by
+  pay period reach the rest: 450 points, the worst off by 10 cents, against a bound of 20 cents
+  set beforehand from how those tables round.
+- No table touches W-4 steps 3 and 4, the fallbacks when there is no form, or exemption. Those
+  have only tests worked by hand. The nonresident example in the publication agrees, but was seen
+  first.
+- **Oregon's tables do not agree with Oregon's formula.** The rules are the 2026 computer formula
+  (150-206-436), frozen before the tables (150-206-430) were opened. As
+  predicted beforehand, with the federal form the tables were taken to assume, 2,104 of 3,996
+  amounts agree (2,066 if single employees with 3 or more allowances are read from that column
+  instead of married). Below $50,000 a year the formula starts "263 +" and the tables leave that out: a
+  difference of $263 a year, or about $22 a month. The formula's own example has it. Checked cell by
+  cell below $50,000, Oregon's tables for 2020 to 2022 all include it, those for 2023 and 2026 all
+  leave it out, and those for 2024 and 2025 leave it out only in the lowest tax row, but for one
+  daily amount each at its edge. (192 of 2025's amounts fit neither way.) Without it, 3,891 agree. Three smaller departures, found from the
+  differences, bring it to 3,980: a federal base of $1,240 for married employees where the federal
+  table has $2,480; the last row figured at its bottom; and 50 cents rounded down. Of the last 16,
+  three are the cent that federal tax is rounded to, and 13 in the daily table, where the formula is
+  a dollar low, are unexplained.
+  The adjustments were fitted afterwards, so they describe the tables and prove nothing. The rules
+  still follow the formula.
+- The formula also contradicts itself, with figures left over from 2025. The readings taken are at
+  the head of `rules/oregon.brac`. Nothing tests the phase-outs or the 9.9 percent row but hand
+  calculation, since the tables stop near $51,000.
+- **Seattle is the test of classification**, not of arithmetic. Director's Rules 5-980, 5-981 and
+  5-013 have 70 worked examples. The rules were written with those cut out, frozen, and then run:
+  56 of 69 came out (one cannot be expressed). Of the 13, four were a misreading of the contractor
+  exemption; three rest on things only an example says (leave shortens the year; hours go by the
+  quarter); two were a year whose thresholds were missing, and came out undecided; one was operative
+  text lost in cutting the examples out; and three were a share the City rounds. 68 of 69 agree now.
+  In the last, the City figures tax on 40 percent for 770 hours of 1,920, where another example of
+  the same rule uses 46.875 percent.
+- The translation of each example into facts was made by the writer of the rules, after reading its
+  answer. That is the weak point of this test, and the vocabulary was the writer's too.
+- The examples missed an error: the healthcare deduction's range was not adjusted for inflation
+  before 2024, which one of the City's forms says.
+- **Seattle's labor standards are the fairest test.** The rules were written from ordinances and
+  administrative rules, and frozen. Another agent, which had the vocabulary and the City's three
+  Q&As but not the rules, wrote 201 cases. 191 came out. Five of the ten were misreadings of the
+  law (coverage, cancelled offers, how long coverage lasts); two were a year with no wage, which
+  gave nothing where it should have been undecided; and in three the guidance and the ordinance part.
+  With those seven put right, 196 agree and five differ on purpose. The agent's notes on slips and
+  on what it could not express are in `cases/seattle-labor/`.
+- A first version, written from fact sheets and a chart where the ordinances were not to hand, got
+  190. The score hides the difference: reading the ordinances mended three of its errors, and made
+  two cases differ that had agreed with it because it too had followed the guidance. Four of its
+  errors the cases do not reach: pay for cancelled shifts and for shifts moved with lost hours, no
+  double pay for short rest, and hours offered under the access rule.
+- None of those cases tests the minimum wage, which has only hand calculation.
+- **The ordinances behind Seattle's taxes** were read after the rules had been written from the
+  Director's Rules and tested on their examples. They would have prevented the misreading of the
+  contractor exemption (5.38.040.A.3 exempts the contractor, not those who hire it). They also part
+  from the Rules in three places, each now in the rules: the taxpayer chooses where the standard
+  deduction goes (5.45.100.W), where the Rule allocates it; "all allowable deductions" in the
+  threshold may include the standard deduction, which is now a question for the Hearing Examiner;
+  and an annual return is due April 15 by RCW 82.32.045(3), where the City says April 30. A fourth,
+  on temporary workers from an agency (5.38.050.D against example 32), is left open.
+- The five cases in `cases/` from 29 CFR part 778 were known when the rules were written.
+- **The federal rules were rewritten** from the statutes and regulations, having first been written
+  from excerpts and memory. The first version had hourly workers outside 213(a)(1) altogether, which
+  forgets computer employees by the hour, outside sales, teachers, lawyers and doctors; added only
+  half pay for a salaried worker's hours past what the salary is for; and credited any contract
+  premium toward overtime. Its tests passed.
+- Another agent wrote 204 cases from the examples in 29 CFR 778 and 541, the Treasury regulations and
+  IRS Publications 15 and 15-A, without seeing the rules. 185 came out. Thirteen of the others are
+  old examples with pay under $7.25, which the agent had named beforehand as ones the rule in
+  778.107 would upset; with that floor off, twelve agree and one differs in a rounded rate. Three said
+  $0 where the case has nothing, and three were what follows the one-day deposit rule, which was not
+  encoded. With those put right, 191 agree.
+- **Washington's payroll law** was written from RCW 49.46, 50A and 50B and their WAC chapters, then
+  frozen, and an agent that had not seen it wrote 38 cases from the same texts and the agencies'
+  figures. 28 came out. The others found five things wrong: WA Cares opt-ins start the quarter after,
+  the rules asked every worker whether they were an owner or an outside salesperson, the retail
+  commission exemption was missing, a threshold was rounded that the rule does not round, and an
+  employer may rely on the department's count. Put right, 34 agree; the four left are in
+  `cases/wa/blind/ODDITIES.md`.
+- Random programs check the central promise: what is called decided comes out the same however the
+  open questions are answered.
+- `audit` rechecks each step of a proof without using the search that found it. It shares the
+  arithmetic, and it trusts the engine's tables to be complete when a step says something is
+  *absent*.
+
+The rules are a reading by a language model, from section texts that were looked up on 1 December
+2026 and from memory where the files say so. No lawyer has read them.
+
+## What it does not do
+
+- **Recursion only over time, and only of one thing.** A term may rest on itself at earlier
+  values of an argument it is declared `over`: Seattle's sick time carries a year's balance to the
+  next. Two things resting on each other are refused, even over time. A points balance that refuses
+  an overdraft needs that, since whether a redemption was within the balance turns on the balance,
+  which turns on earlier redemptions; `examples/points/` counts every redemption as honoured. Some
+  tax law is circular at a single time, on purpose: not that either.
+- **No income tax return.** Withholding is federal and Oregon, for 2026 only. Oregon's transit tax, paid leave
+  and workers' benefit contributions are not encoded, nor work partly outside the state.
+- **One method.** An employer may choose between the percentage and wage bracket methods, which
+  differ by a dollar or so. Only the first is encoded. In Oregon the choice is worth $263 a year.
+- **What should be withheld is taken as what was.** A short deduction is not a fact the rules see.
+- **Judgments are yes or no.** "A reasonable amount" needs a judgment that answers with a number.
+- **Names are trusted.** Attestations are not signed. Anyone who writes `for court` is the court.
+- **A debtor can attest its own payment.** `audit` marks it as one-sided; nothing prevents it.
+- **A challenge does not suspend an answer.** The obligation stands and is marked contested.
+- **Contracts do not bind later parties**, name classes of people, or benefit third parties.
+- **Slow.** 11,000 employees take twenty seconds.
+- **Seattle:** annual figures but for the housing tax; no estimated installments, apportionment by
+  agreement, or multiple activities credit.
+- **A missing fact is sometimes a gap and sometimes nothing.** Where somebody works is guarded so
+  that silence is undecided. Most facts are not: a deduction nobody recorded is no deduction.
+
+## Where it differs from the document
+
+The document's example pays 40 hours at $30 and 6 at $45. Here it is 46 hours at $30 under clause 2,
+and a premium of 6 hours at $15 under 207(a)(1). The total is the same; this split is the one that
+still works when there is a bonus or piece rates.
+
+The example turns on one judgment, whether ana is exempt. Under the regulations it is several. Paid
+by the hour, ana fails the salary test, which closes the executive, administrative, professional and
+highly compensated exemptions. It leaves four: outside sales, teaching, law or medicine, and, at
+$27.63 an hour or more, computer work. The engine asks those four and not the others. Someone paid
+$20 an hour is not asked about computers. (An earlier version of this file said that nobody need ask.
+That was wrong.)
+
+## Projects
+
+`bracton.toml` marks the root of a project, and says its name, a description and the version of
+the language its files are written in; all three are required. A file uses another by its name
+from that root: `use rules.fica` is `rules/fica.brac`, from any file in the project, and nothing is
+searched for. A file outside a project is used by its path in quotes.
+
+## Editors
+
+`python3 -m bracton lsp` is a language server, for any editor that speaks the Language Server
+Protocol. For each open file it reads the program that file and all it uses make, with the
+editor's unsaved text in place of what is saved, and gives:
+
+- what is refused, and the warnings, where they are; for a case, each expectation not met;
+- on hover, what a predicate is declared as, and a rule's gloss and where its text is published;
+- where a predicate is declared or concluded, and where a rule named by `overrides` is;
+- each rule's label as a link to the law it encodes;
+- the file's outline, and the names that can be written.
+
+The parser stops at the first thing it refuses, so one error is shown at a time. A change is
+checked against the open files that read the changed one, once the editor has no more to send.
+
+`editors/vscode` is a VS Code extension that colours `.brac` files, and code fenced as `bracton` in
+Markdown, and runs the language server. Its grammar, `syntaxes/bracton.tmLanguage.json`, is a
+TextMate grammar that other editors can use as it is. To build and install it:
+
+```sh
+cd editors/vscode
+npm install
+npx @vscode/vsce package
+code --install-extension bracton-0.3.0.vsix
+```
+
+The extension starts the server as `python3 -m bracton lsp` in the workspace folder, which works
+in this repository as it is. Elsewhere, install the package first (`pip install .` here, or
+`pip install git+https://github.com/bmander/bracton`), which also gives the `bracton` command; or
+set `bracton.server.command`.
+
+GitHub does not know Bracton, so it shows `.brac` files and `bracton` code blocks uncoloured.
+
+## License
+
+MIT; see [LICENSE](../LICENSE). The files in `bracton/unicode/` are derived from Unicode data files,
+copyright Unicode, Inc., and are used under the [Unicode License v3](https://www.unicode.org/license.txt).
