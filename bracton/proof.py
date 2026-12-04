@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from .engine import (IN, OUT, Absent, Cell, Decision, Instance, Missing, Model, Nothing, Read, Test, Total,
-                     aggregate, show_key)
+                     Violation, aggregate, show_key)
 from .lang import IMPLICIT, Atom, Bin, Both, Call, Cmp, Either, Judged, Lit, Lookup, Not, Sum, Var, Wild, show_expr, variables
 from .values import ANY, UNKNOWN, ValueProblem, arith, call, compare, show
 
@@ -32,9 +32,10 @@ def describe_answer(model: Model, d: Decision) -> str:
 
 # ---------------------------------------------------------------- showing
 
-def render(model: Model, inst: Instance, with_rules=False) -> list:
+def render(model: Model, inst: Instance | Violation, with_rules=False) -> list:
     """The proof, a line for each step. With with_rules, (line, rule) pairs: the rule a line
-    names, if it names one, so that a view can link it to the text it encodes."""
+    names, if it names one, so that a view can link it to the text it encodes. Of a violation:
+    the contradiction, and the proof of each premise it found so."""
     lines: list[str] = []
     rules: list = []
 
@@ -110,7 +111,15 @@ def render(model: Model, inst: Instance, with_rules=False) -> list:
             for i in p.insts:
                 node(i, depth)
 
-    node(inst, 0)
+    if isinstance(inst, Violation):
+        c = inst.contradiction
+        say(f"contradiction {c.label}" + ("" if inst.certain else ", if what is open goes so"), c)
+        if c.gloss:
+            say(f"    “{c.gloss}”")
+        for p in inst.premises:
+            premise(p, 1)
+    else:
+        node(inst, 0)
     return list(zip(lines, rules)) if with_rules else lines
 
 

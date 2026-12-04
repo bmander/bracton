@@ -89,6 +89,7 @@ RULES = {"rules/title26/sec1.brac": ["subtitleA-chap1-subchapA-partI", "subtitle
          "rules/title26/elsewhere.brac": ["subtitleA-chap1-subchapA-partIV-subpartD", "subtitleA-chap1-subchapB-partV"],
          "rules/title26/sec7703.brac": ["subtitleF-chap79"],
          "rules/title26/sec62.brac": ["subtitleA-chap1-subchapB-partI"],
+         "rules/title26/sec7701.brac": ["subtitleF-chap79"],
          "rules/title26/sec63.brac": ["subtitleA-chap1-subchapB-partI", "subtitleA-chap1-subchapB-partV",
                                       "subtitleA-chap1-subchapB-partVI", "subtitleA-chap1-subchapA-partI"],
          "rules/title26/sec45N.brac": ["subtitleA-chap1-subchapA-partIV-subpartD"],

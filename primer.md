@@ -452,6 +452,7 @@ everything that rests on it. It turns on one of:
 |---|---|
 | `disputed` | attested facts that disagree (step 3) |
 | `conflict` | rules that give different values for one key, neither prevailing (step 4) |
+| `inconsistent` | premises the law says cannot all be so ([Contradictions](#contradictions)) |
 | `gap` | law marked `unencoded` |
 | `judgment` | a question nobody has answered (step 11) |
 | `error` | arithmetic that makes no sense, such as dollars times dollars, or dollars plus yen |
@@ -1210,6 +1211,61 @@ that reads `p`, and may give `VALUE` a value; anything more makes it a condition
 Premises are read top to bottom; a variable must be bound before it is used anywhere but as a
 bare argument or value of an atom.
 
+## Contradictions
+
+Some things the law says cannot all be so: a person is an individual or a trust, not both; nobody
+has an age below nothing. A contradiction is a rule with no conclusion, only the premises that
+cannot all hold:
+
+```bracton
+contradiction LABEL ["gloss"]
+    [source "ADDRESS"]
+    [cites [PLACE] ["WORDS"]]
+    when
+        PREMISE
+        PREMISE
+
+exclusive LABEL ["gloss"]
+    [cites [PLACE] ["WORDS"]]
+    NAME(Args) [= VALUE]
+    NAME(Args) [= VALUE]
+    ...
+```
+
+`exclusive` is short for a contradiction for each pair of the atoms under it: no two of them may
+hold together, joined on the variables they share.
+
+```bracton
+exclusive 7701(a)(1) "a person: an individual, a trust, an estate or a corporation, and not two of them"
+    cites "shall be construed to mean and include an individual, a trust, estate, partnership, association, company or corporation"
+    individual(Taxpayer)
+    trust(Taxpayer)
+    estate(Taxpayer)
+    corporation(Taxpayer)
+
+contradiction spouses "no more than one spouse at once"
+    when
+        spouse(T, _)
+        N = count of spouse(T, _)
+        N > 1
+```
+
+A contradiction does not say which premise is wrong, so where its premises all hold each of them
+is undecided, with an `inconsistent` issue, and so is everything that rests on any of them. Where
+they may all hold, because one of them turns on an open question, each is undecided on that
+question: whatever is called decided comes out the same however it is answered. Making something
+undecided can bring another contradiction within reach, through a `not`; the engine goes round
+until there are no more. `bracton explain` shows the contradiction's proof under the issue.
+
+Its premises are those of a rule, but for `not`: a contradiction is of what is so, and with `not`
+it would be one of what nobody has said yet. Where the law says which of two things prevails, write
+that as a rule, with `overrides`; a contradiction is for where it says only that they cannot both
+be. Nor is it a prohibition: a return filed that should not have been is a fact with consequences,
+for rules to work out.
+
+The interview does not ask what a contradiction rules out: told that the taxpayer is an individual,
+it does not ask whether it is also a trust.
+
 ## Ledgers and cases
 
 ```bracton
@@ -1255,6 +1311,8 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
 - a unit declared twice, a sign that already writes a unit, or an amount in a unit nobody declared;
 - `owes` without a due date or without four arguments;
 - `overrides` or `disapplies` naming no rule, or a rule about another predicate;
+- a contradiction with `not` among its premises, or that reads nothing; `exclusive` with fewer than
+  two atoms;
 - `cites` with neither a place nor words;
 - rules that override each other in a circle;
 - a circular definition: a predicate that rests, through other rules, on itself, but for terms

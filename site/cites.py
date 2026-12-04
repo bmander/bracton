@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 from bracton import lang  # noqa: E402
 
 
-SHOWN = ("unit", "fact", "term", "stub", "judgment", "rule", "table")
+SHOWN = ("unit", "fact", "term", "stub", "judgment", "rule", "table", "contradiction", "exclusive")
 
 
 def cited(path: Path) -> dict:
@@ -30,7 +30,7 @@ def cited(path: Path) -> dict:
         else:
             first = None                       # a blank line, a comment or another kind of block ends it
     starts = sorted(blocks)
-    for rule in program.rules:
+    for rule in (*program.rules, *program.contradictions):
         for c in rule.cites:
             if c.where.path != main.path:
                 continue
