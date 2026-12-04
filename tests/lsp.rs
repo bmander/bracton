@@ -54,7 +54,7 @@ fn name(uri: &str) -> String {
 }
 
 struct Editor {
-    files: Files,
+    _files: Files, // the files, kept until the test is done
     server: lsp::Server,
     law: PathBuf,
     case: PathBuf,
@@ -66,7 +66,7 @@ impl Editor {
         files.write("bracton.toml", TOML);
         let law = files.write("law.brac", LAW);
         let case = files.write("one.brac", CASE);
-        Editor { files, server: lsp::Server::new(), law, case }
+        Editor { _files: files, server: lsp::Server::new(), law, case }
     }
 
     /// Send it; return what was said of each file since, by file name.

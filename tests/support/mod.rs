@@ -138,3 +138,30 @@ pub fn read_rows(path: &Path) -> Vec<HashMap<String, String>> {
 pub fn decimal(text: &str) -> Num {
     Num::parse(text).unwrap_or_else(|| panic!("not a number: {}", text))
 }
+
+/// The day the withholding tests pay on.
+pub fn pay_day() -> bracton::date::Date {
+    bracton::date::Date::ymd(2026, 3, 6)
+}
+
+/// An event of 1 January 2026, attested by the worker if the second argument is one and `by` is
+/// "w", else by the firm.
+pub fn event(pred: &str, args: Vec<Value>, value: Value, by: &str) -> lang::Event {
+    let who = if by == "w" && args.len() > 1 && matches!(args[1], Value::Sym(_)) {
+        args[1].clone()
+    } else {
+        Value::sym("firm")
+    };
+    lang::Event {
+        atom: lang::Atom::valued(pred.into(), args.into_iter().map(lang::Expr::Lit).collect(), lang::Expr::Lit(value)),
+        on: Some(bracton::date::Date::ymd(2026, 1, 1)),
+        attested: vec![(who, String::new())],
+        where_: Where::words("test"),
+        because: None,
+    }
+}
+
+/// An event that is so, of the worker's.
+pub fn fact(pred: &str, args: Vec<Value>) -> lang::Event {
+    event(pred, args, Value::Bool(true), "w")
+}

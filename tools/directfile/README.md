@@ -3,9 +3,9 @@
 IRS Direct File (github.com/IRS-Public/direct-file, public domain) keeps 161 test scenarios for tax
 year 2024 in `direct-file/backend/src/test/resources/scenarios`: each the facts a filer wrote, as
 its fact graph keeps them. The repository has no outcomes for them. `Runner.scala` works them out
-with Direct File's own fact graph, and `translate.py` writes a Bracton case for each scenario it can
+with Direct File's own fact graph, and `translate.rs` writes a Bracton case for each scenario it can
 translate, with those outcomes as what is expected. The cases are in `cases/title26/directfile/`,
-and `tests/test_directfile.py` runs them.
+and `tests/directfile.rs` runs them.
 
 To make them again (Java 21 and sbt; sbt from its release on GitHub, not Homebrew):
 
@@ -15,12 +15,18 @@ cd direct-file/direct-file/fact-graph-scala
 cp .../tools/directfile/Runner.scala jvm/src/main/scala/
 sbt "factGraphJVM/runMain Runner $PWD/../backend/src/main/resources/tax OUT $PWD/../backend/src/test/resources/scenarios"
 cd .../formalcontracts
-python3 -I tools/directfile/translate.py .../backend/src/test/resources/scenarios OUT cases/title26/directfile
+cargo run --release -p tools --bin directfile_translate -- .../backend/src/test/resources/scenarios OUT cases/title26/directfile
+```
+
+The site's presets, from the cases, are made with:
+
+```sh
+cargo run --release -p tools --bin directfile_presets > site/presets.json
 ```
 
 `Runner.scala` reads the fact dictionary as `XmlProcessor.java` and `FactGraphLoader.java` in
 Direct File's backend do, applies a scenario's facts, and writes every derived fact that comes out
-complete. `translate.py` prints what it did not translate, and why.
+complete. `translate.rs` prints what it did not translate, and why.
 
 What a case takes from Direct File, and why:
 
@@ -48,7 +54,7 @@ What a case takes from Direct File, and why:
 
 Direct File treats a filer as another's dependent on the filer's word that another may claim the
 filer, and does not ask who: so that is not stated, section 152 finds no one, and those five cases
-are listed as differences in `tests/test_directfile.py`.
+are listed as differences in `tests/directfile.rs`.
 
 Some answers stand in for what Direct File does not ask: a filer it says is blind is stated as of
 20/200 acuity, the most that is blind (section 63(f)(4)); a K-12 educator, as of 900 hours (section
@@ -63,4 +69,4 @@ members of the household live in the filer's one household. Every scenario of e3
 translated. Not yet expected: the credits but the earned income credit; and a parent's own household
 for the head of a household (section 2(b)(1)(B)), which no scenario needs, stops the translation. Where they differ on the law, the Service's reading
 is taken as authoritative and encoded (as for when one is 65, in sec63.brac); a difference left
-standing is listed, with why, in `tests/test_directfile.py`.
+standing is listed, with why, in `tests/directfile.rs`.

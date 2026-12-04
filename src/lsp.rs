@@ -493,7 +493,7 @@ impl Server {
         for uri in uris {
             let empty = vec![];
             let current = now.get(&uri).unwrap_or(&empty);
-            if self.sent.get(&uri).unwrap_or(&empty) != current {
+            if self.sent.get(&uri) != Some(current) {
                 let params = json!({"uri": uri, "diagnostics": current});
                 self.notify("textDocument/publishDiagnostics", params);
             }
