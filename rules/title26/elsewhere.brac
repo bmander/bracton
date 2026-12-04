@@ -25,7 +25,7 @@ use rules.title26.sec7701b             # who is a nonresident alien
 
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 
-types Taxpayer: party, Person: party, Year: number, Amount: USD, Section: symbol, Day: date
+types Taxpayer: party, Person: party, Year: number, Amount: USD, Section: symbol, Day: date "the day, if it is not the calendar year's"
 
 fact corporation(Taxpayer) "a corporation"
     attested by Taxpayer
@@ -71,9 +71,11 @@ fact electricity_reference_price(Year, Resource: symbol) = Price: USD
     attested by :secretary
 fact year_begins(Taxpayer, Year) = Day
     "the first day of the taxable year, where it is not January 1 of the calendar year it begins in"
+    asks "When did {Taxpayer's} {Year} taxable year begin? For most people it is the calendar year, which begins on January 1. Another day only for a fiscal year, or a short year." or "January 1, {Year}"
     attested by Taxpayer
 fact year_ends(Taxpayer, Year) = Day
     "the last day of the taxable year, where it is not December 31 of the calendar year it begins in"
+    asks "When did {Taxpayer's} {Year} taxable year end? For most people it is the calendar year, which ends on December 31. Another day only for a fiscal year, or a short year, as one closed by death." or "December 31, {Year}"
     attested by Taxpayer
 
 term gdp_factor(Base: number, Year) = Factor: number

@@ -88,6 +88,11 @@ class Types(Files):
         self.assertEqual(program.facts["paid"].asks, "What did {P} pay in {Year}?")
         self.assertEqual(program.terms["part"].asks, "How much of it is {P}'s?")
         self.refuses('fact f(A: party)\n    asks "Did {B}?"\n    attested by A\n', "f has no argument B to ask with")
+        # and what answering none means, where it means something
+        program = self.model('fact ends(P: party, Year: number) = Day: date "the last day, if not December 31"\n'
+                             '    asks "When did {P\'s} {Year} end?" or "December 31, {Year}"\n    attested by P\n').program
+        self.assertEqual(program.facts["ends"].asks_none, "December 31, {Year}")
+        self.refuses('fact f(A: party)\n    asks "Did {A}?" or "No, {B\'s}"\n    attested by A\n', "f has no argument B to ask with")
 
     def test_the_rules_are_typed(self):
         program = lang.load(ROOT / "examples" / "ana" / "november.brac")

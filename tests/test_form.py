@@ -131,6 +131,26 @@ class Interview(unittest.TestCase):
         self.assertEqual((source["name"], source["kind"]), ("Source", "name"))
         self.assertTrue(source["describe"].startswith("who paid it"), source["describe"])
         self.assertNotIn("choices", income["args"][2])                  # the kind is known: nothing to choose
+        self.assertIsNone(income["none"])                               # none is no income of the kind, and says so
+
+    def test_what_none_means(self):
+        # the year ends on December 31 unless it is said to end on another day: that is the answer
+        # offered first, and saying it is answering none
+        told = {"year": 2018, "facts": [{"pred": "individual", "args": ["you"], "value": None},
+                                        {"pred": "parent_alive_at_close", "args": ["you", "2018"], "value": None}],
+                "denied": []}
+        for _ in range(12):
+            r = json.loads(form.ask(json.dumps(told)))
+            ends = [q for q in r["questions"] if q["pred"] == "year_ends"]
+            if ends:
+                break
+            told["denied"] += [{"pred": q["pred"], "pattern": [a["value"] for a in q["args"]]} for q in r["questions"]
+                               if q["pred"] not in ("born",)]
+            told["facts"] += [{"pred": "born", "args": ["you"], "value": "2002-04-02"}
+                              for q in r["questions"] if q["pred"] == "born"]
+        q = ends[0]
+        self.assertEqual((q["text"].split("?")[0], q["none"]), ("When did your 2018 taxable year end", "December 31, 2018"))
+        self.assertEqual((q["value"]["kind"], q["value"]["describe"]), ("date", "the day, if it is not the calendar year's"))
 
     def test_names_as_typed(self):
         self.assertEqual(form.to_name("Acme Corp."), "acme_corp")

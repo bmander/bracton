@@ -126,8 +126,10 @@ fact income_item(Taxpayer, Year, Kind, Source) = Amount "an item of income the t
 
 Words in quotes after a choice say what it means, and after an argument's type what the argument
 is; neither changes what the type admits. `asks` is the question, with each `{Argument}` filled in
-from what is known, a choice as what it means; the gloss stays the rules' own description. A stub
-may say `asks "..."` after its gloss.
+from what is known, a choice as what it means, and `{Argument's}` as whose (your, for you); the
+gloss stays the rules' own description. Where answering none means something, `or` says what:
+`asks "When did {Taxpayer's} {Year} taxable year end?" or "December 31, {Year}"`, and the interview
+offers it as the answer. A stub may say `asks "..."` after its gloss.
 
 ## Links to the law
 
