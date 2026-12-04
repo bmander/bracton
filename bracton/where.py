@@ -20,6 +20,9 @@ class Where(str):
         self.path, self.line = path, line
         return self
 
+    def __reduce__(self):                   # so that one can be sent to another process
+        return (Where, (self.path, self.line))
+
 
 class Said(str):
     """A message about a place: a warning, say. `where` is None if the place is not known."""
@@ -30,4 +33,8 @@ class Said(str):
         self = super().__new__(cls, f"{where}: {text}")
         self.where = where if isinstance(where, Where) else None
         self.text = text if self.where else str(self)
+        self._made_of = (where, text)
         return self
+
+    def __reduce__(self):                   # so that one can be sent to another process
+        return (Said, self._made_of)

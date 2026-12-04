@@ -1,0 +1,42 @@
+case ticket_9717_nonzero "Direct File's scenario ticket-9717-nonzero"
+# The facts of ticket-9717-nonzero.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+use rules.title26.sec152
+
+# filing status: marriedFilingJointly
+event individual(couple) on 2025-04-15 attested by couple
+event spouse_at_close(couple, 2024) on 2025-04-15 attested by couple
+event joint_return(couple, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, primary, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, spouse, 2024) on 2025-04-15 attested by couple
+event born(primary) = 1965-01-26 on 2025-04-15 attested by primary
+event born(spouse) = 1970-02-02 on 2025-04-15 attested by spouse
+
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(couple, 2024, compensation, employers) = $39,674 on 2025-04-15 attested by couple
+
+# what Direct File works out under law not encoded here
+assume deduction_199A(couple, 2024) = $0
+assume deduction_223(couple, 2024) = $770 because "Direct File's HSA deduction"
+
+# what section 32 asks
+# Direct File serves only those who lived all the year in a state it serves
+event abode_in_us_over_half(couple, 2024) on 2025-04-15 attested by couple
+event tins_on_return_32(couple, 2024) on 2025-04-15 attested by couple
+event wages_includible(couple, 2024) = $39,674 on 2025-04-15 attested by couple
+
+# what Direct File works out, and Bracton should
+expect gross_income(couple, 2024) = $39,674
+expect adjusted_gross_income(couple, 2024) = $38,904
+expect standard_deduction(couple, 2024) = $29,200
+expect taxable_income(couple, 2024) = $9,704
+expect tax_imposed(couple, 2024) = $973
+expect credit(couple, 2024, sec32) = $0

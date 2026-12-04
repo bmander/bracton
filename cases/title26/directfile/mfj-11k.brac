@@ -1,0 +1,52 @@
+case mfj_11k "Direct File's scenario mfj-11k"
+# The facts of mfj-11k.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+use rules.title26.sec152
+
+# filing status: marriedFilingJointly
+event individual(couple) on 2025-04-15 attested by couple
+event spouse_at_close(couple, 2024) on 2025-04-15 attested by couple
+event joint_return(couple, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, primary, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, spouse, 2024) on 2025-04-15 attested by couple
+event born(primary) = 1995-02-10 on 2025-04-15 attested by primary
+event born(spouse) = 1997-06-21 on 2025-04-15 attested by spouse
+
+# the members of the household, and what section 152 asks of each; they live in the filer's one
+# household
+# p1: son_or_daughter
+event born(p1) = 2011-08-11 on 2025-04-15 attested by p1
+event relationship_152(couple, p1) = :son_or_daughter on 2025-04-15 attested by couple
+event abode_for_year(couple, home, p1, 2024) on 2025-04-15 attested by couple
+event own_home(couple, home, 2024) on 2025-04-15 attested by couple
+
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(couple, 2024, compensation, employers) = $11,000 on 2025-04-15 attested by couple
+event income_item(couple, 2024, interest, payers) = $30 on 2025-04-15 attested by couple
+
+# what Direct File works out under law not encoded here
+assume deduction_199A(couple, 2024) = $0
+
+# what section 32 asks
+# Direct File serves only those who lived all the year in a state it serves
+event abode_in_us_over_half(couple, 2024) on 2025-04-15 attested by couple
+event wages_includible(couple, 2024) = $11,000 on 2025-04-15 attested by couple
+event disqualified_item(couple, 2024, interest_dividends) = $30 on 2025-04-15 attested by couple
+
+# what Direct File works out, and Bracton should
+expect gross_income(couple, 2024) = $11,030
+expect adjusted_gross_income(couple, 2024) = $11,030
+expect standard_deduction(couple, 2024) = $29,200
+expect taxable_income(couple, 2024) = $0
+expect tax_imposed(couple, 2024) = $0
+expect no credit(couple, 2024, sec32)
+expect qualifying_child(couple, p1, 2024)
+expect dependent(couple, p1, 2024)

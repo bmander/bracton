@@ -1,0 +1,57 @@
+case single_50k "Direct File's scenario single-50k"
+# The facts of single-50k.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+use rules.title26.sec152
+
+# filing status: single
+event individual(primary) on 2025-04-15 attested by primary
+event born(primary) = 1985-05-04 on 2025-04-15 attested by primary
+# Direct File treats the filer as another's dependent, on the filer's word that another may claim
+# the filer (treatFilersAsDependents: the claimer must file, or files for more than a refund).
+# Who the other is, and what section 152 asks of the two, it does not ask, so that is not stated,
+# and section 152 finds no one: see KNOWN_DIFFERENCES in tests/test_directfile.py
+event earned_income(primary, 2024) = $50,000 on 2025-04-15 attested by primary
+
+# the members of the household, and what section 152 asks of each; they live in the filer's one
+# household
+# p1: son_or_daughter
+event born(p1) = 2015-09-09 on 2025-04-15 attested by p1
+event relationship_152(primary, p1) = :son_or_daughter on 2025-04-15 attested by primary
+event abode_for_year(primary, home, p1, 2024) on 2025-04-15 attested by primary
+event provides_own_support(p1, 2024) on 2025-04-15 attested by p1
+event own_home(primary, home, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether the filer paid most of the cost of keeping up the home
+event furnished_over_half(primary, home, 2024) on 2025-04-15 attested by primary
+# the return is made as single, whatever else the filer might be
+event files_as_single(primary, 2024) on 2025-04-15 attested by primary
+
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(primary, 2024, compensation, employers) = $50,000 on 2025-04-15 attested by primary
+event income_item(primary, 2024, interest, payers) = $1,000 on 2025-04-15 attested by primary
+
+# what Direct File works out under law not encoded here
+assume deduction_199A(primary, 2024) = $0
+
+# what section 32 asks
+# Direct File serves only those who lived all the year in a state it serves
+event abode_in_us_over_half(primary, 2024) on 2025-04-15 attested by primary
+event wages_includible(primary, 2024) = $50,000 on 2025-04-15 attested by primary
+event disqualified_item(primary, 2024, interest_dividends) = $1,000 on 2025-04-15 attested by primary
+
+# what Direct File works out, and Bracton should
+expect gross_income(primary, 2024) = $51,000
+expect adjusted_gross_income(primary, 2024) = $51,000
+expect standard_deduction(primary, 2024) = $14,600
+expect taxable_income(primary, 2024) = $36,400
+expect tax_imposed(primary, 2024) = $4,139
+expect no credit(primary, 2024, sec32)
+expect no qualifying_child(primary, p1, 2024)
+expect no dependent(primary, p1, 2024)

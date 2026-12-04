@@ -16,6 +16,13 @@ public sec7703 "Determination of marital status: 26 U.S.C. 7703 (United States C
 # taxpayer's children (sec2.brac, sec152.brac). Whether a person is the taxpayer's child, and
 # whether the taxpayer is entitled to a deduction for the child under section 151, or would be but
 # for section 152(e), are section 152's and 151's (sec152.brac).
+#
+# Read into the text, where it does not say so in words: as the Service has it, the filing status
+# is the one the return claims among those that apply: "If more than one filing status applies to
+# you, choose the one that will give you the lowest tax" (Publication 501, 2024). So one who meets
+# (b) but makes the return as married filing separately (`files_as_married_separately`) is not
+# treated by (b) as not married, as section 2 treats one who makes it as single
+# (`files_as_single`).
 
 use rules.title26.sec1
 use rules.title26.sec2
@@ -26,6 +33,9 @@ link ".*" "https://www.law.cornell.edu/uscode/text/26/7703"
 
 types Taxpayer: party, Person: party, Household: symbol, Year: number
 
+fact files_as_married_separately(Taxpayer, Year)
+    "the return is made as married filing separately, though subsection (b) might treat the individual as not married"
+    attested by Taxpayer
 fact spouse_away_last_half(Taxpayer, Household, Year)
     "during the last 6 months of the taxable year the taxpayer's spouse was not a member of the household"
     attested by Taxpayer
@@ -65,6 +75,7 @@ rule 7703(b) "married, but living apart: filing separately, keeping up for more 
         child_152f1(T, Child)
         entitled_for_child_7703(T, Child, Y)
         spouse_away_last_half(T, H, Y)
+        not files_as_married_separately(T, Y)
 
 rule entitled "a deduction under section 151 for the child"
     entitled_for_child_7703(T, P, Y)

@@ -6,6 +6,7 @@ its indented lines belong to it. `#` starts a comment.
 
 from __future__ import annotations
 
+import csv
 import re
 from dataclasses import dataclass, field
 from urllib.parse import quote
@@ -358,7 +359,7 @@ RESERVED = set("""
     public contract ledger case use term fact judgment rule table row event answer challenge
     expect unit link source cites types otherwise over when overrides disapplies waivable from until at due for where and not judged sum
     of unencoded yes no attested by or via on is because within asks between answered open to
-    settled stub assume contradiction exclusive""".split())
+    settled stub assume contradiction exclusive events""".split())
 
 
 class Tokens:
@@ -738,8 +739,8 @@ def _load_file(path: Path, program: Program, seen: set, open_files: dict):
             law = ("unit", "link", "types", "term", "fact", "judgment", "rule", "table", "stub",
                    "contradiction", "exclusive")
             allowed = {"public": law, "contract": law,
-                       "ledger": ("event", "answer", "challenge", "assume"),
-                       "case": ("event", "answer", "challenge", "assume", "expect")}[source.kind]
+                       "ledger": ("event", "events", "answer", "challenge", "assume"),
+                       "case": ("event", "events", "answer", "challenge", "assume", "expect")}[source.kind]
             if kind not in allowed:
                 raise LangError(block[0].where, f"a {source.kind} file cannot hold a {kind}")
             BLOCKS[kind](block, source, program)
@@ -1337,6 +1338,97 @@ def parse_event(block, source, program):
     program.events.append(Event(atom, on, tuple(attested), t.where))
 
 
+def parse_events(block, source, program):
+    """events NAME from "file.csv" [on DATE | on COLUMN] attested by who [via "how"], ...
+
+    An event for each row of a CSV file. Its header names a column for each argument of the fact,
+    as its declaration names them, one for its value if it has one, and `on` for the day, unless
+    the block gives one day for every row or names the column that has it. A cell is written as it
+    would be in an event, except that a plain number where the declaration has a unit is an amount
+    in that unit, and text is taken as it is."""
+    t = joined(block, ground=True)
+    pred = t.expect_kind("name")
+    decl = program.facts.get(pred)
+    if decl is None:
+        raise LangError(t.where, f"{pred} is not a fact declared in a file this one uses")
+    t.expect("from")
+    path = (block[0].where.path.parent / parse_string(t)).resolve()
+    on = day_column = None
+    if t.accept("on"):
+        if t.peek()[0] == "name":
+            day_column = t.next()[1]
+        else:
+            on = parse_date(t)
+    t.expect("attested")
+    t.expect("by")
+    attested = []
+    while True:
+        who = parse_factor(t)
+        how = parse_string(t) if t.accept("via") else ""
+        attested.append((ground_term(who, t.where), how))
+        if not t.accept(","):
+            break
+    t.end()
+
+    params = [a.name if isinstance(a, Var) else None for a in decl.atom.args]
+    if None in params or len(set(params)) < len(params):
+        raise LangError(t.where, f"{pred}'s declaration does not name each argument once, so no "
+                        f"column can say which is which")
+    types = list(decl.types or (None,) * len(params))
+    valued = isinstance(decl.atom.value, Var)
+    columns = params + ([decl.atom.value.name] if valued else [])
+    kinds = types + ([decl.value_type] if valued else [])
+    if day_column is not None and day_column not in columns:
+        raise LangError(t.where, f"{day_column} is not a column for {pred}: {', '.join(columns)}")
+    if on is None and day_column is None:
+        columns, kinds, day_column = columns + ["on"], kinds + [Type("date")], "on"
+    if not path.exists():
+        raise LangError(t.where, f"no such file: {path}")
+    with path.open(newline="", encoding="utf-8") as f:
+        rows = csv.reader(f)
+        header = [h.strip() for h in next(rows, [])]
+        where = Where(path, 1)
+        if sorted(header) != sorted(columns):
+            missing = [c for c in columns if c not in header]
+            extra = [h for h in header if h not in columns]
+            raise LangError(where, f"the columns for {pred} are {', '.join(columns)}"
+                            + (f"; missing {', '.join(missing)}" if missing else "")
+                            + (f"; not one of them: {', '.join(extra)}" if extra else ""))
+        order = [header.index(c) for c in columns]
+        for row in rows:
+            where = Where(path, rows.line_num)
+            if not any(c.strip() for c in row):
+                continue
+            if len(row) != len(header):
+                raise LangError(where, f"{len(row)} cells, and {len(header)} columns")
+            values = [cell_value(row[i], kind, where) for i, kind in zip(order, kinds)]
+            day = on or values[columns.index(day_column)]
+            if day_column == "on":
+                values.pop()
+            if not isinstance(day, date):
+                raise LangError(where, f"on is a date, not {show(day)}")
+            value = values.pop() if valued else True
+            program.events.append(Event(Atom(pred, tuple(map(Lit, values)), Lit(value)), day,
+                                        tuple(attested), where))
+
+
+def cell_value(text: str, kind, where):
+    """A cell of a CSV file of events: written as in an event, a plain number being an amount in
+    the declared unit, and text as it is."""
+    text = text.strip()
+    if not text:
+        raise LangError(where, f"an empty cell")
+    if kind is not None and kind.kind == "text":
+        return text
+    t = Tokens(text, where, ground=True)
+    value = ground_term(parse_expr(t), where)
+    t.end()
+    if kind is not None and kind.kind == "unit" and isinstance(value, Fraction) \
+            and len(kind.units) == 1 and kind.units[0][1] == 1:
+        value = Quantity(value, kind.units)
+    return value
+
+
 def parse_answer(block, source, program):
     t = joined(block, ground=True)
     atom = ground(parse_atom(t), t.where)
@@ -1407,7 +1499,7 @@ def ground(atom: Atom, where) -> Atom:
 
 
 BLOCKS = {"unit": parse_unit, "link": parse_link, "types": parse_types, "term": parse_term_decl, "fact": parse_fact, "judgment": parse_judgment, "rule": parse_rule, "table": parse_table,
-          "event": parse_event, "answer": parse_answer, "challenge": parse_challenge,
+          "event": parse_event, "events": parse_events, "answer": parse_answer, "challenge": parse_challenge,
           "stub": parse_stub, "assume": parse_assume,
           "contradiction": parse_contradiction, "exclusive": parse_exclusive,
           "expect": parse_expect}

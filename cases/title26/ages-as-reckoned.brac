@@ -1,0 +1,55 @@
+case ages_as_reckoned "An age as the Service reckons it: on the day before the birthday, where it says so"
+# Each worked from the Service's instructions for 2024, which say when one born on January 1 attains
+# an age, against section 1's `age_at_close`, which reads the text.
+
+use cases.title26.price_indexes
+use rules.title26.sec22
+use rules.title26.sec25B
+use rules.title26.sec32
+use rules.title26.sec152
+
+# born on January 1, 1960: 65 at the close of 2024 as the Service reckons it, 64 by the text
+event born(ann) = 1960-01-01 on 2025-04-15 attested by ann
+event born(bea) = 1960-01-02 on 2025-04-15 attested by bea
+expect age_as_reckoned(ann, 2024) = 65
+expect age_at_close(ann, 2024) = 64
+expect age_as_reckoned(bea, 2024) = 64
+
+# section 22: "You are considered age 65 on the day before your 65th birthday" (Schedule R)
+expect attained_65_22(ann, 2024)
+expect no attained_65_22(bea, 2024)
+
+# section 25B: one born after January 1, 2007 is not an eligible individual (Form 8880)
+event individual(cal) on 2025-04-15 attested by cal
+event born(cal) = 2007-01-01 on 2025-04-15 attested by cal
+event income_item(cal, 2024, compensation, wages) = $10,000 on 2025-04-15 attested by cal
+event individual(dee) on 2025-04-15 attested by dee
+event born(dee) = 2007-01-02 on 2025-04-15 attested by dee
+event income_item(dee, 2024, compensation, wages) = $10,000 on 2025-04-15 attested by dee
+expect eligible_individual_25B(cal, cal, 2024)
+expect no eligible_individual_25B(dee, dee, 2024)
+
+# section 32: 25 the day before the birthday, but 65 on it (Publication 596)
+event abode_in_us_over_half(eve, 2024) on 2025-04-15 attested by eve
+event born(eve) = 2000-01-01 on 2025-04-15 attested by eve
+event abode_in_us_over_half(fay, 2024) on 2025-04-15 attested by fay
+event born(fay) = 2000-01-02 on 2025-04-15 attested by fay
+event abode_in_us_over_half(ann, 2024) on 2025-04-15 attested by ann
+expect of_age_32(eve, 2024)
+expect no of_age_32(fay, 2024)
+expect of_age_32(ann, 2024)                     # not 65 until the birthday, so not too old
+
+# section 152(c)(3), as section 1(g) applies it: "A child born on January 1, 2006, is considered to
+# be age 19 at the end of 2024" (Form 8814)
+event born(gus) = 2006-01-01 on 2025-04-15 attested by gus
+event born(hal) = 2006-01-02 on 2025-04-15 attested by hal
+expect no meets_age_requirements(gus, 2024)
+expect meets_age_requirements(hal, 2024)
+
+# and section 152(c)(3) itself, for whoever would claim them
+event relationship_152(ivy, gus) = :son_or_daughter on 2025-04-15 attested by ivy
+event nights_with(ivy, gus, 2024) = 366 on 2025-04-15 attested by ivy
+event relationship_152(ivy, hal) = :son_or_daughter on 2025-04-15 attested by ivy
+event nights_with(ivy, hal, 2024) = 366 on 2025-04-15 attested by ivy
+expect no meets_age_152(ivy, gus, 2024)
+expect meets_age_152(ivy, hal, 2024)

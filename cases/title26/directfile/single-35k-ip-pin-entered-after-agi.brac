@@ -1,0 +1,42 @@
+case single_35k_ip_pin_entered_after_agi "Direct File's scenario single-35k-ip-pin-entered-after-agi"
+# The facts of single-35k-ip-pin-entered-after-agi.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+use rules.title26.sec152
+
+# filing status: single
+event individual(primary) on 2025-04-15 attested by primary
+event born(primary) = 1901-01-01 on 2025-04-15 attested by primary
+event alien(primary, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether primary was a citizen or resident all the year: here, present
+# every day
+event days_present(primary, 2024) = 366 on 2025-04-15 attested by primary
+
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(primary, 2024, compensation, employers) = $35,000 on 2025-04-15 attested by primary
+event income_item(primary, 2024, interest, payers) = $150 on 2025-04-15 attested by primary
+
+# what Direct File works out under law not encoded here
+assume deduction_199A(primary, 2024) = $0
+assume included_by_part_ii(primary, 2024, sec86) = $2,040 because "Direct File's taxableSocialSecurityBenefits"
+
+# what section 32 asks
+# Direct File serves only those who lived all the year in a state it serves
+event abode_in_us_over_half(primary, 2024) on 2025-04-15 attested by primary
+event wages_includible(primary, 2024) = $35,000 on 2025-04-15 attested by primary
+event disqualified_item(primary, 2024, interest_dividends) = $150 on 2025-04-15 attested by primary
+
+# what Direct File works out, and Bracton should
+expect gross_income(primary, 2024) = $37,190
+expect adjusted_gross_income(primary, 2024) = $37,190
+expect standard_deduction(primary, 2024) = $16,550
+expect taxable_income(primary, 2024) = $20,640
+expect tax_imposed(primary, 2024) = $2,243
+expect no credit(primary, 2024, sec32)

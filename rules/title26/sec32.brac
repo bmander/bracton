@@ -6,7 +6,11 @@ public sec32 "Earned income: 26 U.S.C. 32 (United States Code, 2024 edition, pag
 # A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
 # taxpayer, the couple, as in section 1; where the text asks about the individual's spouse, it is
 # asked of the couple, but for the spouses' ages, which are those of the two the return names
-# (`spouse_on_return`).
+# (`spouse_on_return`). The ages are reckoned as the Service reckons them (Publication 596, 2024):
+# "considered to reach age 25 on the day before their 25th birthday. However, the rule for reaching
+# age 65 is different; your spouse reaches age 65 on their 65th birthday." So age 25 is section 1's
+# `age_as_reckoned`, and age 65 its `age_at_close`. The minimum ages of 2021 (subsection (n)) are
+# reckoned by `age_at_close`; the Service's reckoning of them is not checked.
 #
 # What is decided: a taxable year beginning after 2020, when the amendments of the American Rescue
 # Plan Act (Pub. L. 117-2, sections 9621 to 9624; the notes on page 143) gave the section its
@@ -17,11 +21,20 @@ public sec32 "Earned income: 26 U.S.C. 32 (United States Code, 2024 edition, pag
 # Left an open issue: a year beginning before 2021, when the text read otherwise.
 #
 # Read into the text, where it does not say so in words:
-#   - the credit is figured as (a) and (b) say. Subsection (f) has the Secretary's tables, in income
-#     brackets of not more than $50, give the amount; those tables "shall reflect" (a) and (b), and
-#     differ from them only within a bracket. The tables are not encoded;
+#   - the credit is figured as (a) and (b) say, but where the tables the Secretary prescribes under
+#     subsection (f) are on record, it is what they give (`eic_table`), as they are read on the
+#     return: the line for earned income; and, where adjusted gross income is not less than the
+#     amount at which the phaseout begins, the line for it too, and the smaller of the two (EIC
+#     Worksheet A, Instructions for Form 1040, 2024, line 27). The tables "shall reflect" (a) and
+#     (b), and differ from them only within a bracket of not more than $50, and in the Service's
+#     rounding: its 2024 table phases out from the most credit rounded to a dollar ($632, not
+#     $631.89). Where no line is on record for the amount, the credit is figured as (a) and (b) say;
 #   - "married" is as section 1's `married` has it (section 7703), where (d)(2)(A) says section
 #     7703(a);
+#   - an individual "has a qualifying child" under (c)(1)(A)(i), and so is an eligible individual,
+#     whether or not the child is listed on the return: (c)(3)(D) keeps an unlisted child out of
+#     "subsection (b)" only, so the credit is figured as for no qualifying children. So the Service
+#     reads it (Direct File's "self-only" credit);
 #   - "the qualifying child of a taxpayer" in (c)(1)(B) is a qualifying child as (c)(3) has it, of a
 #     taxpayer other than the individual; a child is listed with a social security number as (m)
 #     means one, as the taxpayer states. Whether a deduction is allowable to another taxpayer under
@@ -101,18 +114,26 @@ fact former_foster_youth(Taxpayer, Year) "a qualified former foster youth, as su
     attested by Taxpayer
 fact homeless_youth(Taxpayer, Year) "a qualified homeless youth, as subsection (n)(1)(E) defines one"
     attested by Taxpayer
+fact eic_table(Year, Return: one of (:joint, :other), Children: number, Least: USD, Under: USD) = Amount
+    "a line of the tables the Secretary prescribed under subsection (f) for the taxable year: the credit, for a joint return or another and the number of qualifying children (three for three or more), on an amount of at least the first and less than the second"
+    attested by :secretary
 
 # ---- (c)(3): qualifying children
 
-rule 32(c)(3)(A) "a qualifying child, as section 152(c) has it without its support test and section 152(e), and listed on the return"
+rule 32(c)(3)(A) "a qualifying child, as section 152(c) has it without its support test and section 152(e)"
     cites "a qualifying child of the taxpayer (as defined in section 152(c), determined without regard to paragraph (1)(D) thereof and section 152(e))"
     cites 32(c)(3)(C) "the requirements of section 152(c)(1)(B) shall be met only if the principal place of abode is in the United States"
-    cites 32(c)(3)(D)(i) "A qualifying child shall not be taken into account under subsection (b) unless the taxpayer includes the name, age, and TIN of the qualifying child on the return"
-    counted_child(T, Y, P)
+    child_32(T, Y, P)
     when
         qualifying_child_32(T, P, Y)
-        listed_on_return_32(T, P, Y)
         not married_child_left_out(T, P, Y)
+
+rule 32(c)(3)(D)(i) "taken into account under (b) only if listed on the return"
+    cites "A qualifying child shall not be taken into account under subsection (b) unless the taxpayer includes the name, age, and TIN of the qualifying child on the return"
+    counted_child(T, Y, P)
+    when
+        child_32(T, Y, P)
+        listed_on_return_32(T, P, Y)
 
 rule 32(c)(3)(B) "but not one married at the close of the year, unless the taxpayer may take a deduction for the child under section 151"
     cites "shall not include an individual who is married as of the close of the taxpayer's taxable year unless the taxpayer is entitled to a deduction under section 151"
@@ -272,8 +293,7 @@ rule 32(c)(1)(A)(i) "an individual with a qualifying child"
     eligible_32(T, Y)
     when
         individual(T)
-        children_32(T, Y) = N
-        N > 0
+        child_32(T, Y, _)
 
 rule 32(c)(1)(A)(ii) "or with none: living in the United States more than half the year, aged 25 to 64, and nobody's dependent"
     cites "any other individual who does not have a qualifying child for the taxable year"
@@ -282,7 +302,8 @@ rule 32(c)(1)(A)(ii) "or with none: living in the United States more than half t
     eligible_32(T, Y)
     when
         individual(T)
-        children_32(T, Y) = 0
+        children_32(T, Y) = _
+        not child_32(T, Y, _)
         abode_in_us_over_half(T, Y)
         of_age_32(T, Y)
         not dependent_of_another(T, Y)
@@ -291,23 +312,25 @@ rule 32(c)(1)(A)(ii)(II) "the individual, or the spouse, has attained age 25 but
     cites "has attained age 25 but not attained age 65 before the close of the taxable year"
     of_age_32(T, Y)
     when
-        some_age_32(T, Y, Age)
-        Age >= 25
+        aged_32(T, Y, P)
+        age_as_reckoned(P, Y) = Reckoned
+        Reckoned >= 25
+        age_at_close(P, Y) = Age
         Age < 65
 
 rule own-age "the individual's age"
-    some_age_32(T, Y, Age)
+    aged_32(T, Y, T)
     when
         abode_in_us_over_half(T, Y)  # binds T and Y: an age is worked out only for those it is asked of
-        age_at_close(T, Y) = Age
+        born(T) = _
 
 rule spouse-age "or, if the individual is married, the spouse's"
     cites 32(c)(1)(A)(ii)(II) "or, if the individual is married, either the individual or the individual's spouse"
-    some_age_32(T, Y, Age)
+    aged_32(T, Y, Spouse)
     when
         married(T, Y)
         spouse_on_return(T, Spouse, Y)
-        age_at_close(Spouse, Y) = Age
+        born(Spouse) = _
 
 rule 32(n)(1) "in 2021: the applicable minimum age, and no maximum"
     overrides 32(c)(1)(A)(ii)(II)
@@ -315,8 +338,9 @@ rule 32(n)(1) "in 2021: the applicable minimum age, and no maximum"
     cites 32(n)(2) "shall be applied without regard to the phrase ""but not attained age 65"""
     of_age_32(T, Y)
     when
-        some_age_32(T, Y, Age)
+        aged_32(T, Y, P)
         Y = 2021
+        age_at_close(P, Y) = Age
         minimum_age_2021(T) = Least
         Age >= Least
 
@@ -520,6 +544,70 @@ rule 32(a)(2) "not more than the credit percentage of the earned income amount, 
         phaseout_amount(T, Y) = Threshold
         adjusted_gross_income(T, Y) = Income
         earned_income_used(T, Y) = Earned
+
+# ---- (f): the tables
+
+rule 32(f)-return "the tables have a column for a joint return, and one for any other"
+    eic_return(T, Y) = :joint
+    when
+        eligible_32(T, Y)
+        joint_return(T, Y)
+
+rule 32(f)-other "any other return"
+    eic_return(T, Y) = :other
+    when
+        eligible_32(T, Y)
+        not joint_return(T, Y)
+
+rule 32(f)(1)-line "the credit the tables give on an amount: the line of the column that takes it in"
+    cites 32(f)(1) "The amount of the credit allowed by this section shall be determined under tables prescribed by the Secretary"
+    cites 32(f)(2) "shall have income brackets of not greater than $50 each"
+    eic_line(T, Y, Which) = Credit
+    when
+        eic_amount(T, Y, Which) = Looked
+        eic_return(T, Y) = Return
+        children_32(T, Y) = N
+        eic_table(Y, Return, min(N, 3), Least, Under) = Credit
+        Looked >= Least
+        Looked < Under
+
+rule 32(f)-earned "the amounts looked up: earned income"
+    eic_amount(T, Y, :earned) = Earned
+    when
+        eligible_32(T, Y)
+        earned_income_used(T, Y) = Earned
+
+rule 32(f)-income "and adjusted gross income"
+    eic_amount(T, Y, :income) = Income
+    when
+        eligible_32(T, Y)
+        adjusted_gross_income(T, Y) = Income
+
+rule 32(f)(1) "under the tables: the line for earned income, or, where adjusted gross income is not below where the phaseout begins, the smaller of that and the line for adjusted gross income"
+    overrides 32(a) 32-not-settled
+    cites "The amount of the credit allowed by this section shall be determined under tables prescribed by the Secretary"
+    cites 32(f)(2) "for adjusted gross income between the dollar amount at which the phaseout begins under subsection (b) and the amount of adjusted gross income at which the credit is phased out under subsection (b)"
+    credit(T, Y, :sec32) = min(OnEarned, OnIncome)
+    when
+        eligible_32(T, Y)
+        not barred_32(T, Y)
+        eic_line(T, Y, :earned) = OnEarned
+        adjusted_gross_income(T, Y) = Income
+        phaseout_amount(T, Y) = Threshold
+        Income >= Threshold
+        eic_line(T, Y, :income) = OnIncome
+
+rule 32(f)(1)-below "below where the phaseout begins, the line for earned income alone"
+    overrides 32(a) 32-not-settled
+    cites 32(f)(1) "The amount of the credit allowed by this section shall be determined under tables prescribed by the Secretary"
+    credit(T, Y, :sec32) = OnEarned
+    when
+        eligible_32(T, Y)
+        not barred_32(T, Y)
+        eic_line(T, Y, :earned) = OnEarned
+        adjusted_gross_income(T, Y) = Income
+        phaseout_amount(T, Y) = Threshold
+        Income < Threshold
 
 rule 32-not-settled "for a year this edition does not settle: before 2021, when the text read otherwise, or where the price indexes (j) needs are not on record: an open issue"
     credit(T, Y, :sec32) = unencoded

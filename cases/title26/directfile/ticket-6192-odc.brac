@@ -1,0 +1,101 @@
+case ticket_6192_odc "Direct File's scenario ticket-6192-odc"
+# The facts of ticket-6192-odc.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+use rules.title26.sec152
+
+# filing status: headOfHousehold
+event individual(primary) on 2025-04-15 attested by primary
+event born(primary) = 1980-01-05 on 2025-04-15 attested by primary
+
+# the members of the household, and what section 152 asks of each; they live in the filer's one
+# household
+# p1: ancestor_of_parent
+event born(p1) = 2023-02-02 on 2025-04-15 attested by p1
+event relationship_152(primary, p1) = :ancestor_of_parent on 2025-04-15 attested by primary
+event abode_for_year(primary, home, p1, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether the filer provided more than half of p1's support: here $501
+# of $1,000
+event support_total(primary, p1, 2024) = $1,000 on 2025-04-15 attested by primary
+event support_furnished(primary, p1, 2024) = $501 on 2025-04-15 attested by primary
+# p2: ancestor_of_parent
+event born(p2) = 2022-03-03 on 2025-04-15 attested by p2
+event relationship_152(primary, p2) = :ancestor_of_parent on 2025-04-15 attested by primary
+event abode_for_year(primary, home, p2, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether the filer provided more than half of p2's support: here $501
+# of $1,000
+event support_total(primary, p2, 2024) = $1,000 on 2025-04-15 attested by primary
+event support_furnished(primary, p2, 2024) = $501 on 2025-04-15 attested by primary
+# p3: ancestor_of_parent
+event born(p3) = 2021-04-04 on 2025-04-15 attested by p3
+event relationship_152(primary, p3) = :ancestor_of_parent on 2025-04-15 attested by primary
+event abode_for_year(primary, home, p3, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether the filer provided more than half of p3's support: here $501
+# of $1,000
+event support_total(primary, p3, 2024) = $1,000 on 2025-04-15 attested by primary
+event support_furnished(primary, p3, 2024) = $501 on 2025-04-15 attested by primary
+# p4: ancestor_of_parent
+event born(p4) = 2019-04-04 on 2025-04-15 attested by p4
+event relationship_152(primary, p4) = :ancestor_of_parent on 2025-04-15 attested by primary
+event abode_for_year(primary, home, p4, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether the filer provided more than half of p4's support: here $501
+# of $1,000
+event support_total(primary, p4, 2024) = $1,000 on 2025-04-15 attested by primary
+event support_furnished(primary, p4, 2024) = $501 on 2025-04-15 attested by primary
+# p5: ancestor_of_parent
+event born(p5) = 2017-05-05 on 2025-04-15 attested by p5
+event relationship_152(primary, p5) = :ancestor_of_parent on 2025-04-15 attested by primary
+event abode_for_year(primary, home, p5, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether the filer provided more than half of p5's support: here $501
+# of $1,000
+event support_total(primary, p5, 2024) = $1,000 on 2025-04-15 attested by primary
+event support_furnished(primary, p5, 2024) = $501 on 2025-04-15 attested by primary
+# p6: son_or_daughter
+event born(p6) = 2011-06-06 on 2025-04-15 attested by p6
+event relationship_152(primary, p6) = :son_or_daughter on 2025-04-15 attested by primary
+event abode_for_year(primary, home, p6, 2024) on 2025-04-15 attested by primary
+event qualifying_child_32(primary, p6, 2024) on 2025-04-15 attested by primary
+event listed_on_return_32(primary, p6, 2024) on 2025-04-15 attested by primary
+event own_home(primary, home, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether the filer paid most of the cost of keeping up the home
+event furnished_over_half(primary, home, 2024) on 2025-04-15 attested by primary
+
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(primary, 2024, compensation, employers) = $75,000 on 2025-04-15 attested by primary
+
+# what Direct File works out under law not encoded here
+assume deduction_199A(primary, 2024) = $0
+# Direct File asks only whether primary was a K-12 educator, which is 900 hours (section 62(d)(1)(A)),
+# and not which of the kinds the expenses were
+event educator_hours(primary, primary, 2024) = 900 on 2025-04-15 attested by primary
+assume educator_expenses(primary, primary, 2024, classroom) = $100 because "Direct File's educator expenses"
+
+# The earned income credit is not expected: combat pay, which Direct File elects to count as
+# earned income where that gives more, or a credit disallowed before, is not translated yet.
+
+# what Direct File works out, and Bracton should
+expect gross_income(primary, 2024) = $75,000
+expect adjusted_gross_income(primary, 2024) = $74,900
+expect standard_deduction(primary, 2024) = $21,900
+expect taxable_income(primary, 2024) = $53,000
+expect tax_imposed(primary, 2024) = $6,032
+expect head_of_household(primary, 2024)
+expect no qualifying_child(primary, p1, 2024)
+expect dependent(primary, p1, 2024)
+expect no qualifying_child(primary, p2, 2024)
+expect dependent(primary, p2, 2024)
+expect no qualifying_child(primary, p3, 2024)
+expect dependent(primary, p3, 2024)
+expect no qualifying_child(primary, p4, 2024)
+expect dependent(primary, p4, 2024)
+expect no qualifying_child(primary, p5, 2024)
+expect dependent(primary, p5, 2024)
+expect qualifying_child(primary, p6, 2024)
+expect dependent(primary, p6, 2024)

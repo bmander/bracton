@@ -1,0 +1,48 @@
+case mfj_all_income_types_withholding "Direct File's scenario mfj-all-income-types-withholding"
+# The facts of mfj-all-income-types-withholding.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+use rules.title26.sec152
+
+# filing status: marriedFilingJointly
+event individual(couple) on 2025-04-15 attested by couple
+event spouse_at_close(couple, 2024) on 2025-04-15 attested by couple
+event joint_return(couple, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, primary, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, spouse, 2024) on 2025-04-15 attested by couple
+event born(primary) = 1985-04-22 on 2025-04-15 attested by primary
+event born(spouse) = 1977-03-22 on 2025-04-15 attested by spouse
+# Direct File asks only whether spouse is blind; section 63(f)(4) asks the acuity, here the
+# most that is blind
+event visual_acuity(couple, spouse, 2024) = 200 on 2025-04-15 attested by couple
+
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(couple, 2024, compensation, employers) = $160,000 on 2025-04-15 attested by couple
+event income_item(couple, 2024, interest, payers) = $1,480 on 2025-04-15 attested by couple
+
+# what Direct File works out under law not encoded here
+assume deduction_199A(couple, 2024) = $0
+assume included_by_part_ii(couple, 2024, sec85) = $15,000 because "Direct File's unemploymentCompensation"
+assume included_by_part_ii(couple, 2024, sec86) = $2,550 because "Direct File's taxableSocialSecurityBenefits"
+
+# what section 32 asks
+# Direct File serves only those who lived all the year in a state it serves
+event abode_in_us_over_half(couple, 2024) on 2025-04-15 attested by couple
+event tins_on_return_32(couple, 2024) on 2025-04-15 attested by couple
+event wages_includible(couple, 2024) = $160,000 on 2025-04-15 attested by couple
+event disqualified_item(couple, 2024, interest_dividends) = $1,480 on 2025-04-15 attested by couple
+
+# what Direct File works out, and Bracton should
+expect gross_income(couple, 2024) = $179,030
+expect adjusted_gross_income(couple, 2024) = $179,030
+expect standard_deduction(couple, 2024) = $30,750
+expect taxable_income(couple, 2024) = $148,280
+expect tax_imposed(couple, 2024) = $22,728 within $0.50
+expect credit(couple, 2024, sec32) = $0

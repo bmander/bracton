@@ -37,6 +37,10 @@ public sec152 "Dependent defined: 26 U.S.C. 152, and 151(c) and (d) (United Stat
 # `noncustodial_parent_152e` where section 152(e) applies to a child, which section 21 asks.
 #
 # Read into the text, where it does not say so in words:
+#   - an age of (c)(3) is attained on the day before the anniversary of the birth, as the Service
+#     reckons it, which is taken as authoritative (sec1.brac's `age_as_reckoned`): "A child born on
+#     January 1, 2006, is considered to be age 19 at the end of 2024" (Instructions for Form 8814,
+#     2024); so one born on January 1 is a year older at the close of the calendar year;
 #   - "younger than the taxpayer claiming such individual" ((c)(3)(A)) holds unless the days of
 #     birth on record show otherwise: on a joint return, unless both spouses were born on or after
 #     the individual;
@@ -383,7 +387,7 @@ rule 152(c)(3)(A)(i) "younger than the taxpayer, and not yet 19 at the close of 
         shares_abode_or_e(T, P, Y)
         not not_younger(T, P, Y)
         born(P) = Born
-        Y - year(Born) < 19
+        Y - year(Born - 1) < 19
 
 rule 152(c)(3)(A)(ii) "or a student not yet 24"
     cites "is a student who has not attained the age of 24 as of the close of such calendar year"
@@ -393,7 +397,7 @@ rule 152(c)(3)(A)(ii) "or a student not yet 24"
         not not_younger(T, P, Y)
         student_152f2(T, P, Y)
         born(P) = Born
-        Y - year(Born) < 24
+        Y - year(Born - 1) < 24
 
 rule 152(c)(3)(B) "or, at any age, permanently and totally disabled during the year"
     cites "In the case of an individual who is permanently and totally disabled (as defined in section 22(e)(3)) at any time during such calendar year, the requirements of subparagraph (A) shall be treated as met with respect to such individual."

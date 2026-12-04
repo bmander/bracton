@@ -6,11 +6,12 @@ text then in force was not this edition's). The amount under section 63(c)(5)(A)
 $600 for 1993, and is $1,100 for 2019 (Rev. Proc. 2018-57, section 3.02).
 """
 
+from datetime import date
 from fractions import Fraction
 
 from bracton import lang
 from bracton.engine import Model
-from bracton.values import Symbol
+from bracton.values import Period, Symbol
 from tests.test_bracton import ROOT, Files, usd
 
 SEC1 = ROOT / "rules" / "title26" / "sec1.brac"
@@ -57,8 +58,13 @@ class Section1(Files):
     @staticmethod
     def index(name, year, value):
         """A price index steady at a value over the twelve months that end with August of a year."""
-        who = "department_of_labor" if name == "consumer_price_index" else "bureau_of_labor_statistics"
-        return [(who, f"{name}({year - 1 if month > 8 else year}-{month:02d}) = {value}") for month in range(1, 13)]
+        if name == "consumer_price_index":
+            return [("department_of_labor", f"{name}({year - 1 if month > 8 else year}-{month:02d}) = {value}")
+                    for month in range(1, 13)]
+        # the chained index as published the September after: the day 1(f)(6)(A) takes the values as of
+        return [("bureau_of_labor_statistics",
+                 f"{name}({year - 1 if month > 8 else year}-{month:02d}, {year}-09-14) = {value}")
+                for month in range(1, 13)]
 
 
 class CapitalGains(Section1):
@@ -294,9 +300,11 @@ class Section63(Section1):
         self.assertEqual(self.of(m, "standard_deduction", "ana", 2018), usd("18000"))    # the head of a household
 
     def test_the_aged_and_the_blind(self):
-        # 65 on the last day of the year, and so 65 before its close; not 65 the day after
+        # 65 on the last day of the year, and so 65 before its close; and, as the Service reckons it,
+        # 65 the day before a birthday on the day after; not 65 the day after that
         self.assertEqual(self.standard(*self.person("ana", "50,000", 2019, "born(ana) = 1954-12-31"), who="ana"), usd("13850"))
-        self.assertEqual(self.standard(*self.person("ana", "50,000", 2019, "born(ana) = 1955-01-01"), who="ana"), usd("12200"))
+        self.assertEqual(self.standard(*self.person("ana", "50,000", 2019, "born(ana) = 1955-01-01"), who="ana"), usd("13850"))
+        self.assertEqual(self.standard(*self.person("ana", "50,000", 2019, "born(ana) = 1955-01-02"), who="ana"), usd("12200"))
         # blind by acuity of 20/200, or by a field of 20 degrees; not by 20/190 and 21 degrees
         for facts, amount in ((["visual_acuity(ana, ana, 2019) = 200"], "13850"), (["visual_field(ana, ana, 2019) = 20"], "13850"),
                               (["visual_acuity(ana, ana, 2019) = 190", "visual_field(ana, ana, 2019) = 21"], "12200"),
@@ -388,6 +396,29 @@ class Section62(Section1):
         self.assertEqual(self.of(m, "adjusted_gross_income", "bo", 2022), usd("40000"))
 
 
+class ChainedValuesAsOf(Section1):
+    """1(f)(6)(A): the chained index's values for a year's adjustment are the latest published as of
+    the day the initial value for the August before is."""
+
+    def setUp(self):
+        super().setUp()
+        bls = "bureau_of_labor_statistics"
+        months = [f"2016-{m:02d}" for m in (10, 11, 12)] + [f"2017-{m:02d}" for m in range(1, 9)]
+        first = [(bls, f"chained_consumer_price_index({m}, 2017-09-14) = 100") for m in months]
+        revised = [(bls, "chained_consumer_price_index(2016-09, 2016-10-12) = 100"),
+                   (bls, "chained_consumer_price_index(2016-09, 2017-02-01) = 112"),      # revised before: taken
+                   (bls, "chained_consumer_price_index(2017-04, 2018-01-10) = 200")]      # revised after: not
+        self.m = self.run_model(*first, *revised)
+
+    def test_as_of(self):
+        self.assertEqual(self.value(self.m, "chained_as_of", 2018), date(2017, 9, 14))
+
+    def test_latest_by_then(self):
+        self.assertEqual(self.value(self.m, "chained_value", 2018, Period("month", 2016, 9)), 112)
+        self.assertEqual(self.value(self.m, "chained_value", 2018, Period("month", 2017, 4)), 100)
+        self.assertEqual(self.value(self.m, "c_cpi_u", 2018, 2017), 101)
+
+
 class TablesAfter2025(Section1):
     """Made-up index numbers, to try the arithmetic of (f) and (i) on the tables of (a) to (e), which
     this edition has return in 2026."""
@@ -404,7 +435,8 @@ class TablesAfter2025(Section1):
 
     def test_the_adjustment(self):
         self.assertEqual(self.value(self.m, "cpi", 1992), 140)
-        self.assertEqual(self.value(self.m, "c_cpi_u", 2025), 150)
+        self.assertEqual(self.value(self.m, "c_cpi_u", 2026, 2025), 150)
+        self.assertEqual(self.value(self.m, "c_cpi_u", 2026, 2016), 138)
         self.assertEqual(self.value(self.m, "cost_of_living_adjustment", 2026, 1992), Fraction(139, 161))
         self.assertEqual(self.value(self.m, "cost_of_living_adjustment", 2026, 1993), Fraction(150 * 240, 144 * 138) - 1)
         self.assertIsNone(self.value(self.m, "cost_of_living_adjustment", 2025, 1992))

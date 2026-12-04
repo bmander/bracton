@@ -60,6 +60,7 @@ rule 213(a)(1) "not one employed in a bona fide executive, administrative or pro
 | Words that cannot be computed | `judgment`: who answers, who may challenge, who settles it |
 | Things that cannot all be so | `contradiction`, and `exclusive` for kinds of which nothing is two: each premise is left undecided, and all that rests on it |
 | Facts | `fact`: who is competent to attest it. Anyone else's word is ignored, with a warning |
+| Records by the hundred | `events NAME from "file.csv"`: an event for each row of a CSV file whose columns the fact's declaration names and types |
 
 A conclusion holds, does not hold, or is **undecided**: it turns on a judgment nobody has made, a
 fact the parties dispute, rules that conflict with neither prevailing, or law not yet encoded, such
@@ -204,8 +205,29 @@ vehicle's wheels, weight rating, battery and maker, and the seller's report; and
 employer for paid family leave (45S(c)), from the weeks, hours and rate its written policy provides.
 Older files still take more as stated than this; each header says what. Most dollar amounts after 2017 are increased
 by the cost-of-living adjustment of section 1(f)(3), so a year is decided where the price indexes
-are on record; the tests reproduce IRS figures (Rev. Proc. 2018-57 for section 1, Rev. Proc.
-2021-45 for section 32) from index numbers chosen to give them. Not yet encoded in part IV:
+are on record. `cases/title26/price_indexes.brac` records them as the Bureau of Labor Statistics
+published them: the chained index on each day 1(f)(6)(A) takes it as of, the day the initial August
+value is published, revisions included. From it `cases/title26/rev-proc-2023-34.brac` reproduces the
+2024 brackets, standard deduction, saver's credit and earned income credit amounts of Rev. Proc.
+2023-34; with the values as since revised, the single filer's 10 percent bracket would end at
+$11,575 and not $11,600. The tests reproduce other years' IRS figures (Rev. Proc. 2018-57 for
+section 1, Rev. Proc. 2021-45 for section 32) from index numbers chosen to give them. Section 3's
+Tax Table for 2024 is `cases/title26/tax_tables.brac`, read from the IRS's PDF.
+
+`cases/title26/directfile/` holds all 161 test scenarios of IRS Direct File, translated by
+`tools/directfile/`, with what Direct File's own fact graph works out for them expected: gross
+income, adjusted gross income, the standard deduction, taxable income, the tax, the filing status,
+the earned income credit, and who in the household is a qualifying child and a dependent (section
+152 works it out from the relationships, ages, abodes and support stated). 156 agree; the five that
+do not are filers Direct File treats as another's dependent on their word alone, which section 152
+cannot find from what Direct File asks (`tests/test_directfile.py`). Where Direct File follows the Service's
+reading of the law, the Service's reading is encoded: an age is reckoned as the Service reckons it
+where it says so (sec1.brac's `age_as_reckoned`); section 32's credit comes from the table of 32(f)
+(`cases/title26/eic_tables.brac`, from the same PDF as the Tax Table, by `tools/i1040tt.py`); and
+the filing status is the one the return claims among those that apply (`files_as_single` in
+sec2.brac, `files_as_married_separately` in sec7703.brac).
+
+Not yet encoded in part IV:
 sections 30B, 37 (a cross reference), 42, 45K, and the refined and Indian coal of 45(e)(8). Credits that rest on price
 indexes or reference prices the Secretary publishes (sections 43, 45, 45I, 45J, 45Q, 45U, 45V, 45Y, 45Z) are decided
 where those are on record (`elsewhere.brac`).
@@ -254,9 +276,9 @@ only, and every request must carry a token the page was given.
 | `editors/` | The VS Code extension and the TextMate grammar |
 | `bracton/values.py`, `bracton/names.py` | Values and units; names and the Unicode data behind their warnings |
 | `rules/` | Discharge; currencies; federal overtime; Washington's minimum wage, overtime, and paid leave and WA Cares premiums; the exemption's salary tests; Social Security and Medicare; federal and Oregon income tax withholding; deposit; Seattle's payroll expense, social housing and B&O taxes; Seattle's minimum wage, sick time, scheduling and app-work laws |
-| `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, Oregon's and Seattle's examples, and the published tables as CSV |
+| `cases/` | Worked examples from 29 CFR part 778 and IRS Publication 15-T, Oregon's and Seattle's examples, IRS Direct File's scenarios, and the published tables and price indexes as CSV |
 | `examples/points/` | A made-up rewards programme: points earned, spent at a cent each, lapsing after a year, oldest first |
-| `tools/` | Copies published tables out of their PDFs; writes Seattle's examples as cases; writes `currencies.brac` and the Unicode tables from their publishers' files |
+| `tools/` | Copies published tables out of their PDFs; writes Seattle's examples and Direct File's scenarios as cases; writes `currencies.brac` and the Unicode tables from their publishers' files |
 
 ## Where the rules come from
 

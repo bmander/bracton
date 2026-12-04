@@ -1,0 +1,29 @@
+ledger price_indexes "The price indexes section 1(f) adjusts by, as the Bureau of Labor Statistics published them"
+# What the cost-of-living adjustments of section 1(f), and of the sections that borrow them, are
+# worked out from. Use it in a case: `use cases.title26.price_indexes`. The values are in the
+# files of price_indexes/, a row for each month as published.
+#
+# The Consumer Price Index for all-urban consumers (series CUUR0000SA0, not seasonally adjusted),
+# January 1986 to August 2016: the base years section 1(f)(3) and the sections that borrow it name,
+# 1987 to 2016. Section 1(f)(5) takes the last value published. These are the values the Bureau's
+# public API gave on 2026-12-03. ALFRED, the St. Louis Fed's archive of each day's published series,
+# has January 1991 to April 2016 at these values in its vintage of 2016-09-16, and May to August 2016
+# slightly higher there but at these values in its vintages of 2016-12-31, 2017-03-01, 2017-09-14
+# and 2023-09-13; 1986 to 1990 were not compared. They are dated 2016-12-31, so a year adjusted
+# before then is not decided from them.
+#
+# The Chained Consumer Price Index for All Urban Consumers (series SUUR0000SA0, not seasonally
+# adjusted), September 2013 to August 2025, as published on each day the Bureau published the
+# initial value for an August, 2015 to 2025: the days section 1(f)(6)(A) takes the values as of, for
+# the adjustments for 2016 to 2026. From ALFRED's vintages of those days. A month is recorded again
+# only where a later of those days had it at a different value (a revision): the values on other
+# days do not count under (f)(6)(A). Each day is the first in September whose vintage has that
+# August: that of 2023-09-13 has August 2023, and that of 2023-09-12 does not.
+
+use rules.title26.sec1
+
+events consumer_price_index from "price_indexes/cpi-u.csv" on 2016-12-31
+    attested by department_of_labor via "BLS"
+
+events chained_consumer_price_index from "price_indexes/c-cpi-u.csv" on Published
+    attested by bureau_of_labor_statistics via "ALFRED"

@@ -14,6 +14,14 @@ public sec2 "Definitions and special rules: 26 U.S.C. 2 (United States Code, 202
 #     named by its calendar year;
 #   - a household that is a person's principal place of abode for the taxable year is so for more
 #     than one-half of it;
+#   - as the Service has it, the filing status is the one the return claims among those that apply:
+#     "If more than one filing status applies to you, choose the one that will give you the lowest
+#     tax" (Publication 501, 2024). An individual who meets (a) or (b) but makes the return as an
+#     unmarried individual (`files_as_single`) is not treated as a surviving spouse or the head of a
+#     household for the year. The text has section 1 impose its tax on "every" such individual;
+#   - that the individual furnished over half of the cost of maintaining a household may be stated
+#     as amounts (`household_cost`, `cost_furnished`) or as that alone (`furnished_over_half`), as a
+#     return asks it;
 #   - in (b)(1)(A)(ii), "any other person" is one who is not a qualifying child under clause (i);
 #   - in (b)(2), the individual legally separated under a decree, or treated as not married under
 #     section 7703(b) by subsection (c), is not made married by subparagraph (C) when the spouse
@@ -47,6 +55,12 @@ fact joint_return_possible(Taxpayer, Year)
 fact household_cost(Taxpayer, Household, Year) = Amount "the cost of maintaining the household during the taxable year"
     attested by Taxpayer
 fact cost_furnished(Taxpayer, Household, Year) = Amount "what of that cost the individual furnished"
+    attested by Taxpayer
+fact files_as_single(Taxpayer, Year)
+    "the return is made as an unmarried individual, not as a head of a household or a surviving spouse, though the individual may be one"
+    attested by Taxpayer
+fact furnished_over_half(Taxpayer, Household, Year)
+    "the individual furnished over half of the cost of maintaining the household during the taxable year, as the individual states it without the amounts"
     attested by Taxpayer
 fact own_home(Taxpayer, Household, Year) "the individual maintains the household as his home"
     attested by Taxpayer
@@ -147,6 +161,13 @@ rule maintains "an individual maintains a household only by furnishing over half
         cost_furnished(T, H, Y) = Furnished
         Furnished > Cost / 2
 
+rule maintains-stated "or by furnishing over half, as stated"
+    cites 2(a)(1) "only if over half of the cost of maintaining the household during the taxable year is furnished by such individual"
+    cites 2(b)(1) "only if over half of the cost of maintaining the household during the taxable year is furnished by such individual"
+    maintains(T, H, Y)
+    when
+        furnished_over_half(T, H, Y)
+
 rule 2(a)(1)(B) "a home kept, for the whole year, for a dependent child the taxpayer may take a deduction for"
     cites "who maintains as his home a household which constitutes for the taxable year the principal place of abode"
     cites "is a son, stepson, daughter, or stepdaughter of the taxpayer"
@@ -169,6 +190,7 @@ rule 2(a)(1) "a surviving spouse: widowed in one of the two years before, keepin
         home_for_child(T, Y)
         not remarried_by_close(T, Y)
         joint_return_possible(T, Died)
+        not files_as_single(T, Y)
 
 # ---- (b): the head of a household
 
@@ -256,6 +278,7 @@ rule 2(b)(1) "the head of a household: not married at the close of the year, not
         not counted_married(T, Y)
         not surviving_spouse(T, Y)
         not nonresident_alien(T, Y)
+        not files_as_single(T, Y)
 
 # ---- (d): nonresident aliens
 

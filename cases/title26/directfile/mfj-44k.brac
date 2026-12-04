@@ -1,0 +1,78 @@
+case mfj_44k "Direct File's scenario mfj-44k"
+# The facts of mfj-44k.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+use rules.title26.sec152
+
+# filing status: marriedFilingJointly
+event individual(couple) on 2025-04-15 attested by couple
+event spouse_at_close(couple, 2024) on 2025-04-15 attested by couple
+event joint_return(couple, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, primary, 2024) on 2025-04-15 attested by couple
+event spouse_on_return(couple, spouse, 2024) on 2025-04-15 attested by couple
+event born(primary) = 1980-03-05 on 2025-04-15 attested by primary
+event born(spouse) = 1981-08-15 on 2025-04-15 attested by spouse
+
+# the members of the household, and what section 152 asks of each; they live in the filer's one
+# household
+# p1: son_or_daughter
+event born(p1) = 2021-07-16 on 2025-04-15 attested by p1
+event relationship_152(couple, p1) = :son_or_daughter on 2025-04-15 attested by couple
+event abode_for_year(couple, home, p1, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p1, 2024) on 2025-04-15 attested by couple
+event listed_on_return_32(couple, p1, 2024) on 2025-04-15 attested by couple
+# p2: adopted_child
+event born(p2) = 2022-02-02 on 2025-04-15 attested by p2
+event relationship_152(couple, p2) = :adopted_child on 2025-04-15 attested by couple
+event abode_over_half(couple, home, p2, 2024) on 2025-04-15 attested by couple
+event qualifying_child_32(couple, p2, 2024) on 2025-04-15 attested by couple
+# p3: not related
+event born(p3) = 1996-07-06 on 2025-04-15 attested by p3
+event abode_for_year(couple, home, p3, 2024) on 2025-04-15 attested by couple
+event alien(p3, 2024) on 2025-04-15 attested by p3
+# Direct File asks only whether p3 was a citizen or resident all the year: here, present
+# every day
+event days_present(p3, 2024) = 366 on 2025-04-15 attested by p3
+event disabled_22e3(p3, 2024) on 2025-04-15 attested by p3
+# Direct File asks only whether the filer provided more than half of p3's support: here $501
+# of $1,000
+event support_total(couple, p3, 2024) = $1,000 on 2025-04-15 attested by couple
+event support_furnished(couple, p3, 2024) = $501 on 2025-04-15 attested by couple
+event own_home(couple, home, 2024) on 2025-04-15 attested by couple
+
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(couple, 2024, compensation, employers) = $81,096 on 2025-04-15 attested by couple
+event income_item(couple, 2024, interest, payers) = $1,500 on 2025-04-15 attested by couple
+
+# what Direct File works out under law not encoded here
+assume deduction_199A(couple, 2024) = $0
+# Direct File asks only whether primary was a K-12 educator, which is 900 hours (section 62(d)(1)(A)),
+# and not which of the kinds the expenses were
+event educator_hours(couple, primary, 2024) = 900 on 2025-04-15 attested by couple
+assume educator_expenses(couple, primary, 2024, classroom) = $12 because "Direct File's educator expenses"
+# Direct File asks only whether spouse was a K-12 educator, which is 900 hours (section 62(d)(1)(A)),
+# and not which of the kinds the expenses were
+event educator_hours(couple, spouse, 2024) = 900 on 2025-04-15 attested by couple
+assume educator_expenses(couple, spouse, 2024, classroom) = $250 because "Direct File's educator expenses"
+
+# The earned income credit is not expected: combat pay, which Direct File elects to count as
+# earned income where that gives more, or a credit disallowed before, is not translated yet.
+
+# what Direct File works out, and Bracton should
+expect gross_income(couple, 2024) = $82,596
+expect adjusted_gross_income(couple, 2024) = $82,334
+expect standard_deduction(couple, 2024) = $29,200
+expect taxable_income(couple, 2024) = $53,134
+expect tax_imposed(couple, 2024) = $5,911
+expect qualifying_child(couple, p1, 2024)
+expect dependent(couple, p1, 2024)
+expect qualifying_child(couple, p2, 2024)
+expect no qualifying_child(couple, p3, 2024)
+expect dependent(couple, p3, 2024)

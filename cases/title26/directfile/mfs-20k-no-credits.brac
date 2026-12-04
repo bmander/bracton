@@ -1,0 +1,55 @@
+case mfs_20k_no_credits "Direct File's scenario mfs-20k-no-credits"
+# The facts of mfs-20k-no-credits.json, as far as they are translated, and what Direct File's fact graph
+# works out from them, as tools/directfile/translate.py writes them. The scenario is in
+# github.com/IRS-Public/direct-file, direct-file/backend/src/test/resources/scenarios.
+# Each value assumed is Direct File's, where the law it rests on is not encoded here.
+
+use cases.title26.price_indexes
+use cases.title26.tax_tables
+use cases.title26.eic_tables
+use rules.title26.sec1
+use rules.title26.sec32
+use rules.title26.sec152
+
+# filing status: headOfHousehold
+event individual(primary) on 2025-04-15 attested by primary
+event born(primary) = 1994-05-10 on 2025-04-15 attested by primary
+
+# the members of the household, and what section 152 asks of each; they live in the filer's one
+# household
+# p1: brother_or_sister
+event born(p1) = 1994-01-03 on 2025-04-15 attested by p1
+event relationship_152(primary, p1) = :brother_or_sister on 2025-04-15 attested by primary
+event abode_for_year(primary, home, p1, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether the filer provided more than half of p1's support: here $501
+# of $1,000
+event support_total(primary, p1, 2024) = $1,000 on 2025-04-15 attested by primary
+event support_furnished(primary, p1, 2024) = $501 on 2025-04-15 attested by primary
+event own_home(primary, home, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether the filer paid most of the cost of keeping up the home
+event furnished_over_half(primary, home, 2024) on 2025-04-15 attested by primary
+
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(primary, 2024, compensation, employers) = $45,000 on 2025-04-15 attested by primary
+event income_item(primary, 2024, interest, payers) = $1,000 on 2025-04-15 attested by primary
+
+# what Direct File works out under law not encoded here
+assume deduction_199A(primary, 2024) = $0
+
+# what section 32 asks
+# Direct File serves only those who lived all the year in a state it serves
+event abode_in_us_over_half(primary, 2024) on 2025-04-15 attested by primary
+event tins_on_return_32(primary, 2024) on 2025-04-15 attested by primary
+event wages_includible(primary, 2024) = $45,000 on 2025-04-15 attested by primary
+event disqualified_item(primary, 2024, interest_dividends) = $1,000 on 2025-04-15 attested by primary
+
+# what Direct File works out, and Bracton should
+expect gross_income(primary, 2024) = $46,000
+expect adjusted_gross_income(primary, 2024) = $46,000
+expect standard_deduction(primary, 2024) = $21,900
+expect taxable_income(primary, 2024) = $24,100
+expect tax_imposed(primary, 2024) = $2,564
+expect head_of_household(primary, 2024)
+expect credit(primary, 2024, sec32) = $0
+expect no qualifying_child(primary, p1, 2024)
+expect dependent(primary, p1, 2024)

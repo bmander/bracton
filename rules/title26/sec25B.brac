@@ -9,8 +9,9 @@ public sec25B "Elective deferrals and IRA contributions by certain individuals: 
 # or is not an eligible individual, with that spouse's own contributions, own $2,000 and own
 # distributions. So a joint return states its two spouses (`spouse_on_return`), and contributions,
 # distributions and the months one was a full-time student are stated for the taxpayer and a person
-# on the return: on any other return the person is the taxpayer. Section 1(g)'s `age_at_close` works
-# out each person's age from the day of birth that person attests (`born`), and elsewhere.brac who is
+# on the return: on any other return the person is the taxpayer. Section 1's `age_as_reckoned` works
+# out each person's age from the day of birth that person attests (`born`), as the Service reckons
+# it: one born after January 1, 2007 is not 18 in 2024 (Form 8880, 2024); and elsewhere.brac who is
 # a student (section 152(f)(2)) from the months. The credit is concluded as `credit(T, Y, :sec25B)`, none of
 # it refundable; section 26 limits it.
 #
@@ -101,7 +102,7 @@ rule 25B(c)(1) "an individual who has attained 18 by the close of the taxable ye
     eligible_individual_25B(T, P, Y)
     when
         on_return_25B(T, P, Y)
-        age_at_close(P, Y) = Age
+        age_as_reckoned(P, Y) = Age
         Age >= 18
 
 rule 25B(c)(2)(A) "but not one for whom another taxpayer is allowed a deduction under section 151"

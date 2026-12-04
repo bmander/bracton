@@ -1,0 +1,25 @@
+ledger tax_tables "The tables the Secretary prescribes under section 3, as the Service published them"
+# What section 3 takes from the Secretary: for a year, the line of the tables for each tax rate
+# category and each band of taxable income, and the ceiling amount up to which they are used. Use
+# it in a case: `use cases.title26.tax_tables`. The lines are in the files of tax_tables/, a row for
+# each line of each column.
+#
+# 2024: the 2024 Tax Table of the Instructions for Form 1040 (Catalog Number 24327A), pages 3 to
+# 14, from https://www.irs.gov/pub/irs-prior/i1040tt--2024.pdf, last changed 2024-12-09. Its
+# columns are the categories of section 1(j)(2): "Single" table c, "Married filing jointly"
+# (which "must also be used by a qualifying surviving spouse") table a, "Married filing separately"
+# table d, "Head of a household" table b. Read from the text of the file by pdftotext; every line
+# is the tax of the rate schedule at the middle of its band, rounded to the dollar, and the table's
+# own example (a joint return, $25,300, $2,575) is among them. The table ends at $100,000: "$100,000
+# or over use the Tax Computation Worksheet". Not recorded: whether the tables cover those who
+# itemize (section 3(a)(3)), which the instructions for line 16 would say.
+
+use rules.title26.sec3
+
+events table_tax from "tax_tables/2024.csv" on 2024-12-09
+    attested by secretary via "Instructions for Form 1040, 2024 Tax Table"
+
+event ceiling_determined(2024, a) = $100,000 on 2024-12-09 attested by secretary via "2024 Tax Table"
+event ceiling_determined(2024, b) = $100,000 on 2024-12-09 attested by secretary via "2024 Tax Table"
+event ceiling_determined(2024, c) = $100,000 on 2024-12-09 attested by secretary via "2024 Tax Table"
+event ceiling_determined(2024, d) = $100,000 on 2024-12-09 attested by secretary via "2024 Tax Table"

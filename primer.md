@@ -981,7 +981,7 @@ corner_shop owes slow_vans $135.00 for carriage, 2026-03-01, due 2026-04-15; $13
 |---|---|---|
 | `public NAME "title"` | rules anyone is bound by | `unit`, `fact`, `term`, `judgment`, `rule`, `table` |
 | `contract NAME "title" between a, b` | rules only its parties are bound by, once all have signed | the same |
-| `ledger NAME "title"` | what happened | `event`, `answer`, `challenge` |
+| `ledger NAME "title"` | what happened | `event`, `events`, `answer`, `challenge`, `assume` |
 | `case NAME "title"` | a ledger with its known outcome | those, and `expect` |
 
 Any file may `use` another. Each file is read once. All the files reached are one program.
@@ -1277,7 +1277,36 @@ expect no NAME(values)
 expect asks JUDGMENT(values)
 expect undecided NAME(values) [because "WORDS"]
 assume STUB(values) [= value] [because "why"]
+events NAME from "file.csv" [on DATE | on COLUMN] attested by who [via "how"], who [via "how"]
 ```
+
+`events` makes an event of each row of a CSV file, for records too many to write one by one: a
+price index month by month, a table the Secretary publishes. The file's first row names a column
+for each argument of the fact, as its declaration names them, and one for its value if it has one,
+in any order. The day of each event is the `on` column, or one day for every row (`on 2016-12-31`),
+or a column already there (`on Published`). With
+
+```bracton
+fact chained_consumer_price_index(Month, Published: date) = Index: number
+```
+
+declared in a file the ledger uses, `cases/title26/price_indexes.brac` reads
+
+```bracton
+events chained_consumer_price_index from "price_indexes/c-cpi-u.csv" on Published
+    attested by bureau_of_labor_statistics via "ALFRED"
+```
+
+from a file that starts
+
+```text
+Month,Published,Index
+2013-09,2015-09-16,134.293
+```
+
+A cell is written as it would be in an event, except that a plain number where the declaration has
+a unit is an amount in it (`2243` for `$2,243`), and text is taken as it is, without quotes. The
+path is from the file that says it. Whatever is wrong is reported at the row of the CSV file.
 
 ## Commands
 
@@ -1326,6 +1355,8 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
 - a contract that speaks of others, sets aside a public rule not marked `waivable`, or sets aside a
   contract between other parties;
 - an event, answer or challenge about something undeclared, or with the wrong arguments;
+- `events` from a file that is not there, whose columns are not the fact's, or with an empty cell or
+  a row of the wrong length;
 - a value written down that does not fit its declared type: in a ledger, a case, or a rule.
 
 ## Things that catch people out
