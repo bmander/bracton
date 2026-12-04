@@ -1,0 +1,231 @@
+public sec441 "Period for computation of taxable income: 26 U.S.C. 441, and 443(a) (United States Code, 2024 edition, pages 1547 to 1550)"
+# The taxable year (section 441), and the returns made for a period of less than 12 months (section
+# 443(a)): the days a taxable year runs from and to, which the encoded sections read as first_day,
+# last_day and taxable_year, and whether it covers less than 12 months, which sections 24(f), 32(e)
+# and 45A ask.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1.
+#
+# What is decided:
+#   - the calendar year (441(d)), January 1 to December 31: where the books are kept on it, or on
+#     no period that is a fiscal year, or none are kept (441(b)(1) and (2), and (g));
+#   - a fiscal year (441(e)), 12 months to the last day of a month other than December, where the
+#     books are kept on one (441(b)(1) and (c));
+#   - a short period (441(b)(3)): where the taxpayer, with the Secretary's approval, changes its
+#     annual accounting period, from the day after the former year closes to the day before the new
+#     one begins (443(a)(1)); and where the taxpayer is in existence during only part of what would
+#     otherwise be its taxable year, from the day it came into existence or to the day it ceased to
+#     be (443(a)(2)). An individual's death ends the period, and closes the year by reason of death,
+#     which sections 24(f) and 32(e) ask.
+#
+# Read into the text, where it does not say so in words:
+#   - books kept on a fiscal year are the taxpayer's annual accounting period, and that period its
+#     taxable year: that it was adopted on the first return, as the regulations require, is taken
+#     as so;
+#   - "the day before the day designated as the first day of the new taxable year" is the last day of
+#     the month the new period ends in that first comes on or after the short period begins;
+#   - an individual comes into existence at birth, but a year is not short for being one's first:
+#     the regulations speak of a decedent's final year and of a corporation's, and an individual is
+#     asked only of death.
+# Taken as the taxpayer states them: the month a fiscal year ends in, that a return is made for a
+# short period, the day the taxpayer came into existence, died or ceased to exist, and the month a
+# changed period ends in.
+# Not encoded: the 52-53-week year of subsection (f); the taxable year of a DISC (h) and of a
+# personal service corporation (i); section 442's change of period, but for the short period it
+# makes; the computation of tax for a short period, 443(b) to (d); and section 444.
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/441"
+
+types Taxpayer: party, Year: number, Day: date, N: number,
+    Month: one of (:january "January", :february "February", :march "March", :april "April", :may "May",
+                   :june "June", :july "July", :august "August", :september "September",
+                   :october "October", :november "November", :december "December")
+
+fact fiscal_year(Taxpayer, Year) = Ends: one of (
+        :january "January", :february "February", :march "March", :april "April", :may "May", :june "June",
+        :july "July", :august "August", :september "September", :october "October", :november "November")
+    "the annual period on the basis of which the taxpayer regularly computes income in keeping books (section 441(c)) is a fiscal year: 12 months ending on the last day of the month named, other than December (section 441(e)), for the taxable year beginning in the year"
+    asks "Are {Taxpayer's} books kept on a fiscal year: 12 months ending on the last day of a month other than December? If so, the month it ends in. Most people keep theirs on the calendar year, or keep none." or "No: the calendar year"
+    attested by Taxpayer
+fact short_return(Taxpayer, Year)
+    "a return is made for a period of less than 12 months, for what would otherwise be the taxable year beginning in the year (sections 441(b)(3) and 443(a))"
+    asks "Is {Taxpayer's} {Year} return for a period of less than 12 months? Only where the taxpayer came into existence or ceased to be during the year, as by death, or changed its accounting period with the IRS's approval." or "No: a full year"
+    attested by Taxpayer
+fact died(Taxpayer, Year) = Day
+    "the day the taxpayer, an individual, died, during what would otherwise be the taxable year beginning in the year (section 443(a)(2))"
+    asks "Is it {Taxpayer's} final return, for a year ended by death? If so, the day of death." or "No"
+    attested by Taxpayer
+fact ceased_to_exist(Taxpayer, Year) = Day
+    "the day the taxpayer, other than an individual, ceased to be in existence, during what would otherwise be the taxable year beginning in the year: a corporation's dissolution, an estate's close (section 443(a)(2))"
+    asks "Did {Taxpayer} cease to exist during the {Year} taxable year, as a corporation does when dissolved? If so, the day." or "No"
+    attested by Taxpayer
+fact came_into_existence(Taxpayer, Year) = Day
+    "the day the taxpayer came into existence, during what would otherwise be the taxable year beginning in the year: a corporation's organization, an estate's beginning (section 443(a)(2))"
+    asks "Did {Taxpayer} come into existence during the {Year} taxable year, as a corporation does when organized? If so, the day." or "No"
+    attested by Taxpayer
+fact period_changed_to(Taxpayer, Year) = Month
+    "with the approval of the Secretary, the taxpayer changes its annual accounting period, during what would otherwise be the taxable year beginning in the year, to one ending on the last day of the month named (section 443(a)(1))"
+    asks "Did {Taxpayer} change {Taxpayer's} annual accounting period during the {Year} taxable year, with the IRS's approval? If so, the month the new period ends in." or "No"
+    attested by Taxpayer
+
+term month_number(Month) = N "the month's number, 1 for January to 12 for December"
+term first_day(Taxpayer, Year) = Day "the first day of the taxable year"
+term last_day(Taxpayer, Year) = Day "the last day of the taxable year"
+term taxable_year(Taxpayer, Year) = Period: period "the taxable year, as a span of days"
+term short_taxable_year(Taxpayer, Year) "the taxable year covers a period of less than 12 months"
+term closed_by_death(Taxpayer, Year) "the taxable year was closed by reason of the taxpayer's death"
+term begun_late(Taxpayer, Year) "a short period begins on the day the taxpayer came into existence"
+term cut_short(Taxpayer, Year) "a short period ends before the year would otherwise end"
+
+table months "the months, by number"
+    month_number(Month) = N
+    row january 1
+    row february 2
+    row march 3
+    row april 4
+    row may 5
+    row june 6
+    row july 7
+    row august 8
+    row september 9
+    row october 10
+    row november 11
+    row december 12
+
+# ---- (b)(1), (b)(2), (d), (g): the calendar year
+
+rule 441(d)-start "the calendar year begins on January 1"
+    cites 441(b)(1) "the taxpayer's annual accounting period, if it is a calendar year or a fiscal year"
+    cites 441(b)(2) "the calendar year, if subsection (g) applies"
+    cites 441(d) "the term ""calendar year"" means a period of 12 months ending on December 31"
+    cites 441(g) "the taxpayer's taxable year shall be the calendar year if"
+    first_day(T, Y) = day(Y, 1, 1)
+    when
+        not fiscal_year(T, Y)
+        not begun_late(T, Y)
+
+rule 441(d)-end "and ends on December 31"
+    cites 441(d) "a period of 12 months ending on December 31"
+    cites 441(g)(1) "the taxpayer keeps no books"
+    cites 441(g)(2) "the taxpayer does not have an annual accounting period"
+    cites 441(g)(3) "the taxpayer has an annual accounting period, but such period does not qualify as a fiscal year"
+    last_day(T, Y) = day(Y, 12, 31)
+    when
+        not fiscal_year(T, Y)
+        not cut_short(T, Y)
+
+# ---- (b)(1), (c), (e): a fiscal year
+
+rule 441(e)-start "a fiscal year begins on the first day of the month after the one it ends in"
+    cites 441(b)(1) "the taxpayer's annual accounting period, if it is a calendar year or a fiscal year"
+    cites 441(c) "the annual period on the basis of which the taxpayer regularly computes his income in keeping his books"
+    cites 441(e) "a period of 12 months ending on the last day of any month other than December"
+    first_day(T, Y) = day(Y, N + 1, 1)
+    when
+        fiscal_year(T, Y) = M
+        month_number(M) = N
+        not begun_late(T, Y)
+
+rule 441(e)-end "and ends on the last day of that month, in the next calendar year"
+    cites 441(e) "a period of 12 months ending on the last day of any month other than December"
+    last_day(T, Y) = month_end(day(Y + 1, N, 1))
+    when
+        fiscal_year(T, Y) = M
+        month_number(M) = N
+        not cut_short(T, Y)
+
+# ---- (b)(3), and 443(a): a short period
+
+rule 443(a)(2)-begun "a short period, where the taxpayer came into existence during the year"
+    cites 441(b)(3) "the period for which the return is made, if a return is made for a period of less than 12 months"
+    cites 443(a)(2) "When the taxpayer is in existence during only part of what would otherwise be his taxable year"
+    begun_late(T, Y)
+    when
+        short_return(T, Y)
+        came_into_existence(T, Y) = _
+
+rule 443(a)(2)-start "from the day it came into existence"
+    cites 443(a)(2) "in existence during only part of what would otherwise be his taxable year"
+    first_day(T, Y) = Day
+    when
+        begun_late(T, Y)
+        came_into_existence(T, Y) = Day
+
+rule 443(a)(2)-death "a short period, where an individual died during the year: it is closed by reason of death"
+    cites 441(b)(3) "the period for which the return is made, if a return is made for a period of less than 12 months"
+    cites 443(a)(2) "When the taxpayer is in existence during only part of what would otherwise be his taxable year"
+    closed_by_death(T, Y)
+    when
+        short_return(T, Y)
+        died(T, Y) = _
+
+rule 443(a)(2)-died "the year is cut short by death"
+    cites 443(a)(2) "in existence during only part of what would otherwise be his taxable year"
+    cut_short(T, Y)
+    when
+        closed_by_death(T, Y)
+
+rule 443(a)(2)-death-end "and ends on the day of death"
+    cites 443(a)(2) "in existence during only part of what would otherwise be his taxable year"
+    last_day(T, Y) = Day
+    when
+        closed_by_death(T, Y)
+        died(T, Y) = Day
+
+rule 443(a)(2)-ceased "a short period, where the taxpayer ceased to exist during the year"
+    cites 441(b)(3) "the period for which the return is made, if a return is made for a period of less than 12 months"
+    cites 443(a)(2) "When the taxpayer is in existence during only part of what would otherwise be his taxable year"
+    cut_short(T, Y)
+    when
+        short_return(T, Y)
+        ceased_to_exist(T, Y) = _
+
+rule 443(a)(2)-end "to the day it ceased to exist"
+    cites 443(a)(2) "in existence during only part of what would otherwise be his taxable year"
+    last_day(T, Y) = Day
+    when
+        short_return(T, Y)
+        ceased_to_exist(T, Y) = Day
+
+rule 443(a)(1) "a short period, where the taxpayer changes its annual accounting period with the Secretary's approval"
+    cites 441(b)(3) "the period for which the return is made, if a return is made for a period of less than 12 months"
+    cites "When the taxpayer, with the approval of the Secretary, changes his annual accounting period"
+    cut_short(T, Y)
+    when
+        short_return(T, Y)
+        period_changed_to(T, Y) = _
+
+rule 443(a)(1)-end "to the day before the new year's first: the last day of the new period's month that first comes"
+    cites 443(a)(1) "the return shall be made for the short period beginning on the day after the close of the former taxable year and ending at the close of the day before the day designated as the first day of the new taxable year"
+    last_day(T, Y) = End
+    when
+        short_return(T, Y)
+        period_changed_to(T, Y) = M
+        month_number(M) = N
+        first_day(T, Y) = First
+        End = month_end(day(year(First), N, 1))
+        End >= First
+
+rule 443(a)(1)-end-next "in the next calendar year, where that month has passed in this one"
+    cites 443(a)(1) "ending at the close of the day before the day designated as the first day of the new taxable year"
+    last_day(T, Y) = month_end(day(year(First) + 1, N, 1))
+    when
+        short_return(T, Y)
+        period_changed_to(T, Y) = M
+        month_number(M) = N
+        first_day(T, Y) = First
+        month_end(day(year(First), N, 1)) < First
+
+# ---- what the sections that use it read
+
+rule taxable-year "the days from its first to its last"
+    cites 441(a) "Taxable income shall be computed on the basis of the taxpayer's taxable year"
+    taxable_year(T, Y) = span(first_day(T, Y), last_day(T, Y))
+
+rule short-year "a taxable year that ends before the day before the same day 12 months after it begins covers less than 12 months"
+    cites 443(a) "A return for a period of less than 12 months (referred to in this section as ""short period"")"
+    short_taxable_year(T, Y)
+    when
+        taxable_year(T, Y) = Period
+        end(Period) + 1 < add_months(start(Period), 12)

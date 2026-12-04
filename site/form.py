@@ -21,7 +21,7 @@ from pathlib import Path
 
 from bracton import lang, names
 from bracton.engine import Model
-from bracton.interview import Interview, wording
+from bracton.interview import Interview, none_wording, wording
 from bracton.proof import render
 from bracton.values import Symbol, show
 
@@ -44,7 +44,7 @@ def describe(typ) -> str:
     if typ.kind == "party":
         return "a name"
     if typ.kind == "one_of":
-        return "one of the choices"
+        return ""                                   # the list says: choose one
     return typ.describe()
 
 
@@ -160,6 +160,7 @@ def question(program, q, why=None, facts=()) -> dict:
              for f in facts if f["pred"] == q.pred and all(p is None or p == x for p, x in zip(pattern, f["args"]))]
     return {
         "pred": q.pred, "text": wording(program, q.pred, q.pattern), "gloss": decl.gloss, "args": args,
+        "none": none_wording(program, q.pred, q.pattern) or None,     # what "none" means, if anything
         "value": field(decl.atom.value.name, decl.value_type) if valued else None,
         "key": f"{q.pred}({', '.join(a['value'] or '?' for a in args)})",
         "more": q.more, "given": given if q.more else [],

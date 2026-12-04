@@ -131,6 +131,31 @@ class Interview(unittest.TestCase):
         self.assertEqual((source["name"], source["kind"]), ("Source", "name"))
         self.assertTrue(source["describe"].startswith("who paid it"), source["describe"])
         self.assertNotIn("choices", income["args"][2])                  # the kind is known: nothing to choose
+        self.assertIsNone(income["none"])                               # none is no income of the kind, and says so
+
+    def test_what_none_means(self):
+        # the taxable year is worked out by section 441, from two questions: each offers first the
+        # answer nearly everyone gives, the calendar year and a full year, and saying it is answering none
+        told = {"year": 2018, "facts": [{"pred": "individual", "args": ["you"], "value": None},
+                                        {"pred": "parent_alive_at_close", "args": ["you", "2018"], "value": None},
+                                        {"pred": "born", "args": ["you"], "value": "2002-04-02"}],
+                "denied": []}
+        asked = {}
+        for _ in range(12):
+            r = json.loads(form.ask(json.dumps(told)))
+            if not r["questions"]:
+                break
+            asked.update((q["pred"], q) for q in r["questions"])
+            told["denied"] += [{"pred": q["pred"], "pattern": [a["value"] for a in q["args"]]} for q in r["questions"]]
+        fiscal, short = asked["fiscal_year"], asked["short_return"]
+        self.assertEqual((fiscal["text"].split("?")[0], fiscal["none"]),
+                         ("Are your books kept on a fiscal year: 12 months ending on the last day of a month other than December",
+                          "No: the calendar year"))
+        self.assertEqual([c["label"] for c in fiscal["value"]["choices"]][::10], ["January", "November"])   # not December
+        self.assertEqual(short["none"], "No: a full year")
+        # what a short year turns on is asked only of one who says the year is short
+        self.assertFalse({"died", "ceased_to_exist", "period_changed_to", "year_ends"} & set(asked))
+        self.assertEqual(r["questions"], [])
 
     def test_names_as_typed(self):
         self.assertEqual(form.to_name("Acme Corp."), "acme_corp")

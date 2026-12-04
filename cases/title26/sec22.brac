@@ -143,13 +143,12 @@ event income_item(lin, 1984, compensation, wages) = $9,000 on 1985-04-15 atteste
 expect undecided credit(lin, 1984, sec22) because "before 1987 the list was otherwise"
 
 # ages from the day of birth: one born December 31, 1959 has attained 65 by the close of 2024, one
-# born January 1, 1960 has not; and one born June 15, 1959, whose taxable year ends June 14, 2025,
+# born January 1, 1960 has not; and one born June 15, 1959, whose fiscal year ends May 31, 2025,
 # has attained only 65 by its close, the birthday that year falling after it
 event born(nan) = 1959-12-31 on 2025-04-15 attested by nan
 event born(ora) = 1960-01-01 on 2025-04-15 attested by ora
 event born(pip) = 1959-06-15 on 2025-04-15 attested by pip
-event year_begins(pip, 2024) = 2024-06-15 on 2025-07-15 attested by pip
-event year_ends(pip, 2024) = 2025-06-14 on 2025-07-15 attested by pip
+event fiscal_year(pip, 2024) = may on 2025-07-15 attested by pip
 expect age_at_close(nan, 2024) = 65
 expect age_at_close(ora, 2024) = 64
 expect age_at_close(pip, 2024) = 65

@@ -54,8 +54,17 @@ def wording(program, pred, pattern) -> str:
     decl = program.facts.get(pred) or program.terms.get(pred)
     if decl is None:
         return pred
-    if not decl.asks:
-        return decl.gloss or pred
+    return fill(decl, pattern, decl.asks) if decl.asks else decl.gloss or pred
+
+
+def none_wording(program, pred, pattern) -> str:
+    """What answering none means, in words, where the declaration says: "" where it does not."""
+    decl = program.facts.get(pred) or program.terms.get(pred)
+    return fill(decl, pattern, decl.asks_none) if decl is not None and decl.asks_none else ""
+
+
+def fill(decl, pattern, template) -> str:
+    """The words, with each {Arg} as the value known, and {Arg's} as whose: your, for you."""
     types = decl.types or (None,) * len(decl.atom.args)
     filled = {}
     for a, typ, v in zip(decl.atom.args, types, pattern):
@@ -70,7 +79,15 @@ def wording(program, pred, pattern) -> str:
             filled[name] = show(v)
     if isinstance(decl.atom.value, Var):
         filled[decl.atom.value.name] = decl.atom.value.name.replace("_", " ").lower()
-    return re.sub(r"\{([^{}]*)\}", lambda m: filled.get(m.group(1), m.group()), decl.asks)
+
+    def put(m):
+        name, whose = m.group(1).removesuffix("'s"), m.group(1).endswith("'s")
+        if name not in filled:
+            return m.group()
+        if whose:
+            return "your" if filled[name] == "you" else filled[name] + "'s"
+        return filled[name]
+    return re.sub(r"\{([^{}]*)\}", put, template)
 
 
 def covers(pattern, args) -> bool:

@@ -1,0 +1,61 @@
+case sec441 "Sections 441 and 443(a): the days a taxable year runs from and to"
+# Each worked by hand from the text.
+
+use rules.title26.sec441
+
+# no books, or none on a fiscal year: the calendar year (441(d), (g))
+expect first_day(ann, 2018) = 2018-01-01
+expect last_day(ann, 2018) = 2018-12-31
+expect no short_taxable_year(ann, 2018)
+
+# books kept on a fiscal year ending in March: April 1, 2018 to March 31, 2019 (441(c), (e))
+event fiscal_year(bo, 2018) = march on 2019-06-15 attested by bo
+expect first_day(bo, 2018) = 2018-04-01
+expect last_day(bo, 2018) = 2019-03-31
+expect no short_taxable_year(bo, 2018)
+
+# a fiscal year ending in November ends on the 30th, in the next calendar year
+event fiscal_year(cy, 2018) = november on 2020-02-15 attested by cy
+expect first_day(cy, 2018) = 2018-12-01
+expect last_day(cy, 2018) = 2019-11-30
+
+# a death on May 10, 2018 ends the calendar year that day, and closes it by reason of death
+# (443(a)(2))
+event short_return(di, 2018) on 2019-04-15 attested by di
+event died(di, 2018) = 2018-05-10 on 2019-04-15 attested by di
+expect last_day(di, 2018) = 2018-05-10
+expect closed_by_death(di, 2018)
+expect short_taxable_year(di, 2018)
+
+# a corporation organized on September 3, 2018 on the calendar year: September 3 to December 31
+event short_return(ed_co, 2018) on 2019-04-15 attested by ed_co
+event came_into_existence(ed_co, 2018) = 2018-09-03 on 2019-04-15 attested by ed_co
+expect first_day(ed_co, 2018) = 2018-09-03
+expect last_day(ed_co, 2018) = 2018-12-31
+expect short_taxable_year(ed_co, 2018)
+expect no closed_by_death(ed_co, 2018)
+
+# and one on a fiscal year ending in June, dissolved on February 14, 2019: July 1, 2018 to then
+event short_return(fe_co, 2018) on 2019-05-15 attested by fe_co
+event fiscal_year(fe_co, 2018) = june on 2019-05-15 attested by fe_co
+event ceased_to_exist(fe_co, 2018) = 2019-02-14 on 2019-05-15 attested by fe_co
+expect first_day(fe_co, 2018) = 2018-07-01
+expect last_day(fe_co, 2018) = 2019-02-14
+expect no closed_by_death(fe_co, 2018)
+
+# a change, with approval, from the calendar year to a fiscal year ending in June: the short period
+# from January 1 to June 30, 2018, the day before the new year begins on July 1 (443(a)(1))
+event short_return(go_co, 2018) on 2018-09-15 attested by go_co
+event period_changed_to(go_co, 2018) = june on 2018-09-15 attested by go_co
+expect first_day(go_co, 2018) = 2018-01-01
+expect last_day(go_co, 2018) = 2018-06-30
+expect short_taxable_year(go_co, 2018)
+
+# and from a fiscal year ending in September to one ending in March: October 1, 2018 to March 31,
+# 2019, the month having passed in 2018 when the short period begins
+event short_return(hu_co, 2018) on 2019-06-15 attested by hu_co
+event fiscal_year(hu_co, 2018) = september on 2019-06-15 attested by hu_co
+event period_changed_to(hu_co, 2018) = march on 2019-06-15 attested by hu_co
+expect first_day(hu_co, 2018) = 2018-10-01
+expect last_day(hu_co, 2018) = 2019-03-31
+expect short_taxable_year(hu_co, 2018)

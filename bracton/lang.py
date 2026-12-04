@@ -137,6 +137,7 @@ class FactDecl:
     types: tuple = ()           # a Type or None for each argument
     value_type: object = None
     asks: str = ""              # how to ask for it, in words, with {Arg} where an argument goes
+    asks_none: str = ""         # and what answering none means, in words, where it means something
 
 
 @dataclass
@@ -151,6 +152,7 @@ class TermDecl:
     given: bool = False         # worked out for whatever arguments it is read with: see infer_demand
     stub: bool = False          # law not encoded yet: no rule concludes it; a ledger may assume it
     asks: str = ""              # for a stub: how to ask for it, as a fact's `asks` says
+    asks_none: str = ""
 
 
 @dataclass
@@ -897,14 +899,20 @@ def with_parties(types, atom, patterns):
     return tuple(types)
 
 
-def parse_asks(t: Tokens, atom) -> str:
-    """asks "words": how an interview asks for it, with {Arg} where an argument's value goes."""
-    text = parse_string(t)
+def parse_asks(t: Tokens, atom) -> tuple[str, str]:
+    """asks "words" [or "words"]: how an interview asks for it, with {Arg} where an argument's
+    value goes, or {Arg's} for whose it is (your, for you); and, after `or`, what answering none
+    means, where it means something: "December 31, {Year}", for a year that ends on no other day."""
+    texts = [parse_string(t)]
+    if t.accept("or"):
+        texts.append(parse_string(t))
     known = {a.name for a in atom.args} | ({atom.value.name} if isinstance(atom.value, Var) else set())
-    for name in re.findall(r"\{([^{}]*)\}", text):
-        if name not in known:
-            raise t.error(f"{atom.pred} has no argument {name} to ask with")
-    return text
+    for text in texts:
+        for name in re.findall(r"\{([^{}]*)\}", text):
+            name = name.removesuffix("'s")
+            if name not in known:
+                raise t.error(f"{atom.pred} has no argument {name} to ask with")
+    return texts[0], texts[1] if len(texts) > 1 else ""
 
 
 def parse_fact(block, source, program):
@@ -912,7 +920,7 @@ def parse_fact(block, source, program):
     atom, types, value_type = parse_declared(head, source)
     gloss = parse_optional_string(head)
     head.end()
-    attesters, asks = (), ""
+    attesters, asks = (), ("", "")
     for line in block[1:]:
         if word(line.text) == "asks":
             t = Tokens(line.text, line.where)
@@ -932,7 +940,7 @@ def parse_fact(block, source, program):
     if not attesters:
         raise LangError(block[0].where, f"say who may attest {atom.pred}")
     declare(program.facts, FactDecl(atom, gloss, attesters, block[0].where,
-                                    with_parties(types, atom, attesters), value_type, asks))
+                                    with_parties(types, atom, attesters), value_type, *asks))
 
 
 def declare(table, decl):
@@ -995,9 +1003,9 @@ def parse_stub(block, source, program):
     t = joined(block)
     atom, types, value_type = parse_declared(t, source)
     gloss = parse_string(t)
-    asks = parse_asks(t, atom) if t.accept("asks") else ""
+    asks, none = parse_asks(t, atom) if t.accept("asks") else ("", "")
     t.end()
-    declare(program.terms, TermDecl(atom, gloss, t.where, types, value_type, stub=True, asks=asks))
+    declare(program.terms, TermDecl(atom, gloss, t.where, types, value_type, stub=True, asks=asks, asks_none=none))
 
 
 def parse_assume(block, source, program):
