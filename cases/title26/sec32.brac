@@ -65,11 +65,14 @@ event income_item(fay, 2021, compensation, wages) = $9,000 on 2022-04-15 atteste
 event disqualified_item(fay, 2021, interest_dividends) = $10,000 on 2022-04-15 attested by fay
 expect credit(fay, 2021, sec32) = $1,377
 
-# a taxable year of less than 12 months: gus's first, from March 1 to December 31, 2021, gets no
-# credit; hal's, closed by his death on August 31, 2021, does: 15.3% of $9,000
+# a taxable year of less than 12 months: gus's, from March 1 to December 31, 2021, made when he
+# changed from a fiscal year ending in February to the calendar year, gets no credit; hal's, closed by
+# his death on August 31, 2021, does: 15.3% of $9,000
 event individual(gus) on 2022-04-15 attested by gus
 event born(gus) = 1991-06-15 on 2022-04-15 attested by gus
-event year_begins(gus, 2021) = 2021-03-01 on 2022-04-15 attested by gus
+event fiscal_year(gus, 2021) = february on 2022-04-15 attested by gus
+event short_return(gus, 2021) on 2022-04-15 attested by gus
+event period_changed_to(gus, 2021) = december on 2022-04-15 attested by gus
 event abode_in_us_over_half(gus, 2021) on 2022-04-15 attested by gus
 event tins_on_return_32(gus, 2021) on 2022-04-15 attested by gus
 event wages_includible(gus, 2021) = $9,000 on 2022-04-15 attested by gus
@@ -78,8 +81,8 @@ expect short_taxable_year(gus, 2021)
 expect no credit(gus, 2021, sec32)
 event individual(hal) on 2022-04-15 attested by hal
 event born(hal) = 1971-06-15 on 2022-04-15 attested by hal
-event year_ends(hal, 2021) = 2021-08-31 on 2022-04-15 attested by hal
-event closed_by_death(hal, 2021) on 2022-04-15 attested by hal
+event short_return(hal, 2021) on 2022-04-15 attested by hal
+event died(hal, 2021) = 2021-08-31 on 2022-04-15 attested by hal
 event abode_in_us_over_half(hal, 2021) on 2022-04-15 attested by hal
 event tins_on_return_32(hal, 2021) on 2022-04-15 attested by hal
 event wages_includible(hal, 2021) = $9,000 on 2022-04-15 attested by hal
@@ -88,8 +91,7 @@ expect short_taxable_year(hal, 2021)
 expect credit(hal, 2021, sec32) = $1,377
 
 # a fiscal year from July 1, 2021 to June 30, 2022 covers 12 months
-event year_begins(ida, 2021) = 2021-07-01 on 2022-09-15 attested by ida
-event year_ends(ida, 2021) = 2022-06-30 on 2022-09-15 attested by ida
+event fiscal_year(ida, 2021) = june on 2022-09-15 attested by ida
 event individual(ida) on 2022-09-15 attested by ida
 event born(ida) = 1991-06-15 on 2022-09-15 attested by ida
 event abode_in_us_over_half(ida, 2021) on 2022-09-15 attested by ida

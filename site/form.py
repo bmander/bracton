@@ -44,7 +44,7 @@ def describe(typ) -> str:
     if typ.kind == "party":
         return "a name"
     if typ.kind == "one_of":
-        return "one of the choices"
+        return ""                                   # the list says: choose one
     return typ.describe()
 
 
