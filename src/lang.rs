@@ -1393,7 +1393,7 @@ fn with_parties(types: Vec<Option<Type>>, atom: &Atom, patterns: &[&Expr]) -> Ve
     types
 }
 
-fn braces() -> &'static Regex {
+pub(crate) fn braces() -> &'static Regex {
     static R: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
     R.get_or_init(|| Regex::new(r"\{([^{}]*)\}").unwrap())
 }
@@ -1677,7 +1677,7 @@ fn parse_cite(text: &str, own: &str, source: usize, place_: &Where) -> LResult<C
               where_: place_.clone() })
 }
 
-fn is_word_char(c: char) -> bool {
+pub(crate) fn is_word_char(c: char) -> bool {
     c == '_' || {
         let cat = text::category(c);
         cat.starts_with('L') || cat.starts_with('N')

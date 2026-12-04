@@ -227,8 +227,9 @@ pub fn labels(line: &str) -> Vec<(&'static str, String, usize, usize)> {
     out
 }
 
+/// A character that joins a word, as `cites` is told apart from the words around it.
 fn is_word_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '_' || c == '-'
+    lang::is_word_char(c) || c == '-'
 }
 
 /// (start, end) of what follows each `cites` a line writes: a place, words in quotes, or both.
