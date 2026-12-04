@@ -3,8 +3,8 @@
 Bracton is the language of this repository: records of what happened and rules that apply go in;
 what each party owes, with the proof of it, comes out. The design and its reasons are in
 [who-owes-whom.md](who-owes-whom.md); how far the encoded law is checked is in the
-[README](README.md). The parser is `src/lang.rs`, and where this primer and the parser disagree,
-the parser is right.
+[overview](docs/overview.md#how-far-it-is-checked). The parser is `src/lang.rs`, and where this
+primer and the parser disagree, the parser is right.
 
 The first part builds one example in eighteen steps, from a two-line rule to an ordinance, a
 contract and a ledger that use most of the language. Each step adds one thing. The second part is
