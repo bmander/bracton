@@ -15,8 +15,7 @@ from tests.test_bracton import ROOT, Files, usd
 
 SEC1 = ROOT / "rules" / "title26" / "sec1.brac"
 STUBS = ("itemized_deductions", "exemptions_151", "deduction_199A",
-         "deduction_170p", "deductions_allowed", "earned_income_32", "nonresident_alien",
-         "dependent_of_another")       # law not encoded: assumed, not attested
+         "deduction_170p", "deductions_allowed", "earned_income_32", "dependent_of_another")       # law not encoded: assumed, not attested
 
 
 def income(who, amount, year=1993):
@@ -455,7 +454,7 @@ class AfterSection1(Section1):
             ("ana", "qualifying_child(ana, kid, 2018)")]
 
     def test_a_nonresident_alien_is_taxed_elsewhere(self):
-        m = self.run_model(*self.single("ana", "50,000", 2018), *self.TABLE, ("ana", "nonresident_alien(ana, 2018)"))
+        m = self.run_model(*self.single("ana", "50,000", 2018), *self.TABLE, ("ana", "alien(ana, 2018)"))
         self.assertEqual(self.of(m, "tax_imposed", "ana", 2018), "undecided")
         self.assertEqual(self.issues(m, "ana", 2018), {"gap"})
 
@@ -478,7 +477,7 @@ class AfterSection1(Section1):
         m = self.run_model(*self.single("ana", "60,000", 2018), *self.HOME)
         self.assertEqual(self.of(m, "table_for", "ana", 2018), Symbol("b"))
         # married at the close of the year; then one whose spouse died during it; then a nonresident alien
-        for more in ("spouse_at_close(ana, 2018)", "spouse_died_during(ana, 2018)", "nonresident_alien(ana, 2018)"):
+        for more in ("spouse_at_close(ana, 2018)", "spouse_died_during(ana, 2018)", "alien(ana, 2018)"):
             m = self.run_model(*self.single("ana", "60,000", 2018), *self.HOME, ("ana", more))
             self.assertEqual(self.of(m, "head_of_household", "ana", 2018), None, more)
         # a child married at the close of the year, and not a dependent by reason of section 152(b)(2)

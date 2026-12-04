@@ -267,7 +267,8 @@ class Forms(unittest.TestCase):
     def test_nonresident_alien_in_the_publication(self):
         # Page 7: $31, by the bracket table. $526.90 * 52 - 4,300 = 23,098.80;
         # 1,240 + 12% of 3,198.80 = 1,623.856;  / 52 = 31.23
-        alien = Assumption(Atom("nonresident_alien", (Lit(Symbol("w")), Lit(Fraction(2026))), Lit(True)), "", "test")
+        alien = dataclasses.replace(event("alien", Symbol("w"), Fraction(2026), by="self"),
+                                    attested=((Symbol("w"), ""),))      # and so, never present, a nonresident alien
         old = (self.w4("old_w4", Symbol("single"), date(2019, 1, 1)),
                self.w4("old_w4_allowances", Fraction(1), date(2019, 1, 1)))
         self.assertEqual(self.withheld(alien, *old, wage=300, frequency="weekly"), "$31.23")
