@@ -9,6 +9,7 @@ use cases.title26.tax_tables
 use cases.title26.eic_tables
 use rules.title26.sec1
 use rules.title26.sec32
+use rules.title26.sec152
 
 # filing status: marriedFilingSeparately
 event individual(primary) on 2025-04-15 attested by primary
@@ -16,14 +17,17 @@ event spouse_at_close(primary, 2024) on 2025-04-15 attested by primary
 event files_as_married_separately(primary, 2024) on 2025-04-15 attested by primary
 event born(primary) = 1990-01-01 on 2025-04-15 attested by primary
 
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(primary, 2024, compensation, employers) = $8,101 on 2025-04-15 attested by primary
+
 # what Direct File works out under law not encoded here
-assume gross_income(primary, 2024) = $8,101 because "Direct File's total income, line 9"
 assume deduction_199A(primary, 2024) = $0
 
 # The earned income credit is not expected: combat pay, which Direct File elects to count as
 # earned income where that gives more, or a credit disallowed before, is not translated yet.
 
 # what Direct File works out, and Bracton should
+expect gross_income(primary, 2024) = $8,101
 expect adjusted_gross_income(primary, 2024) = $8,101
 expect standard_deduction(primary, 2024) = $14,600
 expect taxable_income(primary, 2024) = $0

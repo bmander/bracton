@@ -4,9 +4,10 @@ public sec2 "Definitions and special rules: 26 U.S.C. 2 (United States Code, 202
 # reads `surviving_spouse` and `head_of_household` from here.
 #
 # A taxable year is named by the calendar year it begins in, as in section 1. What other sections
-# define (who is a dependent, a qualifying child, entitled to a deduction under section 151, a
-# nonresident alien, treated as not married under section 7703(b)) is taken as the taxpayer states
-# it, until those sections are encoded.
+# define is worked out there: who is a dependent, a qualifying child, a son or daughter, a father or
+# mother, and whom the taxpayer is entitled to a deduction for under section 151 (sec152.brac, which
+# reads the households here for the abode); a nonresident alien (sec7701b.brac); who is treated as
+# not married under section 7703(b) (sec7703.brac).
 #
 # Read into the text, where it does not say so in words:
 #   - under (a)(3), the date a missing spouse is treated as having died falls in the taxable year
@@ -35,13 +36,14 @@ public sec2 "Definitions and special rules: 26 U.S.C. 2 (United States Code, 202
 use rules.title26.elsewhere
 use rules.title26.sec1
 use rules.title26.sec3
+use rules.title26.sec152             # dependents and qualifying children
 
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/2"
 
 types Taxpayer: party, Person: party, Household: symbol, Year: number, Amount: USD, Day: date
 
-# ---- what these pages take from sections not yet encoded, and from the taxpayer
+# ---- what these pages take from the taxpayer
 
 fact spouse_died_during(Taxpayer, Year) "the taxpayer's spouse died during the taxable year"
     attested by Taxpayer
@@ -68,26 +70,7 @@ fact abode_for_year(Taxpayer, Household, Person, Year)
 fact abode_over_half(Taxpayer, Household, Person, Year)
     "the household is for more than one-half of the taxable year the person's principal place of abode, as a member of it"
     attested by Taxpayer
-fact child_dependent(Taxpayer, Person, Year)
-    "a dependent who is a son, stepson, daughter or stepdaughter of the taxpayer, within the meaning of section 152 read without its subsections (b)(1), (b)(2) and (d)(1)(B)"
-    attested by Taxpayer
-fact deduction_151(Taxpayer, Person, Year)
-    "the taxpayer is entitled to a deduction for the person for the taxable year under section 151"
-    attested by Taxpayer
-fact qualifying_child(Taxpayer, Person, Year)
-    "a qualifying child of the individual, as section 152(c) defines one, read without section 152(e)"
-    attested by Taxpayer
 fact child_married(Taxpayer, Person, Year) "the child is married at the close of the taxpayer's taxable year"
-    attested by Taxpayer
-fact not_dependent_152b(Taxpayer, Person, Year)
-    "the child is not a dependent of the individual by reason of section 152(b)(2) or 152(b)(3), or both"
-    attested by Taxpayer
-fact dependent(Taxpayer, Person, Year) "a dependent of the taxpayer (section 152)"
-    attested by Taxpayer
-fact father_or_mother(Taxpayer, Person) "the father or mother of the taxpayer"
-    attested by Taxpayer
-fact dependent_only_by(Taxpayer, Person, Year)
-    "would not be a dependent for the taxable year but for subparagraph (H) of section 152(d)(2), or paragraph (3) of section 152(d)"
     attested by Taxpayer
 fact spouse_at_close(Taxpayer, Year) "has a spouse at the close of the taxable year"
     attested by Taxpayer

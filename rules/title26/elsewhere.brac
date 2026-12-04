@@ -13,29 +13,21 @@ public elsewhere "What the encoded sections of Title 26 take from sections not y
 # limits other sections put on it.
 #
 # And what several sections work out alike: the inflation adjustment factors of sections 43(b)(3)(B)
-# and 45(e)(2)(B), each from its own base year, which the sections that use them name; and the
-# taxable year itself (section 441, not encoded), the calendar year it begins in unless the taxpayer
-# states its first or last day, as a span of days; and whether it covers less than 12 months, which
-# sections 24(f) and 32(e) ask. Read into the text: a year covers 12 months when it runs to the day
-# before the same day 12 months on (a 52-53-week year, section 441(f), is not encoded). And who is a
+# and 45(e)(2)(B), each from its own base year, which the sections that use them name. The taxable
+# year itself, its first and last days and whether it covers less than 12 months, is section 441's
+# (sec441.brac), which the sections that use this file reach through it. And who is a
 # student as section 152(f)(2) defines one, which sections 1(g) (by way of 152(c)(3)) and 25B ask,
 # from the months (1 to 12) of full-time study the taxpayer states for the person.
 
+use rules.title26.sec7701b             # who is a nonresident alien
+use rules.title26.sec441               # the taxable year
+
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 
-types Taxpayer: party, Person: party, Year: number, Amount: USD, Section: symbol, Day: date
+types Taxpayer: party, Person: party, Year: number, Amount: USD, Section: symbol
 
-stub gross_income(Taxpayer, Year) = Amount "gross income for the taxable year (section 61)"
-stub earned_income_32(Taxpayer, Year) = Amount "earned income for the taxable year, as section 32(c)(2) defines it"
-stub nonresident_alien(Person, Year)
-    "a nonresident alien at some time during the taxable year or calendar year (section 7701(b))"
-stub dependent_of_another(Person, Year)
-    "a dependent for whom a deduction under section 151 is allowable to another taxpayer for a taxable year beginning in the same calendar year"
-stub eligible_employer_408p(Taxpayer, Year) "an eligible employer, as section 408(p)(2)(C)(i) defines one, for the taxable year"
 fact corporation(Taxpayer) "a corporation"
     attested by Taxpayer
-stub special_refund_6413c(Taxpayer, Year) = Amount
-    "the special refund of tax on wages allowable under section 6413(c), for wages received in the calendar year"
 fact abode_in_us_over_half(Taxpayer, Year)
     "the taxpayer's principal place of abode (on a joint return, either spouse's) is in the United States for more than one-half of the taxable year, a member of the Armed Forces stationed abroad counting as in it (section 32(c)(4))"
     attested by Taxpayer
@@ -76,26 +68,12 @@ fact oil_reference_price(Year) = Amount
 fact electricity_reference_price(Year, Resource: symbol) = Price: USD
     "the reference price for the calendar year: the Secretary's determination of the annual average contract price per kilowatt hour of electricity generated from the resource and sold in the year before in the United States (section 45(e)(2)(C))"
     attested by :secretary
-fact year_begins(Taxpayer, Year) = Day
-    "the first day of the taxable year, where it is not January 1 of the calendar year it begins in"
-    attested by Taxpayer
-fact year_ends(Taxpayer, Year) = Day
-    "the last day of the taxable year, where it is not December 31 of the calendar year it begins in"
-    attested by Taxpayer
-
 term gdp_factor(Base: number, Year) = Factor: number
     "an inflation adjustment factor as section 45(e)(2)(B) defines one: the GDP implicit price deflator for the calendar year before, over that for the base year the section using it names"
 term gnp_factor(Base: number, Year) = Factor: number
     "an inflation adjustment factor as section 43(b)(3)(B) defines one: the GNP implicit price deflator for the calendar year before, over that for the base year the section using it names"
-term first_day(Taxpayer, Year) = Day "the first day of the taxable year"
-term last_day(Taxpayer, Year) = Day "the last day of the taxable year"
-term taxable_year(Taxpayer, Year) = Period: period "the taxable year, as a span of days"
-term short_taxable_year(Taxpayer, Year) "the taxable year covers a period of less than 12 months"
 term student_152f2(Taxpayer, Person, Year)
     "the person is a student as section 152(f)(2) defines one: full-time in each of 5 calendar months of the calendar year the taxable year begins in"
-
-fact closed_by_death(Taxpayer, Year) "the taxable year was closed by reason of the taxpayer's death"
-    attested by Taxpayer
 
 rule 45(e)(2)(B) "the GDP implicit price deflator for the year before, over the base year's"
     cites "a fraction the numerator of which is the GDP implicit price deflator for the preceding calendar year"
@@ -111,29 +89,6 @@ rule 43(b)(3)(B) "the GNP implicit price deflator for the year before, over the 
         gnp_price_deflator(Y - 1) = Last
         gnp_price_deflator(Base) = First
 
-rule calendar-start "a taxable year begins on January 1"
-    first_day(T, Y) = day(Y, 1, 1)
-    when
-        not year_begins(T, Y)
-
-rule fiscal-start "or on the day the taxpayer states"
-    first_day(T, Y) = Day
-    when
-        year_begins(T, Y) = Day
-
-rule calendar-end "and ends on December 31"
-    last_day(T, Y) = day(Y, 12, 31)
-    when
-        not year_ends(T, Y)
-
-rule fiscal-end "or on the day the taxpayer states"
-    last_day(T, Y) = Day
-    when
-        year_ends(T, Y) = Day
-
-rule taxable-year "the days from its first to its last"
-    taxable_year(T, Y) = span(first_day(T, Y), last_day(T, Y))
-
 rule 152(f)(2) "a student: full-time in each of 5 calendar months of the calendar year the taxable year begins in"
     cites "The term ""student"" means an individual who during each of 5 calendar months during the calendar year in which the taxable year of the taxpayer begins"
     cites 152(f)(2)(A) "is a full-time student at an educational organization described in section 170(b)(1)(A)(ii), or"
@@ -144,8 +99,3 @@ rule 152(f)(2) "a student: full-time in each of 5 calendar months of the calenda
         Months = count of full_time_student(T, P, Y, M) where M >= 1 and M <= 12
         Months >= 5
 
-rule short-year "a taxable year that ends before the day before the same day 12 months after it begins covers less than 12 months"
-    short_taxable_year(T, Y)
-    when
-        taxable_year(T, Y) = Period
-        end(Period) + 1 < add_months(start(Period), 12)

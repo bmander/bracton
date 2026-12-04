@@ -6,6 +6,7 @@ use cases.title26.price_indexes
 use rules.title26.sec22
 use rules.title26.sec25B
 use rules.title26.sec32
+use rules.title26.sec152
 
 # born on January 1, 1960: 65 at the close of 2024 as the Service reckons it, 64 by the text
 event born(ann) = 1960-01-01 on 2025-04-15 attested by ann
@@ -21,10 +22,10 @@ expect no attained_65_22(bea, 2024)
 # section 25B: one born after January 1, 2007 is not an eligible individual (Form 8880)
 event individual(cal) on 2025-04-15 attested by cal
 event born(cal) = 2007-01-01 on 2025-04-15 attested by cal
-assume gross_income(cal, 2024) = $10,000
+event income_item(cal, 2024, compensation, wages) = $10,000 on 2025-04-15 attested by cal
 event individual(dee) on 2025-04-15 attested by dee
 event born(dee) = 2007-01-02 on 2025-04-15 attested by dee
-assume gross_income(dee, 2024) = $10,000
+event income_item(dee, 2024, compensation, wages) = $10,000 on 2025-04-15 attested by dee
 expect eligible_individual_25B(cal, cal, 2024)
 expect no eligible_individual_25B(dee, dee, 2024)
 
@@ -44,3 +45,11 @@ event born(gus) = 2006-01-01 on 2025-04-15 attested by gus
 event born(hal) = 2006-01-02 on 2025-04-15 attested by hal
 expect no meets_age_requirements(gus, 2024)
 expect meets_age_requirements(hal, 2024)
+
+# and section 152(c)(3) itself, for whoever would claim them
+event relationship_152(ivy, gus) = :son_or_daughter on 2025-04-15 attested by ivy
+event nights_with(ivy, gus, 2024) = 366 on 2025-04-15 attested by ivy
+event relationship_152(ivy, hal) = :son_or_daughter on 2025-04-15 attested by ivy
+event nights_with(ivy, hal, 2024) = 366 on 2025-04-15 attested by ivy
+expect no meets_age_152(ivy, gus, 2024)
+expect meets_age_152(ivy, hal, 2024)

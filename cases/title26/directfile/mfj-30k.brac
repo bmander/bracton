@@ -9,6 +9,7 @@ use cases.title26.tax_tables
 use cases.title26.eic_tables
 use rules.title26.sec1
 use rules.title26.sec32
+use rules.title26.sec152
 
 # filing status: marriedFilingJointly
 event individual(couple) on 2025-04-15 attested by couple
@@ -17,30 +18,40 @@ event joint_return(couple, 2024) on 2025-04-15 attested by couple
 event spouse_on_return(couple, primary, 2024) on 2025-04-15 attested by couple
 event spouse_on_return(couple, spouse, 2024) on 2025-04-15 attested by couple
 event born(primary) = 1969-04-20 on 2025-04-15 attested by primary
+event alien(primary, 2024) on 2025-04-15 attested by primary
+# Direct File asks only whether primary was a citizen or resident all the year: here, present
+# every day
+event days_present(primary, 2024) = 366 on 2025-04-15 attested by primary
 # Direct File asks only whether primary is blind; section 63(f)(4) asks the acuity, here the
 # most that is blind
 event visual_acuity(couple, primary, 2024) = 200 on 2025-04-15 attested by couple
 event born(spouse) = 1902-08-12 on 2025-04-15 attested by spouse
+event alien(spouse, 2024) on 2025-04-15 attested by spouse
+# Direct File asks only whether spouse was a citizen or resident all the year: here, present
+# every day
+event days_present(spouse, 2024) = 366 on 2025-04-15 attested by spouse
 
-# the members of the household, and what Direct File makes of each under section 152, which is
-# not encoded here; they live in the filer's one household
-# p1: childOrDescendants
+# the members of the household, and what section 152 asks of each; they live in the filer's one
+# household
+# p1: son_or_daughter
 event born(p1) = 2011-01-12 on 2025-04-15 attested by p1
+event relationship_152(couple, p1) = :son_or_daughter on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p1, 2024) on 2025-04-15 attested by couple
-event child_152f1(couple, p1) on 2025-04-15 attested by couple
-event qualifying_child(couple, p1, 2024) on 2025-04-15 attested by couple
 event qualifying_child_32(couple, p1, 2024) on 2025-04-15 attested by couple
-# p2: childOrDescendants
+# p2: stepchild
 event born(p2) = 2020-07-30 on 2025-04-15 attested by p2
+event relationship_152(couple, p2) = :stepchild on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p2, 2024) on 2025-04-15 attested by couple
-event child_152f1(couple, p2) on 2025-04-15 attested by couple
-event qualifying_child(couple, p2, 2024) on 2025-04-15 attested by couple
 event qualifying_child_32(couple, p2, 2024) on 2025-04-15 attested by couple
 event own_home(couple, home, 2024) on 2025-04-15 attested by couple
 
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(couple, 2024, compensation, employers) = $50,000 on 2025-04-15 attested by couple
+event income_item(couple, 2024, interest, payers) = $10 on 2025-04-15 attested by couple
+
 # what Direct File works out under law not encoded here
-assume gross_income(couple, 2024) = $51,010 because "Direct File's total income, line 9"
 assume deduction_199A(couple, 2024) = $0
+assume included_by_part_ii(couple, 2024, sec85) = $1,000 because "Direct File's unemploymentCompensation"
 
 # what section 32 asks
 # Direct File serves only those who lived all the year in a state it serves
@@ -50,8 +61,11 @@ event wages_includible(couple, 2024) = $50,000 on 2025-04-15 attested by couple
 event disqualified_item(couple, 2024, interest_dividends) = $10 on 2025-04-15 attested by couple
 
 # what Direct File works out, and Bracton should
+expect gross_income(couple, 2024) = $51,010
 expect adjusted_gross_income(couple, 2024) = $51,010
 expect standard_deduction(couple, 2024) = $32,300
 expect taxable_income(couple, 2024) = $18,710
 expect tax_imposed(couple, 2024) = $1,873
 expect credit(couple, 2024, sec32) = $0
+expect qualifying_child(couple, p1, 2024)
+expect qualifying_child(couple, p2, 2024)

@@ -9,6 +9,7 @@ use cases.title26.tax_tables
 use cases.title26.eic_tables
 use rules.title26.sec1
 use rules.title26.sec32
+use rules.title26.sec152
 
 # filing status: headOfHousehold
 event individual(primary) on 2025-04-15 attested by primary
@@ -17,24 +18,25 @@ event born(primary) = 1975-07-19 on 2025-04-15 attested by primary
 # most that is blind
 event visual_acuity(primary, primary, 2024) = 200 on 2025-04-15 attested by primary
 
-# the members of the household, and what Direct File makes of each under section 152, which is
-# not encoded here; they live in the filer's one household
-# p1: childOrDescendants
+# the members of the household, and what section 152 asks of each; they live in the filer's one
+# household
+# p1: foster_child
 event born(p1) = 1991-01-01 on 2025-04-15 attested by p1
+event relationship_152(primary, p1) = :foster_child on 2025-04-15 attested by primary
 event abode_for_year(primary, home, p1, 2024) on 2025-04-15 attested by primary
-event child_152f1(primary, p1) on 2025-04-15 attested by primary
-event qualifying_child(primary, p1, 2024) on 2025-04-15 attested by primary
-event dependent(primary, p1, 2024) on 2025-04-15 attested by primary
-event deduction_151(primary, p1, 2024) on 2025-04-15 attested by primary
+event disabled_22e3(p1, 2024) on 2025-04-15 attested by p1
 event qualifying_child_32(primary, p1, 2024) on 2025-04-15 attested by primary
 event listed_on_return_32(primary, p1, 2024) on 2025-04-15 attested by primary
 event own_home(primary, home, 2024) on 2025-04-15 attested by primary
 # Direct File asks only whether the filer paid most of the cost of keeping up the home
 event furnished_over_half(primary, home, 2024) on 2025-04-15 attested by primary
 
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(primary, 2024, compensation, employers) = $12,500 on 2025-04-15 attested by primary
+
 # what Direct File works out under law not encoded here
-assume gross_income(primary, 2024) = $14,500 because "Direct File's total income, line 9"
 assume deduction_199A(primary, 2024) = $0
+assume included_by_part_ii(primary, 2024, sec85) = $2,000 because "Direct File's unemploymentCompensation"
 assume deduction_221(primary, 2024) = $500 because "Direct File's student loan interest deduction"
 
 # what section 32 asks
@@ -44,9 +46,12 @@ event tins_on_return_32(primary, 2024) on 2025-04-15 attested by primary
 event wages_includible(primary, 2024) = $12,500 on 2025-04-15 attested by primary
 
 # what Direct File works out, and Bracton should
+expect gross_income(primary, 2024) = $14,500
 expect adjusted_gross_income(primary, 2024) = $14,000
 expect standard_deduction(primary, 2024) = $23,850
 expect taxable_income(primary, 2024) = $0
 expect tax_imposed(primary, 2024) = $0
 expect head_of_household(primary, 2024)
 expect credit(primary, 2024, sec32) = $4,213
+expect qualifying_child(primary, p1, 2024)
+expect dependent(primary, p1, 2024)

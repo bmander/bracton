@@ -1,6 +1,7 @@
 """Types on declarations, and what they refuse."""
 
 from bracton import lang
+from bracton.types import parse_type
 from bracton.values import Symbol
 from tests.test_bracton import ROOT, Files
 
@@ -63,6 +64,35 @@ class Types(Files):
         self.assertEqual(decl.gloss, "wrapped, with its gloss below")
         self.refuses("fact f(A: thing)\n    attested by A\n", "thing is not a type")
         self.refuses("fact f(A, A)\n    attested by A\n", "names an argument twice")
+
+    def test_words_for_choices_and_arguments(self):
+        # what a choice means, and what an argument is, said for whoever is asked; neither changes
+        # what the type admits
+        program = self.model('types Payer: symbol "who paid it, such as acme"\n'
+                             'fact paid(P: party, Payer, Year: number "the year it was paid in") = Kind: one of (\n'
+                             '        :wages "wages or salary", :tips)\n'
+                             '    "a payment of a kind"\n    attested by P\n',
+                             "event paid(ana, acme, 2026) = wages on 2026-01-01 attested by ana\n").program
+        decl = program.facts["paid"]
+        self.assertEqual([t.note for t in decl.types], ["", "who paid it, such as acme", "the year it was paid in"])
+        kind = decl.value_type
+        self.assertEqual((kind.label(Symbol("wages")), kind.label(Symbol("tips"))), ("wages or salary", "tips"))
+        self.assertEqual(kind, parse_type(lang.Tokens("one of (:wages, :tips)", "t"), {}))   # the words aside, the same type
+        self.assertEqual(decl.gloss, "a payment of a kind")         # words after the value's type are its gloss
+        self.refuses("fact f(A: party) = K: one of (:a, :b, :a)\n    attested by A\n", "a choice is named twice")
+
+    def test_how_a_fact_is_asked(self):
+        program = self.model('fact paid(P: party, Year: number) = Amount: USD "paid in the year"\n'
+                             '    asks "What did {P} pay in {Year}?"\n    attested by P\n'
+                             'stub part(P: party) = Amount: USD "a part"\n    asks "How much of it is {P}\'s?"\n').program
+        self.assertEqual(program.facts["paid"].asks, "What did {P} pay in {Year}?")
+        self.assertEqual(program.terms["part"].asks, "How much of it is {P}'s?")
+        self.refuses('fact f(A: party)\n    asks "Did {B}?"\n    attested by A\n', "f has no argument B to ask with")
+        # and what answering none means, where it means something
+        program = self.model('fact ends(P: party, Year: number) = Day: date "the last day, if not December 31"\n'
+                             '    asks "When did {P\'s} {Year} end?" or "December 31, {Year}"\n    attested by P\n').program
+        self.assertEqual(program.facts["ends"].asks_none, "December 31, {Year}")
+        self.refuses('fact f(A: party)\n    asks "Did {A}?" or "No, {B\'s}"\n    attested by A\n', "f has no argument B to ask with")
 
     def test_the_rules_are_typed(self):
         program = lang.load(ROOT / "examples" / "ana" / "november.brac")

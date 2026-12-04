@@ -9,6 +9,7 @@ use cases.title26.tax_tables
 use cases.title26.eic_tables
 use rules.title26.sec1
 use rules.title26.sec32
+use rules.title26.sec152
 
 # filing status: headOfHousehold
 event individual(primary) on 2025-04-15 attested by primary
@@ -16,26 +17,29 @@ event born(primary) = 1989-04-03 on 2025-04-15 attested by primary
 # Direct File asks only whether primary is blind; section 63(f)(4) asks the acuity, here the
 # most that is blind
 event visual_acuity(primary, primary, 2024) = 200 on 2025-04-15 attested by primary
-# another taxpayer may claim the filer as a dependent (Direct File's treatFilersAsDependents:
-# the claimer must file, or files for more than a refund)
-assume dependent_of_another(primary, 2024)
+# Direct File treats the filer as another's dependent, on the filer's word that another may claim
+# the filer (treatFilersAsDependents: the claimer must file, or files for more than a refund).
+# Who the other is, and what section 152 asks of the two, it does not ask, so that is not stated,
+# and section 152 finds no one: see KNOWN_DIFFERENCES in tests/test_directfile.py
 event earned_income(primary, 2024) = $32,000 on 2025-04-15 attested by primary
 
-# the members of the household, and what Direct File makes of each under section 152, which is
-# not encoded here; they live in the filer's one household
-# p1: childOrDescendants
+# the members of the household, and what section 152 asks of each; they live in the filer's one
+# household
+# p1: son_or_daughter
 event born(p1) = 2016-05-01 on 2025-04-15 attested by p1
+event relationship_152(primary, p1) = :son_or_daughter on 2025-04-15 attested by primary
 event abode_over_half(primary, home, p1, 2024) on 2025-04-15 attested by primary
-event child_152f1(primary, p1) on 2025-04-15 attested by primary
-event qualifying_child(primary, p1, 2024) on 2025-04-15 attested by primary
 event qualifying_child_32(primary, p1, 2024) on 2025-04-15 attested by primary
 event listed_on_return_32(primary, p1, 2024) on 2025-04-15 attested by primary
 event own_home(primary, home, 2024) on 2025-04-15 attested by primary
 # Direct File asks only whether the filer paid most of the cost of keeping up the home
 event furnished_over_half(primary, home, 2024) on 2025-04-15 attested by primary
 
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(primary, 2024, compensation, employers) = $32,000 on 2025-04-15 attested by primary
+event income_item(primary, 2024, interest, payers) = $34 on 2025-04-15 attested by primary
+
 # what Direct File works out under law not encoded here
-assume gross_income(primary, 2024) = $32,034 because "Direct File's total income, line 9"
 assume deduction_199A(primary, 2024) = $0
 
 # what section 32 asks
@@ -46,9 +50,12 @@ event wages_includible(primary, 2024) = $32,000 on 2025-04-15 attested by primar
 event disqualified_item(primary, 2024, interest_dividends) = $34 on 2025-04-15 attested by primary
 
 # what Direct File works out, and Bracton should
+expect gross_income(primary, 2024) = $32,034
 expect adjusted_gross_income(primary, 2024) = $32,034
 expect standard_deduction(primary, 2024) = $23,850
 expect taxable_income(primary, 2024) = $8,184
 expect tax_imposed(primary, 2024) = $818
 expect head_of_household(primary, 2024)
 expect credit(primary, 2024, sec32) = $2,726
+expect qualifying_child(primary, p1, 2024)
+expect no dependent(primary, p1, 2024)

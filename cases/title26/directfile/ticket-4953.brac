@@ -9,6 +9,7 @@ use cases.title26.tax_tables
 use cases.title26.eic_tables
 use rules.title26.sec1
 use rules.title26.sec32
+use rules.title26.sec152
 
 # filing status: marriedFilingJointly
 event individual(couple) on 2025-04-15 attested by couple
@@ -25,8 +26,10 @@ event born(spouse) = 1961-01-01 on 2025-04-15 attested by spouse
 # most that is blind
 event visual_acuity(couple, spouse, 2024) = 200 on 2025-04-15 attested by couple
 
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(couple, 2024, interest, payers) = $1,499 on 2025-04-15 attested by couple
+
 # what Direct File works out under law not encoded here
-assume gross_income(couple, 2024) = $1,499 because "Direct File's total income, line 9"
 assume deduction_199A(couple, 2024) = $0
 
 # what section 32 asks
@@ -35,6 +38,7 @@ event abode_in_us_over_half(couple, 2024) on 2025-04-15 attested by couple
 event disqualified_item(couple, 2024, interest_dividends) = $1,499 on 2025-04-15 attested by couple
 
 # what Direct File works out, and Bracton should
+expect gross_income(couple, 2024) = $1,499
 expect adjusted_gross_income(couple, 2024) = $1,499
 expect standard_deduction(couple, 2024) = $32,300
 expect taxable_income(couple, 2024) = $0

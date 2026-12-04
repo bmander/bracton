@@ -114,6 +114,24 @@ answer is a party without saying so. Every value written down is checked when th
 and every value a rule gives a term when it is derived. Every fact and judgment in `rules/` is
 typed, but for the periods of `paid`, `released` and `owes`, which may be anything.
 
+What is asked of a person can say, in words, what each part means, and how to ask for it:
+
+```bracton
+types Source: symbol "who paid it: an employer, a bank, a tenant, a fund; any name that tells it apart",
+    Kind: one of (:compensation "compensation for services (wages, salary, fees, ...)", :interest, ...)
+
+fact income_item(Taxpayer, Year, Kind, Source) = Amount "an item of income the taxpayer received ..."
+    asks "In {Year}, did {Taxpayer} receive {Kind}? Each payer, and how much."
+    attested by Taxpayer
+```
+
+Words in quotes after a choice say what it means, and after an argument's type what the argument
+is; neither changes what the type admits. `asks` is the question, with each `{Argument}` filled in
+from what is known, a choice as what it means, and `{Argument's}` as whose (your, for you); the
+gloss stays the rules' own description. Where answering none means something, `or` says what:
+`asks "When did {Taxpayer's} {Year} taxable year end?" or "December 31, {Year}"`, and the interview
+offers it as the answer. A stub may say `asks "..."` after its gloss.
+
 ## Links to the law
 
 Each rules file says where its rules are published, with `link` lines that turn a label into an
@@ -133,9 +151,9 @@ A rule can go further and quote the words it encodes: `cites "6.2 percent of the
 time, with every rule citing the words it encodes. `site/build.py` checks each cite against the
 printed page (`python3 site/build.py --check FILE` checks one file). So far, of the 2024 edition:
 parts I to III of the income tax and much of part IV, the credits (pages 24 to 323, with the
-sections listed at the end of this part still to do); and, ahead of the order, sections 62 and 63,
-which define the adjusted gross income the credits are measured by and the taxable income section 1
-taxes (pages 445 to 457).
+sections listed at the end of this part still to do); and, ahead of the order, sections 61 to 63,
+which define the gross income and adjusted gross income the credits are measured by and the taxable
+income section 1 taxes (pages 443 to 457).
 
 | | |
 |---|---|
@@ -147,12 +165,18 @@ taxes (pages 445 to 457).
 | `sec31.brac` to `sec36B.brac` | Subpart C, the refundable credits: withholding (from the payroll rules of `rules/fit.brac`), the earned income credit, tax withheld at source, fuel, the health coverage tax credit, the first-time homebuyer credit, the premium tax credit. |
 | `sec38.brac`, `sec39.brac` | Subpart D: the general business credit and its limit, and the carrying of unused credit back a year and forward twenty, kept year by year. |
 | `sec40.brac` to `sec45AA.brac` | The business credits of sections 40, 40A, 40B, 41, 43, 45 (for electricity), 44, 45A, 45B, 45C, 45D, 45E, 45F, 45G, 45H, 45I, 45J, 45L, 45N, 45O, 45P, 45Q, 45R, 45S, 45T, 45U, 45V, 45W, 45X, 45Y, 45Z and 45AA. |
+| `sec61.brac` | Section 61: gross income, as the items the taxpayer received, each of the kinds (a) names or of any other, less what the rest of the subtitle excludes of it and what sections 911, 931 and 933 exclude; the gross income derived from a business, as its receipts less the cost of goods sold; gains from dealings in property, as what was realized over the basis; what part II includes by a computation of its own; and alimony, which the paragraph struck out in 2017 named, under an instrument executed before 2019 and not modified to take up the repeal. |
 | `sec62.brac` | Section 62: adjusted gross income, from 1987, as gross income less the deductions (a) lists, each as the section that allows it does, and the paragraphs struck out since, from the notes, in the years they applied (alimony under an instrument executed before 2019, tuition to 2020, charitable gifts in 2020); a qualified performing artist, from what each employer paid; a reimbursement arrangement, as (c) limits one; an eligible educator, and the limit (d)(3) adjusts for inflation; attorney fees on claims of unlawful discrimination and whistleblower awards, up to what they bring into gross income; and adjusted gross income with what sections 911, 931 and 933 exclude added back. |
 | `sec63.brac` | Section 63: taxable income, for an individual who itemizes or does not, and for corporations, estates and trusts; the standard deduction of 2018 to 2024, with the limit for a dependent and the additional amounts for the aged and the blind, adjusted for inflation where the price indexes are on record; the election to itemize. |
+| `sec152.brac` | Section 152, and 151(c) and (d): who is a dependent of whom. A qualifying child, from the relationship, the nights the child shared the taxpayer's home, age, self-support and a joint return, with the tie-breakers of (c)(4) where two or more may claim the child and the release of (e) to a noncustodial parent; a qualifying relative, from the relationship or a household shared all year, the support provided or a multiple support agreement, and gross income under the exemption amount; the exceptions of (b); and whom the taxpayer is entitled to a deduction for, and whether it is allowable to another taxpayer. |
+| `sec408p.brac` | Section 408(p)(2)(C)(i): an eligible employer, which sections 45E and 45T ask: no more than 100 employees with $5,000 of compensation the year before, and, for one that maintained a simple retirement account plan, the two years after the last it was one, unless an acquisition or the like ended it. |
+| `sec6413.brac` | Section 6413(c)(1): the special refund of social security tax to an employee whom more than one employer paid, in all, more than the contribution and benefit base; from the payroll `rules/fica.brac` works out and the Forms W-2 of employers outside the ledger. Section 31 credits it, and section 24 takes it out of the taxes it counts. |
+| `sec441.brac` | Sections 441 and 443(a): the taxable year, as the calendar year or the fiscal year the books are kept on, or a short period where the taxpayer came into existence, died or ceased to be, or changed its accounting period with approval; its first and last days, and whether it covers less than 12 months. |
 | `sec7703.brac` | Section 7703: who is married, at the close of the year or a spouse's death, and not legally separated; and who, married but living apart with a child, is treated as not married. |
 | `sec7701.brac` | Section 7701(a)(1): a person is an individual, a trust, an estate or a corporation, and not two of them. A ledger that says a taxpayer is two leaves both undecided, and its tax. |
+| `sec7701b.brac` | Section 7701(b): who is a resident alien and who a nonresident alien, for a calendar year. A lawful permanent resident, from the days the status was accorded and ended; the substantial presence test, from the days present each year, less those as an exempt individual (a diplomat, a teacher or trainee, a student, within the limits of (b)(5)(E) on the years before) or as a commuter, in transit, as crew or kept by illness; the exception for a closer connection to a foreign country; the first-year election, from the runs of days present; and the first and last years of residency, in which one is a nonresident alien for part of the year. |
 | `reg301_7701_4.brac` | What a trust is (Treas. Reg. 301.7701-4, which the Code relies on but does not set out): an ordinary, investment, liquidating or environmental remediation trust, from what the trust instrument shows and judgments of its purpose. |
-| `elsewhere.brac` | Words several sections share that sections not yet encoded define (gross income, earned income, the GDP and GNP price deflators, the reference prices of oil and electricity), the terms `credit` and `business_credit` each credit concludes, the inflation adjustment factors of sections 43 and 45 from any base year, the taxable year as a span of days, whether it covers less than 12 months, and who is a student (section 152(f)(2)); and two records several sections read: the amounts excluded under sections 911, 931 and 933, and the spouses a joint return names. |
+| `elsewhere.brac` | Words several sections share that sections not yet encoded define (the GDP and GNP price deflators, the reference prices of oil and electricity), the terms `credit` and `business_credit` each credit concludes, the inflation adjustment factors of sections 43 and 45 from any base year, and who is a student (section 152(f)(2)); and two records several sections read: the amounts excluded under sections 911, 931 and 933, and the spouses a joint return names. |
 
 Each file's header says what it decides (which years, for whom), what it reads into the text, what
 it leaves an open issue, and what it does not encode.
@@ -166,9 +190,9 @@ answers and the Secretary may challenge, and what rests on it stays undecided un
 taxpayer. Kinds that exclude each other are declared `exclusive` (section 7701(a)(1)): a taxpayer
 said to be both an individual and a corporation is neither, until the record is put right, and the
 interview does not ask an individual whether it is also a trust. A word whose law is not encoded yet,
-such as gross income (section 61) or a deduction section 62 lists that another section allows
-(section 219's, for retirement savings), is a `stub`, not a fact: a ledger or case assumes its value,
-every proof that rests on it says so, and the site draws it as an error. An age is worked out from the day of birth
+such as what part III excludes from gross income or a deduction section 62 lists that another section
+allows (section 219's, for retirement savings), is a `stub`, not a fact: a ledger or case assumes its
+value, every proof that rests on it says so, and the site draws it as an error. An age is worked out from the day of birth
 (`born`), a short taxable year or one that includes a date from the year's first and last days, a
 modified adjusted gross income from adjusted gross income and the amounts sections 911, 931 and 933
 exclude, a small business (sections 41, 45E, 45H) from its receipts, employees and refinery runs,
@@ -191,9 +215,12 @@ section 1, Rev. Proc. 2021-45 for section 32) from index numbers chosen to give 
 Tax Table for 2024 is `cases/title26/tax_tables.brac`, read from the IRS's PDF.
 
 `cases/title26/directfile/` holds all 161 test scenarios of IRS Direct File, translated by
-`tools/directfile/`, with what Direct File's own fact graph works out for them expected: adjusted
-gross income, the standard deduction, taxable income, the tax, the filing status and the earned
-income credit. All agree (`tests/test_directfile.py`). Where Direct File follows the Service's
+`tools/directfile/`, with what Direct File's own fact graph works out for them expected: gross
+income, adjusted gross income, the standard deduction, taxable income, the tax, the filing status,
+the earned income credit, and who in the household is a qualifying child and a dependent (section
+152 works it out from the relationships, ages, abodes and support stated). 156 agree; the five that
+do not are filers Direct File treats as another's dependent on their word alone, which section 152
+cannot find from what Direct File asks (`tests/test_directfile.py`). Where Direct File follows the Service's
 reading of the law, the Service's reading is encoded: an age is reckoned as the Service reckons it
 where it says so (sec1.brac's `age_as_reckoned`); section 32's credit comes from the table of 32(f)
 (`cases/title26/eic_tables.brac`, from the same PDF as the Tax Table, by `tools/i1040tt.py`); and
@@ -210,7 +237,11 @@ Off to the right of the pages on the site is an interview for the tax section 1 
 fact a rule still needs and the person it is about would attest, leaving an argument the rules do not
 settle (which household, which child) to the answer; a premise known to fail ends its rule, so only
 live rules ask. Each answer lets the walk go further, until nothing is left to ask and the goal is
-decided as far as the rules are written. `site/form.py` keeps the answers as a ledger, and Python runs
+decided as far as the rules are written. What a rule takes every one of, as `sum of` does, is asked
+for again with the answers so far, until the person says there is no more: wages from one employer
+are not all of the wages. Only what is counted is asked for again; a rule that needs one household
+asks for one. Each question is worded as its `asks` says, with the gloss beside it; a name is typed
+as the person likes (`Acme Corp.` is `acme_corp`), and those given already are offered again. `site/form.py` keeps the answers as a ledger, and Python runs
 in the page under Pyodide (`site/engine.js`), on the same `bracton` package and rules, which the build
 packs into `engine.json`. Each step of the proof links to the rule on its sheet.
 

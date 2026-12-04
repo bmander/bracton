@@ -11,7 +11,7 @@ use rules.title26.sec25A
 # of the next $1,500 = $2,000 + $375 = $2,375. Modified AGI $50,000 is not over $80,000, so (d)
 # takes nothing. (i): 40% of $2,375 = $950 refundable.
 event individual(ana) on 2025-04-15 attested by ana
-assume gross_income(ana, 2024) = $50,000
+event income_item(ana, 2024, compensation, wages) = $50,000 on 2025-04-15 attested by ana
 event academic_period_begins(ana, ana, fall_2024) = 2024-08-26 on 2025-04-15 attested by ana
 event meets_hea_484a1(ana, ana, fall_2024) on 2025-04-15 attested by ana
 event half_time_workload(ana, ana, fall_2024) on 2025-04-15 attested by ana
@@ -31,8 +31,10 @@ expect refundable_credit(ana, 2024, sec25A) = $950
 # and $5,000 / $10,000 = 1/2: the credit is reduced by half of $2,500, to $1,250. (i): 40% of
 # $1,250 = $500.
 event individual(ben) on 2024-04-15 attested by ben
-assume gross_income(ben, 2023) = $85,000
-event deduction_151(ben, cal, 2023) on 2024-04-15 attested by ben
+event income_item(ben, 2023, compensation, wages) = $85,000 on 2024-04-15 attested by ben
+event relationship_152(ben, cal) = :son_or_daughter on 2024-04-15 attested by ben
+event born(cal) = 2005-06-15 on 2024-04-15 attested by cal
+event nights_with(ben, cal, 2023) = 365 on 2024-04-15 attested by ben
 event academic_period_begins(ben, cal, spring_2023) = 2023-01-09 on 2024-04-15 attested by ben
 event academic_period_begins(ben, cal, fall_2023) = 2023-08-28 on 2024-04-15 attested by ben
 event meets_hea_484a1(ben, cal, fall_2023) on 2024-04-15 attested by ben
@@ -56,10 +58,14 @@ expect refundable_credit(ben, 2023, sec25A) = $500
 event individual(dee_and_eli) on 2023-04-15 attested by dee_and_eli
 event spouse_at_close(dee_and_eli, 2022) on 2023-04-15 attested by dee_and_eli
 event joint_return(dee_and_eli, 2022) on 2023-04-15 attested by dee_and_eli
-assume gross_income(dee_and_eli, 2022) = $165,000
+event income_item(dee_and_eli, 2022, compensation, wages) = $170,000 on 2023-04-15 attested by dee_and_eli
 event excluded_911_931_933(dee_and_eli, 2022, sec911) = $5,000 on 2023-04-15 attested by dee_and_eli
-event deduction_151(dee_and_eli, fay, 2022) on 2023-04-15 attested by dee_and_eli
-event deduction_151(dee_and_eli, gus, 2022) on 2023-04-15 attested by dee_and_eli
+event relationship_152(dee_and_eli, fay) = :son_or_daughter on 2023-04-15 attested by dee_and_eli
+event born(fay) = 2004-06-15 on 2023-04-15 attested by fay
+event nights_with(dee_and_eli, fay, 2022) = 365 on 2023-04-15 attested by dee_and_eli
+event relationship_152(dee_and_eli, gus) = :son_or_daughter on 2023-04-15 attested by dee_and_eli
+event born(gus) = 2004-06-15 on 2023-04-15 attested by gus
+event nights_with(dee_and_eli, gus, 2022) = 365 on 2023-04-15 attested by dee_and_eli
 event academic_period_begins(dee_and_eli, fay, fall_2022) = 2022-08-29 on 2023-04-15 attested by dee_and_eli
 event academic_period_begins(dee_and_eli, gus, fall_2022) = 2022-09-06 on 2023-04-15 attested by dee_and_eli
 event meets_hea_484a1(dee_and_eli, fay, fall_2022) on 2023-04-15 attested by dee_and_eli
@@ -88,7 +94,7 @@ expect refundable_credit(dee_and_eli, 2022, sec25A) = $1,000
 # $10,000 = $2,000. None of it is refundable: (i) takes 40% of an American Opportunity Tax Credit
 # of nothing.
 event individual(hal) on 2025-04-15 attested by hal
-assume gross_income(hal, 2024) = $40,000
+event income_item(hal, 2024, compensation, wages) = $40,000 on 2025-04-15 attested by hal
 event academic_period_begins(hal, hal, spring_2024) = 2024-01-08 on 2025-04-15 attested by hal
 event academic_period_begins(hal, hal, fall_2024) = 2024-08-26 on 2025-04-15 attested by hal
 event meets_hea_484a1(hal, hal, spring_2024) on 2025-04-15 attested by hal
@@ -110,9 +116,13 @@ expect refundable_credit(hal, 2024, sec25A) = $0
 # kim, whose $6,000 goes to the Lifetime Learning Credit: 20% of $6,000 = $1,200. (a): $2,500 +
 # $1,200 = $3,700. (i): 40% of $2,500 = $1,000.
 event individual(ivy) on 2025-04-15 attested by ivy
-assume gross_income(ivy, 2024) = $60,000
-event deduction_151(ivy, jo, 2024) on 2025-04-15 attested by ivy
-event deduction_151(ivy, kim, 2024) on 2025-04-15 attested by ivy
+event income_item(ivy, 2024, compensation, wages) = $60,000 on 2025-04-15 attested by ivy
+event relationship_152(ivy, jo) = :son_or_daughter on 2025-04-15 attested by ivy
+event born(jo) = 2006-06-15 on 2025-04-15 attested by jo
+event nights_with(ivy, jo, 2024) = 366 on 2025-04-15 attested by ivy
+event relationship_152(ivy, kim) = :son_or_daughter on 2025-04-15 attested by ivy
+event born(kim) = 2006-06-15 on 2025-04-15 attested by kim
+event nights_with(ivy, kim, 2024) = 366 on 2025-04-15 attested by ivy
 event academic_period_begins(ivy, jo, fall_2024) = 2024-08-26 on 2025-04-15 attested by ivy
 event academic_period_begins(ivy, kim, fall_2024) = 2024-08-26 on 2025-04-15 attested by ivy
 event meets_hea_484a1(ivy, jo, fall_2024) on 2025-04-15 attested by ivy
@@ -143,7 +153,7 @@ event elects_american_opportunity(lou, lou, 2022) on 2023-04-15 attested by lou
 event elects_american_opportunity(lou, lou, 2023) on 2024-04-15 attested by lou
 event elects_american_opportunity(lou, lou, 2024) on 2025-04-15 attested by lou
 event individual(lou) on 2025-04-15 attested by lou
-assume gross_income(lou, 2024) = $30,000
+event income_item(lou, 2024, compensation, wages) = $30,000 on 2025-04-15 attested by lou
 event academic_period_begins(lou, lou, fall_2024) = 2024-08-26 on 2025-04-15 attested by lou
 event meets_hea_484a1(lou, lou, fall_2024) on 2025-04-15 attested by lou
 event half_time_workload(lou, lou, fall_2024) on 2025-04-15 attested by lou
@@ -161,7 +171,7 @@ expect refundable_credit(lou, 2024, sec25A) = $0
 # half the normal load, so by (b)(2)(B) the American Opportunity Tax Credit he elects is not
 # allowed, and his $3,000 goes to the Lifetime Learning Credit: 20% = $600.
 event individual(ned) on 2025-04-15 attested by ned
-assume gross_income(ned, 2024) = $45,000
+event income_item(ned, 2024, compensation, wages) = $45,000 on 2025-04-15 attested by ned
 event academic_period_begins(ned, ned, fall_2024) = 2024-08-26 on 2025-04-15 attested by ned
 event meets_hea_484a1(ned, ned, fall_2024) on 2025-04-15 attested by ned
 event expenses_paid_25A(ned, ned, fall_2024, 2024, tuition_and_fees) = $3,000 on 2025-04-15 attested by ned
@@ -178,7 +188,7 @@ expect credit(ned, 2024, sec25A) = $600
 # beginning in 2024, and $1,000 for a term beginning May 19, 2025, which is not, and so counts in
 # no year. $2,000 + $1,500 = $3,500: $2,000 + 25% of $1,500 = $2,375; 40% of it $950.
 event individual(oli) on 2025-04-15 attested by oli
-assume gross_income(oli, 2024) = $50,000
+event income_item(oli, 2024, compensation, wages) = $50,000 on 2025-04-15 attested by oli
 event academic_period_begins(oli, oli, fall_2024) = 2024-08-26 on 2025-04-15 attested by oli
 event academic_period_begins(oli, oli, spring_2025) = 2025-01-13 on 2025-04-15 attested by oli
 event academic_period_begins(oli, oli, summer_2025) = 2025-05-19 on 2025-04-15 attested by oli
@@ -198,7 +208,7 @@ expect refundable_credit(oli, 2024, sec25A) = $950
 # 9. A scholarship, (g)(2): $6,000 of fall tuition less a $3,000 scholarship excludable under
 # section 117 allocable to the term = $3,000: $2,000 + 25% of $1,000 = $2,250; 40% of it $900.
 event individual(pat) on 2025-04-15 attested by pat
-assume gross_income(pat, 2024) = $20,000
+event income_item(pat, 2024, compensation, wages) = $20,000 on 2025-04-15 attested by pat
 event academic_period_begins(pat, pat, fall_2024) = 2024-08-26 on 2025-04-15 attested by pat
 event meets_hea_484a1(pat, pat, fall_2024) on 2025-04-15 attested by pat
 event half_time_workload(pat, pat, fall_2024) on 2025-04-15 attested by pat
@@ -218,7 +228,7 @@ expect refundable_credit(pat, 2024, sec25A) = $900
 event individual(quinn) on 2025-04-15 attested by quinn
 event born(quinn) = 2007-06-15 on 2025-04-15 attested by quinn
 event parent_alive_at_close(quinn, 2024) on 2025-04-15 attested by quinn
-assume gross_income(quinn, 2024) = $10,000
+event income_item(quinn, 2024, compensation, wages) = $10,000 on 2025-04-15 attested by quinn
 event academic_period_begins(quinn, quinn, fall_2024) = 2024-08-26 on 2025-04-15 attested by quinn
 event meets_hea_484a1(quinn, quinn, fall_2024) on 2025-04-15 attested by quinn
 event half_time_workload(quinn, quinn, fall_2024) on 2025-04-15 attested by quinn
@@ -234,7 +244,7 @@ expect refundable_credit(quinn, 2024, sec25A) = $0
 # 11. Married, filing separately: (g)(6) applies the section only on a joint return. Nothing.
 event individual(ray) on 2025-04-15 attested by ray
 event spouse_at_close(ray, 2024) on 2025-04-15 attested by ray
-assume gross_income(ray, 2024) = $40,000
+event income_item(ray, 2024, compensation, wages) = $40,000 on 2025-04-15 attested by ray
 event academic_period_begins(ray, ray, fall_2024) = 2024-08-26 on 2025-04-15 attested by ray
 event meets_hea_484a1(ray, ray, fall_2024) on 2025-04-15 attested by ray
 event half_time_workload(ray, ray, fall_2024) on 2025-04-15 attested by ray
@@ -252,8 +262,10 @@ expect refundable_credit(ray, 2024, sec25A) = $0
 # treated as his, and her statement as received by him: his credit is $2,500, 40% of it $1,000.
 # She is allowed none.
 event individual(sam) on 2025-04-15 attested by sam
-assume gross_income(sam, 2024) = $70,000
-event deduction_151(sam, tia, 2024) on 2025-04-15 attested by sam
+event income_item(sam, 2024, compensation, wages) = $70,000 on 2025-04-15 attested by sam
+event relationship_152(sam, tia) = :son_or_daughter on 2025-04-15 attested by sam
+event born(tia) = 2006-06-15 on 2025-04-15 attested by tia
+event nights_with(sam, tia, 2024) = 366 on 2025-04-15 attested by sam
 event academic_period_begins(sam, tia, fall_2024) = 2024-08-26 on 2025-04-15 attested by sam
 event meets_hea_484a1(sam, tia, fall_2024) on 2025-04-15 attested by sam
 event half_time_workload(sam, tia, fall_2024) on 2025-04-15 attested by sam
@@ -262,7 +274,7 @@ event taxpayer_id(sam, tia, 2024) on 2025-04-15 attested by sam
 event tin_issued_in_time_25A(sam, tia, 2024) on 2025-04-15 attested by sam
 event institution_ein_included(sam, tia, 2024) on 2025-04-15 attested by sam
 event individual(tia) on 2025-04-15 attested by tia
-assume gross_income(tia, 2024) = $8,000
+event income_item(tia, 2024, compensation, wages) = $8,000 on 2025-04-15 attested by tia
 event academic_period_begins(tia, tia, fall_2024) = 2024-08-26 on 2025-04-15 attested by tia
 event expenses_paid_25A(tia, tia, fall_2024, 2024, tuition_and_fees) = $4,000 on 2025-04-15 attested by tia
 event payee_statement_6050S(tia, tia, 2024) on 2025-04-15 attested by tia
@@ -274,7 +286,7 @@ expect credit(tia, 2024, sec25A) = $0
 # credit is reduced by all of it. A Lifetime Learning Credit of 20% of $5,000 = $1,000 comes to
 # nothing.
 event individual(uma) on 2025-04-15 attested by uma
-assume gross_income(uma, 2024) = $90,000
+event income_item(uma, 2024, compensation, wages) = $90,000 on 2025-04-15 attested by uma
 event academic_period_begins(uma, uma, fall_2024) = 2024-08-26 on 2025-04-15 attested by uma
 event expenses_paid_25A(uma, uma, fall_2024, 2024, tuition_and_fees) = $5,000 on 2025-04-15 attested by uma
 event taxpayer_id(uma, uma, 2024) on 2025-04-15 attested by uma
@@ -284,7 +296,7 @@ expect credit(uma, 2024, sec25A) = $0
 # 14. The Lifetime Learning Credit reduced: $14,000 of tuition, capped at $10,000: 20% = $2,000.
 # Modified AGI $82,000 is $2,000 over $80,000, a ratio of 1/5: $2,000 - $400 = $1,600.
 event individual(vic) on 2025-04-15 attested by vic
-assume gross_income(vic, 2024) = $82,000
+event income_item(vic, 2024, compensation, wages) = $82,000 on 2025-04-15 attested by vic
 event academic_period_begins(vic, vic, fall_2024) = 2024-08-26 on 2025-04-15 attested by vic
 event expenses_paid_25A(vic, vic, fall_2024, 2024, tuition_and_fees) = $14,000 on 2025-04-15 attested by vic
 event taxpayer_id(vic, vic, 2024) on 2025-04-15 attested by vic
@@ -298,7 +310,7 @@ expect refundable_credit(vic, 2024, sec25A) = $0
 # $2,000 does not go to the Lifetime Learning Credit: an American Opportunity Tax Credit is
 # allowed for the student, and (c)(2)(A) keeps out all his expenses.
 event individual(wes) on 2025-04-15 attested by wes
-assume gross_income(wes, 2024) = $35,000
+event income_item(wes, 2024, compensation, wages) = $35,000 on 2025-04-15 attested by wes
 event academic_period_begins(wes, wes, spring_2024) = 2024-01-08 on 2025-04-15 attested by wes
 event academic_period_begins(wes, wes, fall_2024) = 2024-08-26 on 2025-04-15 attested by wes
 event meets_hea_484a1(wes, wes, spring_2024) on 2025-04-15 attested by wes
@@ -317,8 +329,10 @@ expect refundable_credit(wes, 2024, sec25A) = $800
 # 16. No taxpayer identification number for the student on the return, (g)(1)(A): no credit for
 # her expenses under either part, though they would have given $2,500.
 event individual(xan) on 2025-04-15 attested by xan
-assume gross_income(xan, 2024) = $50,000
-event deduction_151(xan, yul, 2024) on 2025-04-15 attested by xan
+event income_item(xan, 2024, compensation, wages) = $50,000 on 2025-04-15 attested by xan
+event relationship_152(xan, yul) = :son_or_daughter on 2025-04-15 attested by xan
+event born(yul) = 2006-06-15 on 2025-04-15 attested by yul
+event nights_with(xan, yul, 2024) = 366 on 2025-04-15 attested by xan
 event academic_period_begins(xan, yul, fall_2024) = 2024-08-26 on 2025-04-15 attested by xan
 event meets_hea_484a1(xan, yul, fall_2024) on 2025-04-15 attested by xan
 event half_time_workload(xan, yul, fall_2024) on 2025-04-15 attested by xan

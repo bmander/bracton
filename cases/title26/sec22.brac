@@ -9,7 +9,7 @@ use rules.title26.sec22
 # ($8,000 - $7,500) / 2 = $2,750; 15% of it is $412.50
 event individual(ann) on 2025-04-15 attested by ann
 event born(ann) = 1957-06-15 on 2025-04-15 attested by ann
-assume gross_income(ann, 2024) = $8,000
+event income_item(ann, 2024, compensation, wages) = $8,000 on 2025-04-15 attested by ann
 event excluded_benefits_22(ann, ann, 2024, social_security) = $2,000 on 2025-04-15 attested by ann
 expect section_22_amount(ann, 2024) = $2,750
 expect credit(ann, 2024, sec22) = $412.50
@@ -22,7 +22,7 @@ event spouse_on_return(the_bakers, bo, 2024) on 2025-04-15 attested by the_baker
 event spouse_on_return(the_bakers, bea, 2024) on 2025-04-15 attested by the_bakers
 event born(bo) = 1954-06-15 on 2025-04-15 attested by bo
 event born(bea) = 1958-06-15 on 2025-04-15 attested by bea
-assume gross_income(the_bakers, 2024) = $12,000
+event income_item(the_bakers, 2024, compensation, wages) = $12,000 on 2025-04-15 attested by the_bakers
 event excluded_benefits_22(the_bakers, bo, 2024, social_security) = $1,500 on 2025-04-15 attested by the_bakers
 event excluded_benefits_22(the_bakers, bea, 2024, railroad_retirement) = $500 on 2025-04-15 attested by the_bakers
 expect credit(the_bakers, 2024, sec22) = $675
@@ -36,7 +36,7 @@ event spouse_on_return(the_cruzes, cy, 2024) on 2025-04-15 attested by the_cruze
 event spouse_on_return(the_cruzes, cam, 2024) on 2025-04-15 attested by the_cruzes
 event born(cy) = 1956-06-15 on 2025-04-15 attested by cy
 event born(cam) = 1964-06-15 on 2025-04-15 attested by cam
-assume gross_income(the_cruzes, 2024) = $10,000
+event income_item(the_cruzes, 2024, compensation, wages) = $10,000 on 2025-04-15 attested by the_cruzes
 expect initial_amount_22(the_cruzes, 2024) = $5,000
 expect credit(the_cruzes, 2024, sec22) = $750
 
@@ -47,7 +47,7 @@ event individual(dee) on 2025-04-15 attested by dee
 event born(dee) = 1966-06-15 on 2025-04-15 attested by dee
 event retired_disabled_22(dee, dee, 2024) on 2025-04-15 attested by dee
 event disability_income_22(dee, dee, 2024) = $3,000 on 2025-04-15 attested by dee
-assume gross_income(dee, 2024) = $6,000
+event income_item(dee, 2024, compensation, wages) = $6,000 on 2025-04-15 attested by dee
 expect initial_amount_22(dee, 2024) = $3,000
 expect credit(dee, 2024, sec22) = $450
 
@@ -66,7 +66,7 @@ event retired_disabled_22(the_eads, eve, 2024) on 2025-04-15 attested by the_ead
 event disability_income_22(the_eads, eve, 2024) = $1,200 on 2025-04-15 attested by the_eads
 event excluded_benefits_22(the_eads, ed, 2024, veterans_affairs) = $800 on 2025-04-15 attested by the_eads
 event benefits_104a4_22(the_eads, ed, 2024) = $300 on 2025-04-15 attested by the_eads
-assume gross_income(the_eads, 2024) = $11,000
+event income_item(the_eads, 2024, compensation, wages) = $11,000 on 2025-04-15 attested by the_eads
 expect initial_amount_22(the_eads, 2024) = $6,200
 expect reduction_22(the_eads, 2024) = $500
 expect credit(the_eads, 2024, sec22) = $780
@@ -86,7 +86,7 @@ event retired_disabled_22(the_fays, flo, 2024) on 2025-04-15 attested by the_fay
 event disability_income_22(the_fays, fred, 2024) = $2,000 on 2025-04-15 attested by the_fays
 event disability_income_22(the_fays, flo, 2024) = $1,500 on 2025-04-15 attested by the_fays
 event excluded_benefits_22(the_fays, flo, 2024, workmens_compensation) = $400 on 2025-04-15 attested by the_fays
-assume gross_income(the_fays, 2024) = $10,000
+event income_item(the_fays, 2024, compensation, wages) = $10,000 on 2025-04-15 attested by the_fays
 expect initial_amount_22(the_fays, 2024) = $3,500
 expect credit(the_fays, 2024, sec22) = $465
 
@@ -96,34 +96,34 @@ event individual(gil) on 2025-04-15 attested by gil
 event spouse_at_close(gil, 2024) on 2025-04-15 attested by gil
 event lived_apart_22(gil, 2024) on 2025-04-15 attested by gil
 event born(gil) = 1954-06-15 on 2025-04-15 attested by gil
-assume gross_income(gil, 2024) = $6,000
+event income_item(gil, 2024, compensation, wages) = $6,000 on 2025-04-15 attested by gil
 expect credit(gil, 2024, sec22) = $487.50
 
 # (e)(1): the same, but living with his spouse: no credit without a joint return
 event individual(hal) on 2025-04-15 attested by hal
 event spouse_at_close(hal, 2024) on 2025-04-15 attested by hal
 event born(hal) = 1954-06-15 on 2025-04-15 attested by hal
-assume gross_income(hal, 2024) = $6,000
+event income_item(hal, 2024, compensation, wages) = $6,000 on 2025-04-15 attested by hal
 expect no credit(hal, 2024, sec22)
 
 # (b): single, 64 and not retired on disability, is not a qualified individual
 event individual(ivy) on 2025-04-15 attested by ivy
 event born(ivy) = 1960-06-15 on 2025-04-15 attested by ivy
-assume gross_income(ivy, 2024) = $5,000
+event income_item(ivy, 2024, compensation, wages) = $5,000 on 2025-04-15 attested by ivy
 expect no credit(ivy, 2024, sec22)
 
 # (f): single, 70, a nonresident alien: no credit
 event individual(jo) on 2025-04-15 attested by jo
 event born(jo) = 1954-06-15 on 2025-04-15 attested by jo
-assume nonresident_alien(jo, 2024)
-assume gross_income(jo, 2024) = $5,000
+event alien(jo, 2024) on 2025-04-15 attested by jo
+event income_item(jo, 2024, compensation, wages) = $5,000 on 2025-04-15 attested by jo
 expect no credit(jo, 2024, sec22)
 
 # (d): single, 72, adjusted gross income $20,000: ($20,000 - $7,500) / 2 = $6,250 is more than
 # the $5,000 initial amount, so nothing is left, and 15% of nothing is nothing
 event individual(kim) on 2025-04-15 attested by kim
 event born(kim) = 1952-06-15 on 2025-04-15 attested by kim
-assume gross_income(kim, 2024) = $20,000
+event income_item(kim, 2024, compensation, wages) = $20,000 on 2025-04-15 attested by kim
 expect section_22_amount(kim, 2024) = $0
 expect credit(kim, 2024, sec22) = $0
 
@@ -132,24 +132,23 @@ expect credit(kim, 2024, sec22) = $0
 # $5,000 - ($9,000 - $7,500) / 2 = $4,250; 15% is $637.50
 event individual(lou) on 1988-04-15 attested by lou
 event born(lou) = 1918-06-15 on 1988-04-15 attested by lou
-assume gross_income(lou, 1987) = $9,000
+event income_item(lou, 1987, compensation, wages) = $9,000 on 1988-04-15 attested by lou
 expect credit(lou, 1987, sec22) = $637.50
 
 # 1984, the first year of the present text, when the list of section 62 read otherwise: adjusted
 # gross income is an open issue, and so the credit
 event individual(lin) on 1985-04-15 attested by lin
 event born(lin) = 1918-06-15 on 1985-04-15 attested by lin
-assume gross_income(lin, 1984) = $9,000
+event income_item(lin, 1984, compensation, wages) = $9,000 on 1985-04-15 attested by lin
 expect undecided credit(lin, 1984, sec22) because "before 1987 the list was otherwise"
 
 # ages from the day of birth: one born December 31, 1959 has attained 65 by the close of 2024, one
-# born January 1, 1960 has not; and one born June 15, 1959, whose taxable year ends June 14, 2025,
+# born January 1, 1960 has not; and one born June 15, 1959, whose fiscal year ends May 31, 2025,
 # has attained only 65 by its close, the birthday that year falling after it
 event born(nan) = 1959-12-31 on 2025-04-15 attested by nan
 event born(ora) = 1960-01-01 on 2025-04-15 attested by ora
 event born(pip) = 1959-06-15 on 2025-04-15 attested by pip
-event year_begins(pip, 2024) = 2024-06-15 on 2025-07-15 attested by pip
-event year_ends(pip, 2024) = 2025-06-14 on 2025-07-15 attested by pip
+event fiscal_year(pip, 2024) = may on 2025-07-15 attested by pip
 expect age_at_close(nan, 2024) = 65
 expect age_at_close(ora, 2024) = 64
 expect age_at_close(pip, 2024) = 65

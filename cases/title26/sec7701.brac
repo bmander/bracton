@@ -5,7 +5,7 @@ use rules.title26.sec7701
 
 # An individual, as in the 2018 case of section 1: the table in 1(c)
 event individual(ana) on 2019-04-15 attested by ana
-assume gross_income(ana, 2018) = $62,000
+event income_item(ana, 2018, compensation, wages) = $62,000 on 2019-04-15 attested by ana
 assume deduction_199A(ana, 2018) = $0
 expect tax_imposed(ana, 2018) = $6,939.50
 
@@ -13,7 +13,7 @@ expect tax_imposed(ana, 2018) = $6,939.50
 # say which she is: her tax is undecided, and so is each kind.
 event individual(cora) on 2019-04-15 attested by cora
 event corporation(cora) on 2019-04-15 attested by cora
-assume gross_income(cora, 2018) = $62,000
+event income_item(cora, 2018, compensation, wages) = $62,000 on 2019-04-15 attested by cora
 assume deduction_199A(cora, 2018) = $0
 expect undecided tax_imposed(cora, 2018) because "cannot both be so"
 expect undecided individual(cora) because "individual(cora) and corporation(cora) cannot both be so"
@@ -23,7 +23,7 @@ expect undecided corporation(cora)
 event estate(estate_of_fox) on 2019-04-15 attested by estate_of_fox
 event trust_arrangement(estate_of_fox) = will on 2019-04-15 attested by estate_of_fox
 answer conserving_purpose(estate_of_fox) is yes on 2019-04-15 by estate_of_fox for estate_of_fox because "it holds the estate for the heirs"
-assume gross_income(estate_of_fox, 2018) = $9,150
+event income_item(estate_of_fox, 2018, interest, investments) = $9,150 on 2019-04-15 attested by estate_of_fox
 assume deductions_allowed(estate_of_fox, 2018) = $0
 expect undecided tax_imposed(estate_of_fox, 2018) because "trust(estate_of_fox) and estate(estate_of_fox) cannot both be so"
 
@@ -31,7 +31,7 @@ expect undecided tax_imposed(estate_of_fox, 2018) because "trust(estate_of_fox) 
 # the tax turns on the question
 event estate(estate_of_gray) on 2019-04-15 attested by estate_of_gray
 event trust_arrangement(estate_of_gray) = will on 2019-04-15 attested by estate_of_gray
-assume gross_income(estate_of_gray, 2018) = $9,150
+event income_item(estate_of_gray, 2018, interest, investments) = $9,150 on 2019-04-15 attested by estate_of_gray
 assume deductions_allowed(estate_of_gray, 2018) = $0
 expect undecided tax_imposed(estate_of_gray, 2018) because "may both be so"
 expect asks conserving_purpose(estate_of_gray)

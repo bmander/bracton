@@ -12,7 +12,7 @@ event born(ana) = 1991-06-15 on 2022-04-15 attested by ana
 event abode_in_us_over_half(ana, 2021) on 2022-04-15 attested by ana
 event tins_on_return_32(ana, 2021) on 2022-04-15 attested by ana
 event wages_includible(ana, 2021) = $9,000 on 2022-04-15 attested by ana
-assume gross_income(ana, 2021) = $9,000
+event income_item(ana, 2021, compensation, wages) = $9,000 on 2022-04-15 attested by ana
 expect credit(ana, 2021, sec32) = $1,377
 
 # age 22, $15,000: 15.3% of $9,820 = $1,502.46, less 15.3% of the $3,390 over $11,610 ($518.67)
@@ -21,7 +21,7 @@ event born(ben) = 1999-06-15 on 2022-04-15 attested by ben
 event abode_in_us_over_half(ben, 2021) on 2022-04-15 attested by ben
 event tins_on_return_32(ben, 2021) on 2022-04-15 attested by ben
 event wages_includible(ben, 2021) = $15,000 on 2022-04-15 attested by ben
-assume gross_income(ben, 2021) = $15,000
+event income_item(ben, 2021, compensation, wages) = $15,000 on 2022-04-15 attested by ben
 expect credit(ben, 2021, sec32) = $983.79
 
 # age 70, no maximum in 2021; self-employed, $6,000 of net earnings, AGI $6,000: 15.3% of $6,000
@@ -30,7 +30,7 @@ event born(cy) = 1951-06-15 on 2022-04-15 attested by cy
 event abode_in_us_over_half(cy, 2021) on 2022-04-15 attested by cy
 event tins_on_return_32(cy, 2021) on 2022-04-15 attested by cy
 event self_employment_earnings(cy, 2021) = $6,000 on 2022-04-15 attested by cy
-assume gross_income(cy, 2021) = $6,000
+event income_item(cy, 2021, compensation, wages) = $6,000 on 2022-04-15 attested by cy
 expect credit(cy, 2021, sec32) = $918
 
 # AGI over earned income: $9,000 earned, but $13,000 AGI: $1,377 or the limit, $1,502.46 less
@@ -40,7 +40,7 @@ event born(dee) = 1981-06-15 on 2022-04-15 attested by dee
 event abode_in_us_over_half(dee, 2021) on 2022-04-15 attested by dee
 event tins_on_return_32(dee, 2021) on 2022-04-15 attested by dee
 event wages_includible(dee, 2021) = $9,000 on 2022-04-15 attested by dee
-assume gross_income(dee, 2021) = $13,000
+event income_item(dee, 2021, compensation, wages) = $13,000 on 2022-04-15 attested by dee
 expect credit(dee, 2021, sec32) = $1,289.79
 
 # a pension is not earned income: $9,000 of wages and $4,000 of pension counted in earned income
@@ -51,8 +51,8 @@ event abode_in_us_over_half(eve, 2021) on 2022-04-15 attested by eve
 event tins_on_return_32(eve, 2021) on 2022-04-15 attested by eve
 event wages_includible(eve, 2021) = $13,000 on 2022-04-15 attested by eve
 event not_earned_32(eve, 2021, pension) = $4,000 on 2022-04-15 attested by eve
-assume gross_income(eve, 2021) = $9,000
-expect earned_income_figured(eve, 2021) = $9,000
+event income_item(eve, 2021, compensation, wages) = $9,000 on 2022-04-15 attested by eve
+expect earned_income_32(eve, 2021) = $9,000
 expect credit(eve, 2021, sec32) = $1,377
 
 # age 19 is old enough in 2021; and $10,000 of disqualified income is not over (i)(1)'s $10,000
@@ -61,41 +61,43 @@ event born(fay) = 2002-06-15 on 2022-04-15 attested by fay
 event abode_in_us_over_half(fay, 2021) on 2022-04-15 attested by fay
 event tins_on_return_32(fay, 2021) on 2022-04-15 attested by fay
 event wages_includible(fay, 2021) = $9,000 on 2022-04-15 attested by fay
-assume gross_income(fay, 2021) = $9,000
+event income_item(fay, 2021, compensation, wages) = $9,000 on 2022-04-15 attested by fay
 event disqualified_item(fay, 2021, interest_dividends) = $10,000 on 2022-04-15 attested by fay
 expect credit(fay, 2021, sec32) = $1,377
 
-# a taxable year of less than 12 months: gus's first, from March 1 to December 31, 2021, gets no
-# credit; hal's, closed by his death on August 31, 2021, does: 15.3% of $9,000
+# a taxable year of less than 12 months: gus's, from March 1 to December 31, 2021, made when he
+# changed from a fiscal year ending in February to the calendar year, gets no credit; hal's, closed by
+# his death on August 31, 2021, does: 15.3% of $9,000
 event individual(gus) on 2022-04-15 attested by gus
 event born(gus) = 1991-06-15 on 2022-04-15 attested by gus
-event year_begins(gus, 2021) = 2021-03-01 on 2022-04-15 attested by gus
+event fiscal_year(gus, 2021) = february on 2022-04-15 attested by gus
+event short_return(gus, 2021) on 2022-04-15 attested by gus
+event period_changed_to(gus, 2021) = december on 2022-04-15 attested by gus
 event abode_in_us_over_half(gus, 2021) on 2022-04-15 attested by gus
 event tins_on_return_32(gus, 2021) on 2022-04-15 attested by gus
 event wages_includible(gus, 2021) = $9,000 on 2022-04-15 attested by gus
-assume gross_income(gus, 2021) = $9,000
+event income_item(gus, 2021, compensation, wages) = $9,000 on 2022-04-15 attested by gus
 expect short_taxable_year(gus, 2021)
 expect no credit(gus, 2021, sec32)
 event individual(hal) on 2022-04-15 attested by hal
 event born(hal) = 1971-06-15 on 2022-04-15 attested by hal
-event year_ends(hal, 2021) = 2021-08-31 on 2022-04-15 attested by hal
-event closed_by_death(hal, 2021) on 2022-04-15 attested by hal
+event short_return(hal, 2021) on 2022-04-15 attested by hal
+event died(hal, 2021) = 2021-08-31 on 2022-04-15 attested by hal
 event abode_in_us_over_half(hal, 2021) on 2022-04-15 attested by hal
 event tins_on_return_32(hal, 2021) on 2022-04-15 attested by hal
 event wages_includible(hal, 2021) = $9,000 on 2022-04-15 attested by hal
-assume gross_income(hal, 2021) = $9,000
+event income_item(hal, 2021, compensation, wages) = $9,000 on 2022-04-15 attested by hal
 expect short_taxable_year(hal, 2021)
 expect credit(hal, 2021, sec32) = $1,377
 
 # a fiscal year from July 1, 2021 to June 30, 2022 covers 12 months
-event year_begins(ida, 2021) = 2021-07-01 on 2022-09-15 attested by ida
-event year_ends(ida, 2021) = 2022-06-30 on 2022-09-15 attested by ida
+event fiscal_year(ida, 2021) = june on 2022-09-15 attested by ida
 event individual(ida) on 2022-09-15 attested by ida
 event born(ida) = 1991-06-15 on 2022-09-15 attested by ida
 event abode_in_us_over_half(ida, 2021) on 2022-09-15 attested by ida
 event tins_on_return_32(ida, 2021) on 2022-09-15 attested by ida
 event wages_includible(ida, 2021) = $9,000 on 2022-09-15 attested by ida
-assume gross_income(ida, 2021) = $9,000
+event income_item(ida, 2021, compensation, wages) = $9,000 on 2022-09-15 attested by ida
 expect no short_taxable_year(ida, 2021)
 expect credit(ida, 2021, sec32) = $1,377
 
@@ -110,3 +112,24 @@ event born(ned) = 1995-11-20 on 2022-04-15 attested by ned
 expect age_at_close(nia, 2021) = 18
 expect age_at_close(ned, 2021) = 26
 expect of_age_32(the_ngs, 2021)
+
+# (c)(2)(B)(vi): age 30, wages of $6,000 and $3,000 of combat pay section 112 excludes, which she
+# elects to treat as earned income. Earned income is $6,000; the credit counts $9,000: 15.3% of it,
+# $1,377. Without the election, 15.3% of $6,000, $918
+event individual(zoe) on 2022-04-15 attested by zoe
+event born(zoe) = 1991-06-15 on 2022-04-15 attested by zoe
+event abode_in_us_over_half(zoe, 2021) on 2022-04-15 attested by zoe
+event tins_on_return_32(zoe, 2021) on 2022-04-15 attested by zoe
+event wages_includible(zoe, 2021) = $6,000 on 2022-04-15 attested by zoe
+event income_item(zoe, 2021, compensation, wages) = $6,000 on 2022-04-15 attested by zoe
+event combat_pay_elected(zoe, 2021) = $3,000 on 2022-04-15 attested by zoe
+expect earned_income_32(zoe, 2021) = $6,000
+expect credit(zoe, 2021, sec32) = $1,377
+
+event individual(yan) on 2022-04-15 attested by yan
+event born(yan) = 1991-06-15 on 2022-04-15 attested by yan
+event abode_in_us_over_half(yan, 2021) on 2022-04-15 attested by yan
+event tins_on_return_32(yan, 2021) on 2022-04-15 attested by yan
+event wages_includible(yan, 2021) = $6,000 on 2022-04-15 attested by yan
+event income_item(yan, 2021, compensation, wages) = $6,000 on 2022-04-15 attested by yan
+expect credit(yan, 2021, sec32) = $918

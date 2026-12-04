@@ -135,6 +135,14 @@
   .form-sheet .q label { display: flex; flex-direction: column; gap: 3px; font-size: 14px; font-weight: 600; }
   .form-sheet .q label span { font-weight: 400; color: var(--sheet-soft); }
   .form-sheet .q .problem { color: #a3261b; font-size: 15px; margin: 6px 0 0; }
+  .form-sheet .q details.rules { margin: 0 0 6px; font-size: 15px; color: var(--sheet-soft); }
+  .form-sheet .q details.rules summary { cursor: pointer; width: max-content; }
+  .form-sheet .q details.rules p { margin: 4px 0 0; font-family: var(--serif); font-style: italic; }
+  .form-sheet .q .given { list-style: none; margin: 0 0 8px; padding: 0; font: 16px/1.5 var(--mono); }
+  .form-sheet .q .given li::before { content: "✓ "; color: var(--pen); }
+  .form-sheet .q .more { font-weight: 600; margin: 0 0 8px; }
+  .form-sheet .q .help { margin: 0 0 6px; font-size: 17px; max-width: 70ch; }
+  .form-sheet .q .fields .or { align-self: center; color: var(--sheet-soft); }
   .form-sheet .told { list-style: none; margin: 0; padding: 0; font: 15px/1.5 var(--mono); }
   .form-sheet .told li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dotted var(--field-line); }
   .form-sheet .told button { font: 14px var(--sans); color: var(--sheet-kw); text-decoration: underline; }
@@ -210,6 +218,7 @@
     <div class="state" aria-live="polite"><span class="note">Not yet started.</span></div>
     <div class="body">
       <div class="asked"></div>
+      <datalist id="tax-names"></datalist>
       <h3 class="told-head" hidden>What you have said</h3>
       <ul class="told"></ul>
       <details><summary>The ledger the answers make</summary><pre class="ledger"></pre></details>
@@ -356,16 +365,28 @@
   $('tax-year').addEventListener('change', e => { told.year = e.target.value; told.facts = []; told.denied = []; work(); });
   $('tax-restart').addEventListener('click', () => { told.facts = []; told.denied = []; work(); });
 
-  const hint = { name: 'a name, such as home or alex', unit: 'an amount, such as 50,000', amount: 'an amount',
+  const hint = { name: 'a name', unit: 'an amount, such as 50,000', amount: 'an amount',
                  number: 'a number', date: 'a date, 2018-06-30', period: 'a month, 2018-06' };
-  function field(label, describe, k) {
-    const l = document.createElement('label'), input = document.createElement('input');
-    l.append(label, Object.assign(document.createElement('span'), { textContent: describe }));
-    input.placeholder = hint[k] || '';
-    if (k === 'unit' || k === 'amount' || k === 'number') input.inputMode = 'decimal';
+  /** A field for what the answer names: a list where the rules give the choices, a box otherwise. */
+  function field({ name, describe, kind: k, choices }) {
+    const l = document.createElement('label');
+    l.append(name, Object.assign(document.createElement('span'), { textContent: describe }));
+    let input;
+    if (choices) {
+      input = document.createElement('select');
+      input.append(new Option('choose one', ''), ...choices.map(c => new Option(c.label, c.value)));
+    } else {
+      input = document.createElement('input');
+      input.placeholder = hint[k] || '';
+      if (k === 'date') input.type = 'date';             // the browser's own picker, which gives 2018-06-30
+      if (k === 'unit' || k === 'amount' || k === 'number') input.inputMode = 'decimal';
+      if (k === 'name') { input.setAttribute('list', 'tax-names'); input.autocomplete = 'off'; }
+    }
     l.append(input);
     return [l, input];
   }
+  // a name as form.py writes it, to tell whether one typed is one already given
+  const asName = s => (s.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join('_');
   /** A name that takes you to where it is written on the sheets, or plain where it is not on them. */
   function lead(text, at) {
     if (!at || !plane.hasLine(at.path, at.line)) return document.createTextNode(text);
@@ -378,38 +399,67 @@
   function card(q) {
     const box = document.createElement('div'), fields = document.createElement('div'), problem = document.createElement('div');
     box.className = q.stub ? 'q stub' : 'q'; fields.className = 'fields'; problem.className = 'problem';
+    // the question in words; the declaration's gloss, as the rules have it, under it to open
+    const text = q.text || q.gloss || q.pred;
+    // the question itself as the heading; what follows it, which says how to answer, under it
+    const ask = text.match(/^(.*?\?)\s+(.+)$/s);
     const gloss = document.createElement('div'); gloss.className = 'gloss';
-    gloss.textContent = q.gloss ? q.gloss[0].toUpperCase() + q.gloss.slice(1) : q.pred;
+    gloss.textContent = (ask ? ask[1] : text).replace(/^./, c => c.toUpperCase());
+    const head = [gloss];
+    if (ask) head.push(Object.assign(document.createElement('div'), { className: 'help', textContent: ask[2] }));
+    if (q.gloss && q.gloss !== text) {
+      const rules = document.createElement('details'); rules.className = 'rules';
+      rules.append(Object.assign(document.createElement('summary'), { textContent: 'As the rules put it' }),
+                   Object.assign(document.createElement('p'), { textContent: q.gloss }));
+      head.push(rules);
+    }
+    // asked again where every one counts: what is given so far, and whether there is more
+    if (q.more) {
+      const given = document.createElement('ul'); given.className = 'given';
+      given.append(...q.given.map(g => Object.assign(document.createElement('li'),
+        { textContent: [...g.args.map(a => a.replace(/_/g, ' ')), g.value].filter(Boolean).join(', ') })));
+      head.push(given, Object.assign(document.createElement('div'), { className: 'more', textContent: 'Any more?' }));
+    }
     // the fact's name leads to where it is declared, and the rule that asks for it to that rule
     const atom = document.createElement('div'); atom.className = 'atom';
     atom.append(lead(q.pred, q.declared), q.key.slice(q.pred.length) + (q.value ? ` = ${q.value.name}?` : '?'));
     if (q.needed_by) atom.append('   needed by ', lead(q.needed_by.label, q.needed_by));
-    const inputs = q.args.map(a => a.value === null ? field(a.name, a.describe, a.kind) : null);
+    const inputs = q.args.map(a => a.value === null ? field(a) : null);
     for (const pair of inputs) if (pair) fields.append(pair[0]);
-    const valueInput = q.value ? field(q.value.name, q.value.describe, q.value.kind) : null;
+    const valueInput = q.value ? field(q.value) : null;
     if (valueInput) fields.append(valueInput[0]);
     const free = inputs.some(Boolean);
-    const yes = Object.assign(document.createElement('button'), { type: 'button', className: 'act', textContent: q.value ? 'Enter' : 'Yes' });
-    const no = Object.assign(document.createElement('button'), { type: 'button', className: 'act quiet', textContent: q.value || free ? 'None' : 'No' });
+    const yes = Object.assign(document.createElement('button'), { type: 'button', className: 'act', textContent: q.more ? 'Add' : q.value ? 'Enter' : 'Yes' });
+    const no = Object.assign(document.createElement('button'), { type: 'button', className: 'act quiet', textContent: q.more ? 'No more' : q.value || free ? 'None' : 'No' });
+    // where none means something, as December 31 does for when a year ends, it is the answer
+    // offered first, and what is entered is the other day
+    if (q.none && !q.more) { no.textContent = q.none; no.className = 'act'; yes.className = 'act quiet'; }
     yes.addEventListener('click', () => {
       const args = q.args.map((a, i) => a.value !== null ? a.value : inputs[i][1].value.trim());
-      if (args.some(a => !a) || (valueInput && !valueInput[1].value.trim())) { problem.textContent = 'Fill in each field, or answer none.'; return; }
+      if (args.some(a => !a) || (valueInput && !valueInput[1].value.trim())) { problem.textContent = q.more ? 'Fill in each field, or answer no more.' : 'Fill in each field, or answer none.'; return; }
+      const open = q.args.map((a, i) => a.value === null ? asName(args[i]) : null).filter(a => a !== null);
+      if (q.given.some(g => g.args.join() === open.join())) {
+        problem.textContent = `${open.join(', ').replace(/_/g, ' ')} is given already: give this one another name, or take that one back below.`;
+        return;
+      }
       told.facts.push({ pred: q.pred, args, value: valueInput ? valueInput[1].value.trim() : null, shown: q.key, stub: !!q.stub });
       work();
     });
-    no.addEventListener('click', () => { told.denied.push({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key }); work(); });
+    no.addEventListener('click', () => { told.denied.push({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key, said: q.none }); work(); });
     for (const pair of [...inputs, valueInput]) if (pair) pair[1].addEventListener('keydown', e => { if (e.key === 'Enter') yes.click(); });
-    fields.append(yes, no);
+    if (q.none && !q.more) fields.prepend(no, Object.assign(document.createElement('span'), { className: 'or', textContent: 'or' }));
+    fields.append(yes);
+    if (!(q.none && !q.more)) fields.append(no);
     if (q.stub) {        // law not encoded yet: what is entered is assumed, and the proof says so
       const note = document.createElement('div'); note.className = 'stub-note';
       note.textContent = 'Not encoded yet. The law that defines this is still to be written, so what you enter is assumed.';
-      box.append(gloss, note, atom, fields, problem);
-    } else box.append(gloss, atom, fields, problem);
+      box.append(...head, note, atom, fields, problem);
+    } else box.append(...head, atom, fields, problem);
     return box;
   }
   function list() {
     const items = [...told.facts.map((f, i) => [`${f.shown}${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`, () => told.facts.splice(i, 1), f.stub]),
-                   ...told.denied.map((d, i) => [`no ${d.shown}`, () => told.denied.splice(i, 1)])];
+                   ...told.denied.map((d, i) => [d.said ? `${d.shown}: ${d.said}` : `no ${d.shown}`, () => told.denied.splice(i, 1)])];
     sheet.querySelector('.told-head').hidden = !items.length;
     toldEl.replaceChildren(...items.map(([text, drop, isStub]) => {
       const li = document.createElement('li'), b = document.createElement('button');
@@ -426,6 +476,7 @@
     if (!result) return;
     if (result.problem) { told.facts.pop(); say(`<span class="note">${esc(result.problem)}. That answer was not taken.</span>`); return; }
     sheet.querySelector('.ledger').textContent = result.ledger || '';
+    $('tax-names').replaceChildren(...(result.names || []).map(n => new Option(n.replace(/_/g, ' '), n.replace(/_/g, ' '))));
     list();
     const qs = result.questions || [];
     askedEl.replaceChildren(...(qs.length ? [Object.assign(document.createElement('h3'), { textContent: `Still to be asked: ${qs.length}` })] : []), ...qs.map(card));

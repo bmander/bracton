@@ -7,76 +7,79 @@ use rules.title26.sec1
 # (j)(2)(A): $8,907, plus 22% of the excess over $77,400
 event spouse_at_close(the_parks, 2018) on 2019-04-15 attested by the_parks
 event joint_return(the_parks, 2018) on 2019-04-15 attested by the_parks
-assume gross_income(the_parks, 2018) = $124,000
+event income_item(the_parks, 2018, compensation, wages) = $124,000 on 2019-04-15 attested by the_parks
 assume deduction_199A(the_parks, 2018) = $0
 expect tax_imposed(the_parks, 2018) = $13,879
 
 # (A), a surviving spouse, at the top of the lowest bracket: 10% of taxable income
+event individual(lee) on 2019-04-15 attested by lee
 event spouse_died_during(lee, 2017) on 2019-04-15 attested by lee
 event joint_return_possible(lee, 2017) on 2019-04-15 attested by lee
 event household_cost(lee, lee_home, 2018) = $18,000 on 2019-04-15 attested by lee
 event cost_furnished(lee, lee_home, 2018) = $18,000 on 2019-04-15 attested by lee
 event own_home(lee, lee_home, 2018) on 2019-04-15 attested by lee
 event abode_for_year(lee, lee_home, min_lee, 2018) on 2019-04-15 attested by lee
-event child_dependent(lee, min_lee, 2018) on 2019-04-15 attested by lee
-event deduction_151(lee, min_lee, 2018) on 2019-04-15 attested by lee
+event relationship_152(lee, min_lee) = :son_or_daughter on 2019-04-15 attested by lee
+event born(min_lee) = 2010-06-15 on 2019-04-15 attested by min_lee
 expect surviving_spouse(lee, 2018)
-assume gross_income(lee, 2018) = $43,050
+event income_item(lee, 2018, compensation, wages) = $43,050 on 2019-04-15 attested by lee
 assume deduction_199A(lee, 2018) = $0
 expect tax_imposed(lee, 2018) = $1,905
 
 # (B): $5,944, plus 22% of the excess over $51,800
+event individual(ruiz) on 2019-04-15 attested by ruiz
 event household_cost(ruiz, ruiz_home, 2018) = $24,000 on 2019-04-15 attested by ruiz
 event cost_furnished(ruiz, ruiz_home, 2018) = $15,000 on 2019-04-15 attested by ruiz
 event own_home(ruiz, ruiz_home, 2018) on 2019-04-15 attested by ruiz
 event abode_over_half(ruiz, ruiz_home, sol_ruiz, 2018) on 2019-04-15 attested by ruiz
-event qualifying_child(ruiz, sol_ruiz, 2018) on 2019-04-15 attested by ruiz
+event relationship_152(ruiz, sol_ruiz) = :son_or_daughter on 2019-04-15 attested by ruiz
+event born(sol_ruiz) = 2010-06-15 on 2019-04-15 attested by sol_ruiz
 expect head_of_household(ruiz, 2018)
-assume gross_income(ruiz, 2018) = $78,000
+event income_item(ruiz, 2018, compensation, wages) = $78,000 on 2019-04-15 attested by ruiz
 assume deduction_199A(ruiz, 2018) = $0
 expect tax_imposed(ruiz, 2018) = $7,748
 
 # (C): $4,453.50, plus 22% of the excess over $38,700
 event individual(ana) on 2019-04-15 attested by ana
-assume gross_income(ana, 2018) = $62,000
+event income_item(ana, 2018, compensation, wages) = $62,000 on 2019-04-15 attested by ana
 assume deduction_199A(ana, 2018) = $0
 expect tax_imposed(ana, 2018) = $6,939.50
 
 # (C): $150,689.50, plus 37% of the excess over $500,000
 event individual(ben) on 2019-04-15 attested by ben
-assume gross_income(ben, 2018) = $612,000
+event income_item(ben, 2018, compensation, wages) = $612,000 on 2019-04-15 attested by ben
 assume deduction_199A(ben, 2018) = $0
 expect tax_imposed(ben, 2018) = $187,689.50
 
 # (C), with no taxable income
 event individual(cal) on 2019-04-15 attested by cal
-assume gross_income(cal, 2018) = $12,000
+event income_item(cal, 2018, compensation, wages) = $12,000 on 2019-04-15 attested by cal
 assume deduction_199A(cal, 2018) = $0
 expect tax_imposed(cal, 2018) = $0
 
 # (D): $80,689.50, plus 37% of the excess over $300,000
 event spouse_at_close(dee, 2018) on 2019-04-15 attested by dee
-assume gross_income(dee, 2018) = $362,000
+event income_item(dee, 2018, compensation, wages) = $362,000 on 2019-04-15 attested by dee
 assume deduction_199A(dee, 2018) = $0
 expect tax_imposed(dee, 2018) = $99,189.50
 
 # (E), an estate at the top of a bracket: $255, plus 24% of the excess over $2,550
 event estate(estate_of_fox) on 2019-04-15 attested by estate_of_fox
-assume gross_income(estate_of_fox, 2018) = $9,150
+event income_item(estate_of_fox, 2018, interest, investments) = $9,150 on 2019-04-15 attested by estate_of_fox
 assume deductions_allowed(estate_of_fox, 2018) = $0
 expect tax_imposed(estate_of_fox, 2018) = $1,839
 
 # (E), a trust: $1,839, plus 35% of the excess over $9,150
 event trust_arrangement(gray_trust) = inter_vivos_declaration on 2019-04-15 attested by gray_trust
 answer conserving_purpose(gray_trust) is yes on 2019-04-15 by trustee for gray_trust because "it holds a family's savings for the grandchildren"
-assume gross_income(gray_trust, 2018) = $12,500
+event income_item(gray_trust, 2018, interest, investments) = $12,500 on 2019-04-15 attested by gray_trust
 assume deductions_allowed(gray_trust, 2018) = $0
 expect tax_imposed(gray_trust, 2018) = $3,011.50
 
 # (h): $10,000 of qualified dividends on top of $40,000. The zero rate ends at $38,600, half of
 # $77,200, so all of it is at 15 percent: the tax on $40,000 is $4,739.50, plus $1,500.
 event individual(eve) on 2019-04-15 attested by eve
-assume gross_income(eve, 2018) = $62,000
+event income_item(eve, 2018, compensation, wages) = $62,000 on 2019-04-15 attested by eve
 assume deduction_199A(eve, 2018) = $0
 event qualified_dividend_income(eve, 2018) = $10,000 on 2019-04-15 attested by eve
 expect tax_imposed(eve, 2018) = $6,239.50
@@ -84,7 +87,7 @@ expect tax_imposed(eve, 2018) = $6,239.50
 # (h): the same dividends on top of $35,000. $3,600 of them fit under $38,600 at 0 percent, and
 # $6,400 are at 15 percent: the tax on $35,000 is $4,009.50, plus $960.
 event individual(flo) on 2019-04-15 attested by flo
-assume gross_income(flo, 2018) = $57,000
+event income_item(flo, 2018, compensation, wages) = $57,000 on 2019-04-15 attested by flo
 assume deduction_199A(flo, 2018) = $0
 event qualified_dividend_income(flo, 2018) = $10,000 on 2019-04-15 attested by flo
 expect tax_imposed(flo, 2018) = $4,969.50
@@ -95,7 +98,7 @@ expect tax_imposed(flo, 2018) = $4,969.50
 # $150,000 at 15 percent, $15,000 at 25 percent and $20,000 at 28 percent.
 event spouse_at_close(the_gills, 2018) on 2019-04-15 attested by the_gills
 event joint_return(the_gills, 2018) on 2019-04-15 attested by the_gills
-assume gross_income(the_gills, 2018) = $524,000
+event income_item(the_gills, 2018, compensation, wages) = $524,000 on 2019-04-15 attested by the_gills
 assume deduction_199A(the_gills, 2018) = $0
 event net_capital_gain_1222(the_gills, 2018) = $200,000 on 2019-04-15 attested by the_gills
 event gain_from_depreciation(the_gills, 2018) = $30,000 on 2019-04-15 attested by the_gills

@@ -9,6 +9,7 @@ use cases.title26.tax_tables
 use cases.title26.eic_tables
 use rules.title26.sec1
 use rules.title26.sec32
+use rules.title26.sec152
 
 # filing status: marriedFilingJointly
 event individual(couple) on 2025-04-15 attested by couple
@@ -19,97 +20,105 @@ event spouse_on_return(couple, spouse, 2024) on 2025-04-15 attested by couple
 event born(primary) = 1973-01-02 on 2025-04-15 attested by primary
 event born(spouse) = 1978-02-03 on 2025-04-15 attested by spouse
 
-# the members of the household, and what Direct File makes of each under section 152, which is
-# not encoded here; they live in the filer's one household
-# p1: childOrDescendants
+# the members of the household, and what section 152 asks of each; they live in the filer's one
+# household
+# p1: son_or_daughter
 event born(p1) = 2010-10-11 on 2025-04-15 attested by p1
+event relationship_152(couple, p1) = :son_or_daughter on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p1, 2024) on 2025-04-15 attested by couple
-event child_152f1(couple, p1) on 2025-04-15 attested by couple
-event qualifying_child(couple, p1, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p1, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p1, 2024) on 2025-04-15 attested by couple
 event qualifying_child_32(couple, p1, 2024) on 2025-04-15 attested by couple
 event listed_on_return_32(couple, p1, 2024) on 2025-04-15 attested by couple
-# p2: childOrDescendants
+# p2: son_or_daughter
 event born(p2) = 2009-03-04 on 2025-04-15 attested by p2
+event relationship_152(couple, p2) = :son_or_daughter on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p2, 2024) on 2025-04-15 attested by couple
-event child_152f1(couple, p2) on 2025-04-15 attested by couple
-event qualifying_child(couple, p2, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p2, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p2, 2024) on 2025-04-15 attested by couple
 event qualifying_child_32(couple, p2, 2024) on 2025-04-15 attested by couple
 event listed_on_return_32(couple, p2, 2024) on 2025-04-15 attested by couple
-# p3: childOrDescendants
+# p3: descendant_of_child
 event born(p3) = 2023-04-05 on 2025-04-15 attested by p3
+event relationship_152(couple, p3) = :descendant_of_child on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p3, 2024) on 2025-04-15 attested by couple
-event qualifying_child(couple, p3, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p3, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p3, 2024) on 2025-04-15 attested by couple
 event qualifying_child_32(couple, p3, 2024) on 2025-04-15 attested by couple
 event listed_on_return_32(couple, p3, 2024) on 2025-04-15 attested by couple
-# p4: siblingOrDescendants
+# p4: child_of_brother_or_sister
 event born(p4) = 2013-05-06 on 2025-04-15 attested by p4
+event relationship_152(couple, p4) = :child_of_brother_or_sister on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p4, 2024) on 2025-04-15 attested by couple
-event qualifying_child(couple, p4, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p4, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p4, 2024) on 2025-04-15 attested by couple
+event alien(p4, 2024) on 2025-04-15 attested by p4
+# Direct File asks only whether p4 was a citizen or resident all the year: here, present
+# every day
+event days_present(p4, 2024) = 366 on 2025-04-15 attested by p4
 event qualifying_child_32(couple, p4, 2024) on 2025-04-15 attested by couple
-# p5: siblingOrDescendants
+# p5: child_of_brother_or_sister
 event born(p5) = 2023-01-01 on 2025-04-15 attested by p5
+event relationship_152(couple, p5) = :child_of_brother_or_sister on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p5, 2024) on 2025-04-15 attested by couple
-event qualifying_child(couple, p5, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p5, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p5, 2024) on 2025-04-15 attested by couple
 event qualifying_child_32(couple, p5, 2024) on 2025-04-15 attested by couple
-# p6: childOrDescendants
+# p6: descendant_of_child
 event born(p6) = 2024-04-05 on 2025-04-15 attested by p6
+event relationship_152(couple, p6) = :descendant_of_child on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p6, 2024) on 2025-04-15 attested by couple
-event qualifying_child(couple, p6, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p6, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p6, 2024) on 2025-04-15 attested by couple
 event qualifying_child_32(couple, p6, 2024) on 2025-04-15 attested by couple
-# p7: siblingOrDescendants
+# p7: brother_or_sister
 event born(p7) = 2020-03-17 on 2025-04-15 attested by p7
+event relationship_152(couple, p7) = :brother_or_sister on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p7, 2024) on 2025-04-15 attested by couple
-event qualifying_child(couple, p7, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p7, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p7, 2024) on 2025-04-15 attested by couple
 event qualifying_child_32(couple, p7, 2024) on 2025-04-15 attested by couple
 event listed_on_return_32(couple, p7, 2024) on 2025-04-15 attested by couple
-# p8: childOrDescendants
+# p8: son_or_daughter
 event born(p8) = 2004-06-07 on 2025-04-15 attested by p8
+event relationship_152(couple, p8) = :son_or_daughter on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p8, 2024) on 2025-04-15 attested by couple
-event child_152f1(couple, p8) on 2025-04-15 attested by couple
-event qualifying_child(couple, p8, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p8, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p8, 2024) on 2025-04-15 attested by couple
+# Direct File asks only whether p8 was a full-time student for five months: here January to
+# April and September
+event full_time_student(couple, p8, 2024, 1) on 2025-04-15 attested by couple
+event full_time_student(couple, p8, 2024, 2) on 2025-04-15 attested by couple
+event full_time_student(couple, p8, 2024, 3) on 2025-04-15 attested by couple
+event full_time_student(couple, p8, 2024, 4) on 2025-04-15 attested by couple
+event full_time_student(couple, p8, 2024, 9) on 2025-04-15 attested by couple
 event qualifying_child_32(couple, p8, 2024) on 2025-04-15 attested by couple
 event listed_on_return_32(couple, p8, 2024) on 2025-04-15 attested by couple
-# p9: siblingOrDescendants
+# p9: brother_or_sister
 event born(p9) = 1981-07-08 on 2025-04-15 attested by p9
+event relationship_152(couple, p9) = :brother_or_sister on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p9, 2024) on 2025-04-15 attested by couple
-event qualifying_child(couple, p9, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p9, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p9, 2024) on 2025-04-15 attested by couple
+event disabled_22e3(p9, 2024) on 2025-04-15 attested by p9
 event qualifying_child_32(couple, p9, 2024) on 2025-04-15 attested by couple
 event listed_on_return_32(couple, p9, 2024) on 2025-04-15 attested by couple
-# p10: siblingOrDescendants
+# p10: child_of_brother_or_sister
 event born(p10) = 2001-08-09 on 2025-04-15 attested by p10
+event relationship_152(couple, p10) = :child_of_brother_or_sister on 2025-04-15 attested by couple
 event abode_over_half(couple, home, p10, 2024) on 2025-04-15 attested by couple
-event qualifying_child(couple, p10, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p10, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p10, 2024) on 2025-04-15 attested by couple
+event alien(p10, 2024) on 2025-04-15 attested by p10
+# Direct File asks only whether p10 was a citizen or resident all the year: here, present
+# every day
+event days_present(p10, 2024) = 366 on 2025-04-15 attested by p10
+# Direct File asks only whether p10 was a full-time student for five months: here January to
+# April and September
+event full_time_student(couple, p10, 2024, 1) on 2025-04-15 attested by couple
+event full_time_student(couple, p10, 2024, 2) on 2025-04-15 attested by couple
+event full_time_student(couple, p10, 2024, 3) on 2025-04-15 attested by couple
+event full_time_student(couple, p10, 2024, 4) on 2025-04-15 attested by couple
+event full_time_student(couple, p10, 2024, 9) on 2025-04-15 attested by couple
 event qualifying_child_32(couple, p10, 2024) on 2025-04-15 attested by couple
-# p11: parentOrAncestors
+# p11: father_or_mother
 event born(p11) = 1941-12-15 on 2025-04-15 attested by p11
+event relationship_152(couple, p11) = :father_or_mother on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p11, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p11, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p11, 2024) on 2025-04-15 attested by couple
+# Direct File asks only whether the filer provided more than half of p11's support: here $501
+# of $1,000
+event support_total(couple, p11, 2024) = $1,000 on 2025-04-15 attested by couple
+event support_furnished(couple, p11, 2024) = $501 on 2025-04-15 attested by couple
 event own_home(couple, home, 2024) on 2025-04-15 attested by couple
 
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(couple, 2024, compensation, employers) = $50,000 on 2025-04-15 attested by couple
+event income_item(couple, 2024, interest, payers) = $500 on 2025-04-15 attested by couple
+
 # what Direct File works out under law not encoded here
-assume gross_income(couple, 2024) = $57,800 because "Direct File's total income, line 9"
 assume deduction_199A(couple, 2024) = $0
+assume included_by_part_ii(couple, 2024, sec85) = $500 because "Direct File's unemploymentCompensation"
+assume included_by_part_ii(couple, 2024, sec86) = $6,800 because "Direct File's taxableSocialSecurityBenefits"
 assume deduction_221(couple, 2024) = $1,300 because "Direct File's student loan interest deduction"
 # Direct File asks only whether primary was a K-12 educator, which is 900 hours (section 62(d)(1)(A)),
 # and not which of the kinds the expenses were
@@ -124,8 +133,31 @@ event wages_includible(couple, 2024) = $50,000 on 2025-04-15 attested by couple
 event disqualified_item(couple, 2024, interest_dividends) = $500 on 2025-04-15 attested by couple
 
 # what Direct File works out, and Bracton should
+expect gross_income(couple, 2024) = $57,800
 expect adjusted_gross_income(couple, 2024) = $56,300
 expect standard_deduction(couple, 2024) = $29,200
 expect taxable_income(couple, 2024) = $27,100
 expect tax_imposed(couple, 2024) = $2,791
 expect credit(couple, 2024, sec32) = $2,210
+expect qualifying_child(couple, p1, 2024)
+expect dependent(couple, p1, 2024)
+expect qualifying_child(couple, p2, 2024)
+expect dependent(couple, p2, 2024)
+expect qualifying_child(couple, p3, 2024)
+expect dependent(couple, p3, 2024)
+expect qualifying_child(couple, p4, 2024)
+expect dependent(couple, p4, 2024)
+expect qualifying_child(couple, p5, 2024)
+expect dependent(couple, p5, 2024)
+expect qualifying_child(couple, p6, 2024)
+expect dependent(couple, p6, 2024)
+expect qualifying_child(couple, p7, 2024)
+expect dependent(couple, p7, 2024)
+expect qualifying_child(couple, p8, 2024)
+expect dependent(couple, p8, 2024)
+expect qualifying_child(couple, p9, 2024)
+expect dependent(couple, p9, 2024)
+expect qualifying_child(couple, p10, 2024)
+expect dependent(couple, p10, 2024)
+expect no qualifying_child(couple, p11, 2024)
+expect dependent(couple, p11, 2024)

@@ -1,0 +1,296 @@
+public sec61 "Gross income defined: 26 U.S.C. 61 (United States Code, 2024 edition, pages 443 to 445)"
+# Section 61 of the income tax, as the 2024 edition prints it: gross income, "all income from
+# whatever source derived", and the items it names. Gross income is what section 62 starts an
+# individual's adjusted gross income from, what section 63 starts the taxable income of a
+# corporation, an estate or a trust from, and what section 1(g) asks of a child. The text ends on
+# page 444; the pages after are its notes, from which the alimony paragraph struck out in 2017 is
+# read for the instruments it still reaches.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1: its items are the items of both spouses.
+#
+# What is decided, in any year (the definition is as old as the code, and its list never limited
+# it):
+#   - gross income, as the items the taxpayer received, each less what the rest of the subtitle
+#     excludes of it, and less what sections 911, 931 and 933 exclude (elsewhere.brac);
+#   - the gross income derived from a business, as its gross receipts less the cost of goods sold;
+#   - the gain derived from a dealing in property, as what was realized over the adjusted basis;
+#   - alimony and separate maintenance payments, which former paragraph (8) named, received under a
+#     divorce or separation instrument executed before 2019 and not modified to take up the 2017
+#     repeal, as the note on it says.
+#
+# Read into the text, where it does not say so in words:
+#   - "except as otherwise provided in this subtitle": each item is taken less the part the subtitle
+#     excludes from gross income or does not recognize (a stub, `excluded_part`, until those
+#     sections are encoded), never below nothing; and what sections 911, 931 and 933 exclude comes
+#     off the total, as those sections are stated (`excluded_911_931_933`). Gross income is not
+#     less than nothing;
+#   - the gross income derived from a business is its gross receipts, less returns and allowances
+#     and less the cost of goods sold, as Treas. Reg. 1.61-3(a) has it; a business whose cost is more
+#     than its receipts derives no gross income (what it lost is a deduction, not encoded here);
+#   - a gain derived from a dealing in property is what was realized over the adjusted basis, as
+#     section 1001(a) works it out (not encoded); a loss is no gross income (section 62(a)(3) and
+#     section 165 deduct it);
+#   - an item of "all income from whatever source derived" that none of the paragraphs names is
+#     stated as of the kind :other; what part II (sections 71 to 91) includes by a computation of
+#     its own, such as the part of social security benefits section 86 includes, is a stub.
+# Taken as stated (stubs, until their sections are encoded): what part III and the rest of the
+# subtitle exclude of an item, or do not recognize; the cost of goods sold; the adjusted basis of
+# property; what part II includes by a computation of its own. Taken as the taxpayer states them:
+# each item received, a business's gross receipts, what a dealing in property realized, the alimony
+# received under an instrument, and the day the instrument was executed.
+# Not encoded: subsection (b), which only points to parts II and III; the notes, but for the
+# effective date of the 2017 amendment and the text of the paragraph it struck out.
+
+use rules.title26.elsewhere            # what sections 911, 931 and 933 exclude
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/61"
+
+types Taxpayer: party, Year: number, Amount: USD,
+    Source: symbol "who paid it: an employer, a bank, a tenant, a fund; any name that tells it apart, such as acme",
+    Business: symbol "a name for the business, such as bakery",
+    Property: symbol "a name for what was sold or exchanged, such as the house or acme shares",
+    Instrument: symbol "a name for the decree or agreement, such as the 2015 decree",
+    Day: date, Section: symbol,
+    Kind: one of (
+        :compensation "compensation for services (wages, salary, fees, commissions, tips, fringe benefits and the like)",
+        :interest "interest, as from a bank account, bonds or a loan you made",
+        :rents "rents from property you let to others",
+        :royalties "royalties, as from a book, a patent or mineral rights",
+        :dividends "dividends, as from shares in a corporation or a mutual fund",
+        :annuities "payments under an annuity",
+        :life_insurance "income from a life insurance or endowment contract",
+        :pensions "a pension",
+        :discharge_of_indebtedness "income from discharge of indebtedness (a debt of yours that was forgiven or cancelled)",
+        :partnership_share "a distributive share of a partnership's gross income",
+        :decedent "income in respect of a decedent (income earned by someone who died, paid to you)",
+        :estate_or_trust "income from an interest in an estate or trust",
+        :other "income of any other kind, from any other source, as gambling winnings are"),
+    Item: one of (:compensation, :interest, :rents, :royalties, :dividends, :annuities, :life_insurance,
+                  :pensions, :discharge_of_indebtedness, :partnership_share, :decedent, :estate_or_trust,
+                  :other, :business, :dealings, :alimony, :part_ii)
+
+# ---- what these pages take from sections not yet encoded
+
+stub excluded_part(Taxpayer, Year, Item, Source) = Amount
+    "the part of the item that this subtitle excludes from gross income or does not recognize: part III (sections 101 to 140), section 72's exclusion of part of an annuity, section 1001(c)'s nonrecognition and the like; other than what sections 911, 931 and 933 exclude, which is stated as excluded_911_931_933"
+    asks "Of the {Item} {Taxpayer} received in {Year} from {Source}, how much does the tax law exclude from gross income, or not recognize (part III, sections 101 to 140, and the like)? Not what sections 911, 931 and 933 exclude for income earned abroad."
+stub cost_of_goods_sold(Taxpayer, Year, Business) = Amount
+    "the cost of goods sold in the business, with its returns and allowances, for the taxable year (Treas. Reg. 1.61-3(a))"
+stub adjusted_basis(Taxpayer, Year, Property) = Amount
+    "the adjusted basis of the property, for determining the gain on its sale or other disposition (sections 1001(a) and 1011)"
+stub included_by_part_ii(Taxpayer, Year, Section) = Amount
+    "an amount a section of part II (sections 71 to 91) includes in gross income by a computation of its own, that no item states: section 86's part of social security benefits, as :sec86, and so on"
+
+# ---- what the taxpayer states
+
+fact income_item(Taxpayer, Year, Kind, Source) = Amount
+    "an item of income the taxpayer received during the taxable year, of the kind named, from the source named (a payer, an account, a property): :compensation for services, including fees, commissions, fringe benefits and similar items; :interest; :rents; :royalties; :dividends; :annuities; :life_insurance, income from life insurance and endowment contracts; :pensions; :discharge_of_indebtedness; :partnership_share, the distributive share of partnership gross income; :decedent, income in respect of a decedent; :estate_or_trust, income from an interest in an estate or trust; :other, income from any other source"
+    asks "In {Year}, did {Taxpayer} receive {Kind}? Each payer, and how much."
+    attested by Taxpayer
+fact gross_receipts(Taxpayer, Year, Business) = Amount "the gross receipts of a business the taxpayer carries on, for the taxable year"
+    asks "In {Year}, did {Taxpayer} carry on a business? Each business, and its gross receipts for the year."
+    attested by Taxpayer
+fact amount_realized(Taxpayer, Year, Property) = Amount
+    "what the sale or other disposition of the property during the taxable year realized: the money received and the fair market value of property received (section 1001(b))"
+    asks "In {Year}, did {Taxpayer} sell or otherwise dispose of property? Each, and what it realized: the money received, and the fair market value of any property received."
+    attested by Taxpayer
+fact alimony_received(Taxpayer, Year, Instrument) = Amount
+    "alimony or separate maintenance payments the taxpayer received during the taxable year under the divorce or separation instrument"
+    asks "In {Year}, did {Taxpayer} receive alimony or separate maintenance payments? Under each decree or agreement, how much."
+    attested by Taxpayer
+fact instrument_executed(Taxpayer, Instrument) = Day
+    "the day the divorce or separation instrument (as former section 71(b)(2) defined one) under which the taxpayer pays or receives alimony was executed"
+    attested by Taxpayer
+fact modified_for_11051(Taxpayer, Instrument)
+    "the instrument was modified after December 31, 2018, and the modification expressly provides that the amendments made by section 11051 of Pub. L. 115-97 apply to it"
+    attested by Taxpayer
+
+# ---- what the section works out
+
+term gross_income(Taxpayer, Year) = Amount "gross income for the taxable year (section 61)"
+term included_61(Taxpayer, Year, Item) = Amount "what gross income includes of the items of a kind, as a paragraph of (a) names them"
+term item_included(Taxpayer, Year, Item, Source) = Amount "an item, less what the subtitle excludes of it"
+term business_income(Taxpayer, Year, Business) = Amount "the gross income derived from the business"
+term dealing_gain(Taxpayer, Year, Property) = Amount "the gain derived from the dealing in the property"
+term alimony_included(Taxpayer, Year, Instrument) = Amount "alimony received under the instrument, which former paragraph (8) names"
+term reaches_instrument_61(Taxpayer, Instrument)
+    "the 2017 repeal of alimony's inclusion reaches the instrument: executed after 2018, or modified to take it up"
+
+# ---- (a): all income from whatever source derived
+
+rule 61(a) "gross income: all income from whatever source derived, less what sections 911, 931 and 933 exclude"
+    cites "Except as otherwise provided in this subtitle, gross income means all income from whatever source derived, including (but not limited to) the following items"
+    gross_income(T, Y) = max($0, Included - Abroad)
+    when
+        included_61(T, Y, _) = _
+        Included = sum of included_61(T, Y, _)
+        Abroad = sum of excluded_911_931_933(T, Y, _)
+
+rule except-as-otherwise "each item less what the subtitle excludes of it"
+    cites 61(a) "Except as otherwise provided in this subtitle"
+    cites 61(b) "For items specifically excluded from gross income, see part III (sec. 101 and following)"
+    item_included(T, Y, K, S) = max($0, Amount - Excluded)
+    when
+        income_item(T, Y, K, S) = Amount
+        Excluded = sum of excluded_part(T, Y, K, S)
+
+rule 61(a)(1) "compensation for services"
+    cites "Compensation for services, including fees, commissions, fringe benefits, and similar items"
+    included_61(T, Y, :compensation) = Amount
+    when
+        income_item(T, Y, :compensation, _) = _
+        Amount = sum of item_included(T, Y, :compensation, _)
+
+rule 61(a)(2) "gross income derived from business"
+    cites "Gross income derived from business"
+    included_61(T, Y, :business) = Amount
+    when
+        business_income(T, Y, _) = _
+        Amount = sum of business_income(T, Y, _)
+
+rule 61(a)(2)-receipts "a business's gross receipts, less the cost of goods sold, and less what the subtitle excludes"
+    cites 61(a)(2) "Gross income derived from business"
+    business_income(T, Y, B) = max($0, Receipts - Cost - Excluded)
+    when
+        gross_receipts(T, Y, B) = Receipts
+        Cost = sum of cost_of_goods_sold(T, Y, B)
+        Excluded = sum of excluded_part(T, Y, :business, B)
+
+rule 61(a)(3) "gains derived from dealings in property"
+    cites "Gains derived from dealings in property"
+    included_61(T, Y, :dealings) = Amount
+    when
+        dealing_gain(T, Y, _) = _
+        Amount = sum of dealing_gain(T, Y, _)
+
+rule 61(a)(3)-gain "what was realized over the adjusted basis, less what the subtitle excludes or does not recognize"
+    cites 61(a)(3) "Gains derived from dealings in property"
+    dealing_gain(T, Y, P) = max($0, Realized - Basis - Excluded)
+    when
+        amount_realized(T, Y, P) = Realized
+        Basis = sum of adjusted_basis(T, Y, P)
+        Excluded = sum of excluded_part(T, Y, :dealings, P)
+
+rule 61(a)(4) "interest"
+    cites "Interest"
+    included_61(T, Y, :interest) = Amount
+    when
+        income_item(T, Y, :interest, _) = _
+        Amount = sum of item_included(T, Y, :interest, _)
+
+rule 61(a)(5) "rents"
+    cites "Rents"
+    included_61(T, Y, :rents) = Amount
+    when
+        income_item(T, Y, :rents, _) = _
+        Amount = sum of item_included(T, Y, :rents, _)
+
+rule 61(a)(6) "royalties"
+    cites "Royalties"
+    included_61(T, Y, :royalties) = Amount
+    when
+        income_item(T, Y, :royalties, _) = _
+        Amount = sum of item_included(T, Y, :royalties, _)
+
+rule 61(a)(7) "dividends"
+    cites "Dividends"
+    included_61(T, Y, :dividends) = Amount
+    when
+        income_item(T, Y, :dividends, _) = _
+        Amount = sum of item_included(T, Y, :dividends, _)
+
+rule 61(a)(8) "annuities"
+    cites "Annuities"
+    included_61(T, Y, :annuities) = Amount
+    when
+        income_item(T, Y, :annuities, _) = _
+        Amount = sum of item_included(T, Y, :annuities, _)
+
+rule 61(a)(9) "income from life insurance and endowment contracts"
+    cites "Income from life insurance and endowment contracts"
+    included_61(T, Y, :life_insurance) = Amount
+    when
+        income_item(T, Y, :life_insurance, _) = _
+        Amount = sum of item_included(T, Y, :life_insurance, _)
+
+rule 61(a)(10) "pensions"
+    cites "Pensions"
+    included_61(T, Y, :pensions) = Amount
+    when
+        income_item(T, Y, :pensions, _) = _
+        Amount = sum of item_included(T, Y, :pensions, _)
+
+rule 61(a)(11) "income from discharge of indebtedness"
+    cites "Income from discharge of indebtedness"
+    included_61(T, Y, :discharge_of_indebtedness) = Amount
+    when
+        income_item(T, Y, :discharge_of_indebtedness, _) = _
+        Amount = sum of item_included(T, Y, :discharge_of_indebtedness, _)
+
+rule 61(a)(12) "a distributive share of partnership gross income"
+    cites "Distributive share of partnership gross income"
+    included_61(T, Y, :partnership_share) = Amount
+    when
+        income_item(T, Y, :partnership_share, _) = _
+        Amount = sum of item_included(T, Y, :partnership_share, _)
+
+rule 61(a)(13) "income in respect of a decedent"
+    cites "Income in respect of a decedent"
+    included_61(T, Y, :decedent) = Amount
+    when
+        income_item(T, Y, :decedent, _) = _
+        Amount = sum of item_included(T, Y, :decedent, _)
+
+rule 61(a)(14) "income from an interest in an estate or trust"
+    cites "Income from an interest in an estate or trust"
+    included_61(T, Y, :estate_or_trust) = Amount
+    when
+        income_item(T, Y, :estate_or_trust, _) = _
+        Amount = sum of item_included(T, Y, :estate_or_trust, _)
+
+rule from-whatever-source "income from any other source: the list does not limit it"
+    cites 61(a) "all income from whatever source derived, including (but not limited to)"
+    included_61(T, Y, :other) = Amount
+    when
+        income_item(T, Y, :other, _) = _
+        Amount = sum of item_included(T, Y, :other, _)
+
+rule 61(b) "what a section of part II includes by a computation of its own"
+    cites "For items specifically included in gross income, see part II (sec. 71 and following)"
+    included_61(T, Y, :part_ii) = Amount
+    when
+        included_by_part_ii(T, Y, _) = _
+        Amount = sum of included_by_part_ii(T, Y, _)
+
+# ---- former (8): alimony, under the instruments the 2017 repeal does not reach
+
+rule former-61(a)(8) "alimony and separate maintenance payments, under an instrument the 2017 repeal does not reach"
+    cites PL115-97 "struck out former par. (8) which read as follows: ""Alimony and separate maintenance payments;"""
+    alimony_included(T, Y, I) = Amount
+    when
+        alimony_received(T, Y, I) = Amount
+        instrument_executed(T, I) = _
+        not reaches_instrument_61(T, I)
+
+rule former-61(a)(8)-all "under every such instrument"
+    cites PL115-97 "Alimony and separate maintenance payments;"
+    included_61(T, Y, :alimony) = Amount
+    when
+        alimony_included(T, Y, _) = _
+        Amount = sum of alimony_included(T, Y, _)
+
+rule PL115-97.11051(c)(1) "the repeal reaches an instrument executed after 2018"
+    cites "any divorce or separation instrument (as defined in section 71(b)(2) of the Internal Revenue Code of 1986 as in effect before the date of the enactment of this Act [Dec. 22, 2017]) executed after December 31, 2018"
+    reaches_instrument_61(T, I)
+    when
+        instrument_executed(T, I) = Day
+        Day > 2018-12-31
+
+rule PL115-97.11051(c)(2) "and one executed before and modified after, where the modification says so"
+    cites "any divorce or separation instrument (as so defined) executed on or before such date and modified after such date if the modification expressly provides that the amendments made by this section apply to such modification"
+    reaches_instrument_61(T, I)
+    when
+        modified_for_11051(T, I)

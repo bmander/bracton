@@ -3,7 +3,10 @@
 The page sends the year and every answer so far; this says what is still to be asked, from
 `bracton.interview`, or, when nothing is, the tax and how it follows. Each question is a fact the
 rules still need, with what is known of it filled in and the rest left to the answer: a name for an
-argument the rules have not settled, a value, or yes, or no (none).
+argument the rules have not settled, a choice, a value, or yes, or no (none). It is worded as the
+declaration's `asks` has it, where it says, with its gloss as the rules have it beside. Where every
+one counts, as of the items a sum is taken of, it is asked again, with what is answered so far,
+until the answer is that there are no more.
 
 Runs wherever the interpreter does: in the browser, under Pyodide, from the files build.py packs
 (this file, the `bracton` package, rules/title26 and bracton.toml), or here, for the tests.
@@ -11,13 +14,14 @@ Runs wherever the interpreter does: in the browser, under Pyodide, from the file
     ask('{"year": 2018, "facts": [], "denied": []}')
 """
 import json
+import re
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from pathlib import Path
 
 from bracton import lang, names
 from bracton.engine import Model
-from bracton.interview import Interview
+from bracton.interview import Interview, none_wording, wording
 from bracton.proof import render
 from bracton.values import Symbol, show
 
@@ -28,7 +32,32 @@ WHO = "you"
 
 
 def kind(typ) -> str:
-    return "name" if typ is None or typ.kind in ("party", "symbol") else typ.kind
+    return "name" if typ is None or typ.kind in ("party", "symbol") else "choice" if typ.kind == "one_of" else typ.kind
+
+
+def describe(typ) -> str:
+    """What to enter, in words: as the declaration notes it, or as its type is."""
+    if typ is not None and typ.note:
+        return typ.note
+    if typ is None or typ.kind == "symbol":
+        return "a name you choose for it, to tell it apart"
+    if typ.kind == "party":
+        return "a name"
+    if typ.kind == "one_of":
+        return ""                                   # the list says: choose one
+    return typ.describe()
+
+
+def to_name(text: str) -> str:
+    """What was typed, as a name: lower case, and each run of anything else, spaces and
+    punctuation, written as _. Acme Corp. is acme_corp."""
+    words = re.findall(r"[^\W_]+", names.normal(text).lower())
+    name = "_".join(words)
+    if not name or not names.starts_name(name[0]) or names.scan_name(name, 0) != len(name):
+        raise ValueError(f"a name starts with a letter, as acme does, not {text!r}")
+    if name in lang.RESERVED:
+        raise ValueError(f"{name} is a word the rules use; choose another name")
+    return name
 
 
 def read(text, typ) -> str:
@@ -38,9 +67,11 @@ def read(text, typ) -> str:
         raise ValueError("nothing was entered")
     k = kind(typ)
     if k == "name":
-        name = names.normal("_".join(text.lower().split()))
-        if not names.starts_name(name[:1]) or names.scan_name(name, 0) != len(name):
-            raise ValueError(f"not a name: {text}")
+        return to_name(text)
+    if k == "choice":
+        name = text.removeprefix(":")
+        if Symbol(name) not in typ.choices:
+            raise ValueError(f"not one of the choices: {text}")
         return name
     if k in ("amount", "unit"):
         try:
@@ -109,23 +140,46 @@ def asked(program, pred):
     return decl
 
 
-def question(program, q, why=None) -> dict:
+def field(name, typ, v=None) -> dict:
+    out = {"name": name.replace("_", " "), "kind": kind(typ), "describe": describe(typ),
+           "value": None if v is None else show(v)}
+    if typ is not None and typ.kind == "one_of" and v is None:
+        out["choices"] = [{"value": c.name, "label": typ.label(c)} for c in typ.choices]
+    return out
+
+
+def question(program, q, why=None, facts=()) -> dict:
+    """A question as the page shows it. `facts`: the answers so far, of which those it covers are
+    shown with it when it asks for more."""
     decl = asked(program, q.pred)
     params = [getattr(a, "name", "_") for a in decl.atom.args]
-    args = []
-    for name, typ, v in zip(params, decl.types or [None] * len(params), q.pattern):
-        args.append({"name": name, "kind": kind(typ), "describe": typ.describe() if typ else "a name",
-                     "value": None if v is None else show(v)})
+    args = [field(name, typ, v) for name, typ, v in zip(params, decl.types or [None] * len(params), q.pattern)]
     valued = isinstance(decl.atom.value, lang.Var)
+    pattern = [a["value"] for a in args]
+    given = [{"args": [x for x, p in zip(f["args"], pattern) if p is None], "value": f["value"]}
+             for f in facts if f["pred"] == q.pred and all(p is None or p == x for p, x in zip(pattern, f["args"]))]
     return {
-        "pred": q.pred, "gloss": decl.gloss, "args": args,
-        "value": {"name": decl.atom.value.name, "kind": kind(decl.value_type),
-                  "describe": decl.value_type.describe() if decl.value_type else "a value"} if valued else None,
+        "pred": q.pred, "text": wording(program, q.pred, q.pattern), "gloss": decl.gloss, "args": args,
+        "none": none_wording(program, q.pred, q.pattern) or None,     # what "none" means, if anything
+        "value": field(decl.atom.value.name, decl.value_type) if valued else None,
         "key": f"{q.pred}({', '.join(a['value'] or '?' for a in args)})",
+        "more": q.more, "given": given if q.more else [],
         "declared": declared(program, q.pred),
         "stub": stub(program, q.pred),
         "needed_by": dict(label=why.label, **where(why)) if why is not None else None,
     }
+
+
+def used_names(program, facts) -> list:
+    """The names the answers have given so far, other than the person's own: to suggest again,
+    as the employer named for wages is the one named for what was withheld."""
+    out = set()
+    for f in facts:
+        decl = asked(program, f["pred"])
+        for typ, x in zip(decl.types or [None] * len(f["args"]), f["args"]):
+            if kind(typ) == "name" and x != WHO:
+                out.add(x)
+    return sorted(out)
 
 
 def where(rule) -> dict:
@@ -175,6 +229,12 @@ def ask(request: str) -> str:
         facts = [answered(base, a) for a in req.get("facts", [])]
         denied = [(d["pred"], tuple(None if a is None else value(a) for a in d["pattern"]))
                   for d in req.get("denied", [])]
+        seen = set()
+        for f in facts:
+            key = f"{f['pred']}({', '.join(f['args'])})"
+            if key in seen:
+                raise ValueError(f"{key} is answered twice: take one back, or give the other a name of its own")
+            seen.add(key)
     except (ValueError, lang.LangError) as e:
         return json.dumps({"problem": str(e)})
     text = ledger(year, facts)
@@ -183,7 +243,8 @@ def ask(request: str) -> str:
     interview = Interview(model, denied)
     asked = interview.questions(GOAL, goal)
     out = {"ledger": text, "facts": facts, "goal": f"{GOAL}({WHO}, {year})",
-           "questions": [question(model.program, q, interview.why.get(q)) for q in asked]}
+           "names": used_names(model.program, facts),
+           "questions": [question(model.program, q, interview.why.get(q), facts) for q in asked]}
     if not asked:
         cell = model.cell(GOAL, goal)
         proof = [s for inst in cell.holding for s in steps(model, inst)] if cell else []

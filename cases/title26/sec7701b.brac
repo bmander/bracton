@@ -1,0 +1,272 @@
+case sec7701b "Section 7701(b): resident and nonresident aliens"
+# Each worked from the text, as rules/title26/sec7701b.brac reads it, but where an example of IRS
+# Publication 519 is named.
+
+use rules.title26.sec7701b
+
+# (1)(B): an alien, never in the United States, is a nonresident alien
+event alien(ana, 2024) on 2025-04-15 attested by ana
+expect nonresident_alien(ana, 2024)
+expect no resident_alien(ana, 2024)
+
+# (1)(A)(i): a lawful permanent resident since 2019, abroad all of 2024, is resident for all of it
+event alien(bo, 2024) on 2025-04-15 attested by bo
+event lpr_from(bo) = 2019-03-04 on 2025-04-15 attested by bo
+expect resident_alien(bo, 2024)
+expect no nonresident_alien(bo, 2024)
+
+# (6): one whose status was found abandoned in 2023 is not one in 2024
+event alien(cy, 2024) on 2025-04-15 attested by cy
+event lpr_from(cy) = 2015-06-01 on 2025-04-15 attested by cy
+event lpr_until(cy) = 2023-08-31 on 2025-04-15 attested by cy
+expect no lawful_permanent_resident(cy, 2024)
+expect nonresident_alien(cy, 2024)
+
+# (3)(A), Publication 519's example: 120 days in each of 2022, 2023 and 2024 count 120 + 40 + 20 =
+# 180 days for 2024, fewer than 183: not a resident
+event alien(dee, 2024) on 2025-04-15 attested by dee
+event days_present(dee, 2022) = 120 on 2025-04-15 attested by dee
+event days_present(dee, 2023) = 120 on 2025-04-15 attested by dee
+event days_present(dee, 2024) = 120 on 2025-04-15 attested by dee
+expect counted_days(dee, 2024) = 120
+expect no substantial_presence(dee, 2024)
+expect nonresident_alien(dee, 2024)
+
+# The same, with 126 days in 2024: 126 + 40 + 20 = 186. Present from January 1, resident all year
+event alien(eli, 2023) on 2025-04-15 attested by eli
+event alien(eli, 2024) on 2025-04-15 attested by eli
+event days_present(eli, 2022) = 120 on 2025-04-15 attested by eli
+event days_present(eli, 2023) = 120 on 2025-04-15 attested by eli
+event days_present(eli, 2024) = 126 on 2025-04-15 attested by eli
+event first_day_present(eli, 2024) = 2024-01-01 on 2025-04-15 attested by eli
+expect substantial_presence(eli, 2024)
+expect resident_alien(eli, 2024)
+expect no nonresident_alien(eli, 2024)
+
+# (3)(A)(i): 30 days in 2024, however many before, is not enough
+event alien(fay, 2024) on 2025-04-15 attested by fay
+event days_present(fay, 2022) = 365 on 2025-04-15 attested by fay
+event days_present(fay, 2023) = 365 on 2025-04-15 attested by fay
+event days_present(fay, 2024) = 30 on 2025-04-15 attested by fay
+expect no substantial_presence(fay, 2024)
+
+# (2)(A)(iii): first present on March 1, 2024, for 200 days, and not before. Resident from March 1;
+# a nonresident alien before it
+event alien(gus, 2024) on 2025-04-15 attested by gus
+event days_present(gus, 2024) = 200 on 2025-04-15 attested by gus
+event first_day_present(gus, 2024) = 2024-03-01 on 2025-04-15 attested by gus
+expect resident_alien(gus, 2024)
+expect residency_start(gus, 2024) = 2024-03-01
+expect nonresident_alien(gus, 2024)
+
+# (2)(A)(ii): a visit in February, then admitted as an immigrant on May 10, present 100 days in all.
+# Not resident by substantial presence; resident from the day admitted
+event alien(hana, 2024) on 2025-04-15 attested by hana
+event days_present(hana, 2024) = 100 on 2025-04-15 attested by hana
+event first_day_present(hana, 2024) = 2024-02-01 on 2025-04-15 attested by hana
+event lpr_from(hana) = 2024-05-10 on 2025-04-15 attested by hana
+expect no substantial_presence(hana, 2024)
+expect residency_start(hana, 2024) = 2024-05-10
+expect nonresident_alien(hana, 2024)
+
+# (3)(B): 150 days in each of 2022 to 2024 count 150 + 50 + 25 = 225; but present fewer than 183 days
+# in 2024, with a tax home in and closer connection to a foreign country, established: not resident.
+# Until it is judged, it is open
+event alien(ivo, 2024) on 2025-04-15 attested by ivo
+event days_present(ivo, 2022) = 150 on 2025-04-15 attested by ivo
+event days_present(ivo, 2023) = 150 on 2025-04-15 attested by ivo
+event days_present(ivo, 2024) = 150 on 2025-04-15 attested by ivo
+event claims_closer_connection(ivo, 2024) on 2025-04-15 attested by ivo
+answer closer_connection_3b(ivo, 2024) is yes on 2025-04-15 by ivo for ivo because "home, work and family in Lyon"
+expect no substantial_presence(ivo, 2024)
+expect nonresident_alien(ivo, 2024)
+
+event alien(jan, 2024) on 2025-04-15 attested by jan
+event days_present(jan, 2022) = 150 on 2025-04-15 attested by jan
+event days_present(jan, 2023) = 150 on 2025-04-15 attested by jan
+event days_present(jan, 2024) = 150 on 2025-04-15 attested by jan
+event claims_closer_connection(jan, 2024) on 2025-04-15 attested by jan
+expect undecided nonresident_alien(jan, 2024)
+expect asks closer_connection_3b(jan, 2024)
+
+# (3)(C): the same as ivo, but with an application for adjustment of status pending: resident
+event alien(kai, 2024) on 2025-04-15 attested by kai
+event days_present(kai, 2022) = 150 on 2025-04-15 attested by kai
+event days_present(kai, 2023) = 150 on 2025-04-15 attested by kai
+event days_present(kai, 2024) = 150 on 2025-04-15 attested by kai
+event claims_closer_connection(kai, 2024) on 2025-04-15 attested by kai
+event lpr_application(kai, 2024) on 2025-04-15 attested by kai
+answer closer_connection_3b(kai, 2024) is yes on 2025-04-15 by kai for kai because "home in Lyon"
+expect substantial_presence(kai, 2024)
+expect resident_alien(kai, 2024)
+
+# (7)(B): a commuter from Windsor, in Detroit 250 days of 2024, 240 of them commuting: 10 days count
+event alien(lev, 2024) on 2025-04-15 attested by lev
+event days_present(lev, 2024) = 250 on 2025-04-15 attested by lev
+event days_present_as(lev, 2024, commuter) = 240 on 2025-04-15 attested by lev
+expect counted_days(lev, 2024) = 10
+expect nonresident_alien(lev, 2024)
+
+# (3)(D)(ii): 170 days on a visit, and 30 more in hospital after a stroke on it: 170 count
+event alien(mia, 2024) on 2025-04-15 attested by mia
+event days_present(mia, 2024) = 200 on 2025-04-15 attested by mia
+event days_present_as(mia, 2024, medical) = 30 on 2025-04-15 attested by mia
+expect counted_days(mia, 2024) = 170
+expect nonresident_alien(mia, 2024)
+
+# (5)(A)(iii) and (E)(ii): a student on an F-1 visa from 2019, 300 days a year. Exempt for 2019 to
+# 2023, five years; for 2024, the sixth, only one who establishes that she does not intend to stay.
+# Until that is judged, whether she is resident is open; established, she is not
+event days_present(noa, 2019) = 300 on 2025-04-15 attested by noa
+event days_present_as(noa, 2019, student) = 300 on 2025-04-15 attested by noa
+event days_present(noa, 2020) = 300 on 2025-04-15 attested by noa
+event days_present_as(noa, 2020, student) = 300 on 2025-04-15 attested by noa
+event days_present(noa, 2021) = 300 on 2025-04-15 attested by noa
+event days_present_as(noa, 2021, student) = 300 on 2025-04-15 attested by noa
+event days_present(noa, 2022) = 300 on 2025-04-15 attested by noa
+event days_present_as(noa, 2022, student) = 300 on 2025-04-15 attested by noa
+event days_present(noa, 2023) = 300 on 2025-04-15 attested by noa
+event days_present_as(noa, 2023, student) = 300 on 2025-04-15 attested by noa
+event alien(noa, 2023) on 2025-04-15 attested by noa
+event days_present(noa, 2024) = 300 on 2025-04-15 attested by noa
+event days_present_as(noa, 2024, student) = 300 on 2025-04-15 attested by noa
+event alien(noa, 2024) on 2025-04-15 attested by noa
+expect exempt_individual(noa, 2023, student)
+expect nonresident_alien(noa, 2023)
+expect undecided nonresident_alien(noa, 2024)
+expect asks student_establishes(noa, 2024)
+
+event days_present(oli, 2019) = 300 on 2025-04-15 attested by oli
+event days_present_as(oli, 2019, student) = 300 on 2025-04-15 attested by oli
+event days_present(oli, 2020) = 300 on 2025-04-15 attested by oli
+event days_present_as(oli, 2020, student) = 300 on 2025-04-15 attested by oli
+event days_present(oli, 2021) = 300 on 2025-04-15 attested by oli
+event days_present_as(oli, 2021, student) = 300 on 2025-04-15 attested by oli
+event days_present(oli, 2022) = 300 on 2025-04-15 attested by oli
+event days_present_as(oli, 2022, student) = 300 on 2025-04-15 attested by oli
+event days_present(oli, 2023) = 300 on 2025-04-15 attested by oli
+event days_present_as(oli, 2023, student) = 300 on 2025-04-15 attested by oli
+event days_present(oli, 2024) = 300 on 2025-04-15 attested by oli
+event days_present_as(oli, 2024, student) = 300 on 2025-04-15 attested by oli
+event alien(oli, 2024) on 2025-04-15 attested by oli
+answer student_establishes(oli, 2024) is yes on 2025-04-15 by oli for oli because "a return ticket, and a post waiting at home"
+expect exempt_individual(oli, 2024, student)
+expect nonresident_alien(oli, 2024)
+
+# (5)(E)(i): a J-1 teacher in 2022 and 2023, and again in 2024 for 200 days. An exempt teacher in 2 of
+# the 6 years before, so not one in 2024: the 200 days count, and she is resident. One all of whose
+# pay is described in section 872(b)(3) may be one for 4 of them
+event days_present(pat, 2022) = 200 on 2025-04-15 attested by pat
+event days_present_as(pat, 2022, teacher_or_trainee) = 200 on 2025-04-15 attested by pat
+event days_present(pat, 2023) = 200 on 2025-04-15 attested by pat
+event days_present_as(pat, 2023, teacher_or_trainee) = 200 on 2025-04-15 attested by pat
+event days_present(pat, 2024) = 200 on 2025-04-15 attested by pat
+event days_present_as(pat, 2024, teacher_or_trainee) = 200 on 2025-04-15 attested by pat
+event alien(pat, 2024) on 2025-04-15 attested by pat
+expect exempt_individual(pat, 2023, teacher_or_trainee)
+expect no exempt_individual(pat, 2024, teacher_or_trainee)
+expect counted_days(pat, 2024) = 200
+expect resident_alien(pat, 2024)
+
+event days_present(raj, 2022) = 200 on 2025-04-15 attested by raj
+event days_present_as(raj, 2022, teacher_or_trainee) = 200 on 2025-04-15 attested by raj
+event days_present(raj, 2023) = 200 on 2025-04-15 attested by raj
+event days_present_as(raj, 2023, teacher_or_trainee) = 200 on 2025-04-15 attested by raj
+event days_present(raj, 2024) = 200 on 2025-04-15 attested by raj
+event days_present_as(raj, 2024, teacher_or_trainee) = 200 on 2025-04-15 attested by raj
+event compensation_872b3(raj, 2024) on 2025-04-15 attested by raj
+event alien(raj, 2024) on 2025-04-15 attested by raj
+expect exempt_individual(raj, 2024, teacher_or_trainee)
+expect nonresident_alien(raj, 2024)
+
+# (4), Publication 519's example: first here on November 1, 2023, present 31 consecutive days, away
+# from December 2 to 16, back for the rest of the year: 46 of the 61 days from November 1, 75.4
+# percent. Resident by substantial presence in 2024, he elects for 2023, and is resident from
+# November 1; a nonresident alien before. The run from December 17 has only 15 days in 2023, and
+# starts no testing period
+event alien(juan, 2023) on 2025-04-15 attested by juan
+event alien(juan, 2024) on 2025-04-15 attested by juan
+event days_present(juan, 2023) = 46 on 2025-04-15 attested by juan
+event days_present(juan, 2024) = 366 on 2025-04-15 attested by juan
+event presence_run(juan, 2023-11-01) = 31 on 2025-04-15 attested by juan
+event days_present_from(juan, 2023-11-01) = 46 on 2025-04-15 attested by juan
+event presence_run(juan, 2023-12-17) = 381 on 2025-04-15 attested by juan
+event days_present_from(juan, 2023-12-17) = 15 on 2025-04-15 attested by juan
+event elects_first_year(juan, 2023) on 2025-04-15 attested by juan
+expect no substantial_presence(juan, 2023)
+expect testing_period(juan, 2023, 2023-11-01) = 2023-11-01
+expect no testing_period(juan, 2023, 2023-12-17)
+expect resident_alien(juan, 2023)
+expect residency_start(juan, 2023) = 2023-11-01
+expect nonresident_alien(juan, 2023)
+
+# The same, but present 41 of the 61 days: with 5 days away counted, 46, still 75 percent; 40 of
+# them, 45, is not. Without an election, nothing of it
+event alien(kofi, 2023) on 2025-04-15 attested by kofi
+event days_present(kofi, 2023) = 41 on 2025-04-15 attested by kofi
+event days_present(kofi, 2024) = 366 on 2025-04-15 attested by kofi
+event presence_run(kofi, 2023-11-01) = 31 on 2025-04-15 attested by kofi
+event days_present_from(kofi, 2023-11-01) = 41 on 2025-04-15 attested by kofi
+event elects_first_year(kofi, 2023) on 2025-04-15 attested by kofi
+expect resident_alien(kofi, 2023)
+
+event alien(lu, 2023) on 2025-04-15 attested by lu
+event days_present(lu, 2023) = 40 on 2025-04-15 attested by lu
+event days_present(lu, 2024) = 366 on 2025-04-15 attested by lu
+event presence_run(lu, 2023-11-01) = 31 on 2025-04-15 attested by lu
+event days_present_from(lu, 2023-11-01) = 40 on 2025-04-15 attested by lu
+event elects_first_year(lu, 2023) on 2025-04-15 attested by lu
+expect no testing_period(lu, 2023, 2023-11-01)
+expect no resident_alien(lu, 2023)
+
+event alien(max, 2023) on 2025-04-15 attested by max
+event days_present(max, 2023) = 46 on 2025-04-15 attested by max
+event days_present(max, 2024) = 366 on 2025-04-15 attested by max
+event presence_run(max, 2023-11-01) = 31 on 2025-04-15 attested by max
+event days_present_from(max, 2023-11-01) = 46 on 2025-04-15 attested by max
+expect no resident_alien(max, 2023)
+
+# (2)(B): resident all of 2023, then present to June 30, 2024 and gone home for good. 182 + 365/3 is
+# over 183, so resident for 2024, but not after June 30, once a closer connection abroad is judged
+event alien(nia, 2023) on 2025-04-15 attested by nia
+event alien(nia, 2024) on 2025-04-15 attested by nia
+event days_present(nia, 2023) = 365 on 2025-04-15 attested by nia
+event first_day_present(nia, 2023) = 2023-01-01 on 2025-04-15 attested by nia
+event days_present(nia, 2024) = 182 on 2025-04-15 attested by nia
+event first_day_present(nia, 2024) = 2024-01-01 on 2025-04-15 attested by nia
+event last_day_present(nia, 2024) = 2024-06-30 on 2025-04-15 attested by nia
+expect resident_alien(nia, 2024)
+expect no residency_start(nia, 2024)
+expect undecided nonresident_alien(nia, 2024)
+expect asks closer_connection_2b(nia, 2024)
+
+event alien(ole, 2023) on 2025-04-15 attested by ole
+event alien(ole, 2024) on 2025-04-15 attested by ole
+event days_present(ole, 2023) = 365 on 2025-04-15 attested by ole
+event days_present(ole, 2024) = 182 on 2025-04-15 attested by ole
+event last_day_present(ole, 2024) = 2024-06-30 on 2025-04-15 attested by ole
+answer closer_connection_2b(ole, 2024) is yes on 2025-04-15 by ole for ole because "back in Accra, with his family and his work"
+expect residency_end(ole, 2024) = 2024-06-30
+expect nonresident_alien(ole, 2024)
+
+# The same, but back for 200 days of 2025: resident in 2025, so resident all of 2024
+event alien(pim, 2023) on 2025-04-15 attested by pim
+event alien(pim, 2024) on 2025-04-15 attested by pim
+event alien(pim, 2025) on 2026-04-15 attested by pim
+event days_present(pim, 2023) = 365 on 2025-04-15 attested by pim
+event days_present(pim, 2024) = 182 on 2025-04-15 attested by pim
+event days_present(pim, 2025) = 200 on 2026-04-15 attested by pim
+event last_day_present(pim, 2024) = 2024-06-30 on 2025-04-15 attested by pim
+answer closer_connection_2b(pim, 2024) is yes on 2025-04-15 by pim for pim because "back in Accra"
+expect no residency_end(pim, 2024)
+expect no nonresident_alien(pim, 2024)
+
+# (2)(B)(i): a lawful permanent resident who gave up the status on September 30, 2024, and left;
+# present 100 days of it. Resident to September 30, with a closer connection abroad after
+event alien(quy, 2024) on 2025-04-15 attested by quy
+event lpr_from(quy) = 2010-01-15 on 2025-04-15 attested by quy
+event lpr_until(quy) = 2024-09-30 on 2025-04-15 attested by quy
+event days_present(quy, 2024) = 100 on 2025-04-15 attested by quy
+answer closer_connection_2b(quy, 2024) is yes on 2025-04-15 by quy for quy because "home in Hanoi"
+expect residency_end(quy, 2024) = 2024-09-30
+expect nonresident_alien(quy, 2024)

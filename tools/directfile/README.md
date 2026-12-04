@@ -25,29 +25,40 @@ complete. `translate.py` prints what it did not translate, and why.
 What a case takes from Direct File, and why:
 
 - **as stated**: the filing status, as the return claims it (`files_as_single`,
-  `files_as_married_separately`); each filer's day of birth and blindness; whether Direct File
-  treats the filer as another's dependent (the claimer must file, or files for more than a refund),
-  and the earned income of one it does; living apart from a spouse; the year a surviving spouse's
-  spouse died; each member of the household, the day of birth, how long the member lived with the
-  filer, and what Direct File makes of the member under section 152, which is not encoded here
-  (qualifying child, dependent, a qualifying child for the earned income credit and whether listed
-  with a valid SSN); that the filer paid most of the cost of keeping up the home; for the earned
-  income credit, the wages, interest, valid SSNs, being someone's qualifying child, and living
-  apart from a spouse;
-- **assumed at Direct File's figure**, where the law is not encoded here: gross income (its total
-  income, line 9), the deductions of sections 221 and 223, educator expenses; section 199A's is
-  nothing;
-- **expected at Direct File's figure**: adjusted gross income, the standard deduction, taxable
-  income, and the tax, which section 3's Tax Table gives under $100,000 (over it the tax is figured
-  to the cent and Direct File shows it in whole dollars, so it is expected within $0.50); the head
-  of a household and the surviving spouse; and the earned income credit, which section 32(f)'s
-  table gives: an amount where Direct File allows one, nothing where only the income is too much
-  or too little, and none where the filer is not eligible.
+  `files_as_married_separately`); each filer's day of birth, blindness and citizenship; the items
+  of income (wages and other compensation, interest, the taxable part of pensions, the Alaska
+  dividend); living apart from a spouse; the year a surviving spouse's spouse died; each member of
+  the household, the day of birth, what the member is to the filer, how long the member lived with
+  the filer, citizenship, study, disability, support and gross income as far as Direct File asks
+  them, and a release of the claim to a child of parents apart (section 152(e)); that the filer paid
+  most of the cost of keeping up the home; for the earned income credit, the wages, interest, valid
+  SSNs, a qualifying child for it and whether listed with a valid SSN, and living apart from a
+  spouse;
+- **assumed at Direct File's figure**, where the law is not encoded here: what part II includes of
+  unemployment compensation and social security benefits (sections 85 and 86), the deductions of
+  sections 221 and 223, educator expenses; section 199A's is nothing;
+- **expected at Direct File's figure**: gross income, adjusted gross income, the standard
+  deduction, taxable income, and the tax, which section 3's Tax Table gives under $100,000 (over it
+  the tax is figured to the cent and Direct File shows it in whole dollars, so it is expected within
+  $0.50); the head of a household and the surviving spouse; the earned income credit, which section
+  32(f)'s table gives: an amount where Direct File allows one, nothing where only the income is too
+  much or too little, and none where the filer is not eligible; and for each member, whether a
+  qualifying child, and whether a dependent (but not for a member without a TIN, whom Direct File
+  does not count, as section 151(e) asks of the exemption and section 152 does not).
+
+Direct File treats a filer as another's dependent on the filer's word that another may claim the
+filer, and does not ask who: so that is not stated, section 152 finds no one, and those five cases
+are listed as differences in `tests/test_directfile.py`.
 
 Some answers stand in for what Direct File does not ask: a filer it says is blind is stated as of
 20/200 acuity, the most that is blind (section 63(f)(4)); a K-12 educator, as of 900 hours (section
 62(d)(1)(A)), with the expenses as for the classroom; a filer who lived all the year in a state it
-serves, as having a principal place of abode in the United States for more than half of it. The
+serves, as having a principal place of abode in the United States for more than half of it; a
+resident alien, as present every day; a full-time student, as for January to April and September;
+support the filer provided more than half of, as $501 of $1,000; a member's gross income not less
+than $5,050, as that much; the nights a child of parents apart spent with each, as 366 where the
+child lived with the filer all the year and 214 where more than half of it, or 100 where the other
+parent had more, and the other parent the rest. The
 members of the household live in the filer's one household. Every scenario of e365f9f is
 translated. Not yet expected: the credits but the earned income credit; and a parent's own household
 for the head of a household (section 2(b)(1)(B)), which no scenario needs, stops the translation. Where they differ on the law, the Service's reading

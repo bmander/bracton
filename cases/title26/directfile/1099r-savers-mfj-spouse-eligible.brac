@@ -9,6 +9,7 @@ use cases.title26.tax_tables
 use cases.title26.eic_tables
 use rules.title26.sec1
 use rules.title26.sec32
+use rules.title26.sec152
 
 # filing status: marriedFilingJointly
 event individual(couple) on 2025-04-15 attested by couple
@@ -19,8 +20,12 @@ event spouse_on_return(couple, spouse, 2024) on 2025-04-15 attested by couple
 event born(primary) = 1984-01-26 on 2025-04-15 attested by primary
 event born(spouse) = 1990-10-02 on 2025-04-15 attested by spouse
 
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(couple, 2024, compensation, employers) = $35,674 on 2025-04-15 attested by couple
+# the taxable part of pensions and annuities; what section 72 excludes is left out
+event income_item(couple, 2024, pensions, payers) = $3,000 on 2025-04-15 attested by couple
+
 # what Direct File works out under law not encoded here
-assume gross_income(couple, 2024) = $38,674 because "Direct File's total income, line 9"
 assume deduction_199A(couple, 2024) = $0
 
 # what section 32 asks
@@ -30,6 +35,7 @@ event tins_on_return_32(couple, 2024) on 2025-04-15 attested by couple
 event wages_includible(couple, 2024) = $35,674 on 2025-04-15 attested by couple
 
 # what Direct File works out, and Bracton should
+expect gross_income(couple, 2024) = $38,674
 expect adjusted_gross_income(couple, 2024) = $38,674
 expect standard_deduction(couple, 2024) = $29,200
 expect taxable_income(couple, 2024) = $9,474

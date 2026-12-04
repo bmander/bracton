@@ -1,0 +1,100 @@
+public sec6413 "Special refunds: 26 U.S.C. 6413(c)(1) (United States Code, 2024 edition, page 3617)"
+# An employee whom more than one employer paid wages during a calendar year, in all more than the
+# contribution and benefit base, is entitled to a credit or refund of the tax section 3101(a)
+# imposed on those wages and deducted from them over the tax on wages equal to the base. Section
+# 31(b) makes it a credit against the income tax; section 24(d)(2)(B) takes it out of the social
+# security taxes it counts.
+#
+# The wages and the tax deducted come from two places. Where an employer's payroll is in the ledger,
+# from what rules/fica.brac works out: its wages under section 3121(a) paid in the year, up to the
+# base from each employer, and the tax section 3101(a) imposes on them, which section 3102 has the
+# employer deduct. Where it is not, from what the employee states of the employer's Form W-2: the
+# social security wages (box 3) and the tax withheld (box 4). An employer is named once, in one place
+# or the other.
+#
+# Read into the text: the wages of (c)(1) are those on which section 3101(a) is imposed, which
+# section 3121(a)(1) stops at the base for each employer, and the tax "with respect to" the base is
+# section 3101(a)'s 6.2 percent of it. The contribution and benefit base is rules/fica.brac's table.
+# Not encoded: the railroad retirement tax of section 3201(a) and the compensation of section
+# 3231(e); the separate employers (c)(2) makes of federal, state and territorial agencies, and the
+# agreements under section 218 of the Social Security Act and section 3121(l), whose wages are taken
+# as stated; and (c)(3), on a tax a single employer deducted in excess, which is not a special refund.
+
+use rules.fica
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/6413"
+
+types Worker: party, Employer: party, Year: number, Amount: USD, Week: date
+
+fact social_security_wages_stated(Worker, Year, Employer) = Amount
+    "wages subject to the tax of section 3101(a) that an employer whose payroll is not in the ledger paid the employee during the calendar year, as its Form W-2 shows them (box 3)"
+    attested by Worker or Employer
+fact social_security_tax_stated(Worker, Year, Employer) = Amount
+    "the tax of section 3101(a) that employer deducted from those wages, as its Form W-2 shows it (box 4)"
+    attested by Worker or Employer
+
+term capped_in_week(Worker, Year, Employer, Week) = Amount "the week's wages subject to the tax of section 3101(a), by the year of their payday"
+term deducted_in_week(Worker, Year, Employer, Week) = Amount "the tax of section 3101(a) deducted from the week's wages, by the year of their payday"
+term wages_6413(Worker, Year, Employer) = Amount "wages subject to the tax of section 3101(a) that the employer paid the employee during the calendar year"
+term deducted_6413(Worker, Year, Employer) = Amount "the tax of section 3101(a) deducted from those wages"
+term special_refund_6413c(Worker, Year) = Amount
+    "the special refund of tax on wages allowable under section 6413(c), for wages received in the calendar year"
+
+# ---- the wages, and the tax deducted from them
+
+rule ledger-week "of an employer in the ledger: a week's wages, up to the base, in the year of the payday"
+    cites 3121(a)(1) "that part of the remuneration which"
+    capped_in_week(W, Y, E, Week) = Capped
+    when
+        wages(E, W, Day, Week) = _
+        Y = year(Day)
+        capped_wages(E, W, Week) = Capped
+
+rule ledger-deducted "and the tax deducted from them"
+    cites 3102(a) "by deducting the amount of the tax from the wages as and when paid"
+    deducted_in_week(W, Y, E, Week) = Tax
+    when
+        wages(E, W, Day, Week) = _
+        Y = year(Day)
+        withheld(E, W, Week, :social_security) = Tax
+
+rule ledger-wages "the wages it paid during the year"
+    wages_6413(W, Y, E) = Sum
+    when
+        capped_in_week(W, Y, E, _) = _
+        Sum = sum of capped_in_week(W, Y, E, _)
+
+rule ledger-tax "the tax deducted from them"
+    deducted_6413(W, Y, E) = Sum
+    when
+        capped_in_week(W, Y, E, _) = _
+        Sum = sum of deducted_in_week(W, Y, E, _)
+
+rule stated-wages "of another employer, as its Form W-2 shows them"
+    wages_6413(W, Y, E) = Wages
+    when
+        social_security_wages_stated(W, Y, E) = Wages
+
+rule stated-tax "and the tax"
+    deducted_6413(W, Y, E) = Tax
+    when
+        social_security_wages_stated(W, Y, E) = _
+        Tax = sum of social_security_tax_stated(W, Y, E)
+
+# ---- (c)(1)
+
+rule 6413(c)(1) "wages from more than one employer, over the base: the tax deducted over the tax on the base"
+    cites "If by reason of an employee receiving wages from more than one employer during a calendar year the wages received by him during such year exceed the contribution and benefit base"
+    cites "the employee shall be entitled (subject to the provisions of section 31(b)) to a credit or refund of any amount of tax, with respect to such wages, imposed by section 3101(a)"
+    cites "which exceeds the tax with respect to the amount of such wages received in such year which is equal to such contribution and benefit base"
+    cites 3101(a) "6.2 percent of the wages"
+    special_refund_6413c(W, Y) = max($0, Deducted - cents(Base * 6.2%))
+    when
+        wages_6413(W, Y, _) = _
+        Employers = count of wages_6413(W, Y, _) = Paid where Paid > $0
+        Employers > 1
+        Wages = sum of wages_6413(W, Y, _)
+        wage_base(Y) = Base
+        Wages > Base
+        Deducted = sum of deducted_6413(W, Y, _)

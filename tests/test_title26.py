@@ -15,9 +15,8 @@ from bracton.values import Period, Symbol
 from tests.test_bracton import ROOT, Files, usd
 
 SEC1 = ROOT / "rules" / "title26" / "sec1.brac"
-STUBS = ("gross_income", "itemized_deductions", "exemptions_151", "deduction_199A",
-         "deduction_170p", "deductions_allowed", "earned_income_32", "nonresident_alien",
-         "dependent_of_another")       # law not encoded: assumed, not attested
+STUBS = ("itemized_deductions", "exemptions_151", "deduction_199A",
+         "deduction_170p", "deductions_allowed")       # law not encoded: assumed, not attested
 
 
 def income(who, amount, year=1993):
@@ -27,8 +26,8 @@ def income(who, amount, year=1993):
     other = f"deduction_199A({who}, {year}) = $0" if 2018 <= year <= 2025 else f"exemptions_151({who}, {year}) = $0"
     if year == 2018:
         agi = f"{Fraction(amount.replace(',', '')) + 12000:,}"
-        return [(who, f"gross_income({who}, {year}) = ${agi}"), (who, other)]
-    return [(who, f"itemizes({who}, {year})"), (who, f"gross_income({who}, {year}) = ${amount}"),
+        return [(who, f"income_item({who}, {year}, compensation, wages) = ${agi}"), (who, other)]
+    return [(who, f"itemizes({who}, {year})"), (who, f"income_item({who}, {year}, compensation, wages) = ${amount}"),
             (who, f"itemized_deductions({who}, {year}) = $0"), (who, other)]
 ASSUMED = '''public assumed
 use "{}"
@@ -178,14 +177,14 @@ class Children(Section1):
     def test_the_parents_election(self):
         zed = [("zed", "born(zed) = 1983-06-15"), ("zed", "parent_alive_at_close(zed, 1993)"),
                ("zed", "parent(zed, the_parks)"), ("zed", "only_interest_and_dividends(zed, 1993)"),
-               ("zed", "gross_income(zed, 1993) = $2,000"), ("the_parks", "elects_for(the_parks, zed, 1993)")]
+               ("zed", "income_item(zed, 1993, interest, savings) = $2,000"), ("the_parks", "elects_for(the_parks, zed, 1993)")]
         m = self.run_model(*PARKS, *zed)
         self.assertEqual(self.of(m, "on_return_of", "zed"), Symbol("the_parks"))
         self.assertEqual(self.of(m, "tax_as_figured", "the_parks"), usd("23588.50"))
         m = self.run_model(*PARKS, *zed, ("zed", "paid_or_withheld_in_own_name(zed, 1993)"))
         self.assertEqual(self.of(m, "tax_as_figured", "the_parks"), usd("23528.50"))
-        m = self.run_model(*PARKS, *[e for e in zed if "gross_income" not in e[1]],
-                           ("zed", "gross_income(zed, 1993) = $6,000"))
+        m = self.run_model(*PARKS, *[e for e in zed if "income_item" not in e[1]],
+                           ("zed", "income_item(zed, 1993, interest, savings) = $6,000"))
         self.assertIsNone(self.of(m, "on_return_of", "zed"))
 
     def test_a_gain_with_a_childs_income_is_an_open_issue(self):
@@ -276,7 +275,7 @@ class Section63(Section1):
                *Section1.index("consumer_price_index", 2016, 240)]
 
     def person(self, who, agi, year=2019, *more):
-        return [(who, f"individual({who})"), (who, f"gross_income({who}, {year}) = ${agi}"),
+        return [(who, f"individual({who})"), (who, f"income_item({who}, {year}, compensation, wages) = ${agi}"),
                 (who, f"deduction_199A({who}, {year}) = $0"), *[(who, e) for e in more]]
 
     def standard(self, *events, who, year=2019):
@@ -292,9 +291,9 @@ class Section63(Section1):
     def test_the_basic_standard_deduction(self):
         m = self.run_model(*self.INDEXES, *self.person("ana", "50,000"), *self.person("ana", "50,000", 2021),
                            ("the_parks", "spouse_at_close(the_parks, 2019)"), ("the_parks", "joint_return(the_parks, 2019)"),
-                           ("the_parks", "gross_income(the_parks, 2019) = $100,000"),
+                           ("the_parks", "income_item(the_parks, 2019, compensation, wages) = $100,000"),
                            ("the_parks", "deduction_199A(the_parks, 2019) = $0"), *AfterSection1.HOME,
-                           ("ana", "gross_income(ana, 2018) = $50,000"), ("ana", "deduction_199A(ana, 2018) = $0"))
+                           ("ana", "income_item(ana, 2018, compensation, wages) = $50,000"), ("ana", "deduction_199A(ana, 2018) = $0"))
         self.assertEqual(self.of(m, "standard_deduction", "ana", 2019), usd("12200"))
         self.assertEqual(self.of(m, "taxable_income", "ana", 2019), usd("37800"))
         self.assertEqual(self.of(m, "standard_deduction", "the_parks", 2019), usd("24400"))
@@ -316,17 +315,18 @@ class Section63(Section1):
                   ("the_olds", "spouse_on_return(the_olds, gramps, 2019)"), ("the_olds", "spouse_on_return(the_olds, gran, 2019)"),
                   ("gramps", "born(gramps) = 1940-01-01"), ("gran", "born(gran) = 1945-01-01"),
                   ("the_olds", "visual_acuity(the_olds, gran, 2019) = 400"),
-                  ("the_olds", "gross_income(the_olds, 2019) = $50,000"), ("the_olds", "deduction_199A(the_olds, 2019) = $0")]
+                  ("the_olds", "income_item(the_olds, 2019, compensation, wages) = $50,000"), ("the_olds", "deduction_199A(the_olds, 2019) = $0")]
         self.assertEqual(self.standard(*couple, who="the_olds"), usd("28300"))
         # filing apart: the spouse counts only where section 151(b) allows an exemption for the spouse
-        apart = [("mo", "spouse_at_close(mo, 2019)"), ("mo", "gross_income(mo, 2019) = $50,000"),
+        apart = [("mo", "spouse_at_close(mo, 2019)"), ("mo", "income_item(mo, 2019, compensation, wages) = $50,000"),
                  ("mo", "deduction_199A(mo, 2019) = $0"), ("pat", "born(pat) = 1950-01-01")]
         self.assertEqual(self.standard(*apart, who="mo"), usd("12200"))
         self.assertEqual(self.standard(*apart, ("mo", "spouse_exemption_151b(mo, pat, 2019)"), who="mo"), usd("13500"))
 
     def test_a_dependent(self):
         dependent = lambda earned: self.person("kid", "20,000", 2019, *([f"earned_income(kid, 2019) = ${earned}"] if earned else [])) + [
-            ("kid", "dependent_of_another(kid, 2019)")]
+            ("kid", "born(kid) = 2003-06-15"), ("par", "relationship_152(par, kid) = :son_or_daughter"),
+            ("par", "nights_with(par, kid, 2019) = 365")]      # a child of 16, living with a parent
         self.assertEqual(self.standard(*dependent(None), who="kid"), usd("1100"))
         self.assertEqual(self.standard(*dependent("3,000"), who="kid"), usd("3350"))
         self.assertEqual(self.standard(*dependent("20,000"), who="kid"), usd("12200"))     # not more than the basic
@@ -381,7 +381,7 @@ class Section62(Section1):
     def test_each_teacher_on_a_joint_return(self):
         m = self.run_model(*self.INDEXES, ("the_cos", "spouse_at_close(the_cos, 2022)"), ("the_cos", "joint_return(the_cos, 2022)"),
                            ("the_cos", "spouse_on_return(the_cos, al, 2022)"), ("the_cos", "spouse_on_return(the_cos, bea, 2022)"),
-                           ("the_cos", "gross_income(the_cos, 2022) = $90,000"),
+                           ("the_cos", "income_item(the_cos, 2022, compensation, wages) = $90,000"),
                            *self.teacher("the_cos", 2022, "500", "al"), *self.teacher("the_cos", 2022, "320", "bea"),
                            ("the_cos", "educator_exclusions(the_cos, bea, 2022) = $100"))
         # $300 for one, and $320 less the $100 excluded for the other
@@ -389,10 +389,10 @@ class Section62(Section1):
         self.assertEqual(self.of(m, "adjusted_gross_income", "the_cos", 2022), usd("89480"))
 
     def test_without_the_indexes_undecided(self):
-        m = self.run_model(("ana", "individual(ana)"), ("ana", "gross_income(ana, 2022) = $40,000"), *self.teacher("ana", 2022, "100"))
+        m = self.run_model(("ana", "individual(ana)"), ("ana", "income_item(ana, 2022, compensation, wages) = $40,000"), *self.teacher("ana", 2022, "100"))
         self.assertEqual(self.of(m, "adjusted_gross_income", "ana", 2022), "undecided")
         # one who is no teacher has adjusted gross income all the same
-        m = self.run_model(("bo", "individual(bo)"), ("bo", "gross_income(bo, 2022) = $40,000"))
+        m = self.run_model(("bo", "individual(bo)"), ("bo", "income_item(bo, 2022, compensation, wages) = $40,000"))
         self.assertEqual(self.of(m, "adjusted_gross_income", "bo", 2022), usd("40000"))
 
 
@@ -428,7 +428,7 @@ class TablesAfter2025(Section1):
         cpi = [e for year, value in ((1992, 140), (1993, 144), (2002, 180), (2012, 228), (2016, 240))
                for e in self.index("consumer_price_index", year, value)]
         chained = self.index("chained_consumer_price_index", 2016, 138) + self.index("chained_consumer_price_index", 2025, 150)
-        estate = [("fox", "estate(fox)"), ("fox", "gross_income(fox, 2026) = $12,000"),
+        estate = [("fox", "estate(fox)"), ("fox", "income_item(fox, 2026, interest, savings) = $12,000"),
                   ("fox", "deductions_allowed(fox, 2026) = $2,000")]
         self.m = self.run_model(*cpi, *chained, *self.single("ana", "100,000", 2026), *self.single("ana", "100,000", 2025),
                                 *estate)
@@ -484,10 +484,10 @@ class AfterSection1(Section1):
              ("secretary", "table_tax(2018, c, $50,000, $50,050) = $6,945")]
     HOME = [("ana", "household_cost(ana, home, 2018) = $20,000"), ("ana", "cost_furnished(ana, home, 2018) = $20,000"),
             ("ana", "own_home(ana, home, 2018)"), ("ana", "abode_for_year(ana, home, kid, 2018)"),
-            ("ana", "qualifying_child(ana, kid, 2018)")]
+            ("ana", "relationship_152(ana, kid) = :son_or_daughter"), ("kid", "born(kid) = 2010-06-15")]
 
     def test_a_nonresident_alien_is_taxed_elsewhere(self):
-        m = self.run_model(*self.single("ana", "50,000", 2018), *self.TABLE, ("ana", "nonresident_alien(ana, 2018)"))
+        m = self.run_model(*self.single("ana", "50,000", 2018), *self.TABLE, ("ana", "alien(ana, 2018)"))
         self.assertEqual(self.of(m, "tax_imposed", "ana", 2018), "undecided")
         self.assertEqual(self.issues(m, "ana", 2018), {"gap"})
 
@@ -510,17 +510,21 @@ class AfterSection1(Section1):
         m = self.run_model(*self.single("ana", "60,000", 2018), *self.HOME)
         self.assertEqual(self.of(m, "table_for", "ana", 2018), Symbol("b"))
         # married at the close of the year; then one whose spouse died during it; then a nonresident alien
-        for more in ("spouse_at_close(ana, 2018)", "spouse_died_during(ana, 2018)", "nonresident_alien(ana, 2018)"):
+        for more in ("spouse_at_close(ana, 2018)", "spouse_died_during(ana, 2018)", "alien(ana, 2018)"):
             m = self.run_model(*self.single("ana", "60,000", 2018), *self.HOME, ("ana", more))
             self.assertEqual(self.of(m, "head_of_household", "ana", 2018), None, more)
-        # a child married at the close of the year, and not a dependent by reason of section 152(b)(2)
+        # a child married at the close of the year, who files a joint return with his spouse only to
+        # claim a refund: still a qualifying child ((c)(1)(E)), but not a dependent by reason of
+        # section 152(b)(2)
         m = self.run_model(*self.single("ana", "60,000", 2018), *self.HOME, ("ana", "child_married(ana, kid, 2018)"),
-                           ("ana", "not_dependent_152b(ana, kid, 2018)"))
+                           ("kids", "spouse_on_return(kids, kid, 2018)"), ("kids", "joint_return(kids, 2018)"),
+                           ("kids", "refund_only_return(kids, 2018)"))
+        for pred in ("qualifying_child", "not_dependent_152b"):
+            self.assertTrue(m.cell(pred, (Symbol("ana"), Symbol("kid"), 2018)).holding, pred)
         self.assertEqual(self.of(m, "table_for", "ana", 2018), Symbol("c"))
 
     def test_a_surviving_spouse_for_two_years(self):
-        widowed = [("ana", "spouse_died_during(ana, 2016)"), ("ana", "joint_return_possible(ana, 2016)"),
-                   ("ana", "child_dependent(ana, kid, 2018)"), ("ana", "deduction_151(ana, kid, 2018)")]
+        widowed = [("ana", "spouse_died_during(ana, 2016)"), ("ana", "joint_return_possible(ana, 2016)")]
         m = self.run_model(*self.single("ana", "60,000", 2018), *self.HOME, *widowed)
         self.assertEqual(self.of(m, "table_for", "ana", 2018), Symbol("a"))
         self.assertEqual(self.of(m, "head_of_household", "ana", 2018), None)
@@ -551,7 +555,7 @@ class EarnedIncomeCredit(Section1):
         return [(who, f"individual({who})"), (who, f"born({who}) = {year - age}-06-15"),
                 (who, f"abode_in_us_over_half({who}, {year})"), (who, f"tins_on_return_32({who}, {year})"),
                 (who, f"wages_includible({who}, {year}) = ${earned}"),
-                (who, f"gross_income({who}, {year}) = ${agi or earned}")]
+                (who, f"income_item({who}, {year}, compensation, wages) = ${agi or earned}")]
 
     def children(self, who, year, *kids):
         return [e for kid in kids for e in ((who, f"qualifying_child_32({who}, {kid}, {year})"),

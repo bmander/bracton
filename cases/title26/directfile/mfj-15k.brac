@@ -9,6 +9,7 @@ use cases.title26.tax_tables
 use cases.title26.eic_tables
 use rules.title26.sec1
 use rules.title26.sec32
+use rules.title26.sec152
 
 # filing status: marriedFilingJointly
 event individual(couple) on 2025-04-15 attested by couple
@@ -22,22 +23,29 @@ event born(primary) = 1972-05-09 on 2025-04-15 attested by primary
 event visual_acuity(couple, primary, 2024) = 200 on 2025-04-15 attested by couple
 event born(spouse) = 1975-02-10 on 2025-04-15 attested by spouse
 
-# the members of the household, and what Direct File makes of each under section 152, which is
-# not encoded here; they live in the filer's one household
-# p1: childOrDescendants
+# the members of the household, and what section 152 asks of each; they live in the filer's one
+# household
+# p1: son_or_daughter
 event born(p1) = 2003-02-10 on 2025-04-15 attested by p1
+event relationship_152(couple, p1) = :son_or_daughter on 2025-04-15 attested by couple
 event abode_for_year(couple, home, p1, 2024) on 2025-04-15 attested by couple
-event child_152f1(couple, p1) on 2025-04-15 attested by couple
-event qualifying_child(couple, p1, 2024) on 2025-04-15 attested by couple
-event dependent(couple, p1, 2024) on 2025-04-15 attested by couple
-event deduction_151(couple, p1, 2024) on 2025-04-15 attested by couple
-event child_dependent(couple, p1, 2024) on 2025-04-15 attested by couple
+# Direct File asks only whether p1 was a full-time student for five months: here January to
+# April and September
+event full_time_student(couple, p1, 2024, 1) on 2025-04-15 attested by couple
+event full_time_student(couple, p1, 2024, 2) on 2025-04-15 attested by couple
+event full_time_student(couple, p1, 2024, 3) on 2025-04-15 attested by couple
+event full_time_student(couple, p1, 2024, 4) on 2025-04-15 attested by couple
+event full_time_student(couple, p1, 2024, 9) on 2025-04-15 attested by couple
+event disabled_22e3(p1, 2024) on 2025-04-15 attested by p1
 event own_home(couple, home, 2024) on 2025-04-15 attested by couple
 # Direct File asks only whether the filer paid most of the cost of keeping up the home
 event furnished_over_half(couple, home, 2024) on 2025-04-15 attested by couple
 
+# the items of income (Direct File's lines 1z, 2b, 5b and 8)
+event income_item(couple, 2024, compensation, employers) = $15,000 on 2025-04-15 attested by couple
+event income_item(couple, 2024, interest, payers) = $300 on 2025-04-15 attested by couple
+
 # what Direct File works out under law not encoded here
-assume gross_income(couple, 2024) = $15,300 because "Direct File's total income, line 9"
 assume deduction_199A(couple, 2024) = $0
 # Direct File asks only whether primary was a K-12 educator, which is 900 hours (section 62(d)(1)(A)),
 # and not which of the kinds the expenses were
@@ -51,8 +59,11 @@ event wages_includible(couple, 2024) = $15,000 on 2025-04-15 attested by couple
 event disqualified_item(couple, 2024, interest_dividends) = $300 on 2025-04-15 attested by couple
 
 # what Direct File works out, and Bracton should
+expect gross_income(couple, 2024) = $15,300
 expect adjusted_gross_income(couple, 2024) = $15,125
 expect standard_deduction(couple, 2024) = $30,750
 expect taxable_income(couple, 2024) = $0
 expect tax_imposed(couple, 2024) = $0
 expect no credit(couple, 2024, sec32)
+expect qualifying_child(couple, p1, 2024)
+expect dependent(couple, p1, 2024)
