@@ -560,23 +560,44 @@
   // the sheet grows to hold what it says, and the plane with it
   new ResizeObserver(() => plane.formHeight('tax-form', sheet.offsetHeight)).observe(sheet);
   // over the sheet, the wheel zooms the plane; a drag on the sheet, but not on a field or a control,
-  // moves the plane
+  // moves the plane; two fingers on the sheet, wherever they land, pinch it
   sheet.addEventListener('wheel', e => {
     e.preventDefault();
     const box = canvas.getBoundingClientRect();
     plane.wheel(e.clientX - box.left, e.clientY - box.top, e.deltaY, e.deltaMode, e.ctrlKey);
   }, { passive: false });
-  let drag = null;
+  const touches = new Map();          // pointer id → where it is, for every pointer down on the sheet
+  let drag = null, pinch = 0;         // drag: the pointer moving the plane; pinch: the fingers' last distance
+  const apart = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   sheet.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('.goal, .preset, button, a, input, select, label, summary, pre')) return;
-    drag = { x: e.clientX, y: e.clientY }; sheet.setPointerCapture(e.pointerId);
+    if (e.button !== 0) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) {         // a pinch: it takes over from any drag, and from the field under a finger
+      drag = null; pinch = apart();
+      for (const id of touches.keys()) try { sheet.setPointerCapture(id); } catch {}
+      if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
+      return;
+    }
+    if (touches.size > 2 || e.target.closest('.goal, .preset, button, a, input, select, label, summary, pre')) return;
+    drag = e.pointerId; sheet.setPointerCapture(e.pointerId);
   });
   sheet.addEventListener('pointermove', e => {
-    if (!drag) return;
-    plane.panBy(e.clientX - drag.x, e.clientY - drag.y);
-    drag = { x: e.clientX, y: e.clientY };
+    const p = touches.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (touches.size === 2 && pinch) {
+      const d = apart(), [a, b] = [...touches.values()], box = canvas.getBoundingClientRect();
+      plane.zoomAt((a.x + b.x) / 2 - box.left, (a.y + b.y) / 2 - box.top, d / pinch);
+      pinch = d;
+    } else if (drag === e.pointerId) plane.panBy(dx, dy);
   });
-  const drop = () => { drag = null; };
+  const drop = e => {
+    touches.delete(e.pointerId);
+    if (drag === e.pointerId) drag = null;
+    if (touches.size === 1 && pinch) drag = [...touches.keys()][0];    // the finger left after a pinch goes on moving the plane
+    if (touches.size < 2) pinch = 0;
+  };
   sheet.addEventListener('pointerup', drop);
   sheet.addEventListener('pointercancel', drop);
 
