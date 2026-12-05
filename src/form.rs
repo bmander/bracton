@@ -230,6 +230,12 @@ pub fn ledger(year: i64, facts: &[Json]) -> String {
 /// The form's ledger, using as well the file of rules a goal is declared in, where it is not
 /// section 1's: `rules.title26.sec32`, as `use` names it.
 pub fn ledger_using(year: i64, facts: &[Json], also: Option<&str>) -> String {
+    let uses: Vec<String> = also.map(|u| u.to_string()).into_iter().collect();
+    ledger_with(year, facts, &uses)
+}
+
+/// The form's ledger, using as well each file named, as `use` names it, other than section 1's.
+pub fn ledger_with(year: i64, facts: &[Json], uses: &[String]) -> String {
     let on = format!("{}-04-15", year + 1);
     let mut lines = String::new();
     for f in facts {
@@ -244,7 +250,7 @@ pub fn ledger_using(year: i64, facts: &[Json], also: Option<&str>) -> String {
             lines += &format!("event {} on {} attested by {}\n", atom, on, get_str(f, "by"));
         }
     }
-    let also = also.filter(|u| *u != "rules.title26.sec1").map(|u| format!("use {}\n", u)).unwrap_or_default();
+    let also: String = uses.iter().filter(|u| *u != "rules.title26.sec1").map(|u| format!("use {}\n", u)).collect();
     format!("ledger form \"what the interview was told\"\n\nuse rules.title26.sec1\n{}\n{}", also, lines)
 }
 
@@ -604,7 +610,22 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     let also = if goal.pred == GOAL { None } else { declaring(root, &goal.pred) };
     let path: PathBuf = root.join("form.brac"); // never written: the text is handed to the loader
     let open = |text: String| indexmap::IndexMap::from([(path.clone(), text)]);
-    let base = lang::load(&path, Some(&open(ledger_using(year, &[], also.as_deref())))).map_err(|e| e.to_string())?;
+    let mut uses: Vec<String> = also.into_iter().collect();
+    let mut base = lang::load(&path, Some(&open(ledger_with(year, &[], &uses)))).map_err(|e| e.to_string())?;
+    // an answer about a fact these rules do not declare, as any fact may be stated: the file that
+    // declares it is used as well, so that what is said counts
+    let mut more = false;
+    for a in req.get("facts").and_then(|f| f.as_array()).into_iter().flatten() {
+        let pred = get_str(a, "pred");
+        if asked(&base, pred).is_err() && base.declared(pred).is_none() {
+            if let Some(u) = declaring(root, pred) {
+                if !uses.contains(&u) { uses.push(u); more = true; }
+            }
+        }
+    }
+    if more {
+        base = lang::load(&path, Some(&open(ledger_with(year, &[], &uses)))).map_err(|e| e.to_string())?;
+    }
     // the goal, as the rules have it: a problem with it is the goal's, not an answer's
     let wanted = (|| -> Result<Vec<Option<Value>>, String> {
         if !base.rules.iter().any(|r| r.head.is_some() && &*r.key.pred == goal.pred) && base.declared(&goal.pred).is_none() {
@@ -634,12 +655,6 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     let checked = (|| -> Result<(Vec<Json>, Vec<(Rc<str>, Vec<Option<Value>>)>), String> {
         let mut facts = vec![];
         for a in req.get("facts").and_then(|f| f.as_array()).into_iter().flatten() {
-            // an answer to a question on the way to another goal, from rules these do not use: no
-            // rule here reads it, so it is left out of this ledger rather than refused
-            let pred = get_str(a, "pred");
-            if asked(&base, pred).is_err() && base.declared(pred).is_none() && declaring(root, pred).is_some() {
-                continue;
-            }
             facts.push(answered(&base, a)?);
         }
         let mut denied = vec![];
@@ -663,7 +678,7 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
         Ok(x) => x,
         Err(e) => return Ok(json!({"problem": e}).to_string()),
     };
-    let text = ledger_using(year, &facts, also.as_deref());
+    let text = ledger_with(year, &facts, &uses);
     let program = Rc::new(lang::load(&path, Some(&open(loaded(root, year, &text)))).map_err(|e| e.to_string())?);
     let mut model = Model::new(program.clone(), None, Suppose::new());
     let pred: &str = &goal.pred;

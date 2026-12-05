@@ -468,7 +468,7 @@
   const ledgers = [];          // { id, goal, facts, denied, result, asked, lastGiven, el, laid }
   // ledger: the one chosen; away: the card put away; note: what the interpreter last said that is
   // not a question or the goal (starting, or an answer not taken)
-  const trailing = { ledger: null, current: null, currentAt: null, fresh: false, stay: false, away: false, note: '', hold: false, drafts: {}, reopen: null };
+  const trailing = { ledger: null, current: null, currentAt: null, fresh: false, stay: false, away: false, note: '', hold: false, drafts: {}, reopen: null, stating: {} };
   const goalText = g => `${g.pred}(${g.args.map(a => a === null ? '?' : a).join(', ')})`;
   const goalAddress = g => `trace/${g.pred}(${g.args.map(a => a === null ? '?' : a).join(',')})`;
   /** A ledger's address: an example's, #example/ and its name; any other's, #trace/ and its goal. */
@@ -508,7 +508,7 @@
   function chooseLedger(L, fromAddress, stay) {
     const was = trailing.ledger;
     // chosen in place, the plane shows the way and the card waits, put away, for a mark or the star
-    Object.assign(trailing, { ledger: L, current: null, currentAt: null, fresh: true, stay: !!stay, away: false, note: '', drafts: {}, reopen: null });
+    Object.assign(trailing, { ledger: L, current: null, currentAt: null, fresh: true, stay: !!stay, away: false, note: '', drafts: {}, reopen: null, stating: {} });
     closeSlot(false);
     if (was && was !== L) drawLedger(was);
     plane.setTrail(null);
@@ -718,16 +718,41 @@
     plane.setTrail({ goal: r.goal_at || (qs[0] && qs[0].chain[0]) || null, current: trailing.current, sheet: L.id,
                      questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared })), said: saidOf(L), asking: askingOf(qs) });
   }
-  /** What is still asked, for the plane to write on each fact's declaration: the arguments known, the
-      slots left open, each with what is drafted in it so far, and what answers it all at once. */
+  /** What the plane writes on the facts' declarations: each question still asked, the arguments the
+      rules know and the slots left open, each with what is drafted in it, all to be changed; and each
+      fact being stated that nobody asked about, its slots as drafted. At the end of each, what answers
+      it at once: yes, for a question all of whose arguments are known and which takes no value; leave
+      blank (no more, where more than one counts), which says no and puts nothing in the ledger; and,
+      for a fact being stated, cancel. */
   function askingOf(qs) {
-    return qs.map(q => {
+    const asked = qs.map(q => {
       const draft = trailing.drafts[q.key] || {}, open = q.args.some(a => a.value === null) || !!q.value;
+      const chips = [...(open ? [] : [{ label: 'yes', act: 'yes' }]), { label: q.more ? 'no more' : q.none || 'leave blank', act: 'no' }];
       return { key: q.key, pred: q.pred,
                args: q.args.map((a, i) => ({ value: a.value, name: a.name, draft: draft[i] || '' })),
-               value: q.value ? { name: q.value.name, draft: draft.value || '' } : null,
-               chips: open ? [{ label: q.more ? 'no more' : q.none || 'none', act: 'no' }] : [{ label: 'yes', act: 'yes' }, { label: 'no', act: 'no' }] };
+               value: q.value ? { name: q.value.name, draft: draft.value || '' } : null, chips };
     });
+    const stating = Object.values(trailing.stating).filter(t => !qs.some(q => q.pred === t.pred)).map(t => {
+      const draft = trailing.drafts[t.key] || {};
+      return { key: t.key, pred: t.pred, tmpl: true,
+               args: t.params.map((p, i) => ({ value: null, name: p.name, draft: draft[i] || '' })),
+               value: t.value ? { name: t.value, draft: draft.value || '' } : null, chips: [{ label: 'cancel', act: 'cancel' }] };
+    });
+    return [...asked, ...stating];
+  }
+  /** A question, or a fact being stated, by its key: its arguments, as fields would ask them, those
+      known with their values; its value, if it takes one; and what kind of answer it is. */
+  function asking(key) {
+    const q = questions().find(x => x.key === key);
+    if (q) return q;
+    const t = Object.values(trailing.stating).find(x => x.key === key);
+    if (!t) return null;
+    const spec = p => {
+      const m = /^one\s+of\s*\((.*)\)$/.exec(p.type || '');
+      const choices = m ? m[1].split(',').map(c => c.trim().replace(/^:/, '')).filter(Boolean).map(c => ({ value: c, label: c.replace(/_/g, ' ') })) : null;
+      return { name: p.name, describe: p.type || '', kind: /year/i.test(p.name) ? 'number' : /amount/i.test(p.name) ? 'unit' : /day|date/i.test(p.name) ? 'date' : 'name', choices, value: null };
+    };
+    return { key: t.key, pred: t.pred, stub: t.stub, stating: true, args: t.params.map(spec), value: t.value ? spec({ name: t.value, type: '' }) : null };
   }
   /** What a ledger says of each fact, for the plane to fill its declaration in with: each answer by
       its arguments and its value, as the ledger reads them, and each answer no by its pattern (null
@@ -757,6 +782,14 @@
     if (!L) return;
     if (hit.kind === 'slot') return editSlot(hit.key, hit.slot, hit.rect);
     if (hit.kind === 'chip') return answerNow(hit.key, hit.act);
+    if (hit.kind === 'param') {                 // any fact, stated: its line, its slots, and the field on the one tapped
+      const d = hit.decl, key = 'state:' + d.pred;
+      trailing.stating[d.pred] = { key, pred: d.pred, stub: d.stub, params: d.params, value: d.value };
+      trailing.drafts[key] = trailing.drafts[key] || {};
+      drawTrail();
+      requestAnimationFrame(() => requestAnimationFrame(() => { const at = plane.slotAt(key, hit.slot); if (at) editSlot(key, hit.slot, at); }));
+      return;
+    }
     const fact = hit.id[0] === 'f', list = fact ? L.facts : L.denied, a = list[+hit.id.slice(1)];
     if (!a) return;
     list.splice(+hit.id.slice(1), 1);
@@ -775,12 +808,14 @@
   const sameBlock = (a, b) => !!a && !!b && a.path === b.path && a.line === b.line;
   /** A question answered at once: yes, with its arguments all known; or no (none, no more). */
   function answerNow(key, act) {
-    const q = questions().find(x => x.key === key);
+    const q = asking(key);
     if (!q) return;
     closeSlot(false);
+    if (act === 'cancel') { delete trailing.stating[q.pred]; delete trailing.drafts[key]; drawTrail(); return; }
     trailing.current = key; trailing.currentAt = q.declared;
     delete trailing.drafts[key];
-    if (act === 'yes') toLedger.give({ pred: q.pred, args: q.args.map(a => a.value), value: null, shown: q.key, stub: !!q.stub });
+    const d = trailing.drafts[key] || {};
+    if (act === 'yes') toLedger.give({ pred: q.pred, args: q.args.map((a, i) => d[i] || a.value), value: null, shown: q.key, stub: !!q.stub });
     else toLedger.deny({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key, said: q.none });
   }
   // The field over a slot: one at a time, on the plane where the slot is drawn, moving with it.
@@ -790,13 +825,13 @@
   let editing = null;                           // { key, slot, input }
   /** Open the field for a slot of a question: a list where the rules give the choices, a box otherwise. */
   function editSlot(key, slot, rect) {
-    const q = questions().find(x => x.key === key);
+    const q = asking(key);
     if (!q) return;
     closeSlot(true);
     const spec = slot === 'value' ? q.value : q.args[slot];
     if (!spec) return;
     const [, input] = field(spec);
-    input.value = (trailing.drafts[key] || {})[slot] || '';
+    input.value = (trailing.drafts[key] || {})[slot] || (spec.value !== null && spec.value !== undefined ? String(spec.value) : '');
     input.setAttribute('aria-label', `${spec.name}: ${spec.describe || ''}`);
     input.title = spec.describe || spec.name;
     editing = { key, slot, input };
@@ -831,9 +866,9 @@
     editing = null;
     slotEl.hidden = true; slotEl.replaceChildren();
     if (keep) {
-      const v = input.value.trim();
+      const v = input.value.trim(), q = asking(key), known = q && slot !== 'value' && q.args[slot] ? q.args[slot].value : null;
       const d = trailing.drafts[key] || (trailing.drafts[key] = {});
-      if (v) d[slot] = v; else delete d[slot];
+      if (v && String(v) !== String(known)) d[slot] = v; else delete d[slot];
       drawTrail();
     }
   }
@@ -842,19 +877,21 @@
     if (!editing) return;
     const { key } = editing;
     closeSlot(true);
-    const q = questions().find(x => x.key === key);
+    const q = asking(key);
     if (!q) return;
     const d = trailing.drafts[key] || {};
-    const slots = [...q.args.map((a, i) => a.value === null ? i : null).filter(i => i !== null), ...(q.value ? ['value'] : [])];
-    const empty = slots.find(i => !d[i]);
+    const slots = [...q.args.map((a, i) => i), ...(q.value ? ['value'] : [])];
+    const empty = slots.find(i => !d[i] && (i === 'value' || q.args[i].value === null || q.args[i].value === undefined));
     if (empty !== undefined) {
       requestAnimationFrame(() => { const r = plane.slotAt(key, empty); if (r) editSlot(key, empty, r); });
       return;
     }
-    const args = q.args.map((a, i) => a.value !== null ? a.value : d[i]);
+    const args = q.args.map((a, i) => d[i] || a.value);
     delete trailing.drafts[key];
-    trailing.current = key; trailing.currentAt = q.declared;
-    toLedger.give({ pred: q.pred, args, value: q.value ? d.value : null, shown: q.key, stub: !!q.stub });
+    if (q.stating) delete trailing.stating[q.pred];
+    else { trailing.current = key; trailing.currentAt = q.declared; }
+    if (q.stating) trailing.hold = true;
+    toLedger.give({ pred: q.pred, args, value: q.value ? d.value : null, shown: q.stating ? `${q.pred}(${args.join(', ')})` : q.key, stub: !!q.stub });
   }
   /** After an answer asked again comes back as a question (the one whose known arguments are the
       answer's): what was said put back in its slots, and the field opened on the slot tapped, or on the

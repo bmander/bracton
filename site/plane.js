@@ -1003,7 +1003,46 @@
         if (s.again) continue;
         const a = trail.said.get(s.block), q = trail.asking.get(s.block);
         if (a || q) factRows(sheet, s, a, q, FS, LH, cw);
+        else if (trail.sheet) params(sheet, s, LH, cw);
       }
+    }
+    /** A declaration's parameters, as its first line writes them: each its name and type, where it
+        starts on the line and how long its name is; and its value, if it has one. Null for what is not
+        a fact or a stub. */
+    function declaration(b) {
+      const line = b.lines[0], m = /^(fact|stub)\s+(\w+)\s*\(/.exec(line.trim());
+      if (!m) return null;
+      const start = line.indexOf(m[2] + '(') + m[2].length + 1, out = [];
+      let depth = 0, from = start, i = start;
+      for (; i < line.length; i++) {
+        const c = line[i];
+        if (c === '(') depth++;
+        else if (c === ')') { if (!depth) break; depth--; }
+        else if (c === ',' && !depth) { out.push([from, i]); from = i + 1; }
+      }
+      if (i > from) out.push([from, i]);
+      const params = out.map(([a, z]) => {
+        const text = line.slice(a, z), lead = text.length - text.trimStart().length, [name, ...type] = text.trim().split(':');
+        return { name: name.trim(), type: type.join(':').trim(), at: a + lead, len: name.trim().length };
+      }).filter(p => p.name);
+      const v = /^\s*=\s*(\w+)/.exec(line.slice(i + 1));
+      const value = v ? { name: v[1], at: i + 1 + v[0].indexOf(v[1]), len: v[1].length } : null;
+      return { kind: m[1], pred: m[2], params, value };
+    }
+    /** While a ledger is chosen, each parameter of a fact's declaration, and its value, can be tapped,
+        to state the fact: where each lies is kept, for a tap to find. */
+    function params(sheet, s, LH, cw) {
+      const d = s.block.decl === undefined ? (s.block.decl = declaration(s.block)) : s.block.decl;
+      const first = s.lines[0];
+      if (!d || !first || first.n !== 0) return;
+      const reach = first.from + first.t.length - first.pad;
+      const spec = { pred: d.pred, stub: d.kind === 'stub', params: d.params.map(p => ({ name: p.name, type: p.type })), value: d.value && d.value.name };
+      const at = (col, len, slot) => {
+        if (col + len > reach) return;
+        trail.hits.push({ x: sheet.x + CODE_L + (col - first.from + first.pad) * cw - 2, y: sheet.y + s.y, w: len * cw + 4, h: LH, kind: 'param', slot, decl: spec });
+      };
+      d.params.forEach((p, i) => at(p.at, p.len, i));
+      if (d.value) at(d.value.at, d.value.len, 'value');
     }
     /** A declaration filled in: from the name on, its first line written again for each question still
         asked of the fact, the arguments known in pills and each left open a slot named for it, to be
@@ -1027,7 +1066,7 @@
         rows = rows.slice(0, keep);
       }
       const lines = rows.length + (more ? 1 : 0);
-      const tint = colors[pending.length ? 'trail-ask' : 'trail-said'];
+      const tint = colors[pending.some(q => !q.tmpl) ? 'trail-ask' : pending.length ? 'trail-way' : 'trail-said'];
       // what was written there, put out of sight: the first line from the name on (from the keyword,
       // where a no comes first), and the lines under it that these take, or all of them
       const from = rows[0] && rows[0].no ? Math.max(CODE_L, x0 - 5 * cw) : x0;
@@ -1068,8 +1107,9 @@
         row.args.forEach((v, j) => {
           if (j) word(', ', ink);
           if (row.ask) {
-            if (v.value !== null && v.value !== undefined) pill(String(v.value), 'known');
-            else pill(v.draft || v.name, v.draft ? 'draft' : 'slot', { kind: 'slot', key: row.key, slot: j });
+            if (v.draft) pill(v.draft, 'draft', { kind: 'slot', key: row.key, slot: j });
+            else if (v.value !== null && v.value !== undefined) pill(String(v.value), 'known', { kind: 'slot', key: row.key, slot: j });
+            else pill(v.name, 'slot', { kind: 'slot', key: row.key, slot: j });
           } else if (v === null) word('_', ink);
           else pill(v, row.no ? 'no' : 'given', { kind: 'again', id: row.id, slot: j });
         });

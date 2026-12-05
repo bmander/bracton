@@ -267,13 +267,17 @@ answers given toward it, as the ledger they make, in Bracton, and says what the 
 it is incomplete while something is still to be asked. The ledger chosen (a click on it, which
 does not move the plane; a second click puts it away, as Escape does) is the one whose way the plane
 shows: the goal starred, tied to its ledger, and by threads to each rule on the way down from it and
-each rule to the fact it asks. Questions are answered on the declarations of the facts they ask for.
-A fact still asked is marked, its first line filled in with each question, the arguments known in
-pills and each left open a slot named for it: `excluded_911_931_933([you], [2024], [Exclusion]) =
-[Amount]`, its gloss and what it asks left to be read under it. A tap on a slot opens a field over
-it (a list, where the rules give the choices); Enter fills it and goes on to the next, and with the
-last the answer is given. At the end of the line, `yes` and `no`, or `none` (`no more`, where more
-than one counts, as wages from each employer do), answer it at once. A fact answered is ticked, its
+each rule to the fact it asks. Facts are stated on their declarations. While a ledger is chosen, a
+tap on a parameter of any fact's declaration (`Taxpayer`, `Year`) or on its value (`Amount`) opens a
+field over it, the line written again as slots to fill in; Enter fills one and goes on to the next,
+and with the last the fact is stated and in the ledger, whether anything asked for it or not (the
+file that declares it is used, so that it counts), or `cancel` leaves it. A fact the goal still asks
+for is marked, its line filled in already with what the rules know, `income_item([you], [2024],
+[interest], [Source]) = [Amount]`, each of those to be changed, and its gloss and what it asks left
+to be read under it; `yes` states one with nothing left open, and `leave blank` (`no more`, where more
+than one counts, as wages from each employer do) leaves it unstated. Nothing goes in the ledger for
+that, as nothing needs to: an unstated fact is false. What is kept, beside the ledger, is that it was
+asked, so as not to ask it again; the folded answers list it. A fact answered is ticked, its
 declaration filled in with each answer in pills and an answer no as `not`, with `_` where it was
 left open; a pill tapped asks it again, the field open on it and what was said kept in the rest, and
 an ✕ takes it back. A tap on a mark brings its block into view. Each answer goes on to the next
@@ -286,7 +290,7 @@ for any of Direct File's scenarios, with all its answers: its address is `#examp
 scenario's name (`#form/` and the name, the address the questionnaire there once had, is taken for it). `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`,
 uses the file that declares it if section 1 does not, gives each question its `chain`, and gives
 the goal where it is written (`goal_at`: its declaration, or the rule that concludes it); an answer
-the rules it loads do not read is left out of its ledger rather than refused. A ledger's address is
+about a fact the rules it loads do not declare has the file that declares it used as well. A ledger's address is
 `#trace/` and its goal, `#trace/earned_income_32(you,2024)`: a link to it chooses the ledger kept
 for that goal, or starts one, and a reload or Back comes back to it.
 

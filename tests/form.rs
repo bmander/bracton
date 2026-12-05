@@ -442,14 +442,15 @@ fn a_goal_with_an_argument_left_open() {
 }
 
 #[test]
-fn an_answer_on_the_way_to_another_goal_is_kept() {
+fn any_fact_stated_counts() {
     deep(|| {
-        // the answers are shared: one given on the way to a term of section 32, which section 1 does
-        // not use, is no part of the tax form's ledger, and is not refused by it either
+        // any fact may be stated: one of section 32, which section 1 does not use, toward the tax,
+        // and the ledger uses the file that declares it, so that it is in the ledger, not refused
         let kim = json!({"pred": "qualifying_child_32", "args": ["you", "kim", "2024"]});
         let r = ask(&json!({"year": 2024, "facts": [kim.clone()], "denied": []}));
         assert_eq!(r["problem"], Json::Null);
-        assert!(!r["ledger"].as_str().unwrap().contains("qualifying_child_32"));
+        let ledger = r["ledger"].as_str().unwrap();
+        assert!(ledger.contains("use rules.title26.sec32\n") && ledger.contains("event qualifying_child_32(you, kim, 2024)"), "{}", ledger);
         // a name no rules declare is still not taken
         let r = ask(&json!({"year": 2024, "facts": [{"pred": "no_such_fact", "args": []}], "denied": []}));
         assert_eq!(r["problem"], json!("no fact no_such_fact"));
