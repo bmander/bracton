@@ -207,6 +207,10 @@
   .ledger-sheet.on { box-shadow: inset 6px 0 0 var(--trail), 0 0 0 5px var(--trail); cursor: grab; }
   .ledger-sheet .kicker { font: 600 13px var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--sheet-soft); }
   .ledger-sheet h2 { margin: 2px 0 14px; font: 600 28px/1.25 var(--mono); overflow-wrap: anywhere; }
+  .ledger-sheet .outcome { margin: 0 0 16px; }
+  .ledger-sheet .outcome .amount, .ledger-sheet .outcome .word { font: 600 40px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+  .ledger-sheet .outcome.incomplete .word { font-size: 24px; color: var(--sheet-soft); }
+  .ledger-sheet .outcome .found { font: 17px/1.5 var(--mono); }
   .ledger-sheet .bin { position: absolute; top: 22px; right: 22px; width: 40px; height: 40px; display: grid; place-items: center;
                        border-radius: 4px; color: var(--sheet-soft); }
   .ledger-sheet .bin:hover { color: var(--sheet-ink); background: var(--field); }
@@ -874,7 +878,8 @@
     const r = L.result, qs = (r && r.questions) || [];
     plane.addSheet(L.id, 850, r.goal_at || (qs[0] && qs[0].chain[0]) || null);
   }
-  /** What a ledger shows: its goal, and the ledger the answers make, as Bracton; a bin to delete it,
+  /** What a ledger shows: its goal, and what it comes to (or that it is incomplete); the ledger the
+      answers make, as Bracton; a bin to delete it,
       and, folded, the answers, each leading by its name to the fact's declaration, with an ✕ to take it back. */
   function drawLedger(L) {
     const el = L.el;
@@ -890,6 +895,7 @@
       textContent: L.example ? `Example: Direct File's ${L.example}` : 'Working out' });
     const goal = Object.assign(document.createElement('h2'), { textContent: r ? r.goal : goalText(L.goal) });
     const parts = [bin, head, goal];
+    if (r) parts.push(outcome(r));
     if (r && r.ledger) parts.push(Object.assign(document.createElement('pre'), { className: 'ledger', textContent: r.ledger.trim() }));
     // each answer as [what it says before the name, the name, after it]: the name leads to its declaration
     const items = [...L.facts.map((f, i) => [['', f.pred, `(${f.args.join(', ')})${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`],
@@ -913,6 +919,20 @@
       parts.push(d);
     }
     el.replaceChildren(...parts);
+  }
+  /** What the ledger comes to, under its goal: incomplete while something is still to be asked; once
+      nothing is, the answer: the amount, whether it holds, or, with an argument left open, what is found. */
+  function outcome(r) {
+    const out = document.createElement('div'), big = (cls, text) => Object.assign(document.createElement('div'), { className: cls, textContent: text });
+    out.className = 'outcome';
+    if ((r.questions || []).length) { out.classList.add('incomplete'); out.append(big('word', 'Incomplete')); return out; }
+    if (r.decided === undefined) {
+      const found = r.found || [];
+      out.append(big('word', found.length ? `${found.length} found` : 'None found'));
+      for (const f of found) out.append(big('found', f.shown + (f.amount !== null ? ` = ${f.amount}` : '') + (f.decided ? '' : ' (not decided)')));
+    } else if (!r.decided) out.append(big('word', 'Not decided'));
+    else out.append(big(r.amount !== null ? 'amount' : 'word', r.amount !== null ? r.amount : r.valued ? 'No amount' : r.holds ? 'Holds' : 'Does not hold'));
+    return out;
   }
   /** A ledger's answers have changed: kept, drawn, and asked again. */
   function changedLedger(L) { save(L); drawLedger(L); askLedger(L); }

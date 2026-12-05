@@ -266,7 +266,8 @@ on a name on a sheet (a click, where it is defined or used in more than one plac
 its arguments, filled in with `you` and the year where they are those, and the rest left for the
 answers to name: `qualifying_child(you, ?, 2024)` asks who. Work it out, and a ledger is laid on
 the plane, in a column to the right of the form, level with the goal: a sheet that keeps the
-answers given toward it, as the ledger they make, in Bracton. The ledger chosen (a click on it) is the one whose way the plane shows: the goal starred,
+answers given toward it, as the ledger they make, in Bracton, and says what the goal comes to, or that
+it is incomplete while something is still to be asked. The ledger chosen (a click on it) is the one whose way the plane shows: the goal starred,
 tied to its ledger, and by threads to each rule on the way down from it and each rule to the fact
 it asks, the facts still to be asked marked; and nothing else is laid over the plane but one card.
 It asks, beside the block that declares it, what that block asks, with the rules it was come to by:
