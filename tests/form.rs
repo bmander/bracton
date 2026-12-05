@@ -50,7 +50,12 @@ fn values_of(q: &Json) -> Json {
 /// (null, null) to say yes; any other question is answered no, and "are there more?" no more.
 /// `first`: answers given before any question is asked.
 fn interview(year: i64, answers: &HashMap<String, Answer>, first: Vec<Json>) -> (Json, Json) {
-    let mut told = json!({"year": year, "facts": first, "denied": []});
+    interview_toward(year, Json::Null, answers, first)
+}
+
+/// The same, toward a goal other than the tax, where `goal` is not null.
+fn interview_toward(year: i64, goal: Json, answers: &HashMap<String, Answer>, first: Vec<Json>) -> (Json, Json) {
+    let mut told = json!({"year": year, "goal": goal, "facts": first, "denied": []});
     for _ in 0..30 {
         let r = ask(&told);
         if r["questions"].as_array().unwrap().is_empty() {
@@ -350,5 +355,96 @@ fn what_cannot_be_read() {
         let bad = json!({"year": 2018, "facts": [
             {"pred": "income_item", "args": ["you", "2018", "compensation", "wages"], "value": "lots"}], "denied": []});
         assert!(ask(&bad)["problem"].as_str().unwrap().contains("not an amount"));
+    })
+}
+
+/// The labels of the rules a question was come to by, from the goal down.
+fn chain(q: &Json) -> Vec<String> {
+    q["chain"].as_array().unwrap().iter().map(|c| c["label"].as_str().unwrap().to_string()).collect()
+}
+
+#[test]
+fn each_question_says_the_way_down_to_it() {
+    deep(|| {
+        let r = ask(&json!({"year": 2018, "facts": [], "denied": []}));
+        assert_eq!(r["goal_pred"], json!("tax_imposed"));
+        assert!(line_of(&r["goal_at"]["path"], &r["goal_at"]["line"]).starts_with("term tax_imposed("));
+        for q in r["questions"].as_array().unwrap() {
+            let steps = q["chain"].as_array().unwrap();
+            assert!(!steps.is_empty(), "{}", q["key"]);
+            // each step a rule where it is written, and the last the one that asks
+            for step in steps {
+                let label = step["label"].as_str().unwrap().split_once('/').unwrap().1;
+                let line = line_of(&step["path"], &step["line"]);
+                assert!(line.starts_with(&format!("rule {} ", label)) || line.starts_with(&format!("table {} ", label)), "{}", line);
+            }
+            assert_eq!(steps.last().unwrap()["label"], q["needed_by"]["label"]);
+        }
+        // the first concludes the goal; wages are come to by way of gross income
+        let wages = r["questions"].as_array().unwrap().iter()
+            .find(|q| q["key"] == json!("income_item(you, 2018, compensation, ?)")).unwrap();
+        let way = chain(wages);
+        assert!(way.contains(&"sec61/61(a)".to_string()), "{:?}", way);
+        assert_eq!(way.last().unwrap(), "sec61/61(a)(1)");
+    })
+}
+
+#[test]
+fn any_term_can_be_the_goal() {
+    deep(|| {
+        // a term of section 32, which section 1 does not use: its file is used for the form
+        let goal = json!({"pred": "earned_income_32", "args": ["you", "2024"]});
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [], "denied": []}));
+        assert_eq!(r["goal"], json!("earned_income_32(you, 2024)"));
+        assert!(r["ledger"].as_str().unwrap().contains("use rules.title26.sec32\n"));
+        assert!(line_of(&r["goal_at"]["path"], &r["goal_at"]["line"]).starts_with("term earned_income_32("));
+        let wages = r["questions"].as_array().unwrap().iter()
+            .find(|q| q["key"] == json!("income_item(you, 2024, compensation, ?)")).unwrap();
+        assert!(chain(wages)[0].starts_with("sec32/"), "{:?}", chain(wages));
+        // answered, it comes to the earned income, with its proof
+        let (r, _) = interview_toward(2024, goal, &answers(vec![
+            ("individual(you)", YES),
+            ("income_item(you, 2024, compensation, ?)", give(json!(["you", "2024", "compensation", "wages"]), "12,000")),
+            ("wages_includible(you, 2024)", give(json!(["you", "2024"]), "12,000"))]), vec![]);
+        assert_eq!(decided_amount(&r), (json!(true), json!("$12,000.00")));
+        assert!(labels(&r).iter().any(|l| l.starts_with("sec32/")));
+        assert_eq!(r["found"].as_array().unwrap().len(), 1);
+    })
+}
+
+#[test]
+fn a_goal_known_without_asking() {
+    deep(|| {
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "exemption_amount_151", "args": ["2024"]}, "facts": [], "denied": []}));
+        assert!(r["questions"].as_array().unwrap().is_empty());
+        assert_eq!((&r["decided"], &r["holds"], &r["amount"]), (&json!(true), &json!(true), &json!("$5,050.00")));
+    })
+}
+
+#[test]
+fn a_goal_with_an_argument_left_open() {
+    deep(|| {
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "qualifying_child", "args": ["you", null, "2024"]},
+                            "facts": [], "denied": []}));
+        assert_eq!(r["goal"], json!("qualifying_child(you, ?, 2024)"));
+        assert!(!r["questions"].as_array().unwrap().is_empty());
+        // no one named: nobody is a qualifying child, and nothing is left to ask
+        let denied: Vec<Json> = r["questions"].as_array().unwrap().iter()
+            .map(|q| json!({"pred": q["pred"], "pattern": values_of(q)})).collect();
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "qualifying_child", "args": ["you", null, "2024"]},
+                            "facts": [], "denied": denied}));
+        assert!(r["questions"].as_array().unwrap().is_empty());
+        assert_eq!(r["found"], json!([]));
+    })
+}
+
+#[test]
+fn a_goal_the_rules_cannot_take() {
+    deep(|| {
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "no_such_term", "args": []}, "facts": [], "denied": []}));
+        assert_eq!(r["goal_problem"], json!(true));
+        assert!(r["problem"].as_str().unwrap().contains("no_such_term"));
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "earned_income_32", "args": ["you"]}, "facts": [], "denied": []}));
+        assert_eq!(r["problem"], json!("earned_income_32 takes 2 arguments, not 1"));
     })
 }

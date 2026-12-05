@@ -13,8 +13,15 @@
 //! site's build packs (rules/title26, what was published that they rest on, and bracton.toml), or
 //! here, for the tests.
 //!
+//! The goal is the tax, `tax_imposed(you, YEAR)`, unless the request names another: any term the
+//! rules conclude, from anywhere in them, with each argument given or left open (null) for the
+//! answer to name. Each question says the chain of rules it was come to by, from the goal down, so
+//! that the page can draw the way from the goal to it. The answers are facts about the person, not
+//! about the goal: one asked on the way to one goal counts on the way to any other.
+//!
 //! ```text
 //! ask(root, r#"{"year": 2018, "facts": [], "denied": []}"#)
+//! ask(root, r#"{"year": 2024, "goal": {"pred": "earned_income", "args": ["you", "2024"]}, "facts": [], "denied": []}"#)
 //! ```
 
 use crate::engine::{Model, Suppose};
@@ -181,6 +188,15 @@ pub fn read(text: &str, typ: Option<&Type>) -> Result<String, String> {
     }
 }
 
+/// An argument of the goal as typed: as its type reads it, where the declaration gives one; else
+/// as a value is written in the rules (you, 2024, :single), or, failing that, as a name.
+fn goal_arg(text: &str, typ: Option<&Type>) -> Result<Value, String> {
+    if typ.is_some() {
+        return value(&read(text, typ)?);
+    }
+    value(text::strip(text)).or_else(|_| value(&to_name(text)?))
+}
+
 /// A value written as the ledger writes it.
 fn value(text: &str) -> Result<Value, String> {
     let place = Where::words("form");
@@ -208,6 +224,12 @@ fn text_of(v: &Json) -> String {
 }
 
 pub fn ledger(year: i64, facts: &[Json]) -> String {
+    ledger_using(year, facts, None)
+}
+
+/// The form's ledger, using as well the file of rules a goal is declared in, where it is not
+/// section 1's: `rules.title26.sec32`, as `use` names it.
+pub fn ledger_using(year: i64, facts: &[Json], also: Option<&str>) -> String {
     let on = format!("{}-04-15", year + 1);
     let mut lines = String::new();
     for f in facts {
@@ -222,7 +244,47 @@ pub fn ledger(year: i64, facts: &[Json]) -> String {
             lines += &format!("event {} on {} attested by {}\n", atom, on, get_str(f, "by"));
         }
     }
-    format!("ledger form \"what the interview was told\"\n\nuse rules.title26.sec1\n\n{}", lines)
+    let also = also.filter(|u| *u != "rules.title26.sec1").map(|u| format!("use {}\n", u)).unwrap_or_default();
+    format!("ledger form \"what the interview was told\"\n\nuse rules.title26.sec1\n{}\n{}", also, lines)
+}
+
+/// What the form works out: a name the rules conclude or declare, with each argument known or left
+/// for the answers to name.
+pub struct Goal {
+    pub pred: String,
+    pub args: Vec<Option<String>>, // as typed, or None where open
+}
+
+impl Goal {
+    /// The tax, for the year.
+    pub fn tax(year: i64) -> Goal {
+        Goal { pred: GOAL.into(), args: vec![Some(WHO.into()), Some(year.to_string())] }
+    }
+
+    fn of(req: &Json, year: i64) -> Result<Goal, String> {
+        let Some(g) = req.get("goal").filter(|g| !g.is_null()) else { return Ok(Goal::tax(year)) };
+        let pred = get_str(g, "pred");
+        if pred.is_empty() || names::scan_name(pred, 0) != pred.len() {
+            return Err(format!("not a name: {}", text::repr(pred)));
+        }
+        let args = g.get("args").and_then(|a| a.as_array()).into_iter().flatten()
+            .map(|a| Some(text_of(a)).filter(|t| !text::strip(t).is_empty())).collect();
+        Ok(Goal { pred: pred.into(), args })
+    }
+}
+
+/// The file of rules that declares a name, as `use` names it: the first in rules/title26 with a
+/// `term`, `fact` or `judgment` of it, or a rule or table that concludes it.
+pub fn declaring(root: &Path, pred: &str) -> Option<String> {
+    let name = regex::escape(pred);
+    let declares = Regex::new(&format!(r"(?m)^(?:public\s+)?(?:term|fact|judgment)\s+{}\s*\(", name)).unwrap();
+    let concludes = Regex::new(&format!(r"(?m)^\s+{}\s*\(", name)).unwrap();
+    let files: Vec<PathBuf> = fs::files_in(&root.join("rules").join("title26")).into_iter()
+        .filter(|f| f.extension().map(|e| e == "brac").unwrap_or(false)).collect();
+    let texts: Vec<(&PathBuf, String)> = files.iter().map(|f| (f, fs::read_to_string(f).unwrap_or_default())).collect();
+    let found = texts.iter().find(|(_, t)| declares.is_match(t)).or_else(|| texts.iter().find(|(_, t)| concludes.is_match(t)))?;
+    let stem = found.0.file_stem()?.to_string_lossy().to_string();
+    Some(format!("rules.title26.{}", stem))
 }
 
 fn csv_rows(path: &Path) -> Vec<BTreeMap<String, String>> {
@@ -386,7 +448,8 @@ fn place_of(root: &Path, program: &Program, ruleset: usize, where_: &Where) -> M
 
 /// A question as the page shows it. `facts`: the answers so far, of which those it covers are
 /// shown with it when it asks for more.
-fn question(root: &Path, program: &Program, q: &Question, why: Option<usize>, facts: &[Json]) -> Result<Json, String> {
+fn question(root: &Path, program: &Program, q: &Question, why: Option<usize>, chain: &[usize], facts: &[Json])
+    -> Result<Json, String> {
     let decl = asked(program, &q.pred)?;
     let args: Vec<Json> = decl.atom.args.iter().enumerate().zip(&q.pattern)
         .map(|((i, a), v)| field(&var_or(a, "_"), decl.type_of(i), v.as_ref())).collect();
@@ -417,7 +480,17 @@ fn question(root: &Path, program: &Program, q: &Question, why: Option<usize>, fa
         "declared": declared(root, program, &q.pred),
         "stub": stub(program, &q.pred),
         "needed_by": needed_by,
+        "chain": chain.iter().map(|&r| rule_at(root, program, r)).collect::<Vec<_>>(),
     }))
+}
+
+/// A rule as the page names it: its label, and the file and line it is written on.
+fn rule_at(root: &Path, program: &Program, r: usize) -> Json {
+    let rule = &program.rules[r];
+    let mut m = Map::new();
+    m.insert("label".into(), json!(&*rule.label));
+    m.extend(place_of(root, program, rule.ruleset, &rule.where_));
+    Json::Object(m)
 }
 
 /// The names the answers have given so far, other than the person's own: to suggest again, as
@@ -524,9 +597,40 @@ fn year_of(req: &Json) -> Result<i64, String> {
 pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     let req: Json = serde_json::from_str(request).map_err(|e| e.to_string())?;
     let year = year_of(&req)?;
+    let goal = match Goal::of(&req, year) {
+        Ok(g) => g,
+        Err(e) => return Ok(json!({"problem": e, "goal_problem": true}).to_string()),
+    };
+    let also = if goal.pred == GOAL { None } else { declaring(root, &goal.pred) };
     let path: PathBuf = root.join("form.brac"); // never written: the text is handed to the loader
     let open = |text: String| indexmap::IndexMap::from([(path.clone(), text)]);
-    let base = lang::load(&path, Some(&open(ledger(year, &[])))).map_err(|e| e.to_string())?;
+    let base = lang::load(&path, Some(&open(ledger_using(year, &[], also.as_deref())))).map_err(|e| e.to_string())?;
+    // the goal, as the rules have it: a problem with it is the goal's, not an answer's
+    let wanted = (|| -> Result<Vec<Option<Value>>, String> {
+        if !base.rules.iter().any(|r| r.head.is_some() && &*r.key.pred == goal.pred) && base.declared(&goal.pred).is_none() {
+            return Err(format!("the rules neither conclude nor declare {}", goal.pred));
+        }
+        let decl = base.declared(&goal.pred);
+        let arity = decl.map(|d| d.atom.args.len())
+            .or_else(|| base.rules.iter().find(|r| &*r.key.pred == goal.pred).map(|r| r.key.args.len()))
+            .unwrap_or(goal.args.len());
+        if goal.args.len() != arity {
+            return Err(format!("{} takes {} arguments, not {}", goal.pred, arity, goal.args.len()));
+        }
+        let mut wanted = vec![];
+        for (i, a) in goal.args.iter().enumerate() {
+            wanted.push(match a {
+                None => None,
+                Some(t) => Some(goal_arg(t, decl.and_then(|d| d.type_of(i)))
+                    .map_err(|e| format!("{}, the goal's argument {}", e, i + 1))?),
+            });
+        }
+        Ok(wanted)
+    })();
+    let wanted = match wanted {
+        Ok(w) => w,
+        Err(e) => return Ok(json!({"problem": e, "goal_problem": true}).to_string()),
+    };
     let checked = (|| -> Result<(Vec<Json>, Vec<(Rc<str>, Vec<Option<Value>>)>), String> {
         let mut facts = vec![];
         for a in req.get("facts").and_then(|f| f.as_array()).into_iter().flatten() {
@@ -553,58 +657,104 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
         Ok(x) => x,
         Err(e) => return Ok(json!({"problem": e}).to_string()),
     };
-    let text = ledger(year, &facts);
+    let text = ledger_using(year, &facts, also.as_deref());
     let program = Rc::new(lang::load(&path, Some(&open(loaded(root, year, &text)))).map_err(|e| e.to_string())?);
     let mut model = Model::new(program.clone(), None, Suppose::new());
-    let goal = vec![Value::sym(WHO), Value::int(year)];
+    let pred: &str = &goal.pred;
     let (asked_now, shown) = {
         let mut interview = Interview::new(&mut model, denied);
-        let wanted: Vec<Option<Value>> = goal.iter().cloned().map(Some).collect();
-        let asked_now = interview.questions(GOAL, &wanted);
+        let asked_now = interview.questions(pred, &wanted);
         let mut shown = vec![];
         for q in &asked_now {
-            shown.push(question(root, &program, q, interview.why.get(q).copied(), &facts)?);
+            let chain = interview.chain.get(q).cloned().unwrap_or_default();
+            shown.push(question(root, &program, q, interview.why.get(q).copied(), &chain, &facts)?);
         }
         (asked_now, shown)
     };
+    let named = |args: &[Option<Value>]| format!("{}({})", pred,
+        args.iter().map(|a| a.as_ref().map(|v| v.to_string()).unwrap_or_else(|| "?".into())).collect::<Vec<_>>().join(", "));
     let mut out = Map::new();
     out.insert("ledger".into(), json!(text));
     out.insert("facts".into(), json!(facts));
-    out.insert("goal".into(), json!(format!("{}({}, {})", GOAL, WHO, year)));
+    out.insert("goal".into(), json!(named(&wanted)));
+    out.insert("goal_pred".into(), json!(pred));
+    out.insert("goal_at".into(), declared(root, &program, pred).unwrap_or(Json::Null));
     out.insert("names".into(), json!(used_names(&program, &facts)?));
     out.insert("questions".into(), Json::Array(shown));
     if asked_now.is_empty() {
-        let cell = model.cell(GOAL, &goal);
-        let mut proof = vec![];
-        let (mut decided, mut amount, mut issues) = (false, Json::Null, vec![]);
-        if let Some(cell) = &cell {
+        // each conclusion the goal comes to: the one, where every argument is known; where some are
+        // left open, every one the rules come to, with the arguments that make it
+        let keys: Vec<Vec<Value>> = if wanted.iter().all(|w| w.is_some()) {
+            vec![wanted.iter().map(|w| w.clone().unwrap()).collect()]
+        } else {
+            let atom = lang::Atom {
+                pred: pred.into(),
+                args: wanted.iter().map(|w| w.clone().map(Expr::Lit).unwrap_or(Expr::Wild)).collect(),
+                value: Expr::Wild,
+            };
+            let mut keys: Vec<Vec<Value>> = vec![];
+            for (inst, _) in model.lookup(&atom, &Default::default()).unwrap_or_default() {
+                let args = model.insts[inst].args.to_vec();
+                if !keys.contains(&args) {
+                    keys.push(args);
+                }
+            }
+            keys
+        };
+        let mut found = vec![];
+        for key in &keys {
+            found.push(concluded(root, &mut model, pred, key));
+        }
+        if let [one] = &found[..] {
+            if wanted.iter().all(|w| w.is_some()) {
+                for k in ["decided", "holds", "amount", "issues", "proof", "assumed"] {
+                    out.insert(k.into(), one[k].clone());
+                }
+            }
+        }
+        out.insert("found".into(), Json::Array(found));
+    }
+    Ok(Json::Object(out).to_string())
+}
+
+/// What the rules conclude of pred(args), as the page shows it: whether it is decided, whether it
+/// holds and with what value, what is still open, the proof, and what it rests on that is assumed.
+fn concluded(root: &Path, model: &mut Model, pred: &str, args: &[Value]) -> Json {
+    let cell = model.cell(pred, args);
+    let mut proof = vec![];
+    let (mut decided, mut holds, mut amount, mut issues) = (false, false, Json::Null, vec![]);
+    match &cell {
+        Some(cell) => {
             for &inst in &cell.holding {
-                proof.extend(steps(root, &mut model, inst));
+                proof.extend(steps(root, model, inst));
             }
             if let Some(w) = model.winner(cell) {
                 decided = true;
-                amount = model.insts[w].value.as_ref().map(|v| json!(show(v))).unwrap_or(Json::Null);
+                holds = !matches!(model.insts[w].value, Some(Value::Bool(false)));
+                amount = model.insts[w].value.as_ref().filter(|v| !matches!(v, Value::Bool(_)))
+                    .map(|v| json!(show(v))).unwrap_or(Json::Null);
+            } else if cell.holding.is_empty() {
+                decided = true; // nothing concludes it: it does not hold
             }
             let texts: BTreeSet<String> = model.cell_issues(cell).iter().map(|i| i.text.clone()).collect();
             issues = texts.into_iter().collect();
         }
-        // what it rests on that is assumed, because the law that would work it out is not encoded
-        let mut assumed: Vec<String> = vec![];
-        for s in &proof {
-            if s["kind"] == "stub" {
-                let t = s["text"].as_str().unwrap_or("").split("    [").next().unwrap_or("").to_string();
-                if !assumed.contains(&t) {
-                    assumed.push(t);
-                }
+        None => decided = true,
+    }
+    // what it rests on that is assumed, because the law that would work it out is not encoded
+    let mut assumed: Vec<String> = vec![];
+    for s in &proof {
+        if s["kind"] == "stub" {
+            let t = s["text"].as_str().unwrap_or("").split("    [").next().unwrap_or("").to_string();
+            if !assumed.contains(&t) {
+                assumed.push(t);
             }
         }
-        out.insert("decided".into(), json!(decided));
-        out.insert("amount".into(), amount);
-        out.insert("issues".into(), json!(issues));
-        out.insert("proof".into(), Json::Array(proof));
-        out.insert("assumed".into(), json!(assumed));
     }
-    Ok(Json::Object(out).to_string())
+    json!({
+        "shown": format!("{}({})", pred, args.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(", ")),
+        "decided": decided, "holds": holds, "amount": amount, "issues": issues, "proof": proof, "assumed": assumed,
+    })
 }
 
 #[cfg(test)]

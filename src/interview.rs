@@ -118,7 +118,11 @@ pub struct Interview<'m> {
     rules: HashMap<Rc<str>, Vec<usize>>,
     memo: HashMap<MemoKey, Vec<Question>>,
     pub why: IndexMap<Question, usize>, // the rule each question was first asked for
+    /// The rules each question was first come to by, from the goal down: the first concludes the
+    /// goal, each after the first concludes a premise of the one before, and the last asks.
+    pub chain: IndexMap<Question, Vec<usize>>,
     sums: HashMap<usize, Vec<Atom>>,    // a rule: the atoms it aggregates
+    walking: Vec<usize>,                // the rules being walked down, from the goal
 }
 
 impl<'m> Interview<'m> {
@@ -131,7 +135,8 @@ impl<'m> Interview<'m> {
                 rules.entry(r.key.pred.clone()).or_default().push(i);
             }
         }
-        Interview { model, program, denied, rules, memo: HashMap::new(), why: IndexMap::new(), sums: HashMap::new() }
+        Interview { model, program, denied, rules, memo: HashMap::new(), why: IndexMap::new(), chain: IndexMap::new(),
+                    sums: HashMap::new(), walking: vec![] }
     }
 
     /// A word whose law is not encoded: what it comes to is asked, and assumed.
@@ -197,7 +202,10 @@ impl<'m> Interview<'m> {
                 let counted: BTreeSet<Rc<str>> = r.key.args.iter().zip(&pattern)
                     .filter(|(_, v)| every && v.is_none())
                     .filter_map(|(p, _)| p.var_name().cloned()).collect();
-                self.walk(rule, 0, env, &mut found, &visiting, &counted)?;
+                self.walking.push(rule);
+                let walked = self.walk(rule, 0, env, &mut found, &visiting, &counted);
+                self.walking.pop();
+                walked?;
             }
         }
         self.memo.insert(key, found.clone());
@@ -270,6 +278,9 @@ impl<'m> Interview<'m> {
     fn ask(&mut self, asked: Vec<Question>, found: &mut Vec<Question>, rule: usize) -> bool {
         for q in &asked {
             self.why.entry(q.clone()).or_insert(rule);
+            if !self.chain.contains_key(q) {
+                self.chain.insert(q.clone(), self.walking.clone());
+            }
         }
         let waits = asked.iter().any(|q| !q.more);
         found.extend(asked);
