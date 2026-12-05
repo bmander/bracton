@@ -28,6 +28,11 @@ public sec101 "Certain death benefits: 26 U.S.C. 101 (United States Code, 2024 e
 #     long-term care services, under a contract that meets the requirements), and what a viatical
 #     settlement provider pays for the contract, treated as paid by reason of death; but not where
 #     the taxpayer is not the insured and has an insurable interest by reason of business (g)(5);
+#   - whether the one who bought the contract is a viatical settlement provider (g)(2)(B), for an
+#     insured of the kind the insured is: one in the business, licensed for such insureds in the
+#     State where the insured resides; or, where that State does not license them, meeting the
+#     model act and regulations of the National Association of Insurance Commissioners, for a
+#     terminally ill insured (ii), or requirements like them, for a chronically ill insured (iii);
 #   - the survivor annuity of a public safety officer killed in the line of duty (h), with its
 #     exceptions, in the years the 1997 Act applies it to;
 #   - an employer's death benefits on account of a specified terrorist victim, and of an astronaut
@@ -53,7 +58,13 @@ public sec101 "Certain death benefits: 26 U.S.C. 101 (United States Code, 2024 e
 #     insurance or otherwise (g)(3)(A)(i); a payment made per diem, without regard to the costs,
 #     is limited by section 7702B(d) (g)(3)(D), which is not encoded: it is left an open issue;
 #   - a reportable policy sale is a judgment: whether the acquirer has a "substantial" family,
-#     business or financial relationship with the insured.
+#     business or financial relationship with the insured;
+#   - for a chronically ill insured, whether the buyer meets "requirements similar to" sections 8
+#     and 9 of the Viatical Settlements Model Act (g)(2)(B)(iii)(I) is a judgment: the model act
+#     speaks of the terminally ill, and nothing says how near the like requirements must come;
+#   - that a State does not require such buyers to be licensed is stated, not presumed: where
+#     nobody says so, the buyer must be licensed there. The insured of (g)(2)(B) is of the kind
+#     the insured is in the year the contract is sold.
 # Taken as the taxpayer states them: what was paid by reason of the death, and the interest on it;
 # the proration of the amount an insurer holds, as the regulations make it (the Secretary's
 # mortality tables and the insurer's rate); the transfer of the contract, its consideration, the
@@ -61,8 +72,11 @@ public sec101 "Certain death benefits: 26 U.S.C. 101 (United States Code, 2024 e
 # guideline premium or cash value test of (f)(1) (an insurer's computation); the physician's
 # certification of terminal illness and the licensed health care practitioner's of chronic illness
 # (section 7702B(c)(2)), the costs of long-term care, and whether the contract meets the
-# requirements of (g)(3)(A)(ii); whether a buyer of the contract is a viatical settlement provider
-# (g)(2)(B); the employer-owned contract, its policyholder's payments, the notice and consent, and
+# requirements of (g)(3)(A)(ii); of the buyer of the contract (g)(2)(B), whether it is regularly
+# engaged in the business, whether it is licensed in the State where the insured resides and
+# whether that State requires it to be, and whether it meets sections 8 and 9 of the model act, the
+# model regulations on reasonable payments, and the standards (if any) for chronically ill insureds,
+# all documents of the National Association of Insurance Commissioners; the employer-owned contract, its policyholder's payments, the notice and consent, and
 # the insured's status; the survivor annuity, the officer's death and the circumstances (h)(2)
 # names; the employer's death benefits, and what would have been payable on another death.
 # Not encoded: (f)(2) and (f)(3), the computations an insurer makes, but as stated; (g)(3)(B)'s
@@ -99,7 +113,10 @@ types Taxpayer: party, Year: number, Amount: USD, Day: date, Section: symbol,
         :contributed "the payment is to an individual whose actions were a substantial contributing factor to the death"),
     Victim: one of (
         :terrorist_victim "a specified terrorist victim, as section 692(d)(4) defines one",
-        :astronaut "an astronaut whose death occurred in the line of duty")
+        :astronaut "an astronaut whose death occurred in the line of duty"),
+    Ill: one of (
+        :terminal "insureds who are terminally ill individuals (g)(1)(A)",
+        :chronic "insureds who are chronically ill individuals (g)(1)(B)")
 
 # ---- what the taxpayer states: (a), (c) and (d)
 
@@ -167,12 +184,33 @@ fact meets_101g3(Taxpayer, Contract)
 fact per_diem_101g(Taxpayer, Year, Contract)
     "the payments received during the taxable year for a chronically ill insured were made on a per diem or other periodic basis, without regard to the expenses incurred during the period"
     attested by Taxpayer
-fact viatical_provider_101g(Taxpayer, Contract)
-    "the contract, or a portion of the death benefit under it, was sold or assigned to a viatical settlement provider, as (g)(2)(B) defines one: one regularly engaged in buying such contracts, licensed in the State where the insured resides, or, where the State does not license them, meeting the requirements of the model act and regulations (g)(2)(B)(ii) and (iii) name"
+fact in_business_101g(Taxpayer, Contract)
+    "the one to whom the contract, or a portion of the death benefit under it, was sold or assigned is regularly engaged in the trade or business of purchasing, or taking assignments of, life insurance contracts on the lives of insureds who are terminally or chronically ill"
+    attested by Taxpayer
+fact licensed_101g(Taxpayer, Contract, Ill)
+    "the one to whom the contract was sold or assigned is licensed to purchase, or take assignments of, life insurance contracts on the lives of insureds of the kind, in the State in which the insured resides"
+    attested by Taxpayer
+fact unlicensing_state_101g(Taxpayer, Contract, Ill)
+    "the State in which the insured resides does not require one who purchases, or takes assignments of, life insurance contracts on the lives of insureds of the kind to be licensed for that purpose"
+    attested by Taxpayer
+fact model_act_101g(Taxpayer, Contract)
+    "the one to whom the contract was sold or assigned meets the requirements of sections 8 and 9 of the Viatical Settlements Model Act of the National Association of Insurance Commissioners"
+    attested by Taxpayer
+fact model_regulations_101g(Taxpayer, Contract)
+    "the one to whom the contract was sold or assigned meets, in determining the amounts it pays for such purchases or assignments, the requirements of the Model Regulations of the National Association of Insurance Commissioners relating to standards for evaluation of reasonable payments"
+    attested by Taxpayer
+fact chronic_standards_101g(Taxpayer, Contract)
+    "the one to whom the contract was sold or assigned meets the standards of the National Association of Insurance Commissioners for evaluating the reasonableness of amounts paid in connection with such purchases or assignments with respect to chronically ill individuals, or that association has adopted none"
     attested by Taxpayer
 fact business_interest_101g5(Taxpayer, Contract)
     "the taxpayer has an insurable interest in the life of the insured by reason of the insured being a director, officer or employee of the taxpayer, or being financially interested in a trade or business the taxpayer carries on"
     attested by Taxpayer
+
+judgment similar_requirements_101g(Taxpayer, Contract)
+    "Does the one who bought {Contract}, or took an assignment of it, meet requirements, for contracts on the lives of chronically ill insureds, similar to those of sections 8 and 9 of the Viatical Settlements Model Act of the National Association of Insurance Commissioners?"
+    answered by Taxpayer
+    open to :secretary
+    settled by :court
 
 # ---- (h): survivor annuities of public safety officers
 
@@ -230,6 +268,8 @@ term terminally_ill_in_101(Taxpayer, Year, Contract)
     "the insured is a terminally ill individual (g)(4)(A), in the taxable year"
 term chronically_ill_in_101(Taxpayer, Year, Contract)
     "the insured is a chronically ill individual (g)(4)(B), in the taxable year: not one terminally ill"
+term viatical_provider_101g(Taxpayer, Contract, Ill)
+    "the one to whom the contract, or a portion of the death benefit under it, was sold or assigned is a viatical settlement provider (g)(2)(B), with respect to insureds of the kind"
 
 # ---- (a)(1), (c) and (d): what is paid by reason of death
 
@@ -317,14 +357,48 @@ rule 101(g)(5)-chronic "nor, for a chronically ill insured, to one with an insur
     when
         business_interest_101g5(T, C)
 
+rule 101(g)(2)(B)(i)(I) "a viatical settlement provider: in the business, and licensed for insureds of the kind in the State where the insured resides"
+    cites 101(g)(2)(B)(i) "The term ""viatical settlement provider"" means any person regularly engaged in the trade or business of purchasing, or taking assignments of, life insurance contracts on the lives of insureds described in paragraph (1) if"
+    cites "such person is licensed for such purposes (with respect to insureds described in the same subparagraph of paragraph (1) as the insured) in the State in which the insured resides"
+    viatical_provider_101g(T, C, K)
+    when
+        in_business_101g(T, C)
+        licensed_101g(T, C, K)
+
+rule 101(g)(2)(B)(ii) "where the State does not license them: for a terminally ill insured, the model act and the model regulations on reasonable payments"
+    cites 101(g)(2)(B)(i) "The term ""viatical settlement provider"" means any person regularly engaged in the trade or business of purchasing, or taking assignments of, life insurance contracts on the lives of insureds described in paragraph (1) if"
+    cites 101(g)(2)(B)(i)(II) "in the case of an insured who resides in a State not requiring the licensing of such persons for such purposes with respect to such insured, such person meets the requirements of clause (ii) or (iii), whichever applies to such insured"
+    cites "A person meets the requirements of this clause with respect to an insured who is a terminally ill individual if such person"
+    cites 101(g)(2)(B)(ii)(I) "meets the requirements of sections 8 and 9 of the Viatical Settlements Model Act of the National Association of Insurance Commissioners"
+    cites 101(g)(2)(B)(ii)(II) "meets the requirements of the Model Regulations of the National Association of Insurance Commissioners (relating to standards for evaluation of reasonable payments) in determining amounts paid by such person in connection with such purchases or assignments"
+    viatical_provider_101g(T, C, :terminal)
+    when
+        in_business_101g(T, C)
+        unlicensing_state_101g(T, C, :terminal)
+        model_act_101g(T, C)
+        model_regulations_101g(T, C)
+
+rule 101(g)(2)(B)(iii) "where the State does not license them: for a chronically ill insured, requirements like the model act's, and the association's standards, if any"
+    cites 101(g)(2)(B)(i) "The term ""viatical settlement provider"" means any person regularly engaged in the trade or business of purchasing, or taking assignments of, life insurance contracts on the lives of insureds described in paragraph (1) if"
+    cites 101(g)(2)(B)(i)(II) "in the case of an insured who resides in a State not requiring the licensing of such persons for such purposes with respect to such insured, such person meets the requirements of clause (ii) or (iii), whichever applies to such insured"
+    cites "A person meets the requirements of this clause with respect to an insured who is a chronically ill individual if such person"
+    cites 101(g)(2)(B)(iii)(I) "meets requirements similar to the requirements referred to in clause (ii)(I)"
+    cites 101(g)(2)(B)(iii)(II) "meets the standards (if any) of the National Association of Insurance Commissioners for evaluating the reasonableness of amounts paid by such person in connection with such purchases or assignments with respect to chronically ill individuals"
+    viatical_provider_101g(T, C, :chronic)
+    when
+        in_business_101g(T, C)
+        unlicensing_state_101g(T, C, :chronic)
+        judged similar_requirements_101g(T, C)
+        chronic_standards_101g(T, C)
+
 rule 101(g)(2)(A) "a sale to a viatical settlement provider: what it pays is treated as paid by reason of death"
     cites "If any portion of the death benefit under a life insurance contract on the life of an insured described in paragraph (1) is sold or assigned to a viatical settlement provider, the amount paid for the sale or assignment of such portion shall be treated as an amount paid under the life insurance contract by reason of the death of such insured."
     cites PL104-191 "The amendment made by subsection (a) [amending this section] shall apply to amounts received after December 31, 1996."
     excluded_under(T, Y, :dealings, C, :sec101) = Realized
     when
         amount_realized(T, Y, C) = Realized
-        viatical_provider_101g(T, C)
         terminally_ill_in_101(T, Y, C)
+        viatical_provider_101g(T, C, :terminal)
         not business_interest_101g5(T, C)
         Y >= 1997
 
@@ -334,8 +408,8 @@ rule 101(g)(2)(A)-chronic "and for a chronically ill insured, what is paid for t
     excluded_under(T, Y, :dealings, C, :sec101) = min(Realized, Costs)
     when
         amount_realized(T, Y, C) = Realized
-        viatical_provider_101g(T, C)
         chronically_ill_in_101(T, Y, C)
+        viatical_provider_101g(T, C, :chronic)
         meets_101g3(T, C)
         not business_interest_101g5(T, C)
         Costs = sum of long_term_care_costs_101g(T, Y, C)
