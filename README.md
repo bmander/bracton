@@ -240,9 +240,8 @@ sections 30B, 37 (a cross reference), 42, 45K, and the refined and Indian coal o
 indexes or reference prices the Secretary publishes (sections 43, 45, 45I, 45J, 45Q, 45U, 45V, 45Y, 45Z) are decided
 where those are on record (`elsewhere.brac`).
 
-Off to the right of the pages on the site is the example tax questionnaire: an interview for the tax
-section 1 imposes.
-`src/interview.rs` walks down the rules from the goal, `tax_imposed(you, 2018)`, and asks for each
+The site works out any term the rules conclude, the tax section 1 imposes or any other, by asking.
+`src/interview.rs` walks down the rules from the goal, as `tax_imposed(you, 2024)`, and asks for each
 fact a rule still needs and the person it is about would attest, leaving an argument the rules do not
 settle (which household, which child) to the answer; a premise known to fail ends its rule, so only
 live rules ask. Each answer lets the walk go further, until nothing is left to ask and the goal is
@@ -250,22 +249,21 @@ decided as far as the rules are written. What a rule takes every one of, as `sum
 for again with the answers so far, until the person says there is no more: wages from one employer
 are not all of the wages. Only what is counted is asked for again; a rule that needs one household
 asks for one. Each question is worded as its `asks` says, with the gloss beside it; a name is typed
-as the person likes (`Acme Corp.` is `acme_corp`), and those given already are offered again. `src/form.rs` keeps the answers as a ledger, and
-the interpreter runs in the page compiled to WebAssembly (`site/engine/`, loaded by `site/engine.js`), on the same rules, which the build
-packs into `engine.json`, with what the year's tax rests on that was published: the price indexes the
-year's adjustments read (only those, so the interpreter does not work out every other year's too) and
-the 2024 Tax Table, added to the ledger it loads but not to the one it shows. Each step of the proof
-links to the rule on its sheet. A list at the top fills the form in from one of Direct File's
-scenarios: `tools/directfile/presets.rs` writes each case's answers, runs the form to the end
-answering no to whatever else it asks, and keeps the scenario where the tax comes out as Direct File's
-(`site/presets.json`). A scenario has an address, `#form/` and its name (`#form/mfj-30k`), which the
-address bar shows once it is chosen: a link to it lands on the form with the scenario filled in.
+as the person likes (`Acme Corp.` is `acme_corp`), and those given already are offered again.
+`src/form.rs` keeps the answers as a ledger, and the interpreter runs in the page compiled to
+WebAssembly (`site/engine/`, loaded by `site/engine.js`), on the same rules, which the build packs into
+`engine.json`, with what the year's tax rests on that was published: the price indexes the year's
+adjustments read (only those, so the interpreter does not work out every other year's too) and the
+2024 Tax Table, added to the ledger it loads but not to the one it shows. Each step of a proof links
+to the rule on its sheet. Direct File's scenarios are examples: `tools/directfile/presets.rs` writes
+each case's answers, works the tax out answering no to whatever else is asked, and keeps the scenario
+where the tax comes out as Direct File's (`site/presets.json`).
 
-Any term the rules conclude can be worked out the same way, from where it is written. A right click
+A term is worked out from where it is written. A right click
 on a name on a sheet (a click, where it is defined or used in more than one place) lists it with
 its arguments, filled in with `you` and the year where they are those, and the rest left for the
 answers to name: `qualifying_child(you, ?, 2024)` asks who. Work it out, and a ledger is laid on
-the plane, in a column to the right of the form, level with the goal: a sheet that keeps the
+the plane, in a column to the right of the pages, level with the goal: a sheet that keeps the
 answers given toward it, as the ledger they make, in Bracton, and says what the goal comes to, or that
 it is incomplete while something is still to be asked. The ledger chosen (a click on it) is the one whose way the plane shows: the goal starred,
 tied to its ledger, and by threads to each rule on the way down from it and each rule to the fact
@@ -282,9 +280,9 @@ answer goes on to the next question, and when none is left, back to the goal, wi
 and how it follows. The card's ✕ puts the way away and leaves the ledger, to be chosen again, which
 shows the way without moving the plane; its bin deletes it, and its answers, folded under the ledger,
 lead by their names to the declaration of the fact each states, and are each taken back by an ✕. Ledgers are kept in the browser (`localStorage`), and
-laid on the plane again on the next visit. The form's *Trace on the plane* starts a ledger for the
-tax from the form's answers, and *Show example ledger*, in the bar, one for any of Direct File's
-scenarios, with all its answers: its address is `#example/` and the scenario's name. `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`,
+laid on the plane again on the next visit. *Show example ledger*, in the bar, lays one for the tax
+for any of Direct File's scenarios, with all its answers: its address is `#example/` and the
+scenario's name (`#form/` and the name, the address the questionnaire there once had, is taken for it). `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`,
 uses the file that declares it if section 1 does not, gives each question its `chain`, and gives
 the goal where it is written (`goal_at`: its declaration, or the rule that concludes it); an answer
 the rules it loads do not read is left out of its ledger rather than refused. A ledger's address is
@@ -319,7 +317,7 @@ only, and every request must carry a token the page was given.
 | `src/lsp.rs` | The language server, for editors |
 | `src/where_.rs` | A place in a file, and a message about it |
 | `src/project.rs`, `src/fs.rs` | `bracton.toml`, and the files that names after `use` mean |
-| `src/interview.rs`, `src/form.rs` | The tax questionnaire, and its form as a ledger |
+| `src/interview.rs`, `src/form.rs` | Working a term out by asking, and the answers as a ledger |
 | `site/engine/`, `site/builder/` | The interpreter for the browser, and the build of the site |
 | `editors/` | The VS Code extension and the TextMate grammar |
 | `src/values.rs`, `src/num.rs`, `src/date.rs`, `src/names.rs` | Values and units; names and the Unicode data behind their warnings |

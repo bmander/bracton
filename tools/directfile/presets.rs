@@ -1,13 +1,13 @@
-//! The tax form's presets: each of Direct File's scenarios, as cases/title26/directfile has it, as the
-//! answers the form on the site would be given, and the answer no to all it asks besides.
+//! The site's example ledgers: each of Direct File's scenarios, as cases/title26/directfile has it, as
+//! the answers a ledger toward the tax on the site is given, and the answer no to all it asks besides.
 //!
 //!     cargo run --release -p tools --bin directfile_presets > site/presets.json
 //!
 //! A case's events and assumptions are its answers, the filer named `you` (a couple on a joint return
-//! is one taxpayer, as in section 1, and the spouses keep their names). What the form does not ask
-//! about, as the earned income credit's facts, is left out. Then the form is run as the page runs it:
-//! each question still asked is answered no (none, or no more), until none is left. A scenario is kept
-//! only where the tax the form then works out is the one Direct File works out, as the case expects it.
+//! is one taxpayer, as in section 1, and the spouses keep their names). What the tax does not ask
+//! about, as the earned income credit's facts, is left out. Then it is worked out as the page works it
+//! out: each question still asked is answered no (none, or no more), until none is left. A scenario is
+//! kept only where the tax then worked out is the one Direct File works out, as the case expects it.
 
 use bracton::json::{text_of, truthy};
 use bracton::text::splitlines;

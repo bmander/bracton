@@ -48,8 +48,6 @@ const ATLAS: u32 = 2048;
 const CHUNK: usize = 16;
 const TEXT: usize = 256;
 const HEAD: f64 = 50.0; // the running head is above this, in points from the top
-// a form the browser works out, a sheet wide, beside a page
-const FORMS: &str = r#"[{"id": "tax-form", "page": 25}]"#;
 
 fn unit() -> f64 {
     850.0 / POINTS.0 // the page script draws a page 850 wide
@@ -636,8 +634,8 @@ fn sorted_in(dir: &Path, ext: &str) -> Vec<PathBuf> {
     bracton::fs::files_in(dir).into_iter().filter(|p| p.extension() == Some(OsStr::new(ext))).collect()
 }
 
-/// What the browser runs the form on: the interpreter, compiled to WebAssembly, and the files it
-/// reads: the rules the forms ask of, what was published that they rest on (the price indexes and
+/// What the browser works the ledgers out on: the interpreter, compiled to WebAssembly, and the files
+/// it reads: the rules they ask of, what was published that they rest on (the price indexes and
 /// the Tax Table), and the project file that roots them: each file's text by its path, as JSON,
 /// which any host serves.
 fn engine(site: &Site) {
@@ -714,7 +712,6 @@ fn main() {
     data.insert("chunk".into(), json!(CHUNK));
     data.insert("points".into(), json!([POINTS.0 as i64, POINTS.1 as i64]));
     data.insert("head".into(), json!(HEAD as i64));
-    data.insert("forms".into(), serde_json::from_str(FORMS).unwrap());
     data.insert("stubs".into(), json!(stubs));
     let shelf_names: Vec<&str> = shelf.iter().map(|s| s.as_str()).collect();
     data.insert("text".into(), json!({"per": TEXT, "files": shelf.len(), "v": stamp(&site, &shelf_names)}));

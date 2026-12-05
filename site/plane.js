@@ -285,8 +285,8 @@
     }
   })();
   const H = rows[rows.length - 1].y + PH;
-  // A form lies off to the right of the rows, level with the page it goes with, two rows high:
-  // { id, page, x, y, w, h }
+  // A form, if the data names any, lies off to the right of the rows, level with the page it goes with,
+  // two rows high: { id, page, x, y, w, h }; the ledgers the page adds lie beyond them
   const FORM_GAP = 4 * GX;
   const forms = (C.forms || []).map(f => Object.assign({}, f, { x: W + FORM_GAP, y: ys[f.page - 1], w: SHEET * 1.2, h: 2 * PH + GY }));
   const RIGHT = forms.length ? FORM_GAP + Math.max(...forms.map(f => f.w)) : 0;
