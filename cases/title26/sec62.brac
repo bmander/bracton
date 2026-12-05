@@ -3,6 +3,7 @@ case sec62 "Section 62: adjusted gross income, and the deductions taken in arriv
 # after 2017, which (d)(3) adjusts, is tried in tests/title26.rs, where the price indexes are on
 # record.
 
+use cases.title26.price_indexes      # the amounts section 221(f) adjusts
 use rules.title26.sec62
 use rules.title26.sec63
 
@@ -13,7 +14,8 @@ use rules.title26.sec63
 event individual(ana) on 2019-04-15 attested by ana
 event income_item(ana, 2018, compensation, wages) = $70,000 on 2019-04-15 attested by ana
 assume deduction_219(ana, 2018) = $5,500
-assume deduction_221(ana, 2018) = $2,500
+event education_loan_interest_221(ana, 2018, servicer) = $2,500 on 2019-04-15 attested by ana
+event qualified_education_loan_221(ana, servicer) on 2019-04-15 attested by ana
 assume deduction_223(ana, 2018) = $3,000
 expect adjusted_gross_income(ana, 2018) = $59,000
 expect taxable_income(ana, 2018) = $47,000

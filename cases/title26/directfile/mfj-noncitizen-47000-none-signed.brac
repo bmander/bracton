@@ -35,8 +35,10 @@ event educator_paid(couple, spouse, 2024, classroom) = $300 on 2025-04-15 attest
 # unemployment compensation, less what was repaid in the year (Direct File's line 7 of Schedule 1)
 event unemployment_compensation_85(couple, 2024, payers) = $300 on 2025-04-15 attested by couple
 
-# what Direct File works out under law not encoded here
-assume deduction_221(couple, 2024) = $2,500 because "Direct File's student loan interest deduction"
+# interest paid on student loans (section 221): Direct File asks it as one amount for all of them,
+# and in one question whether they are qualified education loans and the filer may take it
+event education_loan_interest_221(couple, 2024, loans) = $5,000 on 2025-04-15 attested by couple
+event qualified_education_loan_221(couple, loans) on 2025-04-15 attested by couple
 
 # what section 32 asks
 # Direct File serves only those who lived all the year in a state it serves
@@ -51,4 +53,5 @@ expect standard_deduction(couple, 2024) = $29,200
 expect taxable_income(couple, 2024) = $15,300
 expect tax_imposed(couple, 2024) = $1,533
 expect included_by_part_ii(couple, 2024, sec85) = $300
+expect deduction_221(couple, 2024) = $2,500
 expect credit(couple, 2024, sec32) = $0
