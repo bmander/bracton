@@ -122,7 +122,7 @@ types Source: symbol "who paid it: an employer, a bank, a tenant, a fund; any na
     Kind: one of (:compensation "compensation for services (wages, salary, fees, ...)", :interest, ...)
 
 fact income_item(Taxpayer, Year, Kind, Source) = Amount "an item of income the taxpayer received ..."
-    asks "In {Year}, did {Taxpayer} receive {Kind}? Each payer, and how much."
+    asks each "In {Year}, what income did {Taxpayer} receive? Each item: its kind, who paid it, and how much."
     attested by Taxpayer
 ```
 
@@ -132,6 +132,13 @@ from what is known, a choice as what it means, and `{Argument's}` as whose (your
 gloss stays the rules' own description. Where answering none means something, `or` says what:
 `asks "When did {Taxpayer's} {Year} taxable year end?" or "December 31, {Year}"`, and the interview
 offers it as the answer. A stub may say `asks "..."` after its gloss.
+
+`asks each` makes a fact a list, asked for once: each argument that is one of a list of values (the
+kind of income) is left for the answer to choose, however many of its values the rules read, and the
+items are asked for one after another until there are no more. Section 61(a)'s rules read
+`income_item` once for each kind; without `each`, that is thirteen questions, one for each kind, and
+with it, one question, the kind chosen with each item. What the rules read is unchanged. A fact that
+asks each needs an argument that is one of a list.
 
 ## Links to the law
 

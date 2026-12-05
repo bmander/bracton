@@ -103,8 +103,8 @@ stub included_by(Taxpayer, Year, Section) = Amount
 # ---- what the taxpayer states
 
 fact income_item(Taxpayer, Year, Kind, Source) = Amount
-    "an item of income the taxpayer received during the taxable year, of the kind named, from the source named (a payer, an account, a property): :compensation for services, including fees, commissions, fringe benefits and similar items; :interest; :rents; :royalties; :dividends; :annuities; :life_insurance, income from life insurance and endowment contracts; :pensions; :discharge_of_indebtedness; :partnership_share, the distributive share of partnership gross income; :decedent, income in respect of a decedent; :estate_or_trust, income from an interest in an estate or trust; :other, income from any other source"
-    asks "In {Year}, did {Taxpayer} receive {Kind}? Each payer, and how much."
+    "an item of income the taxpayer received during the taxable year, of one of the kinds section 61(a) lists, from the source named (a payer, an account, a property)"
+    asks each "In {Year}, what income did {Taxpayer} receive? Each item: its kind, who paid it, and how much."
     attested by Taxpayer
 fact gross_receipts(Taxpayer, Year, Business) = Amount "the gross receipts of a business the taxpayer carries on, for the taxable year"
     asks "In {Year}, did {Taxpayer} carry on a business? Each business, and its gross receipts for the year."

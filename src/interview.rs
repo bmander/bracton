@@ -168,6 +168,12 @@ impl<'m> Interview<'m> {
                 out.push(q);
             }
         }
+        // a list asked for each item takes in what a narrower question of it would ask: the items
+        // of one payer are among the items
+        let program = self.program.clone();
+        let each = |q: &Question| program.facts.get(&q.pred).map(|d| d.asks_each).unwrap_or(false);
+        let all = out.clone();
+        out.retain(|q| !each(q) || !all.iter().any(|w| w != q && w.pred == q.pred && covers(&w.pattern, &q.pattern)));
         out
     }
 
@@ -310,6 +316,7 @@ impl<'m> Interview<'m> {
 
     fn need(&mut self, pred: &Rc<str>, pattern: Pattern, visiting: &HashSet<MemoKey>, every: bool)
         -> Result<Vec<Question>, EvalErr> {
+        let (pattern, every) = self.each(pred, pattern, every);
         let key: MemoKey = (pred.clone(), pattern.clone(), every);
         if let Some(found) = self.memo.get(&key) {
             return Ok(found.clone());
@@ -348,6 +355,17 @@ impl<'m> Interview<'m> {
         }
         self.memo.insert(key, found.clone());
         Ok(found)
+    }
+
+    /// A fact that `asks each` is asked for as a list: each argument that names one of a list of
+    /// values (a kind of income) is left open, whichever of them the rule reads, and every item counts.
+    fn each(&self, pred: &Rc<str>, pattern: Pattern, every: bool) -> (Pattern, bool) {
+        let Some(decl) = self.program.facts.get(pred).filter(|d| d.asks_each) else { return (pattern, every) };
+        let open = pattern.into_iter().enumerate().map(|(i, v)| {
+            let choice = decl.types.get(i).and_then(|t| t.as_ref()).map(|t| &*t.kind == "one_of").unwrap_or(false);
+            if choice { None } else { v }
+        }).collect();
+        (open, true)
     }
 
     fn fact(&mut self, pred: &Rc<str>, pattern: &Pattern, every: bool) -> Result<Vec<Question>, EvalErr> {
