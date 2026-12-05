@@ -1,0 +1,311 @@
+case sec217 "Section 217: moving expenses"
+# Each worked by hand from the words of the section and the notes under it.
+
+use rules.title26.sec217
+use rules.title26.sec62
+use rules.title26.sec63
+
+# ---- (a), (b)(1), (c)(1)(A), (c)(2)(A): basic employee move
+
+# 2017: old work 10 miles from old home, new work 60 miles (50 miles farther, (c)(1)(A));
+# full-time employee for 39 weeks in the first 12 months ((c)(2)(A)); $3,200 household goods,
+# $800 travel and lodging, $250 meals (meals excluded by (b)(1)): $4,000 off $60,000
+event individual(ana) on 2018-04-15 attested by ana
+event income_item(ana, 2017, compensation, wages) = $60,000 on 2018-04-15 attested by ana
+event work_move_217(ana, boston, 2017) on 2018-04-15 attested by ana
+event distance_to_old_work_217(ana, boston) = 10 on 2018-04-15 attested by ana
+event distance_to_new_work_217(ana, boston) = 60 on 2018-04-15 attested by ana
+event work_weeks_217(ana, boston, ana, employee, first_12_months) = 39 on 2018-04-15 attested by ana
+event moving_expense_217(ana, boston, 2017, household_goods) = $3,200 on 2018-04-15 attested by ana
+event moving_expense_217(ana, boston, 2017, travel_and_lodging) = $800 on 2018-04-15 attested by ana
+event moving_expense_217(ana, boston, 2017, meals) = $250 on 2018-04-15 attested by ana
+expect deduction_217(ana, 2017) = $4,000
+expect adjusted_gross_income(ana, 2017) = $56,000
+
+# 49 miles farther fails (c)(1)(A)
+event individual(ben) on 2018-04-15 attested by ben
+event income_item(ben, 2017, compensation, wages) = $60,000 on 2018-04-15 attested by ben
+event work_move_217(ben, nearby, 2017) on 2018-04-15 attested by ben
+event distance_to_old_work_217(ben, nearby) = 10 on 2018-04-15 attested by ben
+event distance_to_new_work_217(ben, nearby) = 59 on 2018-04-15 attested by ben
+event work_weeks_217(ben, nearby, ben, employee, first_12_months) = 45 on 2018-04-15 attested by ben
+event moving_expense_217(ben, nearby, 2017, household_goods) = $2,000 on 2018-04-15 attested by ben
+expect no deduction_217(ben, 2017)
+expect adjusted_gross_income(ben, 2017) = $60,000
+
+# (c)(1)(B): no former principal place of work; 50 miles passes, 49 miles fails
+event individual(cal) on 2018-04-15 attested by cal
+event income_item(cal, 2017, compensation, wages) = $40,000 on 2018-04-15 attested by cal
+event work_move_217(cal, first_job, 2017) on 2018-04-15 attested by cal
+event distance_to_new_work_217(cal, first_job) = 50 on 2018-04-15 attested by cal
+event work_weeks_217(cal, first_job, cal, employee, first_12_months) = 40 on 2018-04-15 attested by cal
+event moving_expense_217(cal, first_job, 2017, household_goods) = $1,500 on 2018-04-15 attested by cal
+expect deduction_217(cal, 2017) = $1,500
+
+event individual(dan) on 2018-04-15 attested by dan
+event income_item(dan, 2017, compensation, wages) = $40,000 on 2018-04-15 attested by dan
+event work_move_217(dan, close_job, 2017) on 2018-04-15 attested by dan
+event distance_to_new_work_217(dan, close_job) = 49 on 2018-04-15 attested by dan
+event work_weeks_217(dan, close_job, dan, employee, first_12_months) = 40 on 2018-04-15 attested by dan
+event moving_expense_217(dan, close_job, 2017, household_goods) = $1,500 on 2018-04-15 attested by dan
+expect no deduction_217(dan, 2017)
+
+# ---- (c)(2) and (f): 39-week employee test and 78-week self-employed / mixed test
+
+# 38 employee weeks fails (c)(2)(A)
+event individual(eve) on 2018-04-15 attested by eve
+event income_item(eve, 2017, compensation, wages) = $50,000 on 2018-04-15 attested by eve
+event work_move_217(eve, denver, 2017) on 2018-04-15 attested by eve
+event distance_to_new_work_217(eve, denver) = 200 on 2018-04-15 attested by eve
+event work_weeks_217(eve, denver, eve, employee, first_12_months) = 38 on 2018-04-15 attested by eve
+event moving_expense_217(eve, denver, 2017, household_goods) = $2,500 on 2018-04-15 attested by eve
+expect no deduction_217(eve, 2017)
+
+# self-employed: 39 weeks in first 12 months and 39 in second 12 months (78 total) passes (c)(2)(B)
+event individual(fay) on 2018-04-15 attested by fay
+event gross_receipts(fay, 2017, shop) = $70,000 on 2018-04-15 attested by fay
+event work_move_217(fay, austin, 2017) on 2018-04-15 attested by fay
+event distance_to_new_work_217(fay, austin) = 300 on 2018-04-15 attested by fay
+event work_weeks_217(fay, austin, fay, self_employed, first_12_months) = 39 on 2018-04-15 attested by fay
+event work_weeks_217(fay, austin, fay, self_employed, second_12_months) = 39 on 2018-04-15 attested by fay
+event moving_expense_217(fay, austin, 2017, household_goods) = $3,100 on 2018-04-15 attested by fay
+expect deduction_217(fay, 2017) = $3,100
+
+# self-employed with 40 + 30 = 70 (< 78) fails (c)(2)(B)
+event individual(gil) on 2018-04-15 attested by gil
+event gross_receipts(gil, 2017, studio) = $70,000 on 2018-04-15 attested by gil
+event work_move_217(gil, miami, 2017) on 2018-04-15 attested by gil
+event distance_to_new_work_217(gil, miami) = 300 on 2018-04-15 attested by gil
+event work_weeks_217(gil, miami, gil, self_employed, first_12_months) = 40 on 2018-04-15 attested by gil
+event work_weeks_217(gil, miami, gil, self_employed, second_12_months) = 30 on 2018-04-15 attested by gil
+event moving_expense_217(gil, miami, 2017, household_goods) = $3,100 on 2018-04-15 attested by gil
+expect no deduction_217(gil, 2017)
+
+# self-employed with 35 + 45 = 80 fails (c)(2)(B): fewer than 39 weeks in the first 12 months
+event individual(hal) on 2018-04-15 attested by hal
+event gross_receipts(hal, 2017, practice) = $70,000 on 2018-04-15 attested by hal
+event work_move_217(hal, seattle, 2017) on 2018-04-15 attested by hal
+event distance_to_new_work_217(hal, seattle) = 300 on 2018-04-15 attested by hal
+event work_weeks_217(hal, seattle, hal, self_employed, first_12_months) = 35 on 2018-04-15 attested by hal
+event work_weeks_217(hal, seattle, hal, self_employed, second_12_months) = 45 on 2018-04-15 attested by hal
+event moving_expense_217(hal, seattle, 2017, household_goods) = $3,100 on 2018-04-15 attested by hal
+expect no deduction_217(hal, 2017)
+
+# mixed employee and self-employed: 20 + 20 = 40 in first 12 months, plus 38 in second = 78
+event individual(ida) on 2018-04-15 attested by ida
+event income_item(ida, 2017, compensation, wages) = $50,000 on 2018-04-15 attested by ida
+event work_move_217(ida, portland, 2017) on 2018-04-15 attested by ida
+event distance_to_new_work_217(ida, portland) = 150 on 2018-04-15 attested by ida
+event work_weeks_217(ida, portland, ida, employee, first_12_months) = 20 on 2018-04-15 attested by ida
+event work_weeks_217(ida, portland, ida, self_employed, first_12_months) = 20 on 2018-04-15 attested by ida
+event work_weeks_217(ida, portland, ida, self_employed, second_12_months) = 38 on 2018-04-15 attested by ida
+event moving_expense_217(ida, portland, 2017, household_goods) = $2,200 on 2018-04-15 attested by ida
+expect deduction_217(ida, 2017) = $2,200
+
+# joint return: either spouse may satisfy the time test, without combining their weeks
+event spouse_at_close(the_jays, 2017) on 2018-04-15 attested by the_jays
+event joint_return(the_jays, 2017) on 2018-04-15 attested by the_jays
+event spouse_on_return(the_jays, jay_a, 2017) on 2018-04-15 attested by the_jays
+event spouse_on_return(the_jays, jay_b, 2017) on 2018-04-15 attested by the_jays
+event income_item(the_jays, 2017, compensation, wages) = $90,000 on 2018-04-15 attested by the_jays
+event work_move_217(the_jays, chicago, 2017) on 2018-04-15 attested by the_jays
+event distance_to_new_work_217(the_jays, chicago) = 500 on 2018-04-15 attested by the_jays
+event work_weeks_217(the_jays, chicago, jay_a, employee, first_12_months) = 30 on 2018-04-15 attested by the_jays
+event work_weeks_217(the_jays, chicago, jay_b, employee, first_12_months) = 39 on 2018-04-15 attested by the_jays
+event moving_expense_217(the_jays, chicago, 2017, household_goods) = $4,500 on 2018-04-15 attested by the_jays
+expect deduction_217(the_jays, 2017) = $4,500
+
+event spouse_at_close(the_kays, 2017) on 2018-04-15 attested by the_kays
+event joint_return(the_kays, 2017) on 2018-04-15 attested by the_kays
+event spouse_on_return(the_kays, kay_a, 2017) on 2018-04-15 attested by the_kays
+event spouse_on_return(the_kays, kay_b, 2017) on 2018-04-15 attested by the_kays
+event income_item(the_kays, 2017, compensation, wages) = $90,000 on 2018-04-15 attested by the_kays
+event work_move_217(the_kays, dallas, 2017) on 2018-04-15 attested by the_kays
+event distance_to_new_work_217(the_kays, dallas) = 500 on 2018-04-15 attested by the_kays
+event work_weeks_217(the_kays, dallas, kay_a, employee, first_12_months) = 30 on 2018-04-15 attested by the_kays
+event work_weeks_217(the_kays, dallas, kay_b, employee, first_12_months) = 20 on 2018-04-15 attested by the_kays
+event moving_expense_217(the_kays, dallas, 2017, household_goods) = $4,500 on 2018-04-15 attested by the_kays
+expect no deduction_217(the_kays, 2017)
+
+# ---- (b)(2): individuals other than the taxpayer
+
+# household member with both residences as principal place of abode counts ($600);
+# another who did not share both residences does not ($400); meals for the child do not ($50)
+event individual(leo) on 2018-04-15 attested by leo
+event income_item(leo, 2017, compensation, wages) = $75,000 on 2018-04-15 attested by leo
+event work_move_217(leo, atlanta, 2017) on 2018-04-15 attested by leo
+event distance_to_new_work_217(leo, atlanta) = 400 on 2018-04-15 attested by leo
+event work_weeks_217(leo, atlanta, leo, employee, first_12_months) = 42 on 2018-04-15 attested by leo
+event moving_expense_217(leo, atlanta, 2017, household_goods) = $2,000 on 2018-04-15 attested by leo
+event other_moving_expense_217(leo, atlanta, kid, 2017, travel_and_lodging) = $600 on 2018-04-15 attested by leo
+event other_moving_expense_217(leo, atlanta, kid, 2017, meals) = $50 on 2018-04-15 attested by leo
+event household_member_both_residences_217(leo, atlanta, kid) on 2018-04-15 attested by leo
+event other_moving_expense_217(leo, atlanta, cousin, 2017, travel_and_lodging) = $400 on 2018-04-15 attested by leo
+expect deduction_217(leo, 2017) = $2,600
+
+# ---- (d)(1), (d)(2), (d)(3): exceptions, early election and recapture
+
+# (d)(1)(A): disability excuses the time test
+event individual(mia) on 2018-04-15 attested by mia
+event income_item(mia, 2017, compensation, wages) = $45,000 on 2018-04-15 attested by mia
+event work_move_217(mia, omaha, 2017) on 2018-04-15 attested by mia
+event distance_to_new_work_217(mia, omaha) = 120 on 2018-04-15 attested by mia
+event time_test_excuse_217(mia, omaha, mia, disability) on 2018-04-15 attested by mia
+event moving_expense_217(mia, omaha, 2017, household_goods) = $1,800 on 2018-04-15 attested by mia
+expect deduction_217(mia, 2017) = $1,800
+
+# (d)(1)(B): involuntary separation (not for willful misconduct) excuses the time test
+event individual(ned) on 2018-04-15 attested by ned
+event income_item(ned, 2017, compensation, wages) = $45,000 on 2018-04-15 attested by ned
+event work_move_217(ned, tulsa, 2017) on 2018-04-15 attested by ned
+event distance_to_new_work_217(ned, tulsa) = 120 on 2018-04-15 attested by ned
+event time_test_excuse_217(ned, tulsa, ned, involuntary_separation) on 2018-04-15 attested by ned
+event moving_expense_217(ned, tulsa, 2017, household_goods) = $1,900 on 2018-04-15 attested by ned
+expect deduction_217(ned, 2017) = $1,900
+
+# (d)(2) and (d)(3): early election in 2016; time test cannot be satisfied at close of 2017 ->
+# $2,400 deducted in 2016, $2,400 recaptured into 2017 gross income
+event individual(ora) on 2017-04-15 attested by ora
+event income_item(ora, 2016, compensation, wages) = $55,000 on 2017-04-15 attested by ora
+event work_move_217(ora, phoenix, 2016) on 2017-04-15 attested by ora
+event distance_to_new_work_217(ora, phoenix) = 600 on 2017-04-15 attested by ora
+event elects_early_217(ora, phoenix, 2016) on 2017-04-15 attested by ora
+event moving_expense_217(ora, phoenix, 2016, household_goods) = $2,400 on 2017-04-15 attested by ora
+event time_test_failed_217(ora, phoenix, 2017) on 2018-04-15 attested by ora
+expect deduction_217(ora, 2016) = $2,400
+expect recapture_217(ora, 2017) = $2,400
+
+# if the time test was excused (employer transfer), no recapture under (d)(3)
+event individual(pat) on 2017-04-15 attested by pat
+event income_item(pat, 2016, compensation, wages) = $55,000 on 2017-04-15 attested by pat
+event work_move_217(pat, boise, 2016) on 2017-04-15 attested by pat
+event distance_to_new_work_217(pat, boise) = 600 on 2017-04-15 attested by pat
+event elects_early_217(pat, boise, 2016) on 2017-04-15 attested by pat
+event time_test_excuse_217(pat, boise, pat, employer_transfer) on 2018-04-15 attested by pat
+event moving_expense_217(pat, boise, 2016, household_goods) = $2,400 on 2017-04-15 attested by pat
+event time_test_failed_217(pat, boise, 2017) on 2018-04-15 attested by pat
+expect deduction_217(pat, 2016) = $2,400
+expect no recapture_217(pat, 2017)
+
+# ---- (k) and (g): 2018-2025 suspension, Armed Forces PCS, reimbursements and (g)(3)
+
+# civilian move in 2018 (and 2024) is suspended by (k); in 2026 (2024 edition) it applies again
+event individual(quin) on 2019-04-15 attested by quin
+event income_item(quin, 2018, compensation, wages) = $70,000 on 2019-04-15 attested by quin
+event work_move_217(quin, nyc, 2018) on 2019-04-15 attested by quin
+event distance_to_new_work_217(quin, nyc) = 800 on 2019-04-15 attested by quin
+event work_weeks_217(quin, nyc, quin, employee, first_12_months) = 50 on 2019-04-15 attested by quin
+event moving_expense_217(quin, nyc, 2018, household_goods) = $5,000 on 2019-04-15 attested by quin
+expect no deduction_217(quin, 2018)
+expect adjusted_gross_income(quin, 2018) = $70,000
+
+event income_item(quin, 2026, compensation, wages) = $70,000 on 2027-04-15 attested by quin
+event work_move_217(quin, la, 2026) on 2027-04-15 attested by quin
+event distance_to_new_work_217(quin, la) = 800 on 2027-04-15 attested by quin
+event work_weeks_217(quin, la, quin, employee, first_12_months) = 50 on 2027-04-15 attested by quin
+event moving_expense_217(quin, la, 2026, household_goods) = $5,000 on 2027-04-15 attested by quin
+expect deduction_217(quin, 2026) = $5,000
+expect adjusted_gross_income(quin, 2026) = $65,000
+
+# (g): active-duty Armed Forces PCS in 2018: not suspended, no distance or time test,
+# $4,500 expenses less $1,500 tax-free reimbursement = $3,000; $60,000 - $3,000 = $57,000 AGI;
+# less $12,000 standard deduction = $45,000 taxable income
+event individual(rex) on 2019-04-15 attested by rex
+event income_item(rex, 2018, compensation, wages) = $60,000 on 2019-04-15 attested by rex
+event armed_forces_pcs_217(rex, fort_bragg, 2018) on 2019-04-15 attested by rex
+event moving_expense_217(rex, fort_bragg, 2018, household_goods) = $3,500 on 2019-04-15 attested by rex
+event moving_expense_217(rex, fort_bragg, 2018, travel_and_lodging) = $1,000 on 2019-04-15 attested by rex
+event moving_expense_217(rex, fort_bragg, 2018, meals) = $300 on 2019-04-15 attested by rex
+event moving_reimbursement_excluded_217(rex, fort_bragg, 2018) = $1,500 on 2019-04-15 attested by rex
+expect deduction_217(rex, 2018) = $3,000
+expect adjusted_gross_income(rex, 2018) = $57,000
+expect taxable_income(rex, 2018) = $45,000
+
+# (g)(2): reimbursement exceeding expenses leaves $0 (not negative)
+event individual(sam) on 2025-04-15 attested by sam
+event income_item(sam, 2024, compensation, wages) = $50,000 on 2025-04-15 attested by sam
+event armed_forces_pcs_217(sam, norfolk, 2024) on 2025-04-15 attested by sam
+event moving_expense_217(sam, norfolk, 2024, household_goods) = $2,000 on 2025-04-15 attested by sam
+event moving_reimbursement_excluded_217(sam, norfolk, 2024) = $3,000 on 2025-04-15 attested by sam
+expect deduction_217(sam, 2024) = $0
+
+# (g)(3): spouse moved to a different location with government reimbursement
+event individual(tia) on 2025-04-15 attested by tia
+event income_item(tia, 2024, compensation, wages) = $65,000 on 2025-04-15 attested by tia
+event armed_forces_pcs_217(tia, okinawa, 2024) on 2025-04-15 attested by tia
+event foreign_move_217(tia, okinawa) on 2025-04-15 attested by tia
+event moving_expense_217(tia, okinawa, 2024, foreign_storage) = $1,200 on 2025-04-15 attested by tia
+event other_moving_expense_217(tia, okinawa, spouse_tia, 2024, travel_and_lodging) = $900 on 2025-04-15 attested by tia
+event pcs_family_separate_move_217(tia, okinawa, spouse_tia) on 2025-04-15 attested by tia
+expect deduction_217(tia, 2024) = $2,100
+
+# ---- (h): foreign moves vs domestic moves
+
+# 2017 foreign move: storage fees allowed under (h)(1)
+event individual(uma) on 2018-04-15 attested by uma
+event income_item(uma, 2017, compensation, wages) = $95,000 on 2018-04-15 attested by uma
+event work_move_217(uma, london, 2017) on 2018-04-15 attested by uma
+event foreign_move_217(uma, london) on 2018-04-15 attested by uma
+event distance_to_new_work_217(uma, london) = 3500 on 2018-04-15 attested by uma
+event work_weeks_217(uma, london, uma, employee, first_12_months) = 45 on 2018-04-15 attested by uma
+event moving_expense_217(uma, london, 2017, household_goods) = $4,000 on 2018-04-15 attested by uma
+event moving_expense_217(uma, london, 2017, foreign_storage) = $1,400 on 2018-04-15 attested by uma
+expect deduction_217(uma, 2017) = $5,400
+
+# domestic move (or to a US possession, (h)(3)): foreign_storage is not allowed
+event individual(val) on 2018-04-15 attested by val
+event income_item(val, 2017, compensation, wages) = $80,000 on 2018-04-15 attested by val
+event work_move_217(val, san_juan, 2017) on 2018-04-15 attested by val
+event distance_to_new_work_217(val, san_juan) = 1500 on 2018-04-15 attested by val
+event work_weeks_217(val, san_juan, val, employee, first_12_months) = 45 on 2018-04-15 attested by val
+event moving_expense_217(val, san_juan, 2017, household_goods) = $4,000 on 2018-04-15 attested by val
+event moving_expense_217(val, san_juan, 2017, foreign_storage) = $1,400 on 2018-04-15 attested by val
+expect deduction_217(val, 2017) = $4,000
+
+# ---- (i): retirees and survivors returning from abroad
+
+# (i)(2): retiree returning to the US in 2017: no time test, distance test met, (h) storage excluded
+event individual(wes) on 2018-04-15 attested by wes
+event income_item(wes, 2017, pensions, pension) = $60,000 on 2018-04-15 attested by wes
+event retiree_move_217(wes, home_us, 2017) on 2018-04-15 attested by wes
+event foreign_move_217(wes, home_us) on 2018-04-15 attested by wes
+event distance_to_new_work_217(wes, home_us) = 4000 on 2018-04-15 attested by wes
+event moving_expense_217(wes, home_us, 2017, household_goods) = $6,000 on 2018-04-15 attested by wes
+event moving_expense_217(wes, home_us, 2017, foreign_storage) = $1,000 on 2018-04-15 attested by wes
+expect deduction_217(wes, 2017) = $6,000
+
+# (i)(3): survivor returning within 6 months after death (2017-01-15 to 2017-07-15) passes
+event individual(zoe) on 2018-04-15 attested by zoe
+event income_item(zoe, 2017, interest, bank) = $30,000 on 2018-04-15 attested by zoe
+event survivor_move_217(zoe, return_us, 2017) on 2018-04-15 attested by zoe
+event decedent_died_217(zoe, return_us) = 2017-01-15 on 2018-04-15 attested by zoe
+event move_began_217(zoe, return_us) = 2017-07-15 on 2018-04-15 attested by zoe
+event distance_to_new_work_217(zoe, return_us) = 3000 on 2018-04-15 attested by zoe
+event moving_expense_217(zoe, return_us, 2017, household_goods) = $3,500 on 2018-04-15 attested by zoe
+expect deduction_217(zoe, 2017) = $3,500
+
+# beginning after 6 months (2017-07-16) fails (i)(3)(B)
+event individual(yuri) on 2018-04-15 attested by yuri
+event income_item(yuri, 2017, interest, bank) = $30,000 on 2018-04-15 attested by yuri
+event survivor_move_217(yuri, late_return, 2017) on 2018-04-15 attested by yuri
+event decedent_died_217(yuri, late_return) = 2017-01-15 on 2018-04-15 attested by yuri
+event move_began_217(yuri, late_return) = 2017-07-16 on 2018-04-15 attested by yuri
+event distance_to_new_work_217(yuri, late_return) = 3000 on 2018-04-15 attested by yuri
+event moving_expense_217(yuri, late_return, 2017, household_goods) = $3,500 on 2018-04-15 attested by yuri
+expect no deduction_217(yuri, 2017)
+
+# ---- two qualifying moves in the same year, and before 1994
+
+event individual(ali) on 2019-04-15 attested by ali
+event income_item(ali, 2018, compensation, wages) = $70,000 on 2019-04-15 attested by ali
+event armed_forces_pcs_217(ali, pcs_one, 2018) on 2019-04-15 attested by ali
+event moving_expense_217(ali, pcs_one, 2018, household_goods) = $1,200 on 2019-04-15 attested by ali
+event armed_forces_pcs_217(ali, pcs_two, 2018) on 2019-04-15 attested by ali
+event moving_expense_217(ali, pcs_two, 2018, travel_and_lodging) = $800 on 2019-04-15 attested by ali
+expect deduction_217(ali, 2018) = $2,000
+
+# before 1994: open issue
+event individual(bob) on 1994-04-15 attested by bob
+event income_item(bob, 1993, compensation, wages) = $40,000 on 1994-04-15 attested by bob
+event work_move_217(bob, old_move, 1993) on 1994-04-15 attested by bob
+expect undecided deduction_217(bob, 1993) because "before 1994"
