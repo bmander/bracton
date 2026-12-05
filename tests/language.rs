@@ -12,14 +12,6 @@ use common::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-fn s(name: &str) -> Value {
-    Value::sym(name)
-}
-
-fn n(x: i64) -> Value {
-    Value::int(x)
-}
-
 /// Whether something holds: nothing is false, an open question true.
 fn truthy(h: &Holds) -> bool {
     match h {
@@ -71,18 +63,6 @@ fn table(m: &Model, pred: &str, at: usize) -> BTreeMap<String, String> {
     m.cells(pred).unwrap().iter()
         .map(|(k, c)| (k[at].to_string(), m.insts[m.winner(c).unwrap()].value.as_ref().unwrap().to_string()))
         .collect()
-}
-
-fn matches(e: &LangError, saying: &str) {
-    assert!(regex::Regex::new(saying).unwrap().is_match(&e.to_string()), "{:?} does not say {:?}", e.to_string(), saying);
-}
-
-/// Rules and events that are refused, with an error matching the pattern.
-fn refused(f: &Files, rules: &str, events: &str, saying: &str) {
-    match f.program(rules, events) {
-        Ok(_) => panic!("not refused, expected {:?}", saying),
-        Err(e) => matches(&e, saying),
-    }
 }
 
 fn map(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
@@ -178,7 +158,7 @@ fn shorter_a_key_from_the_rule_set_aside() {
                                            "event hours(a, c, 2026-03-02) = 45 on 2026-03-08 attested by a\n",
                                            "event exempt(a, b) on 2026-01-01 attested by a\n"), None);
         assert_eq!(value(&mut m, "premium", &[s("a"), s("b"), day(2026, 3, 2)]), Holds::Nothing);
-        assert_eq!(value(&mut m, "premium", &[s("a"), s("c"), day(2026, 3, 2)]), Holds::Value(n(5)));
+        assert_eq!(value(&mut m, "premium", &[s("a"), s("c"), day(2026, 3, 2)]), Holds::Value(int(5)));
     })
 }
 
@@ -234,7 +214,7 @@ fn shorter_rounding_down() {
                                            "event got(d) = 40 on 2026-01-01 attested by d\n"), None);
         let kept: Vec<String> = ["a", "b", "c"].iter().map(|x| shown(value(&mut m, "kept", &[s(x)]))).collect();
         assert_eq!(kept, ["$1,200.00", "$1,250.00", "-$50.00"]);
-        assert_eq!(value(&mut m, "tens", &[s("a")]), Holds::Value(n(1240)));
+        assert_eq!(value(&mut m, "tens", &[s("a")]), Holds::Value(int(1240)));
         assert_eq!(kinds(&mut m, "kept", &[s("d")]), BTreeSet::from(["error"])); // a number by dollars
     })
 }
@@ -330,9 +310,9 @@ fn amounts_unanswered_then_answered() {
 fn amounts_refused() {
     deep(|| {
         let f = Files::new();
-        refused(&f, AMOUNT_RULES, "answer fair_value(a, b) is yes on 2026-02-01 by x for a because \"y\"\n",
+        f.refused(AMOUNT_RULES, "answer fair_value(a, b) is yes on 2026-02-01 by x for a because \"y\"\n",
                 "answered with a value, not yes or no");
-        refused(&f, AMOUNT_RULES, "answer fair_value(a, b) is 75 on 2026-02-01 by x for a because \"y\"\n",
+        f.refused(AMOUNT_RULES, "answer fair_value(a, b) is 75 on 2026-02-01 by x for a because \"y\"\n",
                 "Value is an amount in USD, not 75");
         f.refuses(&AMOUNT_RULES.replace("judged fair_value(E, W) = V", "judged fair_value(E, W)"),
                   "answered with a value: write judged");
@@ -430,7 +410,7 @@ fn periods_written_and_typed() {
         let rules = "fact q(X, P: period)\n    attested by X\n";
         f.model(rules, concat!("event q(a, 2026-Q3) on 2026-07-01 attested by a\n",
                                "event q(a, 2026-11) on 2026-11-01 attested by a\n"), None);
-        refused(&f, rules, "event q(a, 2026-07-01) on 2026-07-01 attested by a\n",
+        f.refused(rules, "event q(a, 2026-07-01) on 2026-07-01 attested by a\n",
                 "P is a month, a quarter or a span of days");
         f.refuses("rule 1\n    p(2026-13)\n", "not a month");
     })
@@ -562,8 +542,8 @@ fn together_not_round_at_the_same_time() {
         let rules = TOGETHER_RULES.replace("        wanted(X, Y) = W\n        Last = sum of balance(X, Y - 1)\n",
                                            "        wanted(X, Y) = W\n        Last = sum of balance(X, Y)\n");
         let mut m = f.model(&rules, TOGETHER_EVENTS, None);
-        assert_eq!(value(&mut m, "used", &[s("a"), n(2025)]), Holds::Undecided);
-        let said: Vec<String> = issues(&mut m, "used", &[s("a"), n(2025)]).iter().map(|i| i.text.clone()).collect();
+        assert_eq!(value(&mut m, "used", &[s("a"), int(2025)]), Holds::Undecided);
+        let said: Vec<String> = issues(&mut m, "used", &[s("a"), int(2025)]).iter().map(|i| i.text.clone()).collect();
         assert!(said.join(" ").contains("only earlier values may be read"), "{:?}", said);
     })
 }
@@ -602,14 +582,14 @@ fn newer_a_term_worked_out_for_what_it_is_given() {
                                            "event index(2023) = 110 on 2024-01-01 attested by bureau\n",
                                            "event paid(a, 2024) = $100 on 2024-12-31 attested by a\n",
                                            "event paid(a, 2030) = $100 on 2030-12-31 attested by a\n"), None);
-        assert_eq!(shown(value(&mut m, "adjusted", &[s("a"), n(2024)])), "$110.00");
-        assert!(truthy(&value(&mut m, "big", &[s("a"), n(2024)])));
+        assert_eq!(shown(value(&mut m, "adjusted", &[s("a"), int(2024)])), "$110.00");
+        assert!(truthy(&value(&mut m, "big", &[s("a"), int(2024)])));
         for pred in ["adjusted", "big"] {
-            verify_winner(&mut m, pred, &[s("a"), n(2024)]);
+            verify_winner(&mut m, pred, &[s("a"), int(2024)]);
         }
-        assert_eq!(shown(value(&mut m, "factor", &[n(2020), n(2024)])), "11/10");
+        assert_eq!(shown(value(&mut m, "factor", &[int(2020), int(2024)])), "11/10");
         // no index for 2029: no factor, so nothing adjusted
-        assert_eq!(value(&mut m, "adjusted", &[s("a"), n(2030)]), Holds::Nothing);
+        assert_eq!(value(&mut m, "adjusted", &[s("a"), int(2030)]), Holds::Nothing);
         f.refuses(&rules.replace("factor(2020, Y) = F", "factor(_, Y) = F"), "read with all of them");
         f.refuses(&rules.replace("A * factor(2020, Y)", "A * factor(_, Y)"), "with all its arguments");
         // a rule that leaves its conclusion open, which nothing reads, is a mistake, as ever
@@ -634,7 +614,7 @@ fn newer_a_term_worked_out_for_many_is_found_for_each() {
         let events: String = people.iter().map(|p| format!("event born({p}) = 1950-01-01 on 2025-01-01 attested by {p}\n\
                                                             event year_of({p}, 2024) on 2025-01-01 attested by {p}\n")).collect();
         let mut m = f.model(rules, &events, None);
-        let old: Vec<String> = people.iter().filter(|p| truthy(&value(&mut m, "old", &[s(p), n(2024)]))).cloned().collect();
+        let old: Vec<String> = people.iter().filter(|p| truthy(&value(&mut m, "old", &[s(p), int(2024)]))).cloned().collect();
         assert_eq!(old, people);
     })
 }
@@ -655,7 +635,7 @@ fn newer_conditions() {
                                            "event spent(p, 2021) = $5 on 2026-01-01 attested by p\nevent spent(q, 2010) = $5 on 2026-01-01 attested by q\n"), None);
         let either: Vec<bool> = ["p", "q", "r"].iter().map(|x| truthy(&value(&mut m, "either", &[s(x)]))).collect();
         assert_eq!(either, [true, true, false]);
-        assert_eq!(value(&mut m, "n", &[s("p")]), Holds::Value(n(2)));
+        assert_eq!(value(&mut m, "n", &[s("p")]), Holds::Value(int(2)));
         let none: Vec<bool> = ["p", "q"].iter().map(|x| truthy(&value(&mut m, "none", &[s(x)]))).collect();
         assert_eq!(none, [false, true]);
         for x in ["p", "q"] {
@@ -690,7 +670,7 @@ fn newer_an_aggregate_that_tests_its_value() {
         let mut m = f.model(rules, concat!("event spent(a, 2020) = $5 on 2026-01-01 attested by a\n",
                                            "event spent(a, 2021) = $0 on 2026-01-01 attested by a\n",
                                            "event spent(a, 2022) = $7 on 2026-01-01 attested by a\n"), None);
-        assert_eq!(value(&mut m, "years", &[s("a")]), Holds::Value(n(1)));
+        assert_eq!(value(&mut m, "years", &[s("a")]), Holds::Value(int(1)));
         verify_winner(&mut m, "years", &[s("a")]);
     })
 }
@@ -762,7 +742,7 @@ fn newer_spans() {
                             "rule 3\n    in_2018(X) = overlap(P, calendar_year(2018))\n    when\n        fiscal(X) = P\n");
         let mut m = f.model(rules, "event fiscal(a) = 2017-07-01..2018-06-30 on 2018-07-01 attested by a\n", None);
         let got = (value(&mut m, "after", &[s("a")]), value(&mut m, "length", &[s("a")]), value(&mut m, "in_2018", &[s("a")]));
-        assert_eq!(got, (Holds::Value(n(181)), Holds::Value(n(365)), Holds::Value(n(181))));
+        assert_eq!(got, (Holds::Value(int(181)), Holds::Value(int(365)), Holds::Value(int(181))));
         f.refuses(&format!("{}rule 4\n    bad(X)\n    when\n        fiscal(X) = P\n        P = 2018-07-01..2018-06-30\n", rules),
                   "cannot end");
     })
@@ -779,13 +759,13 @@ fn stubs_assumed() {
     deep(|| {
         let f = Files::new();
         let mut m = f.model(STUB_RULES, "assume taxable_income(a, 2018) = $50,000 because \"the return says so\"\n", None);
-        assert_eq!(shown(value(&mut m, "tax", &[s("a"), n(2018)])), "$5,000.00");
-        verify_winner(&mut m, "tax", &[s("a"), n(2018)]);
-        let w = winner(&mut m, "tax", &[s("a"), n(2018)]);
+        assert_eq!(shown(value(&mut m, "tax", &[s("a"), int(2018)])), "$5,000.00");
+        verify_winner(&mut m, "tax", &[s("a"), int(2018)]);
+        let w = winner(&mut m, "tax", &[s("a"), int(2018)]);
         let lines: Vec<String> = render_with_rules(&mut m, Of::Inst(w)).into_iter().map(|(line, _)| line).collect();
         assert!(lines.iter().any(|l| l.contains("assumed: its law is not encoded, because the return says so")), "{:?}", lines);
         // nothing assumed: there is none
-        assert_eq!(value(&mut f.model(STUB_RULES, "", None), "tax", &[s("a"), n(2018)]), Holds::Nothing);
+        assert_eq!(value(&mut f.model(STUB_RULES, "", None), "tax", &[s("a"), int(2018)]), Holds::Nothing);
     })
 }
 
@@ -794,8 +774,8 @@ fn stubs_refused() {
     deep(|| {
         let f = Files::new();
         f.refuses(&format!("{}rule 2\n    taxable_income(X, Y) = $1\n    when\n        tax(X, Y) = _\n", STUB_RULES), "is a stub");
-        refused(&f, "fact income(X) = A\n    attested by X\n", "assume income(a) = $5\n", "only a stub may be assumed");
-        refused(&f, &format!("{}assume taxable_income(a, 2018) = $5\n", STUB_RULES), "", "cannot hold a assume");
+        f.refused("fact income(X) = A\n    attested by X\n", "assume income(a) = $5\n", "only a stub may be assumed");
+        f.refused(&format!("{}assume taxable_income(a, 2018) = $5\n", STUB_RULES), "", "cannot hold a assume");
     })
 }
 
@@ -842,17 +822,17 @@ fn contradictions_both_so() {
         let f = Files::new();
         let mut m = f.model(KINDS, &(kinds_events("ana", &["individual", "trust_deed"]) + YES + &kinds_events("bo", &["individual"])), None);
         for (pred, args) in [("individual", vec![s("ana")]), ("trust", vec![s("ana")]),
-                             ("tax", vec![s("ana"), n(2025)]), ("other_tax", vec![s("ana"), n(2025)])] {
+                             ("tax", vec![s("ana"), int(2025)]), ("other_tax", vec![s("ana"), int(2025)])] {
             assert_eq!(value(&mut m, pred, &args), Holds::Undecided, "{}", pred);
             let said = said(&mut m, pred, &args);
             assert!(said.contains("individual(ana) and trust(ana) cannot both be so (law/kinds"), "{}", said);
         }
-        let tax: Vec<&str> = issues(&mut m, "tax", &[s("ana"), n(2025)]).iter().map(|i| i.kind).collect();
+        let tax: Vec<&str> = issues(&mut m, "tax", &[s("ana"), int(2025)]).iter().map(|i| i.kind).collect();
         assert_eq!(tax, ["inconsistent"]);
         // one who is only an individual is not touched
-        assert_eq!(shown(value(&mut m, "tax", &[s("bo"), n(2025)])), "$10.00");
-        assert_eq!(value(&mut m, "other_tax", &[s("bo"), n(2025)]), Holds::Nothing);
-        verify_winner(&mut m, "tax", &[s("bo"), n(2025)]);
+        assert_eq!(shown(value(&mut m, "tax", &[s("bo"), int(2025)])), "$10.00");
+        assert_eq!(value(&mut m, "other_tax", &[s("bo"), int(2025)]), Holds::Nothing);
+        verify_winner(&mut m, "tax", &[s("bo"), int(2025)]);
         assert_eq!(m.violations.len(), 1);
         let v = m.violations[0].clone();
         assert!(v.certain());
@@ -870,13 +850,13 @@ fn contradictions_as_what_is_open_goes() {
         let f = Files::new();
         let events = kinds_events("ana", &["individual", "trust_deed"]);
         let mut m = f.model(KINDS, &events, None);
-        assert_eq!(value(&mut m, "tax", &[s("ana"), n(2025)]), Holds::Undecided);
-        let said = said(&mut m, "tax", &[s("ana"), n(2025)]);
+        assert_eq!(value(&mut m, "tax", &[s("ana"), int(2025)]), Holds::Undecided);
+        let said = said(&mut m, "tax", &[s("ana"), int(2025)]);
         assert!(said.contains("Does ana hold property to conserve it?"), "{}", said);
         assert!(said.contains("individual(ana) and trust(ana) may both be so, which cannot be"), "{}", said);
         assert!(!m.violations[0].certain());
-        assert_eq!(shown(value(&mut f.model(KINDS, &(events.clone() + NO), None), "tax", &[s("ana"), n(2025)])), "$10.00");
-        assert_eq!(value(&mut f.model(KINDS, &(events + YES), None), "tax", &[s("ana"), n(2025)]), Holds::Undecided);
+        assert_eq!(shown(value(&mut f.model(KINDS, &(events.clone() + NO), None), "tax", &[s("ana"), int(2025)])), "$10.00");
+        assert_eq!(value(&mut f.model(KINDS, &(events + YES), None), "tax", &[s("ana"), int(2025)]), Holds::Undecided);
     })
 }
 
@@ -952,7 +932,7 @@ fn contradictions_refused() {
         f.refuses(&with("exclusive e\n    individual(T)\n    income(P, _) = _\n"), "written only once");
         f.refuses(&with("contradiction c\n    individual(T)\n"), "`when` goes on a line of its own");
         f.refuses(&with("contradiction c\n    when\n        1 > 0\n"), "reads nothing");
-        refused(&f, KINDS, "contradiction c\n    when\n        individual(ana)\n", "cannot hold a contradiction");
+        f.refused(KINDS, "contradiction c\n    when\n        individual(ana)\n", "cannot hold a contradiction");
     })
 }
 
@@ -975,7 +955,7 @@ fn run_with(f: &Files, block: &str, csv: &str) -> Model {
 
 fn run_refused(f: &Files, block: &str, csv: &str, saying: &str) {
     f.write("rows.csv", csv);
-    refused(f, CSV_RULES, block, saying);
+    f.refused(CSV_RULES, block, saying);
 }
 
 #[test]

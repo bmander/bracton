@@ -1,11 +1,13 @@
 //! The document's example: Ana's wages from Acme, and what is owed of them.
 
 mod common;
+mod support;
 
 use bracton::engine::{Model, Suppose};
 use bracton::proof::{compare_models, verify};
 use bracton::values::{show, Value};
 use common::*;
+use support::{brac_files, failing};
 
 #[test]
 fn document_example() {
@@ -95,10 +97,7 @@ fn as_of() {
 #[test]
 fn every_proof_checks() {
     deep(|| {
-        let mut files: Vec<_> = std::fs::read_dir(ana()).unwrap().flatten().map(|e| e.path())
-            .filter(|p| p.extension().map(|e| e == "brac").unwrap_or(false)).collect();
-        files.sort();
-        for f in files {
+        for f in brac_files(&ana()) {
             let mut m = model_of(&f);
             let winners: Vec<usize> = m.tables.values().flat_map(|t| t.values()).filter_map(|c| m.winner(c)).collect();
             for w in winners {
@@ -111,14 +110,10 @@ fn every_proof_checks() {
 #[test]
 fn settled_cases() {
     deep(|| {
-        let mut paths: Vec<_> = std::fs::read_dir(root().join("cases")).unwrap().flatten().map(|e| e.path())
-            .filter(|p| p.extension().map(|e| e == "brac").unwrap_or(false))
+        let paths: Vec<_> = brac_files(&root().join("cases")).into_iter()
             .filter(|p| std::fs::read_to_string(p).unwrap().starts_with("case ")).collect();
-        paths.sort();
         assert_eq!(paths.len(), 8);
-        for p in paths {
-            let (_, failures) = bracton::cli::run_case(&p).unwrap();
-            assert!(failures.is_empty(), "{}: {:?}", p.display(), failures);
-        }
+        let wrong = failing(&paths);
+        assert!(wrong.is_empty(), "{:?}", wrong);
     })
 }

@@ -72,24 +72,6 @@ fn char_slice(text: &str, start: usize, end: usize) -> String {
     text.chars().skip(start).take(end.saturating_sub(start)).collect()
 }
 
-fn unquote(text: &str) -> String {
-    let b = text.as_bytes();
-    let mut out = vec![];
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'%' && i + 2 < b.len() {
-            if let Ok(n) = u8::from_str_radix(&text[i + 1..i + 3], 16) {
-                out.push(n);
-                i += 3;
-                continue;
-            }
-        }
-        out.push(b[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).to_string()
-}
-
 pub fn path_of(uri: &str) -> PathBuf {
     let rest = match uri.split_once("://") {
         Some((_, rest)) => match rest.find('/') {
@@ -99,7 +81,7 @@ pub fn path_of(uri: &str) -> PathBuf {
         None => uri.split_once(':').map(|x| x.1).unwrap_or(uri),
     };
     let rest = rest.split(['?', '#']).next().unwrap_or("");
-    PathBuf::from(unquote(rest))
+    PathBuf::from(text::percent_decoded(rest, false))
 }
 
 /// A path as a file: URI.
@@ -283,8 +265,7 @@ impl Document {
     }
 
     fn line(&self, n: i64) -> String {
-        let lines = self.lines();
-        if n >= 0 && (n as usize) < lines.len() { lines[n as usize].to_string() } else { String::new() }
+        usize::try_from(n).ok().and_then(|n| self.text.split('\n').nth(n)).unwrap_or("").to_string()
     }
 
     fn as_saved(&self) -> bool {
@@ -354,16 +335,13 @@ impl Server {
             Some(p) if !p.is_null() => p.clone(),
             _ => json!({}),
         };
-        let known = Server::knows(&method);
-        let reply: Result<Json, (i64, String)> = if known {
-            let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.dispatch(&method, &params)));
-            match run {
-                Ok(Ok(v)) => Ok(v),
-                Ok(Err(e)) => Err((-32603, e)),
-                Err(p) => Err((-32603, format!("Error: {}", panic_text(&p)))),
-            }
-        } else {
-            Err((-32601, format!("{} is not something this server does", method)))
+        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.dispatch(&method, &params)));
+        let known = !matches!(run, Ok(None));
+        let reply: Result<Json, (i64, String)> = match run {
+            Ok(Some(Ok(v))) => Ok(v),
+            Ok(Some(Err(e))) => Err((-32603, e)),
+            Ok(None) => Err((-32601, format!("{} is not something this server does", method))),
+            Err(p) => Err((-32603, format!("Error: {}", panic_text(&p)))),
         };
         if let Some(id) = message.get("id") {
             let mut m = Map::new();
@@ -383,14 +361,9 @@ impl Server {
         std::mem::take(&mut self.out)
     }
 
-    fn knows(method: &str) -> bool {
-        matches!(method, "initialize" | "shutdown" | "textDocument/didOpen" | "textDocument/didChange"
-            | "textDocument/didSave" | "textDocument/didClose" | "textDocument/hover" | "textDocument/definition"
-            | "textDocument/documentLink" | "textDocument/documentSymbol" | "textDocument/completion")
-    }
-
-    fn dispatch(&mut self, method: &str, params: &Json) -> Answer {
-        match method {
+    /// The answer to a method this server knows; None for one it does not.
+    fn dispatch(&mut self, method: &str, params: &Json) -> Option<Answer> {
+        Some(match method {
             "initialize" => Ok(self.initialize()),
             "shutdown" => {
                 self.exit_code = 0;
@@ -410,8 +383,8 @@ impl Server {
             "textDocument/documentLink" => self.links(params),
             "textDocument/documentSymbol" => self.symbols(params),
             "textDocument/completion" => Ok(self.completion(params)),
-            _ => unreachable!(),
-        }
+            _ => return None,
+        })
     }
 
     fn notify(&mut self, method: &str, params: Json) {
@@ -756,7 +729,8 @@ impl Server {
         let uri = text_at(params, &["textDocument", "uri"])?;
         let lines: Vec<&str> = self.docs.get(&uri).map(|d| d.lines()).unwrap_or_default();
         let blank = |l: &str| text::strip(lang::strip_comment(l)).is_empty();
-        let quoted = Regex::new(r#""([^"]*)""#).unwrap();
+        static QUOTED: OnceLock<Regex> = OnceLock::new();
+        let quoted = QUOTED.get_or_init(|| Regex::new(r#""([^"]*)""#).unwrap());
         let mut out = vec![];
         for (n, raw) in lines.iter().enumerate() {
             let line = lang::strip_comment(raw);

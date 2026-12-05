@@ -41,10 +41,6 @@ fn firm() -> Value {
     Value::sym("firm")
 }
 
-fn s(name: &str) -> Value {
-    Value::sym(name)
-}
-
 /// (status, allowances); 3 to 14 are one column for single or married.
 fn columns() -> Vec<(&'static str, i64)> {
     let mut out: Vec<(&str, i64)> = (0..3).map(|n| ("single", n)).collect();

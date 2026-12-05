@@ -14,10 +14,6 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-fn s(name: &str) -> Value {
-    Value::sym(name)
-}
-
 fn iso(text: &str) -> Value {
     Value::Date(bracton::date::Date::parse(text).unwrap())
 }
@@ -40,10 +36,6 @@ fn got(text: &str) -> Got {
 
 fn winner_of(m: &Model, cell: &Cell) -> Option<Value> {
     m.winner(cell).map(|w| m.insts[w].value.clone().unwrap())
-}
-
-fn matches(e: &LangError, saying: &str) {
-    assert!(regex::Regex::new(saying).unwrap().is_match(&e.to_string()), "{:?} does not say {:?}", e.to_string(), saying);
 }
 
 // ---------------------------------------------------------------- Exemption

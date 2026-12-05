@@ -4,24 +4,13 @@
 //!
 //! Needs pdftotext. Every row must parse and each table's ranges must join up from 0.
 
+#[path = "common.rs"]
+mod common;
+
+use common::{fail, pdf_text};
 use regex::Regex;
-use std::process::Command;
 
 const PAGES: [(u32, &str); 5] = [(6, "monthly"), (7, "semimonthly"), (8, "biweekly"), (9, "weekly"), (10, "daily")];
-
-fn fail(text: String) -> ! {
-    eprintln!("{}", text);
-    std::process::exit(1)
-}
-
-fn page(pdf: &str, n: u32) -> String {
-    let out = Command::new("pdftotext").args(["-layout", "-f", &n.to_string(), "-l", &n.to_string(), pdf, "-"]).output()
-        .unwrap_or_else(|e| fail(format!("pdftotext: {}", e)));
-    if !out.status.success() {
-        fail(format!("pdftotext: {}", String::from_utf8_lossy(&out.stderr)));
-    }
-    String::from_utf8_lossy(&out.stdout).into_owned()
-}
 
 fn main() {
     let pdf = std::env::args().nth(1).unwrap_or_else(|| fail("usage: oregon tables.pdf".into()));
@@ -29,7 +18,7 @@ fn main() {
     let number = Regex::new(r"[\d,]+").unwrap();
     println!("frequency,at_least,less_than,amounts");
     for (n, frequency) in PAGES {
-        let text = page(&pdf, n);
+        let text = pdf_text(&pdf, Some(n));
         let mut edge = 0i64;
         for line in bracton::text::splitlines(&text) {
             if !row.is_match(line) {

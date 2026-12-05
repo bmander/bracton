@@ -172,13 +172,24 @@ pub fn fixed6(x: f64, commas: bool) -> String {
     format!("{}.{}", grouped(whole), frac)
 }
 
-pub fn is_ascii_name(s: &str) -> bool {
-    s.is_ascii()
-}
-
-/// Whether all of a text is decimal digits, and there is some.
-pub fn is_digit(s: &str) -> bool {
-    !s.is_empty() && s.chars().all(|c| matches!(category(c), "Nd") || c.is_numeric() && c.is_ascii_digit())
+/// Text with each %XX written as the byte it stands for, and with `plus`, each + as a space; the
+/// bytes read as UTF-8.
+pub fn percent_decoded(s: &str, plus: bool) -> String {
+    let b = s.as_bytes();
+    let mut out = vec![];
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Some(n) = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok()) {
+                out.push(n);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(if plus && b[i] == b'+' { b' ' } else { b[i] });
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
 }
 
 #[cfg(test)]
@@ -198,5 +209,12 @@ mod tests {
         assert_eq!(splitlines("a\x1cb"), vec!["a", "b"]);
         assert_eq!(splitlines("a\r\nb\n"), vec!["a", "b"]);
         assert_eq!(splitlines("a\n\nb"), vec!["a", "", "b"]);
+    }
+
+    #[test]
+    fn percents() {
+        assert_eq!(percent_decoded("a%20b+c%2Bd", false), "a b+c+d");
+        assert_eq!(percent_decoded("a%20b+c%2Bd", true), "a b c+d");
+        assert_eq!(percent_decoded("%C3%A9%é%4", false), "é%é%4");
     }
 }

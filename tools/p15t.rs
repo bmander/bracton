@@ -6,45 +6,36 @@
 //! Needs pdftotext. Every line with figures must parse, and the ranges of each table must join up
 //! from $0, so a dropped or misread row stops it.
 
+#[path = "common.rs"]
+mod common;
+
+use common::{fail, pdf_text};
 use indexmap::IndexMap;
 use regex::Regex;
-use std::process::Command;
 
 const NEW: [&str; 6] = ["joint:standard", "joint:checkbox", "head:standard", "head:checkbox", "single:standard", "single:checkbox"];
 const OLD: usize = 11;
-
-fn fail(text: String) -> ! {
-    eprintln!("{}", text);
-    std::process::exit(1)
-}
-
-fn page(pdf: &str, n: u32) -> String {
-    let out = Command::new("pdftotext").args(["-layout", "-f", &n.to_string(), "-l", &n.to_string(), pdf, "-"]).output()
-        .unwrap_or_else(|e| fail(format!("pdftotext: {}", e)));
-    if !out.status.success() {
-        fail(format!("pdftotext: {}", String::from_utf8_lossy(&out.stderr)));
-    }
-    String::from_utf8_lossy(&out.stdout).into_owned()
-}
 
 fn float(s: &str) -> f64 {
     s.parse().unwrap_or_else(|_| fail(format!("could not convert string to float: {}", bracton::text::repr(s))))
 }
 
 fn frequency(text: &str) -> String {
-    Regex::new(r"(\w+) Payroll Period").unwrap().captures(text).map(|c| c[1].to_lowercase())
+    static PERIOD: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    PERIOD.get_or_init(|| Regex::new(r"(\w+) Payroll Period").unwrap()).captures(text).map(|c| c[1].to_lowercase())
         .unwrap_or_else(|| fail("no payroll period on the page".into()))
 }
 
 fn brackets(pdf: &str) {
     let money = Regex::new(r"\$([\d,]+(?:\.\d+)?)").unwrap();
+    let persons = Regex::new(r"(MARRIED|SINGLE) Persons").unwrap();
     let mut tables: IndexMap<(String, String, String), Vec<Vec<String>>> = IndexMap::new();
     for n in (14..28).chain(29..57) {
-        let text = page(pdf, n);
+        let text = pdf_text(pdf, Some(n));
         let form = if n < 28 { "new" } else { "old" };
         let frequency = frequency(&text);
         let marital = if form == "old" {
-            Regex::new(r"(MARRIED|SINGLE) Persons").unwrap().captures(&text).map(|c| c[1].to_lowercase())
+            persons.captures(&text).map(|c| c[1].to_lowercase())
                 .unwrap_or_else(|| fail(format!("page {}: no marital status", n)))
         } else {
             "-".to_string()
@@ -78,7 +69,7 @@ fn manual(pdf: &str) {
     let figure = Regex::new(r"\$[\d,]+(?:\.\d+)?|\d+%").unwrap();
     let mut tables: IndexMap<(String, String, String), Vec<[String; 4]>> = IndexMap::new();
     for n in 58..63 {
-        let text = page(pdf, n);
+        let text = pdf_text(pdf, Some(n));
         let frequency = frequency(&text);
         let mut status: Option<&str> = None;
         for line in bracton::text::splitlines(&text) {

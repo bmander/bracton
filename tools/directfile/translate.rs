@@ -16,6 +16,8 @@
 //! qualifying child and a dependent; the head of a household, the surviving spouse, the earned income
 //! credit.
 
+use bracton::json::{text_of, truthy};
+use bracton::text::is_space;
 use serde_json::{Map, Value as Json};
 use std::cmp::Ordering;
 use std::fs;
@@ -47,29 +49,6 @@ fn not_yet<T>(why: impl Into<String>) -> Result<T, NotYet> {
     Err(NotYet(why.into()))
 }
 
-/// A value as text, for what goes into a line or a reason: null as None, yes and no as True and False.
-fn text_of(v: &Json) -> String {
-    match v {
-        Json::Null => "None".into(),
-        Json::Bool(true) => "True".into(),
-        Json::Bool(false) => "False".into(),
-        Json::String(s) => s.clone(),
-        other => other.to_string(),
-    }
-}
-
-/// Whether a value counts as true: not null, false, zero, nor empty.
-fn truthy(v: Option<&Json>) -> bool {
-    match v {
-        None | Some(Json::Null) => false,
-        Some(Json::Bool(b)) => *b,
-        Some(Json::Number(n)) => n.as_f64().map(|f| f != 0.0).unwrap_or(true),
-        Some(Json::String(s)) => !s.is_empty(),
-        Some(Json::Array(a)) => !a.is_empty(),
-        Some(Json::Object(o)) => !o.is_empty(),
-    }
-}
-
 fn item<'a>(facts: &'a Facts, path: &str) -> Option<&'a Json> {
     match facts.get(path) {
         None | Some(Json::Null) => None,
@@ -85,7 +64,7 @@ fn items(facts: &Facts, path: &str) -> Vec<String> {
     if !truthy(v) {
         return vec![];
     }
-    v.unwrap()["items"].as_array().expect("items").iter().map(text_of).collect()
+    v.unwrap()["items"].as_array().expect("items").iter().map(|x| text_of(Some(x))).collect()
 }
 
 /// The first of an enum's values, or None.
@@ -97,7 +76,7 @@ fn first_value(v: Option<&Json>) -> Option<String> {
         None => None,
         Some(list) => match &list.as_array().expect("value")[0] {
             Json::Null => None,
-            x => Some(text_of(x)),
+            x => Some(text_of(Some(x))),
         },
     }
 }
@@ -109,7 +88,7 @@ fn enum_(facts: &Facts, path: &str) -> Option<String> {
     }
     match &v.unwrap()["value"].as_array().expect("value")[0] {
         Json::Null => None,
-        x => Some(text_of(x)),
+        x => Some(text_of(Some(x))),
     }
 }
 
@@ -136,22 +115,12 @@ struct Decimal {
 impl Decimal {
     fn parse(text: &str) -> Decimal {
         let bad = || -> ! { panic!("decimal.InvalidOperation: {:?}", text) };
-        let s = text.trim().replace('_', "");
-        let (negative, s) = match s.as_bytes().first() {
-            Some(b'-') => (true, &s[1..]),
-            Some(b'+') => (false, &s[1..]),
-            _ => (false, &s[..]),
-        };
-        let (mantissa, exp) = match s.find(['e', 'E']) {
-            Some(i) => (&s[..i], s[i + 1..].parse::<i32>().unwrap_or_else(|_| bad())),
-            None => (s, 0),
-        };
-        let (whole, frac) = mantissa.split_once('.').unwrap_or((mantissa, ""));
-        if whole.is_empty() && frac.is_empty() || !(whole.bytes().chain(frac.bytes())).all(|b| b.is_ascii_digit()) {
-            bad();
+        let (negative, digits, exponent) = bracton::form::decimal(text).unwrap_or_else(|| bad());
+        Decimal {
+            negative,
+            digits: digits.parse().unwrap_or_else(|_| bad()),
+            exponent: i32::try_from(exponent).unwrap_or_else(|_| bad()),
         }
-        let digits: u128 = format!("{}{}", whole, frac).parse().unwrap_or_else(|_| bad());
-        Decimal { negative, digits, exponent: exp - frac.len() as i32 }
     }
 
     fn below_zero(&self) -> bool {
@@ -237,16 +206,11 @@ fn case_name(stem: &str) -> String {
     }
 }
 
-/// Whitespace: Unicode's, and the four separators \x1c to \x1f.
-fn whitespace(c: char) -> bool {
-    c.is_whitespace() || ('\x1c'..='\x1f').contains(&c)
-}
-
 fn file_name(stem: &str) -> String {
     let mut name = String::new();
     let mut space = false;
     for c in stem.chars() {
-        if whitespace(c) {
+        if is_space(c) {
             if !space {
                 name.push('-');
             }
@@ -316,7 +280,7 @@ fn translate(stem: &str, facts: &Facts, computed: &Computed) -> Result<String, N
     for (name, fid) in &people {
         let at = |k: &str| item(facts, &format!("/filers/#{}/{}", fid, k));
         if let Some(born) = at("dateOfBirth").filter(|b| truthy(Some(b))) {
-            out.push(format!("event born({}) = {} on {} attested by {}", name, text_of(&born["date"]), ON, name));
+            out.push(format!("event born({}) = {} on {} attested by {}", name, text_of(Some(&born["date"])), ON, name));
         }
         out.extend(citizenship(name, &at)?);
         if truthy(at("isBlind")) {
@@ -527,7 +491,7 @@ fn household(t: &str, status: &str, facts: &Facts, computed: &Computed) -> Resul
         }
         out.push(format!("# {}: {}", p, kin_name.unwrap_or("not related")));
         if let Some(born) = at("dateOfBirth").filter(|b| truthy(Some(b))) {
-            out.push(format!("event born({}) = {} on {} attested by {}", p, text_of(&born["date"]), ON, p));
+            out.push(format!("event born({}) = {} on {} attested by {}", p, text_of(Some(&born["date"])), ON, p));
         }
         if let Some(k) = kin_name {
             out.push(format!("event relationship_152({}, {}) = :{} on {} attested by {}", t, p, k, ON, t));

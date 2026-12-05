@@ -13,27 +13,7 @@ use num_integer::Integer;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
-/// Each item worked on by one of a few threads, each with room for the interpreter; in order.
-pub fn parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(items.len().max(1));
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let mut out: Vec<Option<R>> = (0..items.len()).map(|_| None).collect();
-    let done = std::sync::Mutex::new(&mut out);
-    std::thread::scope(|scope| {
-        for _ in 0..workers {
-            let (next, done, f) = (&next, &done, &f);
-            std::thread::Builder::new().stack_size(256 << 20).spawn_scoped(scope, move || loop {
-                let i = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                if i >= items.len() {
-                    break;
-                }
-                let r = f(&items[i]);
-                done.lock().unwrap()[i] = Some(r);
-            }).unwrap();
-        }
-    });
-    out.into_iter().map(|r| r.unwrap()).collect()
-}
+pub use bracton::threads::parallel;
 
 /// The .brac files directly in a directory, in the order of their names.
 pub fn brac_files(dir: &Path) -> Vec<PathBuf> {

@@ -6,17 +6,13 @@ use crate::lang::{self, LangError};
 use crate::names::normal;
 use crate::proof::{compare_models, decisions_in, describe_answer, describe_event, facts_in, render_with_rules,
                    unmet, verify, Divergence, Of};
-use crate::values::{show, Qty, Value};
+use crate::values::{show, show_opt, Qty, Value};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 pub fn amount(v: &Value) -> String {
     if v.is_unknown() { "?".into() } else { show(v) }
-}
-
-fn show_opt(v: Option<&Value>) -> String {
-    v.map(show).unwrap_or_else(|| "None".into())
 }
 
 pub fn headline(model: &Model, key: &[Value], cell: &Cell) -> String {
@@ -374,11 +370,11 @@ fn brac_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Every .brac file below a directory, in the order of their paths.
+/// Every .brac file below a directory, in the order of their paths (each directory's entries are
+/// taken in order, so they come so).
 pub fn rglob(dir: &Path) -> Vec<PathBuf> {
     let mut out = vec![];
     brac_files(dir, &mut out);
-    out.sort();
     out
 }
 
@@ -401,54 +397,36 @@ fn cmd_cases(files: &[String], jobs: usize, out: &mut dyn Write) -> Result<i32, 
         }
     }
     let (mut ran, mut failed) = (0, 0);
-    let jobs = jobs.clamp(1, cases.len().max(1));
-    let outcomes = std::sync::mpsc::channel::<(usize, Result<(String, Vec<String>), String>)>();
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    std::thread::scope(|scope| -> Result<(), LangError> {
-        for _ in 0..jobs {
-            let send = outcomes.0.clone();
-            let (cases, next) = (&cases, &next);
-            std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(scope, move || loop {
-                let i = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                if i >= cases.len() {
-                    break;
-                }
-                let case = &cases[i];
-                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_case(case)))
-                    .unwrap_or_else(|p| Err(LangError::plain(p.downcast_ref::<String>().cloned()
-                        .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default())))
-                    .map_err(|e| e.to_string());
-                if send.send((i, result)).is_err() {
-                    break;
-                }
-            }).unwrap();
+    let mut refused = None;
+    let run = |case: &PathBuf| {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_case(case)))
+            .unwrap_or_else(|p| Err(LangError::plain(p.downcast_ref::<String>().cloned()
+                .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default())))
+            .map_err(|e| e.to_string())
+    };
+    crate::threads::in_order(&cases, jobs, run, |i, result| {
+        let (title, wrong) = match result {
+            Ok(r) => r,
+            Err(e) => {
+                refused = Some(e);
+                return false;
+            }
+        };
+        ran += 1;
+        if !wrong.is_empty() {
+            failed += 1;
         }
-        let mut waiting = std::collections::BTreeMap::new();
-        for i in 0..cases.len() {
-            while !waiting.contains_key(&i) {
-                let (j, r) = outcomes.1.recv().unwrap();
-                waiting.insert(j, r);
-            }
-            let (title, wrong) = match waiting.remove(&i).unwrap() {
-                Ok(r) => r,
-                Err(e) => {
-                    next.store(cases.len(), std::sync::atomic::Ordering::SeqCst);
-                    return Err(LangError::plain(e));
-                }
-            };
-            ran += 1;
-            if !wrong.is_empty() {
-                failed += 1;
-            }
-            let stem = cases[i].file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-            let _ = writeln!(out, "{:8} {}: {}", if wrong.is_empty() { "agrees " } else { "DIFFERS" }, stem, title);
-            for w in &wrong {
-                let _ = writeln!(out, "    {}", w);
-            }
-            let _ = out.flush();
+        let stem = cases[i].file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        let _ = writeln!(out, "{:8} {}: {}", if wrong.is_empty() { "agrees " } else { "DIFFERS" }, stem, title);
+        for w in &wrong {
+            let _ = writeln!(out, "    {}", w);
         }
-        Ok(())
-    })?;
+        let _ = out.flush();
+        true
+    });
+    if let Some(e) = refused {
+        return Err(LangError::plain(e));
+    }
     let _ = writeln!(out, "{} of {} settled cases come out as they were settled", ran - failed, ran);
     Ok(if failed > 0 || ran == 0 { 1 } else { 0 })
 }

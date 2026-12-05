@@ -8,30 +8,19 @@
 //! every line must be read, and every mark in the EIC table must have its note on the page, so a
 //! dropped or misread line stops it.
 
+#[path = "common.rs"]
+mod common;
+
+use common::{fail, pdf_text};
 use fancy_regex::Regex;
 use std::collections::BTreeMap;
-use std::process::Command;
 
 const NUMBER: &str = r"\d{1,3}(?:,\d{3})*";
-
-fn fail(text: String) -> ! {
-    eprintln!("{}", text);
-    std::process::exit(1)
-}
 
 /// What can be in a column: a number, or `*` and the like, marking a note.
 fn cell_re() -> Regex {
     // not an amount in the prose
     Regex::new(&format!(r"(?<![\d,*$\-]){}(?![\d,])|\*+", NUMBER)).unwrap()
-}
-
-fn text(pdf: &str) -> String {
-    let out = Command::new("pdftotext").args(["-layout", pdf, "-"]).output()
-        .unwrap_or_else(|e| fail(format!("pdftotext: {}", e)));
-    if !out.status.success() {
-        fail(format!("pdftotext: {}", String::from_utf8_lossy(&out.stderr)));
-    }
-    String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
 fn number(s: &str) -> i64 {
@@ -75,7 +64,7 @@ fn joined<T: Clone>(found: &BTreeMap<i64, (i64, T)>, first: i64, last: i64) -> V
 /// Section 3's lines: single is table c, married filing jointly (and a surviving spouse) a,
 /// married filing separately d, the head of a household b.
 fn tax(pdf: &str, year: i64) {
-    let whole = text(pdf);
+    let whole = pdf_text(pdf, None);
     let end = whole.find(&format!("{} Tax Computation Worksheet", year)).unwrap_or_else(|| fail("substring not found".into()));
     let lines = whole[..end].split('\n');
     let four = |s: &str| vec![s.to_string(); 4];
@@ -109,7 +98,7 @@ enum Cell {
 fn eic(pdf: &str, year: i64) {
     let note = Regex::new(r"(?s)(\*+)\s+If the amount you are looking up from the worksheet is at least \$([\d,]+) but less than \$([\d,]+), and you have (no|one|two|three) qualifying child\w*.*?your credit is \$([\d,]+)\.").unwrap();
     let children_of = |w: &str| match w { "no" => 0, "one" => 1, "two" => 2, _ => 3 };
-    let whole = text(pdf);
+    let whole = pdf_text(pdf, None);
     let start = whole.find(&format!("{} Earned Income Credit (EIC) Table", year)).unwrap_or_else(|| fail("substring not found".into()));
     let mut found: BTreeMap<i64, (i64, Vec<Cell>)> = BTreeMap::new();
     for page in whole[start..].split('\u{c}') {

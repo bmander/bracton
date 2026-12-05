@@ -9,14 +9,14 @@
 //! each question still asked is answered no (none, or no more), until none is left. A scenario is kept
 //! only where the tax the form then works out is the one Direct File works out, as the case expects it.
 
+use bracton::json::{text_of, truthy};
+use bracton::text::splitlines;
 use bracton::{form, lang};
 use regex::Regex;
 use serde_json::{json, Value as Json};
 use std::cmp::Ordering;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering as Atomic};
-use std::sync::{Arc, Mutex};
 
 const YEAR: i64 = 2024;
 const LINE: &str = r"^(event|assume) (\w+)\((.*?)\)(?: = (.+?))?(?: on \S+ attested by \S+(?: via .*)?| because .*)?$";
@@ -41,22 +41,10 @@ fn root() -> PathBuf {
 fn amount(text: &str) -> (i128, i32) {
     let s = text.replace(['$', ','], "");
     let bad = || -> ! { panic!("decimal.InvalidOperation: {:?}", s) };
-    let t = s.trim();
-    let (negative, t) = match t.as_bytes().first() {
-        Some(b'-') => (true, &t[1..]),
-        Some(b'+') => (false, &t[1..]),
-        _ => (false, t),
-    };
-    let (mantissa, exp) = match t.find(['e', 'E']) {
-        Some(i) => (&t[..i], t[i + 1..].parse::<i32>().unwrap_or_else(|_| bad())),
-        None => (t, 0),
-    };
-    let (whole, frac) = mantissa.split_once('.').unwrap_or((mantissa, ""));
-    if whole.is_empty() && frac.is_empty() || !whole.bytes().chain(frac.bytes()).all(|b| b.is_ascii_digit()) {
-        bad();
-    }
-    let digits: i128 = format!("{}{}", whole, frac).parse().unwrap_or_else(|_| bad());
-    (if negative { -digits } else { digits }, exp - frac.len() as i32)
+    let (negative, digits, exp) = form::decimal(&s).unwrap_or_else(|| bad());
+    let digits: i128 = digits.parse().unwrap_or_else(|_| bad());
+    let exp = i32::try_from(exp).unwrap_or_else(|_| bad());
+    (if negative { -digits } else { digits }, exp)
 }
 
 /// Two amounts at the one exponent, the lesser of theirs.
@@ -64,27 +52,6 @@ fn aligned(a: (i128, i32), b: (i128, i32)) -> (i128, i128) {
     let e = a.1.min(b.1);
     let at = |(n, x): (i128, i32)| 10i128.checked_pow((x - e) as u32).and_then(|by| n.checked_mul(by)).expect("too large");
     (at(a), at(b))
-}
-
-/// The lines of a text, split at any line boundary.
-fn splitlines(text: &str) -> Vec<&str> {
-    let mut out = vec![];
-    let mut start = 0;
-    let mut chars = text.char_indices().peekable();
-    while let Some((i, c)) = chars.next() {
-        if matches!(c, '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}') {
-            out.push(&text[start..i]);
-            start = i + c.len_utf8();
-            if c == '\r' && matches!(chars.peek(), Some((_, '\n'))) {
-                chars.next();
-                start += 1;
-            }
-        }
-    }
-    if start < text.len() {
-        out.push(&text[start..]);
-    }
-    out
 }
 
 /// The case's events and assumptions, as the page sends answers.
@@ -106,27 +73,6 @@ fn answers(root: &Path, line_re: &Regex, text: &str) -> Vec<Json> {
                         "shown": format!("{}({})", pred, args.join(", "))}));
     }
     out
-}
-
-/// What a value is, in a message: a string as it is, null as None, yes and no as True and False.
-fn text_of(v: Option<&Json>) -> String {
-    match v {
-        None | Some(Json::Null) => "None".into(),
-        Some(Json::String(s)) => s.clone(),
-        Some(Json::Bool(b)) => if *b { "True".into() } else { "False".into() },
-        Some(other) => other.to_string(),
-    }
-}
-
-fn truthy(v: Option<&Json>) -> bool {
-    match v {
-        None | Some(Json::Null) => false,
-        Some(Json::Bool(b)) => *b,
-        Some(Json::Number(n)) => n.as_f64().map(|f| f != 0.0).unwrap_or(true),
-        Some(Json::String(s)) => !s.is_empty(),
-        Some(Json::Array(a)) => !a.is_empty(),
-        Some(Json::Object(o)) => !o.is_empty(),
-    }
 }
 
 fn preset(root: &Path, line_re: &Regex, tax_re: &Regex, path: &Path) -> Option<Json> {
@@ -237,40 +183,17 @@ fn string(s: &str, out: &mut String) {
 }
 
 fn main() {
-    let root = Arc::new(root());
+    let root = root();
     let mut paths: Vec<PathBuf> = std::fs::read_dir(root.join("cases").join("title26").join("directfile"))
         .expect("cases/title26/directfile")
         .map(|e| e.unwrap().path())
         .filter(|p| p.file_name().map(|n| n.to_string_lossy().ends_with(".brac")).unwrap_or(false))
         .collect();
     paths.sort_by_key(|p| p.file_stem().unwrap().to_string_lossy().to_lowercase());
-    let paths = Arc::new(paths);
-    let results: Arc<Mutex<Vec<Option<Json>>>> = Arc::new(Mutex::new(vec![None; paths.len()]));
-    let next = Arc::new(AtomicUsize::new(0));
-    let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
-    let threads: Vec<_> = (0..workers).map(|_| {
-        let (root, paths, results, next) = (root.clone(), paths.clone(), results.clone(), next.clone());
-        std::thread::Builder::new()
-            .stack_size(256 << 20)                  // the interpreter recurses deeply
-            .spawn(move || {
-                let (line_re, tax_re) = (Regex::new(LINE).unwrap(), Regex::new(TAX).unwrap());
-                loop {
-                    let i = next.fetch_add(1, Atomic::SeqCst);
-                    if i >= paths.len() {
-                        break;
-                    }
-                    let p = preset(&root, &line_re, &tax_re, &paths[i]);
-                    results.lock().unwrap()[i] = p;
-                }
-            })
-            .expect("a thread")
-    }).collect();
-    for t in threads {
-        if t.join().is_err() {
-            std::process::exit(1);
-        }
-    }
-    let presets: Vec<Json> = results.lock().unwrap().drain(..).flatten().collect();
+    let (line_re, tax_re) = (Regex::new(LINE).unwrap(), Regex::new(TAX).unwrap());
+    let found = std::panic::catch_unwind(|| bracton::threads::parallel(&paths, |p| preset(&root, &line_re, &tax_re, p)))
+        .unwrap_or_else(|_| std::process::exit(1));
+    let presets: Vec<Json> = found.into_iter().flatten().collect();
     eprintln!("{} of {} scenarios kept", presets.len(), paths.len());
     let mut out = String::new();
     dump(&Json::Array(presets), &mut out);

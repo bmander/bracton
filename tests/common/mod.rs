@@ -26,6 +26,14 @@ pub fn day(y: i32, m: u32, d: u32) -> Value {
     Value::Date(date(y, m, d))
 }
 
+pub fn s(name: &str) -> Value {
+    Value::sym(name)
+}
+
+pub fn int(n: i64) -> Value {
+    Value::int(n)
+}
+
 pub fn sym(names: &[&str]) -> Vec<Value> {
     names.iter().map(|n| Value::sym(n)).collect()
 }
@@ -50,10 +58,8 @@ pub fn wages() -> Vec<Value> {
 }
 
 /// Run a test with room for the interpreter, which recurses as deep as the rules do.
-pub fn deep<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
-    std::thread::Builder::new().stack_size(256 << 20).spawn(f).unwrap().join()
-        .unwrap_or_else(|e| std::panic::resume_unwind(e))
-}
+#[allow(unused_imports)] // not every test needs it
+pub use bracton::threads::deep;
 
 pub fn load(path: &Path) -> Rc<Program> {
     Rc::new(lang::load(path, None).unwrap_or_else(|e| panic!("{}", e)))
@@ -88,6 +94,11 @@ pub fn winner_value(m: &mut Model, pred: &str, args: &[Value]) -> Value {
         Holds::Value(v) => v,
         other => panic!("{}{:?}: {:?}", pred, args, other),
     }
+}
+
+/// The error says what the pattern matches.
+pub fn matches(e: &LangError, saying: &str) {
+    assert!(regex::Regex::new(saying).unwrap().is_match(&e.to_string()), "{:?} does not say {:?}", e.to_string(), saying);
 }
 
 static COUNT: AtomicUsize = AtomicUsize::new(0);
@@ -139,8 +150,15 @@ impl Files {
     pub fn refuses(&self, rules: &str, saying: &str) {
         match self.program(rules, "") {
             Ok(_) => panic!("not refused, expected {:?}:\n{}", saying, rules),
-            Err(e) => assert!(regex::Regex::new(saying).unwrap().is_match(&e.to_string()),
-                              "{:?} does not say {:?}", e.to_string(), saying),
+            Err(e) => matches(&e, saying),
+        }
+    }
+
+    /// The rules and events are refused, with an error matching the pattern.
+    pub fn refused(&self, rules: &str, events: &str, saying: &str) {
+        match self.program(rules, events) {
+            Ok(_) => panic!("not refused, expected {:?}", saying),
+            Err(e) => matches(&e, saying),
         }
     }
 }

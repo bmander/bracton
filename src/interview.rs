@@ -20,7 +20,6 @@ use crate::engine::{Env, EvalErr, Model, Step, IN, UNDECIDED};
 use crate::lang::*;
 use crate::values::{compare, show, Tri, Value};
 use indexmap::IndexMap;
-use regex::Regex;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
@@ -94,9 +93,7 @@ pub fn fill(decl: &Decl, pattern: &[Option<Value>], template: &str) -> String {
     if let Expr::Var(n) = &decl.atom.value {
         filled.insert(n.to_string(), n.replace('_', " ").to_lowercase());
     }
-    static R: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let braces = R.get_or_init(|| Regex::new(r"\{([^{}]*)\}").unwrap());
-    braces.replace_all(template, |m: &regex::Captures| {
+    braces().replace_all(template, |m: &regex::Captures| {
         let inner = &m[1];
         let whose = inner.ends_with("'s");
         let name = inner.strip_suffix("'s").unwrap_or(inner);
@@ -156,7 +153,7 @@ impl<'m> Interview<'m> {
     /// The questions still to be asked for pred(args), in the order the rules come to them.
     pub fn questions(&mut self, pred: &str, args: &[Option<Value>]) -> Vec<Question> {
         let mut out: Vec<Question> = vec![];
-        let found = self.need(&pred.into(), args.to_vec(), &BTreeSet::new(), false)
+        let found = self.need(&pred.into(), args.to_vec(), &HashSet::new(), false)
             .unwrap_or_else(|e| panic!("{}", e));
         for q in found {
             if !out.contains(&q) {
@@ -168,14 +165,13 @@ impl<'m> Interview<'m> {
 
     // ---- the walk
 
-    fn need(&mut self, pred: &Rc<str>, pattern: Pattern, visiting: &BTreeSet<String>, every: bool)
+    fn need(&mut self, pred: &Rc<str>, pattern: Pattern, visiting: &HashSet<MemoKey>, every: bool)
         -> Result<Vec<Question>, EvalErr> {
         let key: MemoKey = (pred.clone(), pattern.clone(), every);
         if let Some(found) = self.memo.get(&key) {
             return Ok(found.clone());
         }
-        let visit_key = format!("{:?}", key);
-        if visiting.contains(&visit_key) {
+        if visiting.contains(&key) {
             return Ok(vec![]);
         }
         if pattern.iter().all(|v| v.is_some()) {
@@ -191,7 +187,7 @@ impl<'m> Interview<'m> {
             return Ok(found);
         }
         let mut visiting = visiting.clone();
-        visiting.insert(visit_key);
+        visiting.insert(key.clone());
         let mut found: Vec<Question> = vec![];
         let program = self.program.clone();
         for &rule in self.rules.get(pred).cloned().unwrap_or_default().iter() {
@@ -201,7 +197,7 @@ impl<'m> Interview<'m> {
                 let counted: BTreeSet<Rc<str>> = r.key.args.iter().zip(&pattern)
                     .filter(|(_, v)| every && v.is_none())
                     .filter_map(|(p, _)| p.var_name().cloned()).collect();
-                self.walk(&r.body, 0, env, &mut found, &visiting, rule, &counted)?;
+                self.walk(rule, 0, env, &mut found, &visiting, &counted)?;
             }
         }
         self.memo.insert(key, found.clone());
@@ -244,7 +240,7 @@ impl<'m> Interview<'m> {
 
     /// What a premise needs: every way it holds, where it is aggregated or where an argument it
     /// leaves open is one that is counted.
-    fn needs(&mut self, atom: &Atom, env: &Env, visiting: &BTreeSet<String>, counted: &BTreeSet<Rc<str>>,
+    fn needs(&mut self, atom: &Atom, env: &Env, visiting: &HashSet<MemoKey>, counted: &BTreeSet<Rc<str>>,
              aggregated: bool) -> Result<Vec<Question>, EvalErr> {
         let pattern = self.pattern(&atom.args, env);
         let every = aggregated || atom.args.iter().zip(&pattern)
@@ -280,10 +276,11 @@ impl<'m> Interview<'m> {
         waits
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn walk(&mut self, body: &[Premise], i: usize, env: Env, found: &mut Vec<Question>, visiting: &BTreeSet<String>,
-            rule: usize, counted: &BTreeSet<Rc<str>>) -> Result<(), EvalErr> {
+    /// The walk down the body of a rule, from its i-th premise.
+    fn walk(&mut self, rule: usize, i: usize, env: Env, found: &mut Vec<Question>, visiting: &HashSet<MemoKey>,
+            counted: &BTreeSet<Rc<str>>) -> Result<(), EvalErr> {
         let program = self.program.clone();
+        let body = &program.rules[rule].body;
         if i == body.len() {
             // the terms its value reads, as `A * factor(2020, Y)` does
             if let Some(h) = &program.rules[rule].head {
@@ -310,7 +307,7 @@ impl<'m> Interview<'m> {
                     .filter(|(inst, _)| matches!(self.model.insts[*inst].final_, Some(IN) | Some(UNDECIDED)))
                     .take(BRANCHES).collect();
                 for (_, nxt) in open {
-                    self.walk(body, i + 1, nxt, found, visiting, rule, counted)?;
+                    self.walk(rule, i + 1, nxt, found, visiting, counted)?;
                 }
                 Ok(())
             }
@@ -331,9 +328,9 @@ impl<'m> Interview<'m> {
                         }
                     }
                 }
-                self.walk(body, i + 1, env, found, visiting, rule, counted)
+                self.walk(rule, i + 1, env, found, visiting, counted)
             }
-            Premise::Judged(..) => self.walk(body, i + 1, env, found, visiting, rule, counted),
+            Premise::Judged(..) => self.walk(rule, i + 1, env, found, visiting, counted),
             Premise::Cond(c) => {
                 // what it aggregates, and the terms whose values it reads, come first
                 for (atom, aggregated) in reads(c) {
@@ -359,15 +356,15 @@ impl<'m> Interview<'m> {
                         Ok(Some(env.clone()))
                     })();
                     return match attempt {
-                        Ok(Some(next)) => self.walk(body, i + 1, next, found, visiting, rule, counted),
+                        Ok(Some(next)) => self.walk(rule, i + 1, next, found, visiting, counted),
                         Ok(None) => Ok(()),
-                        Err(_) => self.walk(body, i + 1, env, found, visiting, rule, counted), // cannot tell yet
+                        Err(_) => self.walk(rule, i + 1, env, found, visiting, counted), // cannot tell yet
                     };
                 }
                 if let Ok(Tri::False) = self.model.condition(c, &mut Step::new(env.clone())) {
                     return Ok(());
                 }
-                self.walk(body, i + 1, env, found, visiting, rule, counted)
+                self.walk(rule, i + 1, env, found, visiting, counted)
             }
         }
     }

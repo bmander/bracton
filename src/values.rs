@@ -235,8 +235,6 @@ pub enum Value {
     Any,     // a table row or conclusion that holds for any value of an argument: `_`
 }
 
-pub use Value::{Any as ANY, Unknown as UNKNOWN};
-
 impl Value {
     pub fn sym(name: &str) -> Value {
         Value::Sym(name.into())
@@ -258,6 +256,7 @@ impl Value {
         matches!(self, Value::Any)
     }
 
+    /// Yes itself: not 1, which equals it.
     pub fn is_true(&self) -> bool {
         matches!(self, Value::Bool(true))
     }
@@ -268,10 +267,6 @@ impl Value {
 
     pub fn as_qty(&self) -> Option<&Qty> {
         if let Value::Qty(q) = self { Some(q) } else { None }
-    }
-
-    pub fn as_sym(&self) -> Option<&str> {
-        if let Value::Sym(s) = self { Some(s) } else { None }
     }
 
     pub fn as_date(&self) -> Option<Date> {
@@ -372,6 +367,11 @@ impl PartialOrd for Value {
     fn partial_cmp(&self, o: &Value) -> Option<Ordering> {
         Some(self.cmp(o))
     }
+}
+
+/// A value as `show` writes it, or None where there is none.
+pub fn show_opt(v: Option<&Value>) -> String {
+    v.map(show).unwrap_or_else(|| "None".into())
 }
 
 /// A value as the language writes it.

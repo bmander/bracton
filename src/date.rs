@@ -52,14 +52,6 @@ impl Date {
         Date::new(y as i64, m as i64, d as i64).expect("a day of the calendar")
     }
 
-    pub fn from_days(days: i32) -> Option<Date> {
-        if (MIN_DAYS..=MAX_DAYS).contains(&days) {
-            Some(Date { days })
-        } else {
-            None
-        }
-    }
-
     pub fn days(&self) -> i32 {
         self.days
     }
@@ -81,11 +73,11 @@ impl Date {
         let mut n = self.days - 1;
         let n400 = n / 146097;
         n %= 146097;
-        let mut n100 = n / 36524;
+        let n100 = n / 36524;
         n %= 36524;
         let n4 = n / 1461;
         n %= 1461;
-        let mut n1 = n / 365;
+        let n1 = n / 365;
         n %= 365;
         let mut year = n400 * 400 + n100 * 100 + n4 * 4 + n1 + 1;
         if n1 == 4 || n100 == 4 {
@@ -93,7 +85,6 @@ impl Date {
             year -= 1;
             return (year, 12, 31);
         }
-        let _ = (&mut n100, &mut n1);
         let mut month = 1;
         while n >= days_in_month(year, month) as i32 {
             n -= days_in_month(year, month) as i32;

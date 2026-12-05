@@ -145,7 +145,7 @@ impl Server {
         let port = listener.local_addr().unwrap().port();
         let handler = serve::Handler::new(&ledger.path, TOKEN, port);
         // with room for the interpreter, as the command gives it
-        std::thread::Builder::new().stack_size(256 << 20).spawn(move || handler.run(listener)).unwrap();
+        std::thread::Builder::new().stack_size(bracton::threads::STACK).spawn(move || handler.run(listener)).unwrap();
         Server { _ledger: ledger, port }
     }
 

@@ -19,15 +19,6 @@ fn refuses(f: &Files, rules: &str, saying: &str) {
     }
 }
 
-/// Rules and events that are refused when loaded, with an error matching the pattern.
-fn refused(f: &Files, rules: &str, events: &str, saying: &str) {
-    match f.program(rules, events) {
-        Ok(_) => panic!("not refused, expected {:?}", saying),
-        Err(e) => assert!(regex::Regex::new(saying).unwrap().is_match(&e.to_string()),
-                          "{:?} does not say {:?}", e.to_string(), saying),
-    }
-}
-
 fn program(f: &Files, rules: &str, events: &str) -> Rc<Program> {
     f.model(rules, events, None).program.clone()
 }
@@ -41,9 +32,9 @@ fn an_event_that_does_not_fit() {
     deep(|| {
         let f = Files::new();
         refuses(&f, HOURS, ""); // declaring is fine
-        refused(&f, HOURS, "event hours(acme, ana, 2026-11-02) = $46 on 2026-11-08 attested by acme\n",
+        f.refused(HOURS, "event hours(acme, ana, 2026-11-02) = $46 on 2026-11-08 attested by acme\n",
                 r"hours: H is a number, not \$46.00");
-        refused(&f, HOURS, "event hours(acme, ana, monday) = 46 on 2026-11-08 attested by acme\n",
+        f.refused(HOURS, "event hours(acme, ana, monday) = 46 on 2026-11-08 attested by acme\n",
                 "Week is a date, not monday");
     })
 }
@@ -54,7 +45,7 @@ fn one_of() {
         let f = Files::new();
         let rules = "fact w4(E: party, W: party) = Status: one of (:single, :joint, :head)\n    attested by W\n";
         f.model(rules, "event w4(acme, ana) = joint on 2026-01-01 attested by ana\n", None);
-        refused(&f, rules, "event w4(acme, ana) = married on 2026-01-01 attested by ana\n",
+        f.refused(rules, "event w4(acme, ana) = married on 2026-01-01 attested by ana\n",
                 "Status is one of single, joint, head, not married");
         // a rule that tests for a choice that cannot be made could never apply
         refuses(&f, &format!("{}rule 1\n    p(E)\n    when\n        w4(E, _) = :maried\n", rules), "not maried");
@@ -97,7 +88,7 @@ fn who_attests_is_a_party() {
 fn answers_fit_the_judgment() {
     deep(|| {
         let rules = "judgment j(A: party, Day: date) \"ok?\"\n    answered by A\n    open to :b\n    settled by :court\n";
-        refused(&Files::new(), rules, "answer j(a, soon) is yes on 2026-01-01 by a for a because \"x\"\n",
+        Files::new().refused(rules, "answer j(a, soon) is yes on 2026-01-01 by a for a because \"x\"\n",
                 "Day is a date, not soon");
     })
 }

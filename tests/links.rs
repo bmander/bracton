@@ -1,11 +1,13 @@
 //! Each rule linked to the published text it encodes.
 
 mod common;
+mod support;
 
 use bracton::lang::{self, Cited, Expr, Program};
 use bracton::proof::{render_with_rules, Of};
 use bracton::serve;
 use common::*;
+use support::brac_files;
 use std::collections::BTreeMap;
 
 const LAW: &str = r#"link "(2\d\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/29/{1}#{2|_}"
@@ -146,10 +148,7 @@ fn proofs_carry_them() {
 #[test]
 fn every_rule_in_the_law_is_linked() {
     deep(|| {
-        let mut files: Vec<_> = std::fs::read_dir(root().join("rules")).unwrap().flatten().map(|e| e.path())
-            .filter(|p| p.extension().map(|e| e == "brac").unwrap_or(false)).collect();
-        files.sort();
-        for f in files {
+        for f in brac_files(&root().join("rules")) {
             let program = lang::load(&f, None).unwrap_or_else(|e| panic!("{}", e));
             if ["settlement", "currencies"].contains(&program.main().name.as_str()) {
                 continue; // common sense, and a list of units

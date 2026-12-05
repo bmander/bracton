@@ -1,6 +1,8 @@
 //! Seattle's taxes against the worked examples in the Director's Rules, and by hand beyond them.
 
 mod common;
+#[path = "../tools/seattle_cases.rs"]
+mod seattle_cases;
 mod support;
 
 use bracton::engine::{Model, Suppose};
@@ -38,11 +40,7 @@ fn contents(dir: &Path) -> BTreeMap<String, String> {
 #[test]
 fn files_are_what_the_tool_writes() {
     let d = Files::new();
-    // the tool is a program of the workspace's tools package, built (if it has to be) and run here
-    let status = std::process::Command::new(env!("CARGO"))
-        .args(["run", "--quiet", "--release", "-p", "tools", "--bin", "seattle_cases", "--"])
-        .arg(&d.dir).current_dir(root()).status().unwrap();
-    assert!(status.success());
+    seattle_cases::write_cases(&d.dir, false, None);
     assert_eq!(contents(&d.dir), contents(&cases()));
 }
 

@@ -34,18 +34,6 @@ fn base_program() -> Program {
     lang::load(&root().join("cases").join("wages.brac"), None).unwrap_or_else(|e| panic!("{}", e))
 }
 
-fn s(name: &str) -> Value {
-    Value::sym(name)
-}
-
-fn int(n: i64) -> Value {
-    Value::int(n)
-}
-
-fn dollars(text: &str) -> Value {
-    money(support::decimal(text))
-}
-
 fn amount_of(v: &Value) -> Num {
     v.as_qty().unwrap().amount.clone()
 }
@@ -88,7 +76,7 @@ fn row_model(program: &Program, row: &Row) -> (Model, Vec<(Option<Cell>, Option<
             let dimes = round_half_up(&exact.mul(&Num::int(10)));
             found = Some(money(Num::from_bigint(dimes).div(&Num::int(10))));
         }
-        out.push((cell, found, dollars(a)));
+        out.push((cell, found, usd(a)));
     }
     (m, out)
 }

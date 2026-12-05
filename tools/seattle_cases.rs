@@ -8,8 +8,9 @@
 //! Comments marked "ours" are figures an example leaves out. --large adds the examples with thousands
 //! of employees, which are written only when asked for.
 
+use bracton::text::grouped;
 use std::fmt::Display;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const RULES: [(&str, &str); 3] =
     [("5-980", "seattle_payroll"), ("5-981", "seattle_housing"), ("5-013", "seattle_bo")];
@@ -31,25 +32,13 @@ impl Config {
     }
 }
 
-/// Digits grouped by threes with commas.
-fn commas(digits: &str) -> String {
-    let mut out = String::new();
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
-}
-
 fn usd(x: f64) -> String {
     if x != x.trunc() {
         let s = format!("{x:.2}");
         let (whole, cents) = s.split_once('.').unwrap();
-        format!("${}.{cents}", commas(whole))
+        format!("${}.{cents}", grouped(whole))
     } else {
-        format!("${}", commas(&(x as i64).to_string()))
+        format!("${}", grouped(&(x as i64).to_string()))
     }
 }
 
@@ -606,17 +595,10 @@ fn business(cs: &mut Cases) {
     c.want(&["standard_deduction(y, 2026, 1, 0.658%) = $2,000,000"]);
 }
 
-fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let Some(out) = args.get(1) else {
-        eprintln!("usage: seattle_cases DIRECTORY [--large] [--rules=PATH]");
-        std::process::exit(2);
-    };
-    let config = Config {
-        out: PathBuf::from(out),
-        large: args.iter().any(|a| a == "--large"),
-        rule_path: args.iter().find_map(|a| a.strip_prefix("--rules=")).map(String::from),
-    };
+/// Write the cases into the directory: the large ones too, if `large`; using the rules by path,
+/// from `rule_path`, if given, else by name.
+pub fn write_cases(out: &Path, large: bool, rule_path: Option<String>) {
+    let config = Config { out: out.to_path_buf(), large, rule_path };
     let mut cs = Cases::default();
     payroll(&mut cs);
     housing(&mut cs);
@@ -625,4 +607,15 @@ fn main() {
     for c in &cs.0 {
         c.write(&config).expect("could not write a case");
     }
+}
+
+#[allow(dead_code)] // where the tests take this file in, as a module
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let Some(out) = args.get(1) else {
+        eprintln!("usage: seattle_cases DIRECTORY [--large] [--rules=PATH]");
+        std::process::exit(2);
+    };
+    write_cases(Path::new(out), args.iter().any(|a| a == "--large"),
+                args.iter().find_map(|a| a.strip_prefix("--rules=")).map(String::from));
 }

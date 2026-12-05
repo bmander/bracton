@@ -6,12 +6,15 @@
 //! $600 for 1993, and is $1,100 for 2019 (Rev. Proc. 2018-57, section 3.02).
 
 mod common;
+mod support;
 
 use bracton::engine::{Model, Suppose};
 use bracton::lang;
 use bracton::num::Num;
 use bracton::values::{Period, Value};
+use bracton::text::grouped;
 use common::*;
+use support::names;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -43,19 +46,6 @@ macro_rules! events {
     }};
 }
 
-/// Digits grouped by threes with commas.
-fn commas(n: i64) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
-}
-
 /// What makes an individual's taxable income come to the amount, under section 63: an itemizer
 /// with no itemized deductions, whose adjusted gross income is that amount; in 2018, one who does
 /// not itemize, single, whose adjusted gross income is that amount and the standard deduction.
@@ -66,7 +56,7 @@ fn income(who: &str, amount: &str, year: i32) -> Vec<Ev> {
         format!("exemptions_151({who}, {year}) = $0")
     };
     if year == 2018 {
-        let agi = commas(amount.replace(',', "").parse::<i64>().unwrap() + 12000);
+        let agi = grouped(&(amount.replace(',', "").parse::<i64>().unwrap() + 12000).to_string());
         return events![ev(who, &format!("income_item({who}, {year}, compensation, wages) = ${agi}")), ev(who, &other)];
     }
     events![ev(who, &format!("itemizes({who}, {year})")),
@@ -158,20 +148,8 @@ fn h(v: Value) -> Holds {
     Holds::Value(v)
 }
 
-fn s(name: &str) -> Value {
-    Value::sym(name)
-}
-
-fn int(n: i64) -> Value {
-    Value::int(n)
-}
-
 const UNDECIDED: Holds = Holds::Undecided;
 const NOTHING: Holds = Holds::Nothing;
-
-fn kinds(list: &[&str]) -> BTreeSet<String> {
-    list.iter().map(|k| k.to_string()).collect()
-}
 
 fn parks(year: i32) -> Vec<Ev> {
     events![ev("the_parks", &format!("spouse_at_close(the_parks, {year})")),
@@ -369,7 +347,7 @@ mod what_is_settled {
             // 2024 without the price indexes on record; a gain and a child's income under the text of 1993
             for (who, year) in [("ana", 2024), ("ben", 1993), ("kid", 1993)] {
                 assert_eq!(of(&mut m, "tax_imposed", who, year), UNDECIDED, "{}", who);
-                assert_eq!(issues(&mut m, who, year), kinds(&["gap"]));
+                assert_eq!(issues(&mut m, who, year), names(&["gap"]));
             }
         })
     }
@@ -457,7 +435,7 @@ mod tables_2019 {
             assert_eq!(of(&mut m, "tax_as_figured", "kid", 2019), d("726"));
             assert_eq!(of(&mut m, "tax_imposed", "sis", 2019), d("726"));
             assert_eq!(of(&mut m, "tax_imposed", "kid", 2019), UNDECIDED);
-            assert_eq!(issues(&mut m, "kid", 2019), kinds(&["gap"]));
+            assert_eq!(issues(&mut m, "kid", 2019), names(&["gap"]));
         })
     }
 }
@@ -785,7 +763,7 @@ mod after_section_1 {
         deep(|| {
             let mut m = run_model(&events![single("ana", "50,000", 2018), table(), ev("ana", "alien(ana, 2018)")]);
             assert_eq!(of(&mut m, "tax_imposed", "ana", 2018), UNDECIDED);
-            assert_eq!(issues(&mut m, "ana", 2018), kinds(&["gap"]));
+            assert_eq!(issues(&mut m, "ana", 2018), names(&["gap"]));
         })
     }
 
@@ -803,7 +781,7 @@ mod after_section_1 {
             let mut m = run_model(&events![single("ana", "50,000", 2018), table(),
                                            ev("ana", "net_capital_gain_1222(ana, 2018) = $5,000")]);
             assert_eq!(of(&mut m, "tax_imposed", "ana", 2018), UNDECIDED);
-            assert_eq!(issues(&mut m, "ana", 2018), kinds(&["gap"]));
+            assert_eq!(issues(&mut m, "ana", 2018), names(&["gap"]));
         })
     }
 

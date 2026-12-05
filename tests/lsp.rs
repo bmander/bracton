@@ -311,7 +311,6 @@ fn over_standard_input_and_output() {
         send("shutdown", json!({}), Some(2));
         assert_eq!(lsp::read_message(&mut replies).unwrap(), json!({"jsonrpc": "2.0", "id": 2, "result": null}));
         send("exit", json!({}), None);
-        drop(send);
         drop(stdin);
 
         let started = Instant::now();

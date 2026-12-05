@@ -25,6 +25,7 @@ use crate::proof::{render_with_rules, Named, Of};
 use crate::types::Type;
 use crate::values::{show, Value};
 use crate::where_::Where;
+use crate::json::truthy;
 use crate::{fs, text};
 use num_bigint::BigInt;
 use num_integer::Integer;
@@ -90,7 +91,7 @@ pub fn to_name(text: &str) -> Result<String, String> {
 
 /// A number as a decimal literal writes it: its sign, its digits, and the power of ten they are
 /// multiplied by. None if it is not one.
-fn decimal(text: &str) -> Option<(bool, String, i64)> {
+pub fn decimal(text: &str) -> Option<(bool, String, i64)> {
     let t = text::strip(text).replace('_', "");
     let (negative, t) = match t.as_bytes().first() {
         Some(b'-') => (true, &t[1..]),
@@ -111,10 +112,6 @@ fn decimal(text: &str) -> Option<(bool, String, i64)> {
     Some((negative, format!("{}{}", whole, frac), exponent - frac.len() as i64))
 }
 
-fn grouped(digits: &str) -> String {
-    text::grouped(digits)
-}
-
 /// `f"${n:,.2f}"` of a Decimal: rounded half to even.
 fn dollars(negative: bool, digits: &str, exponent: i64) -> String {
     let n: BigInt = digits.parse().unwrap_or_default();
@@ -130,7 +127,7 @@ fn dollars(negative: bool, digits: &str, exponent: i64) -> String {
     };
     let text = format!("{:03}", cents.abs());
     let (whole, part) = text.split_at(text.len() - 2);
-    format!("${}{}.{}", if negative { "-" } else { "" }, grouped(whole), part)
+    format!("${}{}.{}", if negative { "-" } else { "" }, text::grouped(whole), part)
 }
 
 /// `f"{n.normalize():f}"` of a Decimal.
@@ -172,7 +169,7 @@ pub fn read(text: &str, typ: Option<&Type>) -> Result<String, String> {
             }
             Ok(name.to_string())
         }
-        "amount" | "unit" => match decimal(&text.replace(',', "").replace('$', "")) {
+        "amount" | "unit" => match decimal(&text.replace([',', '$'], "")) {
             Some((neg, digits, exp)) => Ok(dollars(neg, &digits, exp)),
             None => Err(format!("not an amount: {}", text)),
         },
@@ -194,17 +191,6 @@ fn value(text: &str) -> Result<Value, String> {
 
 fn get_str<'a>(v: &'a Json, key: &str) -> &'a str {
     v.get(key).and_then(|x| x.as_str()).unwrap_or("")
-}
-
-fn truthy(v: Option<&Json>) -> bool {
-    match v {
-        None | Some(Json::Null) => false,
-        Some(Json::Bool(b)) => *b,
-        Some(Json::String(s)) => !s.is_empty(),
-        Some(Json::Number(n)) => n.as_f64() != Some(0.0),
-        Some(Json::Array(a)) => !a.is_empty(),
-        Some(Json::Object(o)) => !o.is_empty(),
-    }
 }
 
 fn args_of(f: &Json) -> Vec<String> {
@@ -300,7 +286,8 @@ pub fn published(root: &Path, year: i64) -> (String, String) {
 /// rules name.
 pub fn base_years(root: &Path) -> BTreeSet<i64> {
     let mut years = BTreeSet::from([2016]);
-    let re = Regex::new(r"cost_of_living_adjustment\(\w+, (\d{4})\)").unwrap();
+    static RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let re = RE.get_or_init(|| Regex::new(r"cost_of_living_adjustment\(\w+, (\d{4})\)").unwrap());
     for f in fs::files_in(&root.join("rules").join("title26")) {
         if f.extension().map(|e| e == "brac").unwrap_or(false) {
             let text = fs::read_to_string(&f).unwrap_or_default();
@@ -618,11 +605,6 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
         out.insert("assumed".into(), json!(assumed));
     }
     Ok(Json::Object(out).to_string())
-}
-
-/// The root of the repository, or of the files the site packs: where bracton.toml is.
-pub fn root_from(dir: &Path) -> PathBuf {
-    if fs::exists(&dir.join("bracton.toml")) { dir.to_path_buf() } else { dir.parent().unwrap_or(dir).to_path_buf() }
 }
 
 #[cfg(test)]

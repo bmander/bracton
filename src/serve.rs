@@ -14,12 +14,13 @@
 
 use crate::cli::{headline, outstanding, what_if};
 use crate::date::Date;
-use crate::engine::{Cell, Model, Suppose};
+use crate::engine::{show_key, Cell, Model, Suppose};
+use crate::json::text_of;
 use crate::lang::{self, Atom, Decl, Expr, Program};
 use crate::proof::{decisions_in, describe_event, render_with_rules, Of};
 use crate::text;
 use crate::types::Type;
-use crate::values::{show, Qty, Value};
+use crate::values::{show, show_opt, Qty, Value};
 use crate::where_::Where;
 use serde_json::{json, Map, Value as Json};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -190,10 +191,6 @@ pub fn proof_lines(model: &mut Model, inst: usize) -> Vec<Json> {
     out
 }
 
-fn show_or_none(v: Option<&Value>) -> Json {
-    v.map(|v| json!(show(v))).unwrap_or(Json::Null)
-}
-
 fn obligation(model: &mut Model, key: &[Value], cell: &Cell, as_of: Option<Date>) -> Json {
     let left = outstanding(model, key);
     let winner = model.winner(cell);
@@ -204,7 +201,7 @@ fn obligation(model: &mut Model, key: &[Value], cell: &Cell, as_of: Option<Date>
         proof.extend(proof_lines(model, inst));
     }
     let (amount, due) = match winner {
-        Some(w) => (show_or_none(model.insts[w].value.as_ref()), show_or_none(model.insts[w].due.as_ref())),
+        Some(w) => (json!(model.insts[w].value.as_ref().map(show)), json!(model.insts[w].due.as_ref().map(show))),
         None => (Json::Null, Json::Null),
     };
     let mut view = Map::new();
@@ -250,10 +247,6 @@ fn obligation(model: &mut Model, key: &[Value], cell: &Cell, as_of: Option<Date>
     Json::Object(view)
 }
 
-fn party_text(v: Option<Value>) -> String {
-    v.map(|v| show(&v)).unwrap_or_else(|| "None".into())
-}
-
 fn questions(model: &Model) -> Json {
     let program = model.program.clone();
     let issues = model.open_issues();
@@ -268,7 +261,7 @@ fn questions(model: &Model) -> Json {
             let decl = &program.judgments[&issue.pred];
             for (name, pattern) in [("answered_by", &decl.answered_by), ("open_to", &decl.open_to),
                                     ("settled_by", &decl.settled_by)] {
-                q.insert(name.into(), json!(party_text(Model::resolve_party(pattern, decl, &issue.args))));
+                q.insert(name.into(), json!(show_opt(Model::resolve_party(pattern, decl, &issue.args).as_ref())));
             }
             q.insert("what_if".into(), json!(what_if(model, &issue.pred, &issue.args)));
             if decl.asks_value() {
@@ -285,7 +278,7 @@ fn questions(model: &Model) -> Json {
             "text": model.question(pred, args), "pred": &**pred,
             "args": args.iter().map(show).collect::<Vec<_>>(),
             "answer": show(&a.answer), "by": show(&a.by), "for": show(&a.for_), "because": a.because,
-            "settled_by": party_text(Model::resolve_party(&decl.settled_by, decl, args)),
+            "settled_by": show_opt(Model::resolve_party(&decl.settled_by, decl, args).as_ref()),
             "challenges": challenges.iter().map(|&c| {
                 let c = &program.challenges[c];
                 json!({"by": show(&c.by), "on": c.on.to_string(), "because": c.because})
@@ -297,15 +290,10 @@ fn questions(model: &Model) -> Json {
     json!({"open": open, "contested": contested, "not_needed": moot})
 }
 
+/// An atom of the ledger, as the language writes it: every part of one is known.
 pub fn lang_text(atom: &Atom) -> String {
-    let args: Vec<String> = atom.args.iter().map(|a| a.lit_value().map(show).unwrap_or_default()).collect();
-    let mut text = format!("{}({})", atom.pred, args.join(", "));
-    if let Expr::Lit(v) = &atom.value {
-        if !matches!(v, Value::Bool(true)) {
-            text += &format!(" = {}", show(v));
-        }
-    }
-    text
+    let args: Vec<Value> = atom.args.iter().filter_map(|a| a.lit_value().cloned()).collect();
+    show_key(&atom.pred, &args, atom.value.lit_value())
 }
 
 fn ledger(program: &Program) -> Json {
@@ -367,17 +355,6 @@ impl fmt::Display for Refused {
 
 impl std::error::Error for Refused {}
 
-/// A value from the page as text: a string as it is, true and false capitalised, a number as written.
-fn text_of(v: Option<&Json>) -> String {
-    match v {
-        None | Some(Json::Null) => "None".into(),
-        Some(Json::String(s)) => s.clone(),
-        Some(Json::Bool(b)) => (if *b { "True" } else { "False" }).into(),
-        Some(Json::Number(n)) => n.to_string(),
-        Some(other) => other.to_string(),
-    }
-}
-
 /// And quoted, if it is a string.
 fn repr_of(v: Option<&Json>) -> String {
     match v {
@@ -386,13 +363,9 @@ fn repr_of(v: Option<&Json>) -> String {
     }
 }
 
-fn get<'a>(data: &'a Json, key: &str) -> Option<&'a Json> {
-    data.get(key)
-}
-
 /// A field that defaults to "" when absent.
 fn field(data: &Json, key: &str) -> String {
-    match get(data, key) {
+    match data.get(key) {
         None => String::new(),
         v => text_of(v),
     }
@@ -434,13 +407,12 @@ pub fn day(v: Option<&Json>) -> Result<String, Refused> {
     Date::parse(text::strip(&text)).map(|d| d.to_string()).map_err(|_| Refused(format!("{} is not a date", repr_of(v))))
 }
 
-fn atom_text(program: &Program, table: &indexmap::IndexMap<Rc<str>, Decl>, data: &Json) -> Result<String, Refused> {
+fn atom_text(table: &indexmap::IndexMap<Rc<str>, Decl>, data: &Json) -> Result<String, Refused> {
     let pred = field(data, "pred");
     let Some(decl) = table.get(pred.as_str()) else {
         return Err(Refused(format!("nothing declares {}", text::repr(&pred))));
     };
-    let _ = program;
-    let given: Vec<Json> = match get(data, "args") {
+    let given: Vec<Json> = match data.get("args") {
         Some(Json::Array(a)) => a.clone(),
         Some(Json::String(s)) if !s.is_empty() => s.chars().map(|c| json!(c.to_string())).collect(),
         _ => vec![],
@@ -453,7 +425,7 @@ fn atom_text(program: &Program, table: &indexmap::IndexMap<Rc<str>, Decl>, data:
         args.push(literal(&text_of(Some(v)), Some(&type_info(decl.type_of(i))))?);
     }
     let mut text = format!("{}({})", pred, args.join(", "));
-    if let (Some(v), Expr::Var(_)) = (get(data, "value"), &decl.atom.value) {
+    if let (Some(v), Expr::Var(_)) = (data.get("value"), &decl.atom.value) {
         if !v.is_null() {
             text += &format!(" = {}", literal(&text_of(Some(v)), Some(&type_info(decl.value_type.as_ref())))?);
         }
@@ -463,12 +435,12 @@ fn atom_text(program: &Program, table: &indexmap::IndexMap<Rc<str>, Decl>, data:
 
 /// The text of an entry for the ledger: an event, an answer or a challenge.
 pub fn entry(program: &Program, data: &Json) -> Result<String, Refused> {
-    let kind = get(data, "kind");
-    let on = day(Some(get(data, "on").unwrap_or(&json!(""))))?;
+    let kind = data.get("kind");
+    let on = day(Some(data.get("on").unwrap_or(&json!(""))))?;
     match kind.and_then(|k| k.as_str()) {
         Some("event") => {
             let mut attested = vec![];
-            if let Some(Json::Array(all)) = get(data, "attested") {
+            if let Some(Json::Array(all)) = data.get("attested") {
                 for a in all {
                     let who = literal(&field(a, "who"), None)?;
                     let how = text::strip(&field(a, "via")).to_string();
@@ -478,7 +450,7 @@ pub fn entry(program: &Program, data: &Json) -> Result<String, Refused> {
             if attested.is_empty() {
                 return Err(Refused("say who attests it".into()));
             }
-            Ok(format!("event {} on {}\n    attested by {}", atom_text(program, &program.facts, data)?, on,
+            Ok(format!("event {} on {}\n    attested by {}", atom_text(&program.facts, data)?, on,
                 attested.join(", ")))
         }
         Some("answer") => {
@@ -487,19 +459,19 @@ pub fn entry(program: &Program, data: &Json) -> Result<String, Refused> {
                 let decl = decl.unwrap();
                 Some(literal(&field(data, "answer"), Some(&type_info(decl.value_type.as_ref())))?)
             } else {
-                match text_of(get(data, "answer")).as_str() {
+                match text_of(data.get("answer")).as_str() {
                     "yes" => Some("yes".to_string()),
                     "no" => Some("no".to_string()),
                     _ => None,
                 }
             };
             let Some(yes) = yes else { return Err(Refused("an answer is yes or no".into())) };
-            let atom = atom_text(program, &program.judgments, data)?;
+            let atom = atom_text(&program.judgments, data)?;
             Ok(format!("answer {} is {} on {}\n    by {} for {} because {}", atom, yes, on,
                 literal(&field(data, "by"), None)?, literal(&field(data, "for"), None)?, reason(&field(data, "because"))?))
         }
         Some("challenge") => {
-            let atom = atom_text(program, &program.judgments, data)?;
+            let atom = atom_text(&program.judgments, data)?;
             Ok(format!("challenge {} on {}\n    by {} because {}", atom, on, literal(&field(data, "by"), None)?,
                 reason(&field(data, "because"))?))
         }
@@ -567,24 +539,6 @@ fn json_response(status: u16, data: Json) -> Response {
     Response { status, body: data.to_string().into_bytes(), kind: "application/json" }
 }
 
-fn percent_decode(s: &str) -> String {
-    let b = s.as_bytes();
-    let mut out = vec![];
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'%' && i + 2 < b.len() {
-            if let Ok(n) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                out.push(n);
-                i += 3;
-                continue;
-            }
-        }
-        out.push(if b[i] == b'+' { b' ' } else { b[i] });
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).to_string()
-}
-
 fn same_text(a: &str, b: &str) -> bool {
     // the same length and bytes, compared without stopping early
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
@@ -620,7 +574,7 @@ impl Handler {
             }),
             ("GET", "/api/state") => self.allowed(headers, true).unwrap_or_else(|| {
                 let as_of = query.split('&').filter_map(|kv| kv.split_once('='))
-                    .find(|(k, _)| percent_decode(k) == "as_of").map(|(_, v)| percent_decode(v))
+                    .find(|(k, _)| text::percent_decoded(k, true) == "as_of").map(|(_, v)| text::percent_decoded(v, true))
                     .and_then(|t| Date::parse(&t).ok());
                 json_response(200, snapshot(&self.path, as_of))
             }),
