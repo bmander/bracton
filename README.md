@@ -254,8 +254,7 @@ as the person likes (`Acme Corp.` is `acme_corp`), and those given already are o
 WebAssembly (`site/engine/`, loaded by `site/engine.js`), on the same rules, which the build packs into
 `engine.json`, with what the year's tax rests on that was published: the price indexes the year's
 adjustments read (only those, so the interpreter does not work out every other year's too) and the
-2024 Tax Table, added to the ledger it loads but not to the one it shows. Each step of a proof links
-to the rule on its sheet. Direct File's scenarios are examples: `tools/directfile/presets.rs` writes
+2024 Tax Table, added to the ledger it loads but not to the one it shows. Direct File's scenarios are examples: `tools/directfile/presets.rs` writes
 each case's answers, works the tax out answering no to whatever else is asked, and keeps the scenario
 where the tax comes out as Direct File's (`site/presets.json`).
 
@@ -276,8 +275,8 @@ It asks, beside the block that declares it, what that block asks, with the rules
 one question in full, and the rest a line each, which none answers at a click (`income_item` asks
 for each kind of income; its mark says how many). A click on another mark goes to what that block
 asks, a click elsewhere puts the card away, and one on a mark or the star brings it back. Each
-answer goes on to the next question, and when none is left, back to the goal, with what it comes to
-and how it follows. The card's ✕ puts the way away and leaves the ledger, to be chosen again, which
+answer goes on to the next question, and when none is left the card goes, and the ledger says what
+the goal comes to; a ledger chosen with nothing left to ask is gone to. The card's ✕ puts the way away and leaves the ledger, to be chosen again, which
 shows the way without moving the plane; its bin deletes it, and its answers, folded under the ledger,
 lead by their names to the declaration of the fact each states, and are each taken back by an ✕. Ledgers are kept in the browser (`localStorage`), and
 laid on the plane again on the next visit. *Show example ledger*, in the bar, lays one for the tax

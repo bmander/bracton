@@ -124,7 +124,6 @@
                             text-decoration-color: color-mix(in srgb, var(--sheet-kw) 40%, transparent); }
   :is(.ask, .ledger-sheet) button.lead:hover { background: var(--sheet-lit); }
   :is(.ask, .ledger-sheet) .q .atom button.lead:first-child { font-weight: 600; }
-  :is(.ask, .ledger-sheet) .proof .named { font-weight: 400; }
   :is(.ask, .ledger-sheet) .q .fields { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
   :is(.ask, .ledger-sheet) .q label { display: flex; flex-direction: column; gap: 3px; font-size: 14px; font-weight: 600; }
   :is(.ask, .ledger-sheet) .q label span { font-weight: 400; color: var(--sheet-soft); }
@@ -143,18 +142,9 @@
   :is(.ask, .ledger-sheet) details { margin: 12px 0 0; }
   :is(.ask, .ledger-sheet) summary { cursor: pointer; font-size: 15px; font-weight: 600; }
   :is(.ask, .ledger-sheet) pre { margin: 8px 0 0; padding: 10px 12px; background: var(--field); border-radius: 3px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-  :is(.ask, .ledger-sheet) .proof { margin: 0; padding: 0; list-style: none; font: 14px/1.55 var(--mono); }
-  :is(.ask, .ledger-sheet) .proof li { padding-left: calc(var(--d) * 18px); text-indent: -18px; margin-left: 18px; overflow-wrap: anywhere; }
-  :is(.ask, .ledger-sheet) .proof .gloss { font-family: var(--serif); font-style: italic; color: var(--sheet-soft); font-size: 16px; }
-  :is(.ask, .ledger-sheet) .proof .fact { color: var(--sheet-soft); }
-  :is(.ask, .ledger-sheet) .proof button { font: 600 14px var(--mono); color: var(--sheet-kw); text-decoration: underline;
-                              text-decoration-color: color-mix(in srgb, var(--sheet-kw) 40%, transparent); text-underline-offset: 2px; }
-  :is(.ask, .ledger-sheet) .proof button:hover { background: var(--sheet-lit); }
-  :is(.ask, .ledger-sheet) .proof .rule { font-weight: 600; color: var(--sheet-kw); }
   :is(.ask, .ledger-sheet) .q.stub { border-left: 4px solid var(--sheet-stub); background: var(--stub-wash); padding: 8px 12px; }
   :is(.ask, .ledger-sheet) .q.stub .gloss, :is(.ask, .ledger-sheet) .q.stub .atom button.lead:first-child { color: var(--sheet-stub); }
   :is(.ask, .ledger-sheet) .stub-note { color: var(--sheet-stub); font-size: 15px; margin: 0 0 10px; }
-  :is(.ask, .ledger-sheet) .proof .stub, :is(.ask, .ledger-sheet) .proof .stub button { color: var(--sheet-stub); }
   :is(.ask, .ledger-sheet) .told .stub { color: var(--sheet-stub); }
 
   /* where a name is defined and used: a small list beside the name that was clicked */
@@ -225,10 +215,6 @@
   .ask .brief .act { flex: none; padding: 4px 12px; font-size: 14px; }
   .ask .foot { margin: 12px 0 0; font-size: 14px; color: var(--sheet-soft); }
   .ask .foot button { font: inherit; color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px; }
-  .ask .result .amount { font: 600 40px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
-  .ask .result .open { font: 600 28px/1.25 var(--serif); }
-  .ask .result .note { color: var(--sheet-soft); }
-  .ask .found { list-style: none; margin: 6px 0 0; padding: 0; font: 16px/1.5 var(--mono); }
 </style>
 
 <header class="bar">
@@ -530,22 +516,6 @@
     } else box.append(...head, atom, fields, problem);
     return box;
   }
-  const issue = i => i.replace(/^not encoded: /, 'Open issue: ').replace(/: \w+\(.*\)$/, '.');
-  /** The steps of a proof, as a list's items, each rule's label leading to the rule. */
-  function steps(proof) {
-    return proof.map(step => {
-      const li = document.createElement('li');
-      li.style.setProperty('--d', step.depth);
-      li.className = step.kind;
-      if (step.label !== undefined) {
-        const before = step.text.slice(0, step.at), after = step.text.slice(step.at + step.label.length);
-        const label = lead(step.label, step);
-        if (label.nodeType === 1) label.classList.add(step.kind === 'fact' || step.kind === 'stub' ? 'named' : 'rule');
-        li.append(before, label, after);
-      } else li.textContent = step.text;
-      return li;
-    });
-  }
   const onCanvas = (e, f) => { const box = canvas.getBoundingClientRect(); return f(e.pointerId, e.clientX - box.left, e.clientY - box.top); };
   /** A sheet laid over the plane, a ledger: it grows to hold what it says, and the plane
       with it; over it, the wheel zooms the plane; a drag on it, but not on a field or a control, moves
@@ -822,10 +792,10 @@
     drawTrail();
     showCard();
     if (trailing.hold) { trailing.hold = false; trailing.fresh = false; return; }
-    // where to look: the whole way, at first; then each question as it comes; and the goal at the end
-    if (trailing.fresh) { trailing.fresh = false; if (trailing.stay) trailing.stay = false; else if (qs.length) plane.flyToTrail(); else toGoal(); }
+    // where to look: the whole way, at first, or the ledger, where nothing is left to ask; then each
+    // question as it comes; and when the last is answered, nowhere new
+    if (trailing.fresh) { trailing.fresh = false; if (trailing.stay) trailing.stay = false; else if (qs.length) plane.flyToTrail(); else if (L.el) plane.toForm(L.id); }
     else if (trailing.away) return;
-    else if (!qs.length) toGoal();
     else if (trailing.current !== before) toQuestion(trailing.current);
   }
   function drawTrail() {
@@ -904,41 +874,8 @@
     const q = questions().find(x => x.key === key);
     if (q && q.declared) plane.flyToLine(q.declared.path, q.declared.line);
   }
-  function toGoal() {
-    const r = trailing.ledger && trailing.ledger.result, qs = (r && r.questions) || [], at = r && (r.goal_at || (qs[0] && qs[0].chain[0]));
-    if (at) plane.flyToLine(at.path, at.line);
-  }
-  /** What the goal comes to, in words. */
-  function verdict(r) {
-    const div = (cls, text) => Object.assign(document.createElement('div'), { className: cls, textContent: text });
-    const out = [];
-    if (r.decided === undefined) {                // an argument left open: each conclusion the rules come to
-      const found = r.found || [];
-      out.push(div('open', found.length ? `${found.length} found` : 'None found'));
-      if (!found.length) out.push(div('note', 'On these answers the rules come to no such conclusion.'));
-      return out;
-    }
-    if (!r.decided) {
-      out.push(div('open', 'Not decided'));
-      for (const i of r.issues || []) out.push(div('note', issue(i)));
-    } else {
-      out.push(div('note', `${r.goal}, as far as the rules are written:`));
-      out.push(div('amount', r.amount !== null ? r.amount : r.valued ? 'No amount' : r.holds ? 'Holds' : 'Does not hold'));
-      if (r.amount === null && r.valued) out.push(div('note', 'On these answers no rule comes to one.'));
-    }
-    if ((r.assumed || []).length) out.push(div('stub-note', `It rests on what was assumed where the law is not encoded yet: ${r.assumed.join('; ')}.`));
-    return out;
-  }
-  /** How a conclusion follows, to open. */
-  function howItFollows(proof, open, title) {
-    const d = document.createElement('details'), ol = document.createElement('ol');
-    d.open = open; ol.className = 'proof';
-    ol.append(...steps(proof));
-    d.append(Object.assign(document.createElement('summary'), { textContent: title || 'How it follows' }), ol);
-    return d;
-  }
-  /** The card: what the block chosen asks, or the goal and what it comes to, or what the interpreter
-      says; with a way to put the way away, and to the ledger. Not shown while it is put away. */
+  /** The card: what the block chosen asks, or what the interpreter says; with a way to put the way
+      away, and to the ledger. None where nothing is left to ask, or while it is put away. */
   function showCard() {
     const L = trailing.ledger;
     if (!L) { askEl.hidden = true; return; }
@@ -979,26 +916,9 @@
         parts.push(also);
       }
       askEl.anchor = q.declared;
-    } else if (r) {
-      left = 'Back at the goal';
-      if (trailing.note) parts.push(Object.assign(document.createElement('div'), { className: 'said', textContent: trailing.note }));
-      const result = document.createElement('div');
-      result.className = 'result';
-      result.append(...verdict(r));
-      parts.push(result);
-      if (r.decided !== undefined && (r.proof || []).length) parts.push(howItFollows(r.proof, true));
-      else if (r.decided === undefined) {
-        const found = document.createElement('ul');
-        found.className = 'found';
-        for (const f of r.found || []) {
-          const li = document.createElement('li');
-          li.append(f.shown + (f.amount !== null ? ` = ${f.amount}` : '') + (f.decided ? '' : ' (not decided)'));
-          if ((f.proof || []).length) li.append(howItFollows(f.proof, false));
-          found.append(li);
-        }
-        parts.push(found);
-      }
-      askEl.anchor = r.goal_at;
+    } else if (r && !trailing.note) {
+      askEl.hidden = true;                      // nothing left to ask: the ledger says what the goal comes to
+      return;
     } else {
       parts.push(Object.assign(document.createElement('div'), { className: 'said', textContent: trailing.note }));
       askEl.anchor = null;
