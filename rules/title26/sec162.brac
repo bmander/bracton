@@ -1,15 +1,20 @@
-public sec162 "Trade or business expenses, an educator's: 26 U.S.C. 162(a) (United States Code, 2024 edition)"
-# Section 162(a) of the income tax, as the 2024 edition prints it, so far as section 62(a)(2)(D)
-# reads it: the deduction it allows for the ordinary and necessary expenses of an educator's work,
-# which section 62 takes from gross income in arriving at adjusted gross income (sec62.brac), for an
-# eligible educator and up to a limit.
+public sec162 "Trade or business expenses, an employee's: 26 U.S.C. 162(a) (United States Code, 2024 edition)"
+# Section 162(a) of the income tax, as the 2024 edition prints it, so far as section 62 reads it:
+# the deduction it allows for the ordinary and necessary expenses of an employee's work that section
+# 62 takes from gross income in arriving at adjusted gross income (sec62.brac): an educator's, which
+# section 62(a)(2)(D) names, for an eligible educator and up to a limit; and jury pay an employee
+# remits to the employer in exchange for the pay for the time on the jury, which section 62(a)(13)
+# speaks of as "any deduction allowable under this chapter".
 #
 # A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
 # taxpayer, the couple, as in section 1; each spouse is named as a person on it.
 #
-# What is decided: the expenses section 162(a) allows of the two kinds section 62(a)(2)(D) names, in
-# the person's work as a kindergarten through grade 12 teacher, instructor, counselor, principal or
-# aide in a school, from what the taxpayer states the person paid or incurred.
+# What is decided:
+#   - the expenses section 162(a) allows of the two kinds section 62(a)(2)(D) names, in the person's
+#     work as a kindergarten through grade 12 teacher, instructor, counselor, principal or aide in a
+#     school, from what the taxpayer states the person paid or incurred;
+#   - the jury pay the person remitted to an employer during the taxable year, in exchange for the
+#     employer's paying the person compensation for the period of jury duty.
 #
 # Read into the text, where it does not say so in words:
 #   - performing services as an employee is a trade or business, as sections 62(a)(1) and (a)(2) and
@@ -17,11 +22,20 @@ public sec162 "Trade or business expenses, an educator's: 26 U.S.C. 162(a) (Unit
 #   - the expenses of the kinds section 62(a)(2)(D) describes, made in that work, are ordinary and
 #     necessary in it: books, supplies, equipment and supplementary materials used in the classroom,
 #     and courses related to the curriculum taught or to its students;
+#   - jury pay remitted to an employer in exchange for the employer's paying the person for the
+#     period of jury duty is paid in carrying on that trade or business: it is what the person gives
+#     for the pay of the period. Congress allowed it as a deduction by a section of its own, section
+#     220, from 1987, and struck that section in 1990 as an "unnecessary section" (Pub. L. 101-508,
+#     section 11802(e)), rewriting section 62(a)(13) to take in "any deduction allowable under this
+#     chapter" for it: the deduction is read here as section 162(a)'s. Were it not, section 212
+#     would allow it, as an expense for the production of income; either way it is deducted once.
+#     What was remitted is deducted in the year it was paid over, up to the jury pay it was part of;
 #   - an expense paid under a reimbursement or other expense allowance arrangement with an employer
 #     is not stated here, but under section 62(a)(2)(A): "Nothing in this section shall permit the
 #     same item to be deducted more than once" (section 62).
-# Taken as the taxpayer states it: what the person paid or incurred during the taxable year, of each
-# kind.
+# Taken as the taxpayer states them: what the person paid or incurred during the taxable year, of
+# each kind; the jury pay the person remitted. The jury pay itself is gross income, stated as an
+# item of the kind :other (sec61.brac).
 # Not encoded: the rest of section 162, and the other sections that deny a deduction section 162(a)
 # would allow, or put it off (sections 262, 263 and 274 among them): an expense one of them reaches
 # is taken not to be stated.
@@ -37,9 +51,15 @@ fact educator_paid(Taxpayer, Person, Year, Kind) = Amount
     "what the person paid or incurred during the taxable year in the person's work as a kindergarten through grade 12 teacher, instructor, counselor, principal or aide in a school, other than under a reimbursement or other expense allowance arrangement with an employer: :development, for participating in professional development courses related to the curriculum the person teaches or to its students; :classroom, for books, supplies (other than nonathletic supplies for courses in health or physical education), computer equipment and related software and services, other equipment, and supplementary materials used in the classroom"
     asks "In {Year}, what did {Person} pay, as a K-12 teacher, instructor, counselor, principal or aide, for {Kind}? Only what no employer reimbursed." or "Nothing"
     attested by Taxpayer
+fact jury_pay_remitted(Taxpayer, Person, Year) = Amount
+    "what the person remitted to the person's employer during the taxable year, of any payment the person received for the discharge of jury duty, in exchange for the employer's paying the person compensation for the period the person was performing jury duty"
+    asks "In {Year}, how much of the pay for serving on a jury did {Person} hand over to an employer, in exchange for the employer paying {Person} for the time on the jury?" or "Nothing"
+    attested by Taxpayer
 
 term educator_expenses(Taxpayer, Person, Year, Kind) = Amount
     "the deductions section 162 allows that consist of the person's expenses of the kind section 62(a)(2)(D) names: :development, by reason of participating in professional development courses related to the curriculum the person teaches or to its students; :classroom, for books, supplies (other than nonathletic supplies for courses in health or physical education), computer equipment and related software and services, other equipment, and supplementary materials used in the classroom"
+term jury_pay_162(Taxpayer, Person, Year) = Amount
+    "the deduction section 162 allows by reason of the person's remitting jury pay to the employer in exchange for the employer's paying the person compensation for the period of jury duty"
 
 rule 162(a) "an educator's expenses in the work: ordinary and necessary, paid or incurred during the taxable year in carrying on the trade or business"
     cites "There shall be allowed as a deduction all the ordinary and necessary expenses paid or incurred during the taxable year in carrying on any trade or business"
@@ -47,3 +67,10 @@ rule 162(a) "an educator's expenses in the work: ordinary and necessary, paid or
     educator_expenses(T, P, Y, K) = Amount
     when
         educator_paid(T, P, Y, K) = Amount
+
+rule 162(a)-jury-pay "jury pay remitted to the employer for the pay of the period: paid during the taxable year in carrying on the trade or business of working as its employee"
+    cites 162(a) "There shall be allowed as a deduction all the ordinary and necessary expenses paid or incurred during the taxable year in carrying on any trade or business"
+    cites 62(a)(13) "Any deduction allowable under this chapter by reason of an individual remitting any portion of any jury pay to such individual's employer in exchange for payment by the employer of compensation for the period such individual was performing jury duty"
+    jury_pay_162(T, P, Y) = Amount
+    when
+        jury_pay_remitted(T, P, Y) = Amount
