@@ -9,7 +9,8 @@
 //!
 //! Needs poppler's pdftoppm, pdftotext and pdftocairo, cwebp, curl, and the wasm32-unknown-unknown
 //! target, for the interpreter the form runs on. What it fetches is kept in site/cache, and the
-//! site is written to site/build: a static folder, as GitHub Pages serves one.
+//! site is written to site/build: a static folder, as GitHub Pages serves one: the front page, the
+//! README, at its top, and the edition under irs/.
 //!
 //! The pictures do not depend on what is encoded: only data.js changes when a rule cites something new.
 //!   a{W}_{N}.webp   pages W pixels wide, in reading order, many to a file, for when they are small
@@ -29,6 +30,7 @@ fn compiled(cell: &'static std::sync::OnceLock<regex::Regex>, pattern: &str) -> 
 }
 
 mod cites;
+mod landing;
 mod usc;
 
 use image::{imageops, GrayImage};
@@ -62,7 +64,8 @@ struct Site {
     here: PathBuf,
     root: PathBuf,
     cache: PathBuf,
-    out: PathBuf,
+    top: PathBuf, // the site: its front page, and the edition under it
+    out: PathBuf, // the edition: irs/
     title: Json,
     pages: usize,
     rules: IndexMap<String, Vec<String>>,
@@ -111,7 +114,7 @@ impl Site {
         let notes = encoded["notes"].as_object().unwrap().iter()
             .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())).collect();
         Site {
-            cache: here.join("cache"), out: here.join("build"), pages: title["pages"].as_u64().unwrap() as usize,
+            cache: here.join("cache"), top: here.join("build"), out: here.join("build").join("irs"), pages: title["pages"].as_u64().unwrap() as usize,
             here, root, title, rules, notes,
         }
     }
@@ -625,6 +628,23 @@ fn texts(site: &Site, pdf: &Path) {
 }
 
 /// A short hash of built files, to put in the address they are asked for at.
+/// A build from before the edition moved under irs/: what it made (the pictures, the PDFs, the text
+/// of the pages, which take long to make again) is moved there, rather than made again beside it.
+fn moved_under(site: &Site) {
+    if site.out.exists() || !site.top.exists() {
+        return;
+    }
+    std::fs::create_dir_all(&site.out).unwrap();
+    for entry in std::fs::read_dir(&site.top).unwrap().flatten() {
+        let from = entry.path();
+        if from == site.out {
+            continue;
+        }
+        let to = site.out.join(entry.file_name());
+        std::fs::rename(&from, &to).unwrap_or_else(|e| fail(format!("{} to {}: {}", from.display(), to.display(), e)));
+    }
+}
+
 fn stamp(site: &Site, names: &[&str]) -> String {
     let mut h = Sha256::new();
     for name in names {
@@ -697,6 +717,7 @@ fn main() {
         println!("{} cites, {} passages, all found as printed", cites, passages.len());
         return;
     }
+    moved_under(&site);
     std::fs::create_dir_all(&site.out).unwrap();
     let pdf = site.fetched("title.pdf", site.title["pdf"].as_str().unwrap());
     let (files, passages) = located(&site, &pdf);
@@ -722,6 +743,10 @@ fn main() {
     for name in ["plane.js", "find.js", "engine.js"] {
         write(&site.out.join(name), read(&site.here.join(name)));
     }
+    // the icon in the tab: the section sign on a sheet, and a picture of it for a browser that takes no SVG
+    for name in ["favicon.svg", "favicon.png"] {
+        std::fs::copy(site.here.join(name), site.out.join(name)).unwrap_or_else(|e| fail(format!("{}: {}", name, e)));
+    }
     engine(&site);
     // the form's presets: the list in the data, each scenario's answers fetched when it is chosen
     let presets: Json = serde_json::from_str(&read(&site.here.join("presets.json"))).unwrap();
@@ -738,12 +763,21 @@ fn main() {
     for name in ["data.js", "plane.js", "find.js"] {
         page = page.replace(&format!("<script src=\"{}\">", name), &format!("<script src=\"{}?v={}\">", name, stamp(&site, &[name])));
     }
+    for name in ["favicon.svg", "favicon.png"] {
+        page = page.replace(&format!("href=\"{}\"", name), &format!("href=\"{}?v={}\"", name, stamp(&site, &[name])));
+    }
     write(&site.out.join("index.html"), format!(
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n\
          <style>body{{margin:0}}[hidden]{{display:none!important}}</style>\n{}</body>\n</html>\n",
         page.replacen("</style>\n", "</style>\n</head>\n<body>\n", 1)));
-    write(&site.out.join(".nojekyll"), "");
+    write(&site.top.join(".nojekyll"), "");
+    // the front page: the README, with the ways on to the edition and to the source
+    for name in ["favicon.svg", "favicon.png"] {
+        std::fs::copy(site.out.join(name), site.top.join(name)).unwrap_or_else(|e| fail(format!("{}: {}", name, e)));
+    }
+    let icon = |name: &str| format!("{}?v={}", name, stamp(&site, &[name]));
+    write(&site.top.join("index.html"), landing::page(&read(&site.root.join("README.md")), &icon("favicon.svg"), &icon("favicon.png")));
     if images || !site.out.join(format!("a{}_0.webp", WIDTHS[0])).exists() {
         pictures(&site, &pdf);
     }
