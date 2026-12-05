@@ -640,10 +640,11 @@
       bounds.h = Math.max(H, f.y + f.h) - bounds.y;
       draw();
     };
-    /** What the page does over the canvas, as the canvas would do it: zoom at a point, and pan. */
+    /** What the page does over the canvas, as the canvas would do it: zoom at a point, pan, and pinch. */
     plane.wheel = (mx, my, deltaY, deltaMode, ctrl) =>
       zoomAt(mx, my, Math.exp(-deltaY * (deltaMode === 1 ? 32 : 1) * (ctrl ? 0.012 : 0.0022)));
     plane.panBy = (dx, dy) => { anim = null; cam.x -= dx / cam.k; cam.y -= dy / cam.k; clampView(); draw(); };
+    plane.zoomAt = (mx, my, factor) => zoomAt(mx, my, factor);
     function zoomed(f) {
       const k = Math.min(maxK(), Math.max(minK(), cam.k * f));
       const cx = cam.x + vw / 2 / cam.k, cy = cam.y + vh / 2 / cam.k;
