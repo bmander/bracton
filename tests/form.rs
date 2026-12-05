@@ -480,6 +480,21 @@ fn a_term_worked_out_only_when_asked_of_is_found_for_an_open_argument() {
 }
 
 #[test]
+fn what_each_rule_on_the_way_binds() {
+    deep(|| {
+        // the rule for an age, where it stops to ask for the taxable year's last day, and where it holds
+        let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
+        let born = json!({"pred": "born", "args": ["you"], "value": "1990-06-15"});
+        let env_of = |r: &Json, label: &str| r["bound"].as_array().unwrap().iter().find(|b| b["label"] == json!(label)).map(|b| b["env"].clone());
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born.clone()], "denied": []}));
+        assert_eq!(env_of(&r, "sec1/age"), Some(json!({"P": "you", "Y": "2024", "Born": "1990-06-15"})));
+        let denied = json!([{"pred": "fiscal_year", "pattern": ["you", "2024"]}, {"pred": "short_return", "pattern": ["you", "2024"]}]);
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": denied}));
+        assert_eq!(env_of(&r, "sec1/age"), Some(json!({"P": "you", "Y": "2024", "Born": "1990-06-15", "End": "2024-12-31", "Years": "34"})));
+    })
+}
+
+#[test]
 fn a_goal_the_rules_cannot_take() {
     deep(|| {
         let r = ask(&json!({"year": 2024, "goal": {"pred": "no_such_term", "args": []}, "facts": [], "denied": []}));

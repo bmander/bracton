@@ -258,10 +258,16 @@ adjustments read (only those, so the interpreter does not work out every other y
 each case's answers, works the tax out answering no to whatever else is asked, and keeps the scenario
 where the tax comes out as Direct File's (`site/presets.json`).
 
-A term is worked out from where it is written. A right click
-on a name on a sheet (a click, where it is defined or used in more than one place) lists it with
-its arguments, filled in with `you` and the year where they are those, and the rest left for the
-answers to name: `qualifying_child(you, ?, 2024)` asks who. Work it out, and a ledger is laid on
+A term is worked out from where it is written, by filling it in: a tap on a parameter of a term's
+declaration, or of the conclusion of a rule, opens a field over it, the line written again as slots
+(`age_at_close([Person], [Year])`); with the last filled in, the term is a goal of the ledger chosen,
+beside any others, worked out on the same answers, or, with none chosen, of a new ledger. A
+term's declaration is filled in with each goal and what it comes to, `age_at_close([brandon],
+[2024]) = [42]` (`?` while something is still asked), and an ✕ takes a goal out, beside another. A
+slot left empty, `?`, is for the answers to name. And each rule on the way is written out with what
+its variables are bound to, as far as the walk has come: `born([brandon]) = [1982-08-27]`, `[42] =
+year([2024-12-31]) - year([1982-08-27])`; `form::ask` gives them as `bound`, from each application
+of a rule the goal rests on and from where the walk stopped in it to ask. A ledger is laid on
 the plane, in a column to the right of the pages, level with the goal: a sheet that keeps the
 answers given toward it, as the ledger they make, in Bracton, and says what the goal comes to, or that
 it is incomplete while something is still to be asked. The ledger chosen (a click on it, which

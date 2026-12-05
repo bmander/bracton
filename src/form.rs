@@ -24,7 +24,8 @@
 //! ask(root, r#"{"year": 2024, "goal": {"pred": "earned_income", "args": ["you", "2024"]}, "facts": [], "denied": []}"#)
 //! ```
 
-use crate::engine::{Model, Suppose};
+use crate::engine::{Env, Ground, Model, Suppose};
+use indexmap::IndexMap;
 use crate::interview::{none_wording, wording, Interview, Question};
 use crate::lang::{self, Decl, Expr, Program};
 use crate::names;
@@ -682,7 +683,7 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     let program = Rc::new(lang::load(&path, Some(&open(loaded(root, year, &text)))).map_err(|e| e.to_string())?);
     let mut model = Model::new(program.clone(), None, Suppose::new());
     let pred: &str = &goal.pred;
-    let (asked_now, shown) = {
+    let (asked_now, shown, reached) = {
         let mut interview = Interview::new(&mut model, denied);
         let asked_now = interview.questions(pred, &wanted);
         let mut shown = vec![];
@@ -690,7 +691,8 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
             let chain = interview.chain.get(q).cloned().unwrap_or_default();
             shown.push(question(root, &program, q, interview.why.get(q).copied(), &chain, &facts)?);
         }
-        (asked_now, shown)
+        let reached = interview.reached.clone();
+        (asked_now, shown, reached)
     };
     let named = |args: &[Option<Value>]| format!("{}({})", pred,
         args.iter().map(|a| a.as_ref().map(|v| v.to_string()).unwrap_or_else(|| "?".into())).collect::<Vec<_>>().join(", "));
@@ -711,6 +713,7 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     out.insert("valued".into(), json!(valued));
     out.insert("names".into(), json!(used_names(&program, &facts)?));
     out.insert("questions".into(), Json::Array(shown));
+    let mut goal_keys: Vec<Vec<Value>> = vec![];
     if asked_now.is_empty() {
         // each conclusion the goal comes to: the one, where every argument is known; where some are
         // left open, every one the rules come to, with the arguments that make it
@@ -762,6 +765,7 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
             }
             keys
         };
+        goal_keys = keys.clone();
         let mut found = vec![];
         for key in &keys {
             found.push(concluded(root, &mut model, pred, key));
@@ -775,7 +779,49 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
         }
         out.insert("found".into(), Json::Array(found));
     }
+    out.insert("bound".into(), bound(root, &mut model, pred, &goal_keys, reached));
     Ok(Json::Object(out).to_string())
+}
+
+/// What each rule on the way to the goal binds its variables to, for the page to write in its lines:
+/// where the walk stopped in it to ask something, as the interview found it; and, over that, where it
+/// holds, in each application of it the goal's conclusions rest on, the first of each rule's.
+fn bound(root: &Path, model: &mut Model, pred: &str, keys: &[Vec<Value>], reached: IndexMap<usize, Env>) -> Json {
+    let mut by_rule: IndexMap<usize, Env> = reached;
+    let mut todo: Vec<usize> = vec![];
+    for key in keys {
+        if let Some(cell) = model.cell(pred, key) {
+            todo.extend(cell.holding.iter().copied());
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    let mut held: IndexMap<usize, Env> = IndexMap::new();
+    while let Some(i) = todo.pop() {
+        if !seen.insert(i) || seen.len() > 2000 {
+            continue;
+        }
+        let inst = &model.insts[i];
+        if let Some(r) = inst.rule {
+            held.entry(r).or_insert_with(|| inst.env.clone());
+        }
+        for g in &inst.premises {
+            match g {
+                Ground::Read(j) => todo.push(*j),
+                Ground::Total { insts, .. } => todo.extend(insts.iter().copied()),
+                _ => {}
+            }
+        }
+    }
+    for (r, env) in held {
+        by_rule.insert(r, env);
+    }
+    let program = model.program.clone();
+    Json::Array(by_rule.into_iter().map(|(r, env)| {
+        let mut m = match rule_at(root, &program, r) { Json::Object(m) => m, _ => Map::new() };
+        let vars: Map<String, Json> = env.0.iter().map(|(n, v)| (n.to_string(), json!(show(v)))).collect();
+        m.insert("env".into(), Json::Object(vars));
+        Json::Object(m)
+    }).collect())
 }
 
 /// What the rules conclude of pred(args), as the page shows it: whether it is decided, whether it

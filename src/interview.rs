@@ -123,6 +123,8 @@ pub struct Interview<'m> {
     pub chain: IndexMap<Question, Vec<usize>>,
     sums: HashMap<usize, Vec<Atom>>,    // a rule: the atoms it aggregates
     walking: Vec<usize>,                // the rules being walked down, from the goal
+    /// Each rule the walk stopped in to ask something, with what its variables were bound to there.
+    pub reached: IndexMap<usize, Env>,
 }
 
 impl<'m> Interview<'m> {
@@ -136,7 +138,7 @@ impl<'m> Interview<'m> {
             }
         }
         Interview { model, program, denied, rules, memo: HashMap::new(), why: IndexMap::new(), chain: IndexMap::new(),
-                    sums: HashMap::new(), walking: vec![] }
+                    sums: HashMap::new(), walking: vec![], reached: IndexMap::new() }
     }
 
     /// A word whose law is not encoded: what it comes to is asked, and assumed.
@@ -275,7 +277,10 @@ impl<'m> Interview<'m> {
 
     /// Whether the walk down the rule waits for an answer: it does not wait on "are there more?",
     /// but goes on with what is known, so that what turns on each answer is asked too.
-    fn ask(&mut self, asked: Vec<Question>, found: &mut Vec<Question>, rule: usize) -> bool {
+    fn ask(&mut self, asked: Vec<Question>, found: &mut Vec<Question>, rule: usize, env: &Env) -> bool {
+        if !asked.is_empty() {
+            self.reached.entry(rule).or_insert_with(|| env.clone());
+        }
         for q in &asked {
             self.why.entry(q.clone()).or_insert(rule);
             if !self.chain.contains_key(q) {
@@ -297,7 +302,7 @@ impl<'m> Interview<'m> {
             if let Some(h) = &program.rules[rule].head {
                 for (atom, aggregated) in reads(&h.value) {
                     let asked = self.needs(&atom, &env, visiting, counted, aggregated)?;
-                    self.ask(asked, found, rule);
+                    self.ask(asked, found, rule, &env);
                 }
             }
             return Ok(());
@@ -306,7 +311,7 @@ impl<'m> Interview<'m> {
             Premise::Atom(lit) => {
                 let summed = self.summed(rule, lit);
                 let asked = self.needs(lit, &env, visiting, counted, summed)?;
-                if self.ask(asked, found, rule) {
+                if self.ask(asked, found, rule, &env) {
                     return Ok(());
                 }
                 let hits = match self.model.lookup(lit, &env) {
@@ -325,7 +330,7 @@ impl<'m> Interview<'m> {
             Premise::Not(atom, where_) => {
                 let pattern = self.pattern(&atom.args, &env);
                 let asked = self.need(&atom.pred, pattern, visiting, false)?;
-                if self.ask(asked, found, rule) {
+                if self.ask(asked, found, rule, &env) {
                     return Ok(());
                 }
                 if let Ok(hits) = self.model.lookup(atom, &env) {
@@ -346,7 +351,7 @@ impl<'m> Interview<'m> {
                 // what it aggregates, and the terms whose values it reads, come first
                 for (atom, aggregated) in reads(c) {
                     let asked = self.needs(&atom, &env, visiting, counted, aggregated)?;
-                    if self.ask(asked, found, rule) {
+                    if self.ask(asked, found, rule, &env) {
                         return Ok(());
                     }
                 }

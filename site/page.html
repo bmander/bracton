@@ -143,13 +143,7 @@
   .names .gloss { grid-column: 1 / -1; font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
   .names li button:hover .gloss, .names li button:hover .page, .names li button:hover .what span { color: var(--page-ink); }
   /* a name the rules conclude, to be worked out: its arguments, each given or left open */
-  .names .work { margin: 2px 12px 8px; }
-  .names .work .call { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font: 12.5px/1.4 var(--mono); }
-  .names .work input { width: 8.5ch; padding: 3px 5px; font: 12.5px var(--mono); color: var(--ink); background: var(--well);
                        border: 1px solid var(--line); border-radius: 3px; }
-  .names .work input:focus { outline: none; border-color: var(--pen); box-shadow: 0 0 0 1px var(--pen); }
-  .names .work p { margin: 4px 0 6px; font-size: 12px; color: var(--ink-soft); }
-  .names .work button.go { margin-top: 6px; padding: 4px 12px; border-radius: 3px; background: var(--trail); color: #fff; font-weight: 600; font-size: 13px; }
 
   /* A ledger: a sheet laid on the plane to the right of the pages for each term worked out, keeping
      the answers given toward it; the one chosen is ringed, and its way shown on the plane. */
@@ -280,55 +274,20 @@
     }
     return [head, list];
   }
-  /** What an argument of a goal is first filled in with: you, for whoever the tax is of; the year
-      of the ledger chosen or last made, for a year; and nothing, left open for the answers to name, otherwise. */
-  function guess(param) {
-    const p = param.toLowerCase();
-    if (/^(taxpayer|individual|filer|t)$/.test(p)) return 'you';
-    if (/^(year|y|taxable_year|tax_year)$/.test(p)) {      // the year of the ledger chosen, or of the last one made
-      const L = trailing.ledger || ledgers[ledgers.length - 1];
-      return L ? yearOf(L.goal) : YEAR;
-    }
-    return /^[A-Z_]/.test(param) ? '' : param;          // a value the rule itself writes, as 1993
-  }
-  /** To work a name out: its arguments, each filled in or left open, and a button. */
-  function workOut(found) {
-    const box = document.createElement('div'), call = document.createElement('div'), go = document.createElement('button');
-    box.className = 'work'; call.className = 'call';
-    const inputs = found.params.map(p => {
-      const i = document.createElement('input');
-      i.value = guess(p); i.placeholder = p.toLowerCase(); i.spellcheck = false; i.title = p + ': leave it empty for the answers to name';
-      i.setAttribute('aria-label', p);
-      return i;
-    });
-    call.append(found.name + '(');
-    inputs.forEach((i, n) => call.append(...(n ? [', '] : []), i));
-    call.append(')');
-    go.type = 'button'; go.className = 'go'; go.textContent = 'Work it out';
-    const start = () => { close(); startTrail({ pred: found.name, args: inputs.map(i => i.value.trim() || null) }); };
-    go.addEventListener('click', start);
-    for (const i of inputs) i.addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
-    box.append(call, Object.assign(document.createElement('p'), { textContent:
-      'Draws the way from it down the rules to each fact it needs, and asks each there. An argument left empty is for the answers to name.' }), go);
-    return [Object.assign(document.createElement('h3'), { textContent: 'Work it out' }), box];
-  }
   plane.onnames = (found, x, y) => {
     const title = document.createElement('h2');
     title.textContent = found.name;
     const defined = listed(found.defined.some(d => d.kind === 'rule' || d.kind === 'table') ? 'Defined by' : 'Declared', found.defined);
     const used = listed('Used by', found.used);
-    const work = found.workable ? workOut(found) : [];
-    // clicked where it is defined, its uses come first; clicked where it is used, its definitions do;
-    // asked for with a right click, working it out comes first
+    // clicked where it is defined, its uses come first; clicked where it is used, its definitions do
     const lists = found.defines ? [...used, ...defined] : [...defined, ...used];
-    names.replaceChildren(title, ...(found.work ? [...work, ...lists] : [...lists, ...work]));
+    names.replaceChildren(title, ...lists);
     names.scrollTop = 0;
     names.hidden = false;
     const box = canvas.getBoundingClientRect();
     names.style.left = Math.max(16, Math.min(x + 14, box.width - names.offsetWidth - 16)) + 'px';
     names.style.top = Math.max(12, Math.min(y + 14, box.height - names.offsetHeight - 12)) + 'px';
-    const first = found.work && names.querySelector('.work input');
-    (first || names).focus();
+    names.focus();
   };
   canvas.addEventListener('pointerdown', close);
   canvas.addEventListener('wheel', close, { passive: true });
@@ -484,14 +443,17 @@
   // each ledger kept under a key of its own, so that two pages open at once keep each other's
   const STORE = 'bracton-ledger:';
   function save(L) {
-    try { localStorage.setItem(STORE + L.id, JSON.stringify({ id: L.id, made: L.made, goal: L.goal, facts: L.facts, denied: L.denied, example: L.example })); }
+    try { localStorage.setItem(STORE + L.id, JSON.stringify({ id: L.id, made: L.made, goal: L.goal, goals: L.goals, facts: L.facts, denied: L.denied, example: L.example })); }
     catch (e) { /* a browser that keeps nothing: the ledgers last as long as the page */ }
   }
   function forget(L) { try { localStorage.removeItem(STORE + L.id); } catch (e) { /* as above */ } }
-  function newLedger(goal, seed, id, made) {
-    const L = { id: id || `ledger-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, made: made || Date.now(), goal,
+  function newLedger(goal, seed, id, made, goals) {
+    const L = { id: id || `ledger-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, made: made || Date.now(),
+                goals: goals && goals.length ? goals : [goal],
                 facts: seed ? JSON.parse(JSON.stringify(seed.facts)) : [], denied: seed ? JSON.parse(JSON.stringify(seed.denied)) : [],
-                result: null, asked: 0, lastGiven: null, el: null, laid: false };
+                result: null, results: [], asked: 0, lastGiven: null, el: null, laid: false };
+    // its first goal: what it is named and found by
+    Object.defineProperty(L, 'goal', { get() { return this.goals[0]; } });
     ledgers.push(L);
     return L;
   }
@@ -518,6 +480,7 @@
   /** Put the way away: nothing chosen, the card gone; the ledger stays. */
   function stopTrail() {
     closeSlot(false);
+    trailing.stating = {}; trailing.drafts = {};
     const L = trailing.ledger;
     trailing.ledger = null;
     askEl.hidden = true;
@@ -557,7 +520,33 @@
   function askLedger(L) {
     const id = ++L.asked;
     if (!L.result && trailing.ledger === L) noted(answered ? 'Working it out…' : 'Starting the interpreter in this page: a few megabytes to fetch the first time…');
-    request({ year: yearOf(L.goal), goal: L.goal, facts: L.facts, denied: L.denied }).then(reply => { if (id === L.asked) ledgerHeard(L, reply); });
+    Promise.all(L.goals.map(goal => request({ year: yearOf(goal), goal, facts: L.facts, denied: L.denied })))
+      .then(replies => { if (id === L.asked) ledgerHeard(L, together(L, replies)); });
+  }
+  /** What a ledger's goals come to, asked of each on the same answers, as one reply: each goal's own
+      kept apart (L.results); what they ask, each question once, with the goal it was first come to
+      from; what each rule on the way binds; and the ledger the answers make, with each file any goal
+      uses. A goal that cannot be worked out, beside others, is taken out of the ledger, and said so. */
+  function together(L, replies) {
+    const error = replies.find(r => r.error);
+    if (error) return error;
+    let results = replies.map(r => r.result);
+    const refused = results.find(r => r && r.problem && !r.goal_problem);
+    if (refused) return { result: refused };
+    const bad = results.map((r, i) => r && r.goal_problem ? i : -1).filter(i => i >= 0);
+    if (bad.length && bad.length < results.length) {
+      L.dropped = bad.map(i => `${goalText(L.goals[i])} cannot be worked out: ${results[i].problem}.`).join(' ');
+      L.goals = L.goals.filter((_, i) => !bad.includes(i));
+      results = results.filter((_, i) => !bad.includes(i));
+      save(L);
+    } else if (bad.length) return { result: results[bad[0]] };
+    L.results = results;
+    const seen = new Set(), questions = [];
+    results.forEach((r, g) => (r.questions || []).forEach(q => { if (!seen.has(q.key)) { seen.add(q.key); questions.push(Object.assign({}, q, { goal: g })); } }));
+    const uses = [...new Set(results.flatMap(r => (r.ledger || '').match(/^use .*$/gm) || []))];
+    const ledger = (results[0].ledger || '').replace(/(^use .*\n)+/m, uses.join('\n') + '\n');
+    return { result: Object.assign({}, results[0], { questions, ledger, bound: results.flatMap(r => r.bound || []),
+                                                     names: [...new Set(results.flatMap(r => r.names || []))] }) };
   }
   function ledgerHeard(L, { result, error }) {
     answered = true;
@@ -586,10 +575,11 @@
       return;
     }
     L.result = result; L.problem = null;
+    const dropped = L.dropped; L.dropped = null;
     if (on) $('answer-names').replaceChildren(...(result.names || []).map(n => new Option(n.replace(/_/g, ' '), n.replace(/_/g, ' '))));
     lay(L);
     drawLedger(L);
-    if (on) { trailing.note = ''; trailShown(L); }
+    if (on) { trailing.note = dropped || ''; trailShown(L); }
   }
   /** The ledger's sheet on the plane, level with its goal, once where the goal is written is known. */
   function lay(L) {
@@ -627,10 +617,13 @@
     bin.addEventListener('click', () => deleteLedger(L));
     const head = Object.assign(document.createElement('div'), { className: 'kicker',
       textContent: L.example ? `Example: Direct File's ${L.example}` : 'Working out' });
-    const goal = Object.assign(document.createElement('h2'), { textContent: r ? r.goal : goalText(L.goal) });
-    const parts = [bin, head, goal];
-    if (r) parts.push(outcome(r));
-    else if (L.problem) parts.push(Object.assign(document.createElement('div'), { className: 'outcome', textContent: L.problem }));
+    const parts = [bin, head];
+    L.goals.forEach((g, i) => {
+      const ri = L.results[i] || (i === 0 ? r : null);
+      parts.push(Object.assign(document.createElement('h2'), { textContent: ri ? ri.goal : goalText(g) }));
+      if (ri) parts.push(outcome(ri));
+    });
+    if (!r && L.problem) parts.push(Object.assign(document.createElement('div'), { className: 'outcome', textContent: L.problem }));
     if (r && r.ledger) parts.push(Object.assign(document.createElement('pre'), { className: 'ledger', textContent: r.ledger.trim() }));
     // each answer as [what it says before the name, the name, after it]: the name leads to its declaration
     const items = [...L.facts.map((f, i) => [['', f.pred, `(${f.args.join(', ')})${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`],
@@ -713,10 +706,15 @@
   }
   function drawTrail() {
     const L = trailing.ledger, r = L && L.result;
+    if (!L) {                                   // no ledger: only a term being filled in, to work it out
+      plane.setTrail(Object.keys(trailing.stating).length ? { goals: [], questions: [], asking: askingOf([]) } : null);
+      return;
+    }
     if (!r) return;
     const qs = r.questions || [];
-    plane.setTrail({ goal: r.goal_at || (qs[0] && qs[0].chain[0]) || null, current: trailing.current, sheet: L.id,
-                     questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared })), said: saidOf(L), asking: askingOf(qs) });
+    plane.setTrail({ goals: goalsOf(L), current: trailing.current, sheet: L.id,
+                     questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared, goal: q.goal || 0 })), said: saidOf(L),
+                     asking: askingOf(qs), bound: r.bound || [] });
   }
   /** What the plane writes on the facts' declarations: each question still asked, the arguments the
       rules know and the slots left open, each with what is drafted in it, all to be changed; and each
@@ -747,12 +745,31 @@
     if (q) return q;
     const t = Object.values(trailing.stating).find(x => x.key === key);
     if (!t) return null;
+    if (t.term) return { key: t.key, pred: t.pred, stating: true, term: true, args: t.params.map(p => ({ name: p.name, describe: p.type || '', kind: /year/i.test(p.name) ? 'number' : 'name', value: null })), value: null };
     const spec = p => {
       const m = /^one\s+of\s*\((.*)\)$/.exec(p.type || '');
       const choices = m ? m[1].split(',').map(c => c.trim().replace(/^:/, '')).filter(Boolean).map(c => ({ value: c, label: c.replace(/_/g, ' ') })) : null;
       return { name: p.name, describe: p.type || '', kind: /year/i.test(p.name) ? 'number' : /amount/i.test(p.name) ? 'unit' : /day|date/i.test(p.name) ? 'date' : 'name', choices, value: null };
     };
     return { key: t.key, pred: t.pred, stub: t.stub, stating: true, args: t.params.map(spec), value: t.value ? spec({ name: t.value, type: '' }) : null };
+  }
+  /** A ledger's goals, for the plane: each where it is written, filled in with what it comes to, or
+      ? while something is still asked; one with an argument left open, once each it is found for. */
+  function goalsOf(L) {
+    const out = [], many = L.goals.length > 1;
+    L.goals.forEach((g, i) => {
+      const r = L.results[i] || (i === 0 ? L.result : null), qs = (r && r.questions) || [];
+      const at = r && (r.goal_at || (qs[0] && qs[0].chain[0])) || null;
+      const args = g.args.map(a => a === null ? '?' : String(a));
+      const row = (a, value) => out.push({ at, key: 'goal' + i, args: a, value, keep: !many });
+      if (!r || qs.length) row(args, null);
+      else if (r.decided === undefined) {
+        const found = r.found || [];
+        if (!found.length) row(args, 'none');
+        for (const f of found) row((f.shown.match(/\((.*)\)$/) || [, ''])[1].split(', '), f.amount !== null ? f.amount : 'holds');
+      } else row(args, r.amount !== null ? r.amount : r.valued ? 'none' : r.holds ? 'holds' : 'does not hold');
+    });
+    return out;
   }
   /** What a ledger says of each fact, for the plane to fill its declaration in with: each answer by
       its arguments and its value, as the ledger reads them, and each answer no by its pattern (null
@@ -782,12 +799,18 @@
   // the answer back. None of them moves the plane.
   plane.onsaid = hit => {
     const L = trailing.ledger;
-    if (!L) return;
     if (hit.kind === 'slot') return editSlot(hit.key, hit.slot, hit.rect);
     if (hit.kind === 'chip') return answerNow(hit.key, hit.act);
+    if (hit.kind === 'param' && !L && !hit.decl.term) return;
+    if (!L && hit.kind !== 'param') return;
+    if (hit.kind === 'dropgoal') {              // a goal taken out of the ledger, beside the others
+      const i = +hit.id.replace('goal', '');
+      if (L.goals.length > 1 && L.goals[i]) { L.goals.splice(i, 1); save(L); trailing.hold = true; changedLedger(L); }
+      return;
+    }
     if (hit.kind === 'param') {                 // any fact, stated: its line, its slots, and the field on the one tapped
       const d = hit.decl, key = 'state:' + d.pred;
-      trailing.stating[d.pred] = { key, pred: d.pred, stub: d.stub, params: d.params, value: d.value };
+      trailing.stating[d.pred] = { key, pred: d.pred, stub: d.stub, term: d.term, params: d.params, value: d.value };
       trailing.drafts[key] = trailing.drafts[key] || {};
       drawTrail();
       requestAnimationFrame(() => requestAnimationFrame(() => { const at = plane.slotAt(key, hit.slot); if (at) editSlot(key, hit.slot, at); }));
@@ -809,6 +832,17 @@
   };
   const questions = () => (trailing.ledger && trailing.ledger.result && trailing.ledger.result.questions) || [];
   const sameBlock = (a, b) => !!a && !!b && a.path === b.path && a.line === b.line;
+  /** A term with its arguments filled in: worked out, as a goal of the ledger chosen, beside its others,
+      on the same answers; or, with none chosen, of a new ledger. */
+  function addGoal(goal) {
+    const L = trailing.ledger;
+    if (!L) return startTrail(goal);
+    if (L.goals.some(g => goalText(g) === goalText(goal))) return;
+    L.goals.push(goal);
+    save(L);
+    trailing.hold = true;
+    changedLedger(L);
+  }
   /** A question answered at once: yes, with its arguments all known; or no (none, no more). */
   function answerNow(key, act) {
     const q = asking(key);
@@ -818,6 +852,7 @@
     trailing.current = key; trailing.currentAt = q.declared;
     delete trailing.drafts[key];
     const d = trailing.drafts[key] || {};
+    if (!trailing.ledger) return;
     if (act === 'yes') toLedger.give({ pred: q.pred, args: q.args.map((a, i) => d[i] || a.value), value: null, shown: q.key, stub: !!q.stub });
     else toLedger.deny({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key, said: q.none });
   }
@@ -892,6 +927,7 @@
     const args = q.args.map((a, i) => d[i] || a.value);
     delete trailing.drafts[key];
     if (q.stating) delete trailing.stating[q.pred];
+    if (q.term) { addGoal({ pred: q.pred, args }); return; }
     else { trailing.current = key; trailing.currentAt = q.declared; }
     if (q.stating) trailing.hold = true;
     toLedger.give({ pred: q.pred, args, value: q.value ? d.value : null, shown: q.stating ? `${q.pred}(${args.join(', ')})` : q.key, stub: !!q.stub });
@@ -999,7 +1035,7 @@
     kept.sort((a, b) => (a.made || 0) - (b.made || 0));
     for (const k of kept) {
       if (!k || !k.goal || !Array.isArray(k.facts) || !Array.isArray(k.denied)) continue;
-      const L = newLedger(k.goal, k, k.id, k.made);
+      const L = newLedger(k.goal, k, k.id, k.made, Array.isArray(k.goals) ? k.goals : null);
       if (typeof k.example === 'string') L.example = k.example;
       L.restored = true;
       if (!k.id) save(L);

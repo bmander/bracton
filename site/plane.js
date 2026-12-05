@@ -1000,17 +1000,75 @@
       // what the ledger chosen says of each fact declared here, over the declaration's description:
       // drawn after every block, so that one running past its block lies over the next
       if (fpx >= 3.4) for (const s of sheet.blocks) {
-        if (s.again) continue;
-        const a = trail.said.get(s.block), q = trail.asking.get(s.block);
-        if (a || q) factRows(sheet, s, a, q, FS, LH, cw);
-        else if (trail.sheet) params(sheet, s, LH, cw);
+        const env = trail.bound.get(s.block);
+        if (env) boundLines(s, env, FS, LH, cw, face);
+        if (env && !trail.goalRows.get(s.block)) continue;
+        if (s.again && !(s.block.decl && s.block.decl.n)) continue;
+        const goals = trail.goalRows.get(s.block);
+        const a = goals ? { pred: '', rows: goals.map(g => ({ id: g.key, args: g.args, value: g.value === null ? '?' : g.value, goal: true, keep: g.keep })), nos: [] } : trail.said.get(s.block);
+        const q = trail.asking.get(s.block);
+        if ((a || q) && !s.again) factRows(sheet, s, a, q, FS, LH, cw);
+        else if (!a && !q) params(sheet, s, LH, cw, !!trail.sheet);
       }
+    }
+    /** A rule's lines, each with a variable it binds written as a pill of its value, as far as the
+        sheet goes: what the rule has come to, there, for the goal. Words in quotes and comments are
+        left as they are; a line with nothing bound in it is left as it is. */
+    function boundLines(s, env, FS, LH, cw, face) {
+      const on = trail.kinds.get(s.block);
+      const tint = on ? colors[on === 'goal' ? 'trail-goal' : on === 'ask' ? 'trail-ask' : on === 'said' ? 'trail-said' : 'trail-way'] : colors.sheet;
+      const alpha = on === 'way' && !(trail.current && trail.current.blocks.has(s.block)) ? 0.55 : 1;
+      const right = SHEET - CODE_R + 8, PH_ = LH * 0.84, padX = cw * 0.5;
+      s.lines.forEach((line, li) => {
+        const ink = s.block.ink[line.n] || (s.block.ink[line.n] = inked(s.block, line.n));
+        const k = c => ink[line.from + c - line.pad];
+        const found = [];
+        for (const m of line.t.matchAll(/[A-Za-z_][A-Za-z0-9_]*/g)) {
+          if (m.index < line.pad || !/^[A-Z]/.test(m[0]) || !(m[0] in env)) continue;
+          if (k(m.index) === 'str' || k(m.index) === 'com' || line.t[m.index + m[0].length] === '(') continue;
+          found.push({ at: m.index, end: m.index + m[0].length, value: env[m[0]] });
+        }
+        if (!found.length) return;
+        const top = s.y + LH * (li + (s.again ? 1 : 0)), base = top + LH * 0.78, mid = top + LH / 2;
+        ctx.fillStyle = colors.sheet; ctx.fillRect(CODE_L - 4, top, right - CODE_L + 4, LH);
+        ctx.globalAlpha = alpha; ctx.fillStyle = tint; ctx.fillRect(CODE_L - 4, top, right - CODE_L + 4, LH); ctx.globalAlpha = 1;
+        let x = CODE_L + line.pad * cw, c = line.pad, cut = false;
+        const text = (from, to) => {
+          for (let i = from, end; i < to && !cut; i = end) {
+            const kind = k(i);
+            for (end = i + 1; end < to && k(end) === kind; end++);
+            const run = line.t.slice(i, end);
+            if (x + run.length * cw > right - cw) { cut = true; break; }
+            ctx.font = face[kind] || face['']; ctx.fillStyle = colors[INK[kind]] || colors['sheet-ink'];
+            ctx.fillText(run, x, base);
+            x += run.length * cw;
+          }
+        };
+        for (const f of found) {
+          text(c, f.at);
+          if (cut) break;
+          const w = f.value.length * cw + 2 * padX;
+          if (x + w > right - cw) { cut = true; break; }
+          ctx.beginPath(); ctx.roundRect(x, mid - PH_ / 2, w, PH_, PH_ / 2);
+          ctx.fillStyle = colors['sheet-lit']; ctx.fill(); ctx.strokeStyle = colors.trail; ctx.lineWidth = 1; ctx.stroke();
+          ctx.font = `600 ${FS}px ${MONO}`; ctx.fillStyle = colors['sheet-ink'];
+          ctx.fillText(f.value, x + padX, base);
+          x += w; c = f.end;
+        }
+        if (!cut) text(c, line.t.length);
+        if (cut) { ctx.font = face['']; ctx.fillStyle = colors['sheet-soft']; ctx.fillText('…', x, base); }
+      });
     }
     /** A declaration's parameters, as its first line writes them: each its name and type, where it
         starts on the line and how long its name is; and its value, if it has one. Null for what is not
         a fact or a stub. */
     function declaration(b) {
-      const line = b.lines[0], m = /^(fact|stub)\s+(\w+)\s*\(/.exec(line.trim());
+      let n = 0, line = b.lines[0], m = /^(fact|stub|term)\s+(\w+)\s*\(/.exec(line.trim());
+      if (!m && b.concludes && b.concludedOn !== undefined) {     // a rule: what it concludes, as a goal to work out
+        n = b.concludedOn; line = b.lines[n];
+        const h = new RegExp('^\\s*(' + b.concludes + ')\\s*\\(', 'i').exec(line);
+        if (h) m = [h[0], 'term', h[1]];
+      }
       if (!m) return null;
       const start = line.indexOf(m[2] + '(') + m[2].length + 1, out = [];
       let depth = 0, from = start, i = start;
@@ -1027,22 +1085,25 @@
       }).filter(p => p.name);
       const v = /^\s*=\s*(\w+)/.exec(line.slice(i + 1));
       const value = v ? { name: v[1], at: i + 1 + v[0].indexOf(v[1]), len: v[1].length } : null;
-      return { kind: m[1], pred: m[2], params, value };
+      return { kind: m[1], pred: m[2], params, value, n };
     }
     /** While a ledger is chosen, each parameter of a fact's declaration, and its value, can be tapped,
         to state the fact: where each lies is kept, for a tap to find. */
-    function params(sheet, s, LH, cw) {
+    function params(sheet, s, LH, cw, facts) {
       const d = s.block.decl === undefined ? (s.block.decl = declaration(s.block)) : s.block.decl;
-      const first = s.lines[0];
-      if (!d || !first || first.n !== 0) return;
+      if (!d || (d.kind !== 'term' && !facts)) return;
+      const li = s.lines.findIndex(l => l.n === d.n), first = s.lines[li];
+      if (!first || first.from !== 0) return;
+      const top = s.y + LH * (li + (s.again ? 1 : 0));
       const reach = first.from + first.t.length - first.pad;
-      const spec = { pred: d.pred, stub: d.kind === 'stub', params: d.params.map(p => ({ name: p.name, type: p.type })), value: d.value && d.value.name };
+      const spec = { pred: d.pred, stub: d.kind === 'stub', term: d.kind === 'term', params: d.params.map(p => ({ name: p.name, type: p.type })),
+                     value: d.kind === 'term' ? null : d.value && d.value.name };
       const at = (col, len, slot) => {
         if (col + len > reach) return;
-        trail.hits.push({ x: sheet.x + CODE_L + (col - first.from + first.pad) * cw - 2, y: sheet.y + s.y, w: len * cw + 4, h: LH, kind: 'param', slot, decl: spec });
+        trail.hits.push({ x: sheet.x + CODE_L + (col - first.from + first.pad) * cw - 2, y: sheet.y + top, w: len * cw + 4, h: LH, kind: 'param', slot, decl: spec });
       };
       d.params.forEach((p, i) => at(p.at, p.len, i));
-      if (d.value) at(d.value.at, d.value.len, 'value');
+      if (d.value && d.kind !== 'term') at(d.value.at, d.value.len, 'value');
     }
     /** A declaration filled in: from the name on, its first line written again for each question still
         asked of the fact, the arguments known in pills and each left open a slot named for it, to be
@@ -1066,7 +1127,7 @@
         rows = rows.slice(0, keep);
       }
       const lines = rows.length + (more ? 1 : 0);
-      const tint = colors[pending.some(q => !q.tmpl) ? 'trail-ask' : pending.length ? 'trail-way' : 'trail-said'];
+      const tint = colors[pending.some(q => !q.tmpl) ? 'trail-ask' : pending.length ? 'trail-way' : answers.some(r => r.goal) ? 'trail-goal' : 'trail-said'];
       // what was written there, put out of sight: the first line from the name on (from the keyword,
       // where a no comes first), and the lines under it that these take, or all of them
       const from = rows[0] && rows[0].no ? Math.max(CODE_L, x0 - 5 * cw) : x0;
@@ -1111,11 +1172,11 @@
             else if (v.value !== null && v.value !== undefined) pill(String(v.value), 'known', { kind: 'slot', key: row.key, slot: j });
             else pill(v.name, 'slot', { kind: 'slot', key: row.key, slot: j });
           } else if (v === null) word('_', ink);
-          else pill(v, row.no ? 'no' : 'given', { kind: 'again', id: row.id, slot: j });
+          else pill(v, row.no ? 'no' : 'given', row.goal ? null : { kind: 'again', id: row.id, slot: j });
         });
         word(')', ink);
         if (row.ask && row.value) { word(' = ', ink); pill(row.value.draft || row.value.name, row.value.draft ? 'draft' : 'slot', { kind: 'slot', key: row.key, slot: 'value' }); }
-        else if (!row.ask && row.value !== null && row.value !== undefined && !row.no) { word(' = ', ink); pill(row.value, 'given', { kind: 'again', id: row.id, slot: 'value' }); }
+        else if (!row.ask && row.value !== null && row.value !== undefined && !row.no) { word(' = ', ink); pill(row.value, row.goal && row.value === '?' ? 'slot' : 'given', row.goal ? null : { kind: 'again', id: row.id, slot: 'value' }); }
         // at the end: what answers the question at once, or the ✕ that takes an answer back
         ctx.textAlign = 'right';
         let end = right - cw * 0.5;
@@ -1130,12 +1191,12 @@
             trail.hits.push({ x: sheet.x + end, y: sheet.y + mid - PH_ / 2, w, h: PH_, kind: 'chip', key: row.key, act: chip.act });
             end -= cw * 0.8;
           }
-        } else {
+        } else if (!row.keep) {
           const xw = cw * 2.2;
           ctx.font = `400 ${FS}px ${SANS}`; ctx.fillStyle = colors['sheet-soft']; ctx.textAlign = 'center';
           const xx = Math.min(end - xw, x + cw * 1.2);
           ctx.fillText('✕', xx + xw / 2, base);
-          trail.hits.push({ x: sheet.x + xx, y: sheet.y + top, w: xw, h: LH, kind: 'drop', id: row.id });
+          trail.hits.push({ x: sheet.x + xx, y: sheet.y + top, w: xw, h: LH, kind: row.goal ? 'dropgoal' : 'drop', id: row.id });
         }
         ctx.textAlign = 'left';
       });
@@ -1165,7 +1226,10 @@
     // asks: block -> [question ids], current: { blocks } }
     // said: block -> what the ledger chosen says of the fact it declares, { rows: [{ label, value }], nos: [label] }
     // asking: block -> the questions it asks, each { key, pred, args: [{ value, name, draft }], value: { name, draft } | null, chips: [{ label, act }] }
-    const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null, sheet: null, said: new Map(), asking: new Map(), hits: [] };
+    // bound: block -> what its variables are bound to; goalRows: block -> the goals written by it, each
+    // { key, args, value } (value null while it is still worked out)
+    const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null, sheet: null, said: new Map(), asking: new Map(),
+                    bound: new Map(), goalRows: new Map(), hits: [] };
     /** Where a block lies on its own sheet, if it is set on one: its sheet, and the item there. */
     function lies(b) {
       for (const sheet of sheets.get(b.home) || []) for (const item of sheet.blocks)
@@ -1182,13 +1246,24 @@
         places of the rules it is come to by, and the place of its own declaration; or null, none. */
     plane.setTrail = t => {
       trail.kinds = new Map(); trail.edges = []; trail.asks = new Map(); trail.current = null; trail.sheet = t ? t.sheet || null : null;
-      trail.said = new Map(); trail.asking = new Map();
+      trail.said = new Map(); trail.asking = new Map(); trail.bound = new Map(); trail.goalRows = new Map();
       if (t) {
         const block = p => p && blockAt(p.path, p.line) ? blockAt(p.path, p.line).b : null;
-        const goal = block(t.goal), seen = new Map();
-        if (goal) trail.kinds.set(goal, 'goal');
+        // the goals: each at the term or rule it is written by, filled in there with what it comes to
+        const goals = (t.goals || [{ at: t.goal }]).map(g => Object.assign({}, g, { b: block(g.at) }));
+        const goal = goals.length ? goals[0].b : null, seen = new Map();
+        for (const g of goals) {
+          if (!g.b) continue;
+          trail.kinds.set(g.b, 'goal');
+          const d = g.b.decl === undefined ? (g.b.decl = declaration(g.b)) : g.b.decl;
+          if (g.args && d && d.n === 0) {           // a term's declaration, filled in; a rule's line says it already
+            if (!trail.goalRows.has(g.b)) trail.goalRows.set(g.b, []);
+            trail.goalRows.get(g.b).push(g);
+          }
+        }
         for (const q of t.questions) {
-          const asked = block(q.at), way = [goal, ...q.chain.map(block), asked].filter(Boolean);
+          const from = goals[q.goal || 0] ? goals[q.goal || 0].b : goal;
+          const asked = block(q.at), way = [from, ...q.chain.map(block), asked].filter(Boolean);
           const mine = q.id === t.current;
           way.forEach((b, i) => {
             if (b === asked && trail.kinds.get(b) !== 'goal') trail.kinds.set(b, 'ask');
@@ -1209,6 +1284,11 @@
           if (!b) continue;
           trail.said.set(b, Object.assign({ name: b.declares }, a, { name: (b.lines[0].match(/^\w+\s+(\w+)\s*\(/) || [])[1] || a.pred }));
           if (!trail.kinds.has(b)) trail.kinds.set(b, 'said');
+        }
+        // what each rule on the way binds its variables to, to be written in its lines
+        for (const bnd of t.bound || []) {
+          const b = block(bnd);
+          if (b && !trail.bound.has(b)) trail.bound.set(b, bnd.env);
         }
         // what is still asked, to be answered on the declaration of the fact it asks for
         for (const a of t.asking || []) {
@@ -1274,14 +1354,16 @@
       }
       ctx.globalAlpha = 1;
       // the sheet the goal is worked out on, tied to the goal
-      const on = trail.sheet && forms.find(f => f.id === trail.sheet), goal = [...trail.kinds].find(([, kind]) => kind === 'goal');
-      const g = on && goal && knot(goal[0], true);
+      const on = trail.sheet && forms.find(f => f.id === trail.sheet);
+      for (const [gb] of [...trail.kinds].filter(([, kind]) => kind === 'goal')) {
+      const g = on && knot(gb, true);
       if (g) {
         const x1 = sx(on.x), y1 = sy(on.y + Math.min(on.h / 2, 140)), x2 = sx(g.x), y2 = sy(g.y), dx = x2 - x1;
         ctx.strokeStyle = colors.trail; ctx.lineWidth = 2; ctx.globalAlpha = 0.9;
         ctx.setLineDash([8, 6]);
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + dx * 0.45, y1, x2 - dx * 0.45, y2, x2, y2); ctx.stroke();
         ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
       }
       // the goal ringed, and each question a mark, however small its sheet is drawn
       for (const [b, kind] of trail.kinds) {
