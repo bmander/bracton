@@ -105,6 +105,7 @@ types Taxpayer: party, Issuer: party, Lender: party, Person: party, Year: number
 fact mcc_program(Issuer, Program) = Elected
     "a qualified mortgage credit certificate program, as (c)(2)(A) defines one, of a State or political subdivision having the authority to issue qualified mortgage bonds (section 143(a)(1)); the calendar year for which it was established and the authority elected under (c)(2)(A)(ii) not to issue private activity bonds"
     attested by Issuer
+    defined in 25(c)(2)(A)
 fact mortgage_credit_certificate(Issuer, Taxpayer, Certificate, Program) = Day
     "the issuing authority issued the certificate to the taxpayer under the program, on the day, in connection with the acquisition, qualified rehabilitation or qualified home improvement of the taxpayer's principal residence, in the form the Secretary prescribes"
     attested by Issuer
@@ -118,6 +119,7 @@ fact certificate_revoked(Issuer, Certificate) = Day "the issuing authority revok
 fact requirements_unmet_25(Issuer, Certificate)
     "not all the requirements of subsections (c)(1), (d), (e), (f) and (i) of section 143, and of clauses (iv), (v) and (vii) of (c)(2)(A), were in fact met with respect to the indebtedness the certificate certifies"
     attested by Issuer or :secretary
+    defined in 143, 25(c)(2)(A)
 fact perjury_certification_25(Issuer, Certificate)
     "there is a certification, under penalty of perjury, that the requirements of (e)(2) are met with respect to that indebtedness"
     attested by Issuer
@@ -142,24 +144,29 @@ fact ceiling_reduction_waived_25(Issuer, Program)
 fact certified_debt_incurred(Taxpayer, Certificate) = Day
     "the day the taxpayer incurred the indebtedness the certificate specifies: to acquire the taxpayer's principal residence, or as a qualified home improvement loan or a qualified rehabilitation loan with respect to it (section 143(k)(4) and (5))"
     attested by Taxpayer
+    defined in 143(k)(4), 143(k)(5)
 fact certified_interest(Taxpayer, Certificate, Year, Lender, From, To) = Amount
     "interest paid or accrued by the taxpayer during the taxable year, to the lender, on the remaining principal of the certified indebtedness amount, attributable to the days From through To"
     attested by Taxpayer or Lender
 fact ceased_principal_residence(Taxpayer, Certificate) = Day
     "the day the residence to which the certificate relates ceased to be the taxpayer's principal residence (section 121)"
     attested by Taxpayer
+    defined in 121
 fact related_person_144(Taxpayer, Person, Year)
     "the person is a related person to the taxpayer, within the meaning of section 144(a)(3)(A), when the interest for the taxable year is paid or accrued"
     attested by Taxpayer
+    defined in 144(a)(3)(A)
 fact residence_share(Taxpayer, Certificate, Year) = Share
     "two or more persons hold interests in the residence to which the certificate relates, and the taxpayer's is this fraction of them all"
     attested by Taxpayer
 fact limitation_26a(Taxpayer, Year) = Amount
     "the limitation section 26(a) imposes for the taxable year on the credits of subpart A"
     attested by Taxpayer
+    defined in 26(a)
 fact other_subpart_a_credits_25(Taxpayer, Year) = Amount
     "the credits allowable under subpart A for the taxable year other than those of sections 23, 25 and 25D, less any part treated as a credit of subpart C"
     attested by Taxpayer
+    defined in 25(e)(1)(C)
 fact manufactured_home_space(Taxpayer, Certificate) = Feet
     "the residence to which the certificate relates is a manufactured home of a kind customarily used at a fixed location, with this many square feet of living space at the least"
     attested by Taxpayer

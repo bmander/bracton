@@ -24,7 +24,7 @@
   // ---- Bracton, coloured the way the editor grammar colours it
 
   const WORDS = new Set(('rule table fact term judgment event answer public use types link row when where not and or of for by ' +
-    'attested otherwise unencoded overrides disapplies cites source sum min max count latest over contradiction exclusive asks each').split(' '));
+    'attested defined otherwise unencoded overrides disapplies cites source sum min max count latest over contradiction exclusive asks each').split(' '));
   const TOKEN = /(#.*$)|("(?:[^"]|"")*")|([A-Za-z_][\w]*)|(\s+)|(.)/g;
 
   function tokens(line, first, concludes) {
@@ -329,6 +329,9 @@
     // the blocks with hits, and where in each line set on a sheet; and the hit gone to last.
     const found = { re: null, on: new Set(), hits: new Map(), blocks: new Set(), lines: new WeakMap(), current: null, busy: 0 };
     const NONE = Object.freeze([]);
+    // What is left to do, while it is shown: each block that is a stub, a rule or table whose law is
+    // `unencoded`, or a fact `defined in` a place whose law is not encoded and that it stands in for.
+    const todo = { shown: false, blocks: new Set(blocks.filter(b => b.todo)) };
     let dim = 1, dpr = 1, vw = 1, vh = 1, fitK = 0.01, ready = false, raf = 0, anim = null, tick = 0, moved = 0;
     let inks = 0;                               // bumped when the colours or fonts change: drawn text is stale
     const cam = { x: 0, y: 0, k: 0.01 };
@@ -539,7 +542,7 @@
     function readColors() {
       const style = getComputedStyle(canvas);
       for (const name of ['desk', 'ink', 'ink-soft', 'halo', 'page-ink', 'mark', 'wash', 'wash-strong', 'pen',
-                          'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit', 'sheet-stub', 'find', 'find-now',
+                          'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit', 'sheet-stub', 'todo', 'todo-strong', 'find', 'find-now',
                           'trail', 'trail-out', 'trail-goal', 'trail-way', 'trail-ask', 'trail-ask-optional', 'trail-said', 'trail-said-ink'])
         colors[name] = style.getPropertyValue('--' + name).trim() || '#888';
       dim = parseFloat(style.getPropertyValue('--page-dim')) || 1;
@@ -936,8 +939,10 @@
       const snap = w < 40 ? v => Math.round(v * dpr) / dpr : v => v;
       const x0 = snap(sx(sheet.x)), y0 = snap(sy(sheet.y)), fpx = FS * k;
       const hit = sheet.blocks.some(s => found.blocks.has(s.block));
+      const left = todo.shown && sheet.blocks.some(s => todo.blocks.has(s.block));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = hit && w < 14 ? colors.find : colors.sheet;   // the same quiet blue however small it is, but where the search finds something
+      // the same quiet blue however small it is, but where the search finds something, or something is left to do
+      ctx.fillStyle = hit && w < 14 ? colors.find : left && w < 14 ? colors['todo-strong'] : colors.sheet;
       ctx.fillRect(x0, y0, Math.max(1 / dpr, snap(sx(sheet.x + SHEET)) - x0), Math.max(1 / dpr, snap(sy(sheet.y + PH)) - y0));
       if (w < 14) return;
       ctx.fillStyle = colors.pen; ctx.fillRect(x0, y0, 4 * k, PH * k);
@@ -960,12 +965,22 @@
           ctx.strokeStyle = colors.trail; ctx.lineWidth = 2.2;
           ctx.strokeRect(CODE_L - 13, s.y - 6, SHEET - CODE_L - CODE_R + 26, s.h + 12);
         }
+        const undone = todo.shown && todo.blocks.has(s.block) && !s.again;
+        if (undone) {                                    // left to do: washed in red, under anything else
+          ctx.fillStyle = colors.todo;
+          ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
+        }
         const on = trail.kinds.get(s.block);
         if (on && !s.again) {                            // on the way from the goal: the goal, a rule on the way, or what is asked
           ctx.fillStyle = colors[on === 'goal' ? 'trail-goal' : on === 'ask' ? (trail.optional.has(s.block) ? 'trail-ask-optional' : 'trail-ask') : on === 'said' ? 'trail-said' : 'trail-way'];
           ctx.globalAlpha = trail.current && trail.current.blocks.has(s.block) || on !== 'way' ? 1 : 0.55;
           ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
           ctx.globalAlpha = 1; ctx.fillStyle = colors['sheet-lit'];
+        }
+        if (undone) {                                    // and ruled down its left, which a tint on the way leaves showing
+          ctx.fillStyle = colors['sheet-stub'];
+          ctx.fillRect(CODE_L - 12, s.y - 5, 3.5, s.h + 10);
+          ctx.fillStyle = colors['sheet-lit'];
         }
         const faint = s.again && !s.block.links.some(l => lit.links.has(l)) ? 0.6 : 1;
         if (s.again) y += LH;
@@ -987,8 +1002,8 @@
           }
           if (fpx < 3.4) {                                 // too small to read: a bar for each line
             const indent = line.t.length - line.t.trimStart().length;
-            ctx.fillStyle = hits.length ? colors.find : line.first ? colors['sheet-kw'] : colors['sheet-ink'];
-            ctx.globalAlpha = hits.length ? 1 : faint * (line.first ? 0.9 : 0.45);
+            ctx.fillStyle = hits.length ? colors.find : undone ? colors['sheet-stub'] : line.first ? colors['sheet-kw'] : colors['sheet-ink'];
+            ctx.globalAlpha = hits.length ? 1 : faint * (line.first ? 0.9 : undone ? 0.7 : 0.45);
             ctx.fillRect(CODE_L + indent * cw, y - FS * 0.62, (line.t.length - indent) * cw, FS * 0.5);
           }
           y += LH;
@@ -1801,6 +1816,14 @@
       }
       draw();
       return out;
+    };
+    /** Show what is left to do, or stop showing it. How much there is of each kind: stubs, rules
+        whose law is unencoded, and facts that stand in for a rule. */
+    plane.showTodo = on => { todo.shown = !!on; draw(); };
+    plane.todoCounts = () => {
+      const n = { stub: 0, unencoded: 0, defined: 0 };
+      for (const b of todo.blocks) n[Array.isArray(b.todo) ? b.todo[0] : b.todo]++;
+      return n;
     };
     /** Pages the search finds something on, as it reads on. */
     plane.foundOn = slots => { for (const s of slots) found.on.add(s); draw(); };

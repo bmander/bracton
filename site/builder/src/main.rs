@@ -466,7 +466,11 @@ fn files_json(files: &[Linked]) -> Json {
                 }
                 Json::Object(m)
             }).collect();
-            json!({"line": b.line, "code": b.code, "links": links})
+            let mut block = json!({"line": b.line, "code": b.code, "links": links});
+            if let Some(t) = &b.todo {
+                block["todo"] = if t.place.is_empty() { json!(t.kind) } else { json!([t.kind, t.place]) };
+            }
+            block
         }).collect();
         json!({"path": f.path, "about": f.about, "blocks": blocks})
     }).collect())

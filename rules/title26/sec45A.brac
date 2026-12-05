@@ -37,8 +37,10 @@ types Employer: party, Employee: party, Year: number, Amount: USD, Months: numbe
 fact indian_employment_costs_45A(Employer, Year, Employee) = Amount
     "the wages, and the health insurance costs not paid under a salary reduction arrangement, paid or incurred during the taxable year for an employee's services and coverage on the reservation (subsection (b)(1), (b)(2))"
     attested by Employer
+    defined in 45A(b)
 fact enrolled_45A(Employee) "an enrolled member of an Indian tribe, as subsection (c)(6) defines one, or the spouse of one"
     attested by Employee
+    defined in 45A(c)(6)
 fact annual_wages_45A(Employer, Year, Employee) = Amount
     "all the wages the employer paid or incurred to the employee during the taxable year, whether or not for services within an Indian reservation"
     attested by Employer
@@ -50,6 +52,7 @@ fact months_employed_45A(Employer, Year, Employee) = Months
 fact excluded_employee_45A(Employer, Year, Employee) = Reason
     "the employee is one subsection (c)(5) excludes: related to the employer as section 51(i)(1) describes (related), a 5-percent owner (owner), or performing services in class I, II or III gaming or in a building housing it (gaming)"
     attested by Employer
+    defined in 51(i)(1), 416(i)(1)(B)
 fact wage_limit_45A(Year) = Amount
     "the $30,000 of subsection (c)(2), as the Secretary adjusts it under (c)(3) for years beginning in the calendar year"
     attested by :secretary
@@ -67,6 +70,7 @@ judgment abode_near_45A(Employer, Year, Employee)
 fact indian_employment_1993_45A(Employer, Employee) = Amount
     "the qualified wages and qualified employee health insurance costs (as if the section were in effect) the employer, or a predecessor, paid or incurred for the employee during calendar year 1993"
     attested by Employer
+    defined in 45A(b)
 
 term limit_45A(Year) = Amount "the wages at an annual rate of which an employee is no longer a qualified employee, for taxable years beginning in the calendar year"
 

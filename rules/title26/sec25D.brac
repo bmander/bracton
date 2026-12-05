@@ -68,17 +68,20 @@ types Taxpayer: party, Year: number, Amount: USD, Item: symbol, Day: date, Rate:
 fact clean_energy_property(Taxpayer, Item) = Kind
     "the item is property of that kind, as subsection (d) describes it: property which uses solar energy to generate electricity; property to heat water; qualified fuel cell property (section 48(c)(1), without regard to its subparagraph (D)); property which uses a wind turbine to generate electricity; equipment which uses the ground or ground water as a thermal energy source or sink to heat or cool the dwelling unit; or battery storage technology"
     attested by Taxpayer
+    defined in 25D(d), 48(c)(1)
 fact clean_energy_placed_in_service(Taxpayer, Item) = Day "the day the property was placed in service"
     attested by Taxpayer
 fact clean_energy_expenditure(Taxpayer, Item, Year) = Amount
     "the expenditures for the property the taxpayer made during the taxable year: made when its original installation is completed, or, in the construction or reconstruction of a structure, when the taxpayer's original use of it begins (subsection (e)(8)); with labor costs for its onsite preparation, assembly or original installation and for piping or wiring to the dwelling unit (e)(1), and the taxpayer's share of a cooperative housing corporation's or condominium management association's expenditures (e)(5), (e)(6); without what is properly allocable to a swimming pool, hot tub or other storage medium with another function (e)(3)"
     attested by Taxpayer
+    defined in 25D(e)
 fact clean_energy_residence(Taxpayer, Item)
     "the property is for use in, or installed on or in connection with, a dwelling unit located in the United States and used as a residence by the taxpayer"
     attested by Taxpayer
 fact clean_energy_principal_residence(Taxpayer, Item)
     "the fuel cell property is installed on or in connection with a dwelling unit located in the United States and used as a principal residence (within the meaning of section 121) by the taxpayer"
     attested by Taxpayer
+    defined in 121
 fact solar_water_heating_half_from_sun(Taxpayer, Item)
     "at least half of the energy the property uses to heat water for use in the dwelling unit is derived from the sun"
     attested by Taxpayer
@@ -101,9 +104,11 @@ fact fuel_cell_joint_occupancy_total(Taxpayer, Item, Year) = Amount
 fact limit_left_for_25D(Taxpayer, Year) = Amount
     "the limitation imposed by section 26(a) for the taxable year less the sum of the credits allowable under this subpart (other than this section)"
     attested by Taxpayer
+    defined in 25D(c), 26(a)
 fact clean_energy_carryforward_stated(Taxpayer, Year) = Amount
     "the excess carried to the taxable year under subsection (c) from a taxable year this file does not work out: one beginning before 2022, or one the record does not hold"
     attested by Taxpayer
+    defined in 25D(c)
 
 term clean_energy_credit_25D(Taxpayer, Year) = Amount over Year
     "the credit allowable under subsection (a) for the taxable year, with the excess carried to it under subsection (c)"

@@ -37,15 +37,18 @@ types Taxpayer: party, Year: number, Amount: USD, Section: symbol, Kind: one of 
 fact stated_business_credit(Taxpayer, Year, Section) = Amount
     "a credit section 38(b) lists, determined for the taxable year by a section not encoded here"
     attested by Taxpayer
+    defined in 38(b)
 fact specified_portion_38(Taxpayer, Year, Section) = Amount
     "of a credit under section 41 (for an eligible small business), 42, 45 or 46, the part subsection (c)(4)(B) makes a specified credit"
     attested by Taxpayer
+    defined in 38(c)(4)(B), 38(c)(5)
 fact spouse_without_business_credits(Taxpayer, Year)
     "the spouse of a married taxpayer filing separately has no business credit carryforward or carryback to, and no current year business credit for, the spouse's taxable year ending within or with the taxpayer's"
     attested by Taxpayer
 fact share_of_25000_38(Taxpayer, Year) = Amount
     "the taxpayer's share of the $25,000 of (c)(1)(B), for a member of a controlled group, a person under former section 46(e), or an estate or trust"
     attested by Taxpayer
+    defined in 38(c)(6)(B), 38(c)(6)(C), 38(c)(6)(D)
 
 table 38(c)(4)(B) "the credits that are specified credits in whole"
     specified_whole(Section)

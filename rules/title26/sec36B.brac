@@ -44,15 +44,18 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD, Month: period, 
 fact family_size_36B(Taxpayer, Year) = Size
     "the number of individuals for whom the taxpayer is allowed a deduction under section 151 for the taxable year (subsection (d)(1))"
     attested by Taxpayer
+    defined in 36B(d)(1)
 fact poverty_line_36B(Year, Size) = Amount
     "the poverty line for a family of that size, the most recently published as of the first day of the regular enrollment period for coverage during the calendar year"
     attested by :health_and_human_services
 fact magi_addition_36B(Taxpayer, Year, Kind) = Amount
     "an amount (d)(2)(B) adds to adjusted gross income: excluded under section 911, tax-exempt interest, or social security benefits not included in gross income"
     attested by Taxpayer
+    defined in 911, 86, 103
 fact dependent_magi_36B(Taxpayer, Person, Year) = Amount
     "the modified adjusted gross income of an individual counted in the family size who was required to file a return of the tax section 1 imposes"
     attested by Taxpayer
+    defined in 36B(d)(2)
 fact lawfully_present_ineligible(Taxpayer, Year)
     "an alien lawfully present in the United States, not eligible for medicaid by reason of that status"
     attested by Taxpayer
@@ -61,9 +64,11 @@ fact unemployment_2021(Taxpayer) "received, or was approved to receive, unemploy
 fact exchange_premiums_36B(Taxpayer, Month) = Amount
     "the monthly premiums for the qualified health plans enrolled in through an Exchange that cover the taxpayer, spouse or dependents, for a coverage month (less what is attributable to individuals not lawfully present)"
     attested by Taxpayer
+    defined in 36B(b)(2), 36B(c)(2)
 fact benchmark_premium_36B(Taxpayer, Month) = Amount
     "the adjusted monthly premium for the month for the applicable second lowest cost silver plan"
     attested by Taxpayer
+    defined in 36B(b)(3)(B), 36B(b)(3)(C)
 fact advance_payments_36B(Taxpayer, Year) = Amount
     "the advance payments of the credit for the taxable year under section 1412 of the Patient Protection and Affordable Care Act"
     attested by Taxpayer

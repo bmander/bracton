@@ -52,17 +52,21 @@ types Taxpayer: party, Year: number, Amount: USD, Kind: one of (:ordinary, :cons
 fact research_wages_41(Taxpayer, Year, Component) = Amount
     "wages paid or incurred in the taxable year to employees for services engaging in, or directly supervising or supporting, research on a business component, in carrying on a trade or business (in-house research expenses, subsection (b)(2)(A)(i))"
     attested by Taxpayer
+    defined in 41(b)(2)(B)
 fact research_supplies_41(Taxpayer, Year, Component) = Amount "amounts paid or incurred for supplies used in the research on the business component ((b)(2)(A)(ii))"
     attested by Taxpayer
+    defined in 41(b)(2)(C)
 fact research_computers_41(Taxpayer, Year, Component) = Amount
     "amounts paid or incurred to another person for the right to use computers in the research on the business component ((b)(2)(A)(iii))"
     attested by Taxpayer
 fact contract_research_41(Taxpayer, Year, Component, Kind) = Amount
     "amounts paid or incurred to persons other than employees for the research on the business component during the taxable year: to a qualified research consortium on behalf of the taxpayer and unrelated taxpayers (:consortium), for energy research to an eligible small business, university or Federal laboratory (:energy), or otherwise (:ordinary)"
     attested by Taxpayer
+    defined in 41(b)(3)(C), 41(b)(3)(D)
 fact section_174_41(Taxpayer, Component)
     "expenditures for the research on the business component may be treated as specified research or experimental expenditures under section 174"
     attested by Taxpayer
+    defined in 174
 
 judgment technological_41(Taxpayer, Component)
     "Is the research on {Component} undertaken for the purpose of discovering information which is technological in nature, the application of which is intended to be useful in the development of a new or improved business component of {Taxpayer}?"
@@ -91,9 +95,11 @@ fact elects_simplified_41(Taxpayer, Year) "the election of the alternative simpl
     attested by Taxpayer
 fact basic_research_41(Taxpayer, Year) = Amount "the basic research payments determined under subsection (e)(1)(A) for the taxable year"
     attested by Taxpayer
+    defined in 41(e)(1)(A)
 fact energy_consortium_41(Taxpayer, Year) = Amount
     "the amounts paid or incurred in carrying on a trade or business during the taxable year (including as contributions) to an energy research consortium for energy research"
     attested by Taxpayer
+    defined in 41(f)(6)
 fact first_receipts_year_41(Taxpayer) = Year "the first taxable year in which the taxpayer had gross receipts"
     attested by Taxpayer
 fact exempt_501_41(Taxpayer) "an organization exempt from taxation under section 501"
@@ -105,6 +111,7 @@ fact passthrough_41(Taxpayer) "a partnership or S corporation"
 fact carryforward_before_h_41(Taxpayer, Year) = Amount
     "the business credit carryforward under section 39 carried from the taxable year, determined before the election of subsection (h)"
     attested by Taxpayer
+    defined in 39(a)
 
 table 41(b)(3) "the share of contract research that counts"
     contract_share_41(Kind) = Rate

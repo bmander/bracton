@@ -27,6 +27,7 @@ types Taxpayer: party, Mixture: symbol, Year: number, Amount: USD, Day: date, Ga
 fact aviation_mixture_sold(Taxpayer, Mixture) = Day
     "the date the taxpayer sold or used a qualified mixture of sustainable aviation fuel and kerosene, as subsection (c) defines one"
     attested by Taxpayer
+    defined in 40B(c), 40B(d)
 fact aviation_fuel_gallons(Taxpayer, Mixture) = Gallons "the gallons of sustainable aviation fuel in the mixture"
     attested by Taxpayer
 fact aviation_fuel_reduction(Taxpayer, Mixture) = Points
@@ -35,6 +36,7 @@ fact aviation_fuel_reduction(Taxpayer, Mixture) = Points
 fact aviation_fuel_excise_benefit(Taxpayer, Mixture) = Amount
     "the benefit provided for the fuel solely by reason of section 6426 or 6427(e), by which subsection (g) reduces the credit"
     attested by Taxpayer
+    defined in 6426, 6427(e)
 
 rule 40B(b) "a cent for each percentage point the reduction exceeds 50 percent, up to 50 cents"
     cites "an amount equal to $0.01 for each percentage point by which the lifecycle greenhouse gas emissions reduction percentage with respect to such fuel exceeds 50 percent"

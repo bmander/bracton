@@ -32,16 +32,20 @@ types Employer: party, Year: number, Amount: USD, Hours: number
 fact hours_of_service_45R(Employer, Year) = Hours
     "the total hours of service for which wages were paid to employees in the taxable year, counting no employee's hours over 2,080"
     attested by Employer
+    defined in 45R(d)(2)(A), 45R(d)(5), 45R(e)(1)
 fact wages_45R(Employer, Year) = Amount "the aggregate wages paid to employees in the taxable year (section 3121(a), without its dollar limit)"
     attested by Employer
+    defined in 45R(d)(5), 45R(e)(1)
 fact contributions_45R(Employer, Year) = Amount
     "the nonelective contributions made for employees in the taxable year under the arrangement of (d)(4), for premiums for qualified health plans offered through an Exchange (from 2014) or for health insurance coverage (2010 to 2013)"
     attested by Employer
 fact average_premium_contributions_45R(Employer, Year) = Amount
     "the nonelective contributions the employer would have made had each such employee enrolled in a plan at the average premium the Secretary of Health and Human Services determines"
     attested by Employer
+    defined in 45R(b)(2)
 fact arrangement_45R(Employer, Year) "an arrangement described in subsection (d)(4) is in effect"
     attested by Employer
+    defined in 45R(d)(4)
 fact first_exchange_year_45R(Employer) = Year
     "the first taxable year in which the employer, or a predecessor, offers qualified health plans to its employees through an Exchange"
     attested by Employer
@@ -49,6 +53,7 @@ fact tax_exempt_45R(Employer) "an organization described in section 501(c) and e
     attested by Employer
 fact payroll_taxes_45R(Employer, Year) = Amount "the payroll taxes of subsection (f)(3) for the calendar year in which the taxable year begins"
     attested by Employer
+    defined in 45R(f)(3)
 
 rule 45R(d)(2) "full-time equivalent employees: the hours of service divided by 2,080"
     cites 45R(d)(2)(A) "the total number of hours of service for which wages were paid by the employer to employees during the taxable year, by"

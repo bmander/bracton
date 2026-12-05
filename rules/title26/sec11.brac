@@ -34,11 +34,13 @@ types Taxpayer: party, Year: number, Amount: USD, Provision: one of (:sec594, :s
 fact taxed_under(Taxpayer, Year, Provision)
     "the corporation is subject to the tax that section 594, subchapter L or subchapter M imposes for the taxable year"
     attested by Taxpayer
+    defined in 594, 801, 851
 fact foreign_corporation(Taxpayer) "a foreign corporation"
     attested by Taxpayer
 fact personal_service_corporation(Taxpayer, Year)
     "a qualified personal service corporation, as section 448(d)(2) defines one"
     attested by Taxpayer
+    defined in 448(d)(2)
 
 term corporate_tax(Taxpayer, Year) = Amount "the tax section 11 imposes for the taxable year"
 

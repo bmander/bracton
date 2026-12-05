@@ -42,8 +42,10 @@ types Taxpayer: party, Residence: symbol, Year: number, Amount: USD, Day: date, 
 fact homebuyer_purchase(Taxpayer, Residence) = Day
     "the date the taxpayer purchased the principal residence in the United States, as a first-time homebuyer (subsection (c)(1)) or a long-time resident (subsection (c)(6))"
     attested by Taxpayer
+    defined in 36(c)(1), 36(c)(2), 36(c)(3), 36(c)(6)
 fact long_time_resident(Taxpayer, Residence) "treated as a first-time homebuyer only by reason of subsection (c)(6)"
     attested by Taxpayer
+    defined in 36(c)(6)
 fact purchase_price_36(Taxpayer, Residence) = Amount "the adjusted basis of the residence on the date it is purchased"
     attested by Taxpayer
 fact binding_contract_36(Taxpayer, Residence)
@@ -61,12 +63,14 @@ fact settlement_statement_attached(Taxpayer, Residence)
     attested by Taxpayer
 fact credit_36_allowed(Taxpayer, Residence) = Amount "the credit allowed under subsection (a) for the residence, where it is not worked out here"
     attested by Taxpayer
+    defined in 36(a)
 fact disposed_36(Taxpayer, Residence) = Day
     "the date the taxpayer disposed of the residence, or it ceased to be the principal residence"
     attested by Taxpayer
 fact sale_gain_36(Taxpayer, Residence) = Amount
     "the gain on the sale to a person not related to the taxpayer, figured with the adjusted basis reduced by the credit not already recaptured"
     attested by Taxpayer
+    defined in 1001(a), 36(f)(3)
 fact died_36(Taxpayer) = Day "the date of the taxpayer's death"
     attested by Taxpayer
 

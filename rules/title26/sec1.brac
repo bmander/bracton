@@ -669,28 +669,37 @@ rule in-highest-bracket "over the highest amount: the same, with no limit"
 fact net_capital_gain_1222(Taxpayer, Year) = Amount
     "net capital gain (section 1222(11)), before paragraph (11) adds dividends to it"
     attested by Taxpayer
+    defined in 1222(11)
 fact qualified_dividend_income(Taxpayer, Year) = Amount "qualified dividend income (paragraph (11))"
     attested by Taxpayer
+    defined in 1(h)(11)
 fact gain_as_investment_income(Taxpayer, Year) = Amount
     "what the taxpayer takes into account as investment income under section 163(d)(4)(B)(iii)"
     attested by Taxpayer
 fact gain_from_depreciation(Taxpayer, Year) = Amount
     "long-term capital gain that would be ordinary income if section 1250(b)(1) took in all depreciation at 100 percent, within the limit of paragraph (6)(B)"
     attested by Taxpayer
+    defined in 1(h)(6)(A)(i), 1250(b)(1)
 fact collectibles_gain(Taxpayer, Year) = Amount "collectibles gain (paragraph (5))"
     attested by Taxpayer
+    defined in 1(h)(5)
 fact collectibles_loss(Taxpayer, Year) = Amount "collectibles loss (paragraph (5))"
     attested by Taxpayer
+    defined in 1(h)(5)
 fact gain_excludable_but_for_limit(Taxpayer, Year) = Amount
     "the gain section 1202 would exclude from gross income but for the percentage limitation in section 1202(a)"
     attested by Taxpayer
+    defined in 1202(a)
 fact gain_excluded_1202(Taxpayer, Year) = Amount "the gain section 1202 excludes from gross income"
     attested by Taxpayer
+    defined in 1202
 fact net_short_term_capital_loss(Taxpayer, Year) = Amount "net short-term capital loss (section 1222(6))"
     attested by Taxpayer
+    defined in 1222(6)
 fact long_term_loss_carried(Taxpayer, Year) = Amount
     "long-term capital loss carried to the year under section 1212(b)(1)(B)"
     attested by Taxpayer
+    defined in 1212(b)(1)(B)
 
 rule 1(h)(11)(A) "for this subsection, net capital gain takes in qualified dividend income"
     cites "increased by qualified dividend income"
@@ -963,14 +972,17 @@ fact born(Person) = Day: date "the day the person was born"
     attested by Person
 fact earned_income(Child, Year) = Amount "earned income, as section 911(d)(2) defines it"
     attested by Child
+    defined in 911(d)(2)
 fact support(Child, Year) = Amount
     "the individual's support (section 152(c)(1)(D), after section 152(f)(5) read without its subparagraph (A))"
     attested by Child
+    defined in 152(c)(1)(D), 152(f)(5)
 fact parent_alive_at_close(Child, Year) "either parent is alive at the close of the taxable year"
     attested by Child
 fact income_not_from_earnings(Child, Year) = Amount
     "the portion of adjusted gross income not attributable to earned income; what a qualified disability trust distributes counts as earned (paragraph (4)(C))"
     attested by Child
+    defined in 1(g)(4)(A)(i), 1(g)(4)(C)
 fact deductions_against_it(Child, Year) = Amount
     "if the child itemizes: the itemized deductions directly connected with producing that portion"
     attested by Child
@@ -978,6 +990,7 @@ fact parent(Child, Parent) "a parent of the child; parents who make a joint retu
     attested by Child or Parent
 fact custodial_parent(Child, Year) = Parent "the custodial parent, within the meaning of section 152(e)"
     attested by Child or Parent
+    defined in 152(e)
 fact only_interest_and_dividends(Child, Year)
     "gross income is only from interest and dividends (including Alaska Permanent Fund dividends)"
     attested by Child

@@ -65,6 +65,7 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD, Rate: number, C
 fact qualifying_child_32(Taxpayer, Person, Year)
     "a qualifying child of the taxpayer as section 152(c) defines one, read without its paragraph (1)(D) and section 152(e), whose principal place of abode is in the United States"
     attested by Taxpayer
+    defined in 152(c), 32(c)(3)
 fact listed_on_return_32(Taxpayer, Person, Year)
     "the return includes the child's name, age and taxpayer identification number, a social security number as subsection (m) means one"
     attested by Taxpayer
@@ -82,11 +83,13 @@ fact wages_includible(Taxpayer, Year) = Amount
 fact self_employment_earnings(Taxpayer, Year) = Amount
     "net earnings from self-employment for the taxable year (section 1402(a)), determined with regard to the deduction section 164(f) allows"
     attested by Taxpayer
+    defined in 1402(a)
 fact not_earned_32(Taxpayer, Year, Kind) = Amount
     "of those, an amount (c)(2)(B) leaves out: a pension or annuity, income section 871(a) applies to, pay for services while an inmate, or subsidized pay for work activities"
     attested by Taxpayer
 fact combat_pay_elected(Taxpayer, Year) = Amount "amounts section 112 excludes, which the taxpayer elects to treat as earned income"
     attested by Taxpayer
+    defined in 112
 fact with_qualifying_child_over_half(Taxpayer, Year) "resides with a qualifying child of the individual for more than one-half of the taxable year"
     attested by Taxpayer
 fact apart_last_six_months(Taxpayer, Year)
@@ -98,6 +101,7 @@ fact separation_instrument_apart(Taxpayer, Year)
 fact disqualified_item(Taxpayer, Year, Kind) = Amount
     "an amount (i)(2) counts toward disqualified income, or sets against it"
     attested by Taxpayer
+    defined in 1222(9), 469
 fact fraud_determination_32(Taxpayer, Year) "a final determination that the claim of credit under this section for the year was due to fraud"
     attested by :secretary or :court
 fact reckless_determination_32(Taxpayer, Year)
@@ -110,10 +114,13 @@ fact eligibility_shown_32(Taxpayer, Year) "the taxpayer provides the information
     attested by Taxpayer
 fact specified_student(Taxpayer, Year) "an eligible student (section 25A(b)(3)) during at least 5 calendar months of the taxable year"
     attested by Taxpayer
+    defined in 25A(b)(3)
 fact former_foster_youth(Taxpayer, Year) "a qualified former foster youth, as subsection (n)(1)(D) defines one"
     attested by Taxpayer
+    defined in 32(n)(1)(D)
 fact homeless_youth(Taxpayer, Year) "a qualified homeless youth, as subsection (n)(1)(E) defines one"
     attested by Taxpayer
+    defined in 32(n)(1)(E)
 fact eic_table(Year, Return: one of (:joint, :other), Children: number, Least: USD, Under: USD) = Amount
     "a line of the tables the Secretary prescribed under subsection (f) for the taxable year: the credit, for a joint return or another and the number of qualifying children (three for three or more), on an amount of at least the first and less than the second"
     attested by :secretary

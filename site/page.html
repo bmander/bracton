@@ -24,7 +24,8 @@
     --sheet-head: #a84300;    /* the name a rule concludes */
     --sheet-lit: #fdf0b4;
     --sheet-stub: #b3261e;    /* a word whose law is not encoded yet: an error on the sheet */
-    --stub-wash: #fbe4e1;
+    --todo: #f8d7d3;          /* a block left to do, while what is left to do is shown */
+    --todo-strong: #e5675c;   /* a sheet with one on it, while too small to read */
     --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
     --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
@@ -99,6 +100,8 @@
                      border-radius: 3px; font: 500 13px var(--sans); }
   .controls select:hover { border-color: var(--ink-soft); }
   .controls .short { display: none; }
+  .controls button.todo[aria-pressed="true"] { background: var(--todo); border-color: var(--sheet-stub); color: var(--sheet-stub); }
+  .controls button.todo .n { margin-left: 5px; font-size: 11.5px; font-weight: 400; font-variant-numeric: tabular-nums; opacity: .8; }
   @media (max-width: 720px) { .bar .name { display: none; } }
   @media (max-width: 520px) {
     .bar { gap: 8px; padding: 0 10px; }
@@ -207,6 +210,7 @@
     <select id="examples" hidden aria-label="Show an example ledger: one of IRS Direct File's test scenarios, its answers filled in"
             title="Show an example ledger: one of IRS Direct File's test scenarios, its answers filled in">
       <option value="">Show example ledger</option></select>
+    <button id="todo" class="todo" aria-pressed="false"><span class="long">Show TODO</span><span class="short">TODO</span><span class="n" id="todo-n"></span></button>
     <button id="out" aria-label="Zoom out">−</button>
     <button id="in" aria-label="Zoom in">+</button>
     <button id="fit" aria-label="Whole title"><span class="long">Whole title</span><span class="short">All</span></button>
@@ -232,6 +236,26 @@
   $('in').addEventListener('click', () => plane.zoomBy(1.8));
   $('out').addEventListener('click', () => plane.zoomBy(1 / 1.8));
   $('fit').addEventListener('click', () => { went(''); plane.fit(); });
+  // What is left to do, tinted red on the sheets: the stubs, the rules and tables whose law is
+  // `unencoded`, and the facts that stand in for a rule not encoded yet (`defined in` where it is).
+  (function () {
+    const button = $('todo'), n = plane.todoCounts(), all = n.stub + n.unencoded + n.defined;
+    const plural = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+    button.title = `${plural(n.stub, 'stub', 'stubs')}, ${plural(n.unencoded, 'rule', 'rules')} left unencoded, and ` +
+      `${plural(n.defined, 'fact that stands', 'facts that stand')} in for a rule not encoded yet`;
+    $('todo-n').textContent = all;
+    let on = false;
+    try { on = localStorage.getItem('bracton-todo') === 'on'; } catch (e) { /* storage refused */ }
+    const set = v => {
+      on = v;
+      button.setAttribute('aria-pressed', String(on));
+      button.querySelector('.long').textContent = on ? 'Hide TODO' : 'Show TODO';
+      plane.showTodo(on);
+      try { localStorage.setItem('bracton-todo', on ? 'on' : 'off'); } catch (e) { /* as above */ }
+    };
+    button.addEventListener('click', () => set(!on));
+    set(on);
+  })();
   // Where a click takes you is named after the # of the address: #p25, a page; #trace/ and a goal,
   // the ledger toward it; #example/hoh-20k, the ledger of that Direct File scenario (#form/hoh-20k, as
   // the questionnaire there once was, is taken to be it);
