@@ -3,6 +3,8 @@ case sec26 "Section 26: the credits of subpart A, limited by the regular tax and
 # yet encoded here, so that the limit alone is tried.
 
 use rules.title26.sec26
+use rules.title26.sec45F
+use cases.title26.price_indexes
 use "sec26-credits.brac"
 
 # 2018, single, $50,000: section 1's tax is $6,939.50, the limit; credits of $2,000 fit under it
@@ -44,3 +46,94 @@ event corporation(early_co) on 2012-03-15 attested by early_co
 event gross_receipts(early_co, 2011, operations) = $10,000 on 2012-03-15 attested by early_co
 assume deductions_allowed(early_co, 2011) = $0
 expect undecided limit_26(early_co, 2011) because "for a year this edition does not settle"
+
+# ---- (b)(1): the tax other sections of chapter 1 impose
+
+# 2022, single, $57,960 of wages: section 1's tax on $45,010 is $5,519.20. Advance payments of the
+# premium tax credit of $2,000 against a credit of $1,073.40 (as in the cases of section 36B) increase
+# the tax by $926.60, and the regular tax liability with it: $6,445.80, so credits of $6,000 fit
+event poverty_line_36B(2022, 1) = $12,880 on 2021-01-15 attested by health_and_human_services
+event individual(dee36) on 2023-04-15 attested by dee36
+event income_item(dee36, 2022, compensation, wages) = $57,960 on 2023-04-15 attested by dee36
+event family_size_36B(dee36, 2022) = 1 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-01) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-01) = $500 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-02) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-02) = $500 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-03) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-03) = $500 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-04) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-04) = $500 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-05) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-05) = $500 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-06) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-06) = $500 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-07) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-07) = $500 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-08) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-08) = $500 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-09) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-09) = $500 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-10) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-10) = $500 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-11) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-11) = $500 on 2023-04-15 attested by dee36
+event exchange_premiums_36B(dee36, 2022-12) = $600 on 2023-04-15 attested by dee36
+event benchmark_premium_36B(dee36, 2022-12) = $500 on 2023-04-15 attested by dee36
+event advance_payments_36B(dee36, 2022) = $2,000 on 2023-04-15 attested by dee36
+event stated_credit(dee36, 2022, sec21) = $6,000 on 2023-04-15 attested by dee36
+expect tax_imposed(dee36, 2022) = $5,519.20
+expect other_chapter_1_tax(dee36, 2022, sec36B) = $926.60
+expect regular_tax_liability(dee36, 2022) = $6,445.80
+expect subpart_a_allowed(dee36, 2022) = $6,000
+
+
+# 2024, single, $200,000 of wages: section 1's tax on $185,400 is $37,538.50 at the brackets of Rev.
+# Proc. 2023-34. The credit for a new clean vehicle, transferred to the dealer by a buyer whose
+# income would have barred it, increases the tax by the $7,500 the dealer paid (as in the cases of
+# section 30D): $45,038.50
+event qualified_manufacturer_30D(volta) on 2023-01-01 attested by secretary
+event vehicle_placed_30D(eve30, ev30) = 2024-05-01 on 2025-04-15 attested by eve30
+event original_use_30D(eve30, ev30) on 2025-04-15 attested by eve30
+event for_use_30D(eve30, ev30) on 2025-04-15 attested by eve30
+event road_vehicle_30D(eve30, ev30) on 2025-04-15 attested by eve30
+event wheels_30D(eve30, ev30) = 4 on 2025-04-15 attested by eve30
+event maker_30D(eve30, ev30) = volta on 2025-04-15 attested by eve30
+event clean_air_act_30D(eve30, ev30) on 2025-04-15 attested by eve30
+event electric_drive_30D(eve30, ev30) on 2025-04-15 attested by eve30
+event battery_capacity_30D(eve30, ev30) = 60 on 2025-04-15 attested by eve30
+event external_charging_30D(eve30, ev30) on 2025-04-15 attested by eve30
+event seller_report_30D(eve30, ev30) on 2025-04-15 attested by eve30
+event assembled_in_north_america_30D(eve30, ev30) on 2025-04-15 attested by eve30
+event report_verifies_original_use_30D(eve30, ev30) on 2025-04-15 attested by eve30
+event weight_rating(eve30, ev30) = 4,500 on 2025-04-15 attested by eve30
+event transferred_30D(eve30, ev30) = lot_motors on 2024-05-01 attested by eve30
+event battery_percent_30D(eve30, ev30, critical_minerals) = 55 on 2025-04-15 attested by eve30
+event battery_percent_30D(eve30, ev30, battery_components) = 65 on 2025-04-15 attested by eve30
+event msrp_30D(eve30, ev30) = $50,000 on 2025-04-15 attested by eve30
+event class_30D(eve30, ev30) = other on 2025-04-15 attested by eve30
+event individual(eve30) on 2025-04-15 attested by eve30
+event income_item(eve30, 2024, compensation, wages) = $200,000 on 2025-04-15 attested by eve30
+event income_item(eve30, 2023, compensation, wages) = $210,000 on 2025-04-15 attested by eve30
+expect tax_imposed(eve30, 2024) = $37,538.50
+expect other_chapter_1_tax(eve30, 2024, sec30D) = $7,500
+expect regular_tax_liability(eve30, 2024) = $45,038.50
+
+# 2018, single, $10,000 taxable: section 1's tax is $1,009.50, and $500 of tax a section not encoded
+# imposes, as stated, raises the limit to $1,509.50
+event individual(fay) on 2019-04-15 attested by fay
+event income_item(fay, 2018, compensation, wages) = $22,000 on 2019-04-15 attested by fay
+assume unencoded_chapter_1_tax(fay, 2018) = $500
+event stated_credit(fay, 2018, sec21) = $3,000 on 2019-04-15 attested by fay
+expect regular_tax_liability(fay, 2018) = $1,509.50
+expect subpart_a_allowed(fay, 2018) = $1,509.50
+
+# the recapture of section 45F(d) increases the tax, but is not tax imposed by the chapter for
+# determining a credit (45F(d)(4)(B)): the regular tax liability is section 1's alone, $1,009.50
+event individual(gil) on 2019-04-15 attested by gil
+event income_item(gil, 2018, compensation, wages) = $22,000 on 2019-04-15 attested by gil
+event facility_placed_45F(gil, nursery) = 2016 on 2019-04-15 attested by gil
+event recapture_event_45F(gil, nursery) = 2018 on 2019-04-15 attested by gil
+event construction_credit_used_45F(gil, nursery) = $4,000 on 2019-04-15 attested by gil
+expect recapture_45F(gil, 2018) = $4,000
+expect regular_tax_liability(gil, 2018) = $1,009.50
