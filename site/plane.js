@@ -69,10 +69,8 @@
   });
   const passages = C.passages.map((p, i) => ({ id: i, sec: p.sec, cite: p.cite, wash: p.wash, slot: p.wash[0][0], blocks: [] }));
   const onPage = new Map();                     // slot -> the rectangles printed on it
-  for (const p of passages) for (const r of p.wash) {
-    if (!onPage.has(r[0])) onPage.set(r[0], { wash: [], phrase: [] });
-    onPage.get(r[0]).wash.push({ r, p });
-  }
+  const printed = slot => { if (!onPage.has(slot)) onPage.set(slot, { wash: [], phrase: [] }); return onPage.get(slot); };
+  for (const p of passages) for (const r of p.wash) printed(r[0]).wash.push({ r, p });
   const blocks = [];
   C.files.forEach(file => file.blocks.forEach(b => {
     b.id = blocks.length;
@@ -83,7 +81,9 @@
       link.passage = passages[link.p];
       if (!b.passages.includes(link.passage)) b.passages.push(link.passage);
       if (!link.passage.blocks.includes(b.id)) link.passage.blocks.push(b.id);
-      for (const r of link.phrase || []) onPage.get(r[0]).phrase.push({ r, link });
+      // the words a cite quotes, on whatever page they are printed: a passage that runs over a
+      // page break may be washed on the one page only, its words quoted from both
+      for (const r of link.phrase || []) printed(r[0]).phrase.push({ r, link });
     }
     b.ink = [];
     b.home = b.passages.length ? Math.min(...b.passages.map(p => p.slot)) : -1;
