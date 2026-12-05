@@ -269,7 +269,9 @@ the plane, in a column to the right of the form, level with the goal: a sheet th
 answers given toward it, as the ledger they make, in Bracton, and says what the goal comes to, or that
 it is incomplete while something is still to be asked. The ledger chosen (a click on it) is the one whose way the plane shows: the goal starred,
 tied to its ledger, and by threads to each rule on the way down from it and each rule to the fact
-it asks, the facts still to be asked marked; and nothing else is laid over the plane but one card.
+it asks, the facts still to be asked marked, and each fact the ledger answers ticked, with what it
+says of it written over the fact's declaration, in a box: each answer by what tells it apart and its
+value, and what was answered no; and nothing else is laid over the plane but one card.
 It asks, beside the block that declares it, what that block asks, with the rules it was come to by:
 one question in full, and the rest a line each, which none answers at a click (`income_item` asks
 for each kind of income; its mark says how many). A click on another mark goes to what that block

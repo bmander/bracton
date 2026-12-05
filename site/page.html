@@ -37,6 +37,8 @@
     --trail-goal: #e4d6f7;    /* the goal's block, tinted on its sheet */
     --trail-way: #ece3f8;     /* a rule on the way */
     --trail-ask: #ffe1c4;     /* a fact still to be asked */
+    --trail-said: #d8efd4;    /* a fact the ledger chosen answers, and what it says of it */
+    --trail-said-ink: #3d8a3a;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -979,7 +981,22 @@
     if (!r) return;
     const qs = r.questions || [];
     plane.setTrail({ goal: r.goal_at || (qs[0] && qs[0].chain[0]) || null, current: trailing.current, sheet: L.id,
-                     questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared })) });
+                     questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared })), said: saidOf(L) });
+  }
+  /** What a ledger says of each fact, for the plane to write on its declaration: each answer by the
+      arguments that tell it apart (not you, nor the goal's year) and its value as the ledger reads it,
+      and what was answered no. */
+  function saidOf(L) {
+    const r = L.result, year = yearOf(L.goal), by = new Map();
+    const telling = args => args.filter(a => a !== null && a !== 'you' && a !== year).map(a => String(a).replace(/_/g, ' ')).join(', ');
+    const of = pred => { if (!by.has(pred)) by.set(pred, { pred, rows: [], nos: [] }); return by.get(pred); };
+    for (const f of (r && r.facts) || []) of(f.pred).rows.push({ label: telling(f.args), value: f.value === null ? 'yes' : String(f.value) });
+    for (const d of L.denied) {
+      // a no to more of what is answered already ("no more") says nothing new here
+      const more = ((r && r.facts) || []).some(f => f.pred === d.pred && d.pattern.every((a, i) => a === null || a === f.args[i]));
+      if (!more) of(d.pred).nos.push(telling(d.pattern));
+    }
+    return [...by.values()];
   }
   const questions = () => (trailing.ledger && trailing.ledger.result && trailing.ledger.result.questions) || [];
   /** Choose a question: its card, and the way to it drawn strongest; and go to it, unless there already. */

@@ -540,7 +540,7 @@
       const style = getComputedStyle(canvas);
       for (const name of ['desk', 'ink', 'ink-soft', 'halo', 'page-ink', 'mark', 'wash', 'wash-strong', 'pen',
                           'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit', 'sheet-stub', 'find', 'find-now',
-                          'trail', 'trail-goal', 'trail-way', 'trail-ask'])
+                          'trail', 'trail-goal', 'trail-way', 'trail-ask', 'trail-said', 'trail-said-ink'])
         colors[name] = style.getPropertyValue('--' + name).trim() || '#888';
       dim = parseFloat(style.getPropertyValue('--page-dim')) || 1;
       inks++;                                      // what was drawn in the old colours is redrawn
@@ -957,7 +957,7 @@
         if (lit.flash && lit.flash.block === s.block && !s.again) ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
         const on = trail.kinds.get(s.block);
         if (on && !s.again) {                            // on the way from the goal: the goal, a rule on the way, or what is asked
-          ctx.fillStyle = colors[on === 'goal' ? 'trail-goal' : on === 'ask' ? 'trail-ask' : 'trail-way'];
+          ctx.fillStyle = colors[on === 'goal' ? 'trail-goal' : on === 'ask' ? 'trail-ask' : on === 'said' ? 'trail-said' : 'trail-way'];
           ctx.globalAlpha = trail.current && trail.current.blocks.has(s.block) || on !== 'way' ? 1 : 0.55;
           ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
           ctx.globalAlpha = 1; ctx.fillStyle = colors['sheet-lit'];
@@ -996,6 +996,50 @@
         }
         ctx.globalAlpha = 1;
       }
+      // what the ledger chosen says of each fact declared here, over the declaration's description:
+      // drawn after every block, so that one running past its block lies over the next
+      if (fpx >= 3.4) for (const s of sheet.blocks) {
+        const a = !s.again && trail.said.get(s.block);
+        if (a) saidBox(s, a, FS, LH, cw);
+      }
+    }
+    /** A box under a declaration's first line, over what it says of the fact and the question it
+        asks, down to who attests it: a line for each answer, its arguments and its value; and what was
+        answered no, on as many lines as the box has room for. */
+    function saidBox(s, a, FS, LH, cw) {
+      const x = CODE_L + 2 * cw, w = SHEET - CODE_R - x, chars = Math.floor((w - 16) / cw);
+      let room = 0;
+      for (const line of s.lines.slice(1)) {
+        if (/^\s*(attested|cites)\b/.test(s.block.lines[line.n] || '') && line.n > 0) break;
+        room++;
+      }
+      const lines = a.rows.map(r => [r.label || r.value, r.label ? r.value : '']);
+      if (a.nos.length) {
+        // no, to all of it; or no, to each of these, wrapped to the room left, the last cut short
+        const words = a.nos.some(n => !n) ? ['no'] : ['no:', ...a.nos.map((n, i) => n + (i < a.nos.length - 1 ? ',' : ''))];
+        const most = Math.max(1, room - lines.length);
+        const nos = [];
+        for (const word of words) {
+          const last = nos[nos.length - 1];
+          if (last !== undefined && last.length + 1 + word.length <= chars) nos[nos.length - 1] = last + ' ' + word;
+          else nos.push(word);
+        }
+        if (nos.length > most) { nos.length = most; nos[most - 1] = nos[most - 1].slice(0, chars - 1).replace(/,?$/, '…'); }
+        for (const t of nos) lines.push([t, '', true]);
+      }
+      if (!lines.length) return;
+      const top = s.y + LH + 2, h = Math.max(lines.length * LH + 10, room * LH - 4);
+      ctx.fillStyle = colors['trail-said']; ctx.strokeStyle = colors['trail-said-ink']; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(x, top, w, h, 4); ctx.fill(); ctx.stroke();
+      ctx.font = `400 ${FS}px ${MONO}`;
+      lines.forEach(([left, right, no], i) => {
+        const y = top + 5 + LH * (i + 0.78);
+        ctx.fillStyle = no ? colors['sheet-soft'] : colors['sheet-ink'];
+        ctx.textAlign = 'left';
+        ctx.fillText(left.length > chars - right.length - 2 ? left.slice(0, Math.max(1, chars - right.length - 3)) + '…' : left, x + 8, y);
+        if (right) { ctx.textAlign = 'right'; ctx.font = `600 ${FS}px ${MONO}`; ctx.fillText(right, x + w - 8, y); ctx.font = `400 ${FS}px ${MONO}`; }
+      });
+      ctx.textAlign = 'left';
     }
 
     /** A thread from the words on the page to the cite on the sheet, for each cite that is lit. */
@@ -1016,7 +1060,8 @@
     // asked, tinted on their sheets and tied by threads, parent to child. The way to the question
     // chosen is drawn strongest. { kinds: block -> 'goal' | 'way' | 'ask', edges: [{ a, b, current }],
     // asks: block -> [question ids], current: { blocks } }
-    const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null, sheet: null };
+    // said: block -> what the ledger chosen says of the fact it declares, { rows: [{ label, value }], nos: [label] }
+    const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null, sheet: null, said: new Map() };
     /** Where a block lies on its own sheet, if it is set on one: its sheet, and the item there. */
     function lies(b) {
       for (const sheet of sheets.get(b.home) || []) for (const item of sheet.blocks)
@@ -1033,6 +1078,7 @@
         places of the rules it is come to by, and the place of its own declaration; or null, none. */
     plane.setTrail = t => {
       trail.kinds = new Map(); trail.edges = []; trail.asks = new Map(); trail.current = null; trail.sheet = t ? t.sheet || null : null;
+      trail.said = new Map();
       if (t) {
         const block = p => p && blockAt(p.path, p.line) ? blockAt(p.path, p.line).b : null;
         const goal = block(t.goal), seen = new Map();
@@ -1053,6 +1099,13 @@
           if (mine) trail.current = { blocks: new Set(way) };
         }
         trail.edges.sort((x, y) => x.current - y.current);      // the way chosen, drawn last, over the rest
+        // what the ledger says, on the declaration of each fact it answers
+        for (const a of t.said || []) {
+          const b = declared.get(String(a.pred).toLowerCase());
+          if (!b) continue;
+          trail.said.set(b, a);
+          if (!trail.kinds.has(b)) trail.kinds.set(b, 'said');
+        }
       }
       draw();
     };
@@ -1078,7 +1131,7 @@
     };
     /** Every block on the trail in view. */
     plane.flyToTrail = () => {
-      const pts = [...trail.kinds.keys()].map(knot).filter(Boolean);
+      const pts = [...trail.kinds].filter(([, kind]) => kind !== 'said').map(([b]) => knot(b)).filter(Boolean);
       if (!pts.length) return;
       const x0 = Math.min(...pts.map(p => p.x)) - 60, y0 = Math.min(...pts.map(p => p.y)) - 80;
       const x1 = Math.max(...pts.map(p => p.x)) + SHEET, y1 = Math.max(...pts.map(p => p.y)) + 300;
@@ -1127,13 +1180,13 @@
         const x = sx(p.x), y = sy(p.y);
         if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
         const r = Math.max(5, Math.min(11, 9 * k * 3)), mine = trail.current && trail.current.blocks.has(b);
-        ctx.fillStyle = kind === 'goal' ? colors.trail : colors['find-now'];
+        ctx.fillStyle = kind === 'goal' ? colors.trail : kind === 'said' ? colors['trail-said-ink'] : colors['find-now'];
         ctx.strokeStyle = colors.sheet; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(x, y, r * (mine && kind === 'ask' ? 1.25 : 1), 0, 7); ctx.fill(); ctx.stroke();
         if (r >= 7) {
           ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.font = `600 ${r * 1.25}px ${SANS}`;
-          ctx.fillText(kind === 'goal' ? '★' : '?', x, y + 0.5);
+          ctx.fillText(kind === 'goal' ? '★' : kind === 'said' ? '✓' : '?', x, y + 0.5);
           // a block that asks more than one thing says how many, by its mark
           const n = kind === 'ask' ? (trail.asks.get(b) || []).length : 0;
           if (n > 1) {
