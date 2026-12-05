@@ -150,9 +150,30 @@ fn a_deduction_in_arriving_at_adjusted_gross_income() {
         assert_eq!(decided_amount(&r), (json!(true), json!("$5,729.50")));
         assert!(labels(&r).contains(&"sec62/62(a)(7)".to_string()));
         let asked: BTreeSet<&str> = told["denied"].as_array().unwrap().iter().map(|d| d["pred"].as_str().unwrap()).collect();
-        for pred in ["trade_or_business_deductions", "deduction_223", "claim_under"] {
+        for pred in ["trade_or_business_deductions", "deduction_223", "claim_under", "armed_forces_pcs_217"] {
             assert!(asked.contains(pred), "{:?}", asked);
         }
+        // in 2018, section 217(k) suspends non-military moves, so civilian moves are not asked
+        assert!(!asked.contains("work_move_217"), "{:?}", asked);
+    })
+}
+
+#[test]
+fn moving_expenses_for_armed_forces_pcs() {
+    deep(|| {
+        // $62,000 wages, active-duty PCS move: $3,500 household goods + $500 travel less $2,000
+        // reimbursement = $2,000 off AGI ($48,000 taxable -> $6,499.50 tax, $440 less than $6,939.50)
+        let (r, told) = interview(2018, &single_and(vec![
+            ("armed_forces_pcs_217(you, ?, 2018)", Some((json!(["you", "fort_bragg", "2018"]), Json::Null))),
+            ("moving_expense_217(you, fort_bragg, 2018, household_goods)", give(Json::Null, "3,500")),
+            ("moving_expense_217(you, fort_bragg, 2018, travel_and_lodging)", give(Json::Null, "500")),
+            ("moving_reimbursement_excluded_217(you, fort_bragg, 2018)", give(Json::Null, "2,000"))]), vec![]);
+        assert_eq!(decided_amount(&r), (json!(true), json!("$6,499.50")));
+        assert!(labels(&r).contains(&"sec217/217(g)(1)".to_string()));
+        assert!(labels(&r).contains(&"sec62/62(a)(15)".to_string()));
+        assert_eq!(r["assumed"], json!([]));
+        let asked: BTreeSet<&str> = told["denied"].as_array().unwrap().iter().map(|d| d["pred"].as_str().unwrap()).collect();
+        assert!(!asked.contains("distance_to_new_work_217"), "{:?}", asked);
     })
 }
 

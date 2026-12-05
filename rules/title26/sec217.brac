@@ -1,0 +1,470 @@
+public sec217 "Moving expenses: 26 U.S.C. 217 (United States Code, 2024 edition)"
+# Section 217 of the income tax, as the 2024 edition prints it: the deduction for moving expenses
+# paid or incurred in connection with the commencement of work at a new principal place of work,
+# which section 62(a)(15) takes from gross income in arriving at adjusted gross income (sec62.brac).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1; each spouse is named as a person on it (`spouse_on_return`,
+# elsewhere.brac). Each move is named by a symbol the taxpayer chooses.
+#
+# What is decided, for a taxable year beginning after 1993 (when Pub. L. 103-66 set the section's
+# present terms and put it in section 62(a)(15)):
+#   - the deduction (a) allows for a move in connection with the commencement of work as an employee
+#     or self-employed individual (f), in 1994 through 2017 and after 2025 (as the 2024 edition
+#     prints (k)): reasonable expenses of moving household goods and personal effects and of
+#     traveling (including lodging, not meals), for the taxpayer and for any other household member
+#     who has both the former and new residences as principal place of abode ((b)(1) and (2)), where
+#     the 50-mile distance test ((c)(1)) and the 39-week or 78-week time test ((c)(2)) are met;
+#   - the exceptions to the time test for death, disability, involuntary separation or employer
+#     transfer ((d)(1)), the election to deduct before the time test is met ((d)(2)), and the
+#     recapture into gross income if it then cannot be satisfied ((d)(3), `recapture_217`);
+#   - a member of the Armed Forces on active duty moving pursuant to a military order and incident
+#     to a permanent change of station (g), in any year from 1994 (including 2018 through 2025,
+#     when (k) suspends the section for everyone else): free of (c)'s distance and time tests, less
+#     tax-free reimbursements or allowances ((g)(2)), and taking in a spouse's or dependent's move to
+#     or from a different location where moving and storage are furnished in kind or reimbursed
+#     ((g)(3));
+#   - a foreign move (h), to a new principal place of work outside the United States and its
+#     possessions: taking in storage and moving to and from storage while that remains the principal
+#     place of work;
+#   - qualified retiree and survivor moving expenses (i), for a move to the United States or its
+#     possessions from abroad (for a survivor, beginning within 6 months after death): without (h)'s
+#     foreign storage and free of (c)(2)'s time test, still subject to (c)(1)'s distance test;
+#   - the suspension of (k) in 2018 through 2025, for every move but an active-duty military one.
+# Left an open issue:
+#   - a taxable year beginning before 1994, when Pub. L. 103-66 had not yet replaced the 35-mile
+#     test, the allowance for meals, house-hunting, temporary quarters and residence sale or lease
+#     expenses, and their dollar limits.
+#
+# Read into the text, where it does not say so in words:
+#   - on a joint return, either spouse may satisfy the time test of (c)(2) or an exception of (d)(1),
+#     without combining one spouse's weeks with the other's (Treas. Reg. 1.217-2(c)(4)(v));
+#   - "within 6 months after the death" in (i)(3)(B) is on or after the day of death and on or
+#     before the day 6 calendar months on;
+#   - for a retiree or survivor under (i)(1), the new residence in the United States stands in for
+#     the new principal place of work under (c)(1) (Instructions for Form 3903);
+#   - moving expenses are reduced (not below nothing) by reimbursements or allowances excluded from
+#     gross income for the move (under (g)(2) for members of the Armed Forces, or section 132(g));
+#     expenses furnished in kind are neither included in gross income nor paid by the taxpayer;
+#   - whether a move is a "foreign move" under (h)(2) is stated as `foreign_move_217`, which also
+#     applies to an active-duty military move to a post outside the United States and its
+#     possessions;
+#   - later law is not read: Pub. L. 119-21, enacted July 4, 2025, after this edition, amended (k)
+#     for taxable years beginning after 2025; as in sec62.brac, years after 2025 are decided as the
+#     2024 edition prints the section.
+# Taken as the taxpayer states them: each move and its kind (work, active-duty military PCS,
+# retiree or survivor, and whether foreign), the reasonable expenses by kind, the distances by the
+# shortest commonly traveled routes, the full-time weeks worked in each 12-month period, any excuse
+# under (d)(1), an early election under (d)(2) and any year (c)(2) can no longer be met, the day of
+# death and day the move began for a survivor, any excluded reimbursement, and which other
+# individuals shared both residences or moved separately under (g)(3).
+# Not encoded: (j), the regulations, beyond the joint-return time test above; the inclusion of
+# `recapture_217` in section 61's gross income (sec61.brac); the notes, but for the effective dates
+# of the 1993 and 2017 amendments.
+
+use rules.title26.elsewhere            # the spouses on a joint return
+use rules.title26.sec1                 # joint returns
+use rules.title26.sec62                # who is an individual
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partVII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/217"
+
+types Taxpayer: party, Person: party, Year: number, Amount: USD, Move: symbol,
+    Miles: number, Weeks: number, Day: date,
+    Kind: one of (
+        :household_goods "moving household goods and personal effects from the former residence to the new residence",
+        :travel_and_lodging "traveling (including lodging, not meals) from the former residence to the new place of residence",
+        :meals "meals while traveling",
+        :foreign_storage "moving household goods and personal effects to and from storage, and storing them while the new place of work abroad continues to be the principal place of work"),
+    Role: one of (
+        :employee "a full-time employee",
+        :self_employed "a self-employed individual performing services on a full-time basis: the owner of the entire interest in an unincorporated trade or business, or a partner in a partnership carrying on a trade or business"),
+    Period: one of (
+        :first_12_months "during the 12-month period immediately following arrival in the general location of the new principal place of work",
+        :second_12_months "during the second 12 months of the 24-month period immediately following arrival"),
+    Excuse: one of (
+        :death "death",
+        :disability "disability",
+        :involuntary_separation "involuntary separation (other than for willful misconduct) from the service of an employer, after obtaining full-time employment in which the taxpayer could reasonably have been expected to satisfy the time condition",
+        :employer_transfer "transfer for the benefit of an employer, after obtaining full-time employment in which the taxpayer could reasonably have been expected to satisfy the time condition")
+
+# ---- what the taxpayer states
+
+fact armed_forces_pcs_217(Taxpayer, Move, Year)
+    "a member of the Armed Forces of the United States on active duty moves pursuant to a military order and incident to a permanent change of station, with moving expenses paid or incurred during the taxable year (section 217(g))"
+    asks "In {Year}, did {Taxpayer} move on active duty in the Armed Forces under a military order for a permanent change of station? Each move." or "No"
+    attested by Taxpayer
+fact work_move_217(Taxpayer, Move, Year)
+    "a move in connection with the commencement of work by the taxpayer (or, on a joint return, either spouse) as an employee or as a self-employed individual at a new principal place of work, with moving expenses paid or incurred during the taxable year (section 217(a))"
+    asks "In {Year}, did {Taxpayer} move to start work at a new principal place of work? Each move." or "No"
+    attested by Taxpayer
+fact retiree_move_217(Taxpayer, Move, Year)
+    "a move to a new residence in the United States (including its possessions) in connection with the bona fide retirement of an individual whose former principal place of work and former residence were outside the United States and its possessions, with moving expenses paid or incurred during the taxable year (section 217(i)(2))"
+    asks "In {Year}, did {Taxpayer} move to the United States from abroad upon bona fide retirement, having lived and worked outside the United States? Each move." or "No"
+    attested by Taxpayer
+fact survivor_move_217(Taxpayer, Move, Year)
+    "a move by the spouse or a dependent of a decedent who as of death had a principal place of work outside the United States (including its possessions), to a residence in the United States (including its possessions) from a former residence outside the United States that was the residence of the decedent and the individual at death, with moving expenses paid or incurred during the taxable year (section 217(i)(3))"
+    asks "In {Year}, did {Taxpayer} move to the United States from abroad as the spouse or dependent of a decedent who worked outside the United States? Each move." or "No"
+    attested by Taxpayer
+fact decedent_died_217(Taxpayer, Move) = Day
+    "the day the decedent died, for a survivor's move from abroad (section 217(i)(3)(B))"
+    asks "On what day did the decedent die, for {Move}?"
+    attested by Taxpayer
+fact move_began_217(Taxpayer, Move) = Day
+    "the day the survivor's move began (section 217(i)(3)(B))"
+    asks "On what day did {Move} begin?"
+    attested by Taxpayer
+fact foreign_move_217(Taxpayer, Move)
+    "the new principal place of work is located outside the United States and its possessions (section 217(h)(2) and (3))"
+    asks "Was the new principal place of work for {Move} outside the United States and its possessions?" or "No"
+    attested by Taxpayer
+fact moving_expense_217(Taxpayer, Move, Year, Kind) = Amount
+    "reasonable expenses paid or incurred by the taxpayer during the taxable year for the move (for the taxpayer, or on a joint return either spouse), of the kind named: :household_goods, moving household goods and personal effects from the former residence to the new residence; :travel_and_lodging, traveling (including lodging) from the former residence to the new place of residence; :meals, expenses for meals (excluded by subsection (b)(1)); :foreign_storage, moving household goods and personal effects to and from storage and storing them while the foreign place of work continues to be the principal place of work (subsection (h)(1))"
+    asks "In {Year}, what reasonable expenses did {Taxpayer} pay or incur for {Move} for {Kind}?" or "Nothing"
+    attested by Taxpayer
+fact other_moving_expense_217(Taxpayer, Move, Person, Year, Kind) = Amount
+    "reasonable expenses of the kind named paid or incurred by the taxpayer during the taxable year for the move of another individual (section 217(b)(2) and (g)(3))"
+    asks "In {Year}, did {Taxpayer} pay or incur moving expenses for another person for {Move}? Each person, and how much for {Kind}." or "None"
+    attested by Taxpayer
+fact household_member_both_residences_217(Taxpayer, Move, Person)
+    "the individual has both the former residence and the new residence as his principal place of abode and is a member of the taxpayer's household (section 217(b)(2))"
+    asks "Was {Person} a member of {Taxpayer's} household with both the former and new residences as {Person's} principal place of abode for {Move}?" or "No"
+    attested by Taxpayer
+fact pcs_family_separate_move_217(Taxpayer, Move, Person)
+    "moving and storage expenses are furnished in kind, or reimbursement or an allowance is provided, for the active-duty member's spouse or dependent moving to a location other than the one the member moves to, or from a location other than the one the member moves from (section 217(g)(3))"
+    asks "Was {Person} a spouse or dependent moved to or from a different location with government-furnished or reimbursed moving and storage for {Move}?" or "No"
+    attested by Taxpayer
+fact moving_reimbursement_excluded_217(Taxpayer, Move, Year) = Amount
+    "reimbursement or allowance excluded from gross income for the moving expenses of the move for the taxable year (under section 217(g)(2) for a member of the Armed Forces, or section 132(g))"
+    asks "In {Year}, how much reimbursement or allowance excluded from gross income did {Taxpayer} receive for {Move}?" or "Nothing"
+    attested by Taxpayer
+fact distance_to_new_work_217(Taxpayer, Move) = Miles
+    "distance, in miles, by the shortest of the more commonly traveled routes, from the former residence to the new principal place of work (for a retiree or survivor under subsection (i), to the new residence in the United States) (section 217(c)(1))"
+    asks "By the shortest commonly traveled route, how many miles is the new principal place of work from the former residence for {Move}?"
+    attested by Taxpayer
+fact distance_to_old_work_217(Taxpayer, Move) = Miles
+    "distance, in miles, by the shortest of the more commonly traveled routes, from the former residence to the former principal place of work, if the taxpayer had one (section 217(c)(1)(A))"
+    asks "By the shortest commonly traveled route, how many miles was the former principal place of work from the former residence for {Move}?" or "None"
+    attested by Taxpayer
+fact work_weeks_217(Taxpayer, Move, Person, Role, Period) = Weeks
+    "weeks in the general location of the new principal place of work during which the person was a full-time employee (:employee) or performed services as a self-employed individual on a full-time basis (:self_employed, section 217(f)), in the first 12 months (:first_12_months) or second 12 months (:second_12_months) immediately following arrival (section 217(c)(2))"
+    asks "For {Move}, how many full-time weeks did {Person} work as {Role} in the new location {Period}?" or "0"
+    attested by Taxpayer
+fact time_test_excuse_217(Taxpayer, Move, Person, Excuse)
+    "the person was unable to satisfy the minimum period of employment condition of section 217(c)(2) by reason of the excuse named (section 217(d)(1))"
+    asks "For {Move}, was {Person} unable to meet the full-time work period because of {Excuse}?" or "No"
+    attested by Taxpayer
+fact elects_early_217(Taxpayer, Move, Year)
+    "the taxpayer has not satisfied section 217(c)(2) before the time prescribed by law (including extensions) for filing the return for the taxable year, may still satisfy it, and elects to deduct the moving expenses for the taxable year (section 217(d)(2))"
+    asks "For {Move}, does {Taxpayer} elect under section 217(d)(2) to deduct the expenses for {Year} before the full-time work period is complete, while it can still be met?" or "No"
+    attested by Taxpayer
+fact time_test_failed_217(Taxpayer, Move, Year)
+    "the first subsequent taxable year at the close of which the condition of section 217(c)(2) cannot be satisfied for the move (section 217(d)(3)(B))"
+    asks "Was {Year} the first subsequent taxable year at the close of which {Taxpayer} could no longer meet the full-time work period for {Move}?" or "No"
+    attested by Taxpayer
+
+# ---- what the section works out
+
+term taxpayer_217(Taxpayer, Year) "an individual, or the two spouses who make a joint return, in a taxable year beginning after 1993"
+term unsuspended_217(Taxpayer, Year) "such a taxpayer in a taxable year outside the 2018-2025 suspension of section 217(k)"
+term any_move_217(Taxpayer, Move, Year) "a move stated for the taxable year, of any kind"
+term person_217(Taxpayer, Person, Year) "the individual on the return, or on a joint return each spouse"
+term meets_distance_217(Taxpayer, Move) "the move meets the 50-mile distance condition of section 217(c)(1)"
+term time_met_217(Taxpayer, Move, Year) "the move satisfies the minimum period of employment condition of section 217(c)(2), or an exception of section 217(d)(1)"
+term meets_time_217(Taxpayer, Move, Year) "the move satisfies section 217(c)(2), an exception of section 217(d)(1), or an early election under section 217(d)(2)"
+term eligible_move_217(Taxpayer, Move, Year) "a move for which section 217 allows a deduction for the taxable year"
+term qualifying_kind_217(Taxpayer, Move, Year, Kind) "a kind of expense that counts as moving expenses for the move (section 217(b)(1) and (h)(1))"
+term own_expense_217(Taxpayer, Move, Year, Kind) = Amount "qualifying moving expenses paid or incurred for the taxpayer (or spouse on a joint return)"
+term other_expense_217(Taxpayer, Move, Person, Year, Kind) = Amount "qualifying moving expenses paid or incurred for another individual (section 217(b)(2) and (g)(3))"
+term move_deduction_217(Taxpayer, Move, Year) = Amount "the deduction section 217 allows for the move for the taxable year"
+term deduction_217(Taxpayer, Year) = Amount "the deduction section 217 allows, for moving expenses (section 62(a)(15))"
+term move_recapture_217(Taxpayer, Move, Year) = Amount "the moving expenses previously deducted under section 217(d)(2) for the move that section 217(d)(3) includes in gross income for the taxable year"
+term recapture_217(Taxpayer, Year) = Amount "the amount section 217(d)(3) includes in gross income for the taxable year"
+
+# ---- who, when, and moves stated
+
+rule taxpayer "an individual, or the two spouses who make a joint return, in a taxable year beginning after 1993"
+    cites 217(a) "There shall be allowed as a deduction moving expenses paid or incurred during the taxable year"
+    cites PL103-66.13213(e) "applicable to expenses incurred after Dec. 31, 1993"
+    taxpayer_217(T, Y)
+    when
+        individual_62(T, Y)
+        Y >= 1994
+
+rule not-suspended "outside the 2018-2025 suspension of subsection (k)"
+    cites 217(k) "Except in the case of an individual to whom subsection (g) applies, this section shall not apply to any taxable year beginning after December 31, 2017, and before January 1, 2026."
+    unsuspended_217(T, Y)
+    when
+        taxpayer_217(T, Y)
+        Y <= 2017 or Y >= 2026
+
+rule alone "on a return that is not a joint return, the taxpayer"
+    person_217(T, T, Y)
+    when
+        work_move_217(T, _, Y)
+        not joint_return(T, Y)
+
+rule spouses "on a joint return, each spouse"
+    person_217(T, P, Y)
+    when
+        work_move_217(T, _, Y)
+        joint_return(T, Y)
+        spouse_on_return(T, P, Y)
+
+rule joint-unnamed "on a joint return where the spouses are not named separately, the taxpayer as named"
+    person_217(T, T, Y)
+    when
+        work_move_217(T, _, Y)
+        joint_return(T, Y)
+        not spouse_on_return(T, _, Y)
+
+rule any-pcs "an active-duty military move"
+    any_move_217(T, M, Y)
+    when
+        armed_forces_pcs_217(T, M, Y)
+
+rule any-work "a move to start work"
+    any_move_217(T, M, Y)
+    when
+        work_move_217(T, M, Y)
+
+rule any-retiree "a retiree's move from abroad"
+    any_move_217(T, M, Y)
+    when
+        retiree_move_217(T, M, Y)
+
+rule any-survivor "a survivor's move from abroad"
+    any_move_217(T, M, Y)
+    when
+        survivor_move_217(T, M, Y)
+
+# ---- (c)(1): minimum distance
+
+rule 217(c)(1)(A) "at least 50 miles farther from the former residence than was the former principal place of work"
+    cites 217(c) "No deduction shall be allowed under this section unless"
+    cites "is at least 50 miles farther from his former residence than was his former principal place of work"
+    cites 217(c)(1) "the distance between two points shall be the shortest of the more commonly traveled routes between such two points"
+    meets_distance_217(T, M)
+    when
+        distance_to_old_work_217(T, M) = Old
+        distance_to_new_work_217(T, M) = New
+        New - Old >= 50
+
+rule 217(c)(1)(B) "with no former principal place of work: at least 50 miles from the former residence"
+    cites 217(c) "No deduction shall be allowed under this section unless"
+    cites "if he had no former principal place of work, is at least 50 miles from his former residence"
+    cites 217(c)(1) "the distance between two points shall be the shortest of the more commonly traveled routes between such two points"
+    meets_distance_217(T, M)
+    when
+        distance_to_new_work_217(T, M) = New
+        not distance_to_old_work_217(T, M) = _
+        New >= 50
+
+# ---- (c)(2), (d) and (f): minimum period of employment
+
+rule 217(c)(2)(A) "a full-time employee for at least 39 weeks in the first 12 months after arrival"
+    cites "during the 12-month period immediately following his arrival in the general location of his new principal place of work, the taxpayer is a full-time employee, in such general location, during at least 39 weeks"
+    time_met_217(T, M, Y)
+    when
+        person_217(T, P, Y)
+        work_weeks_217(T, M, P, :employee, :first_12_months) = Weeks
+        Weeks >= 39
+
+rule 217(c)(2)(B) "full-time employee or self-employed for at least 78 weeks in the first 24 months, with at least 39 in the first 12"
+    cites "during the 24-month period immediately following his arrival in the general location of his new principal place of work, the taxpayer is a full-time employee or performs services as a self-employed individual on a full-time basis, in such general location, during at least 78 weeks, of which not less than 39 weeks are during the 12-month period referred to in subparagraph (A)"
+    cites 217(f) "the term ""self-employed individual"" means an individual who performs personal services"
+    cites 217(f)(1) "as the owner of the entire interest in an unincorporated trade or business"
+    cites 217(f)(2) "as a partner in a partnership carrying on a trade or business"
+    time_met_217(T, M, Y)
+    when
+        person_217(T, P, Y)
+        work_weeks_217(T, M, P, _, :first_12_months) = _
+        First = sum of work_weeks_217(T, M, P, _, :first_12_months)
+        Second = sum of work_weeks_217(T, M, P, _, :second_12_months)
+        First >= 39
+        First + Second >= 78
+
+rule 217(d)(1)(A) "excused by death or disability"
+    cites 217(d)(1) "The condition of subsection (c)(2) shall not apply if the taxpayer is unable to satisfy such condition by reason of"
+    cites "death or disability"
+    time_met_217(T, M, Y)
+    when
+        person_217(T, P, Y)
+        time_test_excuse_217(T, M, P, E)
+        E = :death or E = :disability
+
+rule 217(d)(1)(B) "excused by involuntary separation (other than for willful misconduct) or transfer for the employer's benefit"
+    cites 217(d)(1) "The condition of subsection (c)(2) shall not apply if the taxpayer is unable to satisfy such condition by reason of"
+    cites "involuntary separation (other than for willful misconduct) from the service of, or transfer for the benefit of, an employer after obtaining full-time employment in which the taxpayer could reasonably have been expected to satisfy such condition"
+    time_met_217(T, M, Y)
+    when
+        person_217(T, P, Y)
+        time_test_excuse_217(T, M, P, E)
+        E = :involuntary_separation or E = :employer_transfer
+
+rule time-met "the time test is met or excused"
+    meets_time_217(T, M, Y)
+    when
+        time_met_217(T, M, Y)
+
+rule 217(d)(2) "or the taxpayer elects to deduct before it is satisfied, while it can still be"
+    cites "If a taxpayer has not satisfied the condition of subsection (c)(2) before the time prescribed by law (including extensions thereof) for filing the return for the taxable year during which he paid or incurred moving expenses which would otherwise be deductible under this section, but may still satisfy such condition, then such expenses may (at the election of the taxpayer) be deducted for such taxable year notwithstanding subsection (c)(2)."
+    meets_time_217(T, M, Y)
+    when
+        elects_early_217(T, M, Y)
+
+# ---- (a), (g), (i) and (k): which moves qualify for the taxable year
+
+rule 217(g)(1) "a member of the Armed Forces on active duty moving under a military order for a permanent change of station: subsections (c) and (k) do not apply"
+    cites 217(g) "In the case of a member of the Armed Forces of the United States on active duty who moves pursuant to a military order and incident to a permanent change of station"
+    cites "the limitations under subsection (c) shall not apply"
+    cites 217(k) "Except in the case of an individual to whom subsection (g) applies, this section shall not apply to any taxable year beginning after December 31, 2017, and before January 1, 2026."
+    eligible_move_217(T, M, Y)
+    when
+        taxpayer_217(T, Y)
+        armed_forces_pcs_217(T, M, Y)
+
+rule 217(a) "a move to start work at a new principal place of work, outside the 2018-2025 suspension, meeting the distance and time tests"
+    cites "There shall be allowed as a deduction moving expenses paid or incurred during the taxable year in connection with the commencement of work by the taxpayer as an employee or as a self-employed individual at a new principal place of work."
+    cites 217(c) "No deduction shall be allowed under this section unless"
+    cites 217(k) "Except in the case of an individual to whom subsection (g) applies, this section shall not apply to any taxable year beginning after December 31, 2017, and before January 1, 2026."
+    eligible_move_217(T, M, Y)
+    when
+        unsuspended_217(T, Y)
+        work_move_217(T, M, Y)
+        meets_distance_217(T, M)
+        meets_time_217(T, M, Y)
+
+rule 217(i)(2) "a retiree who lived and worked abroad moving to the United States, outside the 2018-2025 suspension: free of the time test"
+    cites 217(i)(1)(A) "this section (other than subsection (h)) shall be applied with respect to such expenses as if they were incurred in connection with the commencement of work by the taxpayer as an employee at a new principal place of work located within the United States"
+    cites 217(i)(1)(B) "the limitations of subsection (c)(2) shall not apply"
+    cites 217(i)(2)(A) "which are incurred by an individual whose former principal place of work and former residence were outside the United States"
+    cites 217(i)(2)(B) "which are incurred for a move to a new residence in the United States in connection with the bona fide retirement of the individual"
+    cites 217(h)(3) "the term ""United States"" includes the possessions of the United States"
+    cites 217(k) "Except in the case of an individual to whom subsection (g) applies, this section shall not apply to any taxable year beginning after December 31, 2017, and before January 1, 2026."
+    eligible_move_217(T, M, Y)
+    when
+        unsuspended_217(T, Y)
+        retiree_move_217(T, M, Y)
+        meets_distance_217(T, M)
+
+rule 217(i)(3) "the spouse or dependent of a decedent who worked abroad moving to the United States within 6 months after death, outside the 2018-2025 suspension: free of the time test"
+    cites 217(i)(1)(A) "this section (other than subsection (h)) shall be applied with respect to such expenses as if they were incurred in connection with the commencement of work by the taxpayer as an employee at a new principal place of work located within the United States"
+    cites 217(i)(1)(B) "the limitations of subsection (c)(2) shall not apply"
+    cites 217(i)(3)(A) "which are paid or incurred by the spouse or any dependent of any decedent who (as of the time of his death) had a principal place of work outside the United States"
+    cites 217(i)(3)(B) "which are incurred for a move which begins within 6 months after the death of such decedent and which is to a residence in the United States from a former residence outside the United States which (as of the time of the decedent's death) was the residence of such decedent and the individual paying or incurring the expense"
+    cites 217(h)(3) "the term ""United States"" includes the possessions of the United States"
+    cites 217(k) "Except in the case of an individual to whom subsection (g) applies, this section shall not apply to any taxable year beginning after December 31, 2017, and before January 1, 2026."
+    eligible_move_217(T, M, Y)
+    when
+        unsuspended_217(T, Y)
+        survivor_move_217(T, M, Y)
+        decedent_died_217(T, M) = Died
+        move_began_217(T, M) = Began
+        Began >= Died
+        Began <= add_months(Died, 6)
+        meets_distance_217(T, M)
+
+# ---- (b) and (h): moving expenses
+
+rule 217(b)(1)(A) "moving household goods and personal effects from the former residence to the new residence"
+    cites 217(b)(1) "the term ""moving expenses"" means only the reasonable expenses"
+    cites "of moving household goods and personal effects from the former residence to the new residence"
+    qualifying_kind_217(T, M, Y, :household_goods)
+    when
+        eligible_move_217(T, M, Y)
+
+rule 217(b)(1)(B) "traveling (including lodging, not meals) from the former residence to the new place of residence"
+    cites 217(b)(1) "the term ""moving expenses"" means only the reasonable expenses"
+    cites "of traveling (including lodging) from the former residence to the new place of residence"
+    cites 217(b)(1) "Such term shall not include any expenses for meals."
+    qualifying_kind_217(T, M, Y, :travel_and_lodging)
+    when
+        eligible_move_217(T, M, Y)
+
+rule 217(h)(1) "for a foreign move (other than a retiree or survivor under (i)): moving to and from storage, and storing during the foreign assignment"
+    cites 217(h)(1)(A) "of moving household goods and personal effects to and from storage"
+    cites 217(h)(1)(B) "of storing such goods and effects for part or all of the period during which the new place of work continues to be the taxpayer's principal place of work"
+    cites 217(h)(2) "the term ""foreign move"" means the commencement of work by the taxpayer at a new principal place of work located outside the United States"
+    cites 217(h)(3) "the term ""United States"" includes the possessions of the United States"
+    cites 217(i)(1)(A) "this section (other than subsection (h))"
+    qualifying_kind_217(T, M, Y, :foreign_storage)
+    when
+        eligible_move_217(T, M, Y)
+        foreign_move_217(T, M)
+        not retiree_move_217(T, M, Y)
+        not survivor_move_217(T, M, Y)
+
+rule 217(b)(1)-own "the taxpayer's own qualifying moving expenses for the move"
+    cites 217(b)(1) "the term ""moving expenses"" means only the reasonable expenses"
+    own_expense_217(T, M, Y, K) = Amount
+    when
+        qualifying_kind_217(T, M, Y, K)
+        moving_expense_217(T, M, Y, K) = Amount
+
+rule 217(b)(2) "expenses for another individual: only a member of the taxpayer's household with both residences as principal place of abode"
+    cites "In the case of any individual other than the taxpayer, expenses referred to in paragraph (1) shall be taken into account only if such individual has both the former residence and the new residence as his principal place of abode and is a member of the taxpayer's household."
+    other_expense_217(T, M, P, Y, K) = Amount
+    when
+        qualifying_kind_217(T, M, Y, K)
+        other_moving_expense_217(T, M, P, Y, K) = Amount
+        household_member_both_residences_217(T, M, P)
+
+rule 217(g)(3) "for a member of the Armed Forces on active duty: a spouse or dependent moved to or from a different location with government-furnished or reimbursed moving and storage"
+    cites "if moving and storage expenses are furnished in kind (or if reimbursement or an allowance for such expenses is provided) to such member's spouse and his dependents with regard to moving to a location other than the one to which such member moves (or from a location other than the one from which such member moves)"
+    cites 217(g)(3)(A) "as if his spouse commenced work as an employee at a new principal place of work at such location"
+    cites 217(g)(3)(B) "without regard to the limitations under subsection (c)"
+    other_expense_217(T, M, P, Y, K) = Amount
+    when
+        armed_forces_pcs_217(T, M, Y)
+        qualifying_kind_217(T, M, Y, K)
+        other_moving_expense_217(T, M, P, Y, K) = Amount
+        pcs_family_separate_move_217(T, M, P)
+        not household_member_both_residences_217(T, M, P)
+
+rule 217(a)-move "deductible moving expenses for the move, less any tax-free reimbursement or allowance"
+    cites 217(a) "There shall be allowed as a deduction moving expenses paid or incurred during the taxable year in connection with the commencement of work by the taxpayer as an employee or as a self-employed individual at a new principal place of work."
+    cites 217(g)(2) "any moving and storage expenses which are furnished in kind (or for which reimbursement or an allowance is provided, but only to the extent of the expenses paid or incurred) to such member, his spouse, or his dependents, shall not be includible in gross income"
+    move_deduction_217(T, M, Y) = max($0, Own + Others - Reimbursed)
+    when
+        eligible_move_217(T, M, Y)
+        Own = sum of own_expense_217(T, M, Y, _)
+        Others = sum of other_expense_217(T, M, _, Y, _)
+        Reimbursed = sum of moving_reimbursement_excluded_217(T, M, Y)
+
+# ---- the deduction, and recapture under (d)(3)
+
+rule 217 "the moving expenses allowed for all qualifying moves in the taxable year"
+    cites 217(a) "There shall be allowed as a deduction moving expenses paid or incurred during the taxable year"
+    deduction_217(T, Y) = Amount
+    when
+        taxpayer_217(T, Y)
+        move_deduction_217(T, _, Y) = _
+        Amount = sum of move_deduction_217(T, _, Y)
+
+rule before-1994 "before 1994 the section read otherwise (35 miles, meals, house-hunting, temporary quarters and residence sale or lease expenses with dollar limits): an open issue"
+    cites PL103-66.13213(e) "applicable to expenses incurred after Dec. 31, 1993"
+    deduction_217(T, Y) = unencoded
+    when
+        individual_62(T, Y)
+        Y < 1994
+        any_move_217(T, _, Y)
+
+rule 217(d)(3) "expenses deducted under (d)(2) before the time test was met, when it can no longer be satisfied at the close of a later year: included in gross income for that year"
+    cites "then an amount equal to the expenses which were so deducted shall be included in gross income for the first such subsequent taxable year"
+    move_recapture_217(T, M, FailYear) = Amount
+    when
+        elects_early_217(T, M, DeductedYear)
+        not time_met_217(T, M, DeductedYear)
+        move_deduction_217(T, M, DeductedYear) = Amount
+        Amount > $0
+        time_test_failed_217(T, M, FailYear)
+        FailYear > DeductedYear
+
+rule 217(d)(3)-all "all such recapture for the taxable year"
+    cites 217(d)(3) "shall be included in gross income for the first such subsequent taxable year"
+    recapture_217(T, Y) = Amount
+    when
+        move_recapture_217(T, _, Y) = _
+        Amount = sum of move_recapture_217(T, _, Y)

@@ -57,7 +57,8 @@ public sec62 "Adjusted gross income defined: 26 U.S.C. 62 (United States Code, 2
 #     An award under section 7623(b), for information provided on or after December 20, 2006, as
 #     the note under (21) says, is taken to be in a taxable year beginning in 2006 or after.
 # Gross income is worked out by section 61, in sec61.brac, and so is which instruments the 2017
-# repeal of alimony reaches; an educator's expenses, by section 162(a), in sec162.brac. Taken as
+# repeal of alimony reaches; an educator's expenses, by section 162(a), in sec162.brac; moving
+# expenses, by section 217, in sec217.brac. Taken as
 # stated (stubs, until their sections are encoded): each other deduction (a) lists that another
 # section allows, as that section allows it; the amounts sections 135, 529(c)(1) and 530(d)(2)
 # exclude; what a judgment, settlement or award brings into gross income. Taken as the taxpayer
@@ -74,6 +75,7 @@ use rules.title26.sec1                 # who is an individual, joint returns, th
 use rules.title26.sec2                 # surviving spouses and heads of household
 use rules.title26.sec7703              # who is married
 use rules.title26.sec162               # an educator's expenses
+use rules.title26.sec217               # moving expenses
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -115,7 +117,6 @@ stub benefits_repaid(Taxpayer, Year) = Amount
     "the deduction section 165 allows for repaying to a trust described in section 501(c)(9) or (17) supplemental unemployment compensation benefits received from it, where the repayment is required because trade readjustment allowances were received under section 231 or 232 of the Trade Act of 1974 (section 62(a)(12))"
 stub jury_pay_remitted(Taxpayer, Year) = Amount
     "any deduction this chapter allows by reason of the individual remitting any part of jury pay to the employer in exchange for compensation for the period of jury duty (section 62(a)(13))"
-stub deduction_217(Taxpayer, Year) = Amount "the deduction section 217 allows, for moving expenses (section 62(a)(15))"
 stub deduction_220(Taxpayer, Year) = Amount "the deduction section 220 allows, for an Archer MSA (section 62(a)(16))"
 stub deduction_221(Taxpayer, Year) = Amount "the deduction section 221 allows, for interest on education loans (section 62(a)(17))"
 stub deduction_223(Taxpayer, Year) = Amount "the deduction section 223 allows, for a health savings account (section 62(a)(19))"
