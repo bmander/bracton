@@ -198,17 +198,16 @@
   /* A ledger: a sheet laid on the plane to the right of the form for each term worked out, keeping
      the answers given toward it; the one chosen is ringed, and its way shown on the plane. */
   .ledger-sheet { position: absolute; left: 0; top: 0; width: 850px; transform-origin: 0 0; box-sizing: border-box;
-                  padding: 44px 44px 40px 52px; background: var(--sheet); color: var(--sheet-ink);
+                  padding: 30px 72px 30px 44px; background: var(--sheet); color: var(--sheet-ink);
                   box-shadow: inset 6px 0 0 var(--sheet-soft); font: 19px/1.45 var(--sans); cursor: pointer; touch-action: none; }
   .ledger-sheet.on { box-shadow: inset 6px 0 0 var(--trail), 0 0 0 5px var(--trail); cursor: grab; }
-  .ledger-sheet .running { display: flex; justify-content: space-between; margin: 0 0 26px; font: 11px var(--mono); color: var(--sheet-soft); }
   .ledger-sheet .kicker { font: 600 13px var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--sheet-soft); }
   .ledger-sheet h2 { margin: 2px 0 14px; font: 600 28px/1.25 var(--mono); overflow-wrap: anywhere; }
-  .ledger-sheet .status .open, .ledger-sheet .status .amount { font: 600 32px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
-  .ledger-sheet .status .note { color: var(--sheet-soft); }
-  .ledger-sheet .acts { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 8px; }
+  .ledger-sheet .bin { position: absolute; top: 22px; right: 22px; width: 40px; height: 40px; display: grid; place-items: center;
+                       border-radius: 4px; color: var(--sheet-soft); }
+  .ledger-sheet .bin:hover { color: var(--sheet-ink); background: var(--field); }
   .ledger-sheet summary { cursor: pointer; margin: 14px 0 6px; color: var(--sheet-soft); }
-  .ledger-sheet pre.ledger { margin: 0; font: 14px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+  .ledger-sheet pre.ledger { margin: 0; font: 15px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   /* Working out a term: the plane marks the way, and a card beside the block on the plane where the
      question chosen is declared asks it. */
   .ask { position: absolute; left: 0; top: 0; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain;
@@ -742,16 +741,16 @@
   }
   /** The year the goal is for, where it names one; the form's, where it does not. */
   const yearOf = goal => goal.args.find(a => a && /^(19|20)\d\d$/.test(a)) || told.year;
-  const STORE = 'bracton-ledgers';
-  function save() {
-    try { localStorage.setItem(STORE, JSON.stringify(ledgers.map(L => ({ id: L.id, goal: L.goal, facts: L.facts, denied: L.denied })))); }
+  // each ledger kept under a key of its own, so that two pages open at once keep each other's
+  const STORE = 'bracton-ledger:';
+  function save(L) {
+    try { localStorage.setItem(STORE + L.id, JSON.stringify({ id: L.id, made: L.made, goal: L.goal, facts: L.facts, denied: L.denied })); }
     catch (e) { /* a browser that keeps nothing: the ledgers last as long as the page */ }
   }
-  let made = 0;
-  function newLedger(goal, seed, id) {
-    const n = id ? +id.replace(/\D/g, '') : ++made;
-    made = Math.max(made, n);
-    const L = { id: `ledger-${n}`, goal, facts: seed ? JSON.parse(JSON.stringify(seed.facts)) : [], denied: seed ? JSON.parse(JSON.stringify(seed.denied)) : [],
+  function forget(L) { try { localStorage.removeItem(STORE + L.id); } catch (e) { /* as above */ } }
+  function newLedger(goal, seed, id, made) {
+    const L = { id: id || `ledger-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, made: made || Date.now(), goal,
+                facts: seed ? JSON.parse(JSON.stringify(seed.facts)) : [], denied: seed ? JSON.parse(JSON.stringify(seed.denied)) : [],
                 result: null, asked: 0, lastGiven: null, el: null, laid: false };
     ledgers.push(L);
     return L;
@@ -759,18 +758,20 @@
   /** Work a goal out on a new ledger, seeded with answers if there are some, and choose it. */
   function startTrail(goal, fromAddress, stay, seed) {
     const L = newLedger(goal, seed);
-    save();
+    save(L);
     chooseLedger(L, fromAddress, stay);
   }
-  /** Choose a ledger: the plane shows its way, and its card asks. */
+  /** Choose a ledger: the plane shows its way, and its card asks. Where it is chosen in place (stay),
+      the plane is not moved, and the card is put away until a mark, the star or the ledger is clicked.
+      A ledger worked out already is not asked again: its answers are as they were. */
   function chooseLedger(L, fromAddress, stay) {
     const was = trailing.ledger;
-    Object.assign(trailing, { ledger: L, current: null, currentAt: null, fresh: true, stay: !!stay, away: false, note: '' });
+    // chosen in place, the plane shows the way and the card waits, put away, for a mark or the star
+    Object.assign(trailing, { ledger: L, current: null, currentAt: null, fresh: true, stay: !!stay, away: !!stay && !!L.result, note: '' });
     if (was && was !== L) drawLedger(was);
     plane.setTrail(null);
     if (!fromAddress) went(goalAddress(L.goal));
-    if (L.result) { drawLedger(L); trailShown(L); }
-    askLedger(L);
+    if (L.result) { drawLedger(L); trailShown(L); } else askLedger(L);
   }
   /** Put the way away: nothing chosen, the card gone; the ledger stays. */
   function stopTrail() {
@@ -789,7 +790,7 @@
     L.asked++;
     plane.removeSheet(L.id);
     if (L.el) L.el.remove();
-    save();
+    forget(L);
   }
   /** The goal the address names, #trace/ and the goal: its ledger chosen, or one made for it. False
       if the address names none. */
@@ -822,7 +823,7 @@
       }
       const i = L.facts.indexOf(L.lastGiven);
       if (i >= 0) L.facts.splice(i, 1);
-      L.lastGiven = null; save();
+      L.lastGiven = null; save(L);
       if (on) noted(`${result.problem}. That answer was not taken.`);
       drawLedger(L);
       return;
@@ -845,68 +846,51 @@
     let down = null;
     el.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
     el.addEventListener('click', e => {
-      if (e.target.closest('button, a, input, select, summary, pre')) return;
+      if (e.target.closest('button, a, input, select, summary, li')) return;
       if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
-      if (trailing.ledger !== L) chooseLedger(L);
+      if (trailing.ledger !== L) chooseLedger(L, false, true);     // where it is: the plane is not moved
       else if (trailing.away) { trailing.away = false; showCard(); }
     });
     const r = L.result, qs = (r && r.questions) || [];
     plane.addSheet(L.id, 850, r.goal_at || (qs[0] && qs[0].chain[0]) || null);
   }
-  /** What a ledger shows: its goal, what it comes to so far, what has been said toward it, and the
-      ledger it makes, as Bracton; with a way to choose it, and to delete it. */
+  /** What a ledger shows: its goal, and the ledger the answers make, as Bracton; a bin to delete it,
+      and, folded, what has been said, each answer to take back. */
   function drawLedger(L) {
     const el = L.el;
     if (!el) return;
-    const r = L.result, qs = (r && r.questions) || [], on = trailing.ledger === L;
-    el.classList.toggle('on', on);
-    const div = (cls, text) => Object.assign(document.createElement('div'), { className: cls, textContent: text });
-    const running = document.createElement('div');
-    running.className = 'running';
-    running.append(Object.assign(document.createElement('span'), { textContent: 'A ledger, worked out in this page' }),
-                   Object.assign(document.createElement('span'), { textContent: 'kept in this browser' }));
-    const head = div('kicker', 'Working out');
+    const r = L.result;
+    el.classList.toggle('on', trailing.ledger === L);
+    const bin = Object.assign(document.createElement('button'), { type: 'button', className: 'bin', title: 'Delete this ledger' });
+    bin.setAttribute('aria-label', 'Delete this ledger');
+    bin.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" '
+      + 'stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+    bin.addEventListener('click', () => deleteLedger(L));
+    const head = Object.assign(document.createElement('div'), { className: 'kicker', textContent: 'Working out' });
     const goal = Object.assign(document.createElement('h2'), { textContent: r ? r.goal : goalText(L.goal) });
-    const status = document.createElement('div');
-    status.className = 'status';
-    if (!r) status.append(div('note', 'Not worked out yet.'));
-    else if (qs.length) status.append(div('open', `${qs.length} still to be asked`));
-    else status.append(...verdict(r));
-    const acts = document.createElement('div');
-    acts.className = 'acts';
-    const show = Object.assign(document.createElement('button'), { type: 'button', className: 'act',
-      textContent: on ? (qs.length ? 'Ask the next' : 'Show the goal') : 'Show the way on the plane' });
-    show.addEventListener('click', () => {
-      if (!on) return chooseLedger(L);
-      trailing.away = false;
-      if (qs.length) { chooseAsk(trailing.current || qs[0].key, true); } else { showCard(); toGoal(); }
-    });
-    const del = Object.assign(document.createElement('button'), { type: 'button', className: 'act quiet', textContent: 'Delete ledger' });
-    del.addEventListener('click', () => deleteLedger(L));
-    acts.append(show, del);
-    const said = document.createElement('ul');
-    said.className = 'told';
+    const parts = [bin, head, goal];
+    if (r && r.ledger) parts.push(Object.assign(document.createElement('pre'), { className: 'ledger', textContent: r.ledger.trim() }));
     const items = [...L.facts.map((f, i) => [`${f.pred}(${f.args.join(', ')})${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`, () => L.facts.splice(i, 1), f.stub]),
                    ...L.denied.map((d, i) => [`${d.said || 'no'}: ${d.shown}`, () => L.denied.splice(i, 1), false])];
-    for (const [text, takeBack, stub] of items) {
-      const li = document.createElement('li'), span = Object.assign(document.createElement('span'), { textContent: text });
-      if (stub) span.className = 'stub';
-      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: 'take back' });
-      b.addEventListener('click', () => { takeBack(); changedLedger(L); });
-      li.append(span, b); said.append(li);
-    }
-    const parts = [running, head, goal, status, acts,
-                   Object.assign(document.createElement('h3'), { textContent: items.length ? `What you have said: ${items.length}` : 'Nothing said yet' }), said];
-    if (r && r.ledger) {
-      const d = document.createElement('details');
-      d.append(Object.assign(document.createElement('summary'), { textContent: 'The ledger it makes, as Bracton' }),
-               Object.assign(document.createElement('pre'), { className: 'ledger', textContent: r.ledger }));
+    if (items.length) {
+      const said = document.createElement('ul'), d = document.createElement('details');
+      said.className = 'told';
+      for (const [text, takeBack, stub] of items) {
+        const li = document.createElement('li'), span = Object.assign(document.createElement('span'), { textContent: text });
+        if (stub) span.className = 'stub';
+        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: 'take back' });
+        b.addEventListener('click', () => { takeBack(); changedLedger(L); });
+        li.append(span, b); said.append(li);
+      }
+      d.open = !!L.open;
+      d.addEventListener('toggle', () => { L.open = d.open; });
+      d.append(Object.assign(document.createElement('summary'), { textContent: `What has been said, to take back (${items.length})` }), said);
       parts.push(d);
     }
     el.replaceChildren(...parts);
   }
   /** A ledger's answers have changed: kept, drawn, and asked again. */
-  function changedLedger(L) { save(); drawLedger(L); askLedger(L); }
+  function changedLedger(L) { save(L); drawLedger(L); askLedger(L); }
   /** Where the card's answers go: the ledger chosen. */
   const toLedger = {
     give: fact => { const L = trailing.ledger; if (!L) return; L.lastGiven = fact; L.facts.push(fact); changedLedger(L); },
@@ -1113,8 +1097,21 @@
   }
   // the ledgers kept from the last visit, each worked out to be laid on the plane
   try {
-    for (const k of JSON.parse(localStorage.getItem(STORE) || '[]'))
-      if (k && k.goal && Array.isArray(k.facts) && Array.isArray(k.denied)) newLedger(k.goal, k, k.id);
+    const kept = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(STORE)) try { kept.push(JSON.parse(localStorage.getItem(key))); } catch (e) { /* not one that can be read */ }
+    }
+    // kept before each had a key of its own: all under one, which is moved to theirs
+    const old = JSON.parse(localStorage.getItem('bracton-ledgers') || '[]');
+    for (const k of Array.isArray(old) ? old : []) if (k) kept.push(Object.assign({}, k, { id: null }));
+    localStorage.removeItem('bracton-ledgers');
+    kept.sort((a, b) => (a.made || 0) - (b.made || 0));
+    for (const k of kept) {
+      if (!k || !k.goal || !Array.isArray(k.facts) || !Array.isArray(k.denied)) continue;
+      const L = newLedger(k.goal, k, k.id, k.made);
+      if (!k.id) save(L);
+    }
   } catch (e) { /* none kept, or none that can be read */ }
   new ResizeObserver(placeAsk).observe(askEl);
 

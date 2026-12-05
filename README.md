@@ -266,8 +266,7 @@ on a name on a sheet (a click, where it is defined or used in more than one plac
 its arguments, filled in with `you` and the year where they are those, and the rest left for the
 answers to name: `qualifying_child(you, ?, 2024)` asks who. Work it out, and a ledger is laid on
 the plane, in a column to the right of the form, level with the goal: a sheet that keeps the
-answers given toward it, says what the goal comes to so far, and shows the ledger they make, as
-Bracton. The ledger chosen (a click on it) is the one whose way the plane shows: the goal starred,
+answers given toward it, as the ledger they make, in Bracton. The ledger chosen (a click on it) is the one whose way the plane shows: the goal starred,
 tied to its ledger, and by threads to each rule on the way down from it and each rule to the fact
 it asks, the facts still to be asked marked; and nothing else is laid over the plane but one card.
 It asks, beside the block that declares it, what that block asks, with the rules it was come to by:
@@ -275,8 +274,9 @@ one question in full, and the rest a line each, which none answers at a click (`
 for each kind of income; its mark says how many). A click on another mark goes to what that block
 asks, a click elsewhere puts the card away, and one on a mark or the star brings it back. Each
 answer goes on to the next question, and when none is left, back to the goal, with what it comes to
-and how it follows. The card's ✕ puts the way away and leaves the ledger, to be chosen again; a
-ledger is deleted from the ledger itself. Ledgers are kept in the browser (`localStorage`), and
+and how it follows. The card's ✕ puts the way away and leaves the ledger, to be chosen again, which
+shows the way without moving the plane; its bin deletes it, and what has been said can be taken back
+from it, one answer at a time. Ledgers are kept in the browser (`localStorage`), and
 laid on the plane again on the next visit. The form's *Trace on the plane* starts a ledger for the
 tax from the form's answers. `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`,
 uses the file that declares it if section 1 does not, gives each question its `chain`, and gives
