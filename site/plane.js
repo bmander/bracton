@@ -1167,7 +1167,22 @@
       const padX = cw * 0.6, gap = cw * 0.2;
       const pending = (asking || []).map(q => Object.assign({ ask: true }, q));
       const answers = a ? [...a.rows.map(r => Object.assign({ no: false }, r)), ...a.nos.map(n => Object.assign({ no: true }, n))] : [];
-      const rows = [...pending, ...answers].map(row => {
+      // each question, and under it the answers it has had (those that agree with what it knows);
+      // then the answers no question still asks
+      const taken = new Set(), order = [], spare = new Set();
+      for (const q of pending) {
+        order.push(q);
+        let had = 0;
+        for (const r of answers) {
+          if (taken.has(r) || r.args.length !== q.args.length) continue;
+          if (q.args.every((v, i) => v.value === null || v.value === undefined || String(v.value) === String(r.args[i]))) { taken.add(r); order.push(r); had++; }
+        }
+        // what may be left out, where there is not room: a question that may be left blank, with no
+        // answer under it; never an answer, nor what the goal needs
+        if (!q.required && !q.tmpl && !had && !(q.inline && q.inline.length)) spare.add(q);
+      }
+      for (const r of answers) if (!taken.has(r)) order.push(r);
+      const rows = order.map(row => {
         const pieces = [], ink = row.no ? 'sheet-soft' : 'sheet-ink';
         const word = (t, color, weight) => pieces.push({ k: 'word', t, color: color || ink, weight, w: t.length * cw });
         const pill = (t, look, hit) => pieces.push({ k: 'pill', t, look, hit, w: Math.max(3, t.length) * cw + 2 * padX + 2 * gap });
@@ -1209,7 +1224,7 @@
           placed.push(Object.assign({ x, line }, p));
           x += p.w;
         }
-        return { row, placed, lines: line + 1, cut, end: x, given };
+        return { row, placed, lines: line + 1, cut, end: x, given, spare: spare.has(row) };
       });
       return { name, x0, right, padX, gap, rows, pending: pending.length };
     }
@@ -1217,12 +1232,23 @@
       const lay = layoutRows(s, a, asking, cw), { x0, right, padX, gap } = lay, room = s.lines.length;
       // as many as the block has lines for, and a line to say what more there is, where there is
       let shown = [], used = 0, more = '';
-      for (const r of lay.rows) { if (used + r.lines > room) break; shown.push(r); used += r.lines; }
+      // where they are too many: first the questions that may be left blank and have no answers go,
+      // from the last, until the rest and a line to say so fit
+      let keep = lay.rows.slice();
+      const count = rs => rs.reduce((n, r) => n + r.lines, 0);
+      for (let i = keep.length - 1; i >= 0 && count(keep) > room; i--) if (keep[i].spare && keep.length > 1) keep.splice(i, 1);
+      if (keep.length < lay.rows.length) while (count(keep) + 1 > room) {
+        const i = keep.map(r => r.spare).lastIndexOf(true);
+        if (i < 0 || keep.length <= 1) break;
+        keep.splice(i, 1);
+      }
+      for (const r of keep) { if (used + r.lines > room) break; shown.push(r); used += r.lines; }
       if (shown.length < lay.rows.length) {
         while (shown.length > 1 && used + 1 > room) used -= shown.pop().lines;
         if (!shown.length && lay.rows.length) { shown = [lay.rows[0]]; used = lay.rows[0].lines; }
         const asked = lay.pending - shown.filter(r => r.row.ask).length;
-        more = asked > 0 ? `+${asked} more to ask` : `+${lay.rows.length - shown.length} more, on the ledger`;
+        const blank = lay.rows.filter(r => !shown.includes(r)).every(r => r.spare);
+        more = asked > 0 ? `+${asked} more to ask${blank ? ', which may be left blank' : ''}` : `+${lay.rows.length - shown.length} more, on the ledger`;
       }
       const lines = used + (more ? 1 : 0), pending = lay.pending;
       const tint = colors[shown.some(r => r.row.ask && !r.row.tmpl && r.row.required) ? 'trail-ask' : shown.some(r => r.row.ask && !r.row.tmpl) ? 'trail-ask-optional' : pending ? 'trail-way' : shown.some(r => r.row.goal) ? 'trail-goal' : 'trail-said'];
