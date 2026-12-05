@@ -198,6 +198,64 @@ event educator_hours(eve, eve, 2017) = 1000 on 2018-04-15 attested by eve
 event educator_paid(eve, eve, 2017, classroom) = $100 on 2018-04-15 attested by eve
 expect undecided adjusted_gross_income(eve, 2017) because "in 2016 and 2017, when the adjustment was figured on the CPI alone"
 
+# ---- (13): jury pay remitted to the employer
+
+# 2024: $52,000 of wages, the employer paying for two weeks on a jury; the $600 the court paid is
+# gross income, and handed over to the employer it comes off again: $52,000
+event individual(gus) on 2025-04-15 attested by gus
+event income_item(gus, 2024, compensation, wages) = $52,000 on 2025-04-15 attested by gus
+event income_item(gus, 2024, other, county_court) = $600 on 2025-04-15 attested by gus
+event jury_pay_remitted(gus, gus, 2024) = $600 on 2025-04-15 attested by gus
+expect jury_pay_162(gus, gus, 2024) = $600
+expect deduction_62(gus, 2024, a13) = $600
+expect adjusted_gross_income(gus, 2024) = $52,000
+
+# part of it only: $40 a day for 10 days, $300 of it remitted; $100 kept is gross income
+event individual(hal) on 2025-04-15 attested by hal
+event income_item(hal, 2024, compensation, wages) = $45,000 on 2025-04-15 attested by hal
+event income_item(hal, 2024, other, district_court) = $400 on 2025-04-15 attested by hal
+event jury_pay_remitted(hal, hal, 2024) = $300 on 2025-04-15 attested by hal
+expect adjusted_gross_income(hal, 2024) = $45,100
+
+# a joint return, each spouse remitting to an employer: $250 and $150
+event spouse_at_close(the_ivys, 2019) on 2020-04-15 attested by the_ivys
+event joint_return(the_ivys, 2019) on 2020-04-15 attested by the_ivys
+event spouse_on_return(the_ivys, ike, 2019) on 2020-04-15 attested by the_ivys
+event spouse_on_return(the_ivys, ida, 2019) on 2020-04-15 attested by the_ivys
+event income_item(the_ivys, 2019, compensation, wages) = $90,000 on 2020-04-15 attested by the_ivys
+event income_item(the_ivys, 2019, other, superior_court) = $400 on 2020-04-15 attested by the_ivys
+event jury_pay_remitted(the_ivys, ike, 2019) = $250 on 2020-04-15 attested by the_ivys
+event jury_pay_remitted(the_ivys, ida, 2019) = $150 on 2020-04-15 attested by the_ivys
+expect deduction_62(the_ivys, 2019, a13) = $400
+expect adjusted_gross_income(the_ivys, 2019) = $90,000
+
+# 1989: section 220 allowed what the employer required remitted; $500 comes off
+event individual(jo) on 1990-04-15 attested by jo
+event income_item(jo, 1989, compensation, wages) = $30,000 on 1990-04-15 attested by jo
+event income_item(jo, 1989, other, county_court) = $500 on 1990-04-15 attested by jo
+event jury_pay_remitted(jo, jo, 1989) = $500 on 1990-04-15 attested by jo
+event jury_remittance_required(jo, jo, 1989) on 1990-04-15 attested by jo
+expect deduction_62(jo, 1989, a13) = $500
+expect adjusted_gross_income(jo, 1989) = $30,000
+
+# 1989 again, but remitted without the employer's requiring it: section 220 did not reach it, and
+# (13) named no other deduction then
+event individual(kit) on 1990-04-15 attested by kit
+event income_item(kit, 1989, compensation, wages) = $30,000 on 1990-04-15 attested by kit
+event income_item(kit, 1989, other, county_court) = $500 on 1990-04-15 attested by kit
+event jury_pay_remitted(kit, kit, 1989) = $500 on 1990-04-15 attested by kit
+expect no deduction_62(kit, 1989, a13)
+expect adjusted_gross_income(kit, 1989) = $30,500
+
+# 1991: the same, after section 220 was struck; "any deduction allowable", section 162(a)'s, asks
+# no requirement
+event individual(lou) on 1992-04-15 attested by lou
+event income_item(lou, 1991, compensation, wages) = $30,000 on 1992-04-15 attested by lou
+event income_item(lou, 1991, other, county_court) = $500 on 1992-04-15 attested by lou
+event jury_pay_remitted(lou, lou, 1991) = $500 on 1992-04-15 attested by lou
+expect deduction_62(lou, 1991, a13) = $500
+expect adjusted_gross_income(lou, 1991) = $30,000
+
 # ---- (20), (21) and (e): attorney fees and court costs
 
 # a claim under the Americans with Disabilities Act, settled in 2019: fees of $40,000, all of

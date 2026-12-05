@@ -178,6 +178,25 @@ fn moving_expenses_for_armed_forces_pcs() {
 }
 
 #[test]
+fn jury_pay_remitted_to_the_employer() {
+    deep(|| {
+        // $62,000 wages and $600 from the court for jury duty, handed over to the employer that
+        // paid the wages for the time: the $600 is gross income and comes off again under
+        // 62(a)(13), as section 162(a) allows it, so the tax is that on the wages alone
+        let (r, told) = interview(2018, &single_and(vec![
+            ("income_item(you, 2018, other, ?)", give(json!(["you", "2018", "other", "county_court"]), "600")),
+            ("jury_pay_remitted(you, you, 2018)", give(Json::Null, "600"))]), vec![]);
+        assert_eq!(decided_amount(&r), (json!(true), json!("$6,939.50")));
+        assert!(labels(&r).contains(&"sec162/162(a)-jury-pay".to_string()));
+        assert!(labels(&r).contains(&"sec62/62(a)(13)".to_string()));
+        assert_eq!(r["assumed"], json!([]));
+        // after 1990 the employer's requiring it, which former section 220 asked, is not asked
+        let asked: BTreeSet<&str> = told["denied"].as_array().unwrap().iter().map(|d| d["pred"].as_str().unwrap()).collect();
+        assert!(!asked.contains("jury_remittance_required"), "{:?}", asked);
+    })
+}
+
+#[test]
 fn a_head_of_household_named_as_the_rules_ask() {
     deep(|| {
         let (r, _) = interview(2018, &answers(vec![

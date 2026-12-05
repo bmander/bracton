@@ -21,6 +21,9 @@ public sec62 "Adjusted gross income defined: 26 U.S.C. 62 (United States Code, 2
 #     arrangement, as (c) limits it; as a qualified performing artist, as (b) defines one, from what
 #     each employer paid and the adjusted gross income without (a)(2)(B); as an eligible educator,
 #     from the hours worked in a school, up to the limit (d)(3) adjusts, less what (d)(2) says;
+#   - jury pay each individual on the return remitted to an employer, under (13): from 1991 the
+#     deduction section 162(a) allows for it; from 1987 to 1990 the deduction former section 220
+#     allowed, where the employer required it remitted;
 #   - the attorney fees and court costs of (20) and (21), up to what the judgment, settlement or
 #     award brings into gross income; which claims (20) speaks of, as (e) lists them;
 #   - adjusted gross income increased by what sections 911, 931 and 933 exclude, which sections 23,
@@ -55,9 +58,17 @@ public sec62 "Adjusted gross income defined: 26 U.S.C. 62 (United States Code, 2
 #     from the first taxable year in which those can fall, and for (20), whose note speaks of a
 #     judgment or settlement after October 22, 2004, from the day of the judgment or settlement.
 #     An award under section 7623(b), for information provided on or after December 20, 2006, as
-#     the note under (21) says, is taken to be in a taxable year beginning in 2006 or after.
+#     the note under (21) says, is taken to be in a taxable year beginning in 2006 or after;
+#   - paragraph (13) is applied to each individual on the return, as it speaks of "an individual"
+#     and "such individual's employer". It was added in 1988 to read "The deduction allowed by
+#     section 220", as if made by the Tax Reform Act of 1986, and rewritten in 1990, when section
+#     220 was struck, effective November 5, 1990, with a savings provision for items taken into
+#     account before. A taxable year beginning before 1991 is read under section 220, whenever in
+#     the year the jury pay was remitted. The text of section 220, which this edition does not
+#     print, is read from the Statutes at Large (102 Stat. 3687).
 # Gross income is worked out by section 61, in sec61.brac, and so is which instruments the 2017
-# repeal of alimony reaches; an educator's expenses, by section 162(a), in sec162.brac; moving
+# repeal of alimony reaches; an educator's expenses and jury pay remitted to an employer, by
+# section 162(a), in sec162.brac; moving
 # expenses, by section 217, in sec217.brac. Taken as
 # stated (stubs, until their sections are encoded): each other deduction (a) lists that another
 # section allows, as that section allows it; the amounts sections 135, 529(c)(1) and 530(d)(2)
@@ -74,7 +85,7 @@ use rules.title26.sec61                # gross income; the instruments alimony i
 use rules.title26.sec1                 # who is an individual, joint returns, the cost-of-living adjustment
 use rules.title26.sec2                 # surviving spouses and heads of household
 use rules.title26.sec7703              # who is married
-use rules.title26.sec162               # an educator's expenses
+use rules.title26.sec162               # an educator's expenses, jury pay remitted
 use rules.title26.sec217               # moving expenses
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
@@ -115,8 +126,6 @@ stub premature_withdrawal_penalties(Taxpayer, Year) = Amount
 stub deduction_194(Taxpayer, Year) = Amount "the deduction section 194 allows, for reforestation expenses (section 62(a)(11))"
 stub benefits_repaid(Taxpayer, Year) = Amount
     "the deduction section 165 allows for repaying to a trust described in section 501(c)(9) or (17) supplemental unemployment compensation benefits received from it, where the repayment is required because trade readjustment allowances were received under section 231 or 232 of the Trade Act of 1974 (section 62(a)(12))"
-stub jury_pay_remitted(Taxpayer, Year) = Amount
-    "any deduction this chapter allows by reason of the individual remitting any part of jury pay to the employer in exchange for compensation for the period of jury duty (section 62(a)(13))"
 stub deduction_220(Taxpayer, Year) = Amount "the deduction section 220 allows, for an Archer MSA (section 62(a)(16))"
 stub deduction_221(Taxpayer, Year) = Amount "the deduction section 221 allows, for interest on education loans (section 62(a)(17))"
 stub deduction_223(Taxpayer, Year) = Amount "the deduction section 223 allows, for a health savings account (section 62(a)(19))"
@@ -160,6 +169,9 @@ fact claim_under(Taxpayer, Matter, Law)
     attested by Taxpayer
 fact judgment_day(Taxpayer, Matter) = Day "the day of the judgment or settlement on the claim"
     attested by Taxpayer
+fact jury_remittance_required(Taxpayer, Person, Year)
+    "the person's employer required the person to remit the payment the person received for the discharge of jury duty, in exchange for the employer's paying the person compensation for the period of jury duty (former section 220(2))"
+    attested by Taxpayer
 
 # ---- what the section works out
 
@@ -182,6 +194,7 @@ term eligible_educator(Taxpayer, Person, Year) "an eligible educator for the tax
 term educator_limit(Year) = Amount "the dollar amount of subsection (a)(2)(D), as (d)(3) increases it"
 term educator_qualifying(Taxpayer, Person, Year) = Amount "the expenses of the person (a)(2)(D) describes, as the text in force for the year does"
 term educator_deduction(Taxpayer, Person, Year) = Amount "what (a)(2)(D) allows for the person, as (d)(2) limits it"
+term jury_pay_62(Taxpayer, Person, Year) = Amount "the deduction (a)(13) takes for the jury pay the person remitted to an employer"
 term claim_62a20(Taxpayer, Matter) "an action involving a claim (a)(20) speaks of, judged or settled after October 22, 2004"
 term award_62a21(Taxpayer, Matter, Year) "an award (a)(21)(A) speaks of, for the taxable year"
 term fees_allowed(Taxpayer, Year, Matter, Paragraph) = Amount
@@ -529,12 +542,35 @@ rule 62(a)(12) "supplemental unemployment compensation benefits repaid"
         individual_62(T, Y)
         benefits_repaid(T, Y) = Amount
 
-rule 62(a)(13) "jury pay remitted to the employer"
+rule 62(a)(13) "from 1991: jury pay remitted to the employer, as section 162(a) allows it"
     cites "Any deduction allowable under this chapter by reason of an individual remitting any portion of any jury pay to such individual's employer in exchange for payment by the employer of compensation for the period such individual was performing jury duty"
+    cites "For purposes of the preceding sentence, the term ""jury pay"" means any payment received by the individual for the discharge of jury duty"
+    cites PL101-508.11802(e)(1) "amended par. (13) generally"
+    jury_pay_62(T, P, Y) = Amount
+    when
+        person_62(T, P, Y)
+        Y >= 1991
+        jury_pay_162(T, P, Y) = Amount
+
+rule former-220 "from 1987 to 1990: the deduction section 220 allowed, of jury pay the employer required remitted"
+    cites PL101-508.11802(e)(1) "Prior to amendment, par. (13) read as follows: ""The deduction allowed by section 220."""
+    cites PL100-647.6007(a) "If (1) an individual receives payment for the discharge of jury duty, and (2) the employer of such individual requires the individual to remit any portion of such payment to the employer in exchange for payment by the employer of compensation for the period the individual was performing jury duty, then there shall be allowed as a deduction the amount so remitted."
+    cites PL100-647.6007(d) "shall apply as if included in the amendments made by section 132 of the Tax Reform Act of 1986"
+    cites PL101-508.11821(b) "nothing in the amendments made by this part shall be construed to affect the treatment of such transaction, property, or item for purposes of determining liability for tax for periods ending after such date of enactment"
+    jury_pay_62(T, P, Y) = Amount
+    when
+        person_62(T, P, Y)
+        Y >= 1987
+        Y <= 1990
+        jury_pay_remitted(T, P, Y) = Amount
+        jury_remittance_required(T, P, Y)
+
+rule 62(a)(13)-all "of each individual on the return"
+    cites 62(a)(13) "an individual remitting any portion of any jury pay to such individual's employer"
     deduction_62(T, Y, :a13) = Amount
     when
-        individual_62(T, Y)
-        jury_pay_remitted(T, Y) = Amount
+        jury_pay_62(T, _, Y) = _
+        Amount = sum of jury_pay_62(T, _, Y)
 
 rule 62(a)(15) "moving expenses, from 1994"
     cites "The deduction allowed by section 217"
