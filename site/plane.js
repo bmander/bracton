@@ -638,8 +638,36 @@
       const f = forms.find(f => f.id === id);
       if (!f || !(h > 0) || Math.abs(f.h - h) < 1) return;
       f.h = h;
-      bounds.h = Math.max(H, f.y + f.h) - bounds.y;
+      restack();
+      reach();
       draw();
+    };
+    // Sheets the page lays on the plane as it goes, as a ledger is, in a column of their own to the
+    // right of the forms, each level with the page of the block it is about, and none over another
+    const LEDGERS = W + RIGHT + FORM_GAP;
+    /** The plane reaches as far as the pages and every sheet on it. */
+    function reach() {
+      bounds.w = Math.max(W, ...forms.map(f => f.x + f.w)) - bounds.x;
+      bounds.h = Math.max(H, ...forms.map(f => f.y + f.h)) - bounds.y;
+    }
+    /** Each sheet in the column under the one above it, where it would lie over it. */
+    function restack() {
+      const column = forms.filter(f => f.added).sort((a, b) => a.y - b.y);
+      for (let i = 1; i < column.length; i++)
+        column[i].y = Math.max(column[i].y, column[i - 1].y + column[i - 1].h + GY);
+    }
+    /** Lay a sheet on the plane: w wide, beside the column of sheets, level with the page beside
+        which a line of a file is set (or with the top). Where it lies, { x, y, w, h }. */
+    plane.addSheet = (id, w, at) => {
+      const b = at && blockAt(at.path, at.line), slot = b ? b.b.home : null;
+      const f = { id, added: true, x: LEDGERS, y: slot !== null && slot !== undefined && ys[slot] !== undefined ? ys[slot] : 0, w, h: PH };
+      forms.push(f);
+      restack(); reach(); draw();
+      return f;
+    };
+    plane.removeSheet = id => {
+      const i = forms.findIndex(f => f.id === id && f.added);
+      if (i >= 0) { forms.splice(i, 1); reach(); draw(); }
     };
     /** What the page does over the canvas, as the canvas would do it: zoom at a point, and pan. */
     plane.wheel = (mx, my, deltaY, deltaMode, ctrl) =>
@@ -988,7 +1016,7 @@
     // asked, tinted on their sheets and tied by threads, parent to child. The way to the question
     // chosen is drawn strongest. { kinds: block -> 'goal' | 'way' | 'ask', edges: [{ a, b, current }],
     // asks: block -> [question ids], current: { blocks } }
-    const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null };
+    const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null, sheet: null };
     /** Where a block lies on its own sheet, if it is set on one: its sheet, and the item there. */
     function lies(b) {
       for (const sheet of sheets.get(b.home) || []) for (const item of sheet.blocks)
@@ -1004,7 +1032,7 @@
     /** The trail, as the page has worked it out: the goal's place, and for each question its id, the
         places of the rules it is come to by, and the place of its own declaration; or null, none. */
     plane.setTrail = t => {
-      trail.kinds = new Map(); trail.edges = []; trail.asks = new Map(); trail.current = null;
+      trail.kinds = new Map(); trail.edges = []; trail.asks = new Map(); trail.current = null; trail.sheet = t ? t.sheet || null : null;
       if (t) {
         const block = p => p && blockAt(p.path, p.line) ? blockAt(p.path, p.line).b : null;
         const goal = block(t.goal), seen = new Map();
@@ -1081,6 +1109,16 @@
         ctx.beginPath(); ctx.arc(x2, y2, e.current ? 3.4 : 2.6, 0, 7); ctx.fill();
       }
       ctx.globalAlpha = 1;
+      // the sheet the goal is worked out on, tied to the goal
+      const on = trail.sheet && forms.find(f => f.id === trail.sheet), goal = [...trail.kinds].find(([, kind]) => kind === 'goal');
+      const g = on && goal && knot(goal[0], true);
+      if (g) {
+        const x1 = sx(on.x), y1 = sy(on.y + Math.min(on.h / 2, 140)), x2 = sx(g.x), y2 = sy(g.y), dx = x2 - x1;
+        ctx.strokeStyle = colors.trail; ctx.lineWidth = 2; ctx.globalAlpha = 0.9;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + dx * 0.45, y1, x2 - dx * 0.45, y2, x2, y2); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
       // the goal ringed, and each question a mark, however small its sheet is drawn
       for (const [b, kind] of trail.kinds) {
         if (kind === 'way') continue;

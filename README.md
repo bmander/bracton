@@ -264,22 +264,26 @@ address bar shows once it is chosen: a link to it lands on the form with the sce
 Any term the rules conclude can be worked out the same way, from where it is written. A right click
 on a name on a sheet (a click, where it is defined or used in more than one place) lists it with
 its arguments, filled in with `you` and the year where they are those, and the rest left for the
-answers to name: `qualifying_child(you, ?, 2024)` asks who. Work it out, and the plane ties the
-goal's block to each rule on the way down from it and each rule to the fact it asks, by threads;
-the goal is starred and the facts still to be asked are marked, and nothing else is laid over the
-plane but one card. It asks, beside the block that declares it, what that block asks, with the
-rules it was come to by: one question in full, and the rest a line each, which none answers at a
-click (`income_item` asks for each kind of income; its mark says how many). A click on another mark
-goes to what that block asks, a click elsewhere puts the card away, and one on a mark or the star
-brings it back. Each answer goes on to the next question, and when none is left,
-back to the goal, with what it comes to and how it follows. The form's *Trace on the plane* does the same for the
-tax. The answers are the form's: one given on the plane counts on the form, and the other way
-about, and the form goes to the goal's year. An answer the form's rules do not read, as one on the
-way to a term of section 32, is left out of its ledger rather than refused. `form::ask` takes the
-goal as `"goal": {"pred": ..., "args": [...]}`, uses the file that declares it if section 1 does
-not, and gives each question its `chain`, and the goal where it is written (`goal_at`: its
-declaration, or the rule that concludes it). Its address is `#trace/` and the goal,
-`#trace/earned_income_32(you,2024)`, which a reload or Back comes back to.
+answers to name: `qualifying_child(you, ?, 2024)` asks who. Work it out, and a ledger is laid on
+the plane, in a column to the right of the form, level with the goal: a sheet that keeps the
+answers given toward it, says what the goal comes to so far, and shows the ledger they make, as
+Bracton. The ledger chosen (a click on it) is the one whose way the plane shows: the goal starred,
+tied to its ledger, and by threads to each rule on the way down from it and each rule to the fact
+it asks, the facts still to be asked marked; and nothing else is laid over the plane but one card.
+It asks, beside the block that declares it, what that block asks, with the rules it was come to by:
+one question in full, and the rest a line each, which none answers at a click (`income_item` asks
+for each kind of income; its mark says how many). A click on another mark goes to what that block
+asks, a click elsewhere puts the card away, and one on a mark or the star brings it back. Each
+answer goes on to the next question, and when none is left, back to the goal, with what it comes to
+and how it follows. The card's ✕ puts the way away and leaves the ledger, to be chosen again; a
+ledger is deleted from the ledger itself. Ledgers are kept in the browser (`localStorage`), and
+laid on the plane again on the next visit. The form's *Trace on the plane* starts a ledger for the
+tax from the form's answers. `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`,
+uses the file that declares it if section 1 does not, gives each question its `chain`, and gives
+the goal where it is written (`goal_at`: its declaration, or the rule that concludes it); an answer
+the rules it loads do not read is left out of its ledger rather than refused. A ledger's address is
+`#trace/` and its goal, `#trace/earned_income_32(you,2024)`: a link to it chooses the ledger kept
+for that goal, or starts one, and a reload or Back comes back to it.
 
 The bar across the top of the site searches the words of every page and the Bracton beside them
 (`/` or Ctrl+F). The build reads the text of each page from the PDF into `t00.txt` and on, which the
