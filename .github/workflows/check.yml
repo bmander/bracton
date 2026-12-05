@@ -1,0 +1,62 @@
+# Build the site on every pull request, and on main after each merge, as "Build and publish the
+# site" (site.yml) builds it, so that a change that breaks the build is seen before it is
+# published: a cite the printed text does not bear out, an interpreter that does not build for
+# the browser, and the like. Nothing is published.
+#
+# It starts from what the publish workflow last kept (the build, what was fetched, cargo's
+# target), so only what changed is built again. It reads those caches and keeps none of its own,
+# so that pull requests do not crowd the publisher's out.
+name: Check the site builds
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:                      # a newer push to the same pull request or branch replaces the run
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90           # as long as the publish: with nothing kept, every page is drawn
+    steps:
+      - uses: actions/checkout@v4
+
+      # The same tools as site.yml installs: keep the two in step.
+      - name: Install Rust, for the build and for the interpreter the form runs in the browser
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+
+      - name: Install poppler and cwebp
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q poppler-utils webp
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: site/cache
+          key: site-cache-${{ github.run_id }}
+          restore-keys: site-cache-
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: site/build
+          key: site-build-${{ hashFiles('site/title26.json') }}-${{ github.run_id }}
+          restore-keys: site-build-${{ hashFiles('site/title26.json') }}-
+
+      - name: Build
+        run: cargo run --release -p site-build
