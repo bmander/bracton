@@ -1,0 +1,133 @@
+public sec103 "Interest on State and local bonds: 26 U.S.C. 103 (United States Code, 2024 edition, page 524)"
+# Section 103 of the income tax, as the 2024 edition prints it: interest on a State or local bond is
+# not gross income, unless the bond is one of three kinds part IV of the subchapter (sections 141 to
+# 150) describes. Section 61 takes what it excludes off the item of interest (sec61.brac).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1. A bond is named by the source of the interest, a symbol the
+# taxpayer chooses: an item of interest is the interest on one bond, or on one issue of bonds.
+#
+# What is decided, in any year, for a bond issued after August 15, 1986 (the text was rewritten by
+# the Tax Reform Act of 1986, for bonds issued after that day):
+#   - what (a) excludes: the interest on a State or local bond, all of it;
+#   - what a State or local bond is (c): an obligation of a State, the District of Columbia or a
+#     possession of the United States, or of a political subdivision of one;
+#   - that (a) does not apply to the bonds (b) lists.
+# Left an open issue: the interest on a State or local bond issued on or before August 15, 1986,
+# which the law before 1986 and the transitional rules of the 1986 Act decide (not encoded).
+#
+# Read into the text, where it does not say so in words:
+#   - interest "on" a bond is interest the taxpayer received as interest on it, as section 61
+#     states an item of :interest. Interest a mutual fund pays out as exempt-interest dividends is
+#     a dividend that section 852(b)(5) excludes, not interest on a bond: it is stated as section
+#     61's stub says;
+#   - an obligation of a political subdivision of the District of Columbia or of a possession is
+#     an obligation of a political subdivision of a State, (c)(2) saying a State includes them.
+# Taken as the taxpayer states them: whose obligation the bond is, and the day it was issued.
+# Taken as the taxpayer or the Secretary states them, sections 141 to 150 not being encoded:
+# whether the bond is a private activity bond which is not a qualified bond (section 141), an
+# arbitrage bond (section 148), or a bond that does not meet the applicable requirements of section
+# 149 (registered form, no federal guarantee, information reporting and the rest).
+# Not encoded: part IV (sections 141 to 150), which (c) says this section's definitions are for too;
+# the notes, but for the date the 1986 text applies from.
+
+use rules.title26.sec61                # the items of interest
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/103"
+
+types Taxpayer: party, Year: number, Amount: USD, Day: date,
+    Bond: symbol "the bond, or the issue of bonds, the interest is paid on: any name that tells it apart, such as ohio_2031",
+    Obligor: one of (
+        :state "a State",
+        :district_of_columbia "the District of Columbia",
+        :possession "a possession of the United States, as Puerto Rico or Guam",
+        :subdivision "a political subdivision of a State, of the District of Columbia or of a possession: a county, a city, a school district, a port or water authority and the like",
+        :other "anyone else: the United States, a company, a foreign government")
+
+# ---- what the taxpayer states
+
+fact bond_obligor_103(Taxpayer, Bond) = Obligor
+    "whose obligation the bond (or other obligation) is, that the interest is paid on"
+    asks "Is the interest {Taxpayer} received from {Bond} interest on a bond, note or other obligation of a State, the District of Columbia, a possession such as Puerto Rico, or a county, city, school district or other political subdivision of one? Whose?" or "No: a bank, the United States, a company"
+    attested by Taxpayer
+fact bond_issued_103(Taxpayer, Bond) = Day "the day the bond (or the issue of bonds) was issued"
+    asks "When was {Bond} issued?"
+    attested by Taxpayer
+
+# ---- what sections 141, 148 and 149 decide, which are not encoded
+
+fact private_activity_bond_103(Taxpayer, Bond)
+    "the bond is a private activity bond which is not a qualified bond, within the meaning of section 141"
+    attested by Taxpayer or :secretary
+fact arbitrage_bond_103(Taxpayer, Bond) "the bond is an arbitrage bond, within the meaning of section 148"
+    attested by Taxpayer or :secretary
+fact fails_149_103(Taxpayer, Bond)
+    "the bond does not meet the applicable requirements of section 149: that it be in registered form, not be federally guaranteed, that the information be reported, and the rest"
+    attested by Taxpayer or :secretary
+
+# ---- what the section works out
+
+term state_or_local_bond_103(Taxpayer, Bond) "a State or local bond (section 103(c))"
+
+# ---- (c): definitions
+
+rule 103(c)(1) "an obligation of a State or a political subdivision of one"
+    cites "The term ""State or local bond"" means an obligation of a State or political subdivision thereof."
+    state_or_local_bond_103(T, B)
+    when
+        bond_obligor_103(T, B) = Obligor
+        Obligor = :state or Obligor = :subdivision
+
+rule 103(c)(2) "a State includes the District of Columbia and any possession"
+    cites "The term ""State"" includes the District of Columbia and any possession of the United States."
+    cites 103(c)(1) "an obligation of a State"
+    state_or_local_bond_103(T, B)
+    when
+        bond_obligor_103(T, B) = Obligor
+        Obligor = :district_of_columbia or Obligor = :possession
+
+# ---- (a): the exclusion
+
+rule 103(a) "interest on a State or local bond issued after August 15, 1986 is not gross income"
+    cites "Except as provided in subsection (b), gross income does not include interest on any State or local bond."
+    cites PL99-514 "Amendment by section 1301(a) of Pub. L. 99–514 applicable to bonds issued after Aug. 15, 1986"
+    excluded_under(T, Y, :interest, B, :sec103) = Amount
+    when
+        income_item(T, Y, :interest, B) = Amount
+        state_or_local_bond_103(T, B)
+        bond_issued_103(T, B) = Day
+        Day > 1986-08-15
+
+rule PL99-514-before-August-16-1986 "a bond issued on or before August 15, 1986: the law before, and the transitional rules (not encoded)"
+    cites "Amendment by section 1301(a) of Pub. L. 99–514 applicable to bonds issued after Aug. 15, 1986, except as otherwise provided, see sections 1311 to 1318 of Pub. L. 99–514"
+    excluded_under(T, Y, :interest, B, :sec103) = unencoded
+    when
+        income_item(T, Y, :interest, B) = _
+        state_or_local_bond_103(T, B)
+        bond_issued_103(T, B) = Day
+        Day <= 1986-08-15
+
+# ---- (b): exceptions
+
+rule 103(b)(1) "not a private activity bond which is not a qualified bond"
+    cites 103(b) "Subsection (a) shall not apply to"
+    cites "Any private activity bond which is not a qualified bond (within the meaning of section 141)."
+    disapplies 103(a) for excluded_under(T, Y, :interest, B, :sec103)
+    when
+        private_activity_bond_103(T, B)
+
+rule 103(b)(2) "not an arbitrage bond"
+    cites 103(b) "Subsection (a) shall not apply to"
+    cites "Any arbitrage bond (within the meaning of section 148)."
+    disapplies 103(a) for excluded_under(T, Y, :interest, B, :sec103)
+    when
+        arbitrage_bond_103(T, B)
+
+rule 103(b)(3) "not a bond that does not meet the applicable requirements of section 149"
+    cites 103(b) "Subsection (a) shall not apply to"
+    cites "Any bond unless such bond meets the applicable requirements of section 149."
+    disapplies 103(a) for excluded_under(T, Y, :interest, B, :sec103)
+    when
+        fails_149_103(T, B)

@@ -1,0 +1,494 @@
+public sec101 "Certain death benefits: 26 U.S.C. 101 (United States Code, 2024 edition, pages 516 to 523)"
+# Section 101 of the income tax, as the 2024 edition prints it: what is paid under a life insurance
+# contract by reason of the insured's death is not gross income, within limits; and what is paid
+# while the insured is terminally or chronically ill is treated so, and some survivor annuities and
+# death benefits are excluded too. Section 61 takes what it excludes off the item (sec61.brac).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1. A life insurance contract, a plan and an employer are each
+# named by a symbol the taxpayer chooses: the source section 61 names the item by.
+#
+# What is decided, in any year:
+#   - what (a)(1) excludes of what the taxpayer received under a life insurance contract by reason
+#     of the death of the insured, in a single sum or otherwise, less the interest (c) includes;
+#     and, where an insurer holds the amount to pay it later, what the proration of (d) excludes;
+#   - the limit of (a)(2) on what is excluded where the contract or an interest in it was
+#     transferred for a valuable consideration: the consideration and the premiums and other
+#     amounts paid after; unless the basis carried over, or the transfer was to the insured or to
+#     the insured's partner, partnership or corporation, but, for a transfer after 2017, a
+#     reportable policy sale (a)(3);
+#   - the limit of (j) on what the applicable policyholder of an employer-owned contract issued
+#     after August 17, 2006 excludes: the premiums and other amounts it paid, unless the notice and
+#     consent of (j)(4) were given and the insured was one (j)(2)(A) names, and but for what is
+#     paid on to the insured's heirs (j)(2)(B);
+#   - that a flexible premium contract issued before 1985 gives no exclusion unless it meets the
+#     requirements of (f)(1);
+#   - accelerated death benefits (g), received after 1996: what is received under the contract on
+#     the life of an insured who is terminally ill, or chronically ill (for costs of qualified
+#     long-term care services, under a contract that meets the requirements), and what a viatical
+#     settlement provider pays for the contract, treated as paid by reason of death; but not where
+#     the taxpayer is not the insured and has an insurable interest by reason of business (g)(5);
+#   - the survivor annuity of a public safety officer killed in the line of duty (h), with its
+#     exceptions, in the years the 1997 Act applies it to;
+#   - an employer's death benefits on account of a specified terrorist victim, and of an astronaut
+#     who died in the line of duty after 2002 (i), but not what would have been payable on any
+#     other death, other than incidental death benefits from a qualified plan.
+#
+# Read into the text, where it does not say so in words:
+#   - an amount received under a life insurance contract is an item of :life_insurance, under
+#     section 61(a)(9), from the contract; a sale of the contract to a viatical settlement provider
+#     is a dealing in property (61(a)(3)), the contract the property; a survivor annuity is an item
+#     of :annuities or :pensions, and an employer's death benefit one of :other or :decedent, from
+#     the plan or the employer;
+#   - the exclusion is never more than the item;
+#   - the limits of (a)(2) and (j) are on what is excluded under the contract over all the years:
+#     what was excluded in earlier years comes off them. Where both apply, the lesser does. What is
+#     paid on to the insured's heirs (j)(2)(B) adds to the limit of (j), "to the extent" it is so
+#     paid;
+#   - where the insurer holds the amount under an agreement to pay interest on it, the interest is
+#     included (c), and the proration of (d) does not apply (d)(3); the rest is excluded as (a)(1)
+#     says;
+#   - a payment for a chronically ill insured is treated as paid by reason of death up to the costs
+#     the payee incurred for qualified long-term care services for the insured, not compensated by
+#     insurance or otherwise (g)(3)(A)(i); a payment made per diem, without regard to the costs,
+#     is limited by section 7702B(d) (g)(3)(D), which is not encoded: it is left an open issue;
+#   - a reportable policy sale is a judgment: whether the acquirer has a "substantial" family,
+#     business or financial relationship with the insured.
+# Taken as the taxpayer states them: what was paid by reason of the death, and the interest on it;
+# the proration of the amount an insurer holds, as the regulations make it (the Secretary's
+# mortality tables and the insurer's rate); the transfer of the contract, its consideration, the
+# premiums paid after and how the basis was determined; whether a flexible premium contract met the
+# guideline premium or cash value test of (f)(1) (an insurer's computation); the physician's
+# certification of terminal illness and the licensed health care practitioner's of chronic illness
+# (section 7702B(c)(2)), the costs of long-term care, and whether the contract meets the
+# requirements of (g)(3)(A)(ii); whether a buyer of the contract is a viatical settlement provider
+# (g)(2)(B); the employer-owned contract, its policyholder's payments, the notice and consent, and
+# the insured's status; the survivor annuity, the officer's death and the circumstances (h)(2)
+# names; the employer's death benefits, and what would have been payable on another death.
+# Not encoded: (f)(2) and (f)(3), the computations an insurer makes, but as stated; (g)(3)(B)'s
+# requirements of sections 7702B and 4980C; the definitions of (j)(5) and the related persons of
+# (j)(3)(B)(ii), but as stated; the notes, but for the dates the amendments apply from.
+
+use rules.title26.sec61                # the items of income, and dealings in property
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/101"
+
+types Taxpayer: party, Year: number, Amount: USD, Day: date, Section: symbol,
+    Contract: symbol "the life insurance contract: any name that tells it apart, such as acme_policy",
+    Source: symbol "who paid it: the plan or the employer, any name that tells it apart",
+    Why: one of (:death "paid by reason of the death of the insured",
+                 :terminal "received while the insured was terminally ill",
+                 :chronic "received while the insured was chronically ill"),
+    Limit: one of (:transfer "the limit of (a)(2)", :employer_owned "the limit of (j)(1)"),
+    Relation: one of (
+        :insured "the insured",
+        :partner "a partner of the insured",
+        :partnership "a partnership in which the insured is a partner",
+        :corporation "a corporation in which the insured is a shareholder or officer"),
+    Status: one of (
+        :recent_employee "an employee of the policyholder at any time during the 12 months before the insured's death",
+        :director "a director, when the contract was issued",
+        :highly_compensated_employee "a highly compensated employee within the meaning of section 414(q), when the contract was issued",
+        :highly_compensated_individual "a highly compensated individual within the meaning of section 105(h)(5), the top 35 percent, when the contract was issued"),
+    Circumstance: one of (
+        :misconduct "the death was caused by the officer's intentional misconduct, or the officer's intention to bring it about",
+        :intoxicated "the officer was voluntarily intoxicated at the time of death",
+        :grossly_negligent "the officer was performing the officer's duties in a grossly negligent manner at the time of death",
+        :contributed "the payment is to an individual whose actions were a substantial contributing factor to the death"),
+    Victim: one of (
+        :terrorist_victim "a specified terrorist victim, as section 692(d)(4) defines one",
+        :astronaut "an astronaut whose death occurred in the line of duty")
+
+# ---- what the taxpayer states: (a), (c) and (d)
+
+fact death_benefit_101(Taxpayer, Year, Contract) = Amount
+    "of the amounts the taxpayer received during the taxable year under the life insurance contract, those paid by reason of the death of the insured, whether in a single sum or otherwise, with any interest paid on them"
+    asks "Of what {Taxpayer} received in {Year} under {Contract}, how much was paid because the insured died?" or "None"
+    attested by Taxpayer
+fact interest_101c(Taxpayer, Year, Contract) = Amount
+    "of what the taxpayer received during the taxable year by reason of the death, the interest paid on an amount held under an agreement to pay interest on it"
+    asks "Of what {Taxpayer} received in {Year} under {Contract} because the insured died, how much was interest on proceeds the insurer held?" or "None"
+    attested by Taxpayer
+fact prorated_101d(Taxpayer, Year, Contract) = Amount
+    "where the insurer holds the amount payable by reason of the death under an agreement in the contract to pay it on a date or dates later than the death, the part of the amount held (its value to the taxpayer as of the date of death, discounted at the insurer's rate and by the Secretary's mortality tables) that its proration over the periods of payment, as the regulations make it, attributes to the payments received during the taxable year"
+    asks "Is the insurer paying what {Contract} pays on the death in installments? If so, how much of {Year}'s payments does the proration of the amount it held at the death come to (the excludable part the insurer reports)?" or "No"
+    attested by Taxpayer
+fact transfer_for_value_101(Taxpayer, Contract) = Day
+    "the day the contract, or the taxpayer's interest in it, was transferred to the taxpayer for a valuable consideration, by assignment or otherwise"
+    asks "Did {Taxpayer} acquire {Contract}, or an interest in it, by buying it or for other valuable consideration? When?" or "No"
+    attested by Taxpayer
+fact consideration_101(Taxpayer, Contract) = Amount
+    "the actual value of the consideration for the transfer of the contract, or the interest in it, to the taxpayer"
+    attested by Taxpayer
+fact paid_after_transfer_101(Taxpayer, Contract) = Amount
+    "the premiums and other amounts the taxpayer paid after the transfer, including interest paid or accrued on indebtedness with respect to the contract that section 264(a)(4) does not allow as a deduction"
+    attested by Taxpayer
+fact carryover_basis_101(Taxpayer, Contract)
+    "the contract, or the interest in it, has a basis for determining gain or loss in the taxpayer's hands determined in whole or in part by its basis in the hands of the one who transferred it, as a gift's is"
+    attested by Taxpayer
+fact transferee_101(Taxpayer, Contract) = Relation "who the taxpayer, to whom the contract was transferred, is to the insured"
+    attested by Taxpayer
+
+judgment reportable_policy_sale_101(Taxpayer, Contract)
+    "Did {Taxpayer} acquire its interest in {Contract} (directly, or through an interest in a partnership, trust or other entity holding it) with no substantial family, business, or financial relationship with the insured apart from its interest in the contract?"
+    answered by Taxpayer
+    open to :secretary
+    settled by :court
+
+# ---- (f): flexible premium contracts issued before 1985
+
+fact flexible_premium_101f(Taxpayer, Contract)
+    "the contract is a flexible premium life insurance contract issued before January 1, 1985: one that provides for premiums not fixed by the insurer as to both timing and amount"
+    attested by Taxpayer
+fact meets_101f(Taxpayer, Contract)
+    "the contract meets the requirements of (f)(1): the premiums paid never exceeded the guideline premium limitation and the death benefit was never less than the applicable percentage of the cash value, or by its terms the cash value may never exceed the net single premium, as (f)(2) and (f)(3) compute them"
+    attested by Taxpayer
+
+# ---- (g): accelerated death benefits
+
+fact living_benefit_101g(Taxpayer, Year, Contract) = Amount
+    "of the amounts the taxpayer received during the taxable year under the life insurance contract, those received while the insured was living"
+    asks "Of what {Taxpayer} received in {Year} under {Contract}, how much was paid while the insured was living (an accelerated death benefit)?" or "None"
+    attested by Taxpayer
+fact terminally_ill_101g(Taxpayer, Contract) = Day
+    "the day a physician (section 1861(r)(1) of the Social Security Act) certified the insured as having an illness or physical condition which can reasonably be expected to result in death in 24 months or less after the date of the certification"
+    attested by Taxpayer
+fact chronically_ill_101g(Taxpayer, Year, Contract)
+    "the insured was a chronically ill individual, as section 7702B(c)(2) defines one, during the taxable year, as a licensed health care practitioner certified: unable to perform at least 2 activities of daily living without substantial assistance for at least 90 days, or needing substantial supervision by reason of severe cognitive impairment"
+    attested by Taxpayer
+fact long_term_care_costs_101g(Taxpayer, Year, Contract) = Amount
+    "the costs the taxpayer incurred, not compensated for by insurance or otherwise, for qualified long-term care services (section 7702B(c)) provided for the insured for the periods the payments received during the taxable year are for"
+    attested by Taxpayer
+fact meets_101g3(Taxpayer, Contract)
+    "the terms of the contract satisfy the requirements of section 7702B(b)(1)(B), applying the rule of 7702B(b)(2)(B), and the requirements (g)(3)(B) makes applicable"
+    attested by Taxpayer
+fact per_diem_101g(Taxpayer, Year, Contract)
+    "the payments received during the taxable year for a chronically ill insured were made on a per diem or other periodic basis, without regard to the expenses incurred during the period"
+    attested by Taxpayer
+fact viatical_provider_101g(Taxpayer, Contract)
+    "the contract, or a portion of the death benefit under it, was sold or assigned to a viatical settlement provider, as (g)(2)(B) defines one: one regularly engaged in buying such contracts, licensed in the State where the insured resides, or, where the State does not license them, meeting the requirements of the model act and regulations (g)(2)(B)(ii) and (iii) name"
+    attested by Taxpayer
+fact business_interest_101g5(Taxpayer, Contract)
+    "the taxpayer has an insurable interest in the life of the insured by reason of the insured being a director, officer or employee of the taxpayer, or being financially interested in a trade or business the taxpayer carries on"
+    attested by Taxpayer
+
+# ---- (h): survivor annuities of public safety officers
+
+fact safety_officer_annuity_101h(Taxpayer, Year, Source) = Amount
+    "of what the taxpayer received during the taxable year from the source, the amount paid as a survivor annuity on account of the death of a public safety officer (section 1204 of the Omnibus Crime Control and Safe Streets Act of 1968, as it read before January 2, 2013) killed in the line of duty, under a governmental plan which meets the requirements of section 401(a), to the officer's spouse, former spouse or child, and attributable to the officer's service as a public safety officer"
+    asks "Is any of what {Taxpayer} received in {Year} from {Source} a survivor annuity paid because a public safety officer (police, firefighter, rescue squad or ambulance crew member) was killed in the line of duty? How much?" or "No"
+    attested by Taxpayer
+fact officer_died_101h(Taxpayer, Source) = Day "the day the public safety officer died"
+    attested by Taxpayer
+fact circumstance_101h(Taxpayer, Source) = Circumstance
+    "a circumstance of the death that (h)(2) names, as determined in accordance with the Omnibus Crime Control and Safe Streets Act of 1968"
+    attested by Taxpayer or :secretary
+
+# ---- (i): death benefits of terrorist victims and astronauts
+
+fact employer_death_benefit_101i(Taxpayer, Year, Source) = Amount
+    "of what the taxpayer received during the taxable year from the source, the amount paid by an employer (in a single sum or otherwise) by reason of the death of an employee, or of a self-employed individual (section 401(c)(1)), who was a specified terrorist victim or an astronaut who died in the line of duty"
+    asks "Is any of what {Taxpayer} received in {Year} from {Source} a death benefit an employer paid because an employee died as a victim of terrorism (section 692(d)(4)), or as an astronaut in the line of duty? How much?" or "No"
+    attested by Taxpayer
+fact victim_101i(Taxpayer, Source) = Victim "who the employee was"
+    attested by Taxpayer
+fact employee_died_101i(Taxpayer, Source) = Day "the day of the employee's death"
+    attested by Taxpayer
+fact payable_otherwise_101i(Taxpayer, Year, Source) = Amount
+    "of the employer's death benefit, the part that would have been payable after death had the individual died other than as a specified terrorist victim, other than incidental death benefits paid from a plan described in section 401(a) and exempt from tax under section 501(a)"
+    attested by Taxpayer
+
+# ---- (j): employer-owned life insurance contracts
+
+fact employer_owned_101j(Taxpayer, Contract) = Day
+    "the contract is an employer-owned life insurance contract, as (j)(3)(A) defines one, of which the taxpayer is the applicable policyholder; the day it was issued (a contract materially changed counting as issued then, and one received in exchange under section 1035 for a contract issued before August 18, 2006 as issued then)"
+    asks "Is {Contract} insurance {Taxpayer's} business took out on the life of an employee, with the business a beneficiary? When was it issued?" or "No"
+    attested by Taxpayer
+fact policyholder_paid_101j(Taxpayer, Contract) = Amount
+    "the premiums and other amounts the applicable policyholder paid for the contract"
+    attested by Taxpayer
+fact notice_and_consent_101j(Taxpayer, Contract)
+    "before the contract was issued, the employee was notified in writing that the policyholder intended to insure the employee's life and of the maximum face amount, consented in writing to being insured and to the coverage continuing after employment ended, and was informed in writing that the policyholder would be a beneficiary"
+    attested by Taxpayer
+fact insured_status_101j(Taxpayer, Contract) = Status "who the insured was, with respect to the applicable policyholder"
+    attested by Taxpayer
+fact paid_to_heirs_101j(Taxpayer, Contract) = Amount
+    "of the amounts received by reason of the insured's death, those paid to a member of the insured's family (section 267(c)(4)), to a designated beneficiary of the insured under the contract other than the policyholder, to a trust for any of them or to the insured's estate, or used to buy from any of them an equity, capital or profits interest in the policyholder"
+    attested by Taxpayer
+
+# ---- what the section works out
+
+term proceeds_101(Taxpayer, Year, Contract, Why) = Amount
+    "what the taxpayer received during the taxable year under the contract that (a)(1) excludes, or (g) treats as paid by reason of death, before the limits of (a)(2) and (j)"
+term limit_101(Taxpayer, Contract, Limit) = Amount
+    "the most that may be excluded under the contract, over all the years, as (a)(2) or (j)(1) limits it"
+term second_sentence_101(Taxpayer, Contract)
+    "a transfer the second sentence of (a)(2) speaks of, to which the limit does not apply"
+term terminally_ill_in_101(Taxpayer, Year, Contract)
+    "the insured is a terminally ill individual (g)(4)(A), in the taxable year"
+term chronically_ill_in_101(Taxpayer, Year, Contract)
+    "the insured is a chronically ill individual (g)(4)(B), in the taxable year: not one terminally ill"
+
+# ---- (a)(1), (c) and (d): what is paid by reason of death
+
+rule 101(a)(1) "what is received under a life insurance contract by reason of the death of the insured, less interest held under an agreement to pay it"
+    cites "gross income does not include amounts received (whether in a single sum or otherwise) under a life insurance contract, if such amounts are paid by reason of the death of the insured"
+    cites 101(c) "If any amount excluded from gross income by subsection (a) is held under an agreement to pay interest thereon, the interest payments shall be included in gross income."
+    proceeds_101(T, Y, C, :death) = max($0, Benefit - Interest)
+    when
+        death_benefit_101(T, Y, C) = Benefit
+        Interest = sum of interest_101c(T, Y, C)
+
+rule 101(d)(1) "what an insurer holds to pay later: the amount its proration attributes to the year"
+    overrides 101(a)(1)
+    cites "The amounts held by an insurer with respect to any beneficiary shall be prorated (in accordance with such regulations as may be prescribed by the Secretary) over the period or periods with respect to which such payments are to be made. There shall be excluded from the gross income of such beneficiary in the taxable year received any amount determined by such proration."
+    cites 101(d)(3) "This subsection shall not apply to any amount to which subsection (c) is applicable."
+    proceeds_101(T, Y, C, :death) = min(Benefit, Prorated)
+    when
+        death_benefit_101(T, Y, C) = Benefit
+        prorated_101d(T, Y, C) = Prorated
+        not interest_101c(T, Y, C) = _
+
+# ---- (g): accelerated death benefits
+
+rule 101(g)(4)(A) "terminally ill: certified by a physician, by the end of the year"
+    cites "The term ""terminally ill individual"" means an individual who has been certified by a physician as having an illness or physical condition which can reasonably be expected to result in death in 24 months or less after the date of the certification."
+    terminally_ill_in_101(T, Y, C)
+    when
+        terminally_ill_101g(T, C) = Day
+        year(Day) <= Y
+
+rule 101(g)(4)(B) "chronically ill, as section 7702B(c)(2) says; but not one terminally ill"
+    cites "The term ""chronically ill individual"" has the meaning given such term by section 7702B(c)(2); except that such term shall not include a terminally ill individual."
+    chronically_ill_in_101(T, Y, C)
+    when
+        chronically_ill_101g(T, Y, C)
+        not terminally_ill_in_101(T, Y, C)
+
+rule 101(g)(1)(A) "received on the life of an insured who is terminally ill: treated as paid by reason of death"
+    cites 101(g)(1) "For purposes of this section, the following amounts shall be treated as an amount paid by reason of the death of an insured"
+    cites "Any amount received under a life insurance contract on the life of an insured who is a terminally ill individual."
+    cites PL104-191 "The amendment made by subsection (a) [amending this section] shall apply to amounts received after December 31, 1996."
+    proceeds_101(T, Y, C, :terminal) = Amount
+    when
+        living_benefit_101g(T, Y, C) = Amount
+        terminally_ill_in_101(T, Y, C)
+        Y >= 1997
+
+rule 101(g)(1)(B) "received on the life of an insured who is chronically ill: for the costs of long-term care, under a contract that meets the requirements"
+    cites 101(g)(1) "For purposes of this section, the following amounts shall be treated as an amount paid by reason of the death of an insured"
+    cites "Any amount received under a life insurance contract on the life of an insured who is a chronically ill individual."
+    cites 101(g)(3)(A) "Paragraphs (1) and (2) shall not apply to any payment received for any period unless"
+    cites 101(g)(3)(A)(i) "such payment is for costs incurred by the payee (not compensated for by insurance or otherwise) for qualified long-term care services provided for the insured for such period"
+    cites 101(g)(3)(A)(ii) "the terms of the contract giving rise to such payment satisfy"
+    cites PL104-191 "The amendment made by subsection (a) [amending this section] shall apply to amounts received after December 31, 1996."
+    proceeds_101(T, Y, C, :chronic) = min(Amount, Costs)
+    when
+        living_benefit_101g(T, Y, C) = Amount
+        chronically_ill_in_101(T, Y, C)
+        meets_101g3(T, C)
+        Costs = sum of long_term_care_costs_101g(T, Y, C)
+        Y >= 1997
+
+rule 101(g)(3)(C) "a per diem payment: limited by section 7702B(d) (not encoded)"
+    overrides 101(g)(1)(B)
+    cites "A payment shall not fail to be described in subparagraph (A) by reason of being made on a per diem or other periodic basis without regard to the expenses incurred during the period to which the payment relates."
+    cites 101(g)(3)(D) "For limitation on amount of periodic payments which are treated as described in paragraph (1), see section 7702B(d)."
+    proceeds_101(T, Y, C, :chronic) = unencoded
+    when
+        living_benefit_101g(T, Y, C) = _
+        chronically_ill_in_101(T, Y, C)
+        meets_101g3(T, C)
+        per_diem_101g(T, Y, C)
+        Y >= 1997
+
+rule 101(g)(5) "not to one, other than the insured, with an insurable interest by reason of business"
+    cites "This subsection shall not apply in the case of any amount paid to any taxpayer other than the insured if such taxpayer has an insurable interest with respect to the life of the insured by reason of the insured being a director, officer, or employee of the taxpayer or by reason of the insured being financially interested in any trade or business carried on by the taxpayer."
+    disapplies 101(g)(1)(A) for proceeds_101(T, Y, C, :terminal)
+    when
+        business_interest_101g5(T, C)
+
+rule 101(g)(5)-chronic "nor, for a chronically ill insured, to one with an insurable interest by reason of business"
+    cites "This subsection shall not apply in the case of any amount paid to any taxpayer other than the insured if such taxpayer has an insurable interest with respect to the life of the insured by reason of the insured being a director, officer, or employee of the taxpayer or by reason of the insured being financially interested in any trade or business carried on by the taxpayer."
+    disapplies 101(g)(1)(B) for proceeds_101(T, Y, C, :chronic)
+    disapplies 101(g)(3)(C) for proceeds_101(T, Y, C, :chronic)
+    when
+        business_interest_101g5(T, C)
+
+rule 101(g)(2)(A) "a sale to a viatical settlement provider: what it pays is treated as paid by reason of death"
+    cites "If any portion of the death benefit under a life insurance contract on the life of an insured described in paragraph (1) is sold or assigned to a viatical settlement provider, the amount paid for the sale or assignment of such portion shall be treated as an amount paid under the life insurance contract by reason of the death of such insured."
+    cites PL104-191 "The amendment made by subsection (a) [amending this section] shall apply to amounts received after December 31, 1996."
+    excluded_under(T, Y, :dealings, C, :sec101) = Realized
+    when
+        amount_realized(T, Y, C) = Realized
+        viatical_provider_101g(T, C)
+        terminally_ill_in_101(T, Y, C)
+        not business_interest_101g5(T, C)
+        Y >= 1997
+
+rule 101(g)(2)(A)-chronic "and for a chronically ill insured, what is paid for the costs of long-term care"
+    cites "If any portion of the death benefit under a life insurance contract on the life of an insured described in paragraph (1) is sold or assigned to a viatical settlement provider, the amount paid for the sale or assignment of such portion shall be treated as an amount paid under the life insurance contract by reason of the death of such insured."
+    cites 101(g)(3)(A)(i) "such payment is for costs incurred by the payee (not compensated for by insurance or otherwise) for qualified long-term care services provided for the insured for such period"
+    excluded_under(T, Y, :dealings, C, :sec101) = min(Realized, Costs)
+    when
+        amount_realized(T, Y, C) = Realized
+        viatical_provider_101g(T, C)
+        chronically_ill_in_101(T, Y, C)
+        meets_101g3(T, C)
+        not business_interest_101g5(T, C)
+        Costs = sum of long_term_care_costs_101g(T, Y, C)
+        Y >= 1997
+
+# ---- (a)(2) and (a)(3): a transfer for value
+
+rule 101(a)(2) "after a transfer for value, no more than the consideration and the premiums and other amounts paid after"
+    cites "In the case of a transfer for a valuable consideration, by assignment or otherwise, of a life insurance contract or any interest therein, the amount excluded from gross income by paragraph (1) shall not exceed an amount equal to the sum of the actual value of such consideration and the premiums and other amounts subsequently paid by the transferee."
+    cites "The term ""other amounts"" in the first sentence of this paragraph includes interest paid or accrued by the transferee on indebtedness with respect to such contract or any interest therein if such interest paid or accrued is not allowable as a deduction by reason of section 264(a)(4)."
+    limit_101(T, C, :transfer) = Consideration + Paid
+    when
+        transfer_for_value_101(T, C) = _
+        consideration_101(T, C) = Consideration
+        Paid = sum of paid_after_transfer_101(T, C)
+        not second_sentence_101(T, C)
+
+rule 101(a)(2)(A) "not where the basis carried over from the transferor"
+    cites 101(a)(2) "The preceding sentence shall not apply in the case of such a transfer"
+    cites "if such contract or interest therein has a basis for determining gain or loss in the hands of a transferee determined in whole or in part by reference to such basis of such contract or interest therein in the hands of the transferor"
+    second_sentence_101(T, C)
+    when
+        transfer_for_value_101(T, C) = _
+        carryover_basis_101(T, C)
+
+rule 101(a)(2)(B) "nor where the transfer is to the insured, or the insured's partner, partnership or corporation"
+    cites 101(a)(2) "The preceding sentence shall not apply in the case of such a transfer"
+    cites "if such transfer is to the insured, to a partner of the insured, to a partnership in which the insured is a partner, or to a corporation in which the insured is a shareholder or officer"
+    second_sentence_101(T, C)
+    when
+        transfer_for_value_101(T, C) = _
+        transferee_101(T, C) = _
+
+rule 101(a)(3)(A) "but a reportable policy sale after 2017 is limited still"
+    cites "The second sentence of paragraph (2) shall not apply in the case of a transfer of a life insurance contract, or any interest therein, which is a reportable policy sale."
+    cites 101(a)(3)(B) "the term ""reportable policy sale"" means the acquisition of an interest in a life insurance contract, directly or indirectly, if the acquirer has no substantial family, business, or financial relationship with the insured apart from the acquirer’s interest in such life insurance contract"
+    cites PL115-97 "The amendments made by this section [amending this section] shall apply to transfers after December 31, 2017."
+    disapplies 101(a)(2)(A) for second_sentence_101(T, C)
+    disapplies 101(a)(2)(B) for second_sentence_101(T, C)
+    when
+        transfer_for_value_101(T, C) = Day
+        Day > 2017-12-31
+        judged reportable_policy_sale_101(T, C)
+
+# ---- (j): employer-owned contracts
+
+rule 101(j)(1) "an employer-owned contract issued after August 17, 2006: no more than the premiums and other amounts the policyholder paid"
+    cites "In the case of an employer-owned life insurance contract, the amount excluded from gross income of an applicable policyholder by reason of paragraph (1) of subsection (a) shall not exceed an amount equal to the sum of the premiums and other amounts paid by the policyholder for the contract."
+    cites PL109-280 "The amendments made by this section [enacting section 6039I of this title and amending this section] shall apply to life insurance contracts issued after the date of the enactment of this Act [Aug. 17, 2006]"
+    limit_101(T, C, :employer_owned) = Paid
+    when
+        employer_owned_101j(T, C) = Issued
+        Issued > 2006-08-17
+        Paid = sum of policyholder_paid_101j(T, C)
+
+rule 101(j)(2)(A) "unless notice and consent were given, and the insured was an employee in the last 12 months, a director, or highly compensated"
+    cites 101(j)(2) "In the case of an employer-owned life insurance contract with respect to which the notice and consent requirements of paragraph (4) are met, paragraph (1) shall not apply to any of the following"
+    cites "Any amount received by reason of the death of an insured who, with respect to an applicable policyholder"
+    disapplies 101(j)(1) for limit_101(T, C, :employer_owned)
+    when
+        notice_and_consent_101j(T, C)
+        insured_status_101j(T, C) = _
+
+rule 101(j)(2)(B) "and what is paid on to the insured's heirs, where notice and consent were given"
+    overrides 101(j)(1)
+    cites 101(j)(2) "In the case of an employer-owned life insurance contract with respect to which the notice and consent requirements of paragraph (4) are met, paragraph (1) shall not apply to any of the following"
+    cites "Any amount received by reason of the death of an insured to the extent"
+    limit_101(T, C, :employer_owned) = Paid + Heirs
+    when
+        employer_owned_101j(T, C) = Issued
+        Issued > 2006-08-17
+        notice_and_consent_101j(T, C)
+        paid_to_heirs_101j(T, C) = Heirs
+        Paid = sum of policyholder_paid_101j(T, C)
+
+# ---- what is excluded, within the limits
+
+rule 101(a)(1)-excluded "what is received under the contract by reason of death, or treated so, no more than the item"
+    cites "Except as otherwise provided in paragraphs (2) and (3), subsection (d), subsection (f), and subsection (j), gross income does not include amounts received (whether in a single sum or otherwise) under a life insurance contract, if such amounts are paid by reason of the death of the insured."
+    excluded_under(T, Y, :life_insurance, C, :sec101) = min(Item, Proceeds)
+    when
+        income_item(T, Y, :life_insurance, C) = Item
+        proceeds_101(T, Y, C, _) = _
+        Proceeds = sum of proceeds_101(T, Y, C, _)
+        not limit_101(T, C, _) = _
+
+rule 101(a)(1)-limited "within the limit of (a)(2) or (j), less what was excluded in earlier years"
+    overrides 101(a)(1)-excluded
+    cites 101(a)(2) "the amount excluded from gross income by paragraph (1) shall not exceed an amount equal to the sum of the actual value of such consideration and the premiums and other amounts subsequently paid by the transferee"
+    cites 101(j)(1) "the amount excluded from gross income of an applicable policyholder by reason of paragraph (1) of subsection (a) shall not exceed an amount equal to the sum of the premiums and other amounts paid by the policyholder for the contract"
+    excluded_under(T, Y, :life_insurance, C, :sec101) = min(min(Item, Proceeds), max($0, Limit - Earlier))
+    when
+        income_item(T, Y, :life_insurance, C) = Item
+        proceeds_101(T, Y, C, _) = _
+        Proceeds = sum of proceeds_101(T, Y, C, _)
+        Limit = min of limit_101(T, C, _)
+        Earlier = sum of proceeds_101(T, Before, C, _) where Before < Y
+
+rule 101(f)(1) "a flexible premium contract issued before 1985: only if it meets the requirements"
+    cites "Any amount paid by reason of the death of the insured under a flexible premium life insurance contract issued before January 1, 1985 shall be excluded from gross income only if"
+    disapplies 101(a)(1)-excluded for excluded_under(T, Y, :life_insurance, C, :sec101)
+    disapplies 101(a)(1)-limited for excluded_under(T, Y, :life_insurance, C, :sec101)
+    when
+        flexible_premium_101f(T, C)
+        not meets_101f(T, C)
+
+# ---- (h): a public safety officer's survivor annuity
+
+rule 101(h)(1) "the survivor annuity of a public safety officer killed in the line of duty"
+    cites "Gross income shall not include any amount paid as a survivor annuity on account of the death of a public safety officer"
+    cites "killed in the line of duty"
+    cites 101(h)(1)(A) "if such annuity is provided, under a governmental plan which meets the requirements of section 401(a), to the spouse (or a former spouse) of the public safety officer or to a child of such officer"
+    cites 101(h)(1)(B) "to the extent such annuity is attributable to such officer’s service as a public safety officer"
+    cites PL105-34 "shall apply to amounts received in taxable years beginning after December 31, 1996, with respect to individuals dying after such date, and to amounts received in taxable years beginning after December 31, 2001, with respect to individuals dying on or before December 31, 1996."
+    excluded_under(T, Y, K, S, :sec101) = min(Item, Annuity)
+    when
+        income_item(T, Y, K, S) = Item
+        K = :annuities or K = :pensions
+        safety_officer_annuity_101h(T, Y, S) = Annuity
+        officer_died_101h(T, S) = Died
+        Died > 1996-12-31 and Y >= 1997 or Y >= 2002
+
+rule 101(h)(2) "not where the death was the officer's own doing, or the payee's"
+    cites "Paragraph (1) shall not apply with respect to the death of any public safety officer if, as determined in accordance with the provisions of the Omnibus Crime Control and Safe Streets Act of 1968"
+    disapplies 101(h)(1) for excluded_under(T, Y, K, S, :sec101)
+    when
+        circumstance_101h(T, S) = _
+
+# ---- (i): the death of a terrorist victim or an astronaut
+
+rule 101(i)(1) "what an employer pays by reason of the death of a specified terrorist victim, but not what would have been payable on another death"
+    cites "Gross income does not include amounts (whether in a single sum or otherwise) paid by an employer by reason of the death of an employee who is a specified terrorist victim (as defined in section 692(d)(4))."
+    cites 101(i)(2)(A) "paragraph (1) shall not apply to amounts which would have been payable after death if the individual had died other than as a specified terrorist victim (as so defined)"
+    cites 101(i)(2)(B) "Subparagraph (A) shall not apply to incidental death benefits paid from a plan described in section 401(a) and exempt from tax under section 501(a)."
+    cites 101(i)(3) "For purposes of paragraph (1), the term ""employee"" includes a self-employed individual (as defined in section 401(c)(1))."
+    excluded_under(T, Y, K, S, :sec101) = min(Item, max($0, Benefit - Otherwise))
+    when
+        income_item(T, Y, K, S) = Item
+        K = :other or K = :decedent
+        employer_death_benefit_101i(T, Y, S) = Benefit
+        victim_101i(T, S) = :terrorist_victim
+        Otherwise = sum of payable_otherwise_101i(T, Y, S)
+
+rule 101(i)(4) "and of an astronaut whose death in the line of duty was after 2002"
+    cites "The provisions of this subsection shall apply to any astronaut whose death occurs in the line of duty."
+    cites PL108-121 "The amendments made by this subsection [amending this section] shall apply to amounts paid after December 31, 2002, with respect to deaths occurring after such date."
+    cites 101(i)(1) "Gross income does not include amounts (whether in a single sum or otherwise) paid by an employer by reason of the death of an employee"
+    excluded_under(T, Y, K, S, :sec101) = min(Item, max($0, Benefit - Otherwise))
+    when
+        income_item(T, Y, K, S) = Item
+        K = :other or K = :decedent
+        employer_death_benefit_101i(T, Y, S) = Benefit
+        victim_101i(T, S) = :astronaut
+        employee_died_101i(T, S) = Died
+        Died > 2002-12-31
+        Otherwise = sum of payable_otherwise_101i(T, Y, S)

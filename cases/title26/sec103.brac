@@ -1,0 +1,68 @@
+case sec103 "Section 103: interest on State and local bonds"
+# Each worked by hand from the words of the section and the note on the date its text applies from.
+
+use rules.title26.sec61
+
+# (a), (c): interest on bonds of a State, a county, the District of Columbia and Puerto Rico is not
+# gross income; on a bond of the United States and on a bank account it is: $1,500 + $300
+event income_item(ana, 2024, interest, ohio_2031) = $1,000 on 2025-04-15 attested by ana
+event bond_obligor_103(ana, ohio_2031) = :state on 2025-04-15 attested by ana
+event bond_issued_103(ana, ohio_2031) = 2011-03-01 on 2025-04-15 attested by ana
+event income_item(ana, 2024, interest, king_county_schools) = $400 on 2025-04-15 attested by ana
+event bond_obligor_103(ana, king_county_schools) = :subdivision on 2025-04-15 attested by ana
+event bond_issued_103(ana, king_county_schools) = 2019-09-15 on 2025-04-15 attested by ana
+event income_item(ana, 2024, interest, dc_water) = $250 on 2025-04-15 attested by ana
+event bond_obligor_103(ana, dc_water) = :district_of_columbia on 2025-04-15 attested by ana
+event bond_issued_103(ana, dc_water) = 2016-05-01 on 2025-04-15 attested by ana
+event income_item(ana, 2024, interest, puerto_rico) = $150 on 2025-04-15 attested by ana
+event bond_obligor_103(ana, puerto_rico) = :possession on 2025-04-15 attested by ana
+event bond_issued_103(ana, puerto_rico) = 2022-07-01 on 2025-04-15 attested by ana
+event income_item(ana, 2024, interest, treasury) = $1,500 on 2025-04-15 attested by ana
+event bond_obligor_103(ana, treasury) = :other on 2025-04-15 attested by ana
+event income_item(ana, 2024, interest, bank) = $300 on 2025-04-15 attested by ana
+expect state_or_local_bond_103(ana, king_county_schools)
+expect state_or_local_bond_103(ana, puerto_rico)
+expect no state_or_local_bond_103(ana, treasury)
+expect excluded_under(ana, 2024, interest, ohio_2031, sec103) = $1,000
+expect excluded_under(ana, 2024, interest, dc_water, sec103) = $250
+expect no excluded_under(ana, 2024, interest, treasury, sec103)
+expect no excluded_under(ana, 2024, interest, bank, sec103)
+expect included_61(ana, 2024, interest) = $1,800
+expect gross_income(ana, 2024) = $1,800
+
+# (b): a private activity bond which is not a qualified bond, an arbitrage bond and a bond that
+# does not meet the requirements of section 149 are each a city's, and their interest is gross
+# income all the same: $200 + $300 + $400, and the $100 of an ordinary city bond is not
+event income_item(ben, 2023, interest, stadium) = $200 on 2024-04-15 attested by ben
+event bond_obligor_103(ben, stadium) = :subdivision on 2024-04-15 attested by ben
+event bond_issued_103(ben, stadium) = 2005-01-10 on 2024-04-15 attested by ben
+event private_activity_bond_103(ben, stadium) on 2024-04-15 attested by ben
+event income_item(ben, 2023, interest, reinvested) = $300 on 2024-04-15 attested by ben
+event bond_obligor_103(ben, reinvested) = :subdivision on 2024-04-15 attested by ben
+event bond_issued_103(ben, reinvested) = 2005-01-10 on 2024-04-15 attested by ben
+event arbitrage_bond_103(ben, reinvested) on 2024-04-15 attested by ben
+event income_item(ben, 2023, interest, bearer) = $400 on 2024-04-15 attested by ben
+event bond_obligor_103(ben, bearer) = :subdivision on 2024-04-15 attested by ben
+event bond_issued_103(ben, bearer) = 2005-01-10 on 2024-04-15 attested by ben
+event fails_149_103(ben, bearer) on 2024-04-15 attested by ben
+event income_item(ben, 2023, interest, city_hall) = $100 on 2024-04-15 attested by ben
+event bond_obligor_103(ben, city_hall) = :subdivision on 2024-04-15 attested by ben
+event bond_issued_103(ben, city_hall) = 2005-01-10 on 2024-04-15 attested by ben
+expect no excluded_under(ben, 2023, interest, stadium, sec103)
+expect no excluded_under(ben, 2023, interest, reinvested, sec103)
+expect no excluded_under(ben, 2023, interest, bearer, sec103)
+expect excluded_under(ben, 2023, interest, city_hall, sec103) = $100
+expect gross_income(ben, 2023) = $900
+
+# a State's bond issued on or before August 15, 1986 is under the law before the 1986 Act: open
+event income_item(cal, 2010, interest, old_state) = $700 on 2011-04-15 attested by cal
+event bond_obligor_103(cal, old_state) = :state on 2011-04-15 attested by cal
+event bond_issued_103(cal, old_state) = 1986-08-15 on 2011-04-15 attested by cal
+expect undecided excluded_under(cal, 2010, interest, old_state, sec103) because "the law before, and the transitional rules"
+expect undecided gross_income(cal, 2010) because "the law before, and the transitional rules"
+
+# a dividend is not interest on a bond, though a fund pays it from State bonds: section 103 says
+# nothing of it
+event income_item(dee, 2024, dividends, muni_fund) = $600 on 2025-04-15 attested by dee
+expect no excluded_under(dee, 2024, dividends, muni_fund, sec103)
+expect gross_income(dee, 2024) = $600

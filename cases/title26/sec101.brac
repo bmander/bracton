@@ -1,0 +1,229 @@
+case sec101 "Section 101: certain death benefits"
+# Each worked by hand from the words of the section and the notes on the dates its amendments apply
+# from.
+
+use rules.title26.sec61
+
+# (a)(1): $500,000 paid in a single sum on a parent's death is not gross income; $40,000 of wages is
+event income_item(ana, 2024, life_insurance, acme_policy) = $500,000 on 2025-04-15 attested by ana
+event death_benefit_101(ana, 2024, acme_policy) = $500,000 on 2025-04-15 attested by ana
+event income_item(ana, 2024, compensation, school) = $40,000 on 2025-04-15 attested by ana
+expect excluded_under(ana, 2024, life_insurance, acme_policy, sec101) = $500,000
+expect gross_income(ana, 2024) = $40,000
+
+# what is received under the contract other than by reason of death, as a cash surrender, is not
+# excluded: the $8,000
+event income_item(ana, 2023, life_insurance, old_policy) = $8,000 on 2024-04-15 attested by ana
+expect no excluded_under(ana, 2023, life_insurance, old_policy, sec101)
+expect gross_income(ana, 2023) = $8,000
+
+# (c): the insurer held $100,000 and paid $2,000 of interest on it with it: the interest is included
+event income_item(ben, 2024, life_insurance, mutual_policy) = $102,000 on 2025-04-15 attested by ben
+event death_benefit_101(ben, 2024, mutual_policy) = $102,000 on 2025-04-15 attested by ben
+event interest_101c(ben, 2024, mutual_policy) = $2,000 on 2025-04-15 attested by ben
+expect excluded_under(ben, 2024, life_insurance, mutual_policy, sec101) = $100,000
+expect gross_income(ben, 2024) = $2,000
+
+# (d): $12,000 of installments, of which the proration of the amount held comes to $10,000: $2,000
+# is included. Where (c) applies, (d) does not, and (a)(1) excludes all but the interest
+event income_item(cal, 2024, life_insurance, installments) = $12,000 on 2025-04-15 attested by cal
+event death_benefit_101(cal, 2024, installments) = $12,000 on 2025-04-15 attested by cal
+event prorated_101d(cal, 2024, installments) = $10,000 on 2025-04-15 attested by cal
+expect proceeds_101(cal, 2024, installments, death) = $10,000
+expect gross_income(cal, 2024) = $2,000
+event income_item(cal, 2023, life_insurance, installments) = $12,000 on 2024-04-15 attested by cal
+event death_benefit_101(cal, 2023, installments) = $12,000 on 2024-04-15 attested by cal
+event prorated_101d(cal, 2023, installments) = $10,000 on 2024-04-15 attested by cal
+event interest_101c(cal, 2023, installments) = $500 on 2024-04-15 attested by cal
+expect proceeds_101(cal, 2023, installments, death) = $11,500
+expect gross_income(cal, 2023) = $500
+
+# (a)(2): a contract bought in 2015 for $20,000, with $15,000 of premiums paid after: of $100,000
+# paid on the death, $35,000 is excluded and $65,000 included
+event income_item(dee, 2024, life_insurance, bought) = $100,000 on 2025-04-15 attested by dee
+event death_benefit_101(dee, 2024, bought) = $100,000 on 2025-04-15 attested by dee
+event transfer_for_value_101(dee, bought) = 2015-03-01 on 2025-04-15 attested by dee
+event consideration_101(dee, bought) = $20,000 on 2025-04-15 attested by dee
+event paid_after_transfer_101(dee, bought) = $15,000 on 2025-04-15 attested by dee
+expect limit_101(dee, bought, transfer) = $35,000
+expect excluded_under(dee, 2024, life_insurance, bought, sec101) = $35,000
+expect gross_income(dee, 2024) = $65,000
+
+# the limit is over all the years: $30,000 a year for two years on a limit of $35,000 excludes
+# $30,000 and then $5,000
+event income_item(dee, 2021, life_insurance, annual) = $30,000 on 2022-04-15 attested by dee
+event death_benefit_101(dee, 2021, annual) = $30,000 on 2022-04-15 attested by dee
+event income_item(dee, 2022, life_insurance, annual) = $30,000 on 2023-04-15 attested by dee
+event death_benefit_101(dee, 2022, annual) = $30,000 on 2023-04-15 attested by dee
+event transfer_for_value_101(dee, annual) = 2012-01-01 on 2022-04-15 attested by dee
+event consideration_101(dee, annual) = $35,000 on 2022-04-15 attested by dee
+expect excluded_under(dee, 2021, life_insurance, annual, sec101) = $30,000
+expect excluded_under(dee, 2022, life_insurance, annual, sec101) = $5,000
+
+# (a)(2)(B): bought in 2015 by the insured's partner, all $100,000 is excluded
+event income_item(eli, 2024, life_insurance, partners_policy) = $100,000 on 2025-04-15 attested by eli
+event death_benefit_101(eli, 2024, partners_policy) = $100,000 on 2025-04-15 attested by eli
+event transfer_for_value_101(eli, partners_policy) = 2015-03-01 on 2025-04-15 attested by eli
+event consideration_101(eli, partners_policy) = $20,000 on 2025-04-15 attested by eli
+event transferee_101(eli, partners_policy) = :partner on 2025-04-15 attested by eli
+expect second_sentence_101(eli, partners_policy)
+expect no limit_101(eli, partners_policy, transfer)
+expect gross_income(eli, 2024) = $0
+
+# (a)(3): the same, but bought in 2019 by a partner who has no substantial relationship with the
+# insured apart from the contract, is a reportable policy sale: limited to the $20,000
+event income_item(fay, 2024, life_insurance, sold_policy) = $100,000 on 2025-04-15 attested by fay
+event death_benefit_101(fay, 2024, sold_policy) = $100,000 on 2025-04-15 attested by fay
+event transfer_for_value_101(fay, sold_policy) = 2019-03-01 on 2025-04-15 attested by fay
+event consideration_101(fay, sold_policy) = $20,000 on 2025-04-15 attested by fay
+event transferee_101(fay, sold_policy) = :partner on 2025-04-15 attested by fay
+answer reportable_policy_sale_101(fay, sold_policy) is yes on 2025-04-15 by fay for fay because "a partner in another firm, who bought it through a broker"
+expect no second_sentence_101(fay, sold_policy)
+expect gross_income(fay, 2024) = $80,000
+
+# and unanswered, it is open whether the limit applies
+event income_item(gus, 2024, life_insurance, sold_policy) = $100,000 on 2025-04-15 attested by gus
+event death_benefit_101(gus, 2024, sold_policy) = $100,000 on 2025-04-15 attested by gus
+event transfer_for_value_101(gus, sold_policy) = 2019-03-01 on 2025-04-15 attested by gus
+event consideration_101(gus, sold_policy) = $20,000 on 2025-04-15 attested by gus
+event carryover_basis_101(gus, sold_policy) on 2025-04-15 attested by gus
+expect asks reportable_policy_sale_101(gus, sold_policy)
+
+# (f): a flexible premium contract of 1983 that does not meet the requirements of (f)(1) excludes
+# nothing; one that does, all
+event income_item(hal, 2024, life_insurance, universal_1983) = $50,000 on 2025-04-15 attested by hal
+event death_benefit_101(hal, 2024, universal_1983) = $50,000 on 2025-04-15 attested by hal
+event flexible_premium_101f(hal, universal_1983) on 2025-04-15 attested by hal
+event income_item(hal, 2024, life_insurance, universal_1984) = $30,000 on 2025-04-15 attested by hal
+event death_benefit_101(hal, 2024, universal_1984) = $30,000 on 2025-04-15 attested by hal
+event flexible_premium_101f(hal, universal_1984) on 2025-04-15 attested by hal
+event meets_101f(hal, universal_1984) on 2025-04-15 attested by hal
+expect no excluded_under(hal, 2024, life_insurance, universal_1983, sec101)
+expect gross_income(hal, 2024) = $50,000
+
+# (g)(1)(A): $60,000 paid in 2024 to an insured certified terminally ill in 2023 is excluded; paid to
+# an employer with an insurable interest by reason of the employment, it is not (g)(5)
+event income_item(ivy, 2024, life_insurance, accelerated) = $60,000 on 2025-04-15 attested by ivy
+event living_benefit_101g(ivy, 2024, accelerated) = $60,000 on 2025-04-15 attested by ivy
+event terminally_ill_101g(ivy, accelerated) = 2023-11-02 on 2025-04-15 attested by ivy
+expect proceeds_101(ivy, 2024, accelerated, terminal) = $60,000
+expect gross_income(ivy, 2024) = $0
+event income_item(acme_co, 2024, life_insurance, key_person) = $60,000 on 2025-04-15 attested by acme_co
+event living_benefit_101g(acme_co, 2024, key_person) = $60,000 on 2025-04-15 attested by acme_co
+event terminally_ill_101g(acme_co, key_person) = 2023-11-02 on 2025-04-15 attested by acme_co
+event business_interest_101g5(acme_co, key_person) on 2025-04-15 attested by acme_co
+expect no proceeds_101(acme_co, 2024, key_person, terminal)
+expect gross_income(acme_co, 2024) = $60,000
+
+# certified only in 2025, the insured was not terminally ill when 2024's payment was received
+event income_item(ivy, 2023, life_insurance, early) = $5,000 on 2024-04-15 attested by ivy
+event living_benefit_101g(ivy, 2023, early) = $5,000 on 2024-04-15 attested by ivy
+event terminally_ill_101g(ivy, early) = 2024-02-01 on 2024-04-15 attested by ivy
+expect gross_income(ivy, 2023) = $5,000
+
+# (g)(1)(B), (g)(3): $40,000 for a chronically ill insured, under a contract that meets the
+# requirements, with $32,000 of uncompensated costs of long-term care: $8,000 is included. Paid per
+# diem, it is limited by section 7702B(d), not encoded: open
+event income_item(jo, 2024, life_insurance, chronic) = $40,000 on 2025-04-15 attested by jo
+event living_benefit_101g(jo, 2024, chronic) = $40,000 on 2025-04-15 attested by jo
+event chronically_ill_101g(jo, 2024, chronic) on 2025-04-15 attested by jo
+event meets_101g3(jo, chronic) on 2025-04-15 attested by jo
+event long_term_care_costs_101g(jo, 2024, chronic) = $32,000 on 2025-04-15 attested by jo
+expect gross_income(jo, 2024) = $8,000
+event income_item(jo, 2023, life_insurance, chronic) = $40,000 on 2024-04-15 attested by jo
+event living_benefit_101g(jo, 2023, chronic) = $40,000 on 2024-04-15 attested by jo
+event chronically_ill_101g(jo, 2023, chronic) on 2024-04-15 attested by jo
+event per_diem_101g(jo, 2023, chronic) on 2024-04-15 attested by jo
+expect undecided gross_income(jo, 2023) because "limited by section 7702B(d)"
+
+# a chronically ill insured who is also terminally ill is the terminally ill kind: all excluded
+event income_item(kim, 2024, life_insurance, both) = $40,000 on 2025-04-15 attested by kim
+event living_benefit_101g(kim, 2024, both) = $40,000 on 2025-04-15 attested by kim
+event chronically_ill_101g(kim, 2024, both) on 2025-04-15 attested by kim
+event terminally_ill_101g(kim, both) = 2024-01-10 on 2025-04-15 attested by kim
+expect no chronically_ill_in_101(kim, 2024, both)
+expect gross_income(kim, 2024) = $0
+
+# (g)(2): a terminally ill insured sells the contract to a licensed viatical settlement provider for
+# $150,000, on a basis of $30,000: no gain is gross income
+event amount_realized(lee, 2024, viaticated) = $150,000 on 2025-04-15 attested by lee
+assume adjusted_basis(lee, 2024, viaticated) = $30,000
+event viatical_provider_101g(lee, viaticated) on 2025-04-15 attested by lee
+event terminally_ill_101g(lee, viaticated) = 2024-03-01 on 2025-04-15 attested by lee
+expect dealing_gain(lee, 2024, viaticated) = $0
+expect gross_income(lee, 2024) = $0
+
+# (j): an employer-owned contract issued in 2010, $8,000 of premiums paid, $200,000 on the death of
+# a former employee gone five years, with no exception: $192,000 is included. With notice and
+# consent, and the insured a director when it was issued, all is excluded
+event income_item(acme_co, 2023, life_insurance, coli) = $200,000 on 2024-04-15 attested by acme_co
+event death_benefit_101(acme_co, 2023, coli) = $200,000 on 2024-04-15 attested by acme_co
+event employer_owned_101j(acme_co, coli) = 2010-01-04 on 2024-04-15 attested by acme_co
+event policyholder_paid_101j(acme_co, coli) = $8,000 on 2024-04-15 attested by acme_co
+expect gross_income(acme_co, 2023) = $192,000
+event income_item(beta_co, 2023, life_insurance, coli) = $200,000 on 2024-04-15 attested by beta_co
+event death_benefit_101(beta_co, 2023, coli) = $200,000 on 2024-04-15 attested by beta_co
+event employer_owned_101j(beta_co, coli) = 2010-01-04 on 2024-04-15 attested by beta_co
+event policyholder_paid_101j(beta_co, coli) = $8,000 on 2024-04-15 attested by beta_co
+event notice_and_consent_101j(beta_co, coli) on 2024-04-15 attested by beta_co
+event insured_status_101j(beta_co, coli) = :director on 2024-04-15 attested by beta_co
+expect gross_income(beta_co, 2023) = $0
+
+# (j)(2)(B): with notice and consent, the $150,000 the policyholder used to buy back the insured's
+# shares from the estate adds to the limit: $158,000 excluded, $42,000 included. Issued in 2005,
+# before (j), all is excluded
+event income_item(gamma_co, 2023, life_insurance, coli) = $200,000 on 2024-04-15 attested by gamma_co
+event death_benefit_101(gamma_co, 2023, coli) = $200,000 on 2024-04-15 attested by gamma_co
+event employer_owned_101j(gamma_co, coli) = 2010-01-04 on 2024-04-15 attested by gamma_co
+event policyholder_paid_101j(gamma_co, coli) = $8,000 on 2024-04-15 attested by gamma_co
+event notice_and_consent_101j(gamma_co, coli) on 2024-04-15 attested by gamma_co
+event paid_to_heirs_101j(gamma_co, coli) = $150,000 on 2024-04-15 attested by gamma_co
+expect gross_income(gamma_co, 2023) = $42,000
+event income_item(delta_co, 2023, life_insurance, coli) = $200,000 on 2024-04-15 attested by delta_co
+event death_benefit_101(delta_co, 2023, coli) = $200,000 on 2024-04-15 attested by delta_co
+event employer_owned_101j(delta_co, coli) = 2005-01-04 on 2024-04-15 attested by delta_co
+event policyholder_paid_101j(delta_co, coli) = $8,000 on 2024-04-15 attested by delta_co
+expect gross_income(delta_co, 2023) = $0
+
+# where (a)(2) and (j) both limit it, the lesser does: $35,000 and $8,000
+event income_item(eps_co, 2023, life_insurance, coli) = $200,000 on 2024-04-15 attested by eps_co
+event death_benefit_101(eps_co, 2023, coli) = $200,000 on 2024-04-15 attested by eps_co
+event employer_owned_101j(eps_co, coli) = 2010-01-04 on 2024-04-15 attested by eps_co
+event policyholder_paid_101j(eps_co, coli) = $8,000 on 2024-04-15 attested by eps_co
+event transfer_for_value_101(eps_co, coli) = 2012-01-01 on 2024-04-15 attested by eps_co
+event consideration_101(eps_co, coli) = $35,000 on 2024-04-15 attested by eps_co
+expect gross_income(eps_co, 2023) = $192,000
+
+# (h): a survivor annuity of $30,000 to the widow of a police officer killed in 2010, $24,000 of it
+# from his service as an officer: $24,000 excluded. A death in 1995 gives nothing before 2002
+event income_item(may, 2024, pensions, police_fund) = $30,000 on 2025-04-15 attested by may
+event safety_officer_annuity_101h(may, 2024, police_fund) = $24,000 on 2025-04-15 attested by may
+event officer_died_101h(may, police_fund) = 2010-06-12 on 2025-04-15 attested by may
+expect gross_income(may, 2024) = $6,000
+event income_item(ned, 2000, annuities, fire_fund) = $20,000 on 2001-04-15 attested by ned
+event safety_officer_annuity_101h(ned, 2000, fire_fund) = $20,000 on 2001-04-15 attested by ned
+event officer_died_101h(ned, fire_fund) = 1995-02-01 on 2001-04-15 attested by ned
+expect gross_income(ned, 2000) = $20,000
+event income_item(ned, 2002, annuities, fire_fund) = $20,000 on 2003-04-15 attested by ned
+event safety_officer_annuity_101h(ned, 2002, fire_fund) = $20,000 on 2003-04-15 attested by ned
+expect gross_income(ned, 2002) = $0
+
+# (h)(2): not where the officer was voluntarily intoxicated at the time of death
+event income_item(oda, 2024, pensions, police_fund) = $30,000 on 2025-04-15 attested by oda
+event safety_officer_annuity_101h(oda, 2024, police_fund) = $30,000 on 2025-04-15 attested by oda
+event officer_died_101h(oda, police_fund) = 2015-06-12 on 2025-04-15 attested by oda
+event circumstance_101h(oda, police_fund) = :intoxicated on 2025-04-15 attested by oda
+expect gross_income(oda, 2024) = $30,000
+
+# (i): $50,000 an employer paid on an employee's death in a terrorist attack, of which $10,000 is
+# group insurance payable on any death: $40,000 excluded. An astronaut's, in 2003, all of it
+event income_item(pat, 2024, other, employer) = $50,000 on 2025-04-15 attested by pat
+event employer_death_benefit_101i(pat, 2024, employer) = $50,000 on 2025-04-15 attested by pat
+event victim_101i(pat, employer) = :terrorist_victim on 2025-04-15 attested by pat
+event payable_otherwise_101i(pat, 2024, employer) = $10,000 on 2025-04-15 attested by pat
+expect gross_income(pat, 2024) = $10,000
+event income_item(quinn, 2003, decedent, nasa) = $25,000 on 2004-04-15 attested by quinn
+event employer_death_benefit_101i(quinn, 2003, nasa) = $25,000 on 2004-04-15 attested by quinn
+event victim_101i(quinn, nasa) = :astronaut on 2004-04-15 attested by quinn
+event employee_died_101i(quinn, nasa) = 2003-02-01 on 2004-04-15 attested by quinn
+expect gross_income(quinn, 2003) = $0
