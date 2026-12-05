@@ -418,6 +418,9 @@ fn a_goal_known_without_asking() {
         let r = ask(&json!({"year": 2024, "goal": {"pred": "exemption_amount_151", "args": ["2024"]}, "facts": [], "denied": []}));
         assert!(r["questions"].as_array().unwrap().is_empty());
         assert_eq!((&r["decided"], &r["holds"], &r["amount"]), (&json!(true), &json!(true), &json!("$5,050.00")));
+        assert_eq!(r["valued"], json!(true));
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "qualifying_child", "args": ["you", "ann", "2024"]}, "facts": [], "denied": []}));
+        assert_eq!(r["valued"], json!(false));
     })
 }
 

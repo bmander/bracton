@@ -539,7 +539,8 @@
     function readColors() {
       const style = getComputedStyle(canvas);
       for (const name of ['desk', 'ink', 'ink-soft', 'halo', 'page-ink', 'mark', 'wash', 'wash-strong', 'pen',
-                          'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit', 'sheet-stub', 'find', 'find-now'])
+                          'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit', 'sheet-stub', 'find', 'find-now',
+                          'trail', 'trail-goal', 'trail-way', 'trail-ask'])
         colors[name] = style.getPropertyValue('--' + name).trim() || '#888';
       dim = parseFloat(style.getPropertyValue('--page-dim')) || 1;
       inks++;                                      // what was drawn in the old colours is redrawn
@@ -756,6 +757,7 @@
         ctx.globalAlpha = 1;
       }
       if (w >= 60) threads();
+      if (trail.edges.length || trail.kinds.size) trailThreads(k);
       labels(k, w);
       if (plane.onframe) plane.onframe(cam, forms);
     }
@@ -925,6 +927,13 @@
         let y = s.y + LH * 0.78;
         ctx.fillStyle = colors['sheet-lit'];
         if (lit.flash && lit.flash.block === s.block && !s.again) ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
+        const on = trail.kinds.get(s.block);
+        if (on && !s.again) {                            // on the way from the goal: the goal, a rule on the way, or what is asked
+          ctx.fillStyle = colors[on === 'goal' ? 'trail-goal' : on === 'ask' ? 'trail-ask' : 'trail-way'];
+          ctx.globalAlpha = trail.current && trail.current.blocks.has(s.block) || on !== 'way' ? 1 : 0.55;
+          ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
+          ctx.globalAlpha = 1; ctx.fillStyle = colors['sheet-lit'];
+        }
         const faint = s.again && !s.block.links.some(l => lit.links.has(l)) ? 0.6 : 1;
         if (s.again) y += LH;
         // what is lit, and what the search finds, under the words
@@ -970,6 +979,121 @@
         const x1 = sx(e.words.x), y1 = sy(e.words.y), x2 = sx(e.line.x), y2 = sy(e.line.y), dx = Math.max(20, Math.abs(x2 - x1) * 0.45);
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + dx, y1, x2 - dx, y2, x2, y2); ctx.stroke();
         ctx.beginPath(); ctx.arc(x1, y1, 2.6, 0, 7); ctx.fill();
+      }
+    }
+
+    // ---- the way from a goal down the rules to what is still to be asked
+
+    // A goal being worked out: its block, each rule on the way down from it, and each fact still to be
+    // asked, tinted on their sheets and tied by threads, parent to child. The way to the question
+    // chosen is drawn strongest. { kinds: block -> 'goal' | 'way' | 'ask', edges: [{ a, b, current }],
+    // asks: block -> [question ids], current: { blocks } }
+    const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null };
+    /** Where a block lies on its own sheet, if it is set on one: its sheet, and the item there. */
+    function lies(b) {
+      for (const sheet of sheets.get(b.home) || []) for (const item of sheet.blocks)
+        if (item.block === b && !item.again) return { sheet, item };
+      return null;
+    }
+    /** Where a thread meets a block: at the left of its first line. */
+    function knot(b) {
+      const at = lies(b);
+      return at && { x: at.sheet.x + CODE_L - 16, y: at.sheet.y + at.item.y + CODE_LH * 0.45 };
+    }
+    /** The trail, as the page has worked it out: the goal's place, and for each question its id, the
+        places of the rules it is come to by, and the place of its own declaration; or null, none. */
+    plane.setTrail = t => {
+      trail.kinds = new Map(); trail.edges = []; trail.asks = new Map(); trail.current = null;
+      if (t) {
+        const block = p => p && blockAt(p.path, p.line) ? blockAt(p.path, p.line).b : null;
+        const goal = block(t.goal), seen = new Map();
+        if (goal) trail.kinds.set(goal, 'goal');
+        for (const q of t.questions) {
+          const asked = block(q.at), way = [goal, ...q.chain.map(block), asked].filter(Boolean);
+          const mine = q.id === t.current;
+          way.forEach((b, i) => {
+            if (b === asked && trail.kinds.get(b) !== 'goal') trail.kinds.set(b, 'ask');
+            else if (!trail.kinds.has(b)) trail.kinds.set(b, 'way');
+            if (!i || way[i - 1] === b) return;
+            const key = way[i - 1].id + '>' + b.id;
+            let e = seen.get(key);
+            if (!e) { e = { a: way[i - 1], b, current: false }; seen.set(key, e); trail.edges.push(e); }
+            if (mine) e.current = true;
+          });
+          if (asked) { if (!trail.asks.has(asked)) trail.asks.set(asked, []); trail.asks.get(asked).push(q.id); }
+          if (mine) trail.current = { blocks: new Set(way) };
+        }
+        trail.edges.sort((x, y) => x.current - y.current);      // the way chosen, drawn last, over the rest
+      }
+      draw();
+    };
+    /** Where on the canvas a block a line of a file is written in lies: its first line's left and
+        top, and the right of its sheet, in canvas pixels; null if it is set on no sheet. */
+    plane.spotOf = (path, line) => {
+      const at = blockAt(path, line), l = at && lies(at.b);
+      if (!l) return null;
+      return { x: sx(l.sheet.x + CODE_L), y: sy(l.sheet.y + l.item.y), right: sx(l.sheet.x + SHEET), bottom: sy(l.sheet.y + l.item.y + l.item.h), k: cam.k };
+    };
+    /** Go to the block a line of a file is written in, without a new place in the history: its sheet
+        large enough to read, its left edge `room.l` pixels in from the left of the canvas, and the
+        block a quarter of the way down, so that a card can lie beside the sheet. */
+    plane.flyToLine = (path, line, room) => {
+      const at = blockAt(path, line), l = at && lies(at.b);
+      if (!l) return false;
+      const left = (room && room.l) || 0, right = (room && room.r) || 0;
+      const k = Math.min(0.8, Math.max(0.42, (vw - left - right - 40) / (SHEET + 60)));
+      lit.flash = { block: at.b };
+      setTimeout(() => { lit.flash = null; draw(); }, 2400);
+      goTo({ k, x: l.sheet.x - 24 - left / k, y: l.sheet.y + l.item.y - Math.min(vh * 0.22, 160) / k });
+      return true;
+    };
+    /** Every block on the trail in view. */
+    plane.flyToTrail = () => {
+      const pts = [...trail.kinds.keys()].map(knot).filter(Boolean);
+      if (!pts.length) return;
+      const x0 = Math.min(...pts.map(p => p.x)) - 60, y0 = Math.min(...pts.map(p => p.y)) - 80;
+      const x1 = Math.max(...pts.map(p => p.x)) + SHEET, y1 = Math.max(...pts.map(p => p.y)) + 300;
+      plane.flyTo({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, 0.95);
+    };
+    function trailThreads(k) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineCap = 'round';
+      for (const e of trail.edges) {
+        const a = knot(e.a), b = knot(e.b);
+        if (!a || !b) continue;
+        const x1 = sx(a.x), y1 = sy(a.y), x2 = sx(b.x), y2 = sy(b.y);
+        if (Math.max(x1, x2) < -400 || Math.min(x1, x2) > vw + 400 || Math.max(y1, y2) < -400 || Math.min(y1, y2) > vh + 400) continue;
+        // near one above the other, a thread bows out to the left of both; far apart, it runs across
+        const dx = x2 - x1, dy = y2 - y1, near = Math.abs(b.x - a.x) < SHEET * 0.6;
+        const bow = Math.min(420 * k + 30, 26 + Math.abs(dy) * 0.22);
+        ctx.strokeStyle = colors.trail;
+        ctx.globalAlpha = e.current ? 1 : trail.current ? 0.45 : 0.85;
+        ctx.lineWidth = e.current ? 2.6 : 1.5;
+        ctx.beginPath(); ctx.moveTo(x1, y1);
+        if (near) ctx.bezierCurveTo(x1 - bow, y1, x2 - bow, y2, x2, y2);
+        else ctx.bezierCurveTo(x1 + dx * 0.45, y1, x2 - dx * 0.45, y2, x2, y2);
+        ctx.stroke();
+        ctx.fillStyle = colors.trail;                    // where it arrives
+        ctx.beginPath(); ctx.arc(x2, y2, e.current ? 3.4 : 2.6, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // the goal ringed, and each question a mark, however small its sheet is drawn
+      for (const [b, kind] of trail.kinds) {
+        if (kind === 'way') continue;
+        const p = knot(b);
+        if (!p) continue;
+        const x = sx(p.x), y = sy(p.y);
+        if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
+        const r = Math.max(5, Math.min(11, 9 * k * 3)), mine = trail.current && trail.current.blocks.has(b);
+        ctx.fillStyle = kind === 'goal' ? colors.trail : colors['find-now'];
+        ctx.strokeStyle = colors.sheet; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(x, y, r * (mine && kind === 'ask' ? 1.25 : 1), 0, 7); ctx.fill(); ctx.stroke();
+        if (r >= 7) {
+          ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = `600 ${r * 1.25}px ${SANS}`;
+          ctx.fillText(kind === 'goal' ? '★' : '?', x, y + 0.5);
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        }
       }
     }
 
@@ -1037,6 +1161,9 @@
             return { slot: s, y: ly, links };
           }
           const sheet = (sheets.get(s) || []).find(q => wx >= q.x && wx <= q.x + SHEET);
+          // a block still to be asked about, on the trail, is taken whole, at any size
+          const asking = sheet && sheet.blocks.find(item => !item.again && trail.asks.has(item.block) && ly >= item.y - 5 && ly <= item.y + item.h + 5);
+          if (asking) return { slot: s, y: ly, links: [], asking: trail.asks.get(asking.block) };
           if (sheet && PW * cam.k >= 200) for (const item of sheet.blocks) {
             const i = Math.floor((ly - item.y) / CODE_LH) - (item.again ? 1 : 0), line = item.lines[i];
             const col = Math.floor((wx - sheet.x - CODE_L) / CW);
@@ -1159,6 +1286,22 @@
       if (e) flyToPoint(e.words.x - 120, e.words.y);
     }
 
+    /** What the names list says of a name: where it is defined and used, and, for one that rules
+        conclude, its arguments as declared, so that it can be worked out. */
+    function namesOf(name, u) {
+      const here = u && u.item ? u.item.block : null, defined = definedBy(name), used = usedBy.get(name) || [];
+      const decl = declared.get(name), rule = (concludes.get(name) || [])[0];
+      let params = null;
+      const inside = (text, n) => { const m = new RegExp(n + '\\s*\\(([^)]*)\\)', 'i').exec(text); return m ? m[1].split(',').map(a => a.trim().split(/\s*:/)[0]).filter(Boolean) : null; };
+      if (decl) params = inside(decl.lines[0], name);
+      if (!params && rule) params = inside(rule.lines[rule.concludedOn], name);
+      const kind = decl ? firstWord(decl.lines[0]) : null;
+      return { name, defines: !!(u && u.lead && u.lead.defines), defined: defined.map(b => described(b, 0, here)),
+               used: used.map(x => described(x.block, x.line, here)), params: params || [],
+               workable: !!rule || kind === 'term' };
+    }
+    plane.namesOf = name => namesOf(name, null);
+
     /** A click on quoted words goes to the cite; on a cite, to its words; on a name or a label, to
         the block that defines it. */
     function follow(u, mx, my) {
@@ -1170,8 +1313,7 @@
         const name = u.lead.name, here = u.item.block, defined = definedBy(name), used = usedBy.get(name) || [];
         const elsewhere = [...defined.filter(d => d !== here).map(d => ({ block: d, line: 0 })), ...used.filter(x => x.block !== here)];
         if (!u.lead.defines && elsewhere.length === 1) return visitBlock(elsewhere[0].block, elsewhere[0].line);
-        if (plane.onnames) plane.onnames({ name, defines: u.lead.defines, defined: defined.map(b => described(b, 0, here)),
-                                           used: used.map(x => described(x.block, x.line, here)) }, mx, my);
+        if (plane.onnames) plane.onnames(namesOf(name, u), mx, my);
         else if (defined.length) visitBlock(defined.find(b => b !== here) || defined[0]);
         return;
       }
@@ -1234,27 +1376,36 @@
     Object.assign(plane, { press, moveTo, release });
 
     canvas.addEventListener('pointerdown', e => {
+      if (e.button === 2) return;               // a right click lists a name: it neither moves the plane nor follows
       canvas.setPointerCapture(e.pointerId);
       press(e.pointerId, e.offsetX, e.offsetY, false);
     });
     canvas.addEventListener('pointermove', e => {
       if (moveTo(e.pointerId, e.offsetX, e.offsetY)) return;
-      const u = PW * cam.k >= 110 ? under(e.offsetX, e.offsetY) : null;
+      const u = PW * cam.k >= 110 || trail.asks.size ? under(e.offsetX, e.offsetY) : null;
       const leads = u && (u.lead || u.links.length);
       hover(leads ? u : null);
-      canvas.style.cursor = leads && !(u.lead && u.lead.variable) ? 'pointer' : 'grab';
+      canvas.style.cursor = u && u.asking || leads && !(u.lead && u.lead.variable) ? 'pointer' : 'grab';
     });
     const lift = e => {
       const was = release(e.pointerId);
       if (was !== 1 || dragged >= 5 || e.type !== 'pointerup') return;
       const u = under(e.offsetX, e.offsetY);
       if (!u) return;
-      if (u.lead || u.links.length) follow(u, e.offsetX, e.offsetY);
+      if (u.asking && plane.onasking) plane.onasking(u.asking);
+      else if (u.lead || u.links.length) follow(u, e.offsetX, e.offsetY);
       else if (PW * cam.k < 190) { announce(`p${u.slot + 1}`); flyToPage(u.slot, u.y); }   // a small page: come down to it
     };
     canvas.addEventListener('pointerup', lift);
     canvas.addEventListener('pointercancel', lift);
     canvas.addEventListener('pointerleave', () => hover(null));
+    // a right click (a long press, where the browser makes one of it) on a name lists it, to be worked out
+    canvas.addEventListener('contextmenu', e => {
+      const u = PW * cam.k >= 110 ? under(e.offsetX, e.offsetY) : null;
+      if (!u || !u.lead || !u.lead.name || !plane.onnames) return;
+      e.preventDefault();
+      plane.onnames(Object.assign(namesOf(u.lead.name, u), { work: true }), e.offsetX, e.offsetY);
+    });
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
       plane.wheel(e.offsetX, e.offsetY, e.deltaY, e.deltaMode, e.ctrlKey);

@@ -261,6 +261,20 @@ answering no to whatever else it asks, and keeps the scenario where the tax come
 (`site/presets.json`). A scenario has an address, `#form/` and its name (`#form/mfj-30k`), which the
 address bar shows once it is chosen: a link to it lands on the form with the scenario filled in.
 
+Any term the rules conclude can be worked out the same way, from where it is written. A right click
+on a name on a sheet (a click, where it is defined or used in more than one place) lists it with
+its arguments, filled in with `you` and the year where they are those, and the rest left for the
+answers to name: `qualifying_child(you, ?, 2024)` asks who. Work it out, and the plane ties the
+goal's block to each rule on the way down from it and each rule to the fact it asks, by threads;
+the facts still to be asked are marked, and listed in a panel. A question chosen there, or by a
+click on its block, is asked in a card beside the block that declares it, with the rules it was
+come to by; each answer goes on to the next question, and when none is left, back to the goal,
+with what it comes to and how it follows. The form's *Trace on the plane* does the same for the
+tax. The answers are the form's: one given on the plane counts on the form, and the other way
+about. `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`, uses the file that
+declares it if section 1 does not, and gives each question its `chain`. Its address is `#trace/`
+and the goal, `#trace/earned_income_32(you,2024)`.
+
 The bar across the top of the site searches the words of every page and the Bracton beside them
 (`/` or Ctrl+F). The build reads the text of each page from the PDF into `t00.txt` and on, which the
 page fetches the first time something is searched for (`site/find.js`). Pages with hits are tinted

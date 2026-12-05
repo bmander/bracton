@@ -679,6 +679,12 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     out.insert("goal".into(), json!(named(&wanted)));
     out.insert("goal_pred".into(), json!(pred));
     out.insert("goal_at".into(), declared(root, &program, pred).unwrap_or(Json::Null));
+    // whether it has a value, as an amount does, or only holds or not
+    let valued = match program.declared(pred) {
+        Some(d) => matches!(d.atom.value, Expr::Var(_)),
+        None => program.rules.iter().filter_map(|r| r.head.as_ref()).any(|h| &*h.pred == pred && !matches!(h.value, Expr::Implicit)),
+    };
+    out.insert("valued".into(), json!(valued));
     out.insert("names".into(), json!(used_names(&program, &facts)?));
     out.insert("questions".into(), Json::Array(shown));
     if asked_now.is_empty() {
