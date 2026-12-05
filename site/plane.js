@@ -1165,9 +1165,11 @@
             return { slot: s, y: ly, links };
           }
           const sheet = (sheets.get(s) || []).find(q => wx >= q.x && wx <= q.x + SHEET);
-          // a block still to be asked about, on the trail, is taken whole, at any size
-          const asking = sheet && sheet.blocks.find(item => !item.again && trail.asks.has(item.block) && ly >= item.y - 5 && ly <= item.y + item.h + 5);
-          if (asking) return { slot: s, y: ly, links: [], asking: trail.asks.get(asking.block) };
+          // a block still to be asked about, on the trail, or the goal's, is taken whole, at any size
+          const marked = sheet && sheet.blocks.find(item => !item.again && (trail.asks.has(item.block) || trail.kinds.get(item.block) === 'goal')
+                                                         && ly >= item.y - 5 && ly <= item.y + item.h + 5);
+          if (marked && trail.asks.has(marked.block)) return { slot: s, y: ly, links: [], asking: trail.asks.get(marked.block) };
+          if (marked) return { slot: s, y: ly, links: [], goal: true };
           if (sheet && PW * cam.k >= 200) for (const item of sheet.blocks) {
             const i = Math.floor((ly - item.y) / CODE_LH) - (item.again ? 1 : 0), line = item.lines[i];
             const col = Math.floor((wx - sheet.x - CODE_L) / CW);
@@ -1386,18 +1388,21 @@
     });
     canvas.addEventListener('pointermove', e => {
       if (moveTo(e.pointerId, e.offsetX, e.offsetY)) return;
-      const u = PW * cam.k >= 110 || trail.asks.size ? under(e.offsetX, e.offsetY) : null;
+      const u = PW * cam.k >= 110 || trail.kinds.size ? under(e.offsetX, e.offsetY) : null;
       const leads = u && (u.lead || u.links.length);
       hover(leads ? u : null);
-      canvas.style.cursor = u && u.asking || leads && !(u.lead && u.lead.variable) ? 'pointer' : 'grab';
+      canvas.style.cursor = u && (u.asking || u.goal) || leads && !(u.lead && u.lead.variable) ? 'pointer' : 'grab';
     });
     const lift = e => {
       const was = release(e.pointerId);
       if (was !== 1 || dragged >= 5 || e.type !== 'pointerup') return;
       const u = under(e.offsetX, e.offsetY);
+      // a click on what the trail marks asks it; anywhere else, the page may put away what it asks
+      if (u && u.asking && plane.onasking) return plane.onasking(u.asking);
+      if (u && u.goal && plane.ongoal) return plane.ongoal();
+      if (plane.onspace) plane.onspace();
       if (!u) return;
-      if (u.asking && plane.onasking) plane.onasking(u.asking);
-      else if (u.lead || u.links.length) follow(u, e.offsetX, e.offsetY);
+      if (u.lead || u.links.length) follow(u, e.offsetX, e.offsetY);
       else if (PW * cam.k < 190) { announce(`p${u.slot + 1}`); flyToPage(u.slot, u.y); }   // a small page: come down to it
     };
     canvas.addEventListener('pointerup', lift);

@@ -195,32 +195,8 @@
   .names .work p { margin: 4px 0 6px; font-size: 12px; color: var(--ink-soft); }
   .names .work button.go { margin-top: 6px; padding: 4px 12px; border-radius: 3px; background: var(--trail); color: #fff; font-weight: 600; font-size: 13px; }
 
-  /* Working out a term: a panel over the table that says what is still to be asked on the way to it,
-     and a card beside the block on the plane where the question chosen is declared. */
-  .trail { position: absolute; left: 12px; top: 12px; width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto;
-           box-sizing: border-box; padding: 10px 0 8px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--trail);
-           border-radius: 4px; box-shadow: 0 6px 24px rgba(0, 0, 0, .28); overscroll-behavior: contain; }
-  .trail .head { display: flex; align-items: flex-start; gap: 8px; margin: 0 10px 0 12px; }
-  .trail .head .what { flex: 1; min-width: 0; cursor: pointer; }
-  .trail.folded .asks, .trail.folded .foot, .trail.folded .state { display: none; }
-  .trail.folded { padding-bottom: 10px; }
-  .trail .kicker { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); }
-  .trail .goal-name { font: 600 13px/1.35 var(--mono); overflow-wrap: anywhere; }
-  .trail .head button { flex: none; height: 26px; padding: 0 8px; border: 1px solid var(--line); border-radius: 3px; font-size: 12px; }
-  .trail .head button:hover { border-color: var(--ink-soft); }
-  .trail .state { margin: 8px 12px 4px; font-size: 12.5px; color: var(--ink-soft); }
-  .trail .state .amount { display: block; color: var(--ink); font: 600 22px/1.25 var(--serif); font-variant-numeric: tabular-nums; }
-  .trail h3 { margin: 10px 12px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); }
-  .trail ol { list-style: none; margin: 0; padding: 0; }
-  .trail li button { display: block; width: 100%; padding: 5px 12px 5px 30px; text-align: left; position: relative; }
-  .trail li button::before { content: "?"; position: absolute; left: 10px; top: 6px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center;
-                             background: var(--find-now); color: #fff; font: 600 10.5px/1 var(--sans); }
-  .trail li button:hover, .trail li button[aria-current="true"] { background: var(--wash); color: var(--page-ink); }
-  .trail li .text { display: block; font-size: 12.5px; line-height: 1.35; }
-  .trail li .key { display: block; font: 11.5px/1.35 var(--mono); color: var(--ink-soft); overflow-wrap: anywhere; }
-  .trail li button:hover .key, .trail li button[aria-current="true"] .key { color: var(--page-ink); }
-  .trail .foot { margin: 8px 12px 0; font-size: 11.5px; color: var(--ink-soft); }
-  .trail .foot button { color: var(--pen); text-decoration: underline; text-underline-offset: 2px; }
+  /* Working out a term: the plane marks the way, and a card beside the block on the plane where the
+     question chosen is declared asks it. */
   .ask { position: absolute; left: 0; top: 0; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain;
          border-radius: 4px; box-shadow: 0 8px 30px rgba(0, 0, 0, .3); background: var(--sheet); }
   /* drawn as the form's sheet is, at the size it would have on the plane, and zoomed to be read beside it */
@@ -232,6 +208,12 @@
   .ask .bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px;
                   font: 14px var(--mono); color: var(--sheet-soft); }
   .ask .bar-top button { font: 600 14px var(--sans); color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px; }
+  .ask .bar-top .acts { display: flex; align-items: baseline; gap: 14px; flex: none; }
+  .ask .bar-top button.stop { text-decoration: none; color: var(--sheet-soft); font-size: 17px; }
+  .ask .bar-top button.stop:hover { color: var(--sheet-ink); }
+  .ask .said { margin: 0 0 10px; color: var(--sheet-soft); }
+  .ask .foot { margin: 12px 0 0; font-size: 14px; color: var(--sheet-soft); }
+  .ask .foot button { font: inherit; color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px; }
   .ask .result .amount { font: 600 40px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
   .ask .result .open { font: 600 28px/1.25 var(--serif); }
   .ask .result .note { color: var(--sheet-soft); }
@@ -291,15 +273,6 @@
     </div>
   </div>
   <div class="names" id="names" role="dialog" aria-label="Where the name is defined and used" tabindex="-1" hidden></div>
-  <div class="trail" id="trail" role="region" aria-label="Working out a term" hidden>
-    <div class="head"><div class="what"><span class="kicker">Working out</span><span class="goal-name"></span></div>
-      <button type="button" class="to-goal" title="Go to the goal on its sheet">Goal</button>
-      <button type="button" class="to-all" title="Every rule on the way in view">All</button>
-      <button type="button" class="stop" aria-label="Stop working it out" title="Stop">✕</button></div>
-    <div class="state" aria-live="polite"></div>
-    <div class="asks"></div>
-    <div class="foot"></div>
-  </div>
   <div class="ask" id="ask-card" role="dialog" aria-label="A question on the way to the goal" hidden><div class="ask-in"></div></div>
 </section>
 
@@ -718,13 +691,16 @@
   // ---- working out any term on the plane: the way from it down the rules to what is still to be asked
 
   // A goal is chosen from the list a name makes (a right click on it, or a click), or from the form.
-  // A panel over the table lists what is still to be asked on the way to it; the plane ties the goal
-  // to each rule on the way and each rule to what it asks, by threads; and the question chosen is
-  // asked in a card beside the block on the plane that declares it. Each answer goes on to the next,
-  // and when nothing is left to ask, back to the goal, with what it comes to. The answers are the
-  // form's: one given here counts there, and one given there counts here.
-  const trailEl = $('trail'), askEl = $('ask-card'), askIn = askEl.firstElementChild, trailState = trailEl.querySelector('.state');
-  const trailing = { goal: null, asked: 0, result: null, current: null, fresh: false, stay: false };
+  // The plane does the rest: the goal's block is starred, each fact still to be asked is marked, and
+  // threads tie the goal to each rule on the way and each rule to what it asks. One card, beside the
+  // block that declares it, asks the question chosen; a click on another mark asks that one, a click
+  // elsewhere on the plane puts the card away, and one on a mark or the star brings it back. Each
+  // answer goes on to the next, and when nothing is left to ask, back to the goal, with what it comes
+  // to. The answers are the form's: one given here counts there, and one given there counts here.
+  const askEl = $('ask-card'), askIn = askEl.firstElementChild;
+  // put away: the card is not shown again until a mark or the star is clicked; note: what the
+  // interpreter last said, where it is not a question or the goal (starting, or an answer not taken)
+  const trailing = { goal: null, asked: 0, result: null, current: null, fresh: false, stay: false, away: false, note: '' };
   const goalText = g => `${g.pred}(${g.args.map(a => a === null ? '?' : a).join(', ')})`;
   /** A goal from its address, as earned_income_32(you,2024), with ? for an argument left open. */
   function goalFrom(text) {
@@ -736,16 +712,14 @@
       view is one kept (a reload, or Back), the plane is left where it was rather than flown. The form
       goes to the goal's year, if it is one the form is for, so that the answers are of the same year. */
   function startTrail(goal, fromAddress, stay) {
-    Object.assign(trailing, { goal, result: null, current: null, fresh: true, stay: !!stay });
+    Object.assign(trailing, { goal, result: null, current: null, fresh: true, stay: !!stay, away: false, note: '' });
     const y = goal.args.find(a => a && /^(19|20)\d\d$/.test(a));
     if (y && y !== told.year && [...$('tax-year').options].some(o => o.value === y)) {
       if (presetEl.value) unpreset();
       told.year = y; $('tax-year').value = y;
       if (formOn) work();
     }
-    trailEl.querySelector('.goal-name').textContent = goalText(goal);
-    trailEl.querySelector('.asks').replaceChildren();
-    trailEl.hidden = false; askEl.hidden = true;
+    plane.setTrail(null);
     if (!fromAddress) went(`trace/${goal.pred}(${goal.args.map(a => a === null ? '?' : a).join(',')})`);
     askTrail();
   }
@@ -761,7 +735,9 @@
   }
   function stopTrail() {
     trailing.goal = trailing.result = null; trailing.asked++;
-    trailEl.hidden = askEl.hidden = true;
+    askEl.hidden = true;
+    // the address no longer names it, so that a reload does not start it again
+    if (place().startsWith('trace/')) try { history.replaceState(history.state, '', address('')); } catch (e) { /* as above */ }
     plane.setTrail(null);
     canvas.focus();
   }
@@ -769,38 +745,36 @@
   const yearOf = goal => goal.args.find(a => a && /^(19|20)\d\d$/.test(a)) || told.year;
   function askTrail() {
     const id = ++trailing.asked, goal = trailing.goal;
-    trailState.textContent = answered ? 'Working it out…' : 'Starting the interpreter in this page: a few megabytes to fetch the first time…';
+    if (!trailing.result) noted(answered ? 'Working it out…' : 'Starting the interpreter in this page: a few megabytes to fetch the first time…');
     request({ year: yearOf(goal), goal, facts: told.facts, denied: told.denied }).then(reply => { if (id === trailing.asked) trailShown(reply); });
+  }
+  /** What the interpreter says that is not a question: on the card, over the question if there is one. */
+  function noted(text) {
+    trailing.note = text;
+    showCard();
   }
   function trailShown({ result, error }) {
     answered = true;
-    if (error) { trailState.textContent = `The interpreter did not run: ${error}`; return; }
+    if (error) { noted(`The interpreter did not run: ${error}`); return; }
     if (!result) return;
     if (result.problem) {
       if (result.goal_problem) {
-        trailState.textContent = `That cannot be worked out: ${result.problem}.`;
-        trailing.result = null; askEl.hidden = true; plane.setTrail(null);
+        trailing.result = null; plane.setTrail(null);
+        noted(`That cannot be worked out: ${result.problem}.`);
         return;
       }
       refused();
-      trailState.textContent = `${result.problem}. That answer was not taken.`;
+      noted(`${result.problem}. That answer was not taken.`);
       return;
     }
-    trailing.result = result;
-    trailEl.querySelector('.goal-name').textContent = result.goal;
+    trailing.result = result; trailing.note = '';
     const qs = result.questions || [], before = trailing.current;
     if (!qs.some(q => q.key === trailing.current)) trailing.current = qs.length ? qs[0].key : null;
     drawTrail();
-    listAsks();
-    if (qs.length) trailState.textContent = `${qs.length} still to be asked on the way. Answer any of them, here or where each is marked on the plane; more may follow.`;
-    else trailState.replaceChildren(...verdict(result, false));
-    const n = told.facts.length + told.denied.length;
-    trailEl.querySelector('.foot').replaceChildren(`${n} ${n === 1 ? 'answer' : 'answers'} so far, shared with the tax form. `,
-      Object.assign(document.createElement('button'), { type: 'button', textContent: 'See them', onclick: () => { went('form'); plane.toForm('tax-form'); } }));
-    // on a small screen, the list first, and the card once a question is chosen from it
-    if (trailing.fresh && !wide() && qs.length) askEl.hidden = true; else showCard();
+    showCard();
     // where to look: the whole way, at first; then each question as it comes; and the goal at the end
     if (trailing.fresh) { trailing.fresh = false; if (trailing.stay) trailing.stay = false; else if (qs.length) plane.flyToTrail(); else toGoal(); }
+    else if (trailing.away) return;
     else if (!qs.length) toGoal();
     else if (trailing.current !== before) toQuestion(trailing.current);
   }
@@ -811,60 +785,41 @@
     plane.setTrail({ goal: r.goal_at || (qs[0] && qs[0].chain[0]) || null, current: trailing.current,
                      questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared })) });
   }
-  /** A question's words, its first sentence: what the form puts at the head of its card. */
-  const asking = q => { const text = q.text || q.gloss || q.pred, m = text.match(/^(.*?\?)\s/s); return (m ? m[1] : text).replace(/^./, c => c.toUpperCase()); };
-  function listAsks() {
-    const qs = (trailing.result && trailing.result.questions) || [], list = document.createElement('ol');
-    for (const q of qs) {
-      const li = document.createElement('li'), b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('aria-current', String(q.key === trailing.current));
-      b.append(Object.assign(document.createElement('span'), { className: 'text', textContent: asking(q) }),
-               Object.assign(document.createElement('span'), { className: 'key', textContent: q.key }));
-      b.addEventListener('click', () => chooseAsk(q.key, true));
-      li.append(b); list.append(li);
-    }
-    trailEl.querySelector('.asks').replaceChildren(...(qs.length ? [Object.assign(document.createElement('h3'), { textContent: 'Still to be asked' }), list] : []));
-  }
   /** Choose a question: its card, and the way to it drawn strongest; and go to it, unless there already. */
   function chooseAsk(key, go) {
-    trailing.current = key;
-    drawTrail(); listAsks(); showCard();
+    trailing.current = key; trailing.away = false;
+    drawTrail(); showCard();
     if (go) toQuestion(key);
-    if (!wide()) trailEl.classList.add('folded');            // on a small screen, the card has the room
     if (window.matchMedia('(pointer: fine)').matches) { const f = askIn.querySelector('input, select'); if (f) f.focus({ preventScroll: true }); }
   }
-  plane.onasking = keys => { const i = keys.indexOf(trailing.current); chooseAsk(keys[(i + 1) % keys.length], false); };
-  /** The room the panel takes at the left of the canvas, where it stands beside the plane rather than over it. */
-  const wide = () => canvas.getBoundingClientRect().width >= 900;
-  const room = () => ({ l: !trailEl.hidden && wide() ? trailEl.offsetWidth + 12 : 0 });
+  // a click on a mark asks what is marked there (the next of them, where one block asks more than one);
+  // on the star, the card comes back as it was; elsewhere on the plane, it is put away
+  plane.onasking = keys => {
+    const i = keys.indexOf(trailing.current);
+    chooseAsk(trailing.away && i >= 0 ? keys[i] : keys[(i + 1) % keys.length], false);
+  };
+  plane.ongoal = () => { if (trailing.goal) { trailing.away = false; showCard(); } };
+  plane.onspace = () => { if (trailing.goal && !askEl.hidden) { trailing.away = true; askEl.hidden = true; } };
   function toQuestion(key) {
     const q = ((trailing.result && trailing.result.questions) || []).find(x => x.key === key);
-    if (q && q.declared) plane.flyToLine(q.declared.path, q.declared.line, room());
+    if (q && q.declared) plane.flyToLine(q.declared.path, q.declared.line);
   }
   function toGoal() {
     const r = trailing.result, qs = (r && r.questions) || [], at = r && (r.goal_at || (qs[0] && qs[0].chain[0]));
-    if (at) plane.flyToLine(at.path, at.line, room());
+    if (at) plane.flyToLine(at.path, at.line);
   }
-  // while the panel is open, the plane is fitted and flown about in the room beside it
-  const padOf = plane.pad;
-  plane.pad = () => { const p = padOf(); p.l += room().l; return p; };
-  trailEl.querySelector('.head .what').addEventListener('click', () => { trailEl.classList.toggle('folded'); placeAsk(); });
-  trailEl.querySelector('.to-goal').addEventListener('click', toGoal);
-  trailEl.querySelector('.to-all').addEventListener('click', () => plane.flyToTrail());
-  trailEl.querySelector('.stop').addEventListener('click', stopTrail);
-  /** What the goal comes to, in words: large on the card, small in the panel. */
-  function verdict(r, large) {
+  /** What the goal comes to, in words. */
+  function verdict(r) {
     const div = (cls, text) => Object.assign(document.createElement('div'), { className: cls, textContent: text });
     const out = [];
     if (r.decided === undefined) {                // an argument left open: each conclusion the rules come to
       const found = r.found || [];
-      out.push(div(large ? 'open' : 'amount', found.length ? `${found.length} found` : 'None found'));
+      out.push(div('open', found.length ? `${found.length} found` : 'None found'));
       if (!found.length) out.push(div('note', 'On these answers the rules come to no such conclusion.'));
       return out;
     }
     if (!r.decided) {
-      out.push(div(large ? 'open' : 'amount', 'Not decided'));
+      out.push(div('open', 'Not decided'));
       for (const i of r.issues || []) out.push(div('note', issue(i)));
     } else {
       out.push(div('note', `${r.goal}, as far as the rules are written:`));
@@ -882,29 +837,35 @@
     d.append(Object.assign(document.createElement('summary'), { textContent: title || 'How it follows' }), ol);
     return d;
   }
+  /** The card: the question chosen, or the goal and what it comes to, or what the interpreter says;
+      with a way to stop, and what has been answered. Not shown while it is put away. */
   function showCard() {
-    const r = trailing.result;
-    if (!r) { askEl.hidden = true; return; }
-    const qs = r.questions || [], top = document.createElement('div');
-    top.className = 'bar-top';
-    if (qs.length) {
+    if (!trailing.goal) { askEl.hidden = true; return; }
+    if (trailing.away) return;
+    const r = trailing.result, qs = (r && r.questions) || [], top = document.createElement('div'), acts = document.createElement('span');
+    top.className = 'bar-top'; acts.className = 'acts';
+    const parts = [top];
+    let left = goalText(trailing.goal);
+    if (r && qs.length) {
       const q = qs.find(x => x.key === trailing.current) || qs[0], i = qs.indexOf(q);
-      top.append(`${i + 1} of ${qs.length} still to be asked`);
-      if (qs.length > 1) top.append(Object.assign(document.createElement('button'),
+      left = `${i + 1} of ${qs.length} still to be asked`;
+      if (qs.length > 1) acts.append(Object.assign(document.createElement('button'),
         { type: 'button', textContent: 'Next ›', onclick: () => chooseAsk(qs[(i + 1) % qs.length].key, true) }));
+      if (trailing.note) parts.push(Object.assign(document.createElement('div'), { className: 'said', textContent: trailing.note }));
       // the way down to it: the goal, and each rule on the way, each leading to where it is written
       const way = document.createElement('div');
       way.className = 'way';
       way.append(r.goal_at ? lead(r.goal_pred, r.goal_at) : r.goal_pred);
       for (const step of q.chain) way.append(' › ', lead(step.label, step));
-      askIn.replaceChildren(top, way, card(q));
+      parts.push(way, card(q));
       askEl.anchor = q.declared;
-    } else {
-      top.append('Back at the goal');
+    } else if (r) {
+      left = 'Back at the goal';
+      if (trailing.note) parts.push(Object.assign(document.createElement('div'), { className: 'said', textContent: trailing.note }));
       const result = document.createElement('div');
       result.className = 'result';
-      result.append(...verdict(r, true));
-      const parts = [top, result];
+      result.append(...verdict(r));
+      parts.push(result);
       if (r.decided !== undefined && (r.proof || []).length) parts.push(howItFollows(r.proof, true));
       else if (r.decided === undefined) {
         const found = document.createElement('ul');
@@ -917,9 +878,22 @@
         }
         parts.push(found);
       }
-      askIn.replaceChildren(...parts);
       askEl.anchor = r.goal_at;
+    } else {
+      parts.push(Object.assign(document.createElement('div'), { className: 'said', textContent: trailing.note }));
+      askEl.anchor = null;
     }
+    acts.append(Object.assign(document.createElement('button'),
+      { type: 'button', className: 'stop', textContent: '✕', title: 'Stop working it out', ariaLabel: 'Stop working it out', onclick: stopTrail }));
+    top.append(left, acts);
+    if (r) {
+      const n = told.facts.length + told.denied.length, foot = document.createElement('div');
+      foot.className = 'foot';
+      foot.append(`${n} ${n === 1 ? 'answer' : 'answers'} so far, shared with the tax form. `,
+        Object.assign(document.createElement('button'), { type: 'button', textContent: 'See them', onclick: () => { went('form'); plane.toForm('tax-form'); } }));
+      parts.push(foot);
+    }
+    askIn.replaceChildren(...parts);
     askEl.hidden = false;
     askEl.scrollTop = 0;
     placeAsk();
@@ -929,9 +903,6 @@
     if (askEl.hidden) return;
     const box = canvas.getBoundingClientRect(), r = askEl.getBoundingClientRect(), w = r.width, h = r.height;
     const spot = askEl.anchor && plane.spotOf(askEl.anchor.path, askEl.anchor.line);
-    // not over the panel, where there is room beside it
-    const panel = trailEl.hidden ? null : trailEl.getBoundingClientRect(), cb = canvas.getBoundingClientRect();
-    const min = panel && box.width - w - 12 >= panel.right - cb.left + 12 ? panel.right - cb.left + 12 : 12;
     let x = box.width - w - 12, y = box.height - h - 12;          // where it is on no sheet: in the corner
     if (spot) {
       x = spot.right + 16; y = spot.y - 10;                       // beside the sheet; failing that, under the block
@@ -940,7 +911,7 @@
         if (y + h > box.height - 12 && spot.y - h - 12 >= 12) y = spot.y - h - 12;      // or over it
       }
     }
-    x = Math.max(min, Math.min(x, box.width - w - 12));
+    x = Math.max(12, Math.min(x, box.width - w - 12));
     y = Math.max(12, Math.min(y, box.height - h - 12));
     askEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }

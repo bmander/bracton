@@ -266,10 +266,11 @@ on a name on a sheet (a click, where it is defined or used in more than one plac
 its arguments, filled in with `you` and the year where they are those, and the rest left for the
 answers to name: `qualifying_child(you, ?, 2024)` asks who. Work it out, and the plane ties the
 goal's block to each rule on the way down from it and each rule to the fact it asks, by threads;
-the facts still to be asked are marked, and listed in a panel. A question chosen there, or by a
-click on its block, is asked in a card beside the block that declares it, with the rules it was
-come to by; each answer goes on to the next question, and when none is left, back to the goal,
-with what it comes to and how it follows. The form's *Trace on the plane* does the same for the
+the goal is starred and the facts still to be asked are marked, and nothing else is laid over the
+plane but one card. It asks a question beside the block that declares it, with the rules it was
+come to by; a click on another mark asks that one, a click elsewhere puts the card away, and one on
+a mark or the star brings it back. Each answer goes on to the next question, and when none is left,
+back to the goal, with what it comes to and how it follows. The form's *Trace on the plane* does the same for the
 tax. The answers are the form's: one given on the plane counts on the form, and the other way
 about, and the form goes to the goal's year. An answer the form's rules do not read, as one on the
 way to a term of section 32, is left out of its ledger rather than refused. `form::ask` takes the
