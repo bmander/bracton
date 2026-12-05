@@ -465,6 +465,21 @@ fn any_fact_stated_counts() {
 }
 
 #[test]
+fn a_term_worked_out_only_when_asked_of_is_found_for_an_open_argument() {
+    deep(|| {
+        // age_at_close is worked out for the arguments it is asked of: left open, it is asked of
+        // each the answers name, and comes to the age of the person born
+        let goal = json!({"pred": "age_at_close", "args": [null, "2024"]});
+        let born = json!({"pred": "born", "args": ["you"], "value": "1990-06-15"});
+        let denied = json!([{"pred": "fiscal_year", "pattern": ["you", "2024"]}, {"pred": "short_return", "pattern": ["you", "2024"]}]);
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": denied}));
+        assert!(r["questions"].as_array().unwrap().is_empty());
+        let found: Vec<(Json, Json)> = r["found"].as_array().unwrap().iter().map(|f| (f["shown"].clone(), f["amount"].clone())).collect();
+        assert_eq!(found, vec![(json!("age_at_close(you, 2024)"), json!("34"))]);
+    })
+}
+
+#[test]
 fn a_goal_the_rules_cannot_take() {
     deep(|| {
         let r = ask(&json!({"year": 2024, "goal": {"pred": "no_such_term", "args": []}, "facts": [], "denied": []}));

@@ -729,6 +729,37 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
                     keys.push(args);
                 }
             }
+            // A term the rules work out only for the arguments it is asked of, as age_at_close is,
+            // has none to be found where they are left open: it is asked of each the answers name
+            // (and you), as the goal's declaration types them, at most a few hundred at once.
+            let decl = program.declared(pred);
+            let mut names: Vec<String> = vec![WHO.to_string()];
+            for f in &facts {
+                for a in args_of(f) {
+                    if !names.contains(&a) {
+                        names.push(a);
+                    }
+                }
+            }
+            let mut tried: Vec<Vec<Value>> = vec![vec![]];
+            for (i, w) in wanted.iter().enumerate() {
+                let each: Vec<Value> = match w {
+                    Some(v) => vec![v.clone()],
+                    None => names.iter().filter_map(|n| goal_arg(n, decl.and_then(|d| d.type_of(i))).ok()).collect(),
+                };
+                tried = tried.into_iter()
+                    .flat_map(|so_far| each.iter().map(move |v| { let mut next = so_far.clone(); next.push(v.clone()); next }))
+                    .take(400).collect();
+            }
+            for args in tried {
+                if keys.contains(&args) {
+                    continue;
+                }
+                let atom = lang::Atom { pred: pred.into(), args: args.iter().cloned().map(Expr::Lit).collect(), value: Expr::Wild };
+                if !model.lookup(&atom, &Default::default()).unwrap_or_default().is_empty() {
+                    keys.push(args);
+                }
+            }
             keys
         };
         let mut found = vec![];

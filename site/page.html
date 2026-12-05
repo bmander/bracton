@@ -762,10 +762,13 @@
     const r = L.result, typed = (r && r.facts) || [], by = new Map();
     const of = pred => { if (!by.has(pred)) by.set(pred, { pred, rows: [], nos: [] }); return by.get(pred); };
     const same = (x, y) => x.length === y.length && x.every((v, i) => String(v) === String(y[i]));
+    // the interpreter reads each answer in turn, a name as it writes names (Brandon is brandon): each
+    // answer is the one it read in its place
     L.facts.forEach((f, i) => {
-      const t = typed.find(x => x.pred === f.pred && same(x.args, f.args));
-      if (r && !t) return;                      // not read by these rules, and left out of their ledger
-      of(f.pred).rows.push({ id: 'f' + i, args: f.args.map(String), value: t ? (t.value === null ? null : String(t.value)) : f.value || null });
+      const t = typed.length === L.facts.length && typed[i] && typed[i].pred === f.pred ? typed[i]
+        : typed.find(x => x.pred === f.pred && same(x.args, f.args));
+      if (r && !t) return;
+      of(f.pred).rows.push({ id: 'f' + i, args: (t || f).args.map(String), value: t ? (t.value === null ? null : String(t.value)) : f.value || null });
     });
     L.denied.forEach((d, i) => {
       const more = typed.some(f => f.pred === d.pred && d.pattern.every((a, j) => a === null || String(a) === String(f.args[j])));
