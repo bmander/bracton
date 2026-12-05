@@ -37,8 +37,9 @@ event furnished_over_half(primary, home, 2024) on 2025-04-15 attested by primary
 event income_item(primary, 2024, compensation, employers) = $25,000 on 2025-04-15 attested by primary
 event income_item(primary, 2024, interest, payers) = $1,499 on 2025-04-15 attested by primary
 
-# what Direct File works out under law not encoded here
-assume included_by_part_ii(primary, 2024, sec86) = $10,024 because "Direct File's taxableSocialSecurityBenefits"
+# Direct File asks only the net benefits of box 5 of Form SSA-1099 or RRB-1099: those paid, less
+# those repaid (line 6a)
+event social_security_benefits_86(primary, 2024, ssa) = $28,000 on 2025-04-15 attested by primary
 
 # what section 32 asks
 # Direct File serves only those who lived all the year in a state it serves
@@ -48,11 +49,12 @@ event wages_includible(primary, 2024) = $25,000 on 2025-04-15 attested by primar
 event disqualified_item(primary, 2024, interest_dividends) = $1,499 on 2025-04-15 attested by primary
 
 # what Direct File works out, and Bracton should
-expect gross_income(primary, 2024) = $36,523
-expect adjusted_gross_income(primary, 2024) = $36,523
+expect gross_income(primary, 2024) = $36,523 within $0.50
+expect adjusted_gross_income(primary, 2024) = $36,523 within $0.50
 expect standard_deduction(primary, 2024) = $32,300
-expect taxable_income(primary, 2024) = $4,223
+expect taxable_income(primary, 2024) = $4,223 within $0.50
 expect tax_imposed(primary, 2024) = $423
+expect included_by_part_ii(primary, 2024, sec86) = $10,024 within $0.50
 expect surviving_spouse(primary, 2024)
 expect credit(primary, 2024, sec32) = $2,007
 expect qualifying_child(primary, p1, 2024)

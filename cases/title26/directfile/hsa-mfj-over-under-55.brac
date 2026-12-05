@@ -24,8 +24,8 @@ event born(spouse) = 1960-01-02 on 2025-04-15 attested by spouse
 event income_item(couple, 2024, compensation, employers) = $94,469 on 2025-04-15 attested by couple
 event income_item(couple, 2024, interest, payers) = $1,499 on 2025-04-15 attested by couple
 
-# what Direct File works out under law not encoded here
-assume included_by_part_ii(couple, 2024, sec85) = $30,000 because "Direct File's unemploymentCompensation"
+# unemployment compensation, less what was repaid in the year (Direct File's line 7 of Schedule 1)
+event unemployment_compensation_85(couple, 2024, payers) = $30,000 on 2025-04-15 attested by couple
 
 # what section 32 asks
 # Direct File serves only those who lived all the year in a state it serves
@@ -40,4 +40,5 @@ expect adjusted_gross_income(couple, 2024) = $125,968
 expect standard_deduction(couple, 2024) = $29,200
 expect taxable_income(couple, 2024) = $96,768
 expect tax_imposed(couple, 2024) = $11,397
+expect included_by_part_ii(couple, 2024, sec85) = $30,000
 expect credit(couple, 2024, sec32) = $0

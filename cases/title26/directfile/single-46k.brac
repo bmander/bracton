@@ -23,8 +23,8 @@ event earned_income(primary, 2024) = $45,631 on 2025-04-15 attested by primary
 # the items of income (Direct File's lines 1z, 2b, 5b and 8)
 event income_item(primary, 2024, compensation, employers) = $45,631 on 2025-04-15 attested by primary
 
-# what Direct File works out under law not encoded here
-assume included_by_part_ii(primary, 2024, sec85) = $100 because "Direct File's unemploymentCompensation"
+# unemployment compensation, less what was repaid in the year (Direct File's line 7 of Schedule 1)
+event unemployment_compensation_85(primary, 2024, payers) = $100 on 2025-04-15 attested by primary
 
 # what section 32 asks
 # Direct File serves only those who lived all the year in a state it serves
@@ -38,4 +38,5 @@ expect adjusted_gross_income(primary, 2024) = $45,731
 expect standard_deduction(primary, 2024) = $16,550
 expect taxable_income(primary, 2024) = $29,181
 expect tax_imposed(primary, 2024) = $3,269
+expect included_by_part_ii(primary, 2024, sec85) = $100
 expect no credit(primary, 2024, sec32)

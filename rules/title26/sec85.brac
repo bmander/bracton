@@ -1,0 +1,173 @@
+public sec85 "Unemployment compensation: 26 U.S.C. 85 (United States Code, 2024 edition, pages 507 and 508)"
+# Section 85 of the income tax, as the 2024 edition prints it: an individual's gross income includes
+# unemployment compensation, but for part of it in 2020, and, from the notes, part of it in 2009.
+# Section 61 adds what it includes to gross income (sec61.brac); section 86 measures modified
+# adjusted gross income with it (sec86.brac).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1; each spouse is named as a person on it (`spouse_on_return`,
+# elsewhere.brac).
+#
+# What is decided, for a taxable year beginning after 1986 (the Tax Reform Act of 1986 made all of
+# it gross income, for amounts received after 1986):
+#   - what (a) includes: all the unemployment compensation the individual received, less what (c)
+#     excludes;
+#   - in 2020, what (c) excludes: up to $10,200 of it, for each spouse on a joint return, where the
+#     adjusted gross income, figured as (c)(2) says, is less than $150,000;
+#   - in 2009, what former (c) excluded, which the notes print: up to $2,400 of what each individual
+#     received, on a joint return for each spouse.
+# Left an open issue:
+#   - a taxable year beginning before 1987, when part of it was included, by a formula on adjusted
+#     gross income (which sec62.brac does not work out before 1987 either);
+#   - in 2020, the exclusion of a taxpayer with a qualified performing artist on the return: section
+#     62(b) tests the artist by adjusted gross income with what this section includes, and (c) tests
+#     the taxpayer by adjusted gross income with the artist's deduction taken, so each waits on the
+#     other.
+#
+# Read into the text, where it does not say so in words:
+#   - unemployment compensation is "received" in the year it is paid, less what of it the individual
+#     repaid in the same year, as the Service reads it (Form 1099-G);
+#   - "in the case of an individual": as section 62 reads it, the individual, or the two spouses who
+#     make a joint return, with something gross income is worked out from in the year;
+#   - (c)(2)'s adjusted gross income is figured from gross income with all the unemployment
+#     compensation included ("without regard to this section") and with what section 86 includes,
+#     less every deduction section 62(a) lists, as the Service's worksheet for 2020 does;
+#   - on a return that is not a joint return, what the individual received is the individual's.
+# Taken as stated (stubs, until their sections are encoded): what a section of part II other than
+# 85 and 86 includes (sec61.brac); the deductions section 62(a) lists from other sections
+# (sec62.brac). Taken as the taxpayer states them: each payment of unemployment compensation, and on
+# a joint return in 2009 or 2020 which spouse received it.
+# Not encoded: the notes, but for the effective dates of the 1986, 2009 and 2021 amendments and the
+# text struck out in 2014.
+
+use rules.title26.elsewhere            # the spouses on a joint return; 911, 931 and 933
+use rules.title26.sec1                 # joint returns
+use rules.title26.sec61                # what part II includes; gross income's items
+use rules.title26.sec62                # an individual; the deductions of section 62(a)
+use rules.title26.sec86                # what section 86 includes
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/85"
+
+types Taxpayer: party, Person: party, Year: number, Amount: USD,
+    Source: symbol "who paid it: a State's unemployment agency, the Department of Labor; any name that tells it apart, such as ny_labor"
+
+# ---- what the taxpayer states
+
+fact unemployment_compensation_85(Taxpayer, Year, Source) = Amount
+    "unemployment compensation the taxpayer received during the taxable year from the payer, less what of it was repaid in the same year: any amount received under a law of the United States or of a State which is in the nature of unemployment compensation (section 85(b)), as box 1 of Form 1099-G shows it"
+    asks "In {Year}, did {Taxpayer} receive unemployment compensation, from a State or under a law of the United States? From each payer, how much, less any of it paid back in {Year}."
+    attested by Taxpayer
+fact received_by_85(Taxpayer, Year, Source) = Person
+    "on a joint return, the spouse who received the unemployment compensation from the payer"
+    asks "Which of the spouses received the unemployment compensation {Taxpayer} received from {Source} in {Year}?"
+    attested by Taxpayer
+
+# ---- what the section works out
+
+term unemployment_85(Taxpayer, Year) = Amount
+    "the unemployment compensation the individual, or the two spouses on a joint return, received during the taxable year"
+term unemployment_of_85(Taxpayer, Person, Year) = Amount
+    "the unemployment compensation the person received during the taxable year: the individual whose return it is, or on a joint return each spouse"
+term received_by_spouse_85(Taxpayer, Person, Year, Source) = Amount "on a joint return, what the spouse received from the payer"
+term excluded_2009_85(Taxpayer, Person, Year) = Amount "what former subsection (c) excluded of what the person received in 2009"
+term excluded_2020_85(Taxpayer, Person, Year) = Amount "what subsection (c) excludes of what the person received in 2020"
+term agi_85c(Taxpayer, Year) = Amount "adjusted gross income, determined as subsection (c)(2) says"
+
+# ---- (a), (b): unemployment compensation is gross income
+
+rule 85(a) "an individual's gross income includes unemployment compensation, less what (c) excludes"
+    cites "In the case of an individual, gross income includes unemployment compensation."
+    cites 85(b) "the term ""unemployment compensation"" means any amount received under a law of the United States or of a State which is in the nature of unemployment compensation"
+    cites PL99-514 "Amendment by Pub. L. 99–514 applicable to amounts received after Dec. 31, 1986"
+    included_by_part_ii(T, Y, :sec85) = max($0, Received - Excluded2009 - Excluded2020)
+    when
+        unemployment_85(T, Y) = Received
+        Y >= 1987
+        Excluded2009 = sum of excluded_2009_85(T, _, Y)
+        Excluded2020 = sum of excluded_2020_85(T, _, Y)
+
+rule before-1987 "before 1987, part of it, by a formula on adjusted gross income (not encoded)"
+    cites PL99-514 "Prior to amendment, text read as follows"
+    included_by_part_ii(T, Y, :sec85) = unencoded
+    when
+        unemployment_85(T, Y) = _
+        Y < 1987
+
+rule received "what the individual received, from every payer"
+    cites 85(a) "In the case of an individual"
+    unemployment_85(T, Y) = Amount
+    when
+        individual_62(T, Y)
+        unemployment_compensation_85(T, Y, _) = _
+        Amount = sum of unemployment_compensation_85(T, Y, _)
+
+rule alone "on a return that is not a joint return, what the individual received"
+    cites 85(c)(1) "the unemployment compensation received by such taxpayer"
+    unemployment_of_85(T, T, Y) = Amount
+    when
+        unemployment_85(T, Y) = Amount
+        not joint_return(T, Y)
+
+rule each-spouse "on a joint return, what each spouse received"
+    cites 85(c)(1) "in the case of a joint return, received by each spouse"
+    received_by_spouse_85(T, P, Y, S) = Amount
+    when
+        joint_return(T, Y)
+        unemployment_compensation_85(T, Y, S) = Amount
+        Y = 2009 or Y = 2020
+        received_by_85(T, Y, S) = P
+        spouse_on_return(T, P, Y)
+
+rule each-spouse-all "from every payer"
+    cites 85(c)(1) "received by each spouse"
+    unemployment_of_85(T, P, Y) = Amount
+    when
+        received_by_spouse_85(T, P, Y, _) = _
+        Amount = sum of received_by_spouse_85(T, P, Y, _)
+
+# ---- (c): 2020
+
+rule 85(c)(1) "in 2020, up to $10,200 of what each received, where adjusted gross income is less than $150,000"
+    cites "In the case of any taxable year beginning in 2020, if the adjusted gross income of the taxpayer for such taxable year is less than $150,000, the gross income of such taxpayer shall not include so much of the unemployment compensation received by such taxpayer (or, in the case of a joint return, received by each spouse) as does not exceed $10,200."
+    cites PL117-2 "Amendment by Pub. L. 117–2 applicable to taxable years beginning after Dec. 31, 2019"
+    excluded_2020_85(T, P, Y) = max($0, min(Received, $10,200))
+    when
+        unemployment_of_85(T, P, Y) = Received
+        Y = 2020
+        agi_85c(T, Y) = Income
+        Income < $150,000
+
+rule 85(c)(2) "adjusted gross income after section 86, and with all the unemployment compensation"
+    cites 85(c)(2) "the adjusted gross income of the taxpayer shall be determined"
+    cites 85(c)(2)(A) "after application of sections 86, 135, 137, 219, 221, 222, and 469, and"
+    cites 85(c)(2)(B) "without regard to this section"
+    cites 62(a) "gross income minus the following deductions"
+    agi_85c(T, Y) = max($0, Otherwise + Received + SocialSecurity - Abroad) - Listed
+    when
+        unemployment_85(T, Y) = Received
+        Y = 2020
+        included_otherwise_61(T, Y) = Otherwise
+        SocialSecurity = sum of included_86(T, Y)
+        Abroad = sum of excluded_911_931_933(T, Y, _)
+        Listed = sum of deduction_62(T, Y, _)
+
+rule 85(c)-performing-artist "in 2020, with a performing artist on the return: section 62(b) and (c)(2) each wait on the other"
+    cites 85(c)(2)(A) "after application of sections 86, 135, 137, 219, 221, 222, and 469"
+    cites 62(b)(1)(C) "the adjusted gross income of such individual for the taxable year (determined without regard to subsection (a)(2)(B)) does not exceed $16,000"
+    excluded_2020_85(T, P, Y) = unencoded
+    when
+        unemployment_of_85(T, P, Y) = _
+        Y = 2020
+        performing_arts_pay(T, _, Y, _) = _
+
+# ---- former (c): 2009
+
+rule former-85(c) "in 2009, up to $2,400 of what each individual received"
+    cites PL113-295 "In the case of any taxable year beginning in 2009, gross income shall not include so much of the unemployment compensation received by an individual as does not exceed $2,400."
+    cites PL111-5 "shall apply to taxable years beginning after December 31, 2008"
+    excluded_2009_85(T, P, Y) = max($0, min(Received, $2,400))
+    when
+        unemployment_of_85(T, P, Y) = Received
+        Y = 2009
