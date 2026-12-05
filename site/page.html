@@ -36,6 +36,7 @@
     --trail: #7a3cc4;         /* the way from a goal being worked out down to what is still to be asked */
     --trail-goal: #e4d6f7;    /* the goal's block, tinted on its sheet */
     --trail-way: #ece3f8;     /* a rule on the way */
+    --trail-out: #12858f;     /* a thread from the block selected to what it rests on */
     --trail-ask: #ffe1c4;     /* a fact still to be asked, that the goal needs */
     --trail-ask-optional: #f4ece2;  /* a fact still to be asked, that may be left blank */
     --trail-said: #d8efd4;    /* a fact the ledger chosen answers, and what it says of it */
@@ -44,12 +45,12 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --desk: #0e1114; --ink: #e8eaec; --ink-soft: #9ba4ac; --panel: #171b20; --line: #333b43;
-      --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; --well: #0e1114; color-scheme: dark; --trail: #b48cf2;
+      --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; --well: #0e1114; color-scheme: dark; --trail: #b48cf2; --trail-out: #2fb3bd;
     }
   }
   :root[data-theme="dark"] {
     --desk: #0e1114; --ink: #e8eaec; --ink-soft: #9ba4ac; --panel: #171b20; --line: #333b43;
-    --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; --well: #0e1114; color-scheme: dark; --trail: #b48cf2;
+    --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; --well: #0e1114; color-scheme: dark; --trail: #b48cf2; --trail-out: #2fb3bd;
   }
 
   html, body { height: 100%; }
@@ -136,6 +137,9 @@
   .names h2 { margin: 0 12px 4px; font: 600 14px/1.3 var(--mono); overflow-wrap: anywhere; }
   .names h3, .results h3 { margin: 8px 12px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); }
   .names ul { list-style: none; margin: 0; padding: 0; }
+  .names h3.out::before, .names h3.in::before { content: ''; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin: 0 6px 2px 0; vertical-align: middle; }
+  .names h3.out::before { background: var(--trail-out); }
+  .names h3.in::before { background: var(--trail); }
   .names li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; padding: 5px 12px; text-align: left; }
   .names li button:hover, .names li button:focus-visible { background: var(--wash); color: var(--page-ink); outline: none; }
   .names .what { font: 600 12.5px/1.35 var(--mono); overflow-wrap: anywhere; }
@@ -297,6 +301,7 @@
     const heading = found.right ? (found.block.kind === 'rule' ? 'It rests on' : 'Rests on')
       : found.kind === 'ask' ? 'Asked for by' : 'Read by';
     const items = listed(heading, found.items);
+    if (items.length) items[0].classList.add(found.right ? 'out' : 'in');
     const title = document.createElement('h2');
     title.textContent = found.block.label;
     names.replaceChildren(title, ...items, ...self);

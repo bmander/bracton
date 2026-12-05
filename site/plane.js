@@ -540,7 +540,7 @@
       const style = getComputedStyle(canvas);
       for (const name of ['desk', 'ink', 'ink-soft', 'halo', 'page-ink', 'mark', 'wash', 'wash-strong', 'pen',
                           'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit', 'sheet-stub', 'find', 'find-now',
-                          'trail', 'trail-goal', 'trail-way', 'trail-ask', 'trail-ask-optional', 'trail-said', 'trail-said-ink'])
+                          'trail', 'trail-out', 'trail-goal', 'trail-way', 'trail-ask', 'trail-ask-optional', 'trail-said', 'trail-said-ink'])
         colors[name] = style.getPropertyValue('--' + name).trim() || '#888';
       dim = parseFloat(style.getPropertyValue('--page-dim')) || 1;
       inks++;                                      // what was drawn in the old colours is redrawn
@@ -1488,7 +1488,8 @@
         const x1 = sx(a.x), y1 = sy(a.y), x2 = sx(b.x), y2 = sy(b.y);
         if (Math.max(x1, x2) < -400 || Math.min(x1, x2) > vw + 400 || Math.max(y1, y2) < -400 || Math.min(y1, y2) > vh + 400) continue;
         const reach = Math.max(40, Math.min(Math.abs(x2 - x1) * 0.45 + 40, 220 * k + 60));
-        ctx.strokeStyle = colors.trail; ctx.globalAlpha = 0.9; ctx.lineWidth = e.current ? 2.6 : 1.8;
+        // out, to what the block selected rests on; in, from what rests on it
+        ctx.strokeStyle = e.a === sel ? colors['trail-out'] : colors.trail; ctx.globalAlpha = 0.9; ctx.lineWidth = e.current ? 2.6 : 1.8;
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + reach, y1, x2 - reach, y2, x2, y2); ctx.stroke();
       }
       ctx.globalAlpha = 1;
@@ -1519,7 +1520,8 @@
           const marked = !right && trail.kinds.get(b) !== 'way';
           trail.dots.push({ x, y, r: Math.max(r, marked ? Math.max(5, Math.min(11, 9 * k * 3)) : r), block: b, right });
           if (marked) continue;                  // its mark is its dot
-          ctx.fillStyle = b === sel ? colors.trail : colors.sheet; ctx.strokeStyle = colors.trail; ctx.lineWidth = 1.6;
+          const ink = right ? colors['trail-out'] : colors.trail;     // the right, out; the left, in
+          ctx.fillStyle = b === sel ? ink : colors.sheet; ctx.strokeStyle = ink; ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
         }
       }

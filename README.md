@@ -277,7 +277,8 @@ shows: the goal starred, each rule on the way down from it tinted, and each fact
 Each block on the way has a dot on its right where it rests on others, and one on its left where
 others rest on it (a fact's mark, the goal's star, is its dot there). A click on a block selects it,
 and only its threads are drawn, from the dot on the right of what rests on something to the dot on
-the left of what it rests on (the goal's, to its ledger too); a click anywhere else puts them away.
+the left of what it rests on: teal out to what it rests on, purple in from what rests on it (the
+goal's, to its ledger too); a click anywhere else puts them away.
 A click on a dot lists the blocks on that side, the block itself under them, and a click in the list
 goes to one, selected. Facts are stated on their declarations. While a ledger is chosen, a
 tap on a parameter of any fact's declaration (`Taxpayer`, `Year`) or on its value (`Amount`) opens a
