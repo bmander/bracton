@@ -39,8 +39,10 @@ event income_item(couple, 2024, interest, payers) = $111 on 2025-04-15 attested 
 event educator_hours(couple, spouse, 2024) = 900 on 2025-04-15 attested by couple
 event educator_paid(couple, spouse, 2024, classroom) = $208 on 2025-04-15 attested by couple
 
-# what Direct File works out under law not encoded here
-assume deduction_221(couple, 2024) = $1,202 because "Direct File's student loan interest deduction"
+# interest paid on student loans (section 221): Direct File asks it as one amount for all of them,
+# and in one question whether they are qualified education loans and the filer may take it
+event education_loan_interest_221(couple, 2024, loans) = $1,202 on 2025-04-15 attested by couple
+event qualified_education_loan_221(couple, loans) on 2025-04-15 attested by couple
 
 # what section 32 asks
 # Direct File serves only those who lived all the year in a state it serves
@@ -55,6 +57,7 @@ expect adjusted_gross_income(couple, 2024) = $36,394
 expect standard_deduction(couple, 2024) = $29,200
 expect taxable_income(couple, 2024) = $7,194
 expect tax_imposed(couple, 2024) = $718
+expect deduction_221(couple, 2024) = $1,202
 expect credit(couple, 2024, sec32) = $2,929
 expect qualifying_child(couple, p1, 2024)
 expect dependent(couple, p1, 2024)

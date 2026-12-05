@@ -43,16 +43,18 @@ What a case takes from Direct File, and why:
   nothing, as repaid); tax-exempt interest, as a State's bond, since Direct File does not ask
   whose; for the earned income credit, the wages, interest,
   valid SSNs, a qualifying child for it and whether listed with a valid SSN, and living apart from a
-  spouse. With no business, REIT dividends or partnership income stated, section 199A's deduction
+  spouse; the interest paid on student loans, which Direct File asks as one amount, and whether
+  they are qualified education loans, which it asks in one question with the rest of what it
+  requires. With no business, REIT dividends or partnership income stated, section 199A's deduction
   is worked out as nothing;
-- **assumed at Direct File's figure**, where the law is not encoded here: the deductions of
-  sections 221 and 223;
+- **assumed at Direct File's figure**, where the law is not encoded here: the deduction of
+  section 223;
 - **expected at Direct File's figure**: gross income, adjusted gross income, the standard
   deduction, taxable income, and the tax, which section 3's Tax Table gives under $100,000 (over it
   the tax is figured to the cent and Direct File shows it in whole dollars, so it is expected within
   $0.50); what sections 85 and 86 include (Direct File rounds the part of social security benefits to
   whole dollars, and section 86 does not, so that, gross income, adjusted gross income and taxable
-  income are expected to within $0.50 where there are benefits); the head of a household and the surviving spouse; the earned income credit, which section
+  income are expected to within $0.50 where there are benefits); the deduction of section 221; the head of a household and the surviving spouse; the earned income credit, which section
   32(f)'s table gives: an amount where Direct File allows one, nothing where only the income is too
   much or too little, and none where the filer is not eligible; and for each member, whether a
   qualifying child, and whether a dependent (but not for a member without a TIN, whom Direct File

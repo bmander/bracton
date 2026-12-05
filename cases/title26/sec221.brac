@@ -1,0 +1,214 @@
+case sec221 "Section 221: interest on education loans"
+# Each worked by hand from the words of the section and the notes on the dates its text applies
+# from; the amounts of (b)(2) as (f) adjusts them, against the revenue procedures that state them.
+
+use cases.title26.price_indexes
+use rules.title26.sec62
+use rules.title26.sec221
+
+# ---- (f): the amounts of (b)(2), as the Secretary stated them for each year
+# Rev. Proc. 2018-18, 3.18; 2018-57, 3.26; 2019-44, 3.26; 2020-45, 3.26; 2021-45, 3.26;
+# 2022-38, 3.26; 2023-34, 3.26; 2024-40, 3.25; 2025-32, 4.27
+expect threshold_221(2018, other) = $65,000
+expect threshold_221(2018, joint) = $135,000
+expect threshold_221(2019, other) = $70,000
+expect threshold_221(2019, joint) = $140,000
+expect threshold_221(2020, other) = $70,000
+expect threshold_221(2020, joint) = $140,000
+expect threshold_221(2021, other) = $70,000
+expect threshold_221(2021, joint) = $140,000
+expect threshold_221(2022, other) = $70,000
+expect threshold_221(2022, joint) = $145,000
+expect threshold_221(2023, other) = $75,000
+expect threshold_221(2023, joint) = $155,000
+expect threshold_221(2025, other) = $85,000
+expect threshold_221(2025, joint) = $170,000
+expect threshold_221(2026, other) = $85,000
+expect threshold_221(2026, joint) = $175,000
+
+# ---- (a), (b)(1): the interest on each qualified education loan, up to $2,500
+
+# $1,200 and $600 on two loans, with $60,000 of wages, under 2024's $80,000: all of it
+event individual(ana) on 2025-04-15 attested by ana
+event income_item(ana, 2024, compensation, acme) = $60,000 on 2025-04-15 attested by ana
+event education_loan_interest_221(ana, 2024, federal) = $1,200 on 2025-04-15 attested by ana
+event qualified_education_loan_221(ana, federal) on 2025-04-15 attested by ana
+event education_loan_interest_221(ana, 2024, private_bank) = $600 on 2025-04-15 attested by ana
+event qualified_education_loan_221(ana, private_bank) on 2025-04-15 attested by ana
+expect allowable_221(ana, 2024) = $1,800
+expect magi_221(ana, 2024) = $60,000
+expect deduction_221(ana, 2024) = $1,800
+expect adjusted_gross_income(ana, 2024) = $58,200
+
+# $3,000 of interest is $2,500; at $86,000, $6,000 over $80,000 is 6/15 of $15,000, so $1,000 less
+event individual(ben) on 2025-04-15 attested by ben
+event income_item(ben, 2024, compensation, acme) = $86,000 on 2025-04-15 attested by ben
+event education_loan_interest_221(ben, 2024, federal) = $3,000 on 2025-04-15 attested by ben
+event qualified_education_loan_221(ben, federal) on 2025-04-15 attested by ben
+expect capped_221(ben, 2024) = $2,500
+expect deduction_221(ben, 2024) = $1,500
+expect adjusted_gross_income(ben, 2024) = $84,500
+
+# past the range, $96,000: nothing
+event individual(cal) on 2025-04-15 attested by cal
+event income_item(cal, 2024, compensation, acme) = $96,000 on 2025-04-15 attested by cal
+event education_loan_interest_221(cal, 2024, federal) = $2,000 on 2025-04-15 attested by cal
+event qualified_education_loan_221(cal, federal) on 2025-04-15 attested by cal
+expect deduction_221(cal, 2024) = $0
+expect adjusted_gross_income(cal, 2024) = $96,000
+
+# a joint return: $180,000 is half of the $30,000 range over $165,000, so half of $2,500
+event spouse_at_close(the_parks, 2024) on 2025-04-15 attested by the_parks
+event joint_return(the_parks, 2024) on 2025-04-15 attested by the_parks
+event income_item(the_parks, 2024, compensation, acme) = $180,000 on 2025-04-15 attested by the_parks
+event education_loan_interest_221(the_parks, 2024, federal) = $4,000 on 2025-04-15 attested by the_parks
+event qualified_education_loan_221(the_parks, federal) on 2025-04-15 attested by the_parks
+expect return_221(the_parks, 2024) = joint
+expect deduction_221(the_parks, 2024) = $1,250
+expect adjusted_gross_income(the_parks, 2024) = $178,750
+
+# ---- (d)(1): not a loan that is not a qualified education loan, nor one owed to a related person,
+# nor one under a qualified employer plan: of $700, $900 and $1,100, only $1,100 counts
+event individual(dee) on 2025-04-15 attested by dee
+event income_item(dee, 2024, compensation, acme) = $50,000 on 2025-04-15 attested by dee
+event education_loan_interest_221(dee, 2024, credit_card) = $700 on 2025-04-15 attested by dee
+event education_loan_interest_221(dee, 2024, from_mother) = $900 on 2025-04-15 attested by dee
+event qualified_education_loan_221(dee, from_mother) on 2025-04-15 attested by dee
+event owed_to_related_221(dee, from_mother) on 2025-04-15 attested by dee
+event education_loan_interest_221(dee, 2024, plan_loan) = $500 on 2025-04-15 attested by dee
+event qualified_education_loan_221(dee, plan_loan) on 2025-04-15 attested by dee
+event employer_plan_loan_221(dee, plan_loan) on 2025-04-15 attested by dee
+event education_loan_interest_221(dee, 2024, federal) = $1,100 on 2025-04-15 attested by dee
+event qualified_education_loan_221(dee, federal) on 2025-04-15 attested by dee
+expect no interest_221(dee, 2024, credit_card)
+expect no interest_221(dee, 2024, from_mother)
+expect no interest_221(dee, 2024, plan_loan)
+expect deduction_221(dee, 2024) = $1,100
+
+# ---- (e)(1): not what another provision allows, nor what an employer paid under section 127; and
+# the distributions of section 529(c)(9) come off before the $2,500: $4,500 less $300 deducted as
+# business interest and $1,200 paid by the employer is $3,000, less $1,000 from a 529 plan, $2,000
+event individual(eve) on 2025-04-15 attested by eve
+event income_item(eve, 2024, compensation, acme) = $50,000 on 2025-04-15 attested by eve
+event education_loan_interest_221(eve, 2024, federal) = $4,500 on 2025-04-15 attested by eve
+event qualified_education_loan_221(eve, federal) on 2025-04-15 attested by eve
+event interest_deductible_elsewhere_221(eve, 2024, federal) = $300 on 2025-04-15 attested by eve
+event employer_paid_127_221(eve, 2024, federal) = $1,200 on 2025-04-15 attested by eve
+event distributions_529c9_221(eve, 2024) = $1,000 on 2025-04-15 attested by eve
+expect interest_221(eve, 2024, federal) = $3,000
+expect allowable_221(eve, 2024) = $2,000
+expect deduction_221(eve, 2024) = $2,000
+
+# ---- (c): none to one another taxpayer is allowed a deduction for under section 151
+event individual(fin) on 2025-04-15 attested by fin
+event income_item(fin, 2024, compensation, acme) = $8,000 on 2025-04-15 attested by fin
+event education_loan_interest_221(fin, 2024, federal) = $400 on 2025-04-15 attested by fin
+event qualified_education_loan_221(fin, federal) on 2025-04-15 attested by fin
+event dependent_of_another_221(fin, 2024) on 2025-04-15 attested by fin
+expect no deduction_221(fin, 2024)
+expect adjusted_gross_income(fin, 2024) = $8,000
+
+# ---- (e)(2): one married at the close of the year, only on a joint return
+event individual(gil) on 2025-04-15 attested by gil
+event spouse_at_close(gil, 2024) on 2025-04-15 attested by gil
+event income_item(gil, 2024, compensation, acme) = $40,000 on 2025-04-15 attested by gil
+event education_loan_interest_221(gil, 2024, federal) = $1,000 on 2025-04-15 attested by gil
+event qualified_education_loan_221(gil, federal) on 2025-04-15 attested by gil
+expect no deduction_221(gil, 2024)
+
+# but one whose spouse was away for the last half of the year may be treated by section 7703(b) as
+# not married, which turns on a deduction for a child: left open
+event individual(hal) on 2025-04-15 attested by hal
+event spouse_at_close(hal, 2024) on 2025-04-15 attested by hal
+event spouse_away_last_half(hal, home, 2024) on 2025-04-15 attested by hal
+event income_item(hal, 2024, compensation, acme) = $40,000 on 2025-04-15 attested by hal
+event education_loan_interest_221(hal, 2024, federal) = $1,000 on 2025-04-15 attested by hal
+event qualified_education_loan_221(hal, federal) on 2025-04-15 attested by hal
+expect undecided deduction_221(hal, 2024) because "section 7703(b) may treat as not married"
+
+# ---- (b)(2)(C): modified adjusted gross income
+
+# in 2020, without regard to section 85(c): $60,000 of wages and $13,000 of unemployment
+# compensation is $73,000, $3,000 over $70,000, so a fifth of $2,500 off. Section 85(c) then figures
+# adjusted gross income with this deduction: $71,000, under $150,000, so $10,200 is excluded
+event individual(ivy) on 2021-04-15 attested by ivy
+event income_item(ivy, 2020, compensation, acme) = $60,000 on 2021-04-15 attested by ivy
+event unemployment_compensation_85(ivy, 2020, ny_labor) = $13,000 on 2021-04-15 attested by ivy
+event education_loan_interest_221(ivy, 2020, federal) = $2,500 on 2021-04-15 attested by ivy
+event qualified_education_loan_221(ivy, federal) on 2021-04-15 attested by ivy
+expect magi_221(ivy, 2020) = $73,000
+expect deduction_221(ivy, 2020) = $2,000
+expect agi_85c(ivy, 2020) = $71,000
+expect included_by_part_ii(ivy, 2020, sec85) = $2,800
+expect adjusted_gross_income(ivy, 2020) = $60,800
+
+# after section 86, which figures its own without this one: a pension of $68,000 and $20,000 of
+# benefits, of which 85%, $17,000, is included, is $85,000, a third of the way across the range
+event individual(jo) on 2025-04-15 attested by jo
+event income_item(jo, 2024, pensions, county_plan) = $68,000 on 2025-04-15 attested by jo
+event social_security_benefits_86(jo, 2024, ssa) = $20,000 on 2025-04-15 attested by jo
+event education_loan_interest_221(jo, 2024, federal) = $1,500 on 2025-04-15 attested by jo
+event qualified_education_loan_221(jo, federal) on 2025-04-15 attested by jo
+expect included_86(jo, 2024) = $17,000
+expect magi_221(jo, 2024) = $85,000
+expect deduction_221(jo, 2024) = $1,000
+expect adjusted_gross_income(jo, 2024) = $84,000
+
+# without regard to section 911: $74,000 of wages abroad, all excluded, and $10,000 at home is $84,000
+event individual(kim) on 2025-04-15 attested by kim
+event income_item(kim, 2024, compensation, overseas) = $74,000 on 2025-04-15 attested by kim
+event excluded_911_931_933(kim, 2024, sec911) = $74,000 on 2025-04-15 attested by kim
+event income_item(kim, 2024, compensation, acme) = $10,000 on 2025-04-15 attested by kim
+event education_loan_interest_221(kim, 2024, federal) = $1,500 on 2025-04-15 attested by kim
+event qualified_education_loan_221(kim, federal) on 2025-04-15 attested by kim
+expect magi_221(kim, 2024) = $84,000
+expect deduction_221(kim, 2024) = $1,100
+expect adjusted_gross_income(kim, 2024) = $8,900
+
+# and after section 219: $90,000 of wages, less $6,000 put in an IRA, is $84,000
+event individual(lou) on 2025-04-15 attested by lou
+event income_item(lou, 2024, compensation, acme) = $90,000 on 2025-04-15 attested by lou
+assume deduction_219(lou, 2024) = $6,000
+event education_loan_interest_221(lou, 2024, federal) = $1,500 on 2025-04-15 attested by lou
+event qualified_education_loan_221(lou, federal) on 2025-04-15 attested by lou
+expect magi_221(lou, 2024) = $84,000
+expect deduction_221(lou, 2024) = $1,100
+expect adjusted_gross_income(lou, 2024) = $82,900
+
+# a performing artist on the return: section 62(b) and (b)(2)(C) each wait on the other
+event individual(max) on 2025-04-15 attested by max
+event income_item(max, 2024, compensation, theatre) = $9,000 on 2025-04-15 attested by max
+event performing_arts_pay(max, max, 2024, theatre) = $5,000 on 2025-04-15 attested by max
+event performing_arts_pay(max, max, 2024, opera) = $4,000 on 2025-04-15 attested by max
+event education_loan_interest_221(max, 2024, federal) = $500 on 2025-04-15 attested by max
+event qualified_education_loan_221(max, federal) on 2025-04-15 attested by max
+expect undecided deduction_221(max, 2024) because "each wait on the other"
+
+# ---- the years: in 2002, the amounts as stated: $56,000 is $6,000 over $50,000
+event individual(ned) on 2003-04-15 attested by ned
+event income_item(ned, 2002, compensation, acme) = $56,000 on 2003-04-15 attested by ned
+event education_loan_interest_221(ned, 2002, federal) = $2,500 on 2003-04-15 attested by ned
+event qualified_education_loan_221(ned, federal) on 2003-04-15 attested by ned
+expect threshold_221(2002, other) = $50,000
+expect deduction_221(ned, 2002) = $1,500
+
+# in 2003 through 2017, adjusted on the CPI alone, by section 1(f)(3) as it then read: left open
+event individual(ola) on 2016-04-15 attested by ola
+event income_item(ola, 2015, compensation, acme) = $56,000 on 2016-04-15 attested by ola
+event education_loan_interest_221(ola, 2015, federal) = $2,500 on 2016-04-15 attested by ola
+event qualified_education_loan_221(ola, federal) on 2016-04-15 attested by ola
+expect undecided deduction_221(ola, 2015) because "this edition does not settle"
+
+# in 1998 through 2001, under the 60-month limit: left open
+event individual(pat) on 2001-04-15 attested by pat
+event income_item(pat, 2000, compensation, acme) = $30,000 on 2001-04-15 attested by pat
+event education_loan_interest_221(pat, 2000, federal) = $1,000 on 2001-04-15 attested by pat
+event qualified_education_loan_221(pat, federal) on 2001-04-15 attested by pat
+expect undecided deduction_221(pat, 2000) because "60 months"
+
+# and before 1998, nothing
+event individual(quin) on 1998-04-15 attested by quin
+event income_item(quin, 1997, compensation, acme) = $30,000 on 1998-04-15 attested by quin
+event education_loan_interest_221(quin, 1997, federal) = $1,000 on 1998-04-15 attested by quin
+event qualified_education_loan_221(quin, federal) on 1998-04-15 attested by quin
+expect no deduction_221(quin, 1997)
