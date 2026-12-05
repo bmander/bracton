@@ -1,0 +1,125 @@
+public sec102 "Gifts and inheritances: 26 U.S.C. 102 (United States Code, 2024 edition, page 523)"
+# Section 102 of the income tax, as the 2024 edition prints it: the value of property acquired by
+# gift, bequest, devise or inheritance is not gross income; the income from it, a gift of income,
+# and what an employer transfers to an employee are. Section 61 takes what it excludes off the item
+# (sec61.brac).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1: an employer of either spouse is the couple's.
+#
+# What is decided, in any year, but for what an employer transferred before 1987 (subsection (c)
+# applies to what was granted after 1986):
+#   - what (a) excludes: the value of property the taxpayer acquired by gift, bequest, devise or
+#     inheritance, stated as an item of income of the kind section 61 calls :other;
+#   - that (a) does not exclude the income from such property, a gift of income from property (and
+#     what (b) treats as one: what is paid at intervals out of income from property, and what
+#     subchapter J includes in a beneficiary's gross income), or what an employer transfers to an
+#     employee (c).
+# Left an open issue: what an employer transferred to an employee before 1987, which the law then in
+# force decides (not encoded).
+#
+# Read into the text, where it does not say so in words:
+#   - a gift is stated as an item of :other income, from the source that gave it, and the item is
+#     the value of what was given. An item of another kind is not one (a) speaks of: interest,
+#     rents or dividends from property acquired by gift are income from the property, which (b)(1)
+#     leaves in; what an estate or a trust pays out is reached by subchapter J (not encoded), whose
+#     inclusion (b) treats as a gift of income from property, and what it does not include is stated
+#     as section 61's stub says;
+#   - "an employee" is the taxpayer, or on a joint return either spouse; "by or for an employer" is
+#     by or for an employer of the employee.
+# Taken as the taxpayer states them: how the property was acquired, whether what was received is
+# income from property, or a gift of income, and whether it came by or for an employer.
+# Not encoded: the cross references of (c)(2) (sections 74(c) and 132(e)); subchapter J; the
+# notes, but for the date subsection (c) applies from.
+
+use rules.title26.sec61                # the items of income
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/102"
+
+types Taxpayer: party, Year: number, Amount: USD,
+    Source: symbol "who gave it, or whose estate it came from: any name that tells it apart, such as grandmother",
+    How: one of (
+        :gift "a gift",
+        :bequest "a bequest: personal property left by will",
+        :devise "a devise: land or buildings left by will",
+        :inheritance "an inheritance: property that came to the taxpayer as an heir"),
+    Income: one of (
+        :from_property "income from property acquired by gift, bequest, devise or inheritance, as the interest, rent or dividends it earns",
+        :of_income "a gift, bequest, devise or inheritance of income from property, as the income of a trust or of a farm left to the taxpayer for life",
+        :at_intervals "paid, credited or distributed at intervals under the terms of the gift, bequest, devise or inheritance, out of income from property",
+        :subchapter_j "an amount included in the taxpayer's gross income under subchapter J (sections 641 to 692), as an estate's or a trust's distribution of its distributable net income")
+
+# ---- what the taxpayer states
+
+fact acquired_102(Taxpayer, Year, Source) = How
+    "the income of the kind section 61 calls :other that the taxpayer received during the taxable year from the source is the value of property the taxpayer acquired by gift, bequest, devise or inheritance, as named"
+    asks "Was what {Taxpayer} received in {Year} from {Source} a gift, a bequest or devise by will, or an inheritance?" or "No"
+    attested by Taxpayer
+fact income_102(Taxpayer, Year, Source) = Income
+    "what the taxpayer received from the source during the taxable year, though acquired by gift, bequest, devise or inheritance, is income, as named"
+    asks "Was what {Taxpayer} received from {Source} in {Year} income from property, a gift of the income from property, paid at intervals out of the income from property, or a distribution from an estate or trust that is included in {Taxpayer's} gross income?" or "No"
+    attested by Taxpayer
+fact from_employer_102(Taxpayer, Year, Source)
+    "what the taxpayer received from the source during the taxable year was transferred by or for an employer of the taxpayer (on a joint return, of either spouse), to the employee or for the employee's benefit"
+    asks "Did what {Taxpayer} received from {Source} in {Year} come by or for an employer of {Taxpayer}?" or "No"
+    attested by Taxpayer
+
+# ---- (a): the exclusion
+
+rule 102(a) "the value of property acquired by gift, bequest, devise or inheritance is not gross income"
+    cites "Gross income does not include the value of property acquired by gift, bequest, devise, or inheritance."
+    excluded_under(T, Y, :other, S, :sec102) = Amount
+    when
+        income_item(T, Y, :other, S) = Amount
+        acquired_102(T, Y, S) = _
+
+# ---- (b): income
+
+rule 102(b)(1) "not the income from the property"
+    cites 102(b) "Subsection (a) shall not exclude from gross income"
+    cites "the income from any property referred to in subsection (a)"
+    disapplies 102(a) for excluded_under(T, Y, :other, S, :sec102)
+    when
+        income_102(T, Y, S) = :from_property
+
+rule 102(b)(2) "not a gift, bequest, devise or inheritance of income from property"
+    cites 102(b) "Subsection (a) shall not exclude from gross income"
+    cites "where the gift, bequest, devise, or inheritance is of income from property, the amount of such income"
+    disapplies 102(a) for excluded_under(T, Y, :other, S, :sec102)
+    when
+        income_102(T, Y, S) = :of_income
+
+rule 102(b)-intervals "what is paid at intervals out of income from property is a gift of income from property"
+    cites "Where, under the terms of the gift, bequest, devise, or inheritance, the payment, crediting, or distribution thereof is to be made at intervals, then, to the extent that it is paid or credited or to be distributed out of income from property, it shall be treated for purposes of paragraph (2) as a gift, bequest, devise, or inheritance of income from property."
+    cites 102(b)(2) "where the gift, bequest, devise, or inheritance is of income from property, the amount of such income"
+    disapplies 102(a) for excluded_under(T, Y, :other, S, :sec102)
+    when
+        income_102(T, Y, S) = :at_intervals
+
+rule 102(b)-subchapter-J "what subchapter J includes is a gift of income from property"
+    cites "Any amount included in the gross income of a beneficiary under subchapter J shall be treated for purposes of paragraph (2) as a gift, bequest, devise, or inheritance of income from property."
+    cites 102(b)(2) "where the gift, bequest, devise, or inheritance is of income from property, the amount of such income"
+    disapplies 102(a) for excluded_under(T, Y, :other, S, :sec102)
+    when
+        income_102(T, Y, S) = :subchapter_j
+
+# ---- (c): employee gifts
+
+rule 102(c)(1) "not what an employer transfers to an employee, from 1987"
+    cites "Subsection (a) shall not exclude from gross income any amount transferred by or for an employer to, or for the benefit of, an employee."
+    cites PL99-514 "Amendment by Pub. L. 99–514 applicable to prizes and awards granted after Dec. 31, 1986"
+    disapplies 102(a) for excluded_under(T, Y, :other, S, :sec102)
+    when
+        from_employer_102(T, Y, S)
+        Y >= 1987
+
+rule PL99-514-before-1987 "what an employer transferred before 1987: the law then in force (not encoded)"
+    cites "Amendment by Pub. L. 99–514 applicable to prizes and awards granted after Dec. 31, 1986"
+    excluded_under(T, Y, :other, S, :sec102) = unencoded
+    when
+        income_item(T, Y, :other, S) = _
+        acquired_102(T, Y, S) = _
+        from_employer_102(T, Y, S)
+        Y < 1987

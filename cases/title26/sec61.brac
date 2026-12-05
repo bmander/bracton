@@ -26,21 +26,38 @@ event income_item(ben, 2021, other, prize) = $500 on 2022-04-15 attested by ben
 expect included_61(ben, 2021, other) = $500
 expect gross_income(ben, 2021) = $47,500
 
-# "except as otherwise provided": of $10,000 of interest, $4,000 is on state bonds that section 103
-# excludes; of $15,000 of annuity payments, $9,000 is the return of what was paid in, which
-# section 72 excludes: $6,000 + $6,000
+# "except as otherwise provided": of $10,000 of interest, $4,000 is on Ohio's bonds, issued in 2015,
+# which section 103 excludes; of $15,000 of annuity payments, $9,000 is the return of what was paid
+# in, which section 72 excludes (assumed: not encoded): $6,000 + $6,000
 event income_item(cal, 2020, interest, state_bonds) = $4,000 on 2021-04-15 attested by cal
+event bond_obligor_103(cal, state_bonds) = :state on 2021-04-15 attested by cal
+event bond_issued_103(cal, state_bonds) = 2015-06-01 on 2021-04-15 attested by cal
 event income_item(cal, 2020, interest, savings) = $6,000 on 2021-04-15 attested by cal
-assume excluded_part(cal, 2020, interest, state_bonds) = $4,000
 event income_item(cal, 2020, annuities, insurer) = $15,000 on 2021-04-15 attested by cal
-assume excluded_part(cal, 2020, annuities, insurer) = $9,000
+assume excluded_by(cal, 2020, annuities, insurer, :sec72) = $9,000
+expect excluded_part(cal, 2020, interest, state_bonds) = $4,000
 expect item_included(cal, 2020, interest, state_bonds) = $0
+expect item_included(cal, 2020, interest, savings) = $6,000
 expect gross_income(cal, 2020) = $12,000
 
 # and an exclusion is never more than the item: $3,000 of an award of $2,000 excluded leaves nothing
 event income_item(cal, 2021, other, award) = $2,000 on 2022-04-15 attested by cal
-assume excluded_part(cal, 2021, other, award) = $3,000
+assume excluded_by(cal, 2021, other, award, :sec74) = $3,000
 expect gross_income(cal, 2021) = $0
+
+# what sections not yet encoded exclude of one item adds up: $1,000 under one, $500 under another,
+# of $4,000 of damages
+event income_item(cal, 2022, other, settlement) = $4,000 on 2023-04-15 attested by cal
+assume excluded_by(cal, 2022, other, settlement, :sec104) = $1,000
+assume excluded_by(cal, 2022, other, settlement, :sec139) = $500
+expect excluded_part(cal, 2022, other, settlement) = $1,500
+expect gross_income(cal, 2022) = $2,500
+
+# what a section that is encoded excludes is worked out by it, not assumed: $500 assumed under
+# section 103 is not taken, the bank account not being a State's bond
+event income_item(cal, 2023, interest, savings) = $800 on 2024-04-15 attested by cal
+assume excluded_by(cal, 2023, interest, savings, :sec103) = $500
+expect gross_income(cal, 2023) = $800
 
 # (2): a bakery's receipts of $90,000 less flour and the rest at $35,000, and a shop whose cost of
 # $8,000 is more than its receipts of $6,000, which derives nothing: $55,000, with $1,000 of wages
@@ -66,7 +83,7 @@ event amount_realized(fay, 2022, car) = $9,000 on 2023-04-15 attested by fay
 assume adjusted_basis(fay, 2022, car) = $20,000
 event amount_realized(fay, 2022, home) = $500,000 on 2023-04-15 attested by fay
 assume adjusted_basis(fay, 2022, home) = $300,000
-assume excluded_part(fay, 2022, dealings, home) = $250,000
+assume excluded_by(fay, 2022, dealings, home, :sec121) = $250,000
 expect dealing_gain(fay, 2022, car) = $0
 expect dealing_gain(fay, 2022, home) = $0
 expect gross_income(fay, 2022) = $12,000

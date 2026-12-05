@@ -21,10 +21,11 @@ public sec61 "Gross income defined: 26 U.S.C. 61 (United States Code, 2024 editi
 #
 # Read into the text, where it does not say so in words:
 #   - "except as otherwise provided in this subtitle": each item is taken less the part the subtitle
-#     excludes from gross income or does not recognize (a stub, `excluded_part`, until those
-#     sections are encoded), never below nothing; and what sections 911, 931 and 933 exclude comes
-#     off the total, as those sections are stated (`excluded_911_931_933`). Gross income is not
-#     less than nothing;
+#     excludes from gross income or does not recognize, never below nothing: what sections 101, 102
+#     and 103 exclude, as those sections work it out (sec101.brac, sec102.brac, sec103.brac), and
+#     what each section not yet encoded excludes (a stub, `excluded_by`, by section); and what
+#     sections 911, 931 and 933 exclude comes off the total, as those sections are stated
+#     (`excluded_911_931_933`). Gross income is not less than nothing;
 #   - the gross income derived from a business is its gross receipts, less returns and allowances
 #     and less the cost of goods sold, as Treas. Reg. 1.61-3(a) has it; a business whose cost is more
 #     than its receipts derives no gross income (what it lost is a deduction, not encoded here);
@@ -34,15 +35,18 @@ public sec61 "Gross income defined: 26 U.S.C. 61 (United States Code, 2024 editi
 #   - an item of "all income from whatever source derived" that none of the paragraphs names is
 #     stated as of the kind :other; what part II (sections 71 to 91) includes by a computation of
 #     its own, such as the part of social security benefits section 86 includes, is a stub.
-# Taken as stated (stubs, until their sections are encoded): what part III and the rest of the
-# subtitle exclude of an item, or do not recognize; the cost of goods sold; the adjusted basis of
-# property; what part II includes by a computation of its own. Taken as the taxpayer states them:
-# each item received, a business's gross receipts, what a dealing in property realized, the alimony
-# received under an instrument, and the day the instrument was executed.
+# Taken as stated (stubs, until their sections are encoded): what the rest of part III and of the
+# subtitle exclude of an item, or do not recognize, section by section; the cost of goods sold; the
+# adjusted basis of property; what part II includes by a computation of its own. Taken as the
+# taxpayer states them: each item received, a business's gross receipts, what a dealing in property
+# realized, the alimony received under an instrument, and the day the instrument was executed.
 # Not encoded: subsection (b), which only points to parts II and III; the notes, but for the
 # effective date of the 2017 amendment and the text of the paragraph it struck out.
 
 use rules.title26.elsewhere            # what sections 911, 931 and 933 exclude
+use rules.title26.sec101               # what section 101 excludes: death benefits
+use rules.title26.sec102               # what section 102 excludes: gifts and inheritances
+use rules.title26.sec103               # what section 103 excludes: interest on State and local bonds
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -74,9 +78,9 @@ types Taxpayer: party, Year: number, Amount: USD,
 
 # ---- what these pages take from sections not yet encoded
 
-stub excluded_part(Taxpayer, Year, Item, Source) = Amount
-    "the part of the item that this subtitle excludes from gross income or does not recognize: part III (sections 101 to 140), section 72's exclusion of part of an annuity, section 1001(c)'s nonrecognition and the like; other than what sections 911, 931 and 933 exclude, which is stated as excluded_911_931_933"
-    asks "Of the {Item} {Taxpayer} received in {Year} from {Source}, how much does the tax law exclude from gross income, or not recognize (part III, sections 101 to 140, and the like)? Not what sections 911, 931 and 933 exclude for income earned abroad."
+stub excluded_by(Taxpayer, Year, Item, Source, Section) = Amount
+    "the part of the item that a section of this subtitle not yet encoded excludes from gross income or does not recognize, the section named as :sec104, :sec121, :sec72, :sec1001c and so on: the rest of part III (sections 104 to 140), section 72's exclusion of part of an annuity, section 1001(c)'s nonrecognition and the like; not sections 101, 102 and 103, which are encoded, and not what sections 911, 931 and 933 exclude, which is stated as excluded_911_931_933"
+    asks "Of the {Item} {Taxpayer} received in {Year} from {Source}, does the tax law exclude any from gross income, or not recognize it, under a section other than 101, 102 and 103 (section 104 to 140 of part III, section 72 for an annuity, section 121 for a home, and the like)? Each section, and how much. Not what sections 911, 931 and 933 exclude for income earned abroad."
 stub cost_of_goods_sold(Taxpayer, Year, Business) = Amount
     "the cost of goods sold in the business, with its returns and allowances, for the taxable year (Treas. Reg. 1.61-3(a))"
 stub adjusted_basis(Taxpayer, Year, Property) = Amount
@@ -113,6 +117,10 @@ fact modified_for_11051(Taxpayer, Instrument)
 term gross_income(Taxpayer, Year) = Amount "gross income for the taxable year (section 61)"
 term included_61(Taxpayer, Year, Item) = Amount "what gross income includes of the items of a kind, as a paragraph of (a) names them"
 term item_included(Taxpayer, Year, Item, Source) = Amount "an item, less what the subtitle excludes of it"
+term excluded_part(Taxpayer, Year, Item, Source) = Amount
+    "the part of the item that this subtitle excludes from gross income or does not recognize, other than what sections 911, 931 and 933 exclude"
+term excluded_under(Taxpayer, Year, Item, Source, Section) = Amount
+    "the part of the item that the section named excludes from gross income or does not recognize, as :sec101, :sec103 and so on"
 term business_income(Taxpayer, Year, Business) = Amount "the gross income derived from the business"
 term dealing_gain(Taxpayer, Year, Property) = Amount "the gain derived from the dealing in the property"
 term alimony_included(Taxpayer, Year, Instrument) = Amount "alimony received under the instrument, which former paragraph (8) names"
@@ -136,6 +144,20 @@ rule except-as-otherwise "each item less what the subtitle excludes of it"
     when
         income_item(T, Y, K, S) = Amount
         Excluded = sum of excluded_part(T, Y, K, S)
+
+rule except-as-otherwise-provided "what the sections of the subtitle exclude of the item, or do not recognize, together"
+    cites 61(a) "Except as otherwise provided in this subtitle"
+    excluded_part(T, Y, K, S) = Amount
+    when
+        excluded_under(T, Y, K, S, _) = _
+        Amount = sum of excluded_under(T, Y, K, S, _)
+
+rule except-as-otherwise-unencoded "what a section not yet encoded excludes, as stated"
+    cites 61(b) "For items specifically excluded from gross income, see part III (sec. 101 and following)"
+    excluded_under(T, Y, K, S, Section) = Amount
+    when
+        excluded_by(T, Y, K, S, Section) = Amount
+        Section != :sec101 and Section != :sec102 and Section != :sec103
 
 rule 61(a)(1) "compensation for services"
     cites "Compensation for services, including fees, commissions, fringe benefits, and similar items"

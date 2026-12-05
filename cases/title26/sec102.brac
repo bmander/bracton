@@ -1,0 +1,61 @@
+case sec102 "Section 102: gifts and inheritances"
+# Each worked by hand from the words of the section and the note on the date subsection (c) applies
+# from.
+
+use rules.title26.sec61
+
+# (a): $10,000 from a grandmother as a gift, and $50,000 inherited from an uncle, are not gross
+# income; $2,000 of wages is
+event income_item(ana, 2024, other, grandmother) = $10,000 on 2025-04-15 attested by ana
+event acquired_102(ana, 2024, grandmother) = :gift on 2025-04-15 attested by ana
+event income_item(ana, 2024, other, uncles_estate) = $50,000 on 2025-04-15 attested by ana
+event acquired_102(ana, 2024, uncles_estate) = :inheritance on 2025-04-15 attested by ana
+event income_item(ana, 2024, compensation, cafe) = $2,000 on 2025-04-15 attested by ana
+expect excluded_under(ana, 2024, other, grandmother, sec102) = $10,000
+expect excluded_under(ana, 2024, other, uncles_estate, sec102) = $50,000
+expect gross_income(ana, 2024) = $2,000
+
+# (b)(1): the rent from a duplex left by will is income from the property: $9,000 stays in; the
+# duplex itself, $300,000, does not
+event income_item(ben, 2024, other, duplex) = $300,000 on 2025-04-15 attested by ben
+event acquired_102(ben, 2024, duplex) = :devise on 2025-04-15 attested by ben
+event income_item(ben, 2024, other, duplex_rent) = $9,000 on 2025-04-15 attested by ben
+event acquired_102(ben, 2024, duplex_rent) = :devise on 2025-04-15 attested by ben
+event income_102(ben, 2024, duplex_rent) = :from_property on 2025-04-15 attested by ben
+expect no excluded_under(ben, 2024, other, duplex_rent, sec102)
+expect gross_income(ben, 2024) = $9,000
+
+# (b)(2), and what is paid at intervals out of income and what subchapter J includes, treated as
+# such: the income of a trust left for life, $4,000; an annual sum paid out of a farm's income,
+# $3,000; an estate's distribution of its distributable net income, $2,000: all included
+event income_item(cal, 2024, other, life_trust) = $4,000 on 2025-04-15 attested by cal
+event acquired_102(cal, 2024, life_trust) = :bequest on 2025-04-15 attested by cal
+event income_102(cal, 2024, life_trust) = :of_income on 2025-04-15 attested by cal
+event income_item(cal, 2024, other, farm_annuity) = $3,000 on 2025-04-15 attested by cal
+event acquired_102(cal, 2024, farm_annuity) = :bequest on 2025-04-15 attested by cal
+event income_102(cal, 2024, farm_annuity) = :at_intervals on 2025-04-15 attested by cal
+event income_item(cal, 2024, other, aunts_estate) = $2,000 on 2025-04-15 attested by cal
+event acquired_102(cal, 2024, aunts_estate) = :inheritance on 2025-04-15 attested by cal
+event income_102(cal, 2024, aunts_estate) = :subchapter_j on 2025-04-15 attested by cal
+expect gross_income(cal, 2024) = $9,000
+
+# (c): a holiday gift of $500 from an employer is gross income; one from a neighbor of $500 is not
+event income_item(dee, 2024, other, employer_gift) = $500 on 2025-04-15 attested by dee
+event acquired_102(dee, 2024, employer_gift) = :gift on 2025-04-15 attested by dee
+event from_employer_102(dee, 2024, employer_gift) on 2025-04-15 attested by dee
+event income_item(dee, 2024, other, neighbor) = $500 on 2025-04-15 attested by dee
+event acquired_102(dee, 2024, neighbor) = :gift on 2025-04-15 attested by dee
+expect no excluded_under(dee, 2024, other, employer_gift, sec102)
+expect gross_income(dee, 2024) = $500
+
+# before 1987, what an employer gave is under the law then in force: open
+event income_item(dee, 1985, other, employer_gift) = $500 on 1986-04-15 attested by dee
+event acquired_102(dee, 1985, employer_gift) = :gift on 1986-04-15 attested by dee
+event from_employer_102(dee, 1985, employer_gift) on 1986-04-15 attested by dee
+expect undecided excluded_under(dee, 1985, other, employer_gift, sec102) because "the law then in force"
+
+# a gift stated as interest is not what (a) speaks of: the interest is income from property
+event income_item(eli, 2024, interest, gifted_bonds) = $700 on 2025-04-15 attested by eli
+event acquired_102(eli, 2024, gifted_bonds) = :gift on 2025-04-15 attested by eli
+expect no excluded_under(eli, 2024, interest, gifted_bonds, sec102)
+expect gross_income(eli, 2024) = $700
