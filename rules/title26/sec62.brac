@@ -57,13 +57,13 @@ public sec62 "Adjusted gross income defined: 26 U.S.C. 62 (United States Code, 2
 #     An award under section 7623(b), for information provided on or after December 20, 2006, as
 #     the note under (21) says, is taken to be in a taxable year beginning in 2006 or after.
 # Gross income is worked out by section 61, in sec61.brac, and so is which instruments the 2017
-# repeal of alimony reaches. Taken as stated (stubs, until their sections are encoded): each
-# deduction (a) lists that another section allows, as that section allows it; the amounts sections
-# 135, 529(c)(1) and 530(d)(2) exclude; what a judgment, settlement or award brings into gross
-# income. Taken as the taxpayer states them: the pay each employer gave for performing in the arts,
-# the hours worked as an educator, a reimbursement arrangement and what it requires, the law a claim
-# or award is under, the day of its judgment, and the divorce or separation instrument alimony is
-# paid under.
+# repeal of alimony reaches; an educator's expenses, by section 162(a), in sec162.brac. Taken as
+# stated (stubs, until their sections are encoded): each other deduction (a) lists that another
+# section allows, as that section allows it; the amounts sections 135, 529(c)(1) and 530(d)(2)
+# exclude; what a judgment, settlement or award brings into gross income. Taken as the taxpayer
+# states them: the pay each employer gave for performing in the arts, the hours worked as an
+# educator, a reimbursement arrangement and what it requires, the law a claim or award is under, the
+# day of its judgment, and the divorce or separation instrument alimony is paid under.
 # Not encoded: the notes, but for the effective dates of amendments and the text of paragraphs
 # struck out. Later law
 # is not read: a year after 2024 is decided as this edition prints the section.
@@ -73,6 +73,7 @@ use rules.title26.sec61                # gross income; the instruments alimony i
 use rules.title26.sec1                 # who is an individual, joint returns, the cost-of-living adjustment
 use rules.title26.sec2                 # surviving spouses and heads of household
 use rules.title26.sec7703              # who is married
+use rules.title26.sec162               # an educator's expenses
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -94,8 +95,6 @@ stub performing_arts_expenses(Taxpayer, Person, Year) = Amount
     "the aggregate amount allowable as a deduction under section 162 in connection with the person's performance of services in the performing arts as an employee (section 62(a)(2)(B) and (b)(1)(B))"
 stub fee_basis_official_expenses(Taxpayer, Year) = Amount
     "the deductions section 162 allows that consist of expenses paid or incurred with respect to services performed as an employee of a State or a political subdivision of one, in a position compensated in whole or in part on a fee basis (section 62(a)(2)(C))"
-stub educator_expenses(Taxpayer, Person, Year, Kind) = Amount
-    "the deductions section 162 allows that consist of expenses the person paid or incurred: :development, by reason of participating in professional development courses related to the curriculum the person teaches or to its students; :classroom, for books, supplies (other than nonathletic supplies for courses in health or physical education), computer equipment and related software and services, other equipment, and supplementary materials used in the classroom (section 62(a)(2)(D))"
 stub educator_exclusions(Taxpayer, Person, Year) = Amount
     "the amount excludable under section 135, 529(c)(1) or 530(d)(2) for the taxable year, so far as it is of the person's expenses that (a)(2)(D) describes (section 62(d)(2))"
 stub reservist_travel_expenses(Taxpayer, Year) = Amount

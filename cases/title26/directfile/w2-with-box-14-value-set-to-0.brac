@@ -115,15 +115,15 @@ event own_home(couple, home, 2024) on 2025-04-15 attested by couple
 event income_item(couple, 2024, compensation, employers) = $50,000 on 2025-04-15 attested by couple
 event income_item(couple, 2024, interest, payers) = $500 on 2025-04-15 attested by couple
 
-# what Direct File works out under law not encoded here
-assume deduction_199A(couple, 2024) = $0
-assume included_by_part_ii(couple, 2024, sec85) = $500 because "Direct File's unemploymentCompensation"
-assume included_by_part_ii(couple, 2024, sec86) = $6,800 because "Direct File's taxableSocialSecurityBenefits"
-assume deduction_221(couple, 2024) = $1,300 because "Direct File's student loan interest deduction"
 # Direct File asks only whether primary was a K-12 educator, which is 900 hours (section 62(d)(1)(A)),
 # and not which of the kinds the expenses were
 event educator_hours(couple, primary, 2024) = 900 on 2025-04-15 attested by couple
-assume educator_expenses(couple, primary, 2024, classroom) = $200 because "Direct File's educator expenses"
+event educator_paid(couple, primary, 2024, classroom) = $200 on 2025-04-15 attested by couple
+
+# what Direct File works out under law not encoded here
+assume included_by_part_ii(couple, 2024, sec85) = $500 because "Direct File's unemploymentCompensation"
+assume included_by_part_ii(couple, 2024, sec86) = $6,800 because "Direct File's taxableSocialSecurityBenefits"
+assume deduction_221(couple, 2024) = $1,300 because "Direct File's student loan interest deduction"
 
 # what section 32 asks
 # Direct File serves only those who lived all the year in a state it serves

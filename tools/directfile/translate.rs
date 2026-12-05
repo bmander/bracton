@@ -9,12 +9,12 @@
 //!
 //! What a scenario says goes into the case as events: the filing status, each filer's day of birth
 //! and blindness, the items of income, the members of the household and what section 152 asks of
-//! each. What Direct File works out under law that is not encoded here goes in as assumptions, at
-//! Direct File's figure: what part II includes of social security and unemployment benefits, the
-//! deductions of sections 221 and 223. What Bracton works out is expected at Direct File's figure:
-//! gross income, adjusted gross income, the standard deduction, taxable income and the tax; who is a
-//! qualifying child and a dependent; the head of a household, the surviving spouse, the earned income
-//! credit.
+//! each, and the educator's expenses. What Direct File works out under law that is not encoded here
+//! goes in as assumptions, at Direct File's figure: what part II includes of social security and
+//! unemployment benefits, the deductions of sections 221 and 223. What Bracton works out is expected
+//! at Direct File's figure: gross income, adjusted gross income, the standard deduction, taxable
+//! income and the tax; who is a qualifying child and a dependent; the head of a household, the
+//! surviving spouse, the earned income credit.
 
 use bracton::json::{text_of, truthy};
 use bracton::text::is_space;
@@ -223,6 +223,27 @@ fn file_name(stem: &str) -> String {
     name + ".brac"
 }
 
+/// Each filer Direct File says was a K-12 educator, with the expenses Direct File has for the
+/// filer, as paid in the work: section 162(a) allows them, and section 62(a)(2)(D) limits them.
+fn educators(t: &str, joint: bool, computed: &Computed) -> Lines {
+    let mut out = Vec::new();
+    for (name, did, spent) in [("primary", "/tpWasK12Educator", "/primaryEducatorExpenses"),
+                               ("spouse", "/spouseWasK12Educator", "/secondaryEducatorExpenses")] {
+        if get(computed, did) == Some("true") && get_or(computed, spent, "0.00") != "0.00" && (joint || name == "primary") {
+            let person = if joint { name } else { t };
+            out.push(format!("# Direct File asks only whether {} was a K-12 educator, which is 900 hours (section 62(d)(1)(A)),", name));
+            out.push("# and not which of the kinds the expenses were".into());
+            out.push(format!("event educator_hours({}, {}, {}) = 900 on {} attested by {}", t, person, YEAR, ON, t));
+            out.push(format!("event educator_paid({}, {}, {}, classroom) = {} on {} attested by {}",
+                             t, person, YEAR, money(get(computed, spent).unwrap()), ON, t));
+        }
+    }
+    if !out.is_empty() {
+        out.insert(0, String::new());
+    }
+    out
+}
+
 fn translate(stem: &str, facts: &Facts, computed: &Computed) -> Result<String, NotYet> {
     let status = enum_(facts, "/filingStatus");
     let status = match status {
@@ -319,35 +340,28 @@ fn translate(stem: &str, facts: &Facts, computed: &Computed) -> Result<String, N
     }
 
     out.extend(income(t, computed));
-    out.push("".into());
-    out.push("# what Direct File works out under law not encoded here".into());
-    out.push(format!("assume deduction_199A({}, {}) = $0", t, YEAR));
+    out.extend(educators(t, joint, computed));
+    let mut assumed = Vec::new();
     for (section, path) in [("sec85", "/unemploymentCompensation"), ("sec86", "/taxableSocialSecurityBenefits")] {
         let amount = get_or(computed, path, "0.00");
         if amount != "0.00" {
-            out.push(format!("assume included_by_part_ii({}, {}, {}) = {} because \"Direct File's {}\"",
-                             t, YEAR, section, money(amount), &path[1..]));
+            assumed.push(format!("assume included_by_part_ii({}, {}, {}) = {} because \"Direct File's {}\"",
+                                 t, YEAR, section, money(amount), &path[1..]));
         }
     }
     let loan = get_or(computed, "/studentLoanInterestAdjustmentAmount", "0.00");
     if loan != "0.00" {
-        out.push(format!("assume deduction_221({}, {}) = {} because \"Direct File's student loan interest deduction\"",
-                         t, YEAR, money(loan)));
-    }
-    for (name, did, spent) in [("primary", "/tpWasK12Educator", "/primaryEducatorExpenses"),
-                               ("spouse", "/spouseWasK12Educator", "/secondaryEducatorExpenses")] {
-        if get(computed, did) == Some("true") && get_or(computed, spent, "0.00") != "0.00" && (joint || name == "primary") {
-            let person = if joint { name } else { t };
-            out.push(format!("# Direct File asks only whether {} was a K-12 educator, which is 900 hours (section 62(d)(1)(A)),", name));
-            out.push("# and not which of the kinds the expenses were".into());
-            out.push(format!("event educator_hours({}, {}, {}) = 900 on {} attested by {}", t, person, YEAR, ON, t));
-            out.push(format!("assume educator_expenses({}, {}, {}, classroom) = {} because \"Direct File's educator expenses\"",
-                             t, person, YEAR, money(get(computed, spent).unwrap())));
-        }
+        assumed.push(format!("assume deduction_221({}, {}) = {} because \"Direct File's student loan interest deduction\"",
+                             t, YEAR, money(loan)));
     }
     let hsa = get_or(computed, "/hsaTotalDeductibleAmount", "0.00");
     if hsa != "0.00" {
-        out.push(format!("assume deduction_223({}, {}) = {} because \"Direct File's HSA deduction\"", t, YEAR, money(hsa)));
+        assumed.push(format!("assume deduction_223({}, {}) = {} because \"Direct File's HSA deduction\"", t, YEAR, money(hsa)));
+    }
+    if !assumed.is_empty() {
+        out.push("".into());
+        out.push("# what Direct File works out under law not encoded here".into());
+        out.extend(assumed);
     }
 
     let (eitc_events, eitc_expected) = eitc_facts(t, facts, computed)?;

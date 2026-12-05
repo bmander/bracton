@@ -15,7 +15,6 @@ event income_item(ana, 2018, compensation, wages) = $70,000 on 2019-04-15 attest
 assume deduction_219(ana, 2018) = $5,500
 assume deduction_221(ana, 2018) = $2,500
 assume deduction_223(ana, 2018) = $3,000
-assume deduction_199A(ana, 2018) = $0
 expect adjusted_gross_income(ana, 2018) = $59,000
 expect taxable_income(ana, 2018) = $47,000
 
@@ -161,15 +160,15 @@ expect adjusted_gross_income(the_moras, 2019) = $14,000
 event individual(cal) on 2011-04-15 attested by cal
 event income_item(cal, 2010, compensation, wages) = $40,000 on 2011-04-15 attested by cal
 event educator_hours(cal, cal, 2010) = 1000 on 2011-04-15 attested by cal
-assume educator_expenses(cal, cal, 2010, classroom) = $300
-assume educator_expenses(cal, cal, 2010, development) = $100
+event educator_paid(cal, cal, 2010, classroom) = $300 on 2011-04-15 attested by cal
+event educator_paid(cal, cal, 2010, development) = $100 on 2011-04-15 attested by cal
 expect adjusted_gross_income(cal, 2010) = $39,750
 
 # (d)(2): $200, less $50 excludable under section 529(c)(1), is $150
 event individual(dot) on 2016-04-15 attested by dot
 event income_item(dot, 2015, compensation, wages) = $40,000 on 2016-04-15 attested by dot
 event educator_hours(dot, dot, 2015) = 950 on 2016-04-15 attested by dot
-assume educator_expenses(dot, dot, 2015, classroom) = $200
+event educator_paid(dot, dot, 2015, classroom) = $200 on 2016-04-15 attested by dot
 assume educator_exclusions(dot, dot, 2015) = $50
 expect adjusted_gross_income(dot, 2015) = $39,850
 
@@ -177,7 +176,7 @@ expect adjusted_gross_income(dot, 2015) = $39,850
 event individual(fin) on 2016-04-15 attested by fin
 event income_item(fin, 2015, compensation, wages) = $40,000 on 2016-04-15 attested by fin
 event educator_hours(fin, fin, 2015) = 800 on 2016-04-15 attested by fin
-assume educator_expenses(fin, fin, 2015, classroom) = $200
+event educator_paid(fin, fin, 2015, classroom) = $200 on 2016-04-15 attested by fin
 expect adjusted_gross_income(fin, 2015) = $40,000
 
 # a joint return with two educators: each up to $250, $250 and $100
@@ -188,15 +187,15 @@ event spouse_on_return(the_cos, bea, 2014) on 2015-04-15 attested by the_cos
 event income_item(the_cos, 2014, compensation, wages) = $80,000 on 2015-04-15 attested by the_cos
 event educator_hours(the_cos, al, 2014) = 1000 on 2015-04-15 attested by the_cos
 event educator_hours(the_cos, bea, 2014) = 1000 on 2015-04-15 attested by the_cos
-assume educator_expenses(the_cos, al, 2014, classroom) = $400
-assume educator_expenses(the_cos, bea, 2014, classroom) = $100
+event educator_paid(the_cos, al, 2014, classroom) = $400 on 2015-04-15 attested by the_cos
+event educator_paid(the_cos, bea, 2014, classroom) = $100 on 2015-04-15 attested by the_cos
 expect adjusted_gross_income(the_cos, 2014) = $79,650
 
 # 2017: the limit, adjusted by the CPI alone, is an open issue, and so what rests on it
 event individual(eve) on 2018-04-15 attested by eve
 event income_item(eve, 2017, compensation, wages) = $40,000 on 2018-04-15 attested by eve
 event educator_hours(eve, eve, 2017) = 1000 on 2018-04-15 attested by eve
-assume educator_expenses(eve, eve, 2017, classroom) = $100
+event educator_paid(eve, eve, 2017, classroom) = $100 on 2018-04-15 attested by eve
 expect undecided adjusted_gross_income(eve, 2017) because "in 2016 and 2017, when the adjustment was figured on the CPI alone"
 
 # ---- (20), (21) and (e): attorney fees and court costs

@@ -1,0 +1,253 @@
+case sec199A "Section 199A: the deduction for qualified business income"
+# Each worked by hand from the words of the section. In 2018 the threshold amount is $157,500, as
+# printed, and the standard deduction $12,000, or $24,000 on a joint return; the threshold amounts of
+# later years are worked out from the price indexes (price_indexes.brac), against what the Secretary
+# published for them: $160,700, $160,725 for a married individual filing a separate return and
+# $321,400 on a joint return in 2019 (Rev. Proc. 2018-57, section 3.27); $191,950 and $383,900 in
+# 2024 (Rev. Proc. 2023-34, section 3.27).
+
+use cases.title26.price_indexes
+use rules.title26.sec1
+
+# ---- (a), (b)(3)(A): under the threshold amount, 20 percent of qualified business income
+
+# $50,000 of wages and $40,000 from a shop: $78,000 of taxable income without the deduction, and 20
+# percent of the $40,000, $8,000, the lesser
+event individual(ari) on 2019-04-15 attested by ari
+event income_item(ari, 2018, compensation, wages) = $50,000 on 2019-04-15 attested by ari
+event gross_receipts(ari, 2018, shop) = $40,000 on 2019-04-15 attested by ari
+event carries_on_199A(ari, 2018, shop) on 2019-04-15 attested by ari
+event business_item_199A(ari, 2018, shop, operations) = $40,000 on 2019-04-15 attested by ari
+expect taxable_income_199A(ari, 2018) = $78,000
+expect combined_qbi_amount_199A(ari, 2018) = $8,000
+expect deduction_199A(ari, 2018) = $8,000
+expect taxable_income(ari, 2018) = $70,000
+
+# (a)(2): $30,000 from a shop and $20,000 of qualified dividends, a net capital gain under section
+# 1(h)(11)(A): 20 percent of $38,000 less the $20,000 is $3,600, less than the $6,000 of the shop
+event individual(bea) on 2019-04-15 attested by bea
+event gross_receipts(bea, 2018, shop) = $30,000 on 2019-04-15 attested by bea
+event income_item(bea, 2018, dividends, fund) = $20,000 on 2019-04-15 attested by bea
+event qualified_dividend_income(bea, 2018) = $20,000 on 2019-04-15 attested by bea
+event carries_on_199A(bea, 2018, shop) on 2019-04-15 attested by bea
+event business_item_199A(bea, 2018, shop, operations) = $30,000 on 2019-04-15 attested by bea
+# dividends of the shop's are not qualified items (c)(3)(B)(ii)
+event business_item_199A(bea, 2018, shop, dividend) = $500 on 2019-04-15 attested by bea
+expect qbi_199A(bea, 2018, shop) = $30,000
+expect deduction_199A(bea, 2018) = $3,600
+
+# ---- (b)(2), (b)(6): over the threshold amount plus $50,000, the limit by wages and property
+
+# $300,000 of wages and $100,000 from a business that paid $30,000 of W-2 wages: 50 percent of
+# them, $15,000, is less than 20 percent of the $100,000
+event individual(cy) on 2019-04-15 attested by cy
+event income_item(cy, 2018, compensation, wages) = $300,000 on 2019-04-15 attested by cy
+event gross_receipts(cy, 2018, plant) = $100,000 on 2019-04-15 attested by cy
+event carries_on_199A(cy, 2018, plant) on 2019-04-15 attested by cy
+event business_item_199A(cy, 2018, plant, operations) = $100,000 on 2019-04-15 attested by cy
+event w2_paid_199A(cy, 2018, plant) = $30,000 on 2019-04-15 attested by cy
+expect wage_limit_199A(cy, 2018, plant) = $15,000
+expect deduction_199A(cy, 2018) = $15,000
+
+# no wages, but a building with an unadjusted basis of $400,000, placed in service in 2015 and
+# recovered over 39 years: 2.5 percent, $10,000. A machine of $200,000 placed in service in 2005,
+# with a recovery period ended in 2009, was in its depreciable period only to 2015, 10 years on;
+# and a truck not used in the business during the year is not qualified property either
+event individual(dee) on 2019-04-15 attested by dee
+event income_item(dee, 2018, compensation, wages) = $300,000 on 2019-04-15 attested by dee
+event gross_receipts(dee, 2018, plant) = $100,000 on 2019-04-15 attested by dee
+event carries_on_199A(dee, 2018, plant) on 2019-04-15 attested by dee
+event business_item_199A(dee, 2018, plant, operations) = $100,000 on 2019-04-15 attested by dee
+event unadjusted_basis_199A(dee, 2018, plant, building) = $400,000 on 2019-04-15 attested by dee
+event held_at_close_199A(dee, 2018, plant, building) on 2019-04-15 attested by dee
+event used_in_production_199A(dee, 2018, plant, building) on 2019-04-15 attested by dee
+event placed_in_service_199A(dee, building) = 2015-06-01 on 2019-04-15 attested by dee
+event recovery_period_end_199A(dee, building) = 2054-12-31 on 2019-04-15 attested by dee
+event unadjusted_basis_199A(dee, 2018, plant, machine) = $200,000 on 2019-04-15 attested by dee
+event held_at_close_199A(dee, 2018, plant, machine) on 2019-04-15 attested by dee
+event used_in_production_199A(dee, 2018, plant, machine) on 2019-04-15 attested by dee
+event placed_in_service_199A(dee, machine) = 2005-01-01 on 2019-04-15 attested by dee
+event recovery_period_end_199A(dee, machine) = 2009-12-31 on 2019-04-15 attested by dee
+event unadjusted_basis_199A(dee, 2018, plant, truck) = $50,000 on 2019-04-15 attested by dee
+event held_at_close_199A(dee, 2018, plant, truck) on 2019-04-15 attested by dee
+event placed_in_service_199A(dee, truck) = 2017-01-01 on 2019-04-15 attested by dee
+event recovery_period_end_199A(dee, truck) = 2022-12-31 on 2019-04-15 attested by dee
+expect depreciable_end_199A(dee, machine) = 2015-01-01
+expect no qualified_property_199A(dee, 2018, plant, machine)
+expect no qualified_property_199A(dee, 2018, plant, truck)
+expect ubia_199A(dee, 2018, plant) = $400,000
+expect deduction_199A(dee, 2018) = $10,000
+
+# ---- (b)(3)(B): within $50,000 over it, the limit phased in
+
+# $120,000 of wages and $80,000 from a business with $20,000 of W-2 wages: taxable income of
+# $188,000 is $30,500 over the threshold amount, 61 percent of $50,000. 20 percent of the $80,000 is
+# $16,000, the limit $10,000; $16,000 less 61 percent of the $6,000 between them is $12,340
+event individual(eli) on 2019-04-15 attested by eli
+event income_item(eli, 2018, compensation, wages) = $120,000 on 2019-04-15 attested by eli
+event gross_receipts(eli, 2018, works) = $80,000 on 2019-04-15 attested by eli
+event carries_on_199A(eli, 2018, works) on 2019-04-15 attested by eli
+event business_item_199A(eli, 2018, works, operations) = $80,000 on 2019-04-15 attested by eli
+event w2_paid_199A(eli, 2018, works) = $20,000 on 2019-04-15 attested by eli
+expect taxable_income_199A(eli, 2018) = $188,000
+expect deduction_199A(eli, 2018) = $12,340
+expect taxable_income(eli, 2018) = $175,660
+
+# a joint return: the threshold amount is $315,000, and the range $100,000. $376,000 is $61,000
+# over, 61 percent: $20,000 less 61 percent of the $10,000 over the limit is $13,900
+event spouse_at_close(the_ivs, 2018) on 2019-04-15 attested by the_ivs
+event joint_return(the_ivs, 2018) on 2019-04-15 attested by the_ivs
+event income_item(the_ivs, 2018, compensation, wages) = $300,000 on 2019-04-15 attested by the_ivs
+event gross_receipts(the_ivs, 2018, works) = $100,000 on 2019-04-15 attested by the_ivs
+event carries_on_199A(the_ivs, 2018, works) on 2019-04-15 attested by the_ivs
+event business_item_199A(the_ivs, 2018, works, operations) = $100,000 on 2019-04-15 attested by the_ivs
+event w2_paid_199A(the_ivs, 2018, works) = $20,000 on 2019-04-15 attested by the_ivs
+expect threshold_199A(the_ivs, 2018) = $315,000
+expect deduction_199A(the_ivs, 2018) = $13,900
+
+# ---- (d): specified service trades or businesses, and an employee's
+
+# consulting, with taxable income of $188,000: 39 percent of it counts, $39,000, and with no
+# W-2 wages the limit is nothing: 20 percent, $7,800, less 61 percent of it, is $3,042
+event individual(fay) on 2019-04-15 attested by fay
+event income_item(fay, 2018, compensation, wages) = $100,000 on 2019-04-15 attested by fay
+event gross_receipts(fay, 2018, advice) = $100,000 on 2019-04-15 attested by fay
+event carries_on_199A(fay, 2018, advice) on 2019-04-15 attested by fay
+event business_field_199A(fay, advice, consulting) on 2019-04-15 attested by fay
+event business_item_199A(fay, 2018, advice, operations) = $100,000 on 2019-04-15 attested by fay
+expect counted_199A(fay, 2018, advice) = 0.39
+expect qbi_199A(fay, 2018, advice) = $39,000
+expect deduction_199A(fay, 2018) = $3,042
+
+# with taxable income of $288,000, $50,000 or more over the threshold amount, none of it counts
+event individual(gus) on 2019-04-15 attested by gus
+event income_item(gus, 2018, compensation, wages) = $200,000 on 2019-04-15 attested by gus
+event gross_receipts(gus, 2018, advice) = $100,000 on 2019-04-15 attested by gus
+event carries_on_199A(gus, 2018, advice) on 2019-04-15 attested by gus
+event business_field_199A(gus, advice, consulting) on 2019-04-15 attested by gus
+event business_item_199A(gus, 2018, advice, operations) = $100,000 on 2019-04-15 attested by gus
+expect no counted_199A(gus, 2018, advice)
+expect deduction_199A(gus, 2018) = $0
+
+# engineering is not a specified field, under (d)(2)(A); the work of an employee is no qualified
+# trade or business at all
+event individual(hal) on 2019-04-15 attested by hal
+event income_item(hal, 2018, compensation, wages) = $60,000 on 2019-04-15 attested by hal
+event gross_receipts(hal, 2018, firm) = $20,000 on 2019-04-15 attested by hal
+event carries_on_199A(hal, 2018, firm) on 2019-04-15 attested by hal
+event business_field_199A(hal, firm, engineering) on 2019-04-15 attested by hal
+event business_item_199A(hal, 2018, firm, operations) = $20,000 on 2019-04-15 attested by hal
+event carries_on_199A(hal, 2018, job) on 2019-04-15 attested by hal
+event employee_services_199A(hal, job) on 2019-04-15 attested by hal
+event business_item_199A(hal, 2018, job, operations) = $60,000 on 2019-04-15 attested by hal
+expect counted_199A(hal, 2018, firm) = 1
+expect no counted_199A(hal, 2018, job)
+expect deduction_199A(hal, 2018) = $4,000
+
+# ---- (c)(2): a loss carried to the next year
+
+# 2018: a loss of $10,000 from a shop, its $5,000 of receipts less $15,000 of deductions; nothing
+# to deduct. 2019: $30,000 from the shop, less the $10,000 carried, $20,000: $4,000
+event individual(jo) on 2019-04-15 attested by jo
+event income_item(jo, 2018, compensation, wages) = $60,000 on 2019-04-15 attested by jo
+event gross_receipts(jo, 2018, shop) = $5,000 on 2019-04-15 attested by jo
+assume trade_or_business_deductions(jo, 2018) = $15,000
+event carries_on_199A(jo, 2018, shop) on 2019-04-15 attested by jo
+event business_item_199A(jo, 2018, shop, operations) = -$10,000 on 2019-04-15 attested by jo
+expect combined_qbi_amount_199A(jo, 2018) = -$2,000
+expect deduction_199A(jo, 2018) = $0
+event income_item(jo, 2019, compensation, wages) = $60,000 on 2020-04-15 attested by jo
+event gross_receipts(jo, 2019, shop) = $30,000 on 2020-04-15 attested by jo
+event carries_on_199A(jo, 2019, shop) on 2020-04-15 attested by jo
+event business_item_199A(jo, 2019, shop, operations) = $30,000 on 2020-04-15 attested by jo
+expect loss_carried_199A(jo, 2019) = -$10,000
+expect qbi_net_199A(jo, 2019) = $20,000
+expect deduction_199A(jo, 2019) = $4,000
+
+# ---- (b)(1)(B), (e)(3), (e)(4): REIT dividends and a publicly traded partnership
+
+# $5,000 of ordinary dividends from a REIT, and $1,000 of capital gain dividends, which are not
+# qualified REIT dividends; $2,000 of a partnership's: 20 percent of $7,000
+event individual(kai) on 2019-04-15 attested by kai
+event income_item(kai, 2018, compensation, wages) = $50,000 on 2019-04-15 attested by kai
+event income_item(kai, 2018, dividends, reit) = $6,000 on 2019-04-15 attested by kai
+event income_item(kai, 2018, partnership_share, pipeline) = $2,000 on 2019-04-15 attested by kai
+event reit_dividend_199A(kai, 2018, reit, other) = $5,000 on 2019-04-15 attested by kai
+event reit_dividend_199A(kai, 2018, reit, capital_gain_dividend) = $1,000 on 2019-04-15 attested by kai
+event ptp_items_199A(kai, 2018, pipeline) = $2,000 on 2019-04-15 attested by kai
+expect qualified_reit_dividends_199A(kai, 2018) = $5,000
+expect deduction_199A(kai, 2018) = $1,400
+
+# ---- (b)(7) and (g)(2): a patron of a specified agricultural or horticultural cooperative
+
+# $50,000 from a farm, all of it allocable to payments from the cooperative, as are its $10,000 of
+# W-2 wages: 20 percent, $10,000, less the lesser of 9 percent of $50,000 and 50 percent of
+# $10,000. And $3,000 of the cooperative's own deduction, passed on by notice: $8,500
+event individual(lu) on 2019-04-15 attested by lu
+event income_item(lu, 2018, compensation, wages) = $20,000 on 2019-04-15 attested by lu
+event gross_receipts(lu, 2018, farm) = $50,000 on 2019-04-15 attested by lu
+event carries_on_199A(lu, 2018, farm) on 2019-04-15 attested by lu
+event business_item_199A(lu, 2018, farm, operations) = $50,000 on 2019-04-15 attested by lu
+event w2_paid_199A(lu, 2018, farm) = $10,000 on 2019-04-15 attested by lu
+event coop_income_199A(lu, 2018, farm) = $50,000 on 2019-04-15 attested by lu
+event coop_wages_199A(lu, 2018, farm) = $10,000 on 2019-04-15 attested by lu
+event patron_notice_199A(lu, 2018, grain_coop) = $3,000 on 2019-04-15 attested by grain_coop
+expect coop_reduction_199A(lu, 2018, farm) = $4,500
+expect deduction_199A_a(lu, 2018) = $5,500
+expect deduction_199A(lu, 2018) = $8,500
+expect taxable_income(lu, 2018) = $49,500
+
+# ---- (e)(2)(B): the threshold amount after 2018
+
+event individual(mo) on 2020-04-15 attested by mo
+event income_item(mo, 2019, compensation, wages) = $60,000 on 2020-04-15 attested by mo
+event carries_on_199A(mo, 2019, shop) on 2020-04-15 attested by mo
+expect threshold_199A(mo, 2019) = $160,700
+# a married individual filing a separate return: rounded to $25, as section 1(f)(7)(B) has it
+event spouse_at_close(ned, 2019) on 2020-04-15 attested by ned
+event income_item(ned, 2019, compensation, wages) = $60,000 on 2020-04-15 attested by ned
+event carries_on_199A(ned, 2019, shop) on 2020-04-15 attested by ned
+expect threshold_199A(ned, 2019) = $160,725
+event spouse_at_close(the_ohs, 2019) on 2020-04-15 attested by the_ohs
+event joint_return(the_ohs, 2019) on 2020-04-15 attested by the_ohs
+event income_item(the_ohs, 2019, compensation, wages) = $60,000 on 2020-04-15 attested by the_ohs
+event carries_on_199A(the_ohs, 2019, shop) on 2020-04-15 attested by the_ohs
+expect threshold_199A(the_ohs, 2019) = $321,400
+event income_item(mo, 2024, compensation, wages) = $60,000 on 2025-04-15 attested by mo
+event carries_on_199A(mo, 2024, shop) on 2025-04-15 attested by mo
+expect threshold_199A(mo, 2024) = $191,950
+event spouse_at_close(the_ohs, 2024) on 2025-04-15 attested by the_ohs
+event joint_return(the_ohs, 2024) on 2025-04-15 attested by the_ohs
+event income_item(the_ohs, 2024, compensation, wages) = $60,000 on 2025-04-15 attested by the_ohs
+event carries_on_199A(the_ohs, 2024, shop) on 2025-04-15 attested by the_ohs
+expect threshold_199A(the_ohs, 2024) = $383,900
+
+# ---- what is not settled, and what is settled all the same
+
+# 2025: with no qualified business income nothing is deducted, though taxable income is not
+# settled; with some, the deduction is not settled either
+event individual(pia) on 2026-04-15 attested by pia
+event income_item(pia, 2025, compensation, wages) = $60,000 on 2026-04-15 attested by pia
+expect deduction_199A(pia, 2025) = $0
+event individual(quin) on 2026-04-15 attested by quin
+event income_item(quin, 2025, compensation, wages) = $60,000 on 2026-04-15 attested by quin
+event gross_receipts(quin, 2025, shop) = $10,000 on 2026-04-15 attested by quin
+event carries_on_199A(quin, 2025, shop) on 2026-04-15 attested by quin
+event business_item_199A(quin, 2025, shop, operations) = $10,000 on 2026-04-15 attested by quin
+expect undecided deduction_199A(quin, 2025) because "Pub. L. 119-21"
+
+# a payment under section 707(a) to a partner, which the regulations may leave out
+event individual(rey) on 2019-04-15 attested by rey
+event income_item(rey, 2018, compensation, wages) = $60,000 on 2019-04-15 attested by rey
+event income_item(rey, 2018, partnership_share, firm) = $10,000 on 2019-04-15 attested by rey
+event carries_on_199A(rey, 2018, firm) on 2019-04-15 attested by rey
+event business_item_199A(rey, 2018, firm, operations) = $8,000 on 2019-04-15 attested by rey
+event business_item_199A(rey, 2018, firm, payment_707a) = $2,000 on 2019-04-15 attested by rey
+expect undecided deduction_199A(rey, 2018) because "to the extent the regulations provide"
+
+# before 2018 there is no such deduction, and after 2025 none
+event individual(sal) on 2018-04-15 attested by sal
+event itemizes(sal, 2017) on 2018-04-15 attested by sal
+event income_item(sal, 2017, compensation, wages) = $60,000 on 2018-04-15 attested by sal
+event carries_on_199A(sal, 2017, shop) on 2018-04-15 attested by sal
+expect no deduction_199A(sal, 2017)
