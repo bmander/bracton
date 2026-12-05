@@ -10,7 +10,7 @@ Colouring, which needs nothing else installed:
 - Variables, by the convention that they start with a capital
 - Code fenced as `bracton` in Markdown, in the editor
 
-With the language server, which the extension starts as `python3 -m bracton lsp` in the workspace
+With the language server, which the extension starts as `bracton lsp` in the workspace
 folder (`bracton.server.command` changes that):
 
 - What is refused, and the warnings, as you type; for a case, each expectation not met
@@ -19,7 +19,7 @@ folder (`bracton.server.command` changes that):
 - Each rule's label is a link to the law it encodes
 - The outline, and completion of names
 
-The server is part of the `bracton` Python package: `pip install git+https://github.com/bmander/bracton`.
+The server is part of the `bracton` command: `cargo install --git https://github.com/bmander/bracton`.
 
 ## Install from this repository
 

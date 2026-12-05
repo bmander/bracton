@@ -1,6 +1,6 @@
 /* The search: what a query finds in the words of the title's pages and in the Bracton beside them.
 
-   The words of the pages are in t00.txt, t01.txt and on (build.py writes them), CODE.text.per pages
+   The words of the pages are in t00.txt, t01.txt and on (site/builder writes them), CODE.text.per pages
    to a file, a page to a line: the sections its running head names, a tab, and its text. They are
    fetched the first time something is searched for, and kept. A query is read as a pattern that
    forgives what printing does to words: any case, a space or none between words (or the underscore
