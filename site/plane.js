@@ -632,6 +632,14 @@
       const f = forms.find(f => f.id === id);
       if (f) plane.flyTo({ x: f.x - 20, y: f.y - 20, w: f.w + 40, h: Math.min(f.h, f.w * 0.75) }, 0.98);   // its top, to read
     };
+    /** A form has grown or shrunk to hold what it says: its height on the plane, which is its height in CSS pixels. */
+    plane.formHeight = (id, h) => {
+      const f = forms.find(f => f.id === id);
+      if (!f || !(h > 0) || Math.abs(f.h - h) < 1) return;
+      f.h = h;
+      bounds.h = Math.max(H, f.y + f.h) - bounds.y;
+      draw();
+    };
     /** What the page does over the canvas, as the canvas would do it: zoom at a point, and pan. */
     plane.wheel = (mx, my, deltaY, deltaMode, ctrl) =>
       zoomAt(mx, my, Math.exp(-deltaY * (deltaMode === 1 ? 32 : 1) * (ctrl ? 0.012 : 0.0022)));

@@ -99,8 +99,9 @@
   }
 
   /* The interview, on a sheet laid on the plane off to the right of the pages. It is drawn at the
-     plane's size (1020 wide, 2330 high: two rows) and scaled with it. */
-  .form-sheet { position: absolute; left: 0; top: 0; width: 1020px; height: 2330px; transform-origin: 0 0;
+     plane's size (1020 wide, at least 2330 high: two rows) and scaled with it; it grows down the plane
+     to hold all it says, rather than scroll. */
+  .form-sheet { position: absolute; left: 0; top: 0; width: 1020px; min-height: 2330px; transform-origin: 0 0;
                 box-sizing: border-box; padding: 54px 48px 48px 56px; display: flex; flex-direction: column;
                 background: var(--sheet); color: var(--sheet-ink); box-shadow: inset 6px 0 0 var(--pen);
                 font: 19px/1.45 var(--sans); cursor: grab; touch-action: none; }
@@ -120,11 +121,11 @@
   .form-sheet button.act.quiet { background: var(--field); color: var(--sheet-ink); border: 1px solid var(--field-line); }
   .form-sheet button:focus-visible, .form-sheet input:focus-visible, .form-sheet select:focus-visible,
   .form-sheet summary:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
-  .form-sheet .state { margin: 0 0 14px; padding: 12px 0; border-top: 1px solid var(--field-line); border-bottom: 1px solid var(--field-line); cursor: auto; }
+  .form-sheet .state { margin: 0 0 14px; padding: 12px 0; border-top: 1px solid var(--field-line); border-bottom: 1px solid var(--field-line); }
   .form-sheet .state .note { color: var(--sheet-soft); }
   .form-sheet .state .amount { font: 600 48px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
   .form-sheet .state .open { font: 600 30px/1.25 var(--serif); }
-  .form-sheet .body { flex: 1; min-height: 0; overflow: auto; cursor: auto; overscroll-behavior: contain; padding-right: 6px; }
+  .form-sheet .body { flex: 1; }
   .form-sheet h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sheet-soft); }
   .form-sheet .q { margin: 0 0 12px; padding: 14px 16px; background: color-mix(in srgb, var(--field) 55%, transparent); border-radius: 4px; }
   .form-sheet .q .gloss { font: 600 21px/1.3 var(--serif); margin: 0 0 4px; }
@@ -151,7 +152,7 @@
   .form-sheet .told button { font: 14px var(--sans); color: var(--sheet-kw); text-decoration: underline; }
   .form-sheet details { margin: 12px 0 0; }
   .form-sheet summary { cursor: pointer; font-size: 15px; font-weight: 600; }
-  .form-sheet pre { margin: 8px 0 0; padding: 10px 12px; background: var(--field); border-radius: 3px; font: 13px/1.5 var(--mono); overflow-x: auto; }
+  .form-sheet pre { margin: 8px 0 0; padding: 10px 12px; background: var(--field); border-radius: 3px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .form-sheet .proof { margin: 0; padding: 0; list-style: none; font: 14px/1.55 var(--mono); }
   .form-sheet .proof li { padding-left: calc(var(--d) * 18px); text-indent: -18px; margin-left: 18px; overflow-wrap: anywhere; }
   .form-sheet .proof .gloss { font-family: var(--serif); font-style: italic; color: var(--sheet-soft); font-size: 16px; }
@@ -556,18 +557,18 @@
       return li;
     }));
   }
-  // over the sheet, the wheel zooms the plane, but where the list can scroll it scrolls; a drag on
-  // the sheet, but not on a field or the list, moves the plane
+  // the sheet grows to hold what it says, and the plane with it
+  new ResizeObserver(() => plane.formHeight('tax-form', sheet.offsetHeight)).observe(sheet);
+  // over the sheet, the wheel zooms the plane; a drag on the sheet, but not on a field or a control,
+  // moves the plane
   sheet.addEventListener('wheel', e => {
-    const list = e.target.closest('.body, pre');
-    if (list && (e.deltaY < 0 ? list.scrollTop > 0 : list.scrollTop + list.clientHeight < list.scrollHeight - 1)) return;
     e.preventDefault();
     const box = canvas.getBoundingClientRect();
     plane.wheel(e.clientX - box.left, e.clientY - box.top, e.deltaY, e.deltaMode, e.ctrlKey);
   }, { passive: false });
   let drag = null;
   sheet.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('.body, .goal, .preset, .state, button, a, input, select')) return;
+    if (e.button !== 0 || e.target.closest('.goal, .preset, button, a, input, select, label, summary, pre')) return;
     drag = { x: e.clientX, y: e.clientY }; sheet.setPointerCapture(e.pointerId);
   });
   sheet.addEventListener('pointermove', e => {
