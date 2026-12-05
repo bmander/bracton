@@ -91,6 +91,9 @@
   .controls button { height: 30px; min-width: 30px; padding: 0 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
                      font-size: 13px; font-weight: 500; }
   .controls button:hover { border-color: var(--ink-soft); }
+  .controls select { height: 30px; max-width: 190px; padding: 0 6px; background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+                     border-radius: 3px; font: 500 13px var(--sans); }
+  .controls select:hover { border-color: var(--ink-soft); }
   .controls .short { display: none; }
   @media (max-width: 720px) { .bar .name { display: none; } }
   @media (max-width: 520px) {
@@ -98,6 +101,7 @@
     .controls { gap: 4px; }
     .controls .long { display: none; }
     .controls .short { display: inline; }
+    .controls select { max-width: 96px; }
     .find .step:disabled { display: none; }
     .results { position: fixed; top: 54px; left: 8px; width: calc(100vw - 16px); }
   }
@@ -256,6 +260,9 @@
     <div class="results" id="results" role="listbox" aria-label="What the search finds" hidden></div>
   </div>
   <div class="controls">
+    <select id="examples" hidden aria-label="Show an example ledger: one of IRS Direct File's test scenarios, its answers filled in"
+            title="Show an example ledger: one of IRS Direct File's test scenarios, its answers filled in">
+      <option value="">Show example ledger</option></select>
     <button id="form" title="The interview for the tax section 1 imposes"><span class="long">Tax form</span><span class="short">Form</span></button>
     <button id="out" aria-label="Zoom out">−</button>
     <button id="in" aria-label="Zoom in">+</button>
@@ -331,7 +338,7 @@
   /** Go to a place by its name. */
   function toPlace(name) {
     if (name === 'form' || name.startsWith('form/')) plane.toForm('tax-form');
-    else if (name.startsWith('trace/')) { if (!trailFromAddress(false)) plane.fit(); }
+    else if (/^(trace|example)\//.test(name)) { if (!trailFromAddress(false)) plane.fit(); }
     else if (!name || !plane.show(name)) plane.fit();
   }
 
@@ -498,14 +505,20 @@
     try { history.replaceState(history.state, '', address(name ? 'form/' + name : 'form')); } catch (e) { /* as above */ }
   }
   function unpreset() { presetEl.value = ''; presetNote.hidden = true; addressed(''); }
-  async function preset(name) {
-    presetEl.value = name;
+  /** Direct File's scenarios, each with its answers, fetched the first time one is wanted. */
+  async function loadPresets() {
     try {
       presets = presets || await fetch(`presets.json?v=${CODE.presets.v}`).then(r => {
         if (!r.ok) throw new Error(`presets.json: ${r.status}`);
         return r.json();
       });
-    } catch (err) { presets = null; say(`<span class="note">The scenarios did not load: ${esc(err.message)}</span>`); return; }
+    } catch (err) { presets = null; throw err; }
+    return presets;
+  }
+  async function preset(name) {
+    presetEl.value = name;
+    try { await loadPresets(); }
+    catch (err) { say(`<span class="note">The scenarios did not load: ${esc(err.message)}</span>`); return; }
     const p = presets.find(x => x.name === name);
     if (!p || presetEl.value !== name) return;
     const copy = JSON.parse(JSON.stringify(p));
@@ -736,6 +749,8 @@
   const trailing = { ledger: null, current: null, currentAt: null, fresh: false, stay: false, away: false, note: '' };
   const goalText = g => `${g.pred}(${g.args.map(a => a === null ? '?' : a).join(', ')})`;
   const goalAddress = g => `trace/${g.pred}(${g.args.map(a => a === null ? '?' : a).join(',')})`;
+  /** A ledger's address: an example's, #example/ and its name; any other's, #trace/ and its goal. */
+  const ledgerAddress = L => L.example ? `example/${L.example}` : goalAddress(L.goal);
   /** A goal from its address, as earned_income_32(you,2024), with ? for an argument left open. */
   function goalFrom(text) {
     const m = /^\s*(\w+)\s*\((.*)\)\s*$/.exec(text);
@@ -747,7 +762,7 @@
   // each ledger kept under a key of its own, so that two pages open at once keep each other's
   const STORE = 'bracton-ledger:';
   function save(L) {
-    try { localStorage.setItem(STORE + L.id, JSON.stringify({ id: L.id, made: L.made, goal: L.goal, facts: L.facts, denied: L.denied })); }
+    try { localStorage.setItem(STORE + L.id, JSON.stringify({ id: L.id, made: L.made, goal: L.goal, facts: L.facts, denied: L.denied, example: L.example })); }
     catch (e) { /* a browser that keeps nothing: the ledgers last as long as the page */ }
   }
   function forget(L) { try { localStorage.removeItem(STORE + L.id); } catch (e) { /* as above */ } }
@@ -759,8 +774,9 @@
     return L;
   }
   /** Work a goal out on a new ledger, seeded with answers if there are some, and choose it. */
-  function startTrail(goal, fromAddress, stay, seed) {
+  function startTrail(goal, fromAddress, stay, seed, example) {
     const L = newLedger(goal, seed);
+    if (example) L.example = example;
     save(L);
     chooseLedger(L, fromAddress, stay);
   }
@@ -773,7 +789,7 @@
     Object.assign(trailing, { ledger: L, current: null, currentAt: null, fresh: true, stay: !!stay, away: !!stay && !!L.result, note: '' });
     if (was && was !== L) drawLedger(was);
     plane.setTrail(null);
-    if (!fromAddress) went(goalAddress(L.goal));
+    if (!fromAddress) went(ledgerAddress(L));
     if (L.result) { drawLedger(L); trailShown(L); } else askLedger(L);
   }
   /** Put the way away: nothing chosen, the card gone; the ledger stays. */
@@ -784,7 +800,7 @@
     plane.setTrail(null);
     if (L) drawLedger(L);
     // the address no longer names it, so that a reload does not choose it again
-    if (place().startsWith('trace/')) try { history.replaceState(history.state, '', address('')); } catch (e) { /* as above */ }
+    if (/^(trace|example)\//.test(place())) try { history.replaceState(history.state, '', address('')); } catch (e) { /* as above */ }
     canvas.focus();
   }
   function deleteLedger(L) {
@@ -799,11 +815,12 @@
       if the address names none. */
   function trailFromAddress(stay) {
     const p = place();
+    if (p.startsWith('example/')) { showExample(p.slice(8), true, stay); return true; }
     if (!p.startsWith('trace/')) return false;
     const g = goalFrom(p.slice(6));
     if (!g) return false;
-    if (trailing.ledger && goalText(trailing.ledger.goal) === goalText(g)) return true;
-    const L = ledgers.find(x => goalText(x.goal) === goalText(g));
+    if (trailing.ledger && !trailing.ledger.example && goalText(trailing.ledger.goal) === goalText(g)) return true;
+    const L = ledgers.find(x => !x.example && goalText(x.goal) === goalText(g));
     if (L) chooseLedger(L, true, stay); else startTrail(g, true, stay);
     return true;
   }
@@ -869,7 +886,8 @@
     bin.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" '
       + 'stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
     bin.addEventListener('click', () => deleteLedger(L));
-    const head = Object.assign(document.createElement('div'), { className: 'kicker', textContent: 'Working out' });
+    const head = Object.assign(document.createElement('div'), { className: 'kicker',
+      textContent: L.example ? `Example: Direct File's ${L.example}` : 'Working out' });
     const goal = Object.assign(document.createElement('h2'), { textContent: r ? r.goal : goalText(L.goal) });
     const parts = [bin, head, goal];
     if (r && r.ledger) parts.push(Object.assign(document.createElement('pre'), { className: 'ledger', textContent: r.ledger.trim() }));
@@ -1102,6 +1120,40 @@
     y = Math.max(12, Math.min(y, box.height - h - 12));
     askEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
+  // ---- example ledgers: IRS Direct File's test scenarios, chosen from the bar, each a ledger for the
+  // tax with all its answers, as the form's presets have them; its address is #example/ and its name
+  const examplesEl = $('examples');
+  {
+    const byStatus = new Map();
+    for (const p of (CODE.presets || {}).list || []) {
+      if (!byStatus.has(p.status)) byStatus.set(p.status, []);
+      byStatus.get(p.status).push(p);
+    }
+    for (const [status, list] of byStatus) {
+      const group = document.createElement('optgroup');
+      group.label = status.replace(/^./, c => c.toUpperCase());
+      group.append(...list.map(p => new Option(`${p.name} (${p.tax})`, p.name)));
+      examplesEl.append(group);
+    }
+    examplesEl.hidden = !byStatus.size;
+  }
+  examplesEl.addEventListener('change', () => {
+    const name = examplesEl.value;
+    examplesEl.value = '';
+    if (name) showExample(name, false, false);
+  });
+  /** An example's ledger: the one made for it already, or a new one with its answers; chosen. */
+  async function showExample(name, fromAddress, stay) {
+    if (trailing.ledger && trailing.ledger.example === name) return;
+    const kept = ledgers.find(L => L.example === name);
+    if (kept) return chooseLedger(kept, fromAddress, stay);
+    let all;
+    try { all = await loadPresets(); } catch (err) { alone(`The examples did not load: ${err.message}`); return; }
+    const p = all.find(x => x.name === name);
+    if (!p) { alone(`There is no example ${name}.`); return; }
+    if (ledgers.some(L => L.example === name)) return;           // made while the examples were fetched
+    startTrail({ pred: 'tax_imposed', args: ['you', '2024'] }, fromAddress, stay, p, name);
+  }
   // the ledgers kept from the last visit, each worked out to be laid on the plane
   try {
     const kept = [];
@@ -1117,6 +1169,7 @@
     for (const k of kept) {
       if (!k || !k.goal || !Array.isArray(k.facts) || !Array.isArray(k.denied)) continue;
       const L = newLedger(k.goal, k, k.id, k.made);
+      if (typeof k.example === 'string') L.example = k.example;
       if (!k.id) save(L);
     }
   } catch (e) { /* none kept, or none that can be read */ }

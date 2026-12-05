@@ -278,7 +278,8 @@ and how it follows. The card's ✕ puts the way away and leaves the ledger, to b
 shows the way without moving the plane; its bin deletes it, and its answers, folded under the ledger,
 lead by their names to the declaration of the fact each states, and are each taken back by an ✕. Ledgers are kept in the browser (`localStorage`), and
 laid on the plane again on the next visit. The form's *Trace on the plane* starts a ledger for the
-tax from the form's answers. `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`,
+tax from the form's answers, and *Show example ledger*, in the bar, one for any of Direct File's
+scenarios, with all its answers: its address is `#example/` and the scenario's name. `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`,
 uses the file that declares it if section 1 does not, gives each question its `chain`, and gives
 the goal where it is written (`goal_at`: its declaration, or the rule that concludes it); an answer
 the rules it loads do not read is left out of its ledger rather than refused. A ledger's address is
