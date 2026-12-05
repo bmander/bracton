@@ -1096,6 +1096,16 @@
           ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.font = `600 ${r * 1.25}px ${SANS}`;
           ctx.fillText(kind === 'goal' ? '★' : '?', x, y + 0.5);
+          // a block that asks more than one thing says how many, by its mark
+          const n = kind === 'ask' ? (trail.asks.get(b) || []).length : 0;
+          if (n > 1) {
+            const t = String(n), fs = r * 0.95, cx = x + r * 0.95, cy = y - r * 0.95;
+            ctx.font = `700 ${fs}px ${SANS}`;
+            const w = Math.max(fs * 1.25, ctx.measureText(t).width + fs * 0.6);
+            ctx.fillStyle = colors.trail; ctx.strokeStyle = colors.sheet; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - fs * 0.65, w, fs * 1.3, fs * 0.65); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.fillText(t, cx, cy + 0.5);
+          }
           ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
         }
       }

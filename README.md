@@ -267,9 +267,11 @@ its arguments, filled in with `you` and the year where they are those, and the r
 answers to name: `qualifying_child(you, ?, 2024)` asks who. Work it out, and the plane ties the
 goal's block to each rule on the way down from it and each rule to the fact it asks, by threads;
 the goal is starred and the facts still to be asked are marked, and nothing else is laid over the
-plane but one card. It asks a question beside the block that declares it, with the rules it was
-come to by; a click on another mark asks that one, a click elsewhere puts the card away, and one on
-a mark or the star brings it back. Each answer goes on to the next question, and when none is left,
+plane but one card. It asks, beside the block that declares it, what that block asks, with the
+rules it was come to by: one question in full, and the rest a line each, which none answers at a
+click (`income_item` asks for each kind of income; its mark says how many). A click on another mark
+goes to what that block asks, a click elsewhere puts the card away, and one on a mark or the star
+brings it back. Each answer goes on to the next question, and when none is left,
 back to the goal, with what it comes to and how it follows. The form's *Trace on the plane* does the same for the
 tax. The answers are the form's: one given on the plane counts on the form, and the other way
 about, and the form goes to the goal's year. An answer the form's rules do not read, as one on the

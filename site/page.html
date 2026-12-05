@@ -212,6 +212,12 @@
   .ask .bar-top button.stop { text-decoration: none; color: var(--sheet-soft); font-size: 17px; }
   .ask .bar-top button.stop:hover { color: var(--sheet-ink); }
   .ask .said { margin: 0 0 10px; color: var(--sheet-soft); }
+  .ask .also { margin: 14px 0 0; border-top: 1px solid var(--field-line); }
+  .ask .also h3 { margin: 10px 0 4px; }
+  .ask .brief { display: flex; align-items: center; gap: 12px; padding: 5px 0; border-bottom: 1px dotted var(--field-line); }
+  .ask .brief .words { flex: 1; text-align: left; font: 17px/1.35 var(--sans); color: var(--sheet-ink); }
+  .ask .brief .words:hover { color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px; }
+  .ask .brief .act { flex: none; padding: 4px 12px; font-size: 14px; }
   .ask .foot { margin: 12px 0 0; font-size: 14px; color: var(--sheet-soft); }
   .ask .foot button { font: inherit; color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px; }
   .ask .result .amount { font: 600 40px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
@@ -700,7 +706,7 @@
   const askEl = $('ask-card'), askIn = askEl.firstElementChild;
   // put away: the card is not shown again until a mark or the star is clicked; note: what the
   // interpreter last said, where it is not a question or the goal (starting, or an answer not taken)
-  const trailing = { goal: null, asked: 0, result: null, current: null, fresh: false, stay: false, away: false, note: '' };
+  const trailing = { goal: null, asked: 0, result: null, current: null, currentAt: null, fresh: false, stay: false, away: false, note: '' };
   const goalText = g => `${g.pred}(${g.args.map(a => a === null ? '?' : a).join(', ')})`;
   /** A goal from its address, as earned_income_32(you,2024), with ? for an argument left open. */
   function goalFrom(text) {
@@ -712,7 +718,7 @@
       view is one kept (a reload, or Back), the plane is left where it was rather than flown. The form
       goes to the goal's year, if it is one the form is for, so that the answers are of the same year. */
   function startTrail(goal, fromAddress, stay) {
-    Object.assign(trailing, { goal, result: null, current: null, fresh: true, stay: !!stay, away: false, note: '' });
+    Object.assign(trailing, { goal, result: null, current: null, currentAt: null, fresh: true, stay: !!stay, away: false, note: '' });
     const y = goal.args.find(a => a && /^(19|20)\d\d$/.test(a));
     if (y && y !== told.year && [...$('tax-year').options].some(o => o.value === y)) {
       if (presetEl.value) unpreset();
@@ -769,7 +775,12 @@
     }
     trailing.result = result; trailing.note = '';
     const qs = result.questions || [], before = trailing.current;
-    if (!qs.some(q => q.key === trailing.current)) trailing.current = qs.length ? qs[0].key : null;
+    // the question answered gone, the next asked by the same block, if there is one; else the first
+    if (!qs.some(q => q.key === trailing.current)) {
+      const same = trailing.currentAt && qs.find(q => sameBlock(q.declared, trailing.currentAt));
+      trailing.current = same ? same.key : qs.length ? qs[0].key : null;
+    }
+    trailing.currentAt = (qs.find(q => q.key === trailing.current) || {}).declared || null;
     drawTrail();
     showCard();
     // where to look: the whole way, at first; then each question as it comes; and the goal at the end
@@ -788,16 +799,29 @@
   /** Choose a question: its card, and the way to it drawn strongest; and go to it, unless there already. */
   function chooseAsk(key, go) {
     trailing.current = key; trailing.away = false;
+    trailing.currentAt = (((trailing.result && trailing.result.questions) || []).find(q => q.key === key) || {}).declared || null;
     drawTrail(); showCard();
     if (go) toQuestion(key);
     if (window.matchMedia('(pointer: fine)').matches) { const f = askIn.querySelector('input, select'); if (f) f.focus({ preventScroll: true }); }
   }
-  // a click on a mark asks what is marked there (the next of them, where one block asks more than one);
-  // on the star, the card comes back as it was; elsewhere on the plane, it is put away
-  plane.onasking = keys => {
-    const i = keys.indexOf(trailing.current);
-    chooseAsk(trailing.away && i >= 0 ? keys[i] : keys[(i + 1) % keys.length], false);
-  };
+  // a click on a mark asks what is marked there; on the star, the card comes back as it was;
+  // elsewhere on the plane, it is put away
+  plane.onasking = keys => chooseAsk(keys.includes(trailing.current) ? trailing.current : keys[0], false);
+  const sameBlock = (a, b) => !!a && !!b && a.path === b.path && a.line === b.line;
+  /** A question in a line, under the one asked in full: its words, and the answer no (or none) at a click. */
+  function brief(q) {
+    const row = document.createElement('div'), words = document.createElement('button'), no = document.createElement('button');
+    row.className = 'brief';
+    const text = q.text || q.gloss || q.pred, m = text.match(/^(.*?\?)\s/s);
+    words.type = 'button'; words.className = 'words'; words.title = 'Answer this';
+    words.textContent = (m ? m[1] : text).replace(/^./, c => c.toUpperCase());
+    words.addEventListener('click', () => chooseAsk(q.key, false));
+    no.type = 'button'; no.className = 'act quiet';
+    no.textContent = q.none && !q.more ? q.none : q.more ? 'No more' : q.value || q.args.some(a => a.value === null) ? 'None' : 'No';
+    no.addEventListener('click', () => deny({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key, said: q.none }));
+    row.append(words, no);
+    return row;
+  }
   plane.ongoal = () => { if (trailing.goal) { trailing.away = false; showCard(); } };
   plane.onspace = () => { if (trailing.goal && !askEl.hidden) { trailing.away = true; askEl.hidden = true; } };
   function toQuestion(key) {
@@ -847,10 +871,16 @@
     const parts = [top];
     let left = goalText(trailing.goal);
     if (r && qs.length) {
-      const q = qs.find(x => x.key === trailing.current) || qs[0], i = qs.indexOf(q);
-      left = `${i + 1} of ${qs.length} still to be asked`;
-      if (qs.length > 1) acts.append(Object.assign(document.createElement('button'),
-        { type: 'button', textContent: 'Next ›', onclick: () => chooseAsk(qs[(i + 1) % qs.length].key, true) }));
+      // the questions the block asks, the one chosen in full and the rest a line each; Next goes on
+      // to the next block that asks something
+      const q = qs.find(x => x.key === trailing.current) || qs[0];
+      const here = qs.filter(x => x === q || sameBlock(x.declared, q.declared));
+      const blocks = [];
+      for (const x of qs) if (!blocks.some(b => b === x || sameBlock(b.declared, x.declared))) blocks.push(x);
+      const at = blocks.findIndex(b => here.includes(b)), onward = blocks[(at + 1) % blocks.length];
+      left = here.length === qs.length ? `${qs.length} still to be asked` : `${here.length} here, of ${qs.length} still to be asked`;
+      if (blocks.length > 1) acts.append(Object.assign(document.createElement('button'),
+        { type: 'button', textContent: 'Next ›', title: 'What the next block on the way asks', onclick: () => chooseAsk(onward.key, true) }));
       if (trailing.note) parts.push(Object.assign(document.createElement('div'), { className: 'said', textContent: trailing.note }));
       // the way down to it: the goal, and each rule on the way, each leading to where it is written
       const way = document.createElement('div');
@@ -858,6 +888,13 @@
       way.append(r.goal_at ? lead(r.goal_pred, r.goal_at) : r.goal_pred);
       for (const step of q.chain) way.append(' › ', lead(step.label, step));
       parts.push(way, card(q));
+      const rest = here.filter(x => x !== q);
+      if (rest.length) {
+        const also = document.createElement('div');
+        also.className = 'also';
+        also.append(Object.assign(document.createElement('h3'), { textContent: `Also asked here (${rest.length})` }), ...rest.map(brief));
+        parts.push(also);
+      }
       askEl.anchor = q.declared;
     } else if (r) {
       left = 'Back at the goal';
