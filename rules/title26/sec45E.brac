@@ -35,12 +35,14 @@ types Employer: party, Worker: party, Year: number, Amount: USD, Count: number, 
 
 fact startup_costs_45E(Employer, Year) = Amount "qualified startup costs paid or incurred in the taxable year"
     attested by Employer
+    defined in 45E(d)(1)
 fact first_credit_year_45E(Employer) = Year
     "the first credit year: the taxable year that includes the date the plan becomes effective, or at the employer's election the one before"
     attested by Employer
 fact rank_and_file_eligible_45E(Employer, Year) = Count
     "the number of employees, not highly compensated (section 414(q)), eligible to participate in the plan"
     attested by Employer
+    defined in 414(q)
 fact plan_established_45E(Employer) = Year "the taxable year during which the plan is established"
     attested by Employer
 fact contributions_45E(Employer, Worker, Year) = Amount

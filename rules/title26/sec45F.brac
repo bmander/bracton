@@ -23,15 +23,19 @@ types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Nth: number,
 
 fact child_care_expenditures(Taxpayer, Year) = Amount "qualified child care expenditures paid or incurred in the taxable year"
     attested by Taxpayer
+    defined in 45F(c)(1)
 fact referral_expenditures(Taxpayer, Year) = Amount "qualified child care resource and referral expenditures paid or incurred in the taxable year"
     attested by Taxpayer
+    defined in 45F(c)(3)
 fact facility_placed_45F(Taxpayer, Facility) = Year "the taxable year in which the qualified child care facility was placed in service"
     attested by Taxpayer
 fact recapture_event_45F(Taxpayer, Facility) = Year "the taxable year at whose close there is a recapture event for the facility"
     attested by Taxpayer
+    defined in 45F(d)(3)
 fact construction_credit_used_45F(Taxpayer, Facility) = Amount
     "the aggregate decrease in the credits allowed under section 38 for prior years, and used to reduce tax, had the facility's acquisition and construction expenditures been zero"
     attested by Taxpayer
+    defined in 45F(d)(1)(B)
 
 rule 45F(a) "25 percent of qualified child care expenditures and 10 percent of resource and referral expenditures, up to $150,000"
     cites 45F(a)(1) "25 percent of the qualified child care expenditures"
