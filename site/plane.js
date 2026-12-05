@@ -640,11 +640,10 @@
       bounds.h = Math.max(H, f.y + f.h) - bounds.y;
       draw();
     };
-    /** What the page does over the canvas, as the canvas would do it: zoom at a point, pan, and pinch. */
+    /** What the page does over the canvas, as the canvas would do it: zoom at a point, and pan. */
     plane.wheel = (mx, my, deltaY, deltaMode, ctrl) =>
       zoomAt(mx, my, Math.exp(-deltaY * (deltaMode === 1 ? 32 : 1) * (ctrl ? 0.012 : 0.0022)));
     plane.panBy = (dx, dy) => { anim = null; cam.x -= dx / cam.k; cam.y -= dy / cam.k; clampView(); draw(); };
-    plane.zoomAt = (mx, my, factor) => zoomAt(mx, my, factor);
     function zoomed(f) {
       const k = Math.min(maxK(), Math.max(minK(), cam.k * f));
       const cx = cam.x + vw / 2 / cam.k, cy = cam.y + vh / 2 / cam.k;
@@ -1188,41 +1187,65 @@
       if (e) flyToPoint(e.line.x + 260, e.line.y);
     }
 
+    // Every pointer down on the table, on the canvas or on a form laid over it, where it is in canvas
+    // pixels: so two fingers pinch wherever on the table each lands. A pointer that is still (one on a
+    // form's field or control) moves nothing alone, but pinches with another.
     const pointers = new Map();
     let dragged = 0, pinch = 0;
-    canvas.addEventListener('pointerdown', e => {
-      canvas.setPointerCapture(e.pointerId);
-      pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    function press(id, x, y, still) {
+      pointers.set(id, { x, y, still });
       dragged = 0; anim = null;
-      if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); }
-    });
-    canvas.addEventListener('pointermove', e => {
-      const p = pointers.get(e.pointerId);
-      if (!p) {
-        const u = PW * cam.k >= 110 ? under(e.offsetX, e.offsetY) : null;
-        const leads = u && (u.lead || u.links.length);
-        hover(leads ? u : null);
-        canvas.style.cursor = leads && !(u.lead && u.lead.variable) ? 'pointer' : 'grab';
-        return;
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinch = Math.hypot(a.x - b.x, a.y - b.y);
+        for (const p of pointers.values()) p.still = false;      // the finger left after the pinch moves the plane
+        if (plane.onPinch) plane.onPinch();
       }
-      const dx = e.offsetX - p.x, dy = e.offsetY - p.y;
-      p.x = e.offsetX; p.y = e.offsetY;
+    }
+    /** A pointer down has moved: two pinch, one pans. Whether it was a pointer down. */
+    function moveTo(id, x, y) {
+      const p = pointers.get(id);
+      if (!p) return false;
+      const dx = x - p.x, dy = y - p.y;
+      p.x = x; p.y = y;
       dragged += Math.abs(dx) + Math.abs(dy);
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
         if (pinch) zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinch);
         pinch = d;
-        return;
+        return true;
       }
+      if (p.still) return true;
       cam.x -= dx / cam.k; cam.y -= dy / cam.k;
       clampView(); draw();
       canvas.style.cursor = 'grabbing';
-    });
-    const lift = e => {
+      return true;
+    }
+    /** A pointer has come up: how many were down before it. */
+    function release(id) {
+      if (!pointers.has(id)) return 0;
       const was = pointers.size;
-      pointers.delete(e.pointerId);
+      pointers.delete(id);
       pinch = 0;
       canvas.style.cursor = 'grab';
+      return was;
+    }
+    /** For a form over the canvas: its pointers, in canvas pixels, join the canvas's. */
+    Object.assign(plane, { press, moveTo, release });
+
+    canvas.addEventListener('pointerdown', e => {
+      canvas.setPointerCapture(e.pointerId);
+      press(e.pointerId, e.offsetX, e.offsetY, false);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (moveTo(e.pointerId, e.offsetX, e.offsetY)) return;
+      const u = PW * cam.k >= 110 ? under(e.offsetX, e.offsetY) : null;
+      const leads = u && (u.lead || u.links.length);
+      hover(leads ? u : null);
+      canvas.style.cursor = leads && !(u.lead && u.lead.variable) ? 'pointer' : 'grab';
+    });
+    const lift = e => {
+      const was = release(e.pointerId);
       if (was !== 1 || dragged >= 5 || e.type !== 'pointerup') return;
       const u = under(e.offsetX, e.offsetY);
       if (!u) return;
