@@ -559,3 +559,22 @@ fn a_month_by_its_name() {
         assert!(r["problem"].as_str().unwrap().starts_with("not a number"));
     })
 }
+
+#[test]
+fn which_questions_must_be_answered() {
+    deep(|| {
+        // an age needs the birthday: left blank, the age is nothing; the taxable year's questions
+        // may be left blank, since the calendar year is taken
+        let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
+        let required = |r: &Json| r["questions"].as_array().unwrap().iter()
+            .map(|q| (q["key"].as_str().unwrap().to_string(), q["required"] == json!(true))).collect::<Vec<_>>();
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [], "denied": []}));
+        assert_eq!(required(&r), vec![("born(you)".to_string(), true)]);
+        let born = json!({"pred": "born", "args": ["you"], "value": "1990-06-15"});
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
+        assert_eq!(required(&r), vec![("fiscal_year(you, 2024)".to_string(), false), ("short_return(you, 2024)".to_string(), false)]);
+        // tax is imposed on an individual, a corporation, an estate or a trust: none of them alone is needed
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "tax_imposed", "args": ["you", "2024"]}, "facts": [], "denied": []}));
+        assert!(required(&r).iter().any(|(k, req)| k == "individual(you)" && !req));
+    })
+}

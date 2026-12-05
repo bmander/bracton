@@ -36,7 +36,8 @@
     --trail: #7a3cc4;         /* the way from a goal being worked out down to what is still to be asked */
     --trail-goal: #e4d6f7;    /* the goal's block, tinted on its sheet */
     --trail-way: #ece3f8;     /* a rule on the way */
-    --trail-ask: #ffe1c4;     /* a fact still to be asked */
+    --trail-ask: #ffe1c4;     /* a fact still to be asked, that the goal needs */
+    --trail-ask-optional: #f4ece2;  /* a fact still to be asked, that may be left blank */
     --trail-said: #d8efd4;    /* a fact the ledger chosen answers, and what it says of it */
     --trail-said-ink: #3d8a3a;
   }
@@ -552,8 +553,13 @@
       }
     });
     if (renamed) { save(L); if (trailing.ledger === L && /^trace\//.test(place())) try { history.replaceState(history.state, '', address(ledgerAddress(L))); } catch (e) { /* as above */ } }
-    const seen = new Set(), questions = [];
-    results.forEach((r, g) => (r.questions || []).forEach(q => { if (!seen.has(q.key)) { seen.add(q.key); questions.push(Object.assign({}, q, { goal: g })); } }));
+    const questions = [];
+    // each question once, as the first goal asks it; required where any goal needs it
+    results.forEach((r, g) => (r.questions || []).forEach(q => {
+      const had = questions.find(x => x.key === q.key);
+      if (had) had.required = had.required || !!q.required;
+      else questions.push(Object.assign({}, q, { goal: g }));
+    }));
     const uses = [...new Set(results.flatMap(r => (r.ledger || '').match(/^use .*$/gm) || []))];
     const ledger = (results[0].ledger || '').replace(/(^use .*\n)+/m, uses.join('\n') + '\n');
     return { result: Object.assign({}, results[0], { questions, ledger, bound: results.flatMap(r => r.bound || []),
@@ -731,7 +737,7 @@
     const qs = r.questions || [], said = saidOf(L), asking = askingOf(qs);
     inline(asking, said);
     plane.setTrail({ goals: goalsOf(L), current: trailing.current, sheet: L.id,
-                     questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared, goal: q.goal || 0 })), said,
+                     questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared, goal: q.goal || 0, required: !!q.required })), said,
                      asking, bound: r.bound || [] });
   }
   /** A question that asks for more, with one argument open and no value: the answers it has had,
@@ -761,7 +767,7 @@
     const asked = qs.map(q => {
       const draft = trailing.drafts[q.key] || {}, open = q.args.some(a => a.value === null) || !!q.value;
       const chips = [...(open ? [] : [{ label: 'yes', act: 'yes' }]), { label: q.more ? 'no more' : q.none || 'leave blank', act: 'no' }];
-      return { key: q.key, pred: q.pred, more: !!q.more, given: 0,
+      return { key: q.key, pred: q.pred, more: !!q.more, given: 0, required: !!q.required,
                args: q.args.map((a, i) => ({ value: a.value, name: a.name, draft: draft[i] || '' })),
                value: q.value ? { name: q.value.name, draft: draft.value || '' } : null, chips };
     });

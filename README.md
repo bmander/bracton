@@ -278,8 +278,12 @@ tap on a parameter of any fact's declaration (`Taxpayer`, `Year`) or on its valu
 field over it, the line written again as slots to fill in; Enter fills one and goes on to the next,
 and with the last the fact is stated and in the ledger, whether anything asked for it or not (the
 file that declares it is used, so that it counts), or `cancel` leaves it. A fact the goal still asks
-for is marked, its line filled in already with what the rules know, `income_item([you], [2024],
-[interest], [Source]) = [Amount]`, each of those to be changed, and its gloss and what it asks left
+for is marked: a solid mark where the goal needs it, since left blank the goal could come to nothing
+however the rest is answered (a birthday, for an age), and a ring where it may be left blank (whether
+the year is a fiscal one, which is taken to be the calendar year if not; or the individual, the
+corporation, the estate and the trust tax is imposed on, since any one of them will do). Its line is
+filled in already with what the rules know, `income_item([you], [2024], [interest], [Source]) =
+[Amount]`, each of those to be changed, and its gloss and what it asks left
 to be read under it; `yes` states one with nothing left open, and `leave blank` (`no more`, where more
 than one counts, as wages from each employer do) leaves it unstated. Where it asks for more and only
 one argument is open, as the months of `full_time_student` are, each answer is written in that slot,

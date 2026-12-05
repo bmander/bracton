@@ -711,7 +711,13 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
         let mut shown = vec![];
         for q in &asked_now {
             let chain = interview.chain.get(q).cloned().unwrap_or_default();
-            shown.push(question(root, &program, q, interview.why.get(q).copied(), &chain, &facts)?);
+            let mut one = question(root, &program, q, interview.why.get(q).copied(), &chain, &facts)?;
+            // whether the goal could come to anything were it left blank
+            let required = interview.required(pred, &wanted, q);
+            if let Json::Object(m) = &mut one {
+                m.insert("required".into(), json!(required));
+            }
+            shown.push(one);
         }
         let reached = interview.reached.clone();
         (asked_now, shown, reached)

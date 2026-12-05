@@ -540,7 +540,7 @@
       const style = getComputedStyle(canvas);
       for (const name of ['desk', 'ink', 'ink-soft', 'halo', 'page-ink', 'mark', 'wash', 'wash-strong', 'pen',
                           'sheet', 'sheet-ink', 'sheet-soft', 'sheet-kw', 'sheet-head', 'sheet-lit', 'sheet-stub', 'find', 'find-now',
-                          'trail', 'trail-goal', 'trail-way', 'trail-ask', 'trail-said', 'trail-said-ink'])
+                          'trail', 'trail-goal', 'trail-way', 'trail-ask', 'trail-ask-optional', 'trail-said', 'trail-said-ink'])
         colors[name] = style.getPropertyValue('--' + name).trim() || '#888';
       dim = parseFloat(style.getPropertyValue('--page-dim')) || 1;
       inks++;                                      // what was drawn in the old colours is redrawn
@@ -958,7 +958,7 @@
         if (lit.flash && lit.flash.block === s.block && !s.again) ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
         const on = trail.kinds.get(s.block);
         if (on && !s.again) {                            // on the way from the goal: the goal, a rule on the way, or what is asked
-          ctx.fillStyle = colors[on === 'goal' ? 'trail-goal' : on === 'ask' ? 'trail-ask' : on === 'said' ? 'trail-said' : 'trail-way'];
+          ctx.fillStyle = colors[on === 'goal' ? 'trail-goal' : on === 'ask' ? (trail.optional.has(s.block) ? 'trail-ask-optional' : 'trail-ask') : on === 'said' ? 'trail-said' : 'trail-way'];
           ctx.globalAlpha = trail.current && trail.current.blocks.has(s.block) || on !== 'way' ? 1 : 0.55;
           ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
           ctx.globalAlpha = 1; ctx.fillStyle = colors['sheet-lit'];
@@ -1221,7 +1221,7 @@
         more = asked > 0 ? `+${asked} more to ask` : `+${lay.rows.length - shown.length} more, on the ledger`;
       }
       const lines = used + (more ? 1 : 0), pending = lay.pending;
-      const tint = colors[shown.some(r => r.row.ask && !r.row.tmpl) ? 'trail-ask' : pending ? 'trail-way' : shown.some(r => r.row.goal) ? 'trail-goal' : 'trail-said'];
+      const tint = colors[shown.some(r => r.row.ask && !r.row.tmpl && r.row.required) ? 'trail-ask' : shown.some(r => r.row.ask && !r.row.tmpl) ? 'trail-ask-optional' : pending ? 'trail-way' : shown.some(r => r.row.goal) ? 'trail-goal' : 'trail-said'];
       // what was written there, put out of sight: the first line from the name on (from the keyword,
       // where a no comes first), and the lines under it that these take, or all of them
       const from = shown[0] && shown[0].row.no ? Math.max(CODE_L, x0 - 5 * cw) : x0;
@@ -1322,7 +1322,7 @@
     // bound: block -> what its variables are bound to; goalRows: block -> the goals written by it, each
     // { key, args, value } (value null while it is still worked out)
     const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null, sheet: null, said: new Map(), asking: new Map(),
-                    bound: new Map(), goalRows: new Map(), hits: [] };
+                    bound: new Map(), goalRows: new Map(), optional: new Set(), hits: [] };
     /** Where a block lies on its own sheet, if it is set on one: its sheet, and the item there. */
     function lies(b) {
       for (const sheet of sheets.get(b.home) || []) for (const item of sheet.blocks)
@@ -1339,7 +1339,7 @@
         places of the rules it is come to by, and the place of its own declaration; or null, none. */
     plane.setTrail = t => {
       trail.kinds = new Map(); trail.edges = []; trail.asks = new Map(); trail.current = null; trail.sheet = t ? t.sheet || null : null;
-      trail.said = new Map(); trail.asking = new Map(); trail.bound = new Map(); trail.goalRows = new Map();
+      trail.said = new Map(); trail.asking = new Map(); trail.bound = new Map(); trail.goalRows = new Map(); trail.optional = new Set();
       if (t) {
         const block = p => p && blockAt(p.path, p.line) ? blockAt(p.path, p.line).b : null;
         // the goals: each at the term or rule it is written by, filled in there with what it comes to
@@ -1354,6 +1354,7 @@
             trail.goalRows.get(g.b).push(g);
           }
         }
+        const needed = new Map();               // a block asked: whether any question asked there is needed
         for (const q of t.questions) {
           const from = goals[q.goal || 0] ? goals[q.goal || 0].b : goal;
           const asked = block(q.at), way = [from, ...q.chain.map(block), asked].filter(Boolean);
@@ -1367,9 +1368,10 @@
             if (!e) { e = { a: way[i - 1], b, current: false }; seen.set(key, e); trail.edges.push(e); }
             if (mine) e.current = true;
           });
-          if (asked) { if (!trail.asks.has(asked)) trail.asks.set(asked, []); trail.asks.get(asked).push(q.id); }
+          if (asked) { if (!trail.asks.has(asked)) trail.asks.set(asked, []); trail.asks.get(asked).push(q.id); needed.set(asked, (needed.get(asked) || false) || !!q.required); }
           if (mine) trail.current = { blocks: new Set(way) };
         }
+        for (const [b, need] of needed) if (!need) trail.optional.add(b);   // asked, but it may be left blank
         trail.edges.sort((x, y) => x.current - y.current);      // the way chosen, drawn last, over the rest
         // what the ledger says, on the declaration of each fact it answers
         for (const a of t.said || []) {
@@ -1513,11 +1515,13 @@
         const x = sx(p.x), y = sy(p.y);
         if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
         const r = Math.max(5, Math.min(11, 9 * k * 3)), mine = trail.current && trail.current.blocks.has(b);
-        ctx.fillStyle = kind === 'goal' ? colors.trail : kind === 'said' ? colors['trail-said-ink'] : colors['find-now'];
-        ctx.strokeStyle = colors.sheet; ctx.lineWidth = 1.5;
+        // a question the goal needs, solid; one that may be left blank, a ring
+        const hollow = kind === 'ask' && trail.optional.has(b);
+        ctx.fillStyle = hollow ? colors.sheet : kind === 'goal' ? colors.trail : kind === 'said' ? colors['trail-said-ink'] : colors['find-now'];
+        ctx.strokeStyle = hollow ? colors['find-now'] : colors.sheet; ctx.lineWidth = hollow ? 2 : 1.5;
         ctx.beginPath(); ctx.arc(x, y, r * (mine && kind === 'ask' ? 1.25 : 1), 0, 7); ctx.fill(); ctx.stroke();
         if (r >= 7) {
-          ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = hollow ? colors['find-now'] : '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.font = `600 ${r * 1.25}px ${SANS}`;
           ctx.fillText(kind === 'goal' ? '★' : kind === 'said' ? '✓' : '?', x, y + 0.5);
           // a block that asks more than one thing says how many, by its mark
