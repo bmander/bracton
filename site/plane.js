@@ -956,6 +956,10 @@
         let y = s.y + LH * 0.78;
         ctx.fillStyle = colors['sheet-lit'];
         if (lit.flash && lit.flash.block === s.block && !s.again) ctx.fillRect(CODE_L - 12, s.y - 5, SHEET - CODE_L - CODE_R + 24, s.h + 10);
+        if (trail.selected === s.block && !s.again) {   // the block selected, ringed: its threads are drawn
+          ctx.strokeStyle = colors.trail; ctx.lineWidth = 2.2;
+          ctx.strokeRect(CODE_L - 13, s.y - 6, SHEET - CODE_L - CODE_R + 26, s.h + 12);
+        }
         const on = trail.kinds.get(s.block);
         if (on && !s.again) {                            // on the way from the goal: the goal, a rule on the way, or what is asked
           ctx.fillStyle = colors[on === 'goal' ? 'trail-goal' : on === 'ask' ? (trail.optional.has(s.block) ? 'trail-ask-optional' : 'trail-ask') : on === 'said' ? 'trail-said' : 'trail-way'];
@@ -1322,7 +1326,7 @@
     // bound: block -> what its variables are bound to; goalRows: block -> the goals written by it, each
     // { key, args, value } (value null while it is still worked out)
     const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null, sheet: null, said: new Map(), asking: new Map(),
-                    bound: new Map(), goalRows: new Map(), optional: new Set(), hits: [] };
+                    bound: new Map(), goalRows: new Map(), optional: new Set(), hits: [], selected: null, dots: [] };
     /** Where a block lies on its own sheet, if it is set on one: its sheet, and the item there. */
     function lies(b) {
       for (const sheet of sheets.get(b.home) || []) for (const item of sheet.blocks)
@@ -1393,6 +1397,7 @@
           trail.asking.get(b).push(a);
         }
       }
+      if (trail.selected && !trail.kinds.has(trail.selected)) trail.selected = null;
       makeRoom();
       draw();
     };
@@ -1473,39 +1478,50 @@
     function trailThreads(k) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.lineCap = 'round';
+      const sel = trail.selected;
+      // the threads of the block selected, and only those: each from the dot on the right of what
+      // rests on something to the dot on the left of what it rests on
       for (const e of trail.edges) {
-        let a = knot(e.a), b = knot(e.b);
+        if (!sel || (e.a !== sel && e.b !== sel)) continue;
+        const a = knot(e.a, true), b = knot(e.b, false);
         if (!a || !b) continue;
-        // near one above the other, a thread bows out to the left of both; far apart, it runs across,
-        // from the side of each block that faces the other
-        const near = Math.abs(b.x - a.x) < SHEET * 0.6;
-        if (!near) { const east = b.x > a.x; a = knot(e.a, east); b = knot(e.b, !east); }
         const x1 = sx(a.x), y1 = sy(a.y), x2 = sx(b.x), y2 = sy(b.y);
         if (Math.max(x1, x2) < -400 || Math.min(x1, x2) > vw + 400 || Math.max(y1, y2) < -400 || Math.min(y1, y2) > vh + 400) continue;
-        const dx = x2 - x1, dy = y2 - y1;
-        const bow = Math.min(420 * k + 30, 26 + Math.abs(dy) * 0.22);
-        ctx.strokeStyle = colors.trail;
-        ctx.globalAlpha = e.current ? 1 : trail.current ? 0.45 : 0.85;
-        ctx.lineWidth = e.current ? 2.6 : 1.5;
-        ctx.beginPath(); ctx.moveTo(x1, y1);
-        if (near) ctx.bezierCurveTo(x1 - bow, y1, x2 - bow, y2, x2, y2);
-        else ctx.bezierCurveTo(x1 + dx * 0.45, y1, x2 - dx * 0.45, y2, x2, y2);
-        ctx.stroke();
-        ctx.fillStyle = colors.trail;                    // where it arrives
-        ctx.beginPath(); ctx.arc(x2, y2, e.current ? 3.4 : 2.6, 0, 7); ctx.fill();
+        const reach = Math.max(40, Math.min(Math.abs(x2 - x1) * 0.45 + 40, 220 * k + 60));
+        ctx.strokeStyle = colors.trail; ctx.globalAlpha = 0.9; ctx.lineWidth = e.current ? 2.6 : 1.8;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + reach, y1, x2 - reach, y2, x2, y2); ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      // the sheet the goal is worked out on, tied to the goal
+      // the sheet the goal is worked out on, tied to the goal, where the goal is selected
       const on = trail.sheet && forms.find(f => f.id === trail.sheet);
-      for (const [gb] of [...trail.kinds].filter(([, kind]) => kind === 'goal')) {
-      const g = on && knot(gb, true);
-      if (g) {
-        const x1 = sx(on.x), y1 = sy(on.y + Math.min(on.h / 2, 140)), x2 = sx(g.x), y2 = sy(g.y), dx = x2 - x1;
-        ctx.strokeStyle = colors.trail; ctx.lineWidth = 2; ctx.globalAlpha = 0.9;
-        ctx.setLineDash([8, 6]);
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + dx * 0.45, y1, x2 - dx * 0.45, y2, x2, y2); ctx.stroke();
-        ctx.setLineDash([]); ctx.globalAlpha = 1;
+      if (on && sel && trail.kinds.get(sel) === 'goal') {
+        const g = knot(sel, true);
+        if (g) {
+          const x1 = sx(on.x), y1 = sy(on.y + Math.min(on.h / 2, 140)), x2 = sx(g.x), y2 = sy(g.y), dx = x2 - x1;
+          ctx.strokeStyle = colors.trail; ctx.lineWidth = 2; ctx.globalAlpha = 0.9;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + dx * 0.45, y1, x2 - dx * 0.45, y2, x2, y2); ctx.stroke();
+          ctx.setLineDash([]); ctx.globalAlpha = 1;
+        }
       }
+      // the dots: on the right of each block that rests on others, and on the left of each that
+      // others rest on, where it has no mark there already; each lists those blocks when clicked
+      trail.dots = [];
+      const out = new Set(trail.edges.map(e => e.a)), into = new Set(trail.edges.map(e => e.b));
+      const r = Math.max(3.5, Math.min(7, 16 * k));
+      for (const b of trail.kinds.keys()) {
+        for (const right of [true, false]) {
+          if (!(right ? out : into).has(b)) continue;
+          const p = knot(b, right);
+          if (!p) continue;
+          const x = sx(p.x), y = sy(p.y);
+          if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
+          const marked = !right && trail.kinds.get(b) !== 'way';
+          trail.dots.push({ x, y, r: Math.max(r, marked ? Math.max(5, Math.min(11, 9 * k * 3)) : r), block: b, right });
+          if (marked) continue;                  // its mark is its dot
+          ctx.fillStyle = b === sel ? colors.trail : colors.sheet; ctx.strokeStyle = colors.trail; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+        }
       }
       // the goal ringed, and each question a mark, however small its sheet is drawn
       for (const [b, kind] of trail.kinds) {
@@ -1600,6 +1616,36 @@
         if (wx >= h.x && wx <= h.x + h.w && wy >= h.y && wy <= h.y + h.h) return Object.assign({}, h, { rect: onCanvasRect(h) });
       }
       return null;
+    }
+    /** A dot beside a block on the trail under a point on the canvas, as last drawn. */
+    function dotAt(mx, my) {
+      let best = null, far = Infinity;
+      for (const d of trail.dots) {
+        const off = Math.hypot(mx - d.x, my - d.y);
+        if (off <= d.r + 5 && off < far) { best = d; far = off; }
+      }
+      return best;
+    }
+    /** The block on the trail under a point on the canvas, at any size: the whole of it. */
+    function trailBlockAt(mx, my) {
+      const wx = cam.x + mx / cam.k, wy = cam.y + my / cam.k;
+      for (const b of trail.kinds.keys()) {
+        const at = lies(b);
+        if (!at) continue;
+        const x = at.sheet.x, y = at.sheet.y + at.item.y;
+        if (wx >= x + CODE_L - 13 && wx <= x + SHEET - CODE_R + 13 && wy >= y - 6 && wy <= y + at.item.h + 6) return b;
+      }
+      return null;
+    }
+    /** What a dot leads to, listed: on the right, what the block rests on; on the left, what rests
+        on it. The block is selected, so its threads are drawn. */
+    function linked(dot, mx, my) {
+      const b = dot.block;
+      trail.selected = b; draw();
+      const others = trail.edges.filter(e => (dot.right ? e.a : e.b) === b).map(e => dot.right ? e.b : e.a);
+      const unique = [...new Set(others)];
+      if (plane.onlinked) plane.onlinked({ block: described(b, 0, null), right: dot.right, kind: trail.kinds.get(b),
+                                           items: unique.map(o => described(o, 0, null)) }, mx, my);
     }
     /** Where a question's slot lies on the canvas, as last drawn; null if it is not in view. */
     plane.slotAt = (key, slot) => {
@@ -1699,7 +1745,10 @@
       announce(lineOf(target, line));
       goToBlock(target, line);
     }
-    plane.goTo = entry => visitBlock(entry.block, entry.line);
+    plane.goTo = entry => {
+      if (trail.kinds.has(entry.block)) trail.selected = entry.block;    // on the trail: its threads drawn
+      visitBlock(entry.block, entry.line);
+    };
     /** Go to the block a line of a file is written in, as the interpreter names a rule: its file
         under the project root, and the line. Whether it is on a sheet. */
     plane.goToLine = (path, line) => {
@@ -1856,8 +1905,12 @@
     const lift = e => {
       const was = release(e.pointerId);
       if (was !== 1 || dragged >= 5 || e.type !== 'pointerup') return;
+      const dot = dotAt(e.offsetX, e.offsetY);
+      if (dot) return linked(dot, e.offsetX, e.offsetY);
       const said = saidAt(e.offsetX, e.offsetY);
       if (said && plane.onsaid) return plane.onsaid(said);
+      const picked = trailBlockAt(e.offsetX, e.offsetY);
+      if (picked !== trail.selected) { trail.selected = picked; draw(); }
       const u = under(e.offsetX, e.offsetY);
       // a click on what the trail marks asks it; anywhere else, the page may put away what it asks
       if (u && u.asking && plane.onasking) return plane.onasking(u.asking);

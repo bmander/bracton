@@ -273,8 +273,13 @@ the plane, in a column to the right of the pages, level with the goal: a sheet t
 answers given toward it, as the ledger they make, in Bracton, and says what the goal comes to, or that
 it is incomplete while something is still to be asked. The ledger chosen (a click on it, which
 does not move the plane; a second click puts it away, as Escape does) is the one whose way the plane
-shows: the goal starred, tied to its ledger, and by threads to each rule on the way down from it and
-each rule to the fact it asks. Facts are stated on their declarations. While a ledger is chosen, a
+shows: the goal starred, each rule on the way down from it tinted, and each fact it asks marked.
+Each block on the way has a dot on its right where it rests on others, and one on its left where
+others rest on it (a fact's mark, the goal's star, is its dot there). A click on a block selects it,
+and only its threads are drawn, from the dot on the right of what rests on something to the dot on
+the left of what it rests on (the goal's, to its ledger too); a click anywhere else puts them away.
+A click on a dot lists the blocks on that side, the block itself under them, and a click in the list
+goes to one, selected. Facts are stated on their declarations. While a ledger is chosen, a
 tap on a parameter of any fact's declaration (`Taxpayer`, `Year`) or on its value (`Amount`) opens a
 field over it, the line written again as slots to fill in; Enter fills one and goes on to the next,
 and with the last the fact is stated and in the ledger, whether anything asked for it or not (the

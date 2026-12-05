@@ -282,6 +282,25 @@
     // clicked where it is defined, its uses come first; clicked where it is used, its definitions do
     const lists = found.defines ? [...used, ...defined] : [...defined, ...used];
     names.replaceChildren(title, ...lists);
+    names.setAttribute('aria-label', 'Where the name is defined and used');
+    names.scrollTop = 0;
+    names.hidden = false;
+    const box = canvas.getBoundingClientRect();
+    names.style.left = Math.max(16, Math.min(x + 14, box.width - names.offsetWidth - 16)) + 'px';
+    names.style.top = Math.max(12, Math.min(y + 14, box.height - names.offsetHeight - 12)) + 'px';
+    names.focus();
+  };
+  /** Beside a dot on the trail, what it leads to: on the right of a block, what it rests on; on the
+      left, what rests on it. The block itself heads the list, to go to as well. */
+  plane.onlinked = (found, x, y) => {
+    const self = listed(found.block.kind === 'rule' ? 'This rule' : `This ${found.block.kind}`, [found.block]);
+    const heading = found.right ? (found.block.kind === 'rule' ? 'It rests on' : 'Rests on')
+      : found.kind === 'ask' ? 'Asked for by' : 'Read by';
+    const items = listed(heading, found.items);
+    const title = document.createElement('h2');
+    title.textContent = found.block.label;
+    names.replaceChildren(title, ...items, ...self);
+    names.setAttribute('aria-label', `${heading} ${found.block.label}`);
     names.scrollTop = 0;
     names.hidden = false;
     const box = canvas.getBoundingClientRect();
