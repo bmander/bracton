@@ -1,13 +1,14 @@
-//! The tax form's presets: each of Direct File's scenarios, as cases/title26/directfile has it, as the
-//! answers the form on the site would be given, and the answer no to all it asks besides.
+//! The site's example ledgers: each of Direct File's scenarios, as cases/title26/directfile has it, as
+//! the answers a ledger toward the tax on the site is given.
 //!
 //!     cargo run --release -p tools --bin directfile_presets > site/presets.json
 //!
 //! A case's events and assumptions are its answers, the filer named `you` (a couple on a joint return
-//! is one taxpayer, as in section 1, and the spouses keep their names). What the form does not ask
-//! about, as the earned income credit's facts, is left out. Then the form is run as the page runs it:
-//! each question still asked is answered no (none, or no more), until none is left. A scenario is kept
-//! only where the tax the form then works out is the one Direct File works out, as the case expects it.
+//! is one taxpayer, as in section 1, and the spouses keep their names). What the tax does not ask
+//! about, as the earned income credit's facts, is left out. Then it is worked out as the page works it
+//! out: what the tax still asks that it needs is answered no (none, or no more), until nothing it needs
+//! is left; what it could do without is left open, and so blank. A scenario is kept only where the tax
+//! then worked out is the one Direct File works out, as the case expects it.
 
 use bracton::json::{text_of, truthy};
 use bracton::text::splitlines;
@@ -90,12 +91,14 @@ fn preset(root: &Path, line_re: &Regex, tax_re: &Regex, path: &Path) -> Option<J
             eprintln!("{}: {}", stem, text_of(r.get("problem")));
             return None;
         }
-        let questions = r["questions"].as_array().expect("questions");
-        if questions.is_empty() {
+        // what may be left blank is; what the tax needs is answered no
+        let needed: Vec<&Json> = r["questions"].as_array().expect("questions").iter()
+            .filter(|q| q["required"] == json!(true)).collect();
+        if needed.is_empty() {
             done = true;
             break;
         }
-        for q in questions {
+        for q in needed {
             let pattern: Vec<Json> = q["args"].as_array().expect("args").iter().map(|a| a["value"].clone()).collect();
             denied.push(json!({"pred": q["pred"], "pattern": pattern, "shown": q["key"], "said": q["none"]}));
         }

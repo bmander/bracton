@@ -240,9 +240,8 @@ sections 30B, 37 (a cross reference), 42, 45K, and the refined and Indian coal o
 indexes or reference prices the Secretary publishes (sections 43, 45, 45I, 45J, 45Q, 45U, 45V, 45Y, 45Z) are decided
 where those are on record (`elsewhere.brac`).
 
-Off to the right of the pages on the site is the example tax questionnaire: an interview for the tax
-section 1 imposes.
-`src/interview.rs` walks down the rules from the goal, `tax_imposed(you, 2018)`, and asks for each
+The site works out any term the rules conclude, the tax section 1 imposes or any other, by asking.
+`src/interview.rs` walks down the rules from the goal, as `tax_imposed(you, 2024)`, and asks for each
 fact a rule still needs and the person it is about would attest, leaving an argument the rules do not
 settle (which household, which child) to the answer; a premise known to fail ends its rule, so only
 live rules ask. Each answer lets the walk go further, until nothing is left to ask and the goal is
@@ -250,16 +249,72 @@ decided as far as the rules are written. What a rule takes every one of, as `sum
 for again with the answers so far, until the person says there is no more: wages from one employer
 are not all of the wages. Only what is counted is asked for again; a rule that needs one household
 asks for one. Each question is worded as its `asks` says, with the gloss beside it; a name is typed
-as the person likes (`Acme Corp.` is `acme_corp`), and those given already are offered again. `src/form.rs` keeps the answers as a ledger, and
-the interpreter runs in the page compiled to WebAssembly (`site/engine/`, loaded by `site/engine.js`), on the same rules, which the build
-packs into `engine.json`, with what the year's tax rests on that was published: the price indexes the
-year's adjustments read (only those, so the interpreter does not work out every other year's too) and
-the 2024 Tax Table, added to the ledger it loads but not to the one it shows. Each step of the proof
-links to the rule on its sheet. A list at the top fills the form in from one of Direct File's
-scenarios: `tools/directfile/presets.rs` writes each case's answers, runs the form to the end
-answering no to whatever else it asks, and keeps the scenario where the tax comes out as Direct File's
-(`site/presets.json`). A scenario has an address, `#form/` and its name (`#form/mfj-30k`), which the
-address bar shows once it is chosen: a link to it lands on the form with the scenario filled in.
+as the person likes (`Acme Corp.` is `acme_corp`), and those given already are offered again.
+`src/form.rs` keeps the answers as a ledger, and the interpreter runs in the page compiled to
+WebAssembly (`site/engine/`, loaded by `site/engine.js`), on the same rules, which the build packs into
+`engine.json`, with what the year's tax rests on that was published: the price indexes the year's
+adjustments read (only those, so the interpreter does not work out every other year's too) and the
+2024 Tax Table, added to the ledger it loads but not to the one it shows. Direct File's scenarios are examples: `tools/directfile/presets.rs` writes
+each case's answers, works the tax out with whatever else is asked left blank (none of it is needed:
+the tax could come to something without each), and keeps the scenario where the tax comes out as
+Direct File's (`site/presets.json`).
+
+A term is worked out from where it is written, by filling it in: a tap on a parameter of a term's
+declaration, or of the conclusion of a rule, opens a field over it, the line written again as slots
+(`age_at_close([Person], [Year])`); with the last filled in, the term is a goal of the ledger chosen,
+beside any others, worked out on the same answers, or, with none chosen, of a new ledger. A
+term's declaration is filled in with each goal and what it comes to, `age_at_close([brandon],
+[2024]) = [42]` (`?` while something is still asked), and an ✕ takes a goal out, beside another. A
+slot left empty, `?`, is for the answers to name. And each rule on the way is written out with what
+its variables are bound to, as far as the walk has come: `born([brandon]) = [1982-08-27]`, `[42] =
+year([2024-12-31]) - year([1982-08-27])`; `form::ask` gives them as `bound`, from each application
+of a rule the goal rests on and from where the walk stopped in it to ask. A ledger is laid on
+the plane, in a column to the right of the pages, level with the goal: a sheet that keeps the
+answers given toward it, as the ledger they make, in Bracton, and says what the goal comes to, or that
+it is incomplete while something is still to be asked. The ledger chosen (a click on it, which
+does not move the plane; a second click puts it away, as Escape does) is the one whose way the plane
+shows: the goal starred, each rule on the way down from it tinted, and each fact it asks marked.
+Each block on the way has a dot on its right where it rests on others, and one on its left where
+others rest on it (a fact's mark, the goal's star, is its dot there). A click on a block selects it,
+and only its threads are drawn, from the dot on the right of what rests on something to the dot on
+the left of what it rests on: teal out to what it rests on, purple in from what rests on it (the
+goal's, to its ledger too); a click anywhere else puts them away.
+A click on a dot lists the blocks on that side, the block itself under them, and a click in the list
+goes to one, selected. Facts are stated on their declarations. While a ledger is chosen, a
+tap on a parameter of any fact's declaration (`Taxpayer`, `Year`) or on its value (`Amount`) opens a
+field over it, the line written again as slots to fill in; Enter fills one and goes on to the next,
+and with the last the fact is stated and in the ledger, whether anything asked for it or not (the
+file that declares it is used, so that it counts), or `cancel` leaves it. A fact the goal still asks
+for is marked: a solid mark where the goal needs it, since left blank the goal could come to nothing
+however the rest is answered (a birthday, for an age), and a ring where it may be left blank (whether
+the year is a fiscal one, which is taken to be the calendar year if not; or the individual, the
+corporation, the estate and the trust tax is imposed on, since any one of them will do). Its line is
+filled in already with what the rules know, `income_item([you], [2024], [interest], [Source]) =
+[Amount]`, each of those to be changed, and its gloss and what it asks left
+to be read under it; `yes` states one with nothing left open, and `leave blank` (`no more`, where more
+than one counts, as wages from each employer do) leaves it unstated. Where it asks for more and only
+one argument is open, as the months of `full_time_student` are, each answer is written in that slot,
+`[3] ✕ [4] ✕ [another Month]`, with how many are given beside `no more`; a Month may be answered by
+its name, March or mar. The lines its rows take are made room for, the description and the blocks
+under it moved down, as far as the sheet has room. Nothing goes in the ledger for
+that, as nothing needs to: an unstated fact is false. What is kept, beside the ledger, is that it was
+asked, so as not to ask it again; the folded answers list it. A fact answered is ticked, its
+declaration filled in with each answer in pills and an answer no as `not`, with `_` where it was
+left open; a pill tapped asks it again, the field open on it and what was said kept in the rest, and
+an ✕ takes it back. A tap on a mark brings its block into view. Each answer goes on to the next
+question, and when none the goal needs is left the ledger says what the goal comes to, with what is
+still open taken as blank (an age, once the birthday is given); a ledger chosen with nothing
+left to ask is gone to. The only card is for what the interpreter says that is not a question. A
+ledger's bin deletes it, and its answers, folded under the ledger, lead by their names to the
+declaration of the fact each states, and are each taken back by an ✕. Ledgers are kept in the browser (`localStorage`), and
+laid on the plane again on the next visit. *Show example ledger*, in the bar, lays one for the tax
+for any of Direct File's scenarios, with all its answers: its address is `#example/` and the
+scenario's name (`#form/` and the name, the address the questionnaire there once had, is taken for it). `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`,
+uses the file that declares it if section 1 does not, gives each question its `chain`, and gives
+the goal where it is written (`goal_at`: its declaration, or the rule that concludes it); an answer
+about a fact the rules it loads do not declare has the file that declares it used as well. A ledger's address is
+`#trace/` and its goal, `#trace/earned_income_32(you,2024)`: a link to it chooses the ledger kept
+for that goal, or starts one, and a reload or Back comes back to it.
 
 The bar across the top of the site searches the words of every page and the Bracton beside them
 (`/` or Ctrl+F). The build reads the text of each page from the PDF into `t00.txt` and on, which the
@@ -289,7 +344,7 @@ only, and every request must carry a token the page was given.
 | `src/lsp.rs` | The language server, for editors |
 | `src/where_.rs` | A place in a file, and a message about it |
 | `src/project.rs`, `src/fs.rs` | `bracton.toml`, and the files that names after `use` mean |
-| `src/interview.rs`, `src/form.rs` | The tax questionnaire, and its form as a ledger |
+| `src/interview.rs`, `src/form.rs` | Working a term out by asking, and the answers as a ledger |
 | `site/engine/`, `site/builder/` | The interpreter for the browser, and the build of the site |
 | `editors/` | The VS Code extension and the TextMate grammar |
 | `src/values.rs`, `src/num.rs`, `src/date.rs`, `src/names.rs` | Values and units; names and the Unicode data behind their warnings |

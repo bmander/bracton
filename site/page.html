@@ -33,16 +33,24 @@
     --find: #ffb46b;          /* what the search finds, on a page or a sheet */
     --find-now: #ff7d16;      /* the hit gone to */
     --well: #ffffff;          /* the search field */
+    --trail: #7a3cc4;         /* the way from a goal being worked out down to what is still to be asked */
+    --trail-goal: #e4d6f7;    /* the goal's block, tinted on its sheet */
+    --trail-way: #ece3f8;     /* a rule on the way */
+    --trail-out: #12858f;     /* a thread from the block selected to what it rests on */
+    --trail-ask: #ffe1c4;     /* a fact still to be asked, that the goal needs */
+    --trail-ask-optional: #f4ece2;  /* a fact still to be asked, that may be left blank */
+    --trail-said: #d8efd4;    /* a fact the ledger chosen answers, and what it says of it */
+    --trail-said-ink: #3d8a3a;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --desk: #0e1114; --ink: #e8eaec; --ink-soft: #9ba4ac; --panel: #171b20; --line: #333b43;
-      --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; --well: #0e1114; color-scheme: dark;
+      --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; --well: #0e1114; color-scheme: dark; --trail: #b48cf2; --trail-out: #2fb3bd;
     }
   }
   :root[data-theme="dark"] {
     --desk: #0e1114; --ink: #e8eaec; --ink-soft: #9ba4ac; --panel: #171b20; --line: #333b43;
-    --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; --well: #0e1114; color-scheme: dark;
+    --page-dim: .84; --halo: #d4d5d6; --pen: #5f7df0; --sheet: #bcc6e6; --well: #0e1114; color-scheme: dark; --trail: #b48cf2; --trail-out: #2fb3bd;
   }
 
   html, body { height: 100%; }
@@ -87,6 +95,9 @@
   .controls button { height: 30px; min-width: 30px; padding: 0 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
                      font-size: 13px; font-weight: 500; }
   .controls button:hover { border-color: var(--ink-soft); }
+  .controls select { height: 30px; max-width: 190px; padding: 0 6px; background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+                     border-radius: 3px; font: 500 13px var(--sans); }
+  .controls select:hover { border-color: var(--ink-soft); }
   .controls .short { display: none; }
   @media (max-width: 720px) { .bar .name { display: none; } }
   @media (max-width: 520px) {
@@ -94,78 +105,30 @@
     .controls { gap: 4px; }
     .controls .long { display: none; }
     .controls .short { display: inline; }
+    .controls select { max-width: 96px; }
     .find .step:disabled { display: none; }
     .results { position: fixed; top: 54px; left: 8px; width: calc(100vw - 16px); }
   }
 
-  /* The interview, on a sheet laid on the plane off to the right of the pages. It is drawn at the
-     plane's size (1020 wide, at least 2330 high: two rows) and scaled with it; it grows down the plane
-     to hold all it says, rather than scroll. */
-  .form-sheet { position: absolute; left: 0; top: 0; width: 1020px; min-height: 2330px; transform-origin: 0 0;
-                box-sizing: border-box; padding: 54px 48px 48px 56px; display: flex; flex-direction: column;
-                background: var(--sheet); color: var(--sheet-ink); box-shadow: inset 6px 0 0 var(--pen);
-                font: 19px/1.45 var(--sans); cursor: grab; touch-action: none; }
-  .form-sheet .running { display: flex; justify-content: space-between; margin: 0 0 34px; font: 11px var(--mono); color: var(--sheet-soft); }
-  .form-sheet h2 { margin: 0 0 10px; font: 600 40px/1.15 var(--serif); }
-  .form-sheet .lede { margin: 0 0 20px; max-width: 68ch; color: var(--sheet-soft); }
-  .form-sheet code, .form-sheet .atom { font-family: var(--mono); font-size: .86em; }
-  .form-sheet .goal { display: flex; align-items: center; gap: 14px; margin: 0 0 22px; flex-wrap: wrap; cursor: auto; }
-  .form-sheet .goal select { font: 600 19px var(--mono); }
-  .form-sheet .preset { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; flex-wrap: wrap; cursor: auto; }
-  .form-sheet .preset select { flex: 1 1 260px; min-width: 0; max-width: 100%; }
-  .form-sheet .preset-note { flex-basis: 100%; margin: 0; color: var(--sheet-soft); font-size: 15px; }
-  .form-sheet input, .form-sheet select { font: 400 19px var(--sans); color: var(--sheet-ink); padding: 7px 10px; border-radius: 3px;
+  :is(.ask, .ledger-sheet) input, :is(.ask, .ledger-sheet) select { font: 400 19px var(--sans); color: var(--sheet-ink); padding: 7px 10px; border-radius: 3px;
                                           background: var(--field); border: 1px solid var(--field-line); min-width: 0; }
-  .form-sheet input { font-family: var(--mono); }
-  .form-sheet button.act { font: 600 16px var(--sans); padding: 8px 16px; border-radius: 3px; background: var(--pen); color: #fff; }
-  .form-sheet button.act.quiet { background: var(--field); color: var(--sheet-ink); border: 1px solid var(--field-line); }
-  .form-sheet button:focus-visible, .form-sheet input:focus-visible, .form-sheet select:focus-visible,
-  .form-sheet summary:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
-  .form-sheet .state { margin: 0 0 14px; padding: 12px 0; border-top: 1px solid var(--field-line); border-bottom: 1px solid var(--field-line); }
-  .form-sheet .state .note { color: var(--sheet-soft); }
-  .form-sheet .state .amount { font: 600 48px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
-  .form-sheet .state .open { font: 600 30px/1.25 var(--serif); }
-  .form-sheet .body { flex: 1; }
-  .form-sheet h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sheet-soft); }
-  .form-sheet .q { margin: 0 0 12px; padding: 14px 16px; background: color-mix(in srgb, var(--field) 55%, transparent); border-radius: 4px; }
-  .form-sheet .q .gloss { font: 600 21px/1.3 var(--serif); margin: 0 0 4px; }
-  .form-sheet .q .atom { color: var(--sheet-soft); margin: 0 0 10px; white-space: pre-wrap; }
-  .form-sheet button.lead { font: inherit; color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px;
+  :is(.ask, .ledger-sheet) input { font-family: var(--mono); }
+  :is(.ask, .ledger-sheet) button.act { font: 600 16px var(--sans); padding: 8px 16px; border-radius: 3px; background: var(--pen); color: #fff; }
+  :is(.ask, .ledger-sheet) button.act.quiet { background: var(--field); color: var(--sheet-ink); border: 1px solid var(--field-line); }
+  :is(.ask, .ledger-sheet) button:focus-visible, :is(.ask, .ledger-sheet) input:focus-visible, :is(.ask, .ledger-sheet) select:focus-visible,
+  :is(.ask, .ledger-sheet) summary:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+  :is(.ask, .ledger-sheet) h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sheet-soft); }
+  :is(.ask, .ledger-sheet) button.lead { font: inherit; color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px;
                             text-decoration-color: color-mix(in srgb, var(--sheet-kw) 40%, transparent); }
-  .form-sheet button.lead:hover { background: var(--sheet-lit); }
-  .form-sheet .q .atom button.lead:first-child { font-weight: 600; }
-  .form-sheet .proof .named { font-weight: 400; }
-  .form-sheet .q .fields { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
-  .form-sheet .q label { display: flex; flex-direction: column; gap: 3px; font-size: 14px; font-weight: 600; }
-  .form-sheet .q label span { font-weight: 400; color: var(--sheet-soft); }
-  .form-sheet .q .problem { color: #a3261b; font-size: 15px; margin: 6px 0 0; }
-  .form-sheet .q details.rules { margin: 0 0 6px; font-size: 15px; color: var(--sheet-soft); }
-  .form-sheet .q details.rules summary { cursor: pointer; width: max-content; }
-  .form-sheet .q details.rules p { margin: 4px 0 0; font-family: var(--serif); font-style: italic; }
-  .form-sheet .q .given { list-style: none; margin: 0 0 8px; padding: 0; font: 16px/1.5 var(--mono); }
-  .form-sheet .q .given li::before { content: "✓ "; color: var(--pen); }
-  .form-sheet .q .more { font-weight: 600; margin: 0 0 8px; }
-  .form-sheet .q .help { margin: 0 0 6px; font-size: 17px; max-width: 70ch; }
-  .form-sheet .q .fields .or { align-self: center; color: var(--sheet-soft); }
-  .form-sheet .told { list-style: none; margin: 0; padding: 0; font: 15px/1.5 var(--mono); }
-  .form-sheet .told li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dotted var(--field-line); }
-  .form-sheet .told button { font: 14px var(--sans); color: var(--sheet-kw); text-decoration: underline; }
-  .form-sheet details { margin: 12px 0 0; }
-  .form-sheet summary { cursor: pointer; font-size: 15px; font-weight: 600; }
-  .form-sheet pre { margin: 8px 0 0; padding: 10px 12px; background: var(--field); border-radius: 3px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .form-sheet .proof { margin: 0; padding: 0; list-style: none; font: 14px/1.55 var(--mono); }
-  .form-sheet .proof li { padding-left: calc(var(--d) * 18px); text-indent: -18px; margin-left: 18px; overflow-wrap: anywhere; }
-  .form-sheet .proof .gloss { font-family: var(--serif); font-style: italic; color: var(--sheet-soft); font-size: 16px; }
-  .form-sheet .proof .fact { color: var(--sheet-soft); }
-  .form-sheet .proof button { font: 600 14px var(--mono); color: var(--sheet-kw); text-decoration: underline;
-                              text-decoration-color: color-mix(in srgb, var(--sheet-kw) 40%, transparent); text-underline-offset: 2px; }
-  .form-sheet .proof button:hover { background: var(--sheet-lit); }
-  .form-sheet .proof .rule { font-weight: 600; color: var(--sheet-kw); }
-  .form-sheet .q.stub { border-left: 4px solid var(--sheet-stub); background: var(--stub-wash); padding: 8px 12px; }
-  .form-sheet .q.stub .gloss, .form-sheet .q.stub .atom button.lead:first-child { color: var(--sheet-stub); }
-  .form-sheet .q .stub-note, .form-sheet .state .stub-note { color: var(--sheet-stub); font-size: 15px; margin: 0 0 10px; }
-  .form-sheet .proof .stub, .form-sheet .proof .stub button { color: var(--sheet-stub); }
-  .form-sheet .told .stub { color: var(--sheet-stub); }
+  :is(.ask, .ledger-sheet) button.lead:hover { background: var(--sheet-lit); }
+  :is(.ask, .ledger-sheet) .told { list-style: none; margin: 0; padding: 0; font: 15px/1.5 var(--mono); }
+  :is(.ask, .ledger-sheet) .told li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dotted var(--field-line); }
+  :is(.ask, .ledger-sheet) .told button { font: 14px var(--sans); color: var(--sheet-kw); text-decoration: underline; }
+  :is(.ask, .ledger-sheet) details { margin: 12px 0 0; }
+  :is(.ask, .ledger-sheet) summary { cursor: pointer; font-size: 15px; font-weight: 600; }
+  :is(.ask, .ledger-sheet) pre { margin: 8px 0 0; padding: 10px 12px; background: var(--field); border-radius: 3px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  :is(.ask, .ledger-sheet) .stub-note { color: var(--sheet-stub); font-size: 15px; margin: 0 0 10px; }
+  :is(.ask, .ledger-sheet) .told .stub { color: var(--sheet-stub); }
 
   /* where a name is defined and used: a small list beside the name that was clicked */
   /* (and what the search finds, a list of the same kind) */
@@ -174,6 +137,9 @@
   .names h2 { margin: 0 12px 4px; font: 600 14px/1.3 var(--mono); overflow-wrap: anywhere; }
   .names h3, .results h3 { margin: 8px 12px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); }
   .names ul { list-style: none; margin: 0; padding: 0; }
+  .names h3.out::before, .names h3.in::before { content: ''; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin: 0 6px 2px 0; vertical-align: middle; }
+  .names h3.out::before { background: var(--trail-out); }
+  .names h3.in::before { background: var(--trail); }
   .names li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; padding: 5px 12px; text-align: left; }
   .names li button:hover, .names li button:focus-visible { background: var(--wash); color: var(--page-ink); outline: none; }
   .names .what { font: 600 12.5px/1.35 var(--mono); overflow-wrap: anywhere; }
@@ -181,6 +147,47 @@
   .names .page, .results .where { font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .names .gloss { grid-column: 1 / -1; font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
   .names li button:hover .gloss, .names li button:hover .page, .names li button:hover .what span { color: var(--page-ink); }
+
+  /* A ledger: a sheet laid on the plane to the right of the pages for each term worked out, keeping
+     the answers given toward it; the one chosen is ringed, and its way shown on the plane. */
+  .ledger-sheet { position: absolute; left: 0; top: 0; width: 850px; transform-origin: 0 0; box-sizing: border-box;
+                  padding: 30px 72px 30px 44px; background: var(--sheet); color: var(--sheet-ink);
+                  box-shadow: inset 6px 0 0 var(--sheet-soft); font: 19px/1.45 var(--sans); cursor: pointer; touch-action: none; }
+  .ledger-sheet.on { box-shadow: inset 6px 0 0 var(--trail), 0 0 0 5px var(--trail); cursor: grab; }
+  .ledger-sheet .kicker { font: 600 13px var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--sheet-soft); }
+  .ledger-sheet h2 { margin: 2px 0 14px; font: 600 28px/1.25 var(--mono); overflow-wrap: anywhere; }
+  .ledger-sheet .outcome { margin: 0 0 16px; }
+  .ledger-sheet .outcome .amount, .ledger-sheet .outcome .word { font: 600 40px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+  .ledger-sheet .outcome.incomplete .word { font-size: 24px; color: var(--sheet-soft); }
+  .ledger-sheet .outcome .blanks { font-size: 15px; color: var(--sheet-soft); }
+  .ledger-sheet .outcome .found { font: 17px/1.5 var(--mono); }
+  .ledger-sheet .bin { position: absolute; top: 22px; right: 22px; width: 40px; height: 40px; display: grid; place-items: center;
+                       border-radius: 4px; color: var(--sheet-soft); }
+  .ledger-sheet .bin:hover { color: var(--sheet-ink); background: var(--field); }
+  .ledger-sheet summary { cursor: pointer; margin: 14px 0 6px; color: var(--sheet-soft); }
+  .ledger-sheet .told button.lead { font: inherit; }
+  .ledger-sheet .told button.drop { text-decoration: none; color: var(--sheet-soft); font: 17px/1 var(--sans); padding: 2px 6px; border-radius: 3px; }
+  .ledger-sheet .told button.drop:hover { color: var(--sheet-ink); background: var(--field); }
+  .ledger-sheet pre.ledger { margin: 0; font: 15px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* Working out a term: the plane marks the way, and a card beside the block on the plane where the
+     question chosen is declared asks it. */
+  /* the field over a slot of a question drawn on the plane, while it is filled in */
+  .slot-edit { position: absolute; z-index: 4; display: flex; box-sizing: border-box; }
+  .slot-edit input, .slot-edit select { flex: 1; min-width: 0; height: 100%; box-sizing: border-box; padding: 0 8px; font: 600 1em var(--mono);
+                                         color: var(--sheet-ink); background: var(--sheet); border: 2px solid var(--trail); border-radius: 999px;
+                                         box-shadow: 0 4px 14px rgba(0, 0, 0, .25); outline: none; }
+  .ask { position: absolute; left: 0; top: 0; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain;
+         border-radius: 4px; box-shadow: 0 8px 30px rgba(0, 0, 0, .3); background: var(--sheet); }
+  /* drawn at the size a sheet would have on the plane, and zoomed to be read beside it */
+  .ask-in { width: 560px; max-width: calc((100vw - 24px) / .72); box-sizing: border-box; zoom: .72; padding: 14px 18px 16px 22px;
+            color: var(--sheet-ink); box-shadow: inset 6px 0 0 var(--trail); font: 19px/1.45 var(--sans); }
+  .ask .bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px;
+                  font: 14px var(--mono); color: var(--sheet-soft); }
+  .ask .bar-top button { font: 600 14px var(--sans); color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px; }
+  .ask .bar-top .acts { display: flex; align-items: baseline; gap: 14px; flex: none; }
+  .ask .bar-top button.stop { text-decoration: none; color: var(--sheet-soft); font-size: 17px; }
+  .ask .bar-top button.stop:hover { color: var(--sheet-ink); }
+  .ask .said { margin: 0 0 10px; color: var(--sheet-soft); }
 </style>
 
 <header class="bar">
@@ -197,7 +204,9 @@
     <div class="results" id="results" role="listbox" aria-label="What the search finds" hidden></div>
   </div>
   <div class="controls">
-    <button id="form" title="The interview for the tax section 1 imposes"><span class="long">Tax form</span><span class="short">Form</span></button>
+    <select id="examples" hidden aria-label="Show an example ledger: one of IRS Direct File's test scenarios, its answers filled in"
+            title="Show an example ledger: one of IRS Direct File's test scenarios, its answers filled in">
+      <option value="">Show example ledger</option></select>
     <button id="out" aria-label="Zoom out">−</button>
     <button id="in" aria-label="Zoom in">+</button>
     <button id="fit" aria-label="Whole title"><span class="long">Whole title</span><span class="short">All</span></button>
@@ -206,35 +215,9 @@
 
 <section class="table" aria-label="Title 26 of the United States Code, page by page, with Bracton laid beside the pages it encodes">
   <canvas id="plane" tabindex="0" aria-label="Every page of Title 26 laid out in rows under its title, with sheets of Bracton beside some. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus from the keyboard."></canvas>
-  <div class="form-sheet" id="tax-form" hidden aria-labelledby="tax-form-title">
-    <div class="running"><span>src/interview.rs, on rules/title26/sec1.brac and what it uses</span><span>beside the title</span></div>
-    <h2 id="tax-form-title">Example tax questionnaire</h2>
-    <p class="lede">The interpreter, running in this page, walks down the rules from the tax and asks for each fact a
-      rule still needs, as far as the rules are written. Each answer lets it go further. When nothing is left to ask,
-      it gives the tax and how it follows; a rule's label takes you to the rule. Or start from one of the test
-      scenarios of IRS Direct File: its answers are filled in, and whatever else is asked answered no.</p>
-    <div class="preset"><label for="tax-preset">Direct File scenario</label>
-      <select id="tax-preset"><option value="">None: answer each question yourself</option></select>
-      <p class="preset-note" hidden></p></div>
-    <div class="goal"><label for="tax-year"><code>tax_imposed(you, </code></label>
-      <select id="tax-year">
-        <option selected>2018</option><option value="1993">1993</option>
-        <option>2019</option><option>2020</option><option>2021</option><option>2022</option>
-        <option>2023</option><option>2024</option><option>2025</option><option>2026</option>
-      </select><code>)</code>
-      <button type="button" class="act quiet" id="tax-restart">Start over</button></div>
-    <div class="state" aria-live="polite"><span class="note">Not yet started.</span></div>
-    <div class="body">
-      <div class="asked"></div>
-      <datalist id="tax-names"></datalist>
-      <h3 class="told-head" hidden>What you have said</h3>
-      <ul class="told"></ul>
-      <details><summary>The ledger the answers make</summary><pre class="ledger"></pre></details>
-      <h3 class="how-head" hidden>How it follows</h3>
-      <ol class="proof"></ol>
-    </div>
-  </div>
+  <datalist id="answer-names"></datalist>
   <div class="names" id="names" role="dialog" aria-label="Where the name is defined and used" tabindex="-1" hidden></div>
+  <div class="ask" id="ask-card" role="dialog" aria-label="A question on the way to the goal" hidden><div class="ask-in"></div></div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -249,8 +232,9 @@
   $('in').addEventListener('click', () => plane.zoomBy(1.8));
   $('out').addEventListener('click', () => plane.zoomBy(1 / 1.8));
   $('fit').addEventListener('click', () => { went(''); plane.fit(); });
-  // Where a click takes you is named after the # of the address: #p25, a page; #form, the form;
-  // #form/hoh-20k, the form filled in from that Direct File scenario;
+  // Where a click takes you is named after the # of the address: #p25, a page; #trace/ and a goal,
+  // the ledger toward it; #example/hoh-20k, the ledger of that Direct File scenario (#form/hoh-20k, as
+  // the questionnaire there once was, is taken to be it);
   // #rules/title26/sec1.brac:42, the Bracton on that line; #text/rules/title26/sec1.brac:43, the words
   // the cite on that line quotes; nothing, the whole title. Each click makes a new entry in the
   // browser's history, and each entry keeps the view as it was last seen there, so Back and Forward
@@ -269,7 +253,7 @@
   plane.onnavigate = went;
   /** Go to a place by its name. */
   function toPlace(name) {
-    if (name === 'form' || name.startsWith('form/')) plane.toForm('tax-form');
+    if (/^(trace|example|form)\//.test(name)) { if (!trailFromAddress(false)) plane.fit(); }
     else if (!name || !plane.show(name)) plane.fit();
   }
 
@@ -300,7 +284,28 @@
     const defined = listed(found.defined.some(d => d.kind === 'rule' || d.kind === 'table') ? 'Defined by' : 'Declared', found.defined);
     const used = listed('Used by', found.used);
     // clicked where it is defined, its uses come first; clicked where it is used, its definitions do
-    names.replaceChildren(title, ...(found.defines ? [...used, ...defined] : [...defined, ...used]));
+    const lists = found.defines ? [...used, ...defined] : [...defined, ...used];
+    names.replaceChildren(title, ...lists);
+    names.setAttribute('aria-label', 'Where the name is defined and used');
+    names.scrollTop = 0;
+    names.hidden = false;
+    const box = canvas.getBoundingClientRect();
+    names.style.left = Math.max(16, Math.min(x + 14, box.width - names.offsetWidth - 16)) + 'px';
+    names.style.top = Math.max(12, Math.min(y + 14, box.height - names.offsetHeight - 12)) + 'px';
+    names.focus();
+  };
+  /** Beside a dot on the trail, what it leads to: on the right of a block, what it rests on; on the
+      left, what rests on it. The block itself heads the list, to go to as well. */
+  plane.onlinked = (found, x, y) => {
+    const self = listed(found.block.kind === 'rule' ? 'This rule' : `This ${found.block.kind}`, [found.block]);
+    const heading = found.right ? (found.block.kind === 'rule' ? 'It rests on' : 'Rests on')
+      : found.kind === 'ask' ? 'Asked for by' : 'Read by';
+    const items = listed(heading, found.items);
+    if (items.length) items[0].classList.add(found.right ? 'out' : 'in');
+    const title = document.createElement('h2');
+    title.textContent = found.block.label;
+    names.replaceChildren(title, ...items, ...self);
+    names.setAttribute('aria-label', `${heading} ${found.block.label}`);
     names.scrollTop = 0;
     names.hidden = false;
     const box = canvas.getBoundingClientRect();
@@ -312,112 +317,68 @@
   canvas.addEventListener('wheel', close, { passive: true });
   names.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); canvas.focus(); } });
 
-  // The interview, on a sheet off to the right of the pages: placed with the plane each frame, shown
-  // once it can be read, and worked by the interpreter in a worker from when it first comes into view.
-  const sheet = $('tax-form');
+  // The sheets laid off to the right of the pages, the ledgers: placed with the plane each frame, and
+  // shown once they can be read.
   let worker = null, asked = 0, answered = false;
-  const told = { year: '2018', facts: [], denied: [] };      // every answer so far
+  /** The year a goal is for where it names none, and the one first filled in: that of Direct File's
+      scenarios, the last for which what was published is all there. */
+  const YEAR = '2024';
   plane.onframe = (cam, forms) => {
     clearTimeout(keeping); keeping = setTimeout(keep, 350);
+    placeAsk(); placeSlot();
     for (const f of forms) {
       const el = $(f.id);
       if (!el) continue;
       const k = cam.k, x = (f.x - cam.x) * k, y = (f.y - cam.y) * k, box = canvas.getBoundingClientRect();
       const near = x < box.width && y < box.height && x + f.w * k > 0 && y + f.h * k > 0, show = near && f.w * k >= 230;
       if (show) el.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
-      if (near && f.w * k >= 40 && el === sheet && !worker) work();     // the interpreter takes a moment to fetch: begin on the way in
       if (el.hidden === show) el.hidden = !show;
     }
   };
-  $('form').addEventListener('click', () => { went('form'); plane.toForm('tax-form'); });
 
-  // A worker if the page may start one; if not, the same script, imported by the page.
-  let inPage = null, heard = false, last = null;
+  // A worker if the page may start one; if not, the same script, imported by the page. Each ledger
+  // asks it, and takes only its own latest answer.
+  let inPage = null, heard = false;
+  const replies = new Map();                 // id -> what to do with the answer
+  const replied = reply => { const then = replies.get(reply.id); if (then) { replies.delete(reply.id); then(reply); } };
+  /** Ask the interpreter: a promise of { result } or { error }. */
+  function request(form) {
+    const id = ++asked;
+    return new Promise(then => { replies.set(id, then); engine().postMessage({ id, form: JSON.parse(JSON.stringify(form)) }); });
+  }
   function engine() {
     if (worker) return worker;
     const send = (id, form) => {
       inPage = inPage || import(`./engine.js?v=${CODE.engine || ''}`);
       inPage.then(m => m.answer(form)).then(result => ({ id, result }), err => ({ id, error: String(err && err.message || err) }))
-        .then(reply => { if (reply.id === asked) shown(reply); });
+        .then(replied);
     };
+    const here = { postMessage: m => send(m.id, m.form) };
     try {
-      const w = new Worker(`engine.js?v=${CODE.engine || ''}`, { type: 'module' });
-      w.onmessage = e => { heard = true; if (e.data.id === asked) shown(e.data); };
-      w.onerror = e => { e.preventDefault(); if (!heard) { worker = { postMessage: m => send(m.id, m.form) }; worker.postMessage({ id: asked, form: last }); } };
-      worker = w;
+      const w = new Worker(`engine.js?v=${CODE.engine || ''}`, { type: 'module' }), sent = new Map();
+      w.onmessage = e => { heard = true; sent.clear(); replied(e.data); };
+      // a worker that cannot start: what was sent to it, asked again in the page
+      w.onerror = e => { e.preventDefault(); if (!heard) { worker = here; for (const [id, form] of sent) if (replies.has(id)) send(id, form); } };
+      worker = { postMessage: m => { if (!heard) sent.set(m.id, m.form); w.postMessage(m); } };
     } catch (err) {
-      worker = { postMessage: m => send(m.id, m.form) };
+      worker = here;
     }
     return worker;
   }
-  const state = sheet.querySelector('.state'), askedEl = sheet.querySelector('.asked'), proof = sheet.querySelector('.proof');
-  const toldEl = sheet.querySelector('.told');
-  const say = html => { state.innerHTML = html; };
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  function work() {
-    last = JSON.parse(JSON.stringify(told));
-    const first = !worker;
-    engine().postMessage({ id: ++asked, form: last });
-    if (!first) { say('<span class="note">Working it out…</span>'); return; }
-    const began = performance.now(), waiting = setInterval(() => {
-      const s = Math.round((performance.now() - began) / 1000);
-      if (answered) clearInterval(waiting);
-      else if (s < 90) say(`<span class="note">Starting the interpreter in this page, ${s} s: a few megabytes to fetch the first time.</span>`);
-      else {
-        clearInterval(waiting);
-        say('<span class="note">The interpreter has not started. This host may not let a page run it; served from the '
-          + 'site\'s own address, or by any static file server in site/build, it does.</span>');
-      }
-    }, 1000);
-  }
-  // A preset: one of Direct File's test scenarios, as tools/directfile/presets.rs writes its answers,
-  // and the answer no to whatever else the form asks; fetched when first chosen. Its address is
-  // #form/ and its name, which the address bar shows once it is chosen, so a link lands on the form
-  // with the scenario filled in.
-  const presetEl = $('tax-preset'), presetNote = sheet.querySelector('.preset-note');
-  const scenarios = new Set(((CODE.presets || {}).list || []).map(p => p.name));
+
+  // Direct File's test scenarios, as tools/directfile/presets.rs writes their answers, each with the
+  // answer no to whatever else the tax asks: the example ledgers
   let presets = null;
-  for (const p of (CODE.presets || {}).list || [])
-    presetEl.append(new Option(`${p.name} (${p.status})`, p.name));
-  /** The address of the form, with the scenario chosen, if one is: in place of the one shown, not
-   *  a new entry in the history. Where the address is not the form's, it is left alone unless a
-   *  scenario is chosen. */
-  function addressed(name) {
-    if (!name && !place().startsWith('form/')) return;
-    try { history.replaceState(history.state, '', address(name ? 'form/' + name : 'form')); } catch (e) { /* as above */ }
-  }
-  function unpreset() { presetEl.value = ''; presetNote.hidden = true; addressed(''); }
-  async function preset(name) {
-    presetEl.value = name;
+  /** Direct File's scenarios, each with its answers, fetched the first time one is wanted. */
+  async function loadPresets() {
     try {
       presets = presets || await fetch(`presets.json?v=${CODE.presets.v}`).then(r => {
         if (!r.ok) throw new Error(`presets.json: ${r.status}`);
         return r.json();
       });
-    } catch (err) { presets = null; say(`<span class="note">The scenarios did not load: ${esc(err.message)}</span>`); return; }
-    const p = presets.find(x => x.name === name);
-    if (!p || presetEl.value !== name) return;
-    const copy = JSON.parse(JSON.stringify(p));
-    told.year = '2024'; $('tax-year').value = '2024';
-    told.facts = copy.facts; told.denied = copy.denied;
-    const link = Object.assign(document.createElement('a'), { href: address('form/' + name), textContent: 'Link to this scenario' });
-    presetNote.replaceChildren(`Direct File's scenario ${p.name}, ${p.status}: its answers, and no to the rest. `
-      + `Direct File's own fact graph works out the tax as ${p.tax}. `, link);
-    presetNote.hidden = false;
-    addressed(name);
-    work();
+    } catch (err) { presets = null; throw err; }
+    return presets;
   }
-  /** The scenario the address names, #form/ and its name, chosen if it is not already. */
-  function presetFromAddress() {
-    const m = place().match(/^form\/(.+)$/);
-    if (m && scenarios.has(m[1]) && presetEl.value !== m[1]) preset(m[1]);
-  }
-  presetEl.addEventListener('change', () => {
-    if (presetEl.value) preset(presetEl.value);
-    else { unpreset(); told.facts = []; told.denied = []; work(); }
-  });
-  $('tax-year').addEventListener('change', e => { unpreset(); told.year = e.target.value; told.facts = []; told.denied = []; work(); });
-  $('tax-restart').addEventListener('click', () => { unpreset(); told.facts = []; told.denied = []; work(); });
 
   const hint = { name: 'a name', unit: 'an amount, such as 50,000', amount: 'an amount',
                  number: 'a number', date: 'a date, 2018-06-30', period: 'a month, 2018-06' };
@@ -434,13 +395,11 @@
       input.placeholder = hint[k] || '';
       if (k === 'date') input.type = 'date';             // the browser's own picker, which gives 2018-06-30
       if (k === 'unit' || k === 'amount' || k === 'number') input.inputMode = 'decimal';
-      if (k === 'name') { input.setAttribute('list', 'tax-names'); input.autocomplete = 'off'; }
+      if (k === 'name') { input.setAttribute('list', 'answer-names'); input.autocomplete = 'off'; }
     }
     l.append(input);
     return [l, input];
   }
-  // a name as src/form.rs writes it, to tell whether one typed is one already given
-  const asName = s => (s.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join('_');
   /** A name that takes you to where it is written on the sheets, or plain where it is not on them. */
   function lead(text, at) {
     if (!at || !plane.hasLine(at.path, at.line)) return document.createTextNode(text);
@@ -450,135 +409,709 @@
     b.addEventListener('click', () => plane.goToLine(at.path, at.line));
     return b;
   }
-  function card(q) {
-    const box = document.createElement('div'), fields = document.createElement('div'), problem = document.createElement('div');
-    box.className = q.stub ? 'q stub' : 'q'; fields.className = 'fields'; problem.className = 'problem';
-    // the question in words; the declaration's gloss, as the rules have it, under it to open
-    const text = q.text || q.gloss || q.pred;
-    // the question itself as the heading; what follows it, which says how to answer, under it
-    const ask = text.match(/^(.*?\?)\s+(.+)$/s);
-    const gloss = document.createElement('div'); gloss.className = 'gloss';
-    gloss.textContent = (ask ? ask[1] : text).replace(/^./, c => c.toUpperCase());
-    const head = [gloss];
-    if (ask) head.push(Object.assign(document.createElement('div'), { className: 'help', textContent: ask[2] }));
-    if (q.gloss && q.gloss !== text) {
-      const rules = document.createElement('details'); rules.className = 'rules';
-      rules.append(Object.assign(document.createElement('summary'), { textContent: 'As the rules put it' }),
-                   Object.assign(document.createElement('p'), { textContent: q.gloss }));
-      head.push(rules);
-    }
-    // asked again where every one counts: what is given so far, and whether there is more
-    if (q.more) {
-      const given = document.createElement('ul'); given.className = 'given';
-      given.append(...q.given.map(g => Object.assign(document.createElement('li'),
-        { textContent: [...g.args.map(a => a.replace(/_/g, ' ')), g.value].filter(Boolean).join(', ') })));
-      head.push(given, Object.assign(document.createElement('div'), { className: 'more', textContent: 'Any more?' }));
-    }
-    // the fact's name leads to where it is declared, and the rule that asks for it to that rule
-    const atom = document.createElement('div'); atom.className = 'atom';
-    atom.append(lead(q.pred, q.declared), q.key.slice(q.pred.length) + (q.value ? ` = ${q.value.name}?` : '?'));
-    if (q.needed_by) atom.append('   needed by ', lead(q.needed_by.label, q.needed_by));
-    const inputs = q.args.map(a => a.value === null ? field(a) : null);
-    for (const pair of inputs) if (pair) fields.append(pair[0]);
-    const valueInput = q.value ? field(q.value) : null;
-    if (valueInput) fields.append(valueInput[0]);
-    const free = inputs.some(Boolean);
-    const yes = Object.assign(document.createElement('button'), { type: 'button', className: 'act', textContent: q.more ? 'Add' : q.value ? 'Enter' : 'Yes' });
-    const no = Object.assign(document.createElement('button'), { type: 'button', className: 'act quiet', textContent: q.more ? 'No more' : q.value || free ? 'None' : 'No' });
-    // where none means something, as December 31 does for when a year ends, it is the answer
-    // offered first, and what is entered is the other day
-    if (q.none && !q.more) { no.textContent = q.none; no.className = 'act'; yes.className = 'act quiet'; }
-    yes.addEventListener('click', () => {
-      const args = q.args.map((a, i) => a.value !== null ? a.value : inputs[i][1].value.trim());
-      if (args.some(a => !a) || (valueInput && !valueInput[1].value.trim())) { problem.textContent = q.more ? 'Fill in each field, or answer no more.' : 'Fill in each field, or answer none.'; return; }
-      const open = q.args.map((a, i) => a.value === null ? asName(args[i]) : null).filter(a => a !== null);
-      if (q.given.some(g => g.args.join() === open.join())) {
-        problem.textContent = `${open.join(', ').replace(/_/g, ' ')} is given already: give this one another name, or take that one back below.`;
-        return;
-      }
-      told.facts.push({ pred: q.pred, args, value: valueInput ? valueInput[1].value.trim() : null, shown: q.key, stub: !!q.stub });
-      work();
+  const onCanvas = (e, f) => { const box = canvas.getBoundingClientRect(); return f(e.pointerId, e.clientX - box.left, e.clientY - box.top); };
+  /** A sheet laid over the plane, a ledger: it grows to hold what it says, and the plane
+      with it; over it, the wheel zooms the plane; a drag on it, but not on a field or a control, moves
+      the plane; two fingers pinch it, wherever they land, on the sheet or off it. */
+  function overPlane(el) {
+    new ResizeObserver(() => { if (el.isConnected) plane.formHeight(el.id, el.offsetHeight); }).observe(el);
+    el.addEventListener('wheel', e => {
+      e.preventDefault();
+      const box = canvas.getBoundingClientRect();
+      plane.wheel(e.clientX - box.left, e.clientY - box.top, e.deltaY, e.deltaMode, e.ctrlKey);
+    }, { passive: false });
+    el.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const still = !!e.target.closest('.goal, .preset, button, a, input, select, label, summary, pre');
+      if (!still) el.setPointerCapture(e.pointerId);
+      onCanvas(e, (id, x, y) => plane.press(id, x, y, still));
     });
-    no.addEventListener('click', () => { told.denied.push({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key, said: q.none }); work(); });
-    for (const pair of [...inputs, valueInput]) if (pair) pair[1].addEventListener('keydown', e => { if (e.key === 'Enter') yes.click(); });
-    if (q.none && !q.more) fields.prepend(no, Object.assign(document.createElement('span'), { className: 'or', textContent: 'or' }));
-    fields.append(yes);
-    if (!(q.none && !q.more)) fields.append(no);
-    if (q.stub) {        // law not encoded yet: what is entered is assumed, and the proof says so
-      const note = document.createElement('div'); note.className = 'stub-note';
-      note.textContent = 'Not encoded yet. The law that defines this is still to be written, so what you enter is assumed.';
-      box.append(...head, note, atom, fields, problem);
-    } else box.append(...head, atom, fields, problem);
-    return box;
+    el.addEventListener('pointermove', e => onCanvas(e, plane.moveTo));
+    const drop = e => plane.release(e.pointerId);
+    el.addEventListener('pointerup', drop);
+    el.addEventListener('pointercancel', drop);
   }
-  function list() {
-    const items = [...told.facts.map((f, i) => [`${f.shown}${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`, () => told.facts.splice(i, 1), f.stub]),
-                   ...told.denied.map((d, i) => [d.said ? `${d.shown}: ${d.said}` : `no ${d.shown}`, () => told.denied.splice(i, 1)])];
-    sheet.querySelector('.told-head').hidden = !items.length;
-    toldEl.replaceChildren(...items.map(([text, drop, isStub]) => {
-      const li = document.createElement('li'), b = document.createElement('button');
-      if (isStub) li.className = 'stub';
-      b.type = 'button'; b.textContent = 'take back';
-      b.addEventListener('click', () => { drop(); work(); });
-      li.append(text, b);
-      return li;
+  // a pinch takes over from the field under a finger
+  plane.onPinch = () => { if (document.activeElement && document.activeElement.closest('.ledger-sheet, .ask')) document.activeElement.blur(); };
+
+
+  // ---- working out any term on the plane: the way from it down the rules to what is still to be asked
+
+  // A goal is chosen from the list a name makes (a right click on it, or a click), or is one of the
+  // examples, and is worked out on a ledger: a sheet of its own, laid on the plane to the right of the pages, that
+  // keeps the answers given toward it. A ledger chosen (a click on it) is the one the plane shows the
+  // way of: the goal's block starred, each fact still to be asked marked, and threads from the goal
+  // down each rule on the way to what it asks. One card, beside the block that declares it, asks what
+  // that block asks; a click on another mark goes to what that one asks, a click elsewhere on the
+  // plane puts the card away, and one on a mark or the star brings it back. Each answer goes on to
+  // the next, and when nothing is left, back to the goal, with what it comes to. The card's ✕ puts
+  // the way away, and the ledger stays, to be chosen again; it is deleted from the ledger itself.
+  // Ledgers are kept in this browser, to be there on the next visit.
+  const askEl = $('ask-card'), askIn = askEl.firstElementChild;
+  const ledgers = [];          // { id, goal, facts, denied, result, asked, lastGiven, el, laid }
+  // ledger: the one chosen; away: the card put away; note: what the interpreter last said that is
+  // not a question or the goal (starting, or an answer not taken)
+  const trailing = { ledger: null, current: null, currentAt: null, fresh: false, stay: false, away: false, note: '', hold: false, drafts: {}, reopen: null, stating: {} };
+  const goalText = g => `${g.pred}(${g.args.map(a => a === null ? '?' : a).join(', ')})`;
+  /** Whether two goals are the same as the rules read them: a name as an answer writes it, Brandon as brandon. */
+  const asName = a => a === null ? '?' : /^[A-Za-z]/.test(String(a)) ? String(a).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') : String(a).trim();
+  const sameGoal = (g, h) => g.pred === h.pred && g.args.length === h.args.length && g.args.every((a, i) => asName(a) === asName(h.args[i]));
+  const goalAddress = g => `trace/${g.pred}(${g.args.map(a => a === null ? '?' : a).join(',')})`;
+  /** A ledger's address: an example's, #example/ and its name; any other's, #trace/ and its goal. */
+  const ledgerAddress = L => L.example ? `example/${L.example}` : goalAddress(L.goal);
+  /** A goal from its address, as earned_income_32(you,2024), with ? for an argument left open. */
+  function goalFrom(text) {
+    const m = /^\s*(\w+)\s*\((.*)\)\s*$/.exec(text);
+    if (!m) return null;
+    return { pred: m[1], args: m[2].trim() ? m[2].split(',').map(a => a.trim()).map(a => a === '?' || !a ? null : a) : [] };
+  }
+  /** The year the goal is for, where it names one; YEAR, where it does not. */
+  const yearOf = goal => goal.args.find(a => a && /^(19|20)\d\d$/.test(a)) || YEAR;
+  // each ledger kept under a key of its own, so that two pages open at once keep each other's
+  const STORE = 'bracton-ledger:';
+  function save(L) {
+    try { localStorage.setItem(STORE + L.id, JSON.stringify({ id: L.id, made: L.made, goal: L.goal, goals: L.goals, facts: L.facts, denied: L.denied, example: L.example })); }
+    catch (e) { /* a browser that keeps nothing: the ledgers last as long as the page */ }
+  }
+  function forget(L) { try { localStorage.removeItem(STORE + L.id); } catch (e) { /* as above */ } }
+  function newLedger(goal, seed, id, made, goals) {
+    const L = { id: id || `ledger-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, made: made || Date.now(),
+                goals: goals && goals.length ? goals : [goal],
+                facts: seed ? JSON.parse(JSON.stringify(seed.facts)) : [], denied: seed ? JSON.parse(JSON.stringify(seed.denied)) : [],
+                result: null, results: [], asked: 0, lastGiven: null, el: null, laid: false };
+    // its first goal: what it is named and found by
+    Object.defineProperty(L, 'goal', { get() { return this.goals[0]; } });
+    ledgers.push(L);
+    return L;
+  }
+  /** Work a goal out on a new ledger, seeded with answers if there are some, and choose it. */
+  function startTrail(goal, fromAddress, stay, seed, example) {
+    const L = newLedger(goal, seed);
+    if (example) L.example = example;
+    save(L);
+    chooseLedger(L, fromAddress, stay);
+  }
+  /** Choose a ledger: the plane shows its way, and its card asks. Where it is chosen in place (stay),
+      the plane is not moved, and the card is put away until a mark, the star or the ledger is clicked.
+      A ledger worked out already is not asked again: its answers are as they were. */
+  function chooseLedger(L, fromAddress, stay) {
+    const was = trailing.ledger;
+    // chosen in place, the plane shows the way and the card waits, put away, for a mark or the star
+    Object.assign(trailing, { ledger: L, current: null, currentAt: null, fresh: true, stay: !!stay, away: false, note: '', drafts: {}, reopen: null, stating: {} });
+    closeSlot(false);
+    if (was && was !== L) drawLedger(was);
+    plane.setTrail(null);
+    if (!fromAddress) went(ledgerAddress(L));
+    if (L.result) { drawLedger(L); trailShown(L); } else askLedger(L);
+  }
+  /** Put the way away: nothing chosen, the card gone; the ledger stays. */
+  function stopTrail() {
+    closeSlot(false);
+    trailing.stating = {}; trailing.drafts = {};
+    const L = trailing.ledger;
+    trailing.ledger = null;
+    askEl.hidden = true;
+    plane.setTrail(null);
+    if (L) drawLedger(L);
+    // the address no longer names it, so that a reload does not choose it again
+    if (/^(trace|example)\//.test(place())) try { history.replaceState(history.state, '', address('')); } catch (e) { /* as above */ }
+    canvas.focus();
+  }
+  function deleteLedger(L) {
+    if (trailing.ledger === L) stopTrail();
+    ledgers.splice(ledgers.indexOf(L), 1);
+    L.asked++;
+    plane.removeSheet(L.id);
+    if (L.el) L.el.remove();
+    forget(L);
+  }
+  /** The goal the address names, #trace/ and the goal: its ledger chosen, or one made for it. False
+      if the address names none. */
+  function trailFromAddress(stay) {
+    const p = place();
+    if (p.startsWith('form/')) {          // a link to the questionnaire as it was, filled in from a scenario: that example
+      try { history.replaceState(history.state, '', address('example/' + p.slice(5))); } catch (e) { /* as above */ }
+      showExample(p.slice(5), true, stay);
+      return true;
+    }
+    if (p.startsWith('example/')) { showExample(p.slice(8), true, stay); return true; }
+    if (!p.startsWith('trace/')) return false;
+    const g = goalFrom(p.slice(6));
+    if (!g) return false;
+    if (trailing.ledger && !trailing.ledger.example && sameGoal(trailing.ledger.goal, g)) return true;
+    const L = ledgers.find(x => !x.example && sameGoal(x.goal, g));
+    if (L) chooseLedger(L, true, stay); else startTrail(g, true, stay);
+    return true;
+  }
+  /** Ask the interpreter what a ledger comes to, and what it still asks. */
+  function askLedger(L) {
+    const id = ++L.asked;
+    if (!L.result && trailing.ledger === L) noted(answered ? 'Working it out…' : 'Starting the interpreter in this page: a few megabytes to fetch the first time…');
+    Promise.all(L.goals.map(goal => request({ year: yearOf(goal), goal, facts: L.facts, denied: L.denied })))
+      .then(replies => { if (id === L.asked) ledgerHeard(L, together(L, replies)); });
+  }
+  /** What a ledger's goals come to, asked of each on the same answers, as one reply: each goal's own
+      kept apart (L.results); what they ask, each question once, with the goal it was first come to
+      from; what each rule on the way binds; and the ledger the answers make, with each file any goal
+      uses. A goal that cannot be worked out, beside others, is taken out of the ledger, and said so. */
+  function together(L, replies) {
+    const error = replies.find(r => r.error);
+    if (error) return error;
+    let results = replies.map(r => r.result);
+    const refused = results.find(r => r && r.problem && !r.goal_problem);
+    if (refused) return { result: refused };
+    const bad = results.map((r, i) => r && r.goal_problem ? i : -1).filter(i => i >= 0);
+    if (bad.length && bad.length < results.length) {
+      L.dropped = bad.map(i => `${goalText(L.goals[i])} cannot be worked out: ${results[i].problem}.`).join(' ');
+      L.goals = L.goals.filter((_, i) => !bad.includes(i));
+      results = results.filter((_, i) => !bad.includes(i));
+      save(L);
+    } else if (bad.length) return { result: results[bad[0]] };
+    L.results = results;
+    // each goal as the rules read it: Brandon typed is the name brandon, as every answer writes it
+    let renamed = false;
+    results.forEach((r, i) => {
+      const read = r.goal_args;
+      if (read && read.some((a, j) => a !== null && String(a) !== String(L.goals[i].args[j]))) {
+        L.goals[i] = Object.assign({}, L.goals[i], { args: read });
+        renamed = true;
+      }
+    });
+    if (renamed) { save(L); if (trailing.ledger === L && /^trace\//.test(place())) try { history.replaceState(history.state, '', address(ledgerAddress(L))); } catch (e) { /* as above */ } }
+    const questions = [];
+    // each question once, as the first goal asks it; required where any goal needs it
+    results.forEach((r, g) => (r.questions || []).forEach(q => {
+      const had = questions.find(x => x.key === q.key);
+      if (had) had.required = had.required || !!q.required;
+      else questions.push(Object.assign({}, q, { goal: g }));
     }));
+    const uses = [...new Set(results.flatMap(r => (r.ledger || '').match(/^use .*$/gm) || []))];
+    const ledger = (results[0].ledger || '').replace(/(^use .*\n)+/m, uses.join('\n') + '\n');
+    return { result: Object.assign({}, results[0], { questions, ledger, bound: results.flatMap(r => r.bound || []),
+                                                     names: [...new Set(results.flatMap(r => r.names || []))] }) };
   }
-  function shown({ result, error }) {
+  function ledgerHeard(L, { result, error }) {
     answered = true;
-    if (error) { say(`<span class="note">The interpreter did not run: ${esc(error)}</span>`); return; }
-    if (!result) return;
-    if (result.problem) { told.facts.pop(); say(`<span class="note">${esc(result.problem)}. That answer was not taken.</span>`); return; }
-    sheet.querySelector('.ledger').textContent = result.ledger || '';
-    $('tax-names').replaceChildren(...(result.names || []).map(n => new Option(n.replace(/_/g, ' '), n.replace(/_/g, ' '))));
-    list();
-    const qs = result.questions || [];
-    askedEl.replaceChildren(...(qs.length ? [Object.assign(document.createElement('h3'), { textContent: `Still to be asked: ${qs.length}` })] : []), ...qs.map(card));
-    sheet.querySelector('.how-head').hidden = !!qs.length;
-    if (qs.length) {
-      say(`<span class="note">${esc(result.goal)} rests on what is asked below. Answer any of them; more may follow.</span>`);
-      proof.replaceChildren();
+    const on = trailing.ledger === L;
+    if (error) {
+      // an answer the interpreter could not run with is not kept, so the ledger is never stuck on it
+      const i = L.facts.indexOf(L.lastGiven), taken = i >= 0;
+      if (taken) { L.facts.splice(i, 1); L.lastGiven = null; save(L); drawLedger(L); }
+      if (on) noted(`The interpreter did not run: ${error}${taken ? ' That answer was not taken.' : ''}`);
       return;
     }
-    const assumed = (result.assumed || []).length ? `<div class="stub-note">It rests on what was assumed where the law is not encoded yet: ${result.assumed.map(esc).join('; ')}.</div>` : '';
-    if (result.decided) say(`<div class="note">${esc(result.goal)}, as far as the rules are written:</div><div class="amount">${esc(result.amount)}</div>` + assumed);
-    else say(`<div class="open">Not decided</div>` + result.issues.map(i =>
-      `<div class="note">${esc(i.replace(/^not encoded: /, 'Open issue: ').replace(/: tax_imposed\(.*\)$/, '.'))}</div>`).join(''));
-    proof.replaceChildren(...result.proof.map(step => {
-      const li = document.createElement('li');
-      li.style.setProperty('--d', step.depth);
-      li.className = step.kind;
-      if (step.label !== undefined) {
-        const before = step.text.slice(0, step.at), after = step.text.slice(step.at + step.label.length);
-        const label = lead(step.label, step);
-        if (label.nodeType === 1) label.classList.add(step.kind === 'fact' || step.kind === 'stub' ? 'named' : 'rule');
-        li.append(before, label, after);
-      } else li.textContent = step.text;
-      return li;
-    }));
+    if (!result) return;
+    if (result.problem) {
+      if (result.goal_problem) {
+        // no such goal: a ledger just made for it, with nothing said yet, is not kept; one kept from
+        // before, or with answers, is never thrown away unasked: it stays, and says why
+        if (!L.restored && !L.facts.length && !L.denied.length) {
+          deleteLedger(L);
+          if (on) alone(`That cannot be worked out: ${result.problem}.`);
+          return;
+        }
+        L.problem = `That cannot be worked out: ${result.problem}.`;
+        lay(L); drawLedger(L);
+        if (on) noted(L.problem);
+        return;
+      }
+      const i = L.facts.indexOf(L.lastGiven);
+      if (i >= 0) L.facts.splice(i, 1);
+      L.lastGiven = null; save(L);
+      if (on) noted(`${result.problem}. That answer was not taken.`);
+      drawLedger(L);
+      return;
+    }
+    L.result = result; L.problem = null;
+    const dropped = L.dropped; L.dropped = null;
+    if (on) $('answer-names').replaceChildren(...(result.names || []).map(n => new Option(n.replace(/_/g, ' '), n.replace(/_/g, ' '))));
+    lay(L);
+    drawLedger(L);
+    if (on) { trailing.note = dropped || ''; trailShown(L); }
   }
-  // the sheet grows to hold what it says, and the plane with it
-  new ResizeObserver(() => plane.formHeight('tax-form', sheet.offsetHeight)).observe(sheet);
-  // over the sheet, the wheel zooms the plane; a drag on the sheet, but not on a field or a control,
-  // moves the plane; two fingers pinch it, wherever they land, on the sheet or off it
-  sheet.addEventListener('wheel', e => {
-    e.preventDefault();
-    const box = canvas.getBoundingClientRect();
-    plane.wheel(e.clientX - box.left, e.clientY - box.top, e.deltaY, e.deltaMode, e.ctrlKey);
-  }, { passive: false });
-  const onCanvas = (e, f) => { const box = canvas.getBoundingClientRect(); return f(e.pointerId, e.clientX - box.left, e.clientY - box.top); };
-  sheet.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    const still = !!e.target.closest('.goal, .preset, button, a, input, select, label, summary, pre');
-    if (!still) sheet.setPointerCapture(e.pointerId);
-    onCanvas(e, (id, x, y) => plane.press(id, x, y, still));
+  /** The ledger's sheet on the plane, level with its goal, once where the goal is written is known. */
+  function lay(L) {
+    if (L.laid) return;
+    L.laid = true;
+    const el = L.el = document.createElement('div');
+    el.className = 'ledger-sheet'; el.id = L.id; el.hidden = true;
+    el.setAttribute('role', 'region'); el.setAttribute('aria-label', `A ledger toward ${goalText(L.goal)}`);
+    canvas.after(el);
+    overPlane(el);
+    // a click on the ledger, not on a control and not at the end of a drag, chooses it, or, chosen, puts its way away
+    let down = null;
+    el.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+    el.addEventListener('click', e => {
+      if (e.target.closest('button, a, input, select, summary, li')) return;
+      if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+      if (trailing.ledger !== L) chooseLedger(L, false, true);     // where it is: the plane is not moved
+      else stopTrail();                                            // and a second click puts it away
+    });
+    const r = L.result, qs = (r && r.questions) || [];
+    plane.addSheet(L.id, 850, (r && (r.goal_at || (qs[0] && qs[0].chain[0]))) || null);
+  }
+  /** What a ledger shows: its goal, and what it comes to (or that it is incomplete); the ledger the
+      answers make, as Bracton; a bin to delete it,
+      and, folded, the answers, each leading by its name to the fact's declaration, with an ✕ to take it back. */
+  function drawLedger(L) {
+    const el = L.el;
+    if (!el) return;
+    const r = L.result;
+    el.classList.toggle('on', trailing.ledger === L);
+    const bin = Object.assign(document.createElement('button'), { type: 'button', className: 'bin', title: 'Delete this ledger' });
+    bin.setAttribute('aria-label', 'Delete this ledger');
+    bin.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" '
+      + 'stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+    bin.addEventListener('click', () => deleteLedger(L));
+    const head = Object.assign(document.createElement('div'), { className: 'kicker',
+      textContent: L.example ? `Example: Direct File's ${L.example}` : 'Working out' });
+    const parts = [bin, head];
+    L.goals.forEach((g, i) => {
+      const ri = L.results[i] || (i === 0 ? r : null);
+      parts.push(Object.assign(document.createElement('h2'), { textContent: ri ? ri.goal : goalText(g) }));
+      if (ri) parts.push(outcome(ri));
+    });
+    if (!r && L.problem) parts.push(Object.assign(document.createElement('div'), { className: 'outcome', textContent: L.problem }));
+    if (r && r.ledger) parts.push(Object.assign(document.createElement('pre'), { className: 'ledger', textContent: r.ledger.trim() }));
+    // each answer as [what it says before the name, the name, after it]: the name leads to its declaration
+    const items = [...L.facts.map((f, i) => [['', f.pred, `(${f.args.join(', ')})${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`],
+                                             () => L.facts.splice(i, 1), f.stub]),
+                   ...L.denied.map((d, i) => [[`${d.said || 'no'}: `, d.pred, d.shown.slice(d.pred.length)], () => L.denied.splice(i, 1), false])];
+    if (items.length) {
+      const said = document.createElement('ul'), d = document.createElement('details');
+      said.className = 'told';
+      for (const [[before, name, after], takeBack, stub] of items) {
+        const li = document.createElement('li'), span = document.createElement('span');
+        span.append(before, lead(name, plane.declaredAt(name)), after);
+        if (stub) span.className = 'stub';
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'drop', textContent: '✕', title: 'Take this answer back' });
+        b.setAttribute('aria-label', `Take back ${before}${name}${after}`);
+        b.addEventListener('click', () => { takeBack(); changedLedger(L); });
+        li.append(span, b); said.append(li);
+      }
+      d.open = !!L.open;
+      d.addEventListener('toggle', () => { L.open = d.open; });
+      d.append(Object.assign(document.createElement('summary'), { textContent: 'Answers' }), said);
+      parts.push(d);
+    }
+    el.replaceChildren(...parts);
+  }
+  /** What the ledger comes to, under its goal: incomplete while something is still to be asked; once
+      nothing is, the answer: the amount, whether it holds, or, with an argument left open, what is found. */
+  function outcome(r) {
+    const out = document.createElement('div'), big = (cls, text) => Object.assign(document.createElement('div'), { className: cls, textContent: text });
+    out.className = 'outcome';
+    // incomplete while a question it needs is open; the rest may be left blank, and it comes to
+    // what it comes to with them so
+    const qs = r.questions || [];
+    if (qs.some(q => q.required) || r.decided === undefined && !r.found) { out.classList.add('incomplete'); out.append(big('word', 'Incomplete')); return out; }
+    if (r.decided === undefined) {
+      const found = r.found || [];
+      out.append(big('word', found.length ? `${found.length} found` : 'None found'));
+      for (const f of found) out.append(big('found', f.shown + (f.amount !== null ? ` = ${f.amount}` : '') + (f.decided ? '' : ' (not decided)')));
+    } else if (!r.decided) out.append(big('word', 'Not decided'));
+    else out.append(big(r.amount !== null ? 'amount' : 'word', r.amount !== null ? r.amount : r.valued ? 'No amount' : r.holds ? 'Holds' : 'Does not hold'));
+    if (qs.length) out.append(big('blanks', `${qs.length === 1 ? 'One question' : `${qs.length} questions`} still open may be left blank, and ${qs.length === 1 ? 'is' : 'are'} taken so`));
+    return out;
+  }
+  /** A ledger's answers have changed: kept, drawn, and asked again. */
+  function changedLedger(L) { save(L); drawLedger(L); askLedger(L); }
+  /** Where the card's answers go: the ledger chosen. */
+  const toLedger = {
+    give: fact => { const L = trailing.ledger; if (!L) return; L.lastGiven = fact; L.facts.push(fact); changedLedger(L); },
+    deny: d => { const L = trailing.ledger; if (!L) return; L.denied.push(d); changedLedger(L); },
+  };
+  /** The card with only something to say, and a way to close it, where there is no ledger to show. */
+  function alone(text) {
+    const top = document.createElement('div'), x = Object.assign(document.createElement('button'),
+      { type: 'button', className: 'stop', textContent: '✕', ariaLabel: 'Close', onclick: () => { askEl.hidden = true; } });
+    top.className = 'bar-top';
+    top.append('', Object.assign(document.createElement('span'), { className: 'acts' }));
+    top.lastChild.append(x);
+    askIn.replaceChildren(top, Object.assign(document.createElement('div'), { className: 'said', textContent: text }));
+    askEl.anchor = null; askEl.hidden = false;
+    placeAsk();
+  }
+  /** What the interpreter says that is not a question: on the card, over the question if there is one. */
+  function noted(text) {
+    trailing.note = text;
+    showCard();
+  }
+  /** The ledger chosen has been worked out again: the way drawn, the card, and where to look. */
+  function trailShown(L) {
+    const result = L.result, qs = result.questions || [], before = trailing.current, beforeAt = trailing.currentAt;
+    // the question answered gone, the next asked by the same block, if there is one; else the first
+    if (!qs.some(q => q.key === trailing.current)) {
+      const same = trailing.currentAt && qs.find(q => sameBlock(q.declared, trailing.currentAt));
+      trailing.current = same ? same.key : qs.length ? qs[0].key : null;
+    }
+    trailing.currentAt = (qs.find(q => q.key === trailing.current) || {}).declared || null;
+    drawTrail();
+    showCard();
+    reopen();
+    if (trailing.hold) { trailing.hold = false; trailing.fresh = false; return; }
+    // where to look: the whole way, at first, or the ledger, where nothing is left to ask; then each
+    // question as it comes; and when the last is answered, nowhere new
+    if (trailing.fresh) { trailing.fresh = false; if (trailing.stay) trailing.stay = false; else if (qs.length) plane.flyToTrail(); else if (L.el) plane.toForm(L.id); }
+    else if (trailing.away) return;
+    else if (trailing.current !== before && !sameBlock(trailing.currentAt, beforeAt)) toQuestion(trailing.current);
+  }
+  function drawTrail() {
+    const L = trailing.ledger, r = L && L.result;
+    if (!L) {                                   // no ledger: only a term being filled in, to work it out
+      plane.setTrail(Object.keys(trailing.stating).length ? { goals: [], questions: [], asking: askingOf([]) } : null);
+      return;
+    }
+    if (!r) return;
+    const qs = r.questions || [], said = saidOf(L), asking = askingOf(qs);
+    inline(asking, said);
+    plane.setTrail({ goals: goalsOf(L), current: trailing.current, sheet: L.id,
+                     questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared, goal: q.goal || 0, required: !!q.required })), said,
+                     asking, bound: r.bound || [] });
+  }
+  /** A question that asks for more, with one argument open and no value: the answers it has had,
+      those that agree with what it knows, written in its open slot, one after another, rather than
+      each on a line of its own (as the months of full_time_student are). */
+  function inline(asking, said) {
+    for (const q of asking) {
+      if (!q.more || q.value) continue;
+      const open = q.args.map((a, i) => a.value === null || a.value === undefined ? i : -1).filter(i => i >= 0);
+      const group = said.find(g => g.pred === q.pred);
+      if (open.length !== 1 || !group) continue;
+      const j = open[0];
+      const mine = group.rows.filter(r => r.value === null && r.args.length === q.args.length
+        && r.args.every((v, i) => i === j || String(v) === String(q.args[i].value)));
+      q.inline = mine.map(r => ({ id: r.id, text: r.args[j] }));
+      q.given = mine.length;
+      group.rows = group.rows.filter(r => !mine.includes(r));
+    }
+  }
+  /** What the plane writes on the facts' declarations: each question still asked, the arguments the
+      rules know and the slots left open, each with what is drafted in it, all to be changed; and each
+      fact being stated that nobody asked about, its slots as drafted. At the end of each, what answers
+      it at once: yes, for a question all of whose arguments are known and which takes no value; leave
+      blank (no more, where more than one counts), which says no and puts nothing in the ledger; and,
+      for a fact being stated, cancel. */
+  function askingOf(qs) {
+    const asked = qs.map(q => {
+      const draft = trailing.drafts[q.key] || {}, open = q.args.some(a => a.value === null) || !!q.value;
+      const chips = [...(open ? [] : [{ label: 'yes', act: 'yes' }]), { label: q.more ? 'no more' : q.none || 'leave blank', act: 'no' }];
+      return { key: q.key, pred: q.pred, more: !!q.more, given: 0, required: !!q.required,
+               args: q.args.map((a, i) => ({ value: a.value, name: a.name, draft: draft[i] || '' })),
+               value: q.value ? { name: q.value.name, draft: draft.value || '' } : null, chips };
+    });
+    const stating = Object.values(trailing.stating).filter(t => !qs.some(q => q.pred === t.pred)).map(t => {
+      const draft = trailing.drafts[t.key] || {};
+      return { key: t.key, pred: t.pred, tmpl: true,
+               args: t.params.map((p, i) => ({ value: null, name: p.name, draft: draft[i] || '' })),
+               value: t.value ? { name: t.value, draft: draft.value || '' } : null, chips: [{ label: 'cancel', act: 'cancel' }] };
+    });
+    return [...asked, ...stating];
+  }
+  /** A question, or a fact being stated, by its key: its arguments, as fields would ask them, those
+      known with their values; its value, if it takes one; and what kind of answer it is. */
+  function asking(key) {
+    const q = questions().find(x => x.key === key);
+    if (q) return q;
+    const t = Object.values(trailing.stating).find(x => x.key === key);
+    if (!t) return null;
+    if (t.term) return { key: t.key, pred: t.pred, stating: true, term: true, args: t.params.map(p => ({ name: p.name, describe: p.type || '', kind: /year/i.test(p.name) ? 'number' : 'name', value: null })), value: null };
+    const spec = p => {
+      const m = /^one\s+of\s*\((.*)\)$/.exec(p.type || '');
+      const choices = m ? m[1].split(',').map(c => c.trim().replace(/^:/, '')).filter(Boolean).map(c => ({ value: c, label: c.replace(/_/g, ' ') })) : null;
+      return { name: p.name, describe: p.type || '', kind: /year/i.test(p.name) ? 'number' : /amount/i.test(p.name) ? 'unit' : /day|date/i.test(p.name) ? 'date' : 'name', choices, value: null };
+    };
+    return { key: t.key, pred: t.pred, stub: t.stub, stating: true, args: t.params.map(spec), value: t.value ? spec({ name: t.value, type: '' }) : null };
+  }
+  /** A ledger's goals, for the plane: each where it is written, filled in with what it comes to, or
+      ? while something is still asked; one with an argument left open, once each it is found for. */
+  function goalsOf(L) {
+    const out = [], many = L.goals.length > 1;
+    L.goals.forEach((g, i) => {
+      const r = L.results[i] || (i === 0 ? L.result : null), qs = (r && r.questions) || [];
+      const at = r && (r.goal_at || (qs[0] && qs[0].chain[0])) || null;
+      const args = g.args.map(a => a === null ? '?' : String(a));
+      const row = (a, value) => out.push({ at, key: 'goal' + i, args: a, value, keep: !many });
+      if (!r || qs.some(q => q.required) || r.decided === undefined && !r.found) row(args, null);
+      else if (r.decided === undefined) {
+        const found = r.found || [];
+        if (!found.length) row(args, 'none');
+        for (const f of found) row((f.shown.match(/\((.*)\)$/) || [, ''])[1].split(', '), f.amount !== null ? f.amount : 'holds');
+      } else row(args, r.amount !== null ? r.amount : r.valued ? 'none' : r.holds ? 'holds' : 'does not hold');
+    });
+    return out;
+  }
+  /** What a ledger says of each fact, for the plane to fill its declaration in with: each answer by
+      its arguments and its value, as the ledger reads them, and each answer no by its pattern (null
+      where it is left open); each with an id, f and its place among the answers, or d among the nos.
+      A no that only closes off more of what is answered ("no more") says nothing new there. */
+  function saidOf(L) {
+    const r = L.result, typed = (r && r.facts) || [], by = new Map();
+    const of = pred => { if (!by.has(pred)) by.set(pred, { pred, rows: [], nos: [] }); return by.get(pred); };
+    const same = (x, y) => x.length === y.length && x.every((v, i) => String(v) === String(y[i]));
+    // the interpreter reads each answer in turn, a name as it writes names (Brandon is brandon): each
+    // answer is the one it read in its place
+    L.facts.forEach((f, i) => {
+      const t = typed.length === L.facts.length && typed[i] && typed[i].pred === f.pred ? typed[i]
+        : typed.find(x => x.pred === f.pred && same(x.args, f.args));
+      if (r && !t) return;
+      of(f.pred).rows.push({ id: 'f' + i, args: (t || f).args.map(String), value: t ? (t.value === null ? null : String(t.value)) : f.value || null });
+    });
+    L.denied.forEach((d, i) => {
+      const more = typed.some(f => f.pred === d.pred && d.pattern.every((a, j) => a === null || String(a) === String(f.args[j])));
+      if (!more) of(d.pred).nos.push({ id: 'd' + i, args: d.pattern.map(a => a === null ? null : String(a)) });
+    });
+    return [...by.values()];
+  }
+  // What the plane draws on a declaration answers taps: a slot opens a field over it, to fill in; a
+  // chip answers the question at once (yes, no, none); a pill of an answer given asks it again, the
+  // answer taken back and the field opened on that pill, what was said kept in the rest; an ✕ takes
+  // the answer back. None of them moves the plane.
+  plane.onsaid = hit => {
+    const L = trailing.ledger;
+    if (hit.kind === 'slot') return editSlot(hit.key, hit.slot, hit.rect);
+    if (hit.kind === 'chip') return answerNow(hit.key, hit.act);
+    if (hit.kind === 'param' && !L && !hit.decl.term) return;
+    if (!L && hit.kind !== 'param') return;
+    if (hit.kind === 'dropgoal') {              // a goal taken out of the ledger, beside the others
+      const i = +hit.id.replace('goal', '');
+      if (L.goals.length > 1 && L.goals[i]) { L.goals.splice(i, 1); save(L); trailing.hold = true; changedLedger(L); }
+      return;
+    }
+    if (hit.kind === 'param') {                 // any fact, stated: its line, its slots, and the field on the one tapped
+      const d = hit.decl, key = 'state:' + d.pred;
+      trailing.stating[d.pred] = { key, pred: d.pred, stub: d.stub, term: d.term, params: d.params, value: d.value };
+      trailing.drafts[key] = trailing.drafts[key] || {};
+      drawTrail();
+      requestAnimationFrame(() => requestAnimationFrame(() => { const at = plane.slotAt(key, hit.slot); if (at) editSlot(key, hit.slot, at); }));
+      return;
+    }
+    const fact = hit.id[0] === 'f', list = fact ? L.facts : L.denied, a = list[+hit.id.slice(1)];
+    if (!a) return;
+    list.splice(+hit.id.slice(1), 1);
+    // an answer taken back, and with it a "no more" that closed off only what it was one of: else that
+    // would be left saying there was none
+    if (fact) {
+      const covers = (d, f) => d.pred === f.pred && d.pattern.every((v, i) => v === null || String(v) === String(f.args[i]));
+      L.denied = L.denied.filter(d => !covers(d, a) || L.facts.some(f => covers(d, f)));
+    }
+    if (hit.kind === 'again') trailing.reopen = { answer: a, fact, slot: hit.slot };
+    trailing.hold = true;
+    drawTrail();
+    changedLedger(L);
+  };
+  const questions = () => (trailing.ledger && trailing.ledger.result && trailing.ledger.result.questions) || [];
+  const sameBlock = (a, b) => !!a && !!b && a.path === b.path && a.line === b.line;
+  /** A term with its arguments filled in: worked out, as a goal of the ledger chosen, beside its others,
+      on the same answers; or, with none chosen, of a new ledger. */
+  function addGoal(goal) {
+    const L = trailing.ledger;
+    if (!L) return startTrail(goal);
+    if (L.goals.some(g => sameGoal(g, goal))) return;
+    L.goals.push(goal);
+    save(L);
+    trailing.hold = true;
+    changedLedger(L);
+  }
+  /** A question answered at once: yes, with its arguments all known; or no (none, no more). */
+  function answerNow(key, act) {
+    const q = asking(key);
+    if (!q) return;
+    closeSlot(false);
+    if (act === 'cancel') { delete trailing.stating[q.pred]; delete trailing.drafts[key]; drawTrail(); return; }
+    trailing.current = key; trailing.currentAt = q.declared;
+    delete trailing.drafts[key];
+    const d = trailing.drafts[key] || {};
+    if (!trailing.ledger) return;
+    if (act === 'yes') toLedger.give({ pred: q.pred, args: q.args.map((a, i) => d[i] || a.value), value: null, shown: q.key, stub: !!q.stub });
+    else toLedger.deny({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key, said: q.none });
+  }
+  // The field over a slot: one at a time, on the plane where the slot is drawn, moving with it.
+  const slotEl = document.createElement('div');
+  slotEl.className = 'slot-edit'; slotEl.hidden = true;
+  canvas.after(slotEl);
+  let editing = null;                           // { key, slot, input }
+  /** Open the field for a slot of a question: a list where the rules give the choices, a box otherwise. */
+  function editSlot(key, slot, rect) {
+    const q = asking(key);
+    if (!q) return;
+    closeSlot(true);
+    const spec = slot === 'value' ? q.value : q.args[slot];
+    if (!spec) return;
+    const [, input] = field(spec);
+    input.value = (trailing.drafts[key] || {})[slot] || (spec.value !== null && spec.value !== undefined ? String(spec.value) : '');
+    input.setAttribute('aria-label', `${spec.name}: ${spec.describe || ''}`);
+    input.title = spec.describe || spec.name;
+    editing = { key, slot, input };
+    slotEl.replaceChildren(input);
+    slotEl.hidden = false;
+    placeSlot(rect);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); fillSlot(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeSlot(true); canvas.focus(); }
+      else if (e.key === 'Tab') { e.preventDefault(); fillSlot(); }
+    });
+    if (input.tagName === 'SELECT') input.addEventListener('change', () => fillSlot());
+    input.addEventListener('blur', () => setTimeout(() => { if (editing && editing.input === input) closeSlot(true); }, 0));
+    input.focus({ preventScroll: true });
+    if (input.select) input.select();
+  }
+  /** Where the field lies: over its slot, as wide as it or wider, and as tall as a line there. */
+  function placeSlot(rect) {
+    if (!editing) return;
+    const r = rect || plane.slotAt(editing.key, editing.slot);
+    if (!r) { slotEl.style.visibility = 'hidden'; return; }
+    slotEl.style.visibility = '';
+    const h = Math.max(26, r.h + 6);
+    Object.assign(slotEl.style, { left: `${Math.round(r.x - 3)}px`, top: `${Math.round(r.y + r.h / 2 - h / 2)}px`,
+                                  minWidth: `${Math.max(150, Math.round(r.w + 6))}px`, height: `${Math.round(h)}px`,
+                                  fontSize: `${Math.max(13, Math.min(20, Math.round(r.h * 0.62)))}px` });
+  }
+  /** Put the field away; what is typed in it kept as a draft, if `keep`. */
+  function closeSlot(keep) {
+    if (!editing) return;
+    const { key, slot, input } = editing;
+    editing = null;
+    slotEl.hidden = true; slotEl.replaceChildren();
+    if (keep) {
+      const v = input.value.trim(), q = asking(key), known = q && slot !== 'value' && q.args[slot] ? q.args[slot].value : null;
+      const d = trailing.drafts[key] || (trailing.drafts[key] = {});
+      if (v && String(v) !== String(known)) d[slot] = v; else delete d[slot];
+      drawTrail();
+    }
+  }
+  /** A slot filled in: on to the next left empty, or, with none left, the answer given. */
+  function fillSlot() {
+    if (!editing) return;
+    const { key } = editing;
+    closeSlot(true);
+    const q = asking(key);
+    if (!q) return;
+    const d = trailing.drafts[key] || {};
+    const slots = [...q.args.map((a, i) => i), ...(q.value ? ['value'] : [])];
+    const empty = slots.find(i => !d[i] && (i === 'value' || q.args[i].value === null || q.args[i].value === undefined));
+    if (empty !== undefined) {
+      requestAnimationFrame(() => { const r = plane.slotAt(key, empty); if (r) editSlot(key, empty, r); });
+      return;
+    }
+    const args = q.args.map((a, i) => d[i] || a.value);
+    delete trailing.drafts[key];
+    if (q.stating) delete trailing.stating[q.pred];
+    if (q.term) { addGoal({ pred: q.pred, args }); return; }
+    else { trailing.current = key; trailing.currentAt = q.declared; }
+    if (q.stating) trailing.hold = true;
+    toLedger.give({ pred: q.pred, args, value: q.value ? d.value : null, shown: q.stating ? `${q.pred}(${args.join(', ')})` : q.key, stub: !!q.stub });
+  }
+  /** After an answer asked again comes back as a question (the one whose known arguments are the
+      answer's): what was said put back in its slots, and the field opened on the slot tapped, or on the
+      first, where the pill tapped was one the question already knows. */
+  function reopen() {
+    const r = trailing.reopen;
+    if (!r) return;
+    trailing.reopen = null;
+    const a = r.answer, args = r.fact ? a.args : a.pattern;
+    const q = questions().find(x => x.pred === a.pred && x.args.every((v, i) => v.value === null || String(v.value) === String(args[i])));
+    if (!q) return;
+    const draft = {};
+    if (r.fact) {
+      q.args.forEach((v, i) => { if (v.value === null && args[i] !== null) draft[i] = String(args[i]); });
+      if (q.value && a.value) draft.value = String(a.value);
+    }
+    trailing.drafts[q.key] = draft;
+    trailing.current = q.key;
+    drawTrail();
+    const slots = [...q.args.map((v, i) => v.value === null ? i : null).filter(i => i !== null), ...(q.value ? ['value'] : [])];
+    const slot = slots.includes(r.slot) ? r.slot : slots[0];
+    if (slot === undefined) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => { const at = plane.slotAt(q.key, slot); if (at) editSlot(q.key, slot, at); }));
+  }
+  // a tap on a mark brings its block into view; elsewhere on the plane, the field is put away
+  plane.onasking = keys => { trailing.current = keys[0]; toQuestion(keys[0]); };
+  plane.onspace = () => closeSlot(true);
+  canvas.addEventListener('keydown', e => { if (e.key === 'Escape' && trailing.ledger && !editing) stopTrail(); });
+  function toQuestion(key) {
+    const q = questions().find(x => x.key === key);
+    if (q && q.declared) plane.flyToLine(q.declared.path, q.declared.line);
+  }
+  /** The card: only what the interpreter says that is not a question (starting, an answer not
+      taken, a goal that cannot be worked out), with a way to close it. */
+  function showCard() {
+    const L = trailing.ledger;
+    if (!L || !trailing.note) { askEl.hidden = true; return; }
+    alone(trailing.note);
+  }
+  /** The card beside the block it asks about, on the side with room, and kept in view. */
+  function placeAsk() {
+    if (askEl.hidden) return;
+    const box = canvas.getBoundingClientRect(), r = askEl.getBoundingClientRect(), w = r.width, h = r.height;
+    const spot = askEl.anchor && plane.spotOf(askEl.anchor.path, askEl.anchor.line);
+    let x = box.width - w - 12, y = box.height - h - 12;          // where it is on no sheet: in the corner
+    if (spot) {
+      x = spot.right + 16; y = spot.y - 10;                       // beside the sheet; failing that, under the block
+      if (x + w > box.width - 12) {
+        x = spot.x + 24; y = spot.bottom + 12;
+        if (y + h > box.height - 12 && spot.y - h - 12 >= 12) y = spot.y - h - 12;      // or over it
+      }
+    }
+    x = Math.max(12, Math.min(x, box.width - w - 12));
+    y = Math.max(12, Math.min(y, box.height - h - 12));
+    askEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+  // ---- example ledgers: IRS Direct File's test scenarios, chosen from the bar, each a ledger for the
+  // tax with all its answers, as presets.json has them; its address is #example/ and its name
+  const examplesEl = $('examples');
+  {
+    const byStatus = new Map();
+    for (const p of (CODE.presets || {}).list || []) {
+      if (!byStatus.has(p.status)) byStatus.set(p.status, []);
+      byStatus.get(p.status).push(p);
+    }
+    for (const [status, list] of byStatus) {
+      const group = document.createElement('optgroup');
+      group.label = status.replace(/^./, c => c.toUpperCase());
+      group.append(...list.map(p => new Option(`${p.name} (${p.tax})`, p.name)));
+      examplesEl.append(group);
+    }
+    examplesEl.hidden = !byStatus.size;
+  }
+  examplesEl.addEventListener('change', () => {
+    const name = examplesEl.value;
+    examplesEl.value = '';
+    if (name) showExample(name, false, false);
   });
-  sheet.addEventListener('pointermove', e => onCanvas(e, plane.moveTo));
-  const drop = e => plane.release(e.pointerId);
-  sheet.addEventListener('pointerup', drop);
-  sheet.addEventListener('pointercancel', drop);
-  // a pinch takes over from the field under a finger
-  plane.onPinch = () => { if (sheet.contains(document.activeElement)) document.activeElement.blur(); };
+  /** An example's ledger: the one made for it already, or a new one with its answers; chosen. */
+  async function showExample(name, fromAddress, stay) {
+    if (trailing.ledger && trailing.ledger.example === name) return;
+    const kept = ledgers.find(L => L.example === name);
+    if (kept) return chooseLedger(kept, fromAddress, stay);
+    let all;
+    try { all = await loadPresets(); } catch (err) { alone(`The examples did not load: ${err.message}`); return; }
+    const p = all.find(x => x.name === name);
+    if (!p) { alone(`There is no example ${name}.`); return; }
+    if (ledgers.some(L => L.example === name)) return;           // made while the examples were fetched
+    startTrail({ pred: 'tax_imposed', args: ['you', '2024'] }, fromAddress, stay, p, name);
+  }
+  // the ledgers kept from the last visit, each worked out to be laid on the plane
+  try {
+    const kept = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(STORE)) try { kept.push(JSON.parse(localStorage.getItem(key))); } catch (e) { /* not one that can be read */ }
+    }
+    // kept before each had a key of its own: all under one, which is moved to theirs
+    const old = JSON.parse(localStorage.getItem('bracton-ledgers') || '[]');
+    for (const k of Array.isArray(old) ? old : []) if (k) kept.push(Object.assign({}, k, { id: null }));
+    localStorage.removeItem('bracton-ledgers');
+    kept.sort((a, b) => (a.made || 0) - (b.made || 0));
+    for (const k of kept) {
+      if (!k || !k.goal || !Array.isArray(k.facts) || !Array.isArray(k.denied)) continue;
+      const L = newLedger(k.goal, k, k.id, k.made, Array.isArray(k.goals) ? k.goals : null);
+      if (typeof k.example === 'string') L.example = k.example;
+      L.restored = true;
+      if (!k.id) save(L);
+    }
+  } catch (e) { /* none kept, or none that can be read */ }
+  new ResizeObserver(placeAsk).observe(askEl);
 
   // ---- the search, in the bar: the words of the title's pages, and the Bracton beside them
 
@@ -750,13 +1283,12 @@
 
   plane.onready = () => {
     const kept = history.state && history.state.view;    // a reload, or a page come back to: the view as it was left
-    if (kept) plane.setView(kept, true); else toPlace(place());
-    presetFromAddress();                                  // a scenario's link, or a reload on one
+    if (kept) { plane.setView(kept, true); trailFromAddress(true); } else toPlace(place());
+    for (const L of ledgers) if (!L.result && L !== trailing.ledger) askLedger(L);    // the ledgers kept, laid on the plane
   };
   window.addEventListener('popstate', e => {
     close();
-    if (e.state && e.state.view) plane.setView(e.state.view); else toPlace(place());
-    presetFromAddress();
+    if (e.state && e.state.view) { plane.setView(e.state.view); trailFromAddress(true); } else toPlace(place());
   });
 })();
 </script>

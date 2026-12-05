@@ -118,7 +118,14 @@ pub struct Interview<'m> {
     rules: HashMap<Rc<str>, Vec<usize>>,
     memo: HashMap<MemoKey, Vec<Question>>,
     pub why: IndexMap<Question, usize>, // the rule each question was first asked for
+    /// The rules each question was first come to by, from the goal down: the first concludes the
+    /// goal, each after the first concludes a premise of the one before, and the last asks.
+    pub chain: IndexMap<Question, Vec<usize>>,
     sums: HashMap<usize, Vec<Atom>>,    // a rule: the atoms it aggregates
+    walking: Vec<usize>,                // the rules being walked down, from the goal
+    /// Each rule the walk stopped in to ask something, with what its variables were bound to there
+    /// and the premise it stopped at (the body's length, for its value).
+    pub reached: IndexMap<usize, (Env, usize)>,
 }
 
 impl<'m> Interview<'m> {
@@ -131,7 +138,8 @@ impl<'m> Interview<'m> {
                 rules.entry(r.key.pred.clone()).or_default().push(i);
             }
         }
-        Interview { model, program, denied, rules, memo: HashMap::new(), why: IndexMap::new(), sums: HashMap::new() }
+        Interview { model, program, denied, rules, memo: HashMap::new(), why: IndexMap::new(), chain: IndexMap::new(),
+                    sums: HashMap::new(), walking: vec![], reached: IndexMap::new() }
     }
 
     /// A word whose law is not encoded: what it comes to is asked, and assumed.
@@ -161,6 +169,141 @@ impl<'m> Interview<'m> {
             }
         }
         out
+    }
+
+    // ---- what must be answered
+
+    /// Whether a question must be answered for pred(args) to come to anything: whether, were it
+    /// left blank, and every other question still open answered as well as it could be, pred(args)
+    /// could not hold, nor a term have a value. A question it could do without may be left blank.
+    pub fn required(&mut self, pred: &str, args: &[Option<Value>], q: &Question) -> bool {
+        let mut memo = HashMap::new();
+        !self.could(&pred.into(), &args.to_vec(), q, &mut memo, 0)
+    }
+
+    /// Whether pred(pattern) could still hold, `without` left blank and the rest of what is open
+    /// answered as it would best be: so already, a fact that could be stated, or a rule for it whose
+    /// premises could all hold.
+    fn could(&mut self, pred: &Rc<str>, pattern: &Pattern, without: &Question,
+             memo: &mut HashMap<(Rc<str>, Pattern), bool>, depth: usize) -> bool {
+        if depth > 48 {
+            return true; // too far down to tell: it is not held against the question
+        }
+        let key = (pred.clone(), pattern.clone());
+        if let Some(&known) = memo.get(&key) {
+            return known;
+        }
+        memo.insert(key.clone(), false); // a rule that comes round to itself does not make it so
+        let atom = Atom {
+            pred: pred.clone(),
+            args: pattern.iter().map(|v| v.clone().map(Expr::Lit).unwrap_or(Expr::Wild)).collect(),
+            value: Expr::Wild,
+        };
+        let so = matches!(self.model.lookup(&atom, &Env::default()), Ok(hits)
+            if hits.iter().any(|(i, _)| matches!(self.model.insts[*i].final_, Some(IN) | Some(UNDECIDED))));
+        let could = so || if self.program.facts.contains_key(pred) || self.is_stub(pred) {
+            self.open(pred, pattern, without)
+        } else {
+            let program = self.program.clone();
+            self.rules.get(pred).cloned().unwrap_or_default().into_iter().any(|rule| {
+                bind(&program.rules[rule].key.args, pattern)
+                    .map(|env| self.could_walk(rule, 0, env, without, memo, depth))
+                    .unwrap_or(false)
+            })
+        };
+        memo.insert(key, could);
+        could
+    }
+
+    /// A fact that could yet be stated: one the person is asked, not answered no, and not the
+    /// question left blank.
+    fn open(&self, pred: &Rc<str>, pattern: &Pattern, without: &Question) -> bool {
+        self.asked_of_person(pred)
+            && !self.denied.iter().any(|(p, d)| p == pred && covers(d, pattern))
+            && !(&without.pred == pred && covers(&without.pattern, pattern))
+    }
+
+    /// Whether the rule's premises from the i-th on could all hold: as the walk goes, but what is
+    /// not known yet taken as it could best be, its variables left unbound.
+    fn could_walk(&mut self, rule: usize, i: usize, env: Env, without: &Question,
+                  memo: &mut HashMap<(Rc<str>, Pattern), bool>, depth: usize) -> bool {
+        let program = self.program.clone();
+        let body = &program.rules[rule].body;
+        if i == body.len() {
+            return true;
+        }
+        match &body[i] {
+            Premise::Atom(lit) => {
+                if let Ok(hits) = self.model.lookup(lit, &env) {
+                    let open: Vec<Env> = hits.into_iter()
+                        .filter(|(inst, _)| matches!(self.model.insts[*inst].final_, Some(IN) | Some(UNDECIDED)))
+                        .take(BRANCHES).map(|(_, e)| e).collect();
+                    for nxt in open {
+                        if self.could_walk(rule, i + 1, nxt, without, memo, depth) {
+                            return true;
+                        }
+                    }
+                }
+                // or as it could yet be, by an answer not given
+                let pattern = self.pattern(&lit.args, &env);
+                self.could(&lit.pred, &pattern, without, memo, depth + 1)
+                    && self.could_walk(rule, i + 1, env, without, memo, depth)
+            }
+            Premise::Not(atom, where_) => {
+                if let Ok(hits) = self.model.lookup(atom, &env) {
+                    for (inst, nxt) in hits {
+                        if self.model.insts[inst].final_ == Some(IN)
+                            && matches!(self.model.verdicts(where_, &nxt), Ok(v) if !v.contains(&Tri::False)) {
+                            return false; // it is so: the rule cannot hold
+                        }
+                    }
+                }
+                self.could_walk(rule, i + 1, env, without, memo, depth)
+            }
+            Premise::Judged(..) => self.could_walk(rule, i + 1, env, without, memo, depth),
+            Premise::Cond(c) => {
+                // what it reads that could yet be otherwise: an aggregate of what could still be
+                // stated, or a term not yet known; then it could be as it needs to be
+                for (atom, aggregated) in reads(c) {
+                    let pattern = self.pattern(&atom.args, &env);
+                    let known = matches!(self.model.lookup(&atom, &env), Ok(h) if !h.is_empty());
+                    let more = aggregated && (self.program.facts.contains_key(&atom.pred) && self.open(&atom.pred, &pattern, without)
+                        || self.rules.contains_key(&atom.pred));
+                    if more || !known {
+                        if !aggregated && !self.could(&atom.pred, &pattern, without, memo, depth + 1) {
+                            return false;
+                        }
+                        return self.could_walk(rule, i + 1, env, without, memo, depth);
+                    }
+                }
+                if let Expr::Cmp(op, left, right) = c {
+                    let attempt = (|| -> Result<Option<Env>, EvalErr> {
+                        let r = self.model.eval(right, &mut Step::new(env.clone()))?;
+                        if let (true, Expr::Var(n)) = (*op == "=", &**left) {
+                            if !env.contains(n) {
+                                let mut more = env.clone();
+                                more.insert(n, r);
+                                return Ok(Some(more));
+                            }
+                        }
+                        let l = self.model.eval(left, &mut Step::new(env.clone()))?;
+                        if compare(op, &l, &r)? == Tri::False {
+                            return Ok(None);
+                        }
+                        Ok(Some(env.clone()))
+                    })();
+                    return match attempt {
+                        Ok(Some(next)) => self.could_walk(rule, i + 1, next, without, memo, depth),
+                        Ok(None) => false,
+                        Err(_) => self.could_walk(rule, i + 1, env, without, memo, depth), // cannot tell yet
+                    };
+                }
+                if let Ok(Tri::False) = self.model.condition(c, &mut Step::new(env.clone())) {
+                    return false;
+                }
+                self.could_walk(rule, i + 1, env, without, memo, depth)
+            }
+        }
     }
 
     // ---- the walk
@@ -197,7 +340,10 @@ impl<'m> Interview<'m> {
                 let counted: BTreeSet<Rc<str>> = r.key.args.iter().zip(&pattern)
                     .filter(|(_, v)| every && v.is_none())
                     .filter_map(|(p, _)| p.var_name().cloned()).collect();
-                self.walk(rule, 0, env, &mut found, &visiting, &counted)?;
+                self.walking.push(rule);
+                let walked = self.walk(rule, 0, env, &mut found, &visiting, &counted);
+                self.walking.pop();
+                walked?;
             }
         }
         self.memo.insert(key, found.clone());
@@ -267,9 +413,15 @@ impl<'m> Interview<'m> {
 
     /// Whether the walk down the rule waits for an answer: it does not wait on "are there more?",
     /// but goes on with what is known, so that what turns on each answer is asked too.
-    fn ask(&mut self, asked: Vec<Question>, found: &mut Vec<Question>, rule: usize) -> bool {
+    fn ask(&mut self, asked: Vec<Question>, found: &mut Vec<Question>, rule: usize, at: usize, env: &Env) -> bool {
+        if !asked.is_empty() {
+            self.reached.entry(rule).or_insert_with(|| (env.clone(), at));
+        }
         for q in &asked {
             self.why.entry(q.clone()).or_insert(rule);
+            if !self.chain.contains_key(q) {
+                self.chain.insert(q.clone(), self.walking.clone());
+            }
         }
         let waits = asked.iter().any(|q| !q.more);
         found.extend(asked);
@@ -286,7 +438,7 @@ impl<'m> Interview<'m> {
             if let Some(h) = &program.rules[rule].head {
                 for (atom, aggregated) in reads(&h.value) {
                     let asked = self.needs(&atom, &env, visiting, counted, aggregated)?;
-                    self.ask(asked, found, rule);
+                    self.ask(asked, found, rule, i, &env);
                 }
             }
             return Ok(());
@@ -295,7 +447,7 @@ impl<'m> Interview<'m> {
             Premise::Atom(lit) => {
                 let summed = self.summed(rule, lit);
                 let asked = self.needs(lit, &env, visiting, counted, summed)?;
-                if self.ask(asked, found, rule) {
+                if self.ask(asked, found, rule, i, &env) {
                     return Ok(());
                 }
                 let hits = match self.model.lookup(lit, &env) {
@@ -314,7 +466,7 @@ impl<'m> Interview<'m> {
             Premise::Not(atom, where_) => {
                 let pattern = self.pattern(&atom.args, &env);
                 let asked = self.need(&atom.pred, pattern, visiting, false)?;
-                if self.ask(asked, found, rule) {
+                if self.ask(asked, found, rule, i, &env) {
                     return Ok(());
                 }
                 if let Ok(hits) = self.model.lookup(atom, &env) {
@@ -335,7 +487,7 @@ impl<'m> Interview<'m> {
                 // what it aggregates, and the terms whose values it reads, come first
                 for (atom, aggregated) in reads(c) {
                     let asked = self.needs(&atom, &env, visiting, counted, aggregated)?;
-                    if self.ask(asked, found, rule) {
+                    if self.ask(asked, found, rule, i, &env) {
                         return Ok(());
                     }
                 }
