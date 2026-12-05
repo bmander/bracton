@@ -264,21 +264,23 @@ its arguments, filled in with `you` and the year where they are those, and the r
 answers to name: `qualifying_child(you, ?, 2024)` asks who. Work it out, and a ledger is laid on
 the plane, in a column to the right of the pages, level with the goal: a sheet that keeps the
 answers given toward it, as the ledger they make, in Bracton, and says what the goal comes to, or that
-it is incomplete while something is still to be asked. The ledger chosen (a click on it) is the one whose way the plane shows: the goal starred,
-tied to its ledger, and by threads to each rule on the way down from it and each rule to the fact
-it asks, the facts still to be asked marked, and each fact the ledger answers ticked, its declaration
-filled in: `fact joint_return_possible(Taxpayer, Year)` reads `joint_return_possible([you], [2024])`,
-the values in pills, each further answer under it and an answer no as `not`, with `_` where it is
-left open. An ✕ takes an answer back, and a pill clicked takes it back and asks it again, with what
-was said filled in. Nothing else is laid over the plane but one card.
-It asks, beside the block that declares it, what that block asks, with the rules it was come to by:
-one question in full, and the rest a line each, which none answers at a click (`income_item` asks
-for each kind of income; its mark says how many). A click on another mark goes to what that block
-asks, a click elsewhere puts the card away, and one on a mark or the star brings it back. Each
-answer goes on to the next question, and when none is left the card goes, and the ledger says what
-the goal comes to; a ledger chosen with nothing left to ask is gone to. The card's ✕ puts the way away and leaves the ledger, to be chosen again, which
-shows the way without moving the plane; its bin deletes it, and its answers, folded under the ledger,
-lead by their names to the declaration of the fact each states, and are each taken back by an ✕. Ledgers are kept in the browser (`localStorage`), and
+it is incomplete while something is still to be asked. The ledger chosen (a click on it, which
+does not move the plane; a second click puts it away, as Escape does) is the one whose way the plane
+shows: the goal starred, tied to its ledger, and by threads to each rule on the way down from it and
+each rule to the fact it asks. Questions are answered on the declarations of the facts they ask for.
+A fact still asked is marked, its first line filled in with each question, the arguments known in
+pills and each left open a slot named for it: `excluded_911_931_933([you], [2024], [Exclusion]) =
+[Amount]`, its gloss and what it asks left to be read under it. A tap on a slot opens a field over
+it (a list, where the rules give the choices); Enter fills it and goes on to the next, and with the
+last the answer is given. At the end of the line, `yes` and `no`, or `none` (`no more`, where more
+than one counts, as wages from each employer do), answer it at once. A fact answered is ticked, its
+declaration filled in with each answer in pills and an answer no as `not`, with `_` where it was
+left open; a pill tapped asks it again, the field open on it and what was said kept in the rest, and
+an ✕ takes it back. A tap on a mark brings its block into view. Each answer goes on to the next
+question, and when none is left the ledger says what the goal comes to; a ledger chosen with nothing
+left to ask is gone to. The only card is for what the interpreter says that is not a question. A
+ledger's bin deletes it, and its answers, folded under the ledger, lead by their names to the
+declaration of the fact each states, and are each taken back by an ✕. Ledgers are kept in the browser (`localStorage`), and
 laid on the plane again on the next visit. *Show example ledger*, in the bar, lays one for the tax
 for any of Direct File's scenarios, with all its answers: its address is `#example/` and the
 scenario's name (`#form/` and the name, the address the questionnaire there once had, is taken for it). `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`,

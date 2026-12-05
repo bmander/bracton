@@ -1000,68 +1000,108 @@
       // what the ledger chosen says of each fact declared here, over the declaration's description:
       // drawn after every block, so that one running past its block lies over the next
       if (fpx >= 3.4) for (const s of sheet.blocks) {
-        const a = !s.again && trail.said.get(s.block);
-        if (a) saidRows(sheet, s, a, FS, LH, cw);
+        if (s.again) continue;
+        const a = trail.said.get(s.block), q = trail.asking.get(s.block);
+        if (a || q) factRows(sheet, s, a, q, FS, LH, cw);
       }
     }
-    /** A declaration filled in with what the ledger chosen says of the fact: its first line, from the
-        name on, written again with each answer's arguments and value in pills, and each further answer
-        under it, as far as the block goes, the last saying how many more there are; an answer no as
-        `not`, greyed, with _ where it is left open. Each ends in an ✕, to take it back, and a pill
-        clicked asks it again: where each lies is kept, for a click to find. */
-    function saidRows(sheet, s, a, FS, LH, cw) {
-      const first = s.lines[0], text = first ? first.t : '', col = Math.max(0, text.indexOf(a.name + '('));
+    /** A declaration filled in: from the name on, its first line written again for each question still
+        asked of the fact, the arguments known in pills and each left open a slot named for it, to be
+        tapped and filled in, with what answers it all at once (yes, no, none) at the end; and under it,
+        each answer the ledger chosen gives, its arguments and value in pills, a pill to be tapped to
+        answer it again and an ✕ to take it back; an answer no as `not`, with _ where it was left open.
+        As many as the block has lines for, the last saying how many more there are. Where something is
+        still asked, the lines under it are left to be read, the gloss and what it asks; where nothing
+        is, all of them are written over. Where each slot, pill and ✕ lies is kept, for a tap to find. */
+    function factRows(sheet, s, a, asking, FS, LH, cw) {
+      const first = s.lines[0], text = first ? first.t : '';
+      const name = (s.block.lines[0].match(/^\w+\s+(\w+)\s*\(/) || [])[1] || (a && a.pred) || '';
+      const col = Math.max(0, text.indexOf(name + '('));
       const x0 = CODE_L + col * cw, right = SHEET - CODE_R + 8, room = s.lines.length;
-      const answers = [...a.rows.map(r => Object.assign({ no: false }, r)), ...a.nos.map(n => Object.assign({ no: true }, n))];
-      if (!answers.length) return;
-      const shown = answers.length > room ? answers.slice(0, room - 1) : answers;
-      // what was written there, put out of sight: the first line from the name on, and every line under it
-      // a no first, in place of the declaration's own keyword: `not` before the name, as each no under it
-      const from = shown[0].no ? Math.max(CODE_L, x0 - 5 * cw) : x0;
-      ctx.fillStyle = colors['trail-said'];
+      const pending = (asking || []).map(q => Object.assign({ ask: true }, q));
+      const answers = a ? [...a.rows.map(r => Object.assign({ no: false }, r)), ...a.nos.map(n => Object.assign({ no: true }, n))] : [];
+      let rows = [...pending, ...answers], more = '';
+      if (rows.length > room) {
+        const keep = Math.max(1, room - 1);
+        more = pending.length > keep ? `+${pending.length - keep} more to ask` : `+${rows.length - keep} more, on the ledger`;
+        rows = rows.slice(0, keep);
+      }
+      const lines = rows.length + (more ? 1 : 0);
+      const tint = colors[pending.length ? 'trail-ask' : 'trail-said'];
+      // what was written there, put out of sight: the first line from the name on (from the keyword,
+      // where a no comes first), and the lines under it that these take, or all of them
+      const from = rows[0] && rows[0].no ? Math.max(CODE_L, x0 - 5 * cw) : x0;
+      ctx.fillStyle = tint;
       ctx.fillRect(from - 2, s.y, right - from + 2, LH);
-      if (room > 1) ctx.fillRect(CODE_L - 8, s.y + LH, right - CODE_L + 8, (room - 1) * LH);
+      const under = pending.length ? lines - 1 : room - 1;
+      if (under > 0) ctx.fillRect(CODE_L - 8, s.y + LH, right - CODE_L + 8, under * LH);
       const PH_ = LH * 0.84, padX = cw * 0.6, gap = cw * 0.2;
-      shown.forEach((ans, i) => {
+      rows.forEach((row, i) => {
         const top = s.y + LH * i, base = top + LH * 0.78, mid = top + LH / 2;
-        let x = ans.no ? x0 - 4 * cw : x0;
+        let x = row.no ? x0 - 4 * cw : x0;
+        const ink = row.no ? colors['sheet-soft'] : colors['sheet-ink'];
         const word = (t, color, weight) => { ctx.font = `${weight || 400} ${FS}px ${MONO}`; ctx.fillStyle = color; ctx.fillText(t, x, base); x += t.length * cw; };
-        const pill = (t, open) => {
-          const w = t.length * cw + 2 * padX;
-          if (x + w + 2 * gap > right - 2 * cw) return false;
+        const room_ = w => x + w + 2 * gap <= right - 7 * cw;
+        // a pill: a value given (solid), or a slot left open (dashed, its name, or what is drafted in it)
+        const pill = (t, look, hit) => {
+          const w = Math.max(3, t.length) * cw + 2 * padX;
+          if (!room_(w)) { word('…', ink); return; }
           x += gap;
-          ctx.fillStyle = open ? 'transparent' : ans.no ? colors.sheet : colors['trail-said'];
-          ctx.strokeStyle = ans.no ? colors['sheet-soft'] : colors['trail-said-ink']; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.roundRect(x, mid - PH_ / 2, w, PH_, PH_ / 2);
-          if (!open) ctx.fill();
-          if (open) ctx.setLineDash([2, 2]);
-          ctx.stroke(); ctx.setLineDash([]);
-          ctx.font = `${ans.no ? 400 : 600} ${FS}px ${MONO}`; ctx.fillStyle = ans.no ? colors['sheet-soft'] : colors['sheet-ink'];
+          if (look === 'slot' || look === 'draft') {
+            ctx.fillStyle = colors.sheet; ctx.fill();
+            ctx.setLineDash([3, 2]); ctx.strokeStyle = colors.trail; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+          } else {
+            ctx.fillStyle = look === 'no' ? colors.sheet : look === 'known' ? colors['sheet-lit'] : colors['trail-said'];
+            ctx.fill();
+            ctx.strokeStyle = look === 'no' || look === 'known' ? colors['sheet-soft'] : colors['trail-said-ink']; ctx.lineWidth = 1; ctx.stroke();
+          }
+          ctx.font = `${look === 'slot' ? 'italic 400' : look === 'given' || look === 'draft' ? 600 : 400} ${FS}px ${MONO}`;
+          ctx.fillStyle = look === 'slot' || look === 'no' ? colors['sheet-soft'] : colors['sheet-ink'];
           ctx.fillText(t, x + padX, base);
-          trail.hits.push({ x: sheet.x + x, y: sheet.y + mid - PH_ / 2, w, h: PH_, id: ans.id, kind: 'again' });
+          if (hit) trail.hits.push(Object.assign({ x: sheet.x + x, y: sheet.y + mid - PH_ / 2, w, h: PH_ }, hit));
           x += w + gap;
-          return true;
         };
-        const ink = ans.no ? colors['sheet-soft'] : colors['sheet-ink'];
-        if (ans.no) word('not ', colors['sheet-kw'], 600);
-        word(a.name, ans.no ? colors['sheet-soft'] : colors['sheet-head'] || ink, 600);
+        if (row.no) word('not ', colors['sheet-kw'], 600);
+        word(name, row.no ? colors['sheet-soft'] : colors['sheet-head'], 600);
         word('(', ink);
-        ans.args.forEach((v, j) => {
+        row.args.forEach((v, j) => {
           if (j) word(', ', ink);
-          if (v === null) word('_', ink); else if (!pill(v)) word('…', ink);
+          if (row.ask) {
+            if (v.value !== null && v.value !== undefined) pill(String(v.value), 'known');
+            else pill(v.draft || v.name, v.draft ? 'draft' : 'slot', { kind: 'slot', key: row.key, slot: j });
+          } else if (v === null) word('_', ink);
+          else pill(v, row.no ? 'no' : 'given', { kind: 'again', id: row.id, slot: j });
         });
         word(')', ink);
-        if (ans.value !== null && ans.value !== undefined && !ans.no) { word(' = ', ink); if (!pill(ans.value)) word('…', ink); }
-        // the ✕, to take it back
-        const xw = cw * 2.2, xx = Math.min(right - xw, x + cw * 1.2);
-        ctx.font = `400 ${FS}px ${SANS}`; ctx.fillStyle = colors['sheet-soft']; ctx.textAlign = 'center';
-        ctx.fillText('✕', xx + xw / 2, base);
+        if (row.ask && row.value) { word(' = ', ink); pill(row.value.draft || row.value.name, row.value.draft ? 'draft' : 'slot', { kind: 'slot', key: row.key, slot: 'value' }); }
+        else if (!row.ask && row.value !== null && row.value !== undefined && !row.no) { word(' = ', ink); pill(row.value, 'given', { kind: 'again', id: row.id, slot: 'value' }); }
+        // at the end: what answers the question at once, or the ✕ that takes an answer back
+        ctx.textAlign = 'right';
+        let end = right - cw * 0.5;
+        if (row.ask) {
+          for (const chip of [...row.chips].reverse()) {
+            const w = chip.label.length * cw + 2 * padX;
+            end -= w;
+            ctx.beginPath(); ctx.roundRect(end, mid - PH_ / 2, w, PH_, 3);
+            ctx.fillStyle = colors.sheet; ctx.fill(); ctx.strokeStyle = colors['sheet-kw']; ctx.lineWidth = 1; ctx.stroke();
+            ctx.font = `600 ${FS}px ${SANS}`; ctx.fillStyle = colors['sheet-kw'];
+            ctx.fillText(chip.label, end + w - padX, base);
+            trail.hits.push({ x: sheet.x + end, y: sheet.y + mid - PH_ / 2, w, h: PH_, kind: 'chip', key: row.key, act: chip.act });
+            end -= cw * 0.8;
+          }
+        } else {
+          const xw = cw * 2.2;
+          ctx.font = `400 ${FS}px ${SANS}`; ctx.fillStyle = colors['sheet-soft']; ctx.textAlign = 'center';
+          const xx = Math.min(end - xw, x + cw * 1.2);
+          ctx.fillText('✕', xx + xw / 2, base);
+          trail.hits.push({ x: sheet.x + xx, y: sheet.y + top, w: xw, h: LH, kind: 'drop', id: row.id });
+        }
         ctx.textAlign = 'left';
-        trail.hits.push({ x: sheet.x + xx, y: sheet.y + top, w: xw, h: LH, id: ans.id, kind: 'drop' });
       });
-      if (shown.length < answers.length) {
+      if (more) {
         ctx.font = `italic 400 ${FS}px ${MONO}`; ctx.fillStyle = colors['sheet-soft'];
-        ctx.fillText(`+${answers.length - shown.length} more, on the ledger`, x0, s.y + LH * (room - 1) + LH * 0.78);
+        ctx.fillText(more, x0, s.y + LH * rows.length + LH * 0.78);
       }
     }
 
@@ -1084,7 +1124,8 @@
     // chosen is drawn strongest. { kinds: block -> 'goal' | 'way' | 'ask', edges: [{ a, b, current }],
     // asks: block -> [question ids], current: { blocks } }
     // said: block -> what the ledger chosen says of the fact it declares, { rows: [{ label, value }], nos: [label] }
-    const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null, sheet: null, said: new Map(), hits: [] };
+    // asking: block -> the questions it asks, each { key, pred, args: [{ value, name, draft }], value: { name, draft } | null, chips: [{ label, act }] }
+    const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null, sheet: null, said: new Map(), asking: new Map(), hits: [] };
     /** Where a block lies on its own sheet, if it is set on one: its sheet, and the item there. */
     function lies(b) {
       for (const sheet of sheets.get(b.home) || []) for (const item of sheet.blocks)
@@ -1101,7 +1142,7 @@
         places of the rules it is come to by, and the place of its own declaration; or null, none. */
     plane.setTrail = t => {
       trail.kinds = new Map(); trail.edges = []; trail.asks = new Map(); trail.current = null; trail.sheet = t ? t.sheet || null : null;
-      trail.said = new Map();
+      trail.said = new Map(); trail.asking = new Map();
       if (t) {
         const block = p => p && blockAt(p.path, p.line) ? blockAt(p.path, p.line).b : null;
         const goal = block(t.goal), seen = new Map();
@@ -1128,6 +1169,13 @@
           if (!b) continue;
           trail.said.set(b, Object.assign({ name: b.declares }, a, { name: (b.lines[0].match(/^\w+\s+(\w+)\s*\(/) || [])[1] || a.pred }));
           if (!trail.kinds.has(b)) trail.kinds.set(b, 'said');
+        }
+        // what is still asked, to be answered on the declaration of the fact it asks for
+        for (const a of t.asking || []) {
+          const b = declared.get(String(a.pred).toLowerCase());
+          if (!b) continue;
+          if (!trail.asking.has(b)) trail.asking.set(b, []);
+          trail.asking.get(b).push(a);
         }
       }
       draw();
@@ -1276,15 +1324,22 @@
 
     // ---- the hand on the table
 
-    /** An answer's pill or its ✕, filled in on a declaration, under a point on the canvas, if one is. */
+    /** A slot, a pill, a chip or an ✕ on a filled-in declaration under a point on the canvas, if one
+        is, with where it lies on the canvas. */
+    const onCanvasRect = h => ({ x: sx(h.x), y: sy(h.y), w: h.w * cam.k, h: h.h * cam.k });
     function saidAt(mx, my) {
       const wx = cam.x + mx / cam.k, wy = cam.y + my / cam.k;
       for (let i = trail.hits.length - 1; i >= 0; i--) {
         const h = trail.hits[i];
-        if (wx >= h.x && wx <= h.x + h.w && wy >= h.y && wy <= h.y + h.h) return { id: h.id, kind: h.kind };
+        if (wx >= h.x && wx <= h.x + h.w && wy >= h.y && wy <= h.y + h.h) return Object.assign({}, h, { rect: onCanvasRect(h) });
       }
       return null;
     }
+    /** Where a question's slot lies on the canvas, as last drawn; null if it is not in view. */
+    plane.slotAt = (key, slot) => {
+      const h = trail.hits.find(h => h.kind === 'slot' && h.key === key && h.slot === slot);
+      return h ? onCanvasRect(h) : null;
+    };
     function under(mx, my) {
       const wx = cam.x + mx / cam.k, wy = cam.y + my / cam.k;
       for (const row of rows) {

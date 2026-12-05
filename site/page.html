@@ -116,34 +116,15 @@
   :is(.ask, .ledger-sheet) button:focus-visible, :is(.ask, .ledger-sheet) input:focus-visible, :is(.ask, .ledger-sheet) select:focus-visible,
   :is(.ask, .ledger-sheet) summary:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
   :is(.ask, .ledger-sheet) h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sheet-soft); }
-  :is(.ask, .ledger-sheet) .q { margin: 0 0 12px; padding: 14px 16px; background: color-mix(in srgb, var(--field) 55%, transparent); border-radius: 4px; }
-  :is(.ask, .ledger-sheet) .q .gloss { font: 600 21px/1.3 var(--serif); margin: 0 0 4px; }
-  :is(.ask, .ledger-sheet) .q .kicker { font-size: 14px; color: var(--sheet-soft); margin: 0 0 2px; }
-  :is(.ask, .ledger-sheet) .q .atom { color: var(--sheet-soft); margin: 0 0 10px; white-space: pre-wrap; }
   :is(.ask, .ledger-sheet) button.lead { font: inherit; color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px;
                             text-decoration-color: color-mix(in srgb, var(--sheet-kw) 40%, transparent); }
   :is(.ask, .ledger-sheet) button.lead:hover { background: var(--sheet-lit); }
-  :is(.ask, .ledger-sheet) .q .atom button.lead:first-child { font-weight: 600; }
-  :is(.ask, .ledger-sheet) .q .fields { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
-  :is(.ask, .ledger-sheet) .q label { display: flex; flex-direction: column; gap: 3px; font-size: 14px; font-weight: 600; }
-  :is(.ask, .ledger-sheet) .q label span { font-weight: 400; color: var(--sheet-soft); }
-  :is(.ask, .ledger-sheet) .q .problem { color: #a3261b; font-size: 15px; margin: 6px 0 0; }
-  :is(.ask, .ledger-sheet) .q details.rules { margin: 0 0 6px; font-size: 15px; color: var(--sheet-soft); }
-  :is(.ask, .ledger-sheet) .q details.rules summary { cursor: pointer; width: max-content; }
-  :is(.ask, .ledger-sheet) .q details.rules p { margin: 4px 0 0; font-family: var(--serif); font-style: italic; }
-  :is(.ask, .ledger-sheet) .q .given { list-style: none; margin: 0 0 8px; padding: 0; font: 16px/1.5 var(--mono); }
-  :is(.ask, .ledger-sheet) .q .given li::before { content: "✓ "; color: var(--pen); }
-  :is(.ask, .ledger-sheet) .q .more { font-weight: 600; margin: 0 0 8px; }
-  :is(.ask, .ledger-sheet) .q .help { margin: 0 0 6px; font-size: 17px; max-width: 70ch; }
-  :is(.ask, .ledger-sheet) .q .fields .or { align-self: center; color: var(--sheet-soft); }
   :is(.ask, .ledger-sheet) .told { list-style: none; margin: 0; padding: 0; font: 15px/1.5 var(--mono); }
   :is(.ask, .ledger-sheet) .told li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dotted var(--field-line); }
   :is(.ask, .ledger-sheet) .told button { font: 14px var(--sans); color: var(--sheet-kw); text-decoration: underline; }
   :is(.ask, .ledger-sheet) details { margin: 12px 0 0; }
   :is(.ask, .ledger-sheet) summary { cursor: pointer; font-size: 15px; font-weight: 600; }
   :is(.ask, .ledger-sheet) pre { margin: 8px 0 0; padding: 10px 12px; background: var(--field); border-radius: 3px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-  :is(.ask, .ledger-sheet) .q.stub { border-left: 4px solid var(--sheet-stub); background: var(--stub-wash); padding: 8px 12px; }
-  :is(.ask, .ledger-sheet) .q.stub .gloss, :is(.ask, .ledger-sheet) .q.stub .atom button.lead:first-child { color: var(--sheet-stub); }
   :is(.ask, .ledger-sheet) .stub-note { color: var(--sheet-stub); font-size: 15px; margin: 0 0 10px; }
   :is(.ask, .ledger-sheet) .told .stub { color: var(--sheet-stub); }
 
@@ -192,14 +173,16 @@
   .ledger-sheet pre.ledger { margin: 0; font: 15px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   /* Working out a term: the plane marks the way, and a card beside the block on the plane where the
      question chosen is declared asks it. */
+  /* the field over a slot of a question drawn on the plane, while it is filled in */
+  .slot-edit { position: absolute; z-index: 4; display: flex; box-sizing: border-box; }
+  .slot-edit input, .slot-edit select { flex: 1; min-width: 0; height: 100%; box-sizing: border-box; padding: 0 8px; font: 600 1em var(--mono);
+                                         color: var(--sheet-ink); background: var(--sheet); border: 2px solid var(--trail); border-radius: 999px;
+                                         box-shadow: 0 4px 14px rgba(0, 0, 0, .25); outline: none; }
   .ask { position: absolute; left: 0; top: 0; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain;
          border-radius: 4px; box-shadow: 0 8px 30px rgba(0, 0, 0, .3); background: var(--sheet); }
   /* drawn at the size a sheet would have on the plane, and zoomed to be read beside it */
   .ask-in { width: 560px; max-width: calc((100vw - 24px) / .72); box-sizing: border-box; zoom: .72; padding: 14px 18px 16px 22px;
             color: var(--sheet-ink); box-shadow: inset 6px 0 0 var(--trail); font: 19px/1.45 var(--sans); }
-  .ask .way { margin: 0 0 10px; font: 13px/1.5 var(--mono); color: var(--sheet-soft); overflow-wrap: anywhere; }
-  .ask .way button.lead { font-size: 13px; }
-  .ask .q { margin: 0; padding: 0; background: none; }
   .ask .bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px;
                   font: 14px var(--mono); color: var(--sheet-soft); }
   .ask .bar-top button { font: 600 14px var(--sans); color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px; }
@@ -207,14 +190,6 @@
   .ask .bar-top button.stop { text-decoration: none; color: var(--sheet-soft); font-size: 17px; }
   .ask .bar-top button.stop:hover { color: var(--sheet-ink); }
   .ask .said { margin: 0 0 10px; color: var(--sheet-soft); }
-  .ask .also { margin: 14px 0 0; border-top: 1px solid var(--field-line); }
-  .ask .also h3 { margin: 10px 0 4px; }
-  .ask .brief { display: flex; align-items: center; gap: 12px; padding: 5px 0; border-bottom: 1px dotted var(--field-line); }
-  .ask .brief .words { flex: 1; text-align: left; font: 17px/1.35 var(--sans); color: var(--sheet-ink); }
-  .ask .brief .words:hover { color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px; }
-  .ask .brief .act { flex: none; padding: 4px 12px; font-size: 14px; }
-  .ask .foot { margin: 12px 0 0; font-size: 14px; color: var(--sheet-soft); }
-  .ask .foot button { font: inherit; color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px; }
 </style>
 
 <header class="bar">
@@ -367,7 +342,7 @@
   const YEAR = '2024';
   plane.onframe = (cam, forms) => {
     clearTimeout(keeping); keeping = setTimeout(keep, 350);
-    placeAsk();
+    placeAsk(); placeSlot();
     for (const f of forms) {
       const el = $(f.id);
       if (!el) continue;
@@ -442,8 +417,6 @@
     l.append(input);
     return [l, input];
   }
-  // a name as src/form.rs writes it, to tell whether one typed is one already given
-  const asName = s => (s.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join('_');
   /** A name that takes you to where it is written on the sheets, or plain where it is not on them. */
   function lead(text, at) {
     if (!at || !plane.hasLine(at.path, at.line)) return document.createTextNode(text);
@@ -452,69 +425,6 @@
     b.title = `${at.path}, line ${at.line}`;
     b.addEventListener('click', () => plane.goToLine(at.path, at.line));
     return b;
-  }
-  /** A question asked in full; its answers go where `to` says: to the ledger chosen. */
-  function card(q, to) {
-    const box = document.createElement('div'), fields = document.createElement('div'), problem = document.createElement('div');
-    box.className = q.stub ? 'q stub' : 'q'; fields.className = 'fields'; problem.className = 'problem';
-    // the question in words; the declaration's gloss, as the rules have it, under it to open
-    const text = q.text || q.gloss || q.pred;
-    // the question itself as the heading; what follows it, which says how to answer, under it
-    const ask = text.match(/^(.*?\?)\s+(.+)$/s);
-    const gloss = document.createElement('div'); gloss.className = 'gloss';
-    gloss.textContent = (ask ? ask[1] : text).replace(/^./, c => c.toUpperCase());
-    const free = q.args.some(a => a.value === null);
-    // a fact the rules describe but do not put as a question: what is wanted of it, over its words
-    const kicker = /\?/.test(text) ? null : q.value ? 'What is it, if anything?' : free ? 'Who or what is this, if any?' : 'Is this so?';
-    const head = kicker ? [Object.assign(document.createElement('div'), { className: 'kicker', textContent: kicker }), gloss] : [gloss];
-    if (ask) head.push(Object.assign(document.createElement('div'), { className: 'help', textContent: ask[2] }));
-    if (q.gloss && q.gloss !== text) {
-      const rules = document.createElement('details'); rules.className = 'rules';
-      rules.append(Object.assign(document.createElement('summary'), { textContent: 'As the rules put it' }),
-                   Object.assign(document.createElement('p'), { textContent: q.gloss }));
-      head.push(rules);
-    }
-    // asked again where every one counts: what is given so far, and whether there is more
-    if (q.more) {
-      const given = document.createElement('ul'); given.className = 'given';
-      given.append(...q.given.map(g => Object.assign(document.createElement('li'),
-        { textContent: [...g.args.map(a => a.replace(/_/g, ' ')), g.value].filter(Boolean).join(', ') })));
-      head.push(given, Object.assign(document.createElement('div'), { className: 'more', textContent: 'Any more?' }));
-    }
-    // the fact's name leads to where it is declared, and the rule that asks for it to that rule
-    const atom = document.createElement('div'); atom.className = 'atom';
-    atom.append(lead(q.pred, q.declared), q.key.slice(q.pred.length) + (q.value ? ` = ${q.value.name}?` : '?'));
-    if (q.needed_by) atom.append('   needed by ', lead(q.needed_by.label, q.needed_by));
-    const inputs = q.args.map(a => a.value === null ? field(a) : null);
-    for (const pair of inputs) if (pair) fields.append(pair[0]);
-    const valueInput = q.value ? field(q.value) : null;
-    if (valueInput) fields.append(valueInput[0]);
-    const yes = Object.assign(document.createElement('button'), { type: 'button', className: 'act', textContent: q.more ? 'Add' : q.value ? 'Enter' : 'Yes' });
-    const no = Object.assign(document.createElement('button'), { type: 'button', className: 'act quiet', textContent: q.more ? 'No more' : q.value || free ? 'None' : 'No' });
-    // where none means something, as December 31 does for when a year ends, it is the answer
-    // offered first, and what is entered is the other day
-    if (q.none && !q.more) { no.textContent = q.none; no.className = 'act'; yes.className = 'act quiet'; }
-    yes.addEventListener('click', () => {
-      const args = q.args.map((a, i) => a.value !== null ? a.value : inputs[i][1].value.trim());
-      if (args.some(a => !a) || (valueInput && !valueInput[1].value.trim())) { problem.textContent = q.more ? 'Fill in each field, or answer no more.' : 'Fill in each field, or answer none.'; return; }
-      const open = q.args.map((a, i) => a.value === null ? asName(args[i]) : null).filter(a => a !== null);
-      if (q.given.some(g => g.args.join() === open.join())) {
-        problem.textContent = `${open.join(', ').replace(/_/g, ' ')} is given already: give this one another name, or take that one back below.`;
-        return;
-      }
-      to.give({ pred: q.pred, args, value: valueInput ? valueInput[1].value.trim() : null, shown: q.key, stub: !!q.stub });
-    });
-    no.addEventListener('click', () => to.deny({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key, said: q.none }));
-    for (const pair of [...inputs, valueInput]) if (pair) pair[1].addEventListener('keydown', e => { if (e.key === 'Enter') yes.click(); });
-    if (q.none && !q.more) fields.prepend(no, Object.assign(document.createElement('span'), { className: 'or', textContent: 'or' }));
-    fields.append(yes);
-    if (!(q.none && !q.more)) fields.append(no);
-    if (q.stub) {        // law not encoded yet: what is entered is assumed, and the proof says so
-      const note = document.createElement('div'); note.className = 'stub-note';
-      note.textContent = 'Not encoded yet. The law that defines this is still to be written, so what you enter is assumed.';
-      box.append(...head, note, atom, fields, problem);
-    } else box.append(...head, atom, fields, problem);
-    return box;
   }
   const onCanvas = (e, f) => { const box = canvas.getBoundingClientRect(); return f(e.pointerId, e.clientX - box.left, e.clientY - box.top); };
   /** A sheet laid over the plane, a ledger: it grows to hold what it says, and the plane
@@ -558,7 +468,7 @@
   const ledgers = [];          // { id, goal, facts, denied, result, asked, lastGiven, el, laid }
   // ledger: the one chosen; away: the card put away; note: what the interpreter last said that is
   // not a question or the goal (starting, or an answer not taken)
-  const trailing = { ledger: null, current: null, currentAt: null, fresh: false, stay: false, away: false, note: '', again: null, hold: false };
+  const trailing = { ledger: null, current: null, currentAt: null, fresh: false, stay: false, away: false, note: '', hold: false, drafts: {}, reopen: null };
   const goalText = g => `${g.pred}(${g.args.map(a => a === null ? '?' : a).join(', ')})`;
   const goalAddress = g => `trace/${g.pred}(${g.args.map(a => a === null ? '?' : a).join(',')})`;
   /** A ledger's address: an example's, #example/ and its name; any other's, #trace/ and its goal. */
@@ -598,7 +508,8 @@
   function chooseLedger(L, fromAddress, stay) {
     const was = trailing.ledger;
     // chosen in place, the plane shows the way and the card waits, put away, for a mark or the star
-    Object.assign(trailing, { ledger: L, current: null, currentAt: null, fresh: true, stay: !!stay, away: !!stay && !!L.result, note: '' });
+    Object.assign(trailing, { ledger: L, current: null, currentAt: null, fresh: true, stay: !!stay, away: false, note: '', drafts: {}, reopen: null });
+    closeSlot(false);
     if (was && was !== L) drawLedger(was);
     plane.setTrail(null);
     if (!fromAddress) went(ledgerAddress(L));
@@ -606,6 +517,7 @@
   }
   /** Put the way away: nothing chosen, the card gone; the ledger stays. */
   function stopTrail() {
+    closeSlot(false);
     const L = trailing.ledger;
     trailing.ledger = null;
     askEl.hidden = true;
@@ -688,14 +600,14 @@
     el.setAttribute('role', 'region'); el.setAttribute('aria-label', `A ledger toward ${goalText(L.goal)}`);
     canvas.after(el);
     overPlane(el);
-    // a click on the ledger, not on a control and not at the end of a drag, chooses it
+    // a click on the ledger, not on a control and not at the end of a drag, chooses it, or, chosen, puts its way away
     let down = null;
     el.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
     el.addEventListener('click', e => {
       if (e.target.closest('button, a, input, select, summary, li')) return;
       if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
       if (trailing.ledger !== L) chooseLedger(L, false, true);     // where it is: the plane is not moved
-      else if (trailing.away) { trailing.away = false; showCard(); }
+      else stopTrail();                                            // and a second click puts it away
     });
     const r = L.result, qs = (r && r.questions) || [];
     plane.addSheet(L.id, 850, (r && (r.goal_at || (qs[0] && qs[0].chain[0]))) || null);
@@ -782,7 +694,7 @@
   }
   /** The ledger chosen has been worked out again: the way drawn, the card, and where to look. */
   function trailShown(L) {
-    const result = L.result, qs = result.questions || [], before = trailing.current;
+    const result = L.result, qs = result.questions || [], before = trailing.current, beforeAt = trailing.currentAt;
     // the question answered gone, the next asked by the same block, if there is one; else the first
     if (!qs.some(q => q.key === trailing.current)) {
       const same = trailing.currentAt && qs.find(q => sameBlock(q.declared, trailing.currentAt));
@@ -791,19 +703,31 @@
     trailing.currentAt = (qs.find(q => q.key === trailing.current) || {}).declared || null;
     drawTrail();
     showCard();
+    reopen();
     if (trailing.hold) { trailing.hold = false; trailing.fresh = false; return; }
     // where to look: the whole way, at first, or the ledger, where nothing is left to ask; then each
     // question as it comes; and when the last is answered, nowhere new
     if (trailing.fresh) { trailing.fresh = false; if (trailing.stay) trailing.stay = false; else if (qs.length) plane.flyToTrail(); else if (L.el) plane.toForm(L.id); }
     else if (trailing.away) return;
-    else if (trailing.current !== before) toQuestion(trailing.current);
+    else if (trailing.current !== before && !sameBlock(trailing.currentAt, beforeAt)) toQuestion(trailing.current);
   }
   function drawTrail() {
     const L = trailing.ledger, r = L && L.result;
     if (!r) return;
     const qs = r.questions || [];
     plane.setTrail({ goal: r.goal_at || (qs[0] && qs[0].chain[0]) || null, current: trailing.current, sheet: L.id,
-                     questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared })), said: saidOf(L) });
+                     questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared })), said: saidOf(L), asking: askingOf(qs) });
+  }
+  /** What is still asked, for the plane to write on each fact's declaration: the arguments known, the
+      slots left open, each with what is drafted in it so far, and what answers it all at once. */
+  function askingOf(qs) {
+    return qs.map(q => {
+      const draft = trailing.drafts[q.key] || {}, open = q.args.some(a => a.value === null) || !!q.value;
+      return { key: q.key, pred: q.pred,
+               args: q.args.map((a, i) => ({ value: a.value, name: a.name, draft: draft[i] || '' })),
+               value: q.value ? { name: q.value.name, draft: draft.value || '' } : null,
+               chips: open ? [{ label: q.more ? 'no more' : q.none || 'none', act: 'no' }] : [{ label: 'yes', act: 'yes' }, { label: 'no', act: 'no' }] };
+    });
   }
   /** What a ledger says of each fact, for the plane to fill its declaration in with: each answer by
       its arguments and its value, as the ledger reads them, and each answer no by its pattern (null
@@ -824,120 +748,151 @@
     });
     return [...by.values()];
   }
-  // A pill on a filled-in declaration asks its answer again: it is taken back, and its question asked
-  // in the card with what was said filled in; its ✕ only takes it back.
-  plane.onsaid = ({ id, kind }) => {
+  // What the plane draws on a declaration answers taps: a slot opens a field over it, to fill in; a
+  // chip answers the question at once (yes, no, none); a pill of an answer given asks it again, the
+  // answer taken back and the field opened on that pill, what was said kept in the rest; an ✕ takes
+  // the answer back. None of them moves the plane.
+  plane.onsaid = hit => {
     const L = trailing.ledger;
     if (!L) return;
-    const fact = id[0] === 'f', list = fact ? L.facts : L.denied, a = list[+id.slice(1)];
+    if (hit.kind === 'slot') return editSlot(hit.key, hit.slot, hit.rect);
+    if (hit.kind === 'chip') return answerNow(hit.key, hit.act);
+    const fact = hit.id[0] === 'f', list = fact ? L.facts : L.denied, a = list[+hit.id.slice(1)];
     if (!a) return;
-    list.splice(+id.slice(1), 1);
-    if (kind === 'again') {
-      const open = (a.shown.match(/\((.*)\)$/) || [, ''])[1].split(', ').map((v, i) => v === '?' ? i : -1).filter(i => i >= 0);
-      trailing.again = { key: a.shown, fill: fact ? [...open.map(i => a.args[i]), ...(a.value ? [a.value] : [])] : [] };
-      Object.assign(trailing, { current: a.shown, away: false });
+    list.splice(+hit.id.slice(1), 1);
+    // an answer taken back, and with it a "no more" that closed off only what it was one of: else that
+    // would be left saying there was none
+    if (fact) {
+      const covers = (d, f) => d.pred === f.pred && d.pattern.every((v, i) => v === null || String(v) === String(f.args[i]));
+      L.denied = L.denied.filter(d => !covers(d, a) || L.facts.some(f => covers(d, f)));
     }
-    trailing.hold = true;                       // where it was clicked, the plane stays
+    if (hit.kind === 'again') trailing.reopen = { answer: a, fact, slot: hit.slot };
+    trailing.hold = true;
     drawTrail();
     changedLedger(L);
   };
   const questions = () => (trailing.ledger && trailing.ledger.result && trailing.ledger.result.questions) || [];
-  /** Choose a question: its card, and the way to it drawn strongest; and go to it, unless there already. */
-  function chooseAsk(key, go) {
-    trailing.current = key; trailing.away = false;
-    trailing.currentAt = (questions().find(q => q.key === key) || {}).declared || null;
-    drawTrail(); showCard();
-    if (go) toQuestion(key);
-    if (window.matchMedia('(pointer: fine)').matches) { const f = askIn.querySelector('input, select'); if (f) f.focus({ preventScroll: true }); }
-  }
-  // a click on a mark asks what is marked there; on the star, the card comes back as it was;
-  // elsewhere on the plane, it is put away
-  plane.onasking = keys => chooseAsk(keys.includes(trailing.current) ? trailing.current : keys[0], false);
-  plane.ongoal = () => { if (trailing.ledger) { trailing.away = false; showCard(); } };
-  plane.onspace = () => { if (trailing.ledger && !askEl.hidden) { trailing.away = true; askEl.hidden = true; } };
   const sameBlock = (a, b) => !!a && !!b && a.path === b.path && a.line === b.line;
-  /** A question in a line, under the one asked in full: its words, and the answer no (or none) at a click. */
-  function brief(q) {
-    const row = document.createElement('div'), words = document.createElement('button'), no = document.createElement('button');
-    row.className = 'brief';
-    const text = q.text || q.gloss || q.pred, m = text.match(/^(.*?\?)\s/s);
-    words.type = 'button'; words.className = 'words'; words.title = 'Answer this';
-    words.textContent = (m ? m[1] : text).replace(/^./, c => c.toUpperCase());
-    words.addEventListener('click', () => chooseAsk(q.key, false));
-    no.type = 'button'; no.className = 'act quiet';
-    no.textContent = q.none && !q.more ? q.none : q.more ? 'No more' : q.value || q.args.some(a => a.value === null) ? 'None' : 'No';
-    no.addEventListener('click', () => toLedger.deny({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key, said: q.none }));
-    row.append(words, no);
-    return row;
+  /** A question answered at once: yes, with its arguments all known; or no (none, no more). */
+  function answerNow(key, act) {
+    const q = questions().find(x => x.key === key);
+    if (!q) return;
+    closeSlot(false);
+    trailing.current = key; trailing.currentAt = q.declared;
+    delete trailing.drafts[key];
+    if (act === 'yes') toLedger.give({ pred: q.pred, args: q.args.map(a => a.value), value: null, shown: q.key, stub: !!q.stub });
+    else toLedger.deny({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key, said: q.none });
   }
+  // The field over a slot: one at a time, on the plane where the slot is drawn, moving with it.
+  const slotEl = document.createElement('div');
+  slotEl.className = 'slot-edit'; slotEl.hidden = true;
+  canvas.after(slotEl);
+  let editing = null;                           // { key, slot, input }
+  /** Open the field for a slot of a question: a list where the rules give the choices, a box otherwise. */
+  function editSlot(key, slot, rect) {
+    const q = questions().find(x => x.key === key);
+    if (!q) return;
+    closeSlot(true);
+    const spec = slot === 'value' ? q.value : q.args[slot];
+    if (!spec) return;
+    const [, input] = field(spec);
+    input.value = (trailing.drafts[key] || {})[slot] || '';
+    input.setAttribute('aria-label', `${spec.name}: ${spec.describe || ''}`);
+    input.title = spec.describe || spec.name;
+    editing = { key, slot, input };
+    slotEl.replaceChildren(input);
+    slotEl.hidden = false;
+    placeSlot(rect);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); fillSlot(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeSlot(true); canvas.focus(); }
+      else if (e.key === 'Tab') { e.preventDefault(); fillSlot(); }
+    });
+    if (input.tagName === 'SELECT') input.addEventListener('change', () => fillSlot());
+    input.addEventListener('blur', () => setTimeout(() => { if (editing && editing.input === input) closeSlot(true); }, 0));
+    input.focus({ preventScroll: true });
+    if (input.select) input.select();
+  }
+  /** Where the field lies: over its slot, as wide as it or wider, and as tall as a line there. */
+  function placeSlot(rect) {
+    if (!editing) return;
+    const r = rect || plane.slotAt(editing.key, editing.slot);
+    if (!r) { slotEl.style.visibility = 'hidden'; return; }
+    slotEl.style.visibility = '';
+    const h = Math.max(26, r.h + 6);
+    Object.assign(slotEl.style, { left: `${Math.round(r.x - 3)}px`, top: `${Math.round(r.y + r.h / 2 - h / 2)}px`,
+                                  minWidth: `${Math.max(150, Math.round(r.w + 6))}px`, height: `${Math.round(h)}px`,
+                                  fontSize: `${Math.max(13, Math.min(20, Math.round(r.h * 0.62)))}px` });
+  }
+  /** Put the field away; what is typed in it kept as a draft, if `keep`. */
+  function closeSlot(keep) {
+    if (!editing) return;
+    const { key, slot, input } = editing;
+    editing = null;
+    slotEl.hidden = true; slotEl.replaceChildren();
+    if (keep) {
+      const v = input.value.trim();
+      const d = trailing.drafts[key] || (trailing.drafts[key] = {});
+      if (v) d[slot] = v; else delete d[slot];
+      drawTrail();
+    }
+  }
+  /** A slot filled in: on to the next left empty, or, with none left, the answer given. */
+  function fillSlot() {
+    if (!editing) return;
+    const { key } = editing;
+    closeSlot(true);
+    const q = questions().find(x => x.key === key);
+    if (!q) return;
+    const d = trailing.drafts[key] || {};
+    const slots = [...q.args.map((a, i) => a.value === null ? i : null).filter(i => i !== null), ...(q.value ? ['value'] : [])];
+    const empty = slots.find(i => !d[i]);
+    if (empty !== undefined) {
+      requestAnimationFrame(() => { const r = plane.slotAt(key, empty); if (r) editSlot(key, empty, r); });
+      return;
+    }
+    const args = q.args.map((a, i) => a.value !== null ? a.value : d[i]);
+    delete trailing.drafts[key];
+    trailing.current = key; trailing.currentAt = q.declared;
+    toLedger.give({ pred: q.pred, args, value: q.value ? d.value : null, shown: q.key, stub: !!q.stub });
+  }
+  /** After an answer asked again comes back as a question (the one whose known arguments are the
+      answer's): what was said put back in its slots, and the field opened on the slot tapped, or on the
+      first, where the pill tapped was one the question already knows. */
+  function reopen() {
+    const r = trailing.reopen;
+    if (!r) return;
+    trailing.reopen = null;
+    const a = r.answer, args = r.fact ? a.args : a.pattern;
+    const q = questions().find(x => x.pred === a.pred && x.args.every((v, i) => v.value === null || String(v.value) === String(args[i])));
+    if (!q) return;
+    const draft = {};
+    if (r.fact) {
+      q.args.forEach((v, i) => { if (v.value === null && args[i] !== null) draft[i] = String(args[i]); });
+      if (q.value && a.value) draft.value = String(a.value);
+    }
+    trailing.drafts[q.key] = draft;
+    trailing.current = q.key;
+    drawTrail();
+    const slots = [...q.args.map((v, i) => v.value === null ? i : null).filter(i => i !== null), ...(q.value ? ['value'] : [])];
+    const slot = slots.includes(r.slot) ? r.slot : slots[0];
+    if (slot === undefined) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => { const at = plane.slotAt(q.key, slot); if (at) editSlot(q.key, slot, at); }));
+  }
+  // a tap on a mark brings its block into view; elsewhere on the plane, the field is put away
+  plane.onasking = keys => { trailing.current = keys[0]; toQuestion(keys[0]); };
+  plane.onspace = () => closeSlot(true);
+  canvas.addEventListener('keydown', e => { if (e.key === 'Escape' && trailing.ledger && !editing) stopTrail(); });
   function toQuestion(key) {
     const q = questions().find(x => x.key === key);
     if (q && q.declared) plane.flyToLine(q.declared.path, q.declared.line);
   }
-  /** The card: what the block chosen asks, or what the interpreter says; with a way to put the way
-      away, and to the ledger. None where nothing is left to ask, or while it is put away. */
+  /** The card: only what the interpreter says that is not a question (starting, an answer not
+      taken, a goal that cannot be worked out), with a way to close it. */
   function showCard() {
     const L = trailing.ledger;
-    if (!L) { askEl.hidden = true; return; }
-    if (trailing.away) return;
-    const r = L.result, qs = (r && r.questions) || [], top = document.createElement('div'), acts = document.createElement('span');
-    top.className = 'bar-top'; acts.className = 'acts';
-    const parts = [top];
-    let left = goalText(L.goal);
-    if (r && qs.length) {
-      // the questions the block asks, the one chosen in full and the rest a line each; Next goes on
-      // to the next block that asks something
-      const q = qs.find(x => x.key === trailing.current) || qs[0];
-      const here = qs.filter(x => x === q || sameBlock(x.declared, q.declared));
-      const blocks = [];
-      for (const x of qs) if (!blocks.some(b => b === x || sameBlock(b.declared, x.declared))) blocks.push(x);
-      const at = blocks.findIndex(b => here.includes(b)), onward = blocks[(at + 1) % blocks.length];
-      left = here.length === qs.length ? `${qs.length} still to be asked` : `${here.length} here, of ${qs.length} still to be asked`;
-      if (blocks.length > 1) acts.append(Object.assign(document.createElement('button'),
-        { type: 'button', textContent: 'Next ›', title: 'What the next block on the way asks', onclick: () => chooseAsk(onward.key, true) }));
-      if (trailing.note) parts.push(Object.assign(document.createElement('div'), { className: 'said', textContent: trailing.note }));
-      // the way down to it: the goal, and each rule on the way, each leading to where it is written
-      const way = document.createElement('div');
-      way.className = 'way';
-      way.append(r.goal_at ? lead(r.goal_pred, r.goal_at) : r.goal_pred);
-      for (const step of q.chain) way.append(' › ', lead(step.label, step));
-      const asked = card(q, toLedger);
-      if (trailing.again && trailing.again.key === q.key) {     // asked again: what was said, filled in
-        const fields = [...asked.querySelectorAll('.fields input, .fields select')];
-        trailing.again.fill.forEach((v, i) => { if (fields[i] && v !== undefined && v !== null) fields[i].value = String(v); });
-        trailing.again = null;
-      }
-      parts.push(way, asked);
-      const rest = here.filter(x => x !== q);
-      if (rest.length) {
-        const also = document.createElement('div');
-        also.className = 'also';
-        also.append(Object.assign(document.createElement('h3'), { textContent: `Also asked here (${rest.length})` }), ...rest.map(brief));
-        parts.push(also);
-      }
-      askEl.anchor = q.declared;
-    } else if (r && !trailing.note) {
-      askEl.hidden = true;                      // nothing left to ask: the ledger says what the goal comes to
-      return;
-    } else {
-      parts.push(Object.assign(document.createElement('div'), { className: 'said', textContent: trailing.note }));
-      askEl.anchor = null;
-    }
-    acts.append(Object.assign(document.createElement('button'),
-      { type: 'button', className: 'stop', textContent: '✕', title: 'Put the way away (the ledger stays)', ariaLabel: 'Put the way away', onclick: stopTrail }));
-    top.append(left, acts);
-    if (r && L.el) {
-      const n = L.facts.length + L.denied.length, foot = document.createElement('div');
-      foot.className = 'foot';
-      foot.append(`${n} ${n === 1 ? 'answer' : 'answers'} so far, kept on the ledger. `,
-        Object.assign(document.createElement('button'), { type: 'button', textContent: 'Go to it',
-          onclick: () => { trailing.away = true; askEl.hidden = true; plane.toForm(L.id); } }));
-      parts.push(foot);
-    }
-    askIn.replaceChildren(...parts);
-    askEl.hidden = false;
-    askEl.scrollTop = 0;
-    placeAsk();
+    if (!L || !trailing.note) { askEl.hidden = true; return; }
+    alone(trailing.note);
   }
   /** The card beside the block it asks about, on the side with room, and kept in view. */
   function placeAsk() {
