@@ -32,8 +32,7 @@ fn answers(pairs: Vec<(&str, Answer)>) -> HashMap<String, Answer> {
 /// A single filer whose taxable income comes to $50,000: $62,000 of wages, less the standard deduction.
 fn single() -> Vec<(&'static str, Answer)> {
     vec![("individual(you)", YES),
-         ("income_item(you, 2018, compensation, ?)", give(json!(["you", "2018", "compensation", "wages"]), "62,000")),
-         ("deduction_199A(you, 2018)", give(Json::Null, "0"))]
+         ("income_item(you, 2018, compensation, ?)", give(json!(["you", "2018", "compensation", "wages"]), "62,000"))]
 }
 
 /// SINGLE, with these answers too, or instead.
@@ -133,8 +132,9 @@ fn a_single_filer() {
         assert_eq!(decided_amount(&r), (json!(true), json!("$6,939.50")));
         // $62,000 less the standard deduction of $12,000, worked out by section 63
         assert!(labels(&r).contains(&"sec63/63(b)".to_string()));
-        let assumed = r["assumed"].as_array().unwrap();
-        assert!(assumed.iter().any(|a| a.as_str().unwrap().starts_with("deduction_199A(you, 2018)")), "{:?}", assumed);
+        // section 199A works out its deduction, nothing without a business; nothing is assumed
+        assert!(labels(&r).contains(&"sec199A/nothing".to_string()));
+        assert_eq!(r["assumed"], json!([]));
         // the $62,000 is wages, which section 61 makes gross income
         assert!(labels(&r).contains(&"sec61/61(a)(1)".to_string()));
         let texts: Vec<&str> = r["proof"].as_array().unwrap().iter().map(|s| s["text"].as_str().unwrap()).collect();
@@ -162,7 +162,6 @@ fn a_head_of_household_named_as_the_rules_ask() {
         let (r, _) = interview(2018, &answers(vec![
             ("individual(you)", YES),
             ("income_item(you, 2018, compensation, ?)", give(json!(["you", "2018", "compensation", "wages"]), "78,000")), // less $18,000
-            ("deduction_199A(you, 2018)", give(Json::Null, "0")),
             ("own_home(you, ?, 2018)", Some((json!(["you", "Our home", "2018"]), Json::Null))),
             ("household_cost(you, ?, 2018)", give(json!(["you", "our_home", "2018"]), "24,000")), // asked in the same round
             ("cost_furnished(you, our_home, 2018)", give(Json::Null, "15,000")),
@@ -180,8 +179,7 @@ fn what_is_not_settled_says_so() {
     deep(|| {
         let (r, _) = interview(2026, &answers(vec![
             ("individual(you)", YES),
-            ("income_item(you, 2026, compensation, ?)", give(json!(["you", "2026", "compensation", "wages"]), "50,000")),
-            ("deduction_199A(you, 2026)", give(Json::Null, "0"))]), vec![]);
+            ("income_item(you, 2026, compensation, ?)", give(json!(["you", "2026", "compensation", "wages"]), "50,000"))]), vec![]);
         assert_eq!(r["decided"], json!(false));
         assert!(r["issues"][0].as_str().unwrap().contains("Pub. L. 119-21"));
     })
@@ -194,8 +192,7 @@ fn what_was_published_settles_a_later_year() {
         // on $35,400; neither is in the ledger the page shows
         let (r, _) = interview(2024, &answers(vec![
             ("individual(you)", YES),
-            ("income_item(you, 2024, compensation, ?)", give(json!(["you", "2024", "compensation", "wages"]), "50,000")),
-            ("deduction_199A(you, 2024)", give(Json::Null, "0"))]), vec![]);
+            ("income_item(you, 2024, compensation, ?)", give(json!(["you", "2024", "compensation", "wages"]), "50,000"))]), vec![]);
         assert_eq!(r["amount"], json!("$4,019.00"));
         assert!(!r["ledger"].as_str().unwrap().contains("consumer_price_index"));
         assert!(labels(&r).iter().any(|l| l.starts_with("sec3/")));

@@ -8,7 +8,6 @@ use "sec26-credits.brac"
 # 2018, single, $50,000: section 1's tax is $6,939.50, the limit; credits of $2,000 fit under it
 event individual(ana) on 2019-04-15 attested by ana
 event income_item(ana, 2018, compensation, wages) = $62,000 on 2019-04-15 attested by ana
-assume deduction_199A(ana, 2018) = $0
 event stated_credit(ana, 2018, sec21) = $1,200 on 2019-04-15 attested by ana
 event stated_credit(ana, 2018, sec25B) = $800 on 2019-04-15 attested by ana
 expect regular_tax_liability(ana, 2018) = $6,939.50
@@ -20,14 +19,12 @@ expect subpart_a_allowed(ana, 2018) = $2,000
 # allowed only up to that
 event individual(ben) on 2019-04-15 attested by ben
 event income_item(ben, 2018, compensation, wages) = $22,000 on 2019-04-15 attested by ben
-assume deduction_199A(ben, 2018) = $0
 event stated_credit(ben, 2018, sec21) = $3,000 on 2019-04-15 attested by ben
 expect subpart_a_allowed(ben, 2018) = $1,009.50
 
 # a foreign tax credit of $400 lowers the limit, and $250 of minimum tax raises it: $1,009.50 - $400 + $250
 event individual(cal) on 2019-04-15 attested by cal
 event income_item(cal, 2018, compensation, wages) = $22,000 on 2019-04-15 attested by cal
-assume deduction_199A(cal, 2018) = $0
 event foreign_tax_credit_27(cal, 2018) = $400 on 2019-04-15 attested by cal
 assume minimum_tax_55a(cal, 2018) = $250
 event stated_credit(cal, 2018, sec21) = $3,000 on 2019-04-15 attested by cal
@@ -37,7 +34,6 @@ expect subpart_a_allowed(cal, 2018) = $859.50
 # a part treated as a credit of subpart C is not limited here: $1,500 of a $2,000 credit
 event individual(dee) on 2019-04-15 attested by dee
 event income_item(dee, 2018, compensation, wages) = $22,000 on 2019-04-15 attested by dee
-assume deduction_199A(dee, 2018) = $0
 event stated_credit(dee, 2018, sec24) = $2,000 on 2019-04-15 attested by dee
 event stated_refundable(dee, 2018, sec24) = $1,500 on 2019-04-15 attested by dee
 expect subpart_a_credits(dee, 2018) = $500

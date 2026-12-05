@@ -51,13 +51,14 @@ public sec63 "Taxable income defined: 26 U.S.C. 63 (United States Code, 2024 edi
 #     after 2017 (the note on the 2017 amendment) and before 2026 (199A(i)); section 170(p) speaks
 #     only of a taxable year beginning in 2021.
 # Gross income is worked out by section 61, in sec61.brac; adjusted gross income by section 62, in
-# sec62.brac. Taken as stated (stubs, until their sections are encoded): the itemized deductions, after sections 67 and 68 limit them; the deductions this chapter allows a taxpayer
-# that is not an individual; the deduction for personal exemptions in a year 151(d)(5) does not
-# reach; the deductions of sections 199A and 170(p). Who is a dependent of another is section 151's
-# and 152's (sec152.brac); a nonresident alien, section 7701(b)'s (sec7701b.brac). Taken as the
-# taxpayer states them: the election to itemize, a spouse's itemizing on a separate return, a
-# return for a short period under section 443(a)(1), and the exemption section 151(b) allows for a
-# spouse.
+# sec62.brac; the deduction of section 199A by that section, in sec199A.brac. Taken as stated (stubs,
+# until their sections are encoded): the itemized deductions, after sections 67 and 68 limit them;
+# the deductions this chapter allows a taxpayer that is not an individual; the deduction for
+# personal exemptions in a year 151(d)(5) does not reach; the deduction of section 170(p). Who is a
+# dependent of another is section 151's and 152's (sec152.brac); a nonresident alien, section
+# 7701(b)'s (sec7701b.brac). Taken as the taxpayer states them: the election to itemize, a spouse's
+# itemizing on a separate return, a return for a short period under section 443(a)(1), and the
+# exemption section 151(b) allows for a spouse.
 # Not encoded: (e)(2) and (e)(3), the manner of the election and its change, which say nothing of
 # what taxable income is; the notes, but for the effective date of the 2017 amendment. Subsection
 # (c)(6)(D), which gives estates, trusts, common trust funds and partnerships no standard deduction,
@@ -72,6 +73,7 @@ use rules.title26.sec62                # adjusted gross income
 use rules.title26.sec1                 # who files jointly, ages, the cost-of-living adjustment
 use rules.title26.sec2                 # surviving spouses and heads of household
 use rules.title26.sec7703              # who is married
+use rules.title26.sec199A              # the deduction for qualified business income
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -88,7 +90,6 @@ stub deductions_allowed(Taxpayer, Year) = Amount
     "the deductions this chapter allows a taxpayer that is not an individual for the taxable year (section 63(a))"
 stub exemptions_151(Taxpayer, Year) = Amount
     "the deduction for personal exemptions provided in section 151, for a taxable year section 151(d)(5) does not reach"
-stub deduction_199A(Taxpayer, Year) = Amount "the deduction provided in section 199A for the taxable year"
 stub deduction_170p(Taxpayer, Year) = Amount
     "the deduction provided in section 170(p), for a taxable year beginning in 2021, to one who does not itemize"
 

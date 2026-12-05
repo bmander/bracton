@@ -6,7 +6,6 @@ use rules.title26.sec7701
 # An individual, as in the 2018 case of section 1: the table in 1(c)
 event individual(ana) on 2019-04-15 attested by ana
 event income_item(ana, 2018, compensation, wages) = $62,000 on 2019-04-15 attested by ana
-assume deduction_199A(ana, 2018) = $0
 expect tax_imposed(ana, 2018) = $6,939.50
 
 # The same, but the ledger also says she is a corporation. She cannot be both, and the law does not
@@ -14,7 +13,6 @@ expect tax_imposed(ana, 2018) = $6,939.50
 event individual(cora) on 2019-04-15 attested by cora
 event corporation(cora) on 2019-04-15 attested by cora
 event income_item(cora, 2018, compensation, wages) = $62,000 on 2019-04-15 attested by cora
-assume deduction_199A(cora, 2018) = $0
 expect undecided tax_imposed(cora, 2018) because "cannot both be so"
 expect undecided individual(cora) because "individual(cora) and corporation(cora) cannot both be so"
 expect undecided corporation(cora)

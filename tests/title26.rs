@@ -27,7 +27,7 @@ fn sec1() -> PathBuf {
     title26().join("sec1.brac")
 }
 
-const STUBS: [&str; 5] = ["itemized_deductions", "exemptions_151", "deduction_199A",
+const STUBS: [&str; 4] = ["itemized_deductions", "exemptions_151",
                           "deduction_170p", "deductions_allowed"];       // law not encoded: assumed, not attested
 
 /// An event, and who attests it.
@@ -50,18 +50,19 @@ macro_rules! events {
 /// with no itemized deductions, whose adjusted gross income is that amount; in 2018, one who does
 /// not itemize, single, whose adjusted gross income is that amount and the standard deduction.
 fn income(who: &str, amount: &str, year: i32) -> Vec<Ev> {
+    // from 2018 through 2025 section 199A works out its deduction: nothing, without a business
     let other = if (2018..=2025).contains(&year) {
-        format!("deduction_199A({who}, {year}) = $0")
+        vec![]
     } else {
-        format!("exemptions_151({who}, {year}) = $0")
+        ev(who, &format!("exemptions_151({who}, {year}) = $0"))
     };
     if year == 2018 {
         let agi = grouped(&(amount.replace(',', "").parse::<i64>().unwrap() + 12000).to_string());
-        return events![ev(who, &format!("income_item({who}, {year}, compensation, wages) = ${agi}")), ev(who, &other)];
+        return events![ev(who, &format!("income_item({who}, {year}, compensation, wages) = ${agi}")), other];
     }
     events![ev(who, &format!("itemizes({who}, {year})")),
             ev(who, &format!("income_item({who}, {year}, compensation, wages) = ${amount}")),
-            ev(who, &format!("itemized_deductions({who}, {year}) = $0")), ev(who, &other)]
+            ev(who, &format!("itemized_deductions({who}, {year}) = $0")), other]
 }
 
 fn assumed() -> String {
@@ -463,7 +464,6 @@ mod section_63 {
 
     fn person(who: &str, agi: &str, year: i32, more: &[&str]) -> Vec<Ev> {
         events![ev(who, &format!("individual({who})")), ev(who, &format!("income_item({who}, {year}, compensation, wages) = ${agi}")),
-                ev(who, &format!("deduction_199A({who}, {year}) = $0")),
                 more.iter().flat_map(|e| ev(who, e)).collect::<Vec<Ev>>()]
     }
 
@@ -490,9 +490,8 @@ mod section_63 {
             let mut m = run_model(&events![indexes(), person("ana", "50,000", 2019, &[]), person("ana", "50,000", 2021, &[]),
                                            ev("the_parks", "spouse_at_close(the_parks, 2019)"), ev("the_parks", "joint_return(the_parks, 2019)"),
                                            ev("the_parks", "income_item(the_parks, 2019, compensation, wages) = $100,000"),
-                                           ev("the_parks", "deduction_199A(the_parks, 2019) = $0"), after_section_1::home(),
-                                           ev("ana", "income_item(ana, 2018, compensation, wages) = $50,000"),
-                                           ev("ana", "deduction_199A(ana, 2018) = $0")]);
+                                           after_section_1::home(),
+                                           ev("ana", "income_item(ana, 2018, compensation, wages) = $50,000")]);
             assert_eq!(of(&mut m, "standard_deduction", "ana", 2019), d("12200"));
             assert_eq!(of(&mut m, "taxable_income", "ana", 2019), d("37800"));
             assert_eq!(of(&mut m, "standard_deduction", "the_parks", 2019), d("24400"));
@@ -522,12 +521,11 @@ mod section_63 {
                                  ev("the_olds", "spouse_on_return(the_olds, gran, 2019)"),
                                  ev("gramps", "born(gramps) = 1940-01-01"), ev("gran", "born(gran) = 1945-01-01"),
                                  ev("the_olds", "visual_acuity(the_olds, gran, 2019) = 400"),
-                                 ev("the_olds", "income_item(the_olds, 2019, compensation, wages) = $50,000"),
-                                 ev("the_olds", "deduction_199A(the_olds, 2019) = $0")];
+                                 ev("the_olds", "income_item(the_olds, 2019, compensation, wages) = $50,000")];
             assert_eq!(standard(couple, "the_olds"), d("28300"));
             // filing apart: the spouse counts only where section 151(b) allows an exemption for the spouse
             let apart = events![ev("mo", "spouse_at_close(mo, 2019)"), ev("mo", "income_item(mo, 2019, compensation, wages) = $50,000"),
-                                ev("mo", "deduction_199A(mo, 2019) = $0"), ev("pat", "born(pat) = 1950-01-01")];
+                                ev("pat", "born(pat) = 1950-01-01")];
             assert_eq!(standard(apart.clone(), "mo"), d("12200"));
             assert_eq!(standard(events![apart, ev("mo", "spouse_exemption_151b(mo, pat, 2019)")], "mo"), d("13500"));
         })
@@ -585,14 +583,14 @@ mod section_62 {
     }
 
     fn run_model(events: &[Ev]) -> Model {
-        let stubs: Vec<&str> = STUBS.iter().copied().chain(["educator_expenses", "educator_exclusions"]).collect();
+        let stubs: Vec<&str> = STUBS.iter().copied().chain(["educator_exclusions"]).collect();
         Section1::new().ledger(&title26().join("sec62.brac").display().to_string(), &stubs, "2024-04-15", events)
     }
 
     fn teacher(who: &str, year: i32, spent: &str, person: Option<&str>) -> Vec<Ev> {
         let person = person.unwrap_or(who);
         events![ev(who, &format!("educator_hours({who}, {person}, {year}) = 1000")),
-                ev(who, &format!("educator_expenses({who}, {person}, {year}, development) = ${spent}"))]
+                ev(who, &format!("educator_paid({who}, {person}, {year}, development) = ${spent}"))]
     }
 
     #[test]

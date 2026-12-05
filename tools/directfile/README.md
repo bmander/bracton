@@ -37,12 +37,14 @@ What a case takes from Direct File, and why:
   the household, the day of birth, what the member is to the filer, how long the member lived with
   the filer, citizenship, study, disability, support and gross income as far as Direct File asks
   them, and a release of the claim to a child of parents apart (section 152(e)); that the filer paid
-  most of the cost of keeping up the home; for the earned income credit, the wages, interest, valid
-  SSNs, a qualifying child for it and whether listed with a valid SSN, and living apart from a
-  spouse;
+  most of the cost of keeping up the home; what a K-12 educator paid for the work, which section
+  162(a) allows and section 62(a)(2)(D) limits; for the earned income credit, the wages, interest,
+  valid SSNs, a qualifying child for it and whether listed with a valid SSN, and living apart from a
+  spouse. With no business, REIT dividends or partnership income stated, section 199A's deduction
+  is worked out as nothing;
 - **assumed at Direct File's figure**, where the law is not encoded here: what part II includes of
   unemployment compensation and social security benefits (sections 85 and 86), the deductions of
-  sections 221 and 223, educator expenses; section 199A's is nothing;
+  sections 221 and 223;
 - **expected at Direct File's figure**: gross income, adjusted gross income, the standard
   deduction, taxable income, and the tax, which section 3's Tax Table gives under $100,000 (over it
   the tax is figured to the cent and Direct File shows it in whole dollars, so it is expected within

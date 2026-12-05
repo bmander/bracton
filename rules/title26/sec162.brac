@@ -1,0 +1,49 @@
+public sec162 "Trade or business expenses, an educator's: 26 U.S.C. 162(a) (United States Code, 2024 edition)"
+# Section 162(a) of the income tax, as the 2024 edition prints it, so far as section 62(a)(2)(D)
+# reads it: the deduction it allows for the ordinary and necessary expenses of an educator's work,
+# which section 62 takes from gross income in arriving at adjusted gross income (sec62.brac), for an
+# eligible educator and up to a limit.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1; each spouse is named as a person on it.
+#
+# What is decided: the expenses section 162(a) allows of the two kinds section 62(a)(2)(D) names, in
+# the person's work as a kindergarten through grade 12 teacher, instructor, counselor, principal or
+# aide in a school, from what the taxpayer states the person paid or incurred.
+#
+# Read into the text, where it does not say so in words:
+#   - performing services as an employee is a trade or business, as sections 62(a)(1) and (a)(2) and
+#     199A(d)(1)(B) take it to be; an educator's work is carried on in that trade or business;
+#   - the expenses of the kinds section 62(a)(2)(D) describes, made in that work, are ordinary and
+#     necessary in it: books, supplies, equipment and supplementary materials used in the classroom,
+#     and courses related to the curriculum taught or to its students;
+#   - an expense paid under a reimbursement or other expense allowance arrangement with an employer
+#     is not stated here, but under section 62(a)(2)(A): "Nothing in this section shall permit the
+#     same item to be deducted more than once" (section 62).
+# Taken as the taxpayer states it: what the person paid or incurred during the taxable year, of each
+# kind.
+# Not encoded: the rest of section 162, and the other sections that deny a deduction section 162(a)
+# would allow, or put it off (sections 262, 263 and 274 among them): an expense one of them reaches
+# is taken not to be stated.
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/162"
+
+types Taxpayer: party, Person: party, Year: number, Amount: USD,
+    Kind: one of (:development "professional development courses related to the curriculum taught, or to its students",
+                  :classroom "books, supplies, computer equipment and software, other equipment and materials used in the classroom")
+
+fact educator_paid(Taxpayer, Person, Year, Kind) = Amount
+    "what the person paid or incurred during the taxable year in the person's work as a kindergarten through grade 12 teacher, instructor, counselor, principal or aide in a school, other than under a reimbursement or other expense allowance arrangement with an employer: :development, for participating in professional development courses related to the curriculum the person teaches or to its students; :classroom, for books, supplies (other than nonathletic supplies for courses in health or physical education), computer equipment and related software and services, other equipment, and supplementary materials used in the classroom"
+    asks "In {Year}, what did {Person} pay, as a K-12 teacher, instructor, counselor, principal or aide, for {Kind}? Only what no employer reimbursed." or "Nothing"
+    attested by Taxpayer
+
+term educator_expenses(Taxpayer, Person, Year, Kind) = Amount
+    "the deductions section 162 allows that consist of the person's expenses of the kind section 62(a)(2)(D) names: :development, by reason of participating in professional development courses related to the curriculum the person teaches or to its students; :classroom, for books, supplies (other than nonathletic supplies for courses in health or physical education), computer equipment and related software and services, other equipment, and supplementary materials used in the classroom"
+
+rule 162(a) "an educator's expenses in the work: ordinary and necessary, paid or incurred during the taxable year in carrying on the trade or business"
+    cites "There shall be allowed as a deduction all the ordinary and necessary expenses paid or incurred during the taxable year in carrying on any trade or business"
+    cites 62(a)(2)(D) "The deductions allowed by section 162 which consist of expenses, not in excess of $250, paid or incurred by an eligible educator"
+    educator_expenses(T, P, Y, K) = Amount
+    when
+        educator_paid(T, P, Y, K) = Amount
