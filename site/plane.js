@@ -1000,9 +1000,9 @@
       // what the ledger chosen says of each fact declared here, over the declaration's description:
       // drawn after every block, so that one running past its block lies over the next
       if (fpx >= 3.4) for (const s of sheet.blocks) {
-        const env = trail.bound.get(s.block);
-        if (env) boundLines(s, env, FS, LH, cw, face);
-        if (env && !trail.goalRows.get(s.block)) continue;
+        const bnd = trail.bound.get(s.block);
+        if (bnd) { boundLines(s, bnd.env, FS, LH, cw, face); heldMarks(s, bnd.held, LH, cw); }
+        if (bnd && !trail.goalRows.get(s.block)) continue;
         if (s.again && !(s.block.decl && s.block.decl.n)) continue;
         const goals = trail.goalRows.get(s.block);
         const a = goals ? { pred: '', rows: goals.map(g => ({ id: g.key, args: g.args, value: g.value === null ? '?' : g.value, goal: true, keep: g.keep })), nos: [] } : trail.said.get(s.block);
@@ -1058,6 +1058,45 @@
         if (!cut) text(c, line.t.length);
         if (cut) { ctx.font = face['']; ctx.fillStyle = colors['sheet-soft']; ctx.fillText('…', x, base); }
       });
+    }
+    /** Where each premise of a rule starts, by its line in the block: the lines under `when`, as far
+        in as the first of them, in order; a line further in goes on with the one before. */
+    function premiseLines(b) {
+      if (b.premiseAt) return b.premiseAt;
+      const indent = t => t.length - t.trimStart().length, out = b.premiseAt = [];
+      const w = b.lines.findIndex(t => t.trim() === 'when');
+      if (w < 0) return out;
+      let at = -1;
+      for (let n = w + 1; n < b.lines.length; n++) {
+        const t = b.lines[n];
+        if (!t.trim() || t.trim().startsWith('#')) continue;
+        const i = indent(t);
+        if (i <= indent(b.lines[w])) break;
+        if (at < 0) at = i;
+        if (i === at) out.push(n);
+      }
+      return out;
+    }
+    /** A quiet check beside each premise of a rule that holds, as far as its variables are bound:
+        in the indent before the line, so the line itself is left as it is. */
+    function heldMarks(s, held, LH, cw) {
+      const at = premiseLines(s.block);
+      ctx.save();
+      ctx.strokeStyle = colors['trail-said-ink']; ctx.globalAlpha = 0.7;
+      ctx.lineWidth = Math.max(1, LH * 0.075); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const k of held) {
+        const li = s.lines.findIndex(l => l.n === at[k]);
+        if (li < 0) continue;
+        const line = s.lines[li], ind = line.t.length - line.t.trimStart().length;
+        if (ind < 2) continue;
+        const mid = s.y + LH * (li + (s.again ? 1 : 0) + 0.5), w = cw * 0.9, x = CODE_L + (ind - 1.6) * cw;
+        ctx.beginPath();
+        ctx.moveTo(x, mid);
+        ctx.lineTo(x + w * 0.35, mid + w * 0.35);
+        ctx.lineTo(x + w, mid - w * 0.45);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
     /** A declaration's parameters, as its first line writes them: each its name and type, where it
         starts on the line and how long its name is; and its value, if it has one. Null for what is not
@@ -1288,7 +1327,7 @@
         // what each rule on the way binds its variables to, to be written in its lines
         for (const bnd of t.bound || []) {
           const b = block(bnd);
-          if (b && !trail.bound.has(b)) trail.bound.set(b, bnd.env);
+          if (b && !trail.bound.has(b)) trail.bound.set(b, { env: bnd.env, held: bnd.held || [] });
         }
         // what is still asked, to be answered on the declaration of the fact it asks for
         for (const a of t.asking || []) {

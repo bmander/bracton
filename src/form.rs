@@ -24,14 +24,14 @@
 //! ask(root, r#"{"year": 2024, "goal": {"pred": "earned_income", "args": ["you", "2024"]}, "facts": [], "denied": []}"#)
 //! ```
 
-use crate::engine::{Env, Ground, Model, Suppose};
+use crate::engine::{Env, Ground, Model, Step, Suppose, IN};
 use indexmap::IndexMap;
 use crate::interview::{none_wording, wording, Interview, Question};
 use crate::lang::{self, Decl, Expr, Program};
 use crate::names;
 use crate::proof::{render_with_rules, Named, Of};
 use crate::types::Type;
-use crate::values::{show, Value};
+use crate::values::{show, Tri, Value};
 use crate::where_::Where;
 use crate::json::truthy;
 use crate::{fs, text};
@@ -795,8 +795,9 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
 /// What each rule on the way to the goal binds its variables to, for the page to write in its lines:
 /// where the walk stopped in it to ask something, as the interview found it; and, over that, where it
 /// holds, in each application of it the goal's conclusions rest on, the first of each rule's.
-fn bound(root: &Path, model: &mut Model, pred: &str, keys: &[Vec<Value>], reached: IndexMap<usize, Env>) -> Json {
-    let mut by_rule: IndexMap<usize, Env> = reached;
+fn bound(root: &Path, model: &mut Model, pred: &str, keys: &[Vec<Value>], reached: IndexMap<usize, (Env, usize)>) -> Json {
+    // each rule, what its variables are bound to, and how far down its body the walk came
+    let mut by_rule: IndexMap<usize, (Env, usize)> = reached;
     let mut todo: Vec<usize> = vec![];
     for key in keys {
         if let Some(cell) = model.cell(pred, key) {
@@ -822,15 +823,43 @@ fn bound(root: &Path, model: &mut Model, pred: &str, keys: &[Vec<Value>], reache
         }
     }
     for (r, env) in held {
-        by_rule.insert(r, env);
+        by_rule.insert(r, (env, usize::MAX));
     }
     let program = model.program.clone();
-    Json::Array(by_rule.into_iter().map(|(r, env)| {
+    Json::Array(by_rule.into_iter().map(|(r, (env, upto))| {
         let mut m = match rule_at(root, &program, r) { Json::Object(m) => m, _ => Map::new() };
         let vars: Map<String, Json> = env.0.iter().map(|(n, v)| (n.to_string(), json!(show(v)))).collect();
         m.insert("env".into(), Json::Object(vars));
+        m.insert("held".into(), json!(premises_held(model, r, &env, upto)));
         Json::Object(m)
     }).collect())
+}
+
+/// Which premises of a rule hold with its variables bound as they are, each by its place in the
+/// body: a fact or term found, a comparison true, or, for a `not`, nothing found; of those before
+/// `upto` only, where the walk stopped to ask, since what comes after it waits on the answer.
+fn premises_held(model: &mut Model, rule: usize, env: &Env, upto: usize) -> Vec<usize> {
+    let program = model.program.clone();
+    let mut out = vec![];
+    for (i, p) in program.rules[rule].body.iter().enumerate().take(upto) {
+        let holds = match p {
+            lang::Premise::Atom(a) => match model.lookup(a, env) {
+                Ok(hits) => hits.iter().any(|(inst, _)| model.insts[*inst].final_ == Some(IN)),
+                Err(_) => false,
+            },
+            lang::Premise::Not(a, where_) => match model.lookup(a, env) {
+                Ok(hits) => !hits.into_iter().any(|(inst, nxt)| model.insts[inst].final_ == Some(IN)
+                    && !matches!(model.verdicts(where_, &nxt), Ok(v) if v.contains(&Tri::False))),
+                Err(_) => false,
+            },
+            lang::Premise::Cond(c) => matches!(model.condition(c, &mut Step::new(env.clone())), Ok(Tri::True)),
+            lang::Premise::Judged(..) => false,
+        };
+        if holds {
+            out.push(i);
+        }
+    }
+    out
 }
 
 /// What the rules conclude of pred(args), as the page shows it: whether it is decided, whether it

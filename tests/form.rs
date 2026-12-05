@@ -527,3 +527,21 @@ fn a_date_mistyped_is_not_taken() {
         assert_eq!(r["problem"], json!("not a date: 50310-12-08"));
     })
 }
+
+#[test]
+fn which_premises_of_each_rule_hold() {
+    deep(|| {
+        // the rule for an age: while the last day of the year is asked, only the birthday holds;
+        // once it is answered, every line of its body
+        let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
+        let born = json!({"pred": "born", "args": ["you"], "value": "1990-06-15"});
+        let held = |r: &Json, label: &str| r["bound"].as_array().unwrap().iter().find(|b| b["label"] == json!(label)).map(|b| b["held"].clone());
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born.clone()], "denied": []}));
+        assert_eq!(held(&r, "sec1/age"), Some(json!([0])));
+        let denied = json!([{"pred": "fiscal_year", "pattern": ["you", "2024"]}, {"pred": "short_return", "pattern": ["you", "2024"]}]);
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": denied}));
+        assert_eq!(held(&r, "sec1/age"), Some(json!([0, 1, 2, 3, 4])));
+        // and the rule for the year's last day it rests on, both its premises
+        assert_eq!(held(&r, "sec441/441(d)-end"), Some(json!([0, 1])));
+    })
+}
