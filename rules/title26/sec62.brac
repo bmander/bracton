@@ -552,11 +552,18 @@ rule 62(a)(13) "from 1991: jury pay remitted to the employer, as section 162(a) 
         Y >= 1991
         jury_pay_162(T, P, Y) = Amount
 
+# Section 220 as Pub. L. 100-647, § 6007(a) enacted it, which this edition does not print (102 Stat.
+# 3687): "If (1) an individual receives payment for the discharge of jury duty, and (2) the employer of
+# such individual requires the individual to remit any portion of such payment to the employer in
+# exchange for payment by the employer of compensation for the period the individual was performing
+# jury duty, then there shall be allowed as a deduction the amount so remitted." The savings provision,
+# section 11821(b) of Pub. L. 101-508, is set out under section 45K; the notes here say what it keeps.
 rule former-220 "from 1987 to 1990: the deduction section 220 allowed, of jury pay the employer required remitted"
     cites PL101-508.11802(e)(1) "Prior to amendment, par. (13) read as follows: ""The deduction allowed by section 220."""
-    cites PL100-647.6007(a) "If (1) an individual receives payment for the discharge of jury duty, and (2) the employer of such individual requires the individual to remit any portion of such payment to the employer in exchange for payment by the employer of compensation for the period the individual was performing jury duty, then there shall be allowed as a deduction the amount so remitted."
+    cites PL100-647.6007(b) "added par. (13)"
+    cites PL100-647.6007(d) "enacting section 220 of this title, amending this section, and renumbering former section 220 of this title as section 221"
     cites PL100-647.6007(d) "shall apply as if included in the amendments made by section 132 of the Tax Reform Act of 1986"
-    cites PL101-508.11821(b) "nothing in the amendments made by this part shall be construed to affect the treatment of such transaction, property, or item for purposes of determining liability for tax for periods ending after such date of enactment"
+    cites PL101-508.11802(e)(1) "nothing in amendment by Pub. L. 101-508 be construed to affect treatment of certain transactions occurring, property acquired, or items of income, loss, deduction, or credit taken into account prior to Nov. 5, 1990"
     jury_pay_62(T, P, Y) = Amount
     when
         person_62(T, P, Y)
