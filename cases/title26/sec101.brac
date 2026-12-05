@@ -144,14 +144,94 @@ event terminally_ill_101g(kim, both) = 2024-01-10 on 2025-04-15 attested by kim
 expect no chronically_ill_in_101(kim, 2024, both)
 expect gross_income(kim, 2024) = $0
 
-# (g)(2): a terminally ill insured sells the contract to a licensed viatical settlement provider for
-# $150,000, on a basis of $30,000: no gain is gross income
+# (g)(2): a terminally ill insured sells the contract to a viatical settlement provider, licensed
+# for terminally ill insureds in the insured's State, for $150,000, on a basis of $30,000: no gain is
+# gross income
 event amount_realized(lee, 2024, viaticated) = $150,000 on 2025-04-15 attested by lee
 assume adjusted_basis(lee, 2024, viaticated) = $30,000
-event viatical_provider_101g(lee, viaticated) on 2025-04-15 attested by lee
+event in_business_101g(lee, viaticated) on 2025-04-15 attested by lee
+event licensed_101g(lee, viaticated, :terminal) on 2025-04-15 attested by lee
 event terminally_ill_101g(lee, viaticated) = 2024-03-01 on 2025-04-15 attested by lee
+expect viatical_provider_101g(lee, viaticated, terminal)
 expect dealing_gain(lee, 2024, viaticated) = $0
 expect gross_income(lee, 2024) = $0
+
+# (g)(2)(B)(i)(I): licensed in the State only for chronically ill insureds, the buyer is not a
+# viatical settlement provider for a terminally ill one: the $120,000 gain is gross income
+event amount_realized(max, 2024, viaticated) = $150,000 on 2025-04-15 attested by max
+assume adjusted_basis(max, 2024, viaticated) = $30,000
+event in_business_101g(max, viaticated) on 2025-04-15 attested by max
+event licensed_101g(max, viaticated, :chronic) on 2025-04-15 attested by max
+event terminally_ill_101g(max, viaticated) = 2024-03-01 on 2025-04-15 attested by max
+expect no viatical_provider_101g(max, viaticated, terminal)
+expect gross_income(max, 2024) = $120,000
+
+# licensed, but a buyer not regularly engaged in the business is not one either
+event amount_realized(nat, 2024, viaticated) = $150,000 on 2025-04-15 attested by nat
+assume adjusted_basis(nat, 2024, viaticated) = $30,000
+event licensed_101g(nat, viaticated, :terminal) on 2025-04-15 attested by nat
+event terminally_ill_101g(nat, viaticated) = 2024-03-01 on 2025-04-15 attested by nat
+expect no viatical_provider_101g(nat, viaticated, terminal)
+expect gross_income(nat, 2024) = $120,000
+
+# (g)(2)(B)(i)(II), (ii): the insured's State does not license such buyers; the buyer meets sections
+# 8 and 9 of the model act and the model regulations on reasonable payments: no gain is gross
+# income. Meeting the model act alone, it is not a provider
+event amount_realized(ola, 2024, viaticated) = $150,000 on 2025-04-15 attested by ola
+assume adjusted_basis(ola, 2024, viaticated) = $30,000
+event in_business_101g(ola, viaticated) on 2025-04-15 attested by ola
+event unlicensing_state_101g(ola, viaticated, :terminal) on 2025-04-15 attested by ola
+event model_act_101g(ola, viaticated) on 2025-04-15 attested by ola
+event model_regulations_101g(ola, viaticated) on 2025-04-15 attested by ola
+event terminally_ill_101g(ola, viaticated) = 2024-03-01 on 2025-04-15 attested by ola
+expect viatical_provider_101g(ola, viaticated, terminal)
+expect gross_income(ola, 2024) = $0
+event amount_realized(pia, 2024, viaticated) = $150,000 on 2025-04-15 attested by pia
+assume adjusted_basis(pia, 2024, viaticated) = $30,000
+event in_business_101g(pia, viaticated) on 2025-04-15 attested by pia
+event unlicensing_state_101g(pia, viaticated, :terminal) on 2025-04-15 attested by pia
+event model_act_101g(pia, viaticated) on 2025-04-15 attested by pia
+event terminally_ill_101g(pia, viaticated) = 2024-03-01 on 2025-04-15 attested by pia
+expect no viatical_provider_101g(pia, viaticated, terminal)
+expect gross_income(pia, 2024) = $120,000
+
+# meeting the model act and regulations is no help where the State licenses such buyers and this
+# one is not licensed: nobody said the State does not
+event amount_realized(quin, 2024, viaticated) = $150,000 on 2025-04-15 attested by quin
+assume adjusted_basis(quin, 2024, viaticated) = $30,000
+event in_business_101g(quin, viaticated) on 2025-04-15 attested by quin
+event model_act_101g(quin, viaticated) on 2025-04-15 attested by quin
+event model_regulations_101g(quin, viaticated) on 2025-04-15 attested by quin
+event terminally_ill_101g(quin, viaticated) = 2024-03-01 on 2025-04-15 attested by quin
+expect no viatical_provider_101g(quin, viaticated, terminal)
+expect gross_income(quin, 2024) = $120,000
+
+# (g)(2)(B)(iii): a chronically ill insured, in a State that does not license such buyers, sells for
+# $100,000 on a basis of $30,000, under a contract that meets (g)(3), with $40,000 of uncompensated
+# costs of long-term care; the buyer meets the association's standards for chronically ill insureds.
+# Whether it meets requirements similar to the model act's is a judgment: unanswered, it is asked;
+# answered yes, $40,000 is excluded, and $30,000 of the $70,000 gain is gross income
+event amount_realized(rae, 2024, viaticated) = $100,000 on 2025-04-15 attested by rae
+assume adjusted_basis(rae, 2024, viaticated) = $30,000
+event in_business_101g(rae, viaticated) on 2025-04-15 attested by rae
+event unlicensing_state_101g(rae, viaticated, :chronic) on 2025-04-15 attested by rae
+event chronic_standards_101g(rae, viaticated) on 2025-04-15 attested by rae
+event chronically_ill_101g(rae, 2024, viaticated) on 2025-04-15 attested by rae
+event meets_101g3(rae, viaticated) on 2025-04-15 attested by rae
+event long_term_care_costs_101g(rae, 2024, viaticated) = $40,000 on 2025-04-15 attested by rae
+expect asks similar_requirements_101g(rae, viaticated)
+event amount_realized(sal, 2024, viaticated) = $100,000 on 2025-04-15 attested by sal
+assume adjusted_basis(sal, 2024, viaticated) = $30,000
+event in_business_101g(sal, viaticated) on 2025-04-15 attested by sal
+event unlicensing_state_101g(sal, viaticated, :chronic) on 2025-04-15 attested by sal
+event chronic_standards_101g(sal, viaticated) on 2025-04-15 attested by sal
+event chronically_ill_101g(sal, 2024, viaticated) on 2025-04-15 attested by sal
+event meets_101g3(sal, viaticated) on 2025-04-15 attested by sal
+event long_term_care_costs_101g(sal, 2024, viaticated) = $40,000 on 2025-04-15 attested by sal
+answer similar_requirements_101g(sal, viaticated) is yes on 2025-04-15 by sal for sal because "it follows the State's rules for buyers of contracts on the terminally ill, which track sections 8 and 9"
+expect viatical_provider_101g(sal, viaticated, chronic)
+expect excluded_under(sal, 2024, dealings, viaticated, sec101) = $40,000
+expect gross_income(sal, 2024) = $30,000
 
 # (j): an employer-owned contract issued in 2010, $8,000 of premiums paid, $200,000 on the death of
 # a former employee gone five years, with no exception: $192,000 is included. With notice and
