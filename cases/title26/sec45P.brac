@@ -1,0 +1,75 @@
+case differential_wage_payment_credit "Section 45P: the former small-employer requirement and the reemployment-rights bar"
+# Worked by hand, against the 2014 edition of section 45P and the 2015 amendment.
+
+use rules.title26.sec45P
+
+# 2015: an average of 49.5 employees, and a written plan for all qualified employees.
+# $15,000 + $20,000 (of $27,000), at 20%: $7,000.
+event differential_wages(shop, ann, 2015) = $15,000 on 2016-04-15 attested by shop
+event differential_wages(shop, bob, 2015) = $27,000 on 2016-04-15 attested by shop
+event average_employees_45P(shop, 2015) = 49.5 on 2016-04-15 attested by shop
+event written_plan_45P(shop, 2015) = yes on 2016-04-15 attested by shop
+expect business_credit(shop, 2015, sec45P) = $7,000
+
+# Exactly 50 employees is not less than 50, even with the plan.
+event differential_wages(mill, ann, 2015) = $10,000 on 2016-04-15 attested by mill
+event average_employees_45P(mill, 2015) = 50 on 2016-04-15 attested by mill
+event written_plan_45P(mill, 2015) = yes on 2016-04-15 attested by mill
+expect no business_credit(mill, 2015, sec45P)
+
+# No plan covering every qualified employee: no credit even with fewer than 50 employees.
+event differential_wages(firm, ann, 2015) = $10,000 on 2016-04-15 attested by firm
+event average_employees_45P(firm, 2015) = 12 on 2016-04-15 attested by firm
+event written_plan_45P(firm, 2015) = no on 2016-04-15 attested by firm
+expect no business_credit(firm, 2015, sec45P)
+
+# Silence is not proof of either eligibility or ineligibility for a historical year.
+event differential_wages(press, ann, 2015) = $10,000 on 2016-04-15 attested by press
+event average_employees_45P(press, 2015) = 12 on 2016-04-15 attested by press
+expect undecided business_credit(press, 2015, sec45P) because "small-employer eligibility not settled"
+event differential_wages(works, ann, 2015) = $10,000 on 2016-04-15 attested by works
+event written_plan_45P(works, 2015) = yes on 2016-04-15 attested by works
+expect undecided business_credit(works, 2015, sec45P) because "small-employer eligibility not settled"
+
+# The small-employer requirement is gone for a taxable year beginning in 2016.
+event differential_wages(mill, ann, 2016) = $10,000 on 2017-04-15 attested by mill
+event average_employees_45P(mill, 2016) = 50 on 2017-04-15 attested by mill
+event written_plan_45P(mill, 2016) = no on 2017-04-15 attested by mill
+expect business_credit(mill, 2016, sec45P) = $2,000
+
+# The bar applies to the year under the court order and the two succeeding years, even
+# if the employer meets the former small-employer requirements.
+event userra_order(shop, 2012) on 2012-09-01 attested by shop
+event differential_wages(shop, ann, 2012) = $10,000 on 2013-04-15 attested by shop
+event average_employees_45P(shop, 2012) = 12 on 2013-04-15 attested by shop
+event written_plan_45P(shop, 2012) = yes on 2013-04-15 attested by shop
+event differential_wages(shop, ann, 2013) = $10,000 on 2014-04-15 attested by shop
+event differential_wages(shop, ann, 2014) = $10,000 on 2015-04-15 attested by shop
+expect no business_credit(shop, 2012, sec45P)
+expect no business_credit(shop, 2013, sec45P)
+expect no business_credit(shop, 2014, sec45P)
+# In 2015 (above), the third succeeding year, the credit is allowed again.
+
+# The statute took effect for payments after June 17, 2008. An annual total for a
+# calendar year starting before that date remains an open issue.
+event differential_wages(bakery, ann, 2008) = $10,000 on 2009-04-15 attested by bakery
+event average_employees_45P(bakery, 2008) = 12 on 2009-04-15 attested by bakery
+event written_plan_45P(bakery, 2008) = yes on 2009-04-15 attested by bakery
+expect undecided business_credit(bakery, 2008, sec45P) because "applicability"
+# A fiscal year beginning July 1, 2008 is entirely after enactment.
+event fiscal_year(dairy, 2008) = june on 2009-09-15 attested by dairy
+event differential_wages(dairy, ann, 2008) = $10,000 on 2009-09-15 attested by dairy
+event average_employees_45P(dairy, 2008) = 12 on 2009-09-15 attested by dairy
+event written_plan_45P(dairy, 2008) = yes on 2009-09-15 attested by dairy
+expect business_credit(dairy, 2008, sec45P) = $2,000
+
+# A court order in a calendar taxable year beginning before enactment does not start the bar.
+event userra_order(bakery, 2008) on 2008-09-01 attested by bakery
+event differential_wages(bakery, ann, 2009) = $10,000 on 2010-04-15 attested by bakery
+event average_employees_45P(bakery, 2009) = 12 on 2010-04-15 attested by bakery
+event written_plan_45P(bakery, 2009) = yes on 2010-04-15 attested by bakery
+expect business_credit(bakery, 2009, sec45P) = $2,000
+
+# Nothing paid in 2007 can have been paid after enactment.
+event differential_wages(bakery, ann, 2007) = $10,000 on 2008-04-15 attested by bakery
+expect no business_credit(bakery, 2007, sec45P)
