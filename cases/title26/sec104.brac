@@ -1,0 +1,297 @@
+case sec104 "Section 104: compensation for injuries or sickness"
+# Each worked by hand from the words of the section and the notes on the dates its amendments apply
+# from.
+
+use rules.title26.sec61
+
+# ---- (a)(1): workmen's compensation, and (a) opening clause: prior section 213 deductions
+
+# (a)(1): $18,000 of workmen's compensation is excluded; $40,000 of wages stays in
+event income_item(ana, 2024, other, state_fund) = $18,000 on 2025-04-15 attested by ana
+event injury_or_sickness_104(ana, 2024, state_fund) = :workmens_comp on 2025-04-15 attested by ana
+event income_item(ana, 2024, compensation, employer) = $40,000 on 2025-04-15 attested by ana
+expect excluded_under(ana, 2024, other, state_fund, sec104) = $18,000
+expect gross_income(ana, 2024) = $40,000
+
+# (a) opening exception: $10,000 workmen's comp with $2,500 attributable to prior-year section 213
+# medical deductions: $7,500 excluded, $2,500 included
+event income_item(ana, 2023, other, state_fund) = $10,000 on 2024-04-15 attested by ana
+event injury_or_sickness_104(ana, 2023, state_fund) = :workmens_comp on 2024-04-15 attested by ana
+event prior_medical_deduction_104(ana, 2023, state_fund) = $2,500 on 2024-04-15 attested by ana
+expect excluded_under(ana, 2023, other, state_fund, sec104) = $7,500
+expect gross_income(ana, 2023) = $2,500
+
+# prior section 213 deduction over the qualifying amount leaves $0 excluded, not negative
+event income_item(ana, 2022, other, state_fund) = $10,000 on 2023-04-15 attested by ana
+event injury_or_sickness_104(ana, 2022, state_fund) = :workmens_comp on 2023-04-15 attested by ana
+event prior_medical_deduction_104(ana, 2022, state_fund) = $12,000 on 2023-04-15 attested by ana
+expect excluded_under(ana, 2022, other, state_fund, sec104) = $0
+expect gross_income(ana, 2022) = $10,000
+
+# ---- (a)(2): damages, emotional distress, punitive damages, and (c): wrongful death
+
+# compensatory physical injury damages ($75,000 lump sum and $12,000 structured annuity): excluded;
+# punitive damages ($50,000) and nonphysical injury damages ($30,000): included ($80,000)
+event income_item(ben, 2024, other, crash_comp) = $75,000 on 2025-04-15 attested by ben
+event injury_or_sickness_104(ben, 2024, crash_comp) = :damages on 2025-04-15 attested by ben
+event damages_kind_104a2(ben, 2024, crash_comp) = :physical on 2025-04-15 attested by ben
+event income_item(ben, 2024, annuities, crash_annuity) = $12,000 on 2025-04-15 attested by ben
+event injury_or_sickness_104(ben, 2024, crash_annuity) = :damages on 2025-04-15 attested by ben
+event damages_kind_104a2(ben, 2024, crash_annuity) = :physical on 2025-04-15 attested by ben
+event income_item(ben, 2024, other, crash_punitive) = $50,000 on 2025-04-15 attested by ben
+event injury_or_sickness_104(ben, 2024, crash_punitive) = :damages on 2025-04-15 attested by ben
+event damages_kind_104a2(ben, 2024, crash_punitive) = :punitive on 2025-04-15 attested by ben
+event income_item(ben, 2024, other, defamation) = $30,000 on 2025-04-15 attested by ben
+event injury_or_sickness_104(ben, 2024, defamation) = :damages on 2025-04-15 attested by ben
+event damages_kind_104a2(ben, 2024, defamation) = :nonphysical on 2025-04-15 attested by ben
+expect excluded_under(ben, 2024, other, crash_comp, sec104) = $75,000
+expect excluded_under(ben, 2024, annuities, crash_annuity, sec104) = $12,000
+expect no excluded_under(ben, 2024, other, crash_punitive, sec104)
+expect no excluded_under(ben, 2024, other, defamation, sec104)
+expect gross_income(ben, 2024) = $80,000
+
+# emotional distress: $25,000 with $6,000 medical care (213(d)(1)(A)/(B)) excludes $6,000;
+# $10,000 with no medical care excludes nothing; $4,000 with $6,000 medical care excludes $4,000
+event income_item(cal, 2024, other, distress_1) = $25,000 on 2025-04-15 attested by cal
+event injury_or_sickness_104(cal, 2024, distress_1) = :damages on 2025-04-15 attested by cal
+event damages_kind_104a2(cal, 2024, distress_1) = :emotional_distress on 2025-04-15 attested by cal
+event emotional_distress_medical_104a2(cal, 2024, distress_1) = $6,000 on 2025-04-15 attested by cal
+event income_item(cal, 2024, other, distress_2) = $10,000 on 2025-04-15 attested by cal
+event injury_or_sickness_104(cal, 2024, distress_2) = :damages on 2025-04-15 attested by cal
+event damages_kind_104a2(cal, 2024, distress_2) = :emotional_distress on 2025-04-15 attested by cal
+event income_item(cal, 2024, other, distress_3) = $4,000 on 2025-04-15 attested by cal
+event injury_or_sickness_104(cal, 2024, distress_3) = :damages on 2025-04-15 attested by cal
+event damages_kind_104a2(cal, 2024, distress_3) = :emotional_distress on 2025-04-15 attested by cal
+event emotional_distress_medical_104a2(cal, 2024, distress_3) = $6,000 on 2025-04-15 attested by cal
+expect excluded_under(cal, 2024, other, distress_1, sec104) = $6,000
+expect no excluded_under(cal, 2024, other, distress_2, sec104)
+expect excluded_under(cal, 2024, other, distress_3, sec104) = $4,000
+expect gross_income(cal, 2024) = $29,000
+
+# emotional distress medical care reduced by prior-year section 213 deduction: $6,000 - $2,000 = $4,000
+event income_item(cal, 2023, other, distress_prior) = $25,000 on 2024-04-15 attested by cal
+event injury_or_sickness_104(cal, 2023, distress_prior) = :damages on 2024-04-15 attested by cal
+event damages_kind_104a2(cal, 2023, distress_prior) = :emotional_distress on 2024-04-15 attested by cal
+event emotional_distress_medical_104a2(cal, 2023, distress_prior) = $6,000 on 2024-04-15 attested by cal
+event prior_medical_deduction_104(cal, 2023, distress_prior) = $2,000 on 2024-04-15 attested by cal
+expect excluded_under(cal, 2023, other, distress_prior, sec104) = $4,000
+expect gross_income(cal, 2023) = $21,000
+
+# (c): punitive damages in a wrongful death action under State law allowing only punitive damages:
+# excluded when still in effect, and when filed before cessation; included when filed on/after cessation
+event income_item(dee, 2024, other, wd_alabama) = $200,000 on 2025-04-15 attested by dee
+event injury_or_sickness_104(dee, 2024, wd_alabama) = :damages on 2025-04-15 attested by dee
+event damages_kind_104a2(dee, 2024, wd_alabama) = :punitive on 2025-04-15 attested by dee
+event wrongful_death_104c(dee, wd_alabama) on 2025-04-15 attested by dee
+event state_law_punitive_only_104c(dee, wd_alabama) on 2025-04-15 attested by dee
+event income_item(dee, 2024, other, wd_before_cease) = $100,000 on 2025-04-15 attested by dee
+event injury_or_sickness_104(dee, 2024, wd_before_cease) = :damages on 2025-04-15 attested by dee
+event damages_kind_104a2(dee, 2024, wd_before_cease) = :punitive on 2025-04-15 attested by dee
+event wrongful_death_104c(dee, wd_before_cease) on 2025-04-15 attested by dee
+event state_law_punitive_only_104c(dee, wd_before_cease) on 2025-04-15 attested by dee
+event action_filed_104c(dee, wd_before_cease) = 2020-05-01 on 2025-04-15 attested by dee
+event state_law_ceased_104c(dee, wd_before_cease) = 2022-01-01 on 2025-04-15 attested by dee
+event income_item(dee, 2024, other, wd_after_cease) = $50,000 on 2025-04-15 attested by dee
+event injury_or_sickness_104(dee, 2024, wd_after_cease) = :damages on 2025-04-15 attested by dee
+event damages_kind_104a2(dee, 2024, wd_after_cease) = :punitive on 2025-04-15 attested by dee
+event wrongful_death_104c(dee, wd_after_cease) on 2025-04-15 attested by dee
+event state_law_ceased_104c(dee, wd_after_cease) = 2022-01-01 on 2025-04-15 attested by dee
+event state_law_punitive_only_104c(dee, wd_after_cease) on 2025-04-15 attested by dee
+event action_filed_104c(dee, wd_after_cease) = 2022-01-01 on 2025-04-15 attested by dee
+expect excluded_under(dee, 2024, other, wd_alabama, sec104) = $200,000
+expect excluded_under(dee, 2024, other, wd_before_cease, sec104) = $100,000
+expect no excluded_under(dee, 2024, other, wd_after_cease, sec104)
+expect gross_income(dee, 2024) = $50,000
+
+# Pub. L. 104-188 effective date: pre-1997 damages and grandfathered Sept 13, 1995 damages are open
+event income_item(eli, 1996, other, old_suit) = $40,000 on 1997-04-15 attested by eli
+event injury_or_sickness_104(eli, 1996, old_suit) = :damages on 1997-04-15 attested by eli
+event damages_kind_104a2(eli, 1996, old_suit) = :physical on 1997-04-15 attested by eli
+expect undecided excluded_under(eli, 1996, other, old_suit, sec104) because "prior law"
+expect undecided gross_income(eli, 1996) because "prior law"
+
+event income_item(eli, 2024, annuities, decree_1995) = $12,000 on 2025-04-15 attested by eli
+event injury_or_sickness_104(eli, 2024, decree_1995) = :damages on 2025-04-15 attested by eli
+event damages_kind_104a2(eli, 2024, decree_1995) = :nonphysical on 2025-04-15 attested by eli
+event grandfathered_1995_104a2(eli, decree_1995) on 2025-04-15 attested by eli
+expect undecided excluded_under(eli, 2024, annuities, decree_1995, sec104) because "prior law"
+
+# ---- (a)(3): accident or health insurance, employer portions, self-employed plan, and arrangements
+
+# individual policy ($15,000) fully excluded; employer policy ($20,000) with $12,000 employer
+# contributions and $3,000 employer-paid excludes $5,000 (plus $3,000 assumed under sec105 -> $8,000)
+event income_item(fay, 2024, other, own_policy) = $15,000 on 2025-04-15 attested by fay
+event injury_or_sickness_104(fay, 2024, own_policy) = :accident_or_health on 2025-04-15 attested by fay
+event income_item(fay, 2024, pensions, work_disability) = $20,000 on 2025-04-15 attested by fay
+event injury_or_sickness_104(fay, 2024, work_disability) = :accident_or_health on 2025-04-15 attested by fay
+event employer_attributable_104a3(fay, 2024, work_disability) = $12,000 on 2025-04-15 attested by fay
+event employer_paid_104a3(fay, 2024, work_disability) = $3,000 on 2025-04-15 attested by fay
+assume excluded_by(fay, 2024, pensions, work_disability, :sec105) = $3,000
+expect excluded_under(fay, 2024, other, own_policy, sec104) = $15,000
+expect excluded_under(fay, 2024, pensions, work_disability, sec104) = $5,000
+expect excluded_part(fay, 2024, pensions, work_disability) = $8,000
+expect gross_income(fay, 2024) = $12,000
+
+# self-employed 401(c)(1) plan contributions deducted under 404: carved out from 1963, not in 1962
+event income_item(gus, 2024, other, keogh_health) = $10,000 on 2025-04-15 attested by gus
+event injury_or_sickness_104(gus, 2024, keogh_health) = :accident_or_health on 2025-04-15 attested by gus
+event self_employed_plan_attributable_104a3(gus, 2024, keogh_health) = $4,000 on 2025-04-15 attested by gus
+expect excluded_under(gus, 2024, other, keogh_health, sec104) = $6,000
+expect gross_income(gus, 2024) = $4,000
+
+event income_item(gus, 1962, other, keogh_health) = $10,000 on 1963-04-15 attested by gus
+event injury_or_sickness_104(gus, 1962, keogh_health) = :accident_or_health on 1963-04-15 attested by gus
+event self_employed_plan_attributable_104a3(gus, 1962, keogh_health) = $4,000 on 1963-04-15 attested by gus
+expect excluded_under(gus, 1962, other, keogh_health, sec104) = $10,000
+expect gross_income(gus, 1962) = $0
+
+# arrangement having the effect of accident or health insurance: excluded from 1997, not in 1996
+event income_item(hal, 1997, other, health_arrangement) = $8,000 on 1998-04-15 attested by hal
+event injury_or_sickness_104(hal, 1997, health_arrangement) = :accident_or_health on 1998-04-15 attested by hal
+event arrangement_104a3(hal, health_arrangement) on 1998-04-15 attested by hal
+expect excluded_under(hal, 1997, other, health_arrangement, sec104) = $8,000
+expect gross_income(hal, 1997) = $0
+
+event income_item(hal, 1996, other, health_arrangement) = $8,000 on 1997-04-15 attested by hal
+event injury_or_sickness_104(hal, 1996, health_arrangement) = :accident_or_health on 1997-04-15 attested by hal
+expect no excluded_under(hal, 1996, other, health_arrangement, sec104)
+expect gross_income(hal, 1996) = $8,000
+
+# ---- (a)(4) and (b): active-service disability pensions, annuities and allowances
+
+# grandfathered (b)(2)(A) (entitled on or before Sept 24, 1975) and (b)(2)(B) (member on Sept 24,
+# 1975): full $24,000 and $12,000 excluded even without combat injury
+event income_item(ivy, 2024, pensions, navy_ret) = $24,000 on 2025-04-15 attested by ivy
+event injury_or_sickness_104(ivy, 2024, navy_ret) = :service_disability on 2025-04-15 attested by ivy
+event service_104a4(ivy, navy_ret) = :armed_forces on 2025-04-15 attested by ivy
+event member_on_1975_104b(ivy, navy_ret) on 2025-04-15 attested by ivy
+event income_item(ivy, 2024, pensions, noaa_ret) = $12,000 on 2025-04-15 attested by ivy
+event injury_or_sickness_104(ivy, 2024, noaa_ret) = :service_disability on 2025-04-15 attested by ivy
+event service_104a4(ivy, noaa_ret) = :coast_and_geodetic_survey on 2025-04-15 attested by ivy
+event entitled_by_1975_104b(ivy, noaa_ret) on 2025-04-15 attested by ivy
+expect grandfathered_104b2(ivy, navy_ret)
+expect grandfathered_104b2(ivy, noaa_ret)
+expect excluded_under(ivy, 2024, pensions, navy_ret, sec104) = $24,000
+expect excluded_under(ivy, 2024, pensions, noaa_ret, sec104) = $12,000
+expect gross_income(ivy, 2024) = $0
+
+# combat-related injury (b)(2)(C): (b)(3)(B) instrumentality of war ($30,000) and (b)(3)(A)(i)
+# armed conflict ($14,000): both fully excluded
+event income_item(jo, 2024, pensions, army_ret) = $30,000 on 2025-04-15 attested by jo
+event injury_or_sickness_104(jo, 2024, army_ret) = :service_disability on 2025-04-15 attested by jo
+event service_104a4(jo, army_ret) = :armed_forces on 2025-04-15 attested by jo
+event combat_related_104b(jo, army_ret) = :instrumentality_of_war on 2025-04-15 attested by jo
+event income_item(jo, 2024, pensions, marine_ret) = $14,000 on 2025-04-15 attested by jo
+event injury_or_sickness_104(jo, 2024, marine_ret) = :service_disability on 2025-04-15 attested by jo
+event service_104a4(jo, marine_ret) = :armed_forces on 2025-04-15 attested by jo
+event combat_related_104b(jo, marine_ret) = :armed_conflict on 2025-04-15 attested by jo
+expect combat_related_injury_104b(jo, army_ret)
+expect combat_related_injury_104b(jo, marine_ret)
+expect excluded_under(jo, 2024, pensions, army_ret, sec104) = $30,000
+expect excluded_under(jo, 2024, pensions, marine_ret, sec104) = $14,000
+expect gross_income(jo, 2024) = $0
+
+# not grandfathered, not combat-related, VA entitlement $11,000 on $18,000 pension: (b)(4) excludes
+# $11,000, $7,000 included; where VA entitlement $20,000 exceeds $15,000 pension, $15,000 excluded
+event income_item(kim, 2024, pensions, air_force) = $18,000 on 2025-04-15 attested by kim
+event injury_or_sickness_104(kim, 2024, air_force) = :service_disability on 2025-04-15 attested by kim
+event service_104a4(kim, air_force) = :armed_forces on 2025-04-15 attested by kim
+event va_disability_entitlement_104b(kim, 2024, air_force) = $11,000 on 2025-04-15 attested by kim
+expect excluded_under(kim, 2024, pensions, air_force, sec104) = $11,000
+expect gross_income(kim, 2024) = $7,000
+
+event income_item(kim, 2023, pensions, air_force) = $15,000 on 2024-04-15 attested by kim
+event injury_or_sickness_104(kim, 2023, air_force) = :service_disability on 2024-04-15 attested by kim
+event va_disability_entitlement_104b(kim, 2023, air_force) = $20,000 on 2024-04-15 attested by kim
+expect excluded_under(kim, 2023, pensions, air_force, sec104) = $15,000
+expect gross_income(kim, 2023) = $0
+
+# not grandfathered, not combat-related, no VA entitlement: (b)(1) disapplies (a)(4) from 1976;
+# in 1975 (before (b)), full $10,000 is excluded
+event income_item(lee, 2024, pensions, phs_ret) = $18,000 on 2025-04-15 attested by lee
+event injury_or_sickness_104(lee, 2024, phs_ret) = :service_disability on 2025-04-15 attested by lee
+event service_104a4(lee, phs_ret) = :public_health_service on 2025-04-15 attested by lee
+expect no excluded_under(lee, 2024, pensions, phs_ret, sec104)
+expect gross_income(lee, 2024) = $18,000
+
+event income_item(lee, 1975, pensions, phs_ret) = $10,000 on 1976-04-15 attested by lee
+event injury_or_sickness_104(lee, 1975, phs_ret) = :service_disability on 1976-04-15 attested by lee
+expect excluded_under(lee, 1975, pensions, phs_ret, sec104) = $10,000
+expect gross_income(lee, 1975) = $0
+
+# Foreign Service Act disability annuity: excluded for calendar year 1960 (ends after Sept 8, 1960),
+# not in 1959
+event income_item(mae, 1960, annuities, fs_annuity) = $6,000 on 1961-04-15 attested by mae
+event injury_or_sickness_104(mae, 1960, fs_annuity) = :service_disability on 1961-04-15 attested by mae
+event service_104a4(mae, fs_annuity) = :foreign_service on 1961-04-15 attested by mae
+expect excluded_under(mae, 1960, annuities, fs_annuity, sec104) = $6,000
+expect gross_income(mae, 1960) = $0
+
+event income_item(mae, 1959, annuities, fs_annuity) = $6,000 on 1960-04-15 attested by mae
+event injury_or_sickness_104(mae, 1959, fs_annuity) = :service_disability on 1960-04-15 attested by mae
+expect no excluded_under(mae, 1959, annuities, fs_annuity, sec104)
+expect gross_income(mae, 1959) = $6,000
+
+# ---- (a)(5): terroristic or military action
+
+# 2024 and calendar year 2001 (ends on or after Sept 11, 2001): excluded under current (a)(5)
+event income_item(ned, 2024, other, terror_disability) = $22,000 on 2025-04-15 attested by ned
+event injury_or_sickness_104(ned, 2024, terror_disability) = :terroristic_action on 2025-04-15 attested by ned
+event terroristic_or_military_104a5(ned, terror_disability) on 2025-04-15 attested by ned
+expect excluded_under(ned, 2024, other, terror_disability, sec104) = $22,000
+expect gross_income(ned, 2024) = $0
+
+event income_item(ned, 2001, other, terror_disability) = $14,000 on 2002-04-15 attested by ned
+event injury_or_sickness_104(ned, 2001, terror_disability) = :terroristic_action on 2002-04-15 attested by ned
+expect excluded_under(ned, 2001, other, terror_disability, sec104) = $14,000
+expect gross_income(ned, 2001) = $0
+
+# short 2001 year ending before Sept 11, 2001: current (a)(5) does not apply yet
+event income_item(ora, 2001, other, attack_pay) = $9,000 on 2002-04-15 attested by ora
+event injury_or_sickness_104(ora, 2001, attack_pay) = :terroristic_action on 2002-04-15 attested by ora
+event terroristic_or_military_104a5(ora, attack_pay) on 2002-04-15 attested by ora
+event short_return(ora, 2001) on 2002-04-15 attested by ora
+event died(ora, 2001) = 2001-08-15 on 2002-04-15 attested by ora
+expect no excluded_under(ora, 2001, other, attack_pay, sec104)
+expect gross_income(ora, 2001) = $9,000
+
+# 1990: former (a)(5) excludes disability income of a U.S. employee injured in a terrorist attack
+# abroad; in 1976 (before 1977), (a)(5) did not exist
+event income_item(pat, 1990, pensions, embassy_attack) = $16,000 on 1991-04-15 attested by pat
+event injury_or_sickness_104(pat, 1990, embassy_attack) = :terroristic_action on 1991-04-15 attested by pat
+event us_employee_terrorist_attack_104a5(pat, embassy_attack) on 1991-04-15 attested by pat
+expect excluded_under(pat, 1990, pensions, embassy_attack, sec104) = $16,000
+expect gross_income(pat, 1990) = $0
+
+event income_item(pat, 1976, pensions, embassy_attack) = $16,000 on 1977-04-15 attested by pat
+event injury_or_sickness_104(pat, 1976, embassy_attack) = :terroristic_action on 1977-04-15 attested by pat
+expect no excluded_under(pat, 1976, pensions, embassy_attack, sec104)
+expect gross_income(pat, 1976) = $16,000
+
+# ---- (a)(6): public safety officer line-of-duty death benefits
+
+# federal PSOB ($422,000) fully excluded; State program ($100,000) less $15,000 payable otherwise
+# excludes $85,000, $15,000 included
+event income_item(ray, 2024, other, federal_psob) = $422,000 on 2025-04-15 attested by ray
+event injury_or_sickness_104(ray, 2024, federal_psob) = :public_safety_death on 2025-04-15 attested by ray
+event public_safety_program_104a6(ray, federal_psob) = :federal_psob on 2025-04-15 attested by ray
+event income_item(ray, 2024, other, state_psob) = $100,000 on 2025-04-15 attested by ray
+event injury_or_sickness_104(ray, 2024, state_psob) = :public_safety_death on 2025-04-15 attested by ray
+event public_safety_program_104a6(ray, state_psob) = :state_program on 2025-04-15 attested by ray
+event payable_otherwise_104a6(ray, 2024, state_psob) = $15,000 on 2025-04-15 attested by ray
+expect excluded_under(ray, 2024, other, federal_psob, sec104) = $422,000
+expect excluded_under(ray, 2024, other, state_psob, sec104) = $85,000
+expect gross_income(ray, 2024) = $15,000
+
+# before Pub. L. 114-14 (May 22, 2015), paragraph (6) did not exist
+event income_item(ray, 2014, other, state_psob) = $100,000 on 2015-04-15 attested by ray
+event injury_or_sickness_104(ray, 2014, state_psob) = :public_safety_death on 2015-04-15 attested by ray
+expect no excluded_under(ray, 2014, other, state_psob, sec104)
+expect gross_income(ray, 2014) = $100,000
+
+# ---- stub ignored for encoded section 104
+
+event income_item(sam, 2024, other, settlement) = $5,000 on 2025-04-15 attested by sam
+assume excluded_by(sam, 2024, other, settlement, :sec104) = $5,000
+expect no excluded_under(sam, 2024, other, settlement, sec104)
+expect gross_income(sam, 2024) = $5,000

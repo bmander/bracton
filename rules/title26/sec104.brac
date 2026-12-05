@@ -1,0 +1,512 @@
+public sec104 "Compensation for injuries or sickness: 26 U.S.C. 104 (United States Code, 2024 edition, pages 536 to 539)"
+# Section 104 of the income tax, as the 2024 edition prints it: compensation for personal injuries
+# or sickness — workmen's compensation, damages for personal physical injuries or physical sickness,
+# accident or health insurance, active-service disability pensions and allowances, disability income
+# from a terroristic or military action, and public safety officer line-of-duty death benefits — is
+# not gross income, except for amounts attributable to prior-year section 213 medical deductions.
+# Section 61 takes what it excludes off the item (sec61.brac).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1: each item is identified by its source, and subsection (b)'s
+# status is stated for the individual receiving the allowance from that source.
+#
+# What is decided:
+#   - the opening exception of (a): amounts attributable to (and not in excess of) deductions
+#     allowed under section 213 for any prior taxable year come off what this section excludes;
+#   - (a)(1): amounts received under workmen's compensation acts as compensation for personal
+#     injuries or sickness, in any year;
+#   - (a)(2), closing sentences of (a), and (c), for taxable years beginning after 1996 (not
+#     grandfathered under a September 13, 1995 binding agreement, court decree or mediation award):
+#     compensatory damages (not punitive) on account of personal physical injuries or physical
+#     sickness; damages for emotional distress, only up to the amount paid for medical care
+#     (section 213(d)(1)(A) or (B)) attributable to it; and punitive damages in a wrongful death
+#     civil action where applicable State law as of September 13, 1995 allowed only punitive
+#     damages, unless the action was filed on or after the date State law ceased to do so;
+#   - (a)(3) and first closing sentence of (a): amounts received through accident or health
+#     insurance (and, from 1997, an arrangement having that effect) for personal injuries or
+#     sickness, less what an employee receives attributable to tax-free employer contributions or
+#     paid by the employer, and from 1963 less what a self-employed individual (section 401(c)(1))
+#     receives attributable to deductible contributions under section 404 to a 401(a)/501(a) trust
+#     or 403(a) plan;
+#   - (a)(4) and (b): active-service disability pensions, annuities and allowances (armed forces of
+#     any country, Coast and Geodetic Survey, Public Health Service, and, for taxable years ending
+#     after September 8, 1960, Foreign Service Act disability annuities), subject from 1976 to
+#     subsection (b): full exclusion for those grandfathered as of September 24, 1975 or injured in
+#     combat-related service (b)(3), and otherwise limited to the maximum VA disability compensation
+#     entitlement on application (b)(4), or nothing if not described in (b)(2);
+#   - (a)(5): disability income from a terroristic or military action (section 692(c)(2)) for
+#     taxable years ending on or after September 11, 2001, and from 1977 until then the prior rule
+#     for United States employees injured in a terrorist attack while on official duties abroad;
+#   - (a)(6): public safety officer line-of-duty death benefits under 42 U.S.C. 3796 (34 U.S.C.
+#     10281) or a State program for surviving dependents, less amounts that would have been payable
+#     on a non-line-of-duty death, for taxable years ending on or after May 22, 2015.
+# Left an open issue:
+#   - damages under (a)(2) in taxable years beginning before 1997 (the 1996 Act took effect for
+#     amounts received after August 20, 1996, in taxable years ending after that date) or received
+#     under a written binding agreement, court decree or mediation award in effect on (or issued on
+#     or before) September 13, 1995, which prior law decides (not encoded).
+#
+# Read into the text, where it does not say so in words:
+#   - the items this section excludes are stated under section 61 as :other, :pensions, :annuities
+#     or :decedent, according to their kind: workmen's compensation as :other or :pensions; damages
+#     as :other or :annuities; accident or health insurance, active-service disability pay and
+#     terroristic or military disability income as :other, :pensions or :annuities; public safety
+#     officer death benefits as :other or :decedent. Where a single lawsuit yields both compensatory
+#     and punitive damages, each is stated as its own item;
+#   - the exclusion is never more than the item, and never less than nothing;
+#   - the portion of a workmen's compensation benefit that reduces social security benefits is
+#     treated by section 86(d)(3) as a social security benefit for section 86 (sec86.brac);
+#   - subsection (b)(4)'s floor is stated per allowance source, so each pension or allowance is
+#     compared with the VA disability compensation entitlement attributable to it;
+#   - Pub. L. 114-14 enacted (a)(6) on May 22, 2015 with no separate effective-date provision; it is
+#     applied to taxable years ending on or after that date.
+# Taken as the taxpayer states them: which paragraph of (a) the payment falls under; amounts
+# attributable to prior-year section 213 deductions; the kind of damages, medical care paid for
+# emotional distress, wrongful death State-law status and filing date; whether a pre-1997 (a)(3)
+# payment was through an arrangement rather than insurance, and any employer-funded or
+# self-employed-plan portion; the service, 1975 grandfathering, combat-related cause and VA
+# entitlement; the terroristic or military action; the public safety officer death benefit program
+# and any part payable otherwise.
+# Not encoded: subsection (d) (cross references to section 106 and 10 U.S.C. 1403); section 105
+# (which may exclude employer-funded accident or health benefits that (a)(3) leaves out); the
+# pre-1996 and 1989 rules for (a)(2); the notes, but for the effective dates and former (a)(5).
+
+use rules.title26.elsewhere            # taxable year's last day (section 441)
+use rules.title26.sec61                # the items of income
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/104"
+
+types Taxpayer: party, Year: number, Amount: USD, Day: date,
+    Source: symbol "who paid it: an insurer, an employer, a defendant, a government agency; any name that tells it apart",
+    Paragraph: one of (:a1, :a2, :a3, :a4, :a5, :a6),
+    Basis: one of (
+        :workmens_comp "compensation for personal injuries or sickness under a workmen's compensation act (section 104(a)(1))",
+        :damages "damages received by suit or agreement, as lump sums or periodic payments, on account of personal injuries or sickness (section 104(a)(2))",
+        :accident_or_health "amounts received through accident or health insurance, or an arrangement having that effect, for personal injuries or sickness (section 104(a)(3))",
+        :service_disability "a pension, annuity or similar allowance for personal injuries or sickness resulting from active service in the armed forces, Coast and Geodetic Survey or Public Health Service, or a Foreign Service Act disability annuity (section 104(a)(4))",
+        :terroristic_action "disability income attributable to injuries incurred as a direct result of a terroristic or military action (section 104(a)(5))",
+        :public_safety_death "monetary compensation for a public safety officer's death in the line of duty under 42 U.S.C. 3796 (34 U.S.C. 10281) or a State program for surviving dependents (section 104(a)(6))"),
+    DamagesKind: one of (
+        :physical "compensatory damages on account of personal physical injuries or physical sickness",
+        :emotional_distress "compensatory damages for emotional distress not attributable to a personal physical injury or physical sickness",
+        :punitive "punitive damages",
+        :nonphysical "other damages not on account of personal physical injuries or physical sickness"),
+    EmployerPart: one of (:employer_contrib, :employer_paid, :self_employed_plan),
+    Service: one of (
+        :armed_forces "active service in the armed forces of any country",
+        :coast_and_geodetic_survey "active service in the Coast and Geodetic Survey (National Ocean Survey / NOAA)",
+        :public_health_service "active service in the Public Health Service",
+        :foreign_service "a disability annuity payable under section 808 of the Foreign Service Act of 1980 (former section 831 of the Foreign Service Act of 1946)"),
+    CombatCause: one of (
+        :armed_conflict "incurred as a direct result of armed conflict",
+        :extrahazardous "incurred while engaged in extrahazardous service",
+        :simulating_war "incurred under conditions simulating war",
+        :instrumentality_of_war "caused by an instrumentality of war"),
+    SafetyProgram: one of (
+        :federal_psob "section 1201 of the Omnibus Crime Control and Safe Streets Act of 1968 (42 U.S.C. 3796, reclassified as 34 U.S.C. 10281)",
+        :state_program "a program established under the laws of a State providing monetary compensation for surviving dependents of a public safety officer who died as the direct and proximate result of a personal injury sustained in the line of duty")
+
+# ---- what the taxpayer states: (a) in general
+
+fact injury_or_sickness_104(Taxpayer, Year, Source) = Basis
+    "what the taxpayer received during the taxable year from the source is compensation for personal injuries or sickness of the kind section 104(a) describes"
+    asks "Was what {Taxpayer} received in {Year} from {Source} compensation for personal injuries or sickness (workmen's compensation, damages, accident or health insurance, active-service disability pay, disability income from a terroristic or military action, or a public safety officer line-of-duty death benefit)?" or "No"
+    attested by Taxpayer
+fact prior_medical_deduction_104(Taxpayer, Year, Source) = Amount
+    "of what the taxpayer received during the taxable year from the source, the amount attributable to (and not in excess of) deductions allowed under section 213 for medical expenses for any prior taxable year (section 104(a))"
+    asks "Is any of what {Taxpayer} received in {Year} from {Source} attributable to medical expenses deducted under section 213 in a prior year? How much?" or "None"
+    attested by Taxpayer
+    defined in 213
+
+# ---- (a)(2) and (c): damages
+
+fact damages_kind_104a2(Taxpayer, Year, Source) = DamagesKind
+    "the kind of damages the taxpayer received during the taxable year from the source"
+    asks "What kind of damages did {Taxpayer} receive in {Year} from {Source}?"
+    attested by Taxpayer
+fact emotional_distress_medical_104a2(Taxpayer, Year, Source) = Amount
+    "the amount paid for medical care (described in subparagraph (A) or (B) of section 213(d)(1)) attributable to the emotional distress for which the damages were received"
+    asks "How much was paid for medical care (section 213(d)(1)(A) or (B)) attributable to the emotional distress?" or "None"
+    attested by Taxpayer
+    defined in 213(d)(1)
+fact grandfathered_1995_104a2(Taxpayer, Source)
+    "the damages were received under a written binding agreement, court decree, or mediation award in effect on (or issued on or before) September 13, 1995 (Pub. L. 104-188, section 1605(d)(2))"
+    attested by Taxpayer
+fact wrongful_death_104c(Taxpayer, Source)
+    "the punitive damages were awarded in a civil action which is a wrongful death action (section 104(c)(1))"
+    attested by Taxpayer
+fact state_law_punitive_only_104c(Taxpayer, Source)
+    "applicable State law (as in effect on September 13, 1995 and without regard to any modification after that date) provides, or was construed by a court of competent jurisdiction pursuant to a decision issued on or before September 13, 1995 to provide, that only punitive damages may be awarded in such a wrongful death action (section 104(c)(2))"
+    attested by Taxpayer
+fact action_filed_104c(Taxpayer, Source) = Day
+    "the day the wrongful death civil action was filed (section 104(c))"
+    attested by Taxpayer
+fact state_law_ceased_104c(Taxpayer, Source) = Day
+    "the first date on which the applicable State law ceased to provide (or was no longer construed to provide) that only punitive damages may be awarded in such a wrongful death action (section 104(c))"
+    attested by Taxpayer or :secretary
+
+# ---- (a)(3): accident or health insurance
+
+fact arrangement_104a3(Taxpayer, Source)
+    "the amounts were received not through accident or health insurance itself, but through an arrangement having the effect of accident or health insurance"
+    attested by Taxpayer
+fact employer_attributable_104a3(Taxpayer, Year, Source) = Amount
+    "of what an employee received during the taxable year from the source, the part attributable to contributions by the employer which were not includible in the gross income of the employee (section 104(a)(3)(A))"
+    asks "Was {Taxpayer} an employee, and is any of what {Taxpayer} received in {Year} from {Source} attributable to tax-free employer contributions? How much?" or "None"
+    attested by Taxpayer
+    defined in 106
+fact employer_paid_104a3(Taxpayer, Year, Source) = Amount
+    "of what an employee received during the taxable year from the source, the part paid by the employer (section 104(a)(3)(B))"
+    asks "Was {Taxpayer} an employee, and was any of what {Taxpayer} received in {Year} from {Source} paid directly by the employer? How much?" or "None"
+    attested by Taxpayer
+fact self_employed_plan_attributable_104a3(Taxpayer, Year, Source) = Amount
+    "of what an individual who is, or has been, an employee within the meaning of section 401(c)(1) received during the taxable year from the source, the part attributable to contributions made on the individual's behalf while such an employee to a trust described in section 401(a) exempt under section 501(a), or under a plan described in section 403(a), to the extent allowed as deductions under section 404"
+    attested by Taxpayer
+    defined in 401(c)(1), 404
+
+# ---- (a)(4) and (b): active-service disability
+
+fact service_104a4(Taxpayer, Source) = Service
+    "the active service from which the personal injuries or sickness resulted, or the Foreign Service Act disability annuity (section 104(a)(4))"
+    asks "Which service does {Taxpayer's} disability allowance from {Source} come from?"
+    attested by Taxpayer
+fact entitled_by_1975_104b(Taxpayer, Source)
+    "on or before September 24, 1975, the individual receiving the allowance from the source was entitled to receive an amount described in subsection (a)(4) (section 104(b)(2)(A))"
+    attested by Taxpayer
+fact member_on_1975_104b(Taxpayer, Source)
+    "on September 24, 1975, the individual receiving the allowance from the source was a member of an organization (or reserve component thereof) referred to in subsection (a)(4), or under a binding written commitment to become such a member (section 104(b)(2)(B))"
+    attested by Taxpayer
+fact combat_related_104b(Taxpayer, Source) = CombatCause
+    "the allowance from the source is received by reason of a combat-related injury, as subsection (b)(3) defines one"
+    asks "Is the allowance from {Source} received by reason of a combat-related injury (direct result of armed conflict, extrahazardous service, conditions simulating war, or caused by an instrumentality of war)?" or "No"
+    attested by Taxpayer
+fact va_disability_entitlement_104b(Taxpayer, Year, Source) = Amount
+    "the maximum amount the individual receiving the allowance from the source would, on application therefor, be entitled to receive as disability compensation from the Department of Veterans Affairs (formerly Veterans' Administration) for the taxable year (section 104(b)(2)(D) and (b)(4))"
+    asks "On application, what is the most {Taxpayer} would be entitled to receive for {Year} as disability compensation from the Department of Veterans Affairs?" or "None"
+    attested by Taxpayer
+
+# ---- (a)(5): terroristic or military action
+
+fact terroristic_or_military_104a5(Taxpayer, Source)
+    "the disability income is attributable to injuries incurred as a direct result of a terroristic or military action, as section 692(c)(2) defines one (section 104(a)(5))"
+    attested by Taxpayer
+    defined in 692(c)(2)
+fact us_employee_terrorist_attack_104a5(Taxpayer, Source)
+    "the disability income is attributable to injuries incurred as a direct result of a violent attack which the Secretary of State determined to be a terrorist attack and which occurred while the individual was an employee of the United States engaged in the performance of official duties outside the United States (former section 104(a)(5))"
+    attested by Taxpayer
+
+# ---- (a)(6): public safety officer line-of-duty death benefits
+
+fact public_safety_program_104a6(Taxpayer, Source) = SafetyProgram
+    "the federal or State public safety officer death benefit program under which the amount was received (section 104(a)(6))"
+    asks "Under which public safety officer death benefit program was {Source} received?"
+    attested by Taxpayer
+fact payable_otherwise_104a6(Taxpayer, Year, Source) = Amount
+    "of the amount received under the State program during the taxable year, the part that would have been payable if death of the public safety officer had occurred other than as the direct and proximate result of a personal injury sustained in the line of duty (section 104(a)(6))"
+    asks "Of what {Taxpayer} received in {Year} from {Source} under the State program, how much would have been payable even if the death had not been the direct and proximate result of an injury in the line of duty?" or "None"
+    attested by Taxpayer
+
+# ---- what the section works out
+
+term qualifying_104(Taxpayer, Year, Kind: symbol, Source, Paragraph) = Amount
+    "the part of the item that a paragraph of subsection (a) excludes, before the opening exception for prior-year section 213 deductions"
+term employer_portion_104a3(Taxpayer, Year, Source, EmployerPart) = Amount
+    "a part of accident or health insurance proceeds that subsection (a)(3) does not exclude because it is employer-funded, employer-paid, or attributable to deductible self-employed plan contributions"
+term combat_related_injury_104b(Taxpayer, Source)
+    "the allowance from the source is received by reason of a combat-related injury (section 104(b)(3))"
+term grandfathered_104b2(Taxpayer, Source)
+    "the individual receiving the allowance is described in subparagraph (A) or (B) of subsection (b)(2)"
+term described_104b2(Taxpayer, Year, Source)
+    "the individual receiving the allowance is described in subsection (b)(2), so subsection (a)(4) continues to apply"
+
+# ---- (a): the exclusion, less prior-year section 213 deductions
+
+rule 104(a) "what subsection (a) excludes, less amounts attributable to prior-year section 213 medical deductions"
+    cites "Except in the case of amounts attributable to (and not in excess of) deductions allowed under section 213 (relating to medical, etc., expenses) for any prior taxable year, gross income does not include"
+    excluded_under(T, Y, K, S, :sec104) = min(Item, max($0, Qualifying - Prior213))
+    when
+        income_item(T, Y, K, S) = Item
+        K = :other or K = :pensions or K = :annuities or K = :decedent
+        qualifying_104(T, Y, K, S, _) = _
+        Qualifying = sum of qualifying_104(T, Y, K, S, _)
+        Prior213 = sum of prior_medical_deduction_104(T, Y, S)
+
+# ---- (a)(1): workmen's compensation
+
+rule 104(a)(1) "amounts received under workmen's compensation acts for personal injuries or sickness"
+    cites "amounts received under workmen's compensation acts as compensation for personal injuries or sickness"
+    qualifying_104(T, Y, K, S, :a1) = Item
+    when
+        income_item(T, Y, K, S) = Item
+        K = :other or K = :pensions
+        injury_or_sickness_104(T, Y, S) = :workmens_comp
+
+# ---- (a)(2), emotional distress, and (c): damages
+
+rule 104(a)(2) "compensatory damages on account of personal physical injuries or physical sickness"
+    cites "the amount of any damages (other than punitive damages) received (whether by suit or agreement and whether as lump sums or as periodic payments) on account of personal physical injuries or physical sickness"
+    cites PL104-188 "shall apply to amounts received after the date of the enactment of this Act [Aug. 20, 1996], in taxable years ending after such date."
+    qualifying_104(T, Y, K, S, :a2) = Item
+    when
+        income_item(T, Y, K, S) = Item
+        K = :other or K = :annuities
+        injury_or_sickness_104(T, Y, S) = :damages
+        damages_kind_104a2(T, Y, S) = :physical
+        Y >= 1997
+        not grandfathered_1995_104a2(T, S)
+
+rule 104(a)-emotional-distress "damages for emotional distress: not physical injury or sickness, except up to the amount paid for medical care attributable to it"
+    cites 104(a) "For purposes of paragraph (2), emotional distress shall not be treated as a physical injury or physical sickness. The preceding sentence shall not apply to an amount of damages not in excess of the amount paid for medical care (described in subparagraph (A) or (B) of section 213(d)(1)) attributable to emotional distress."
+    qualifying_104(T, Y, K, S, :a2) = min(Item, Medical)
+    when
+        income_item(T, Y, K, S) = Item
+        K = :other or K = :annuities
+        injury_or_sickness_104(T, Y, S) = :damages
+        damages_kind_104a2(T, Y, S) = :emotional_distress
+        emotional_distress_medical_104a2(T, Y, S) = Medical
+        Y >= 1997
+        not grandfathered_1995_104a2(T, S)
+
+rule 104(c) "punitive damages in a wrongful death action where applicable State law on September 13, 1995 allowed only punitive damages"
+    cites "The phrase ""(other than punitive damages)"" shall not apply to punitive damages awarded in a civil action"
+    cites 104(c)(1) "which is a wrongful death action"
+    cites 104(c)(2) "with respect to which applicable State law (as in effect on September 13, 1995 and without regard to any modification after such date) provides, or has been construed to provide by a court of competent jurisdiction pursuant to a decision issued on or before September 13, 1995, that only punitive damages may be awarded in such an action."
+    qualifying_104(T, Y, K, S, :a2) = Item
+    when
+        income_item(T, Y, K, S) = Item
+        K = :other or K = :annuities
+        injury_or_sickness_104(T, Y, S) = :damages
+        damages_kind_104a2(T, Y, S) = :punitive
+        wrongful_death_104c(T, S)
+        state_law_punitive_only_104c(T, S)
+        Y >= 1997
+        not grandfathered_1995_104a2(T, S)
+
+rule 104(c)-cease "subsection (c) ceases to apply to a civil action filed on or after the date State law ceases to provide that treatment"
+    cites 104(c) "This subsection shall cease to apply to any civil action filed on or after the first date on which the applicable State law ceases to provide (or is no longer construed to provide) the treatment described in paragraph (2)."
+    disapplies 104(c) for qualifying_104(T, Y, K, S, :a2)
+    when
+        action_filed_104c(T, S) = Filed
+        state_law_ceased_104c(T, S) = Ceased
+        Filed >= Ceased
+
+rule PL104-188-before-1997 "damages in a taxable year beginning before 1997: prior law (not encoded)"
+    cites "shall apply to amounts received after the date of the enactment of this Act [Aug. 20, 1996], in taxable years ending after such date."
+    qualifying_104(T, Y, K, S, :a2) = unencoded
+    when
+        income_item(T, Y, K, S) = _
+        K = :other or K = :annuities
+        injury_or_sickness_104(T, Y, S) = :damages
+        Y < 1997
+
+rule PL104-188-grandfathered "damages under an agreement, decree or award in effect on or before September 13, 1995: prior law (not encoded)"
+    cites "The amendments made by this section shall not apply to any amount received under a written binding agreement, court decree, or mediation award in effect on (or issued on or before) September 13, 1995."
+    qualifying_104(T, Y, K, S, :a2) = unencoded
+    when
+        income_item(T, Y, K, S) = _
+        K = :other or K = :annuities
+        injury_or_sickness_104(T, Y, S) = :damages
+        grandfathered_1995_104a2(T, S)
+        Y >= 1997
+
+# ---- (a)(3): accident or health insurance
+
+rule 104(a)(3)(A) "not what an employee receives attributable to tax-free employer contributions"
+    cites 104(a)(3) "are attributable to contributions by the employer which were not includible in the gross income of the employee"
+    employer_portion_104a3(T, Y, S, :employer_contrib) = Amount
+    when
+        employer_attributable_104a3(T, Y, S) = Amount
+
+rule 104(a)(3)(B) "not what an employee receives that is paid by the employer"
+    cites 104(a)(3) "are paid by the employer"
+    employer_portion_104a3(T, Y, S, :employer_paid) = Amount
+    when
+        employer_paid_104a3(T, Y, S) = Amount
+
+rule 104(a)-self-employed "for a self-employed individual from 1963, deductible plan contributions count as tax-free employer contributions"
+    cites 104(a) "For purposes of paragraph (3), in the case of an individual who is, or has been, an employee within the meaning of section 401(c)(1) (relating to self-employed individuals), contributions made on behalf of such individual while he was such an employee to a trust described in section 401(a) which is exempt from tax under section 501(a), or under a plan described in section 403(a), shall, to the extent allowed as deductions under section 404, be treated as contributions by the employer which were not includible in the gross income of the employee."
+    cites PL87-792 "Amendment by Pub. L. 87–792 applicable to taxable years beginning after Dec. 31, 1962"
+    employer_portion_104a3(T, Y, S, :self_employed_plan) = Amount
+    when
+        self_employed_plan_attributable_104a3(T, Y, S) = Amount
+        Y >= 1963
+
+rule 104(a)(3) "amounts received through accident or health insurance (or, from 1997, an arrangement having that effect), less employer-funded and employer-paid portions"
+    cites "amounts received through accident or health insurance (or through an arrangement having the effect of accident or health insurance) for personal injuries or sickness (other than amounts received by an employee, to the extent such amounts (A) are attributable to contributions by the employer which were not includible in the gross income of the employee, or (B) are paid by the employer)"
+    qualifying_104(T, Y, K, S, :a3) = max($0, Item - Employer)
+    when
+        income_item(T, Y, K, S) = Item
+        K = :other or K = :pensions or K = :annuities
+        injury_or_sickness_104(T, Y, S) = :accident_or_health
+        Employer = sum of employer_portion_104a3(T, Y, S, _)
+
+rule PL104-191-before-1997 "before 1997, an arrangement having the effect of accident or health insurance is not covered by (a)(3)"
+    cites "The amendments made by this section [amending this section and section 162 of this title] shall apply to taxable years beginning after December 31, 1996."
+    disapplies 104(a)(3) for qualifying_104(T, Y, K, S, :a3)
+    when
+        injury_or_sickness_104(T, Y, S) = :accident_or_health
+        arrangement_104a3(T, S)
+        Y < 1997
+
+# ---- (a)(4) and (b): active-service disability pensions, annuities and allowances
+
+rule 104(a)(4) "a pension, annuity or similar allowance for personal injuries or sickness from active service"
+    cites "amounts received as a pension, annuity, or similar allowance for personal injuries or sickness resulting from active service in the armed forces of any country or in the Coast and Geodetic Survey or the Public Health Service"
+    qualifying_104(T, Y, K, S, :a4) = Item
+    when
+        income_item(T, Y, K, S) = Item
+        K = :pensions or K = :annuities or K = :other
+        injury_or_sickness_104(T, Y, S) = :service_disability
+        service_104a4(T, S) = Service
+        Service != :foreign_service
+
+rule 104(a)(4)-foreign-service "a disability annuity under section 808 of the Foreign Service Act of 1980 (for taxable years ending after September 8, 1960)"
+    cites 104(a)(4) "as a disability annuity payable under the provisions of section 808 of the Foreign Service Act of 1980"
+    cites PL86-723 "shall be effective with respect to taxable years ending after the date of enactment of this Act [Sept. 8, 1960]."
+    qualifying_104(T, Y, K, S, :a4) = Item
+    when
+        income_item(T, Y, K, S) = Item
+        K = :pensions or K = :annuities or K = :other
+        injury_or_sickness_104(T, Y, S) = :service_disability
+        service_104a4(T, S) = :foreign_service
+        last_day(T, Y) = End
+        End > 1960-09-08
+
+rule 104(b)(3)(A) "a combat-related injury incurred in armed conflict, extrahazardous service, or conditions simulating war"
+    cites 104(b)(3) "the term ""combat-related injury"" means personal injury or sickness"
+    cites "which is incurred"
+    cites 104(b)(3)(A)(i) "as a direct result of armed conflict"
+    cites 104(b)(3)(A)(ii) "while engaged in extrahazardous service"
+    cites 104(b)(3)(A)(iii) "under conditions simulating war"
+    combat_related_injury_104b(T, S)
+    when
+        combat_related_104b(T, S) = Cause
+        Cause = :armed_conflict or Cause = :extrahazardous or Cause = :simulating_war
+
+rule 104(b)(3)(B) "a combat-related injury caused by an instrumentality of war"
+    cites 104(b)(3) "the term ""combat-related injury"" means personal injury or sickness"
+    cites "which is caused by an instrumentality of war."
+    combat_related_injury_104b(T, S)
+    when
+        combat_related_104b(T, S) = :instrumentality_of_war
+
+rule 104(b)(2)(A) "entitled on or before September 24, 1975 to receive an amount described in (a)(4)"
+    cites "on or before September 24, 1975, he was entitled to receive any amount described in subsection (a)(4)"
+    grandfathered_104b2(T, S)
+    when
+        entitled_by_1975_104b(T, S)
+
+rule 104(b)(2)(B) "a member, or under a binding written commitment to become a member, on September 24, 1975"
+    cites "on September 24, 1975, he was a member of any organization (or reserve component thereof) referred to in subsection (a)(4) or under a binding written commitment to become such a member"
+    grandfathered_104b2(T, S)
+    when
+        member_on_1975_104b(T, S)
+
+rule 104(b)(2)-grandfathered "described in (b)(2) by reason of subparagraph (A) or (B)"
+    cites 104(b)(2) "An individual is described in this paragraph if"
+    described_104b2(T, Y, S)
+    when
+        injury_or_sickness_104(T, Y, S) = :service_disability
+        grandfathered_104b2(T, S)
+
+rule 104(b)(2)(C) "described in (b)(2): receives an amount by reason of a combat-related injury"
+    cites "he receives an amount described in subsection (a)(4) by reason of a combat-related injury"
+    described_104b2(T, Y, S)
+    when
+        injury_or_sickness_104(T, Y, S) = :service_disability
+        combat_related_injury_104b(T, S)
+
+rule 104(b)(2)(D) "described in (b)(2): on application, would be entitled to VA disability compensation"
+    cites "on application therefor, he would be entitled to receive disability compensation from the Department of Veterans Affairs."
+    described_104b2(T, Y, S)
+    when
+        injury_or_sickness_104(T, Y, S) = :service_disability
+        va_disability_entitlement_104b(T, Y, S) = VA
+        VA > $0
+
+rule 104(b)(1) "from 1976, subsection (a)(4) does not apply to an individual not described in (b)(2)"
+    cites "Subsection (a)(4) shall not apply in the case of any individual who is not described in paragraph (2)."
+    cites PL94-455 "Amendment by section 505(b) of Pub. L. 94–455 applicable to taxable years beginning after Dec. 31, 1975"
+    disapplies 104(a)(4) for qualifying_104(T, Y, K, S, :a4)
+    disapplies 104(a)(4)-foreign-service for qualifying_104(T, Y, K, S, :a4)
+    when
+        injury_or_sickness_104(T, Y, S) = :service_disability
+        Y >= 1976
+        not described_104b2(T, Y, S)
+
+rule 104(b)(4) "from 1976, for one neither grandfathered nor combat-injured who would be entitled to VA disability compensation: excluded up to that entitlement"
+    overrides 104(a)(4) 104(a)(4)-foreign-service
+    cites 104(b)(3) "In the case of an individual who is not described in subparagraph (A) or (B) of paragraph (2), except as provided in paragraph (4), the only amounts taken into account under subsection (a)(4) shall be the amounts which he receives by reason of a combat-related injury."
+    cites "In the case of any individual described in paragraph (2), the amounts excludable under subsection (a)(4) for any period with respect to any individual shall not be less than the maximum amount which such individual, on application therefor, would be entitled to receive as disability compensation from the Veterans' Administration."
+    cites PL94-455 "Amendment by section 505(b) of Pub. L. 94–455 applicable to taxable years beginning after Dec. 31, 1975"
+    qualifying_104(T, Y, K, S, :a4) = min(Item, VA)
+    when
+        income_item(T, Y, K, S) = Item
+        K = :pensions or K = :annuities or K = :other
+        injury_or_sickness_104(T, Y, S) = :service_disability
+        service_104a4(T, S) = _
+        Y >= 1976
+        not grandfathered_104b2(T, S)
+        not combat_related_injury_104b(T, S)
+        va_disability_entitlement_104b(T, Y, S) = VA
+        VA > $0
+
+# ---- (a)(5): terroristic or military action
+
+rule 104(a)(5) "disability income from a terroristic or military action, for taxable years ending on or after September 11, 2001"
+    cites "amounts received by an individual as disability income attributable to injuries incurred as a direct result of a terroristic or military action (as defined in section 692(c)(2))"
+    cites PL107-134 "The amendments made by this section [amending this section and section 692 of this title] shall apply to taxable years ending on or after September 11, 2001."
+    qualifying_104(T, Y, K, S, :a5) = Item
+    when
+        income_item(T, Y, K, S) = Item
+        K = :pensions or K = :annuities or K = :other
+        injury_or_sickness_104(T, Y, S) = :terroristic_action
+        terroristic_or_military_104a5(T, S)
+        last_day(T, Y) = End
+        End >= 2001-09-11
+
+rule former-104(a)(5) "from 1977 until taxable years ending before September 11, 2001: disability income of a U.S. employee injured in a terrorist attack on official duties abroad"
+    cites 104(a)(5) "amounts received by an individual as disability income attributable to injuries incurred as a direct result of"
+    cites PL107-134 "a violent attack which the Secretary of State determines to be a terrorist attack and which occurred while such individual was an employee of the United States engaged in the performance of his official duties outside the United States."
+    cites PL94-455 "The amendments made by this subsection [amending this section] shall apply to taxable years beginning after December 31, 1976."
+    qualifying_104(T, Y, K, S, :a5) = Item
+    when
+        income_item(T, Y, K, S) = Item
+        K = :pensions or K = :annuities or K = :other
+        injury_or_sickness_104(T, Y, S) = :terroristic_action
+        us_employee_terrorist_attack_104a5(T, S)
+        Y >= 1977
+        last_day(T, Y) = End
+        End < 2001-09-11
+
+# ---- (a)(6): public safety officer line-of-duty death benefits
+
+rule 104(a)(6)(A) "public safety officer death benefits under section 1201 of the Omnibus Crime Control and Safe Streets Act of 1968"
+    cites 104(a)(6) "amounts received pursuant to"
+    cites "section 1201 of the Omnibus Crime Control and Safe Streets Act of 1968 (42 U.S.C. 3796)"
+    cites PL114-14 "Pub. L. 114–14 added par. (6)."
+    qualifying_104(T, Y, K, S, :a6) = Item
+    when
+        income_item(T, Y, K, S) = Item
+        K = :other or K = :decedent
+        injury_or_sickness_104(T, Y, S) = :public_safety_death
+        public_safety_program_104a6(T, S) = :federal_psob
+        last_day(T, Y) = End
+        End >= 2015-05-22
+
+rule 104(a)(6)(B) "State monetary compensation for surviving dependents of a public safety officer who died in the line of duty, less amounts payable otherwise"
+    cites 104(a)(6) "amounts received pursuant to"
+    cites "a program established under the laws of any State which provides monetary compensation for surviving dependents of a public safety officer who has died as the direct and proximate result of a personal injury sustained in the line of duty"
+    cites 104(a)(6) "except that subparagraph (B) shall not apply to any amounts that would have been payable if death of the public safety officer had occurred other than as the direct and proximate result of a personal injury sustained in the line of duty."
+    cites PL114-14 "Pub. L. 114–14 added par. (6)."
+    qualifying_104(T, Y, K, S, :a6) = max($0, Item - Otherwise)
+    when
+        income_item(T, Y, K, S) = Item
+        K = :other or K = :decedent
+        injury_or_sickness_104(T, Y, S) = :public_safety_death
+        public_safety_program_104a6(T, S) = :state_program
+        Otherwise = sum of payable_otherwise_104a6(T, Y, S)
+        last_day(T, Y) = End
+        End >= 2015-05-22
