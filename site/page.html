@@ -207,6 +207,8 @@
                        border-radius: 4px; color: var(--sheet-soft); }
   .ledger-sheet .bin:hover { color: var(--sheet-ink); background: var(--field); }
   .ledger-sheet summary { cursor: pointer; margin: 14px 0 6px; color: var(--sheet-soft); }
+  .ledger-sheet .told button.drop { text-decoration: none; color: var(--sheet-soft); font: 17px/1 var(--sans); padding: 2px 6px; border-radius: 3px; }
+  .ledger-sheet .told button.drop:hover { color: var(--sheet-ink); background: var(--field); }
   .ledger-sheet pre.ledger { margin: 0; font: 15px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   /* Working out a term: the plane marks the way, and a card beside the block on the plane where the
      question chosen is declared asks it. */
@@ -855,7 +857,7 @@
     plane.addSheet(L.id, 850, r.goal_at || (qs[0] && qs[0].chain[0]) || null);
   }
   /** What a ledger shows: its goal, and the ledger the answers make, as Bracton; a bin to delete it,
-      and, folded, what has been said, each answer to take back. */
+      and, folded, the answers, each with an ✕ to take it back. */
   function drawLedger(L) {
     const el = L.el;
     if (!el) return;
@@ -878,13 +880,14 @@
       for (const [text, takeBack, stub] of items) {
         const li = document.createElement('li'), span = Object.assign(document.createElement('span'), { textContent: text });
         if (stub) span.className = 'stub';
-        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: 'take back' });
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'drop', textContent: '✕', title: 'Take this answer back' });
+        b.setAttribute('aria-label', `Take back ${text}`);
         b.addEventListener('click', () => { takeBack(); changedLedger(L); });
         li.append(span, b); said.append(li);
       }
       d.open = !!L.open;
       d.addEventListener('toggle', () => { L.open = d.open; });
-      d.append(Object.assign(document.createElement('summary'), { textContent: `What has been said, to take back (${items.length})` }), said);
+      d.append(Object.assign(document.createElement('summary'), { textContent: 'Answers' }), said);
       parts.push(d);
     }
     el.replaceChildren(...parts);

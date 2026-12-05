@@ -275,8 +275,8 @@ for each kind of income; its mark says how many). A click on another mark goes t
 asks, a click elsewhere puts the card away, and one on a mark or the star brings it back. Each
 answer goes on to the next question, and when none is left, back to the goal, with what it comes to
 and how it follows. The card's ✕ puts the way away and leaves the ledger, to be chosen again, which
-shows the way without moving the plane; its bin deletes it, and what has been said can be taken back
-from it, one answer at a time. Ledgers are kept in the browser (`localStorage`), and
+shows the way without moving the plane; its bin deletes it, and its answers, folded under the ledger,
+are each taken back by an ✕. Ledgers are kept in the browser (`localStorage`), and
 laid on the plane again on the next visit. The form's *Trace on the plane* starts a ledger for the
 tax from the form's answers. `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`,
 uses the file that declares it if section 1 does not, gives each question its `chain`, and gives
