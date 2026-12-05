@@ -155,6 +155,7 @@
   .ledger-sheet .outcome { margin: 0 0 16px; }
   .ledger-sheet .outcome .amount, .ledger-sheet .outcome .word { font: 600 40px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
   .ledger-sheet .outcome.incomplete .word { font-size: 24px; color: var(--sheet-soft); }
+  .ledger-sheet .outcome .blanks { font-size: 15px; color: var(--sheet-soft); }
   .ledger-sheet .outcome .found { font: 17px/1.5 var(--mono); }
   .ledger-sheet .bin { position: absolute; top: 22px; right: 22px; width: 40px; height: 40px; display: grid; place-items: center;
                        border-radius: 4px; color: var(--sheet-soft); }
@@ -676,13 +677,17 @@
   function outcome(r) {
     const out = document.createElement('div'), big = (cls, text) => Object.assign(document.createElement('div'), { className: cls, textContent: text });
     out.className = 'outcome';
-    if ((r.questions || []).length) { out.classList.add('incomplete'); out.append(big('word', 'Incomplete')); return out; }
+    // incomplete while a question it needs is open; the rest may be left blank, and it comes to
+    // what it comes to with them so
+    const qs = r.questions || [];
+    if (qs.some(q => q.required) || r.decided === undefined && !r.found) { out.classList.add('incomplete'); out.append(big('word', 'Incomplete')); return out; }
     if (r.decided === undefined) {
       const found = r.found || [];
       out.append(big('word', found.length ? `${found.length} found` : 'None found'));
       for (const f of found) out.append(big('found', f.shown + (f.amount !== null ? ` = ${f.amount}` : '') + (f.decided ? '' : ' (not decided)')));
     } else if (!r.decided) out.append(big('word', 'Not decided'));
     else out.append(big(r.amount !== null ? 'amount' : 'word', r.amount !== null ? r.amount : r.valued ? 'No amount' : r.holds ? 'Holds' : 'Does not hold'));
+    if (qs.length) out.append(big('blanks', `${qs.length === 1 ? 'One question' : `${qs.length} questions`} still open may be left blank, and ${qs.length === 1 ? 'is' : 'are'} taken so`));
     return out;
   }
   /** A ledger's answers have changed: kept, drawn, and asked again. */
@@ -803,7 +808,7 @@
       const at = r && (r.goal_at || (qs[0] && qs[0].chain[0])) || null;
       const args = g.args.map(a => a === null ? '?' : String(a));
       const row = (a, value) => out.push({ at, key: 'goal' + i, args: a, value, keep: !many });
-      if (!r || qs.length) row(args, null);
+      if (!r || qs.some(q => q.required) || r.decided === undefined && !r.found) row(args, null);
       else if (r.decided === undefined) {
         const found = r.found || [];
         if (!found.length) row(args, 'none');

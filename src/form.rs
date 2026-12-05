@@ -705,22 +705,23 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     let program = Rc::new(lang::load(&path, Some(&open(loaded(root, year, &text)))).map_err(|e| e.to_string())?);
     let mut model = Model::new(program.clone(), None, Suppose::new());
     let pred: &str = &goal.pred;
-    let (asked_now, shown, reached) = {
+    let (shown, reached, needed) = {
         let mut interview = Interview::new(&mut model, denied);
         let asked_now = interview.questions(pred, &wanted);
-        let mut shown = vec![];
+        let (mut shown, mut needed) = (vec![], false);
         for q in &asked_now {
             let chain = interview.chain.get(q).cloned().unwrap_or_default();
             let mut one = question(root, &program, q, interview.why.get(q).copied(), &chain, &facts)?;
             // whether the goal could come to anything were it left blank
             let required = interview.required(pred, &wanted, q);
+            needed |= required;
             if let Json::Object(m) = &mut one {
                 m.insert("required".into(), json!(required));
             }
             shown.push(one);
         }
         let reached = interview.reached.clone();
-        (asked_now, shown, reached)
+        (shown, reached, needed)
     };
     let named = |args: &[Option<Value>]| format!("{}({})", pred,
         args.iter().map(|a| a.as_ref().map(|v| v.to_string()).unwrap_or_else(|| "?".into())).collect::<Vec<_>>().join(", "));
@@ -743,7 +744,9 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     out.insert("names".into(), json!(used_names(&program, &facts)?));
     out.insert("questions".into(), Json::Array(shown));
     let mut goal_keys: Vec<Vec<Value>> = vec![];
-    if asked_now.is_empty() {
+    // what the goal comes to, once nothing it needs is still asked: what is still asked may be left
+    // blank, and what it comes to is what it comes to so
+    if !needed {
         // each conclusion the goal comes to: the one, where every argument is known; where some are
         // left open, every one the rules come to, with the arguments that make it
         let keys: Vec<Vec<Value>> = if wanted.iter().all(|w| w.is_some()) {

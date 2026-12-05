@@ -295,7 +295,8 @@ asked, so as not to ask it again; the folded answers list it. A fact answered is
 declaration filled in with each answer in pills and an answer no as `not`, with `_` where it was
 left open; a pill tapped asks it again, the field open on it and what was said kept in the rest, and
 an ✕ takes it back. A tap on a mark brings its block into view. Each answer goes on to the next
-question, and when none is left the ledger says what the goal comes to; a ledger chosen with nothing
+question, and when none the goal needs is left the ledger says what the goal comes to, with what is
+still open taken as blank (an age, once the birthday is given); a ledger chosen with nothing
 left to ask is gone to. The only card is for what the interpreter says that is not a question. A
 ledger's bin deletes it, and its answers, folded under the ledger, lead by their names to the
 declaration of the fact each states, and are each taken back by an ✕. Ledgers are kept in the browser (`localStorage`), and

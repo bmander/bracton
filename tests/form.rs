@@ -482,14 +482,14 @@ fn a_term_worked_out_only_when_asked_of_is_found_for_an_open_argument() {
 #[test]
 fn what_each_rule_on_the_way_binds() {
     deep(|| {
-        // the rule for an age, where it stops to ask for the taxable year's last day, and where it holds
+        // the rule for an age, where it stops to ask for the birthday, and where it holds: with the
+        // birthday, the taxable year's questions may be left blank, and it holds so
         let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
         let born = json!({"pred": "born", "args": ["you"], "value": "1990-06-15"});
         let env_of = |r: &Json, label: &str| r["bound"].as_array().unwrap().iter().find(|b| b["label"] == json!(label)).map(|b| b["env"].clone());
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born.clone()], "denied": []}));
-        assert_eq!(env_of(&r, "sec1/age"), Some(json!({"P": "you", "Y": "2024", "Born": "1990-06-15"})));
-        let denied = json!([{"pred": "fiscal_year", "pattern": ["you", "2024"]}, {"pred": "short_return", "pattern": ["you", "2024"]}]);
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": denied}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [], "denied": []}));
+        assert_eq!(env_of(&r, "sec1/age"), Some(json!({"P": "you", "Y": "2024"})));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
         assert_eq!(env_of(&r, "sec1/age"), Some(json!({"P": "you", "Y": "2024", "Born": "1990-06-15", "End": "2024-12-31", "Years": "34"})));
     })
 }
@@ -531,15 +531,14 @@ fn a_date_mistyped_is_not_taken() {
 #[test]
 fn which_premises_of_each_rule_hold() {
     deep(|| {
-        // the rule for an age: while the last day of the year is asked, only the birthday holds;
-        // once it is answered, every line of its body
+        // the rule for an age: while the birthday is asked, none of it holds; once it is answered,
+        // every line of its body, the taxable year's questions left blank
         let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
         let born = json!({"pred": "born", "args": ["you"], "value": "1990-06-15"});
         let held = |r: &Json, label: &str| r["bound"].as_array().unwrap().iter().find(|b| b["label"] == json!(label)).map(|b| b["held"].clone());
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born.clone()], "denied": []}));
-        assert_eq!(held(&r, "sec1/age"), Some(json!([0])));
-        let denied = json!([{"pred": "fiscal_year", "pattern": ["you", "2024"]}, {"pred": "short_return", "pattern": ["you", "2024"]}]);
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": denied}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [], "denied": []}));
+        assert_eq!(held(&r, "sec1/age"), Some(json!([])));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
         assert_eq!(held(&r, "sec1/age"), Some(json!([0, 1, 2, 3, 4])));
         // and the rule for the year's last day it rests on, both its premises
         assert_eq!(held(&r, "sec441/441(d)-end"), Some(json!([0, 1])));
@@ -576,5 +575,20 @@ fn which_questions_must_be_answered() {
         // tax is imposed on an individual, a corporation, an estate or a trust: none of them alone is needed
         let r = ask(&json!({"year": 2024, "goal": {"pred": "tax_imposed", "args": ["you", "2024"]}, "facts": [], "denied": []}));
         assert!(required(&r).iter().any(|(k, req)| k == "individual(you)" && !req));
+    })
+}
+
+#[test]
+fn what_the_goal_comes_to_with_what_may_be_left_blank() {
+    deep(|| {
+        // with the birthday, the age is 34, the taxable year's questions still open but not needed
+        let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
+        let born = json!({"pred": "born", "args": ["you"], "value": "1990-06-15"});
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
+        assert_eq!(r["questions"].as_array().unwrap().len(), 2);
+        assert_eq!((r["decided"].clone(), r["amount"].clone()), (json!(true), json!("34")));
+        // without it, nothing is concluded yet
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [], "denied": []}));
+        assert!(r.get("decided").is_none());
     })
 }
