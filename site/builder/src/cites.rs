@@ -19,6 +19,14 @@ pub struct Block {
     pub line: usize,
     pub code: String,
     pub cites: Vec<Cite>,
+    /// what is left to do in it: a stub, a rule or table whose law is `unencoded`, or a fact that
+    /// stands in for law not encoded, with where that law is
+    pub todo: Option<Todo>,
+}
+
+pub struct Todo {
+    pub kind: &'static str,
+    pub place: String,
 }
 
 pub struct File {
@@ -44,7 +52,7 @@ pub fn cited(root: &Path, path: &Path) -> Result<File, String> {
             b.code.push_str(line);
         } else if word.map(|w| SHOWN.contains(&w)).unwrap_or(false) && !indented {
             open = true;
-            blocks.push(Block { line: n + 1, code: line.to_string(), cites: vec![] });
+            blocks.push(Block { line: n + 1, code: line.to_string(), cites: vec![], todo: None });
         } else {
             open = false; // a blank line, a comment or another kind of block ends it
         }
@@ -61,6 +69,33 @@ pub fn cited(root: &Path, path: &Path) -> Result<File, String> {
                           url: c.url(&program) };
         if !block.cites.contains(&cite) {
             block.cites.push(cite);
+        }
+    }
+    // what is left to do: each found where it is declared or written, in the block it starts in
+    let ours = |w: &bracton::where_::Where| w.path.as_deref() == main.path.as_ref();
+    let mut todo: Vec<(usize, Todo)> = vec![];
+    for d in program.terms.values().filter(|d| d.stub && ours(&d.where_)) {
+        todo.push((d.where_.line, Todo { kind: "stub", place: String::new() }));
+    }
+    for d in program.facts.values().filter(|d| !d.defined_in.is_empty() && ours(&d.where_)) {
+        todo.push((d.where_.line, Todo { kind: "defined", place: d.defined_in.clone() }));
+    }
+    for r in program.rules.iter().filter(|r| ours(&r.where_)) {
+        if r.head.as_ref().map(|h| matches!(h.value, lang::Expr::Unencoded)).unwrap_or(false) {
+            todo.push((r.where_.line, Todo { kind: "unencoded", place: String::new() }));
+        }
+    }
+    for (line, t) in todo {
+        let i = blocks.partition_point(|b| b.line <= line);
+        if let Some(block) = i.checked_sub(1).map(|i| &mut blocks[i]) {
+            block.todo.get_or_insert(t);
+        }
+    }
+    for b in blocks.iter_mut().filter(|b| b.todo.is_none()) {
+        // a table whose rows are not all its law: `otherwise unencoded`
+        let first = b.code.lines().next().unwrap_or("");
+        if text::split(first).first() == Some(&"table") && lang::strip_comment(first).contains("otherwise unencoded") {
+            b.todo = Some(Todo { kind: "unencoded", place: String::new() });
         }
     }
     let resolved = fs::resolve(path);

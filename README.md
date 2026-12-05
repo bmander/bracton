@@ -61,6 +61,7 @@ rule 213(a)(1) "not one employed in a bona fide executive, administrative or pro
 | Words that cannot be computed | `judgment`: who answers, who may challenge, who settles it |
 | Things that cannot all be so | `contradiction`, and `exclusive` for kinds of which nothing is two: each premise is left undecided, and all that rests on it |
 | Facts | `fact`: who is competent to attest it. Anyone else's word is ignored, with a warning |
+| A fact that stands in for law not encoded yet | `defined in 1222(6)` under the fact: where the law that would work it out is |
 | Records by the hundred | `events NAME from "file.csv"`: an event for each row of a CSV file whose columns the fact's declaration names and types |
 
 A conclusion holds, does not hold, or is **undecided**: it turns on a judgment nobody has made, a
@@ -200,7 +201,9 @@ said to be both an individual and a corporation is neither, until the record is 
 interview does not ask an individual whether it is also a trust. A word whose law is not encoded yet,
 such as what sections 104 to 140 exclude from gross income or a deduction section 62 lists that another section
 allows (section 219's, for retirement savings), is a `stub`, not a fact: a ledger or case assumes its
-value, every proof that rests on it says so, and the site draws it as an error. An age is worked out from the day of birth
+value, every proof that rests on it says so, and the site draws it as an error. A fact that the law
+works out, but that is taken as stated until that law is encoded (a net short-term capital loss, which
+section 1222(6) defines), says where that law is: `defined in 1222(6)`. An age is worked out from the day of birth
 (`born`), a short taxable year or one that includes a date from the year's first and last days, a
 modified adjusted gross income from adjusted gross income and the amounts sections 911, 931 and 933
 exclude, a small business (sections 41, 45E, 45H) from its receipts, employees and refinery runs,
@@ -315,6 +318,10 @@ the goal where it is written (`goal_at`: its declaration, or the rule that concl
 about a fact the rules it loads do not declare has the file that declares it used as well. A ledger's address is
 `#trace/` and its goal, `#trace/earned_income_32(you,2024)`: a link to it chooses the ledger kept
 for that goal, or starts one, and a reload or Back comes back to it.
+
+*Show TODO*, in the bar, tints on the sheets what is left to do: each stub, each rule whose law is
+`unencoded`, and each fact `defined in` a place not encoded yet; on the whole title, each sheet with
+one is red. The count beside it is of all three, and hovering on it says how many of each.
 
 The bar across the top of the site searches the words of every page and the Bracton beside them
 (`/` or Ctrl+F). The build reads the text of each page from the PDF into `t00.txt` and on, which the

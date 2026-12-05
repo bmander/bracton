@@ -640,6 +640,9 @@ impl Server {
                 if !gloss.is_empty() {
                     parts.push(gloss.clone());
                 }
+                if !decl.defined_in.is_empty() {
+                    parts.push(format!("stands in for {}, not encoded yet", decl.defined_in));
+                }
                 parts.push(format!("*{}*", decl.where_));
             }
             let rules = concluding(program, &u.text);

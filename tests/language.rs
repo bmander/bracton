@@ -779,6 +779,26 @@ fn stubs_refused() {
     })
 }
 
+#[test]
+fn facts_that_stand_in_for_law_not_encoded() {
+    deep(|| {
+        let f = Files::new();
+        let rules = concat!(
+            "fact net_loss(X, Year: number) = A \"net short-term capital loss (section 1222(6))\"\n",
+            "    attested by X\n    defined in 1222(6)\n",
+            "fact paid(X, Year: number) = A \"what was paid\"\n    defined in 61(a)\n    attested by X\n",
+            "fact born(X) = D: date\n    attested by X\n");
+        let program = f.program(rules, "").unwrap();
+        let place = |p: &str| program.facts.iter().find(|(n, _)| &***n == p).unwrap().1.defined_in.clone();
+        assert_eq!((place("net_loss"), place("paid"), place("born")), ("1222(6)".into(), "61(a)".into(), String::new()));
+        // it is still a fact, attested as any other
+        let mut m = f.model(rules, "event net_loss(a, 2024) = $5 on 2024-12-31 attested by a\n", None);
+        assert_eq!(shown(value(&mut m, "net_loss", &[s("a"), int(2024)])), "$5.00");
+        f.refuses("fact loss(X) = A\n    attested by X\n    defined 1222(6)\n", "defined in");
+        f.refuses("fact loss(X) = A\n    attested by X\n    defined in\n", "defined in");
+    })
+}
+
 // ---------------------------------------------------------------- Contradictions
 // Premises the law says cannot all be so: each is undecided, and so is all that rests on it.
 

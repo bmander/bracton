@@ -169,6 +169,9 @@ pub struct Decl {
     pub asks_none: String, // and what answering none means, in words
     // a fact
     pub attesters: Vec<Expr>,
+    /// where the law that works it out is written, for a fact that stands in for it until that law
+    /// is encoded: `defined in 1222(6)`
+    pub defined_in: String,
     // a term
     pub over: Option<usize>,
     pub given: bool,
@@ -184,7 +187,7 @@ impl Decl {
     fn new(atom: Atom, where_: Where, types: Vec<Option<Type>>, value_type: Option<Type>) -> Decl {
         Decl {
             atom, gloss: String::new(), where_, types, value_type, asks: String::new(), asks_none: String::new(),
-            attesters: vec![], over: None, given: false, stub: false, question: String::new(),
+            attesters: vec![], defined_in: String::new(), over: None, given: false, stub: false, question: String::new(),
             answered_by: Expr::Wild, open_to: Expr::Wild, settled_by: Expr::Wild,
         }
     }
@@ -1426,13 +1429,24 @@ fn parse_asks(t: &mut Tokens, atom: &Atom) -> LResult<(String, String)> {
 }
 
 fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult<()> {
-    let mut head = head_lines(block, &["attested", "asks"])?;
+    let mut head = head_lines(block, &["attested", "asks", "defined"])?;
     let (atom, types, value_type) = parse_declared(&mut head, source, true)?;
     let gloss = parse_optional_string(&mut head)?;
     head.end()?;
     let mut attesters: Vec<Expr> = vec![];
     let mut asks = (String::new(), String::new());
+    let mut defined_in = String::new();
     for line in &block[1..] {
+        if word(&line.text) == "defined" {
+            // defined in PLACE: the law that works it out, not encoded yet; the fact stands in for it
+            let tail = rest(&line.text);
+            let place = text::strip(rest(tail));
+            if word(tail) != "in" || place.is_empty() {
+                return Err(LangError::at(&line.where_, "write where the law that defines it is: defined in 1222(6)"));
+            }
+            defined_in = place.to_string();
+            continue;
+        }
         if word(&line.text) == "asks" {
             let mut t = Tokens::new(&line.text, &line.where_, false)?;
             t.expect("asks")?;
@@ -1459,6 +1473,7 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
     let mut decl = Decl::new(atom, block[0].where_.clone(), types, value_type);
     decl.gloss = gloss;
     decl.attesters = attesters;
+    decl.defined_in = defined_in;
     decl.asks = asks.0;
     decl.asks_none = asks.1;
     declare(&mut program.facts, decl)
