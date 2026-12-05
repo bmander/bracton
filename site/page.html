@@ -429,6 +429,9 @@
   // not a question or the goal (starting, or an answer not taken)
   const trailing = { ledger: null, current: null, currentAt: null, fresh: false, stay: false, away: false, note: '', hold: false, drafts: {}, reopen: null, stating: {} };
   const goalText = g => `${g.pred}(${g.args.map(a => a === null ? '?' : a).join(', ')})`;
+  /** Whether two goals are the same as the rules read them: a name as an answer writes it, Brandon as brandon. */
+  const asName = a => a === null ? '?' : /^[A-Za-z]/.test(String(a)) ? String(a).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') : String(a).trim();
+  const sameGoal = (g, h) => g.pred === h.pred && g.args.length === h.args.length && g.args.every((a, i) => asName(a) === asName(h.args[i]));
   const goalAddress = g => `trace/${g.pred}(${g.args.map(a => a === null ? '?' : a).join(',')})`;
   /** A ledger's address: an example's, #example/ and its name; any other's, #trace/ and its goal. */
   const ledgerAddress = L => L.example ? `example/${L.example}` : goalAddress(L.goal);
@@ -511,8 +514,8 @@
     if (!p.startsWith('trace/')) return false;
     const g = goalFrom(p.slice(6));
     if (!g) return false;
-    if (trailing.ledger && !trailing.ledger.example && goalText(trailing.ledger.goal) === goalText(g)) return true;
-    const L = ledgers.find(x => !x.example && goalText(x.goal) === goalText(g));
+    if (trailing.ledger && !trailing.ledger.example && sameGoal(trailing.ledger.goal, g)) return true;
+    const L = ledgers.find(x => !x.example && sameGoal(x.goal, g));
     if (L) chooseLedger(L, true, stay); else startTrail(g, true, stay);
     return true;
   }
@@ -541,6 +544,16 @@
       save(L);
     } else if (bad.length) return { result: results[bad[0]] };
     L.results = results;
+    // each goal as the rules read it: Brandon typed is the name brandon, as every answer writes it
+    let renamed = false;
+    results.forEach((r, i) => {
+      const read = r.goal_args;
+      if (read && read.some((a, j) => a !== null && String(a) !== String(L.goals[i].args[j]))) {
+        L.goals[i] = Object.assign({}, L.goals[i], { args: read });
+        renamed = true;
+      }
+    });
+    if (renamed) { save(L); if (trailing.ledger === L && /^trace\//.test(place())) try { history.replaceState(history.state, '', address(ledgerAddress(L))); } catch (e) { /* as above */ } }
     const seen = new Set(), questions = [];
     results.forEach((r, g) => (r.questions || []).forEach(q => { if (!seen.has(q.key)) { seen.add(q.key); questions.push(Object.assign({}, q, { goal: g })); } }));
     const uses = [...new Set(results.flatMap(r => (r.ledger || '').match(/^use .*$/gm) || []))];
@@ -551,7 +564,13 @@
   function ledgerHeard(L, { result, error }) {
     answered = true;
     const on = trailing.ledger === L;
-    if (error) { if (on) noted(`The interpreter did not run: ${error}`); return; }
+    if (error) {
+      // an answer the interpreter could not run with is not kept, so the ledger is never stuck on it
+      const i = L.facts.indexOf(L.lastGiven), taken = i >= 0;
+      if (taken) { L.facts.splice(i, 1); L.lastGiven = null; save(L); drawLedger(L); }
+      if (on) noted(`The interpreter did not run: ${error}${taken ? ' That answer was not taken.' : ''}`);
+      return;
+    }
     if (!result) return;
     if (result.problem) {
       if (result.goal_problem) {
@@ -837,7 +856,7 @@
   function addGoal(goal) {
     const L = trailing.ledger;
     if (!L) return startTrail(goal);
-    if (L.goals.some(g => goalText(g) === goalText(goal))) return;
+    if (L.goals.some(g => sameGoal(g, goal))) return;
     L.goals.push(goal);
     save(L);
     trailing.hold = true;

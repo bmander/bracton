@@ -185,17 +185,25 @@ pub fn read(text: &str, typ: Option<&Type>) -> Result<String, String> {
             Some((neg, digits, exp)) => Ok(plain_number(neg, &digits, exp)),
             None => Err(format!("not a number: {}", text)),
         },
-        _ => Ok(text.to_string()), // a date or a period, as written
+        "date" | "period" => match value(text) {
+            Ok(v) if typ.unwrap().admits(&v) => Ok(text.to_string()),
+            _ => Err(format!("not {}: {}", typ.unwrap().describe(), text)),
+        },
+        _ => Ok(text.to_string()),
     }
 }
 
 /// An argument of the goal as typed: as its type reads it, where the declaration gives one; else
-/// as a value is written in the rules (you, 2024, :single), or, failing that, as a name.
+/// as a value is written in the rules (2024, 2024-12-31, "text"), or, failing that or where it is a
+/// name, as an answer writes a name: Brandon as brandon, so that what is said of it is said of the goal.
 fn goal_arg(text: &str, typ: Option<&Type>) -> Result<Value, String> {
     if typ.is_some() {
         return value(&read(text, typ)?);
     }
-    value(text::strip(text)).or_else(|_| value(&to_name(text)?))
+    match value(text::strip(text)) {
+        Ok(Value::Sym(_)) | Err(_) => value(&to_name(text)?),
+        Ok(v) => Ok(v),
+    }
 }
 
 /// A value written as the ledger writes it.
@@ -700,6 +708,7 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     out.insert("ledger".into(), json!(text));
     out.insert("facts".into(), json!(facts));
     out.insert("goal".into(), json!(named(&wanted)));
+    out.insert("goal_args".into(), json!(wanted.iter().map(|a| a.as_ref().map(show)).collect::<Vec<_>>()));
     out.insert("goal_pred".into(), json!(pred));
     // where the goal is written: its declaration, or, for a name only a rule concludes, that rule
     let goal_at = declared(root, &program, pred).or_else(|| program.rules.iter().position(|r| r.head.is_some() && &*r.key.pred == pred)

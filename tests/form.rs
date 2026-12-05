@@ -504,3 +504,26 @@ fn a_goal_the_rules_cannot_take() {
         assert_eq!(r["problem"], json!("earned_income_32 takes 2 arguments, not 1"));
     })
 }
+
+#[test]
+fn a_goal_named_as_typed_is_the_name_its_answers_name() {
+    deep(|| {
+        // Brandon typed into the goal is the name brandon, as an answer of born writes it
+        let goal = json!({"pred": "age_at_close", "args": ["Brandon", "2024"]});
+        let born = json!({"pred": "born", "args": ["Brandon"], "value": "1990-06-15"});
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
+        assert_eq!(r["goal_args"], json!(["brandon", "2024"]));
+        assert!(r["questions"].as_array().unwrap().iter().all(|q| q["pred"] != json!("born")));
+    })
+}
+
+#[test]
+fn a_date_mistyped_is_not_taken() {
+    deep(|| {
+        // a year of five digits, as a date picker typed into wrongly gives, is not a date
+        let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
+        let born = json!({"pred": "born", "args": ["you"], "value": "50310-12-08"});
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
+        assert_eq!(r["problem"], json!("not a date: 50310-12-08"));
+    })
+}
