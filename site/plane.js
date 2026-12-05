@@ -776,6 +776,7 @@
       if (found.on.size) searched(seen, k, w, cx, cy, reading);
       ctx.globalCompositeOperation = 'source-over';
 
+      trail.hits = [];
       for (const sheet of shown) drawSheet(sheet, k, w);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       for (const f of forms) {                   // a form's place, for while it is too small to show itself
@@ -1000,55 +1001,68 @@
       // drawn after every block, so that one running past its block lies over the next
       if (fpx >= 3.4) for (const s of sheet.blocks) {
         const a = !s.again && trail.said.get(s.block);
-        if (a) saidBox(s, a, FS, LH, cw);
+        if (a) saidRows(sheet, s, a, FS, LH, cw);
       }
     }
-    /** A box over a declaration, under its first line and no further than the block goes: what the
-        ledger says of the fact, each answer by what tells it apart and its value, and what was answered
-        no, run on from one to the next and wrapped to the lines there are, the last cut short if they
-        do not all fit. */
-    function saidBox(s, a, FS, LH, cw) {
-      const x = CODE_L + 2 * cw, w = SHEET - CODE_R - x, chars = Math.floor((w - 14) / cw);
-      const room = Math.max(1, s.lines.length - 1);
-      // each entry its words, each word [text, style]: b for a value, s for what was answered no
-      const words = (text, style) => text.split(' ').filter(Boolean).map(t => [t, style]);
-      const entries = a.rows.map(r => r.label ? [...words(r.label + ':', ''), ...words(r.value, 'b')] : words(r.value, 'b'));
-      if (a.nos.length) {
-        const nos = [...new Set(a.nos)];
-        entries.push(nos.includes('') ? [['no', 's']] : [['no:', 's'], ...nos.flatMap((n, i) => words(n + (i < nos.length - 1 ? ';' : ''), 's'))]);
-      }
-      const lines = [[]];
-      let len = 0;
-      for (const entry of entries) entry.forEach((word, j) => {
-        const sep = len === 0 ? '' : j === 0 ? '  ·  ' : ' ';
-        if (len && len + sep.length + word[0].length > chars) { lines.push([]); len = 0; }
-        const gap = len === 0 ? '' : sep;
-        lines[lines.length - 1].push([gap, word[0], word[1]]);
-        len += gap.length + word[0].length;
+    /** A declaration filled in with what the ledger chosen says of the fact: its first line, from the
+        name on, written again with each answer's arguments and value in pills, and each further answer
+        under it, as far as the block goes, the last saying how many more there are; an answer no as
+        `not`, greyed, with _ where it is left open. Each ends in an ✕, to take it back, and a pill
+        clicked asks it again: where each lies is kept, for a click to find. */
+    function saidRows(sheet, s, a, FS, LH, cw) {
+      const first = s.lines[0], text = first ? first.t : '', col = Math.max(0, text.indexOf(a.name + '('));
+      const x0 = CODE_L + col * cw, right = SHEET - CODE_R + 8, room = s.lines.length;
+      const answers = [...a.rows.map(r => Object.assign({ no: false }, r)), ...a.nos.map(n => Object.assign({ no: true }, n))];
+      if (!answers.length) return;
+      const shown = answers.length > room ? answers.slice(0, room - 1) : answers;
+      // what was written there, put out of sight: the first line from the name on, and every line under it
+      // a no first, in place of the declaration's own keyword: `not` before the name, as each no under it
+      const from = shown[0].no ? Math.max(CODE_L, x0 - 5 * cw) : x0;
+      ctx.fillStyle = colors['trail-said'];
+      ctx.fillRect(from - 2, s.y, right - from + 2, LH);
+      if (room > 1) ctx.fillRect(CODE_L - 8, s.y + LH, right - CODE_L + 8, (room - 1) * LH);
+      const PH_ = LH * 0.84, padX = cw * 0.6, gap = cw * 0.2;
+      shown.forEach((ans, i) => {
+        const top = s.y + LH * i, base = top + LH * 0.78, mid = top + LH / 2;
+        let x = ans.no ? x0 - 4 * cw : x0;
+        const word = (t, color, weight) => { ctx.font = `${weight || 400} ${FS}px ${MONO}`; ctx.fillStyle = color; ctx.fillText(t, x, base); x += t.length * cw; };
+        const pill = (t, open) => {
+          const w = t.length * cw + 2 * padX;
+          if (x + w + 2 * gap > right - 2 * cw) return false;
+          x += gap;
+          ctx.fillStyle = open ? 'transparent' : ans.no ? colors.sheet : colors['trail-said'];
+          ctx.strokeStyle = ans.no ? colors['sheet-soft'] : colors['trail-said-ink']; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.roundRect(x, mid - PH_ / 2, w, PH_, PH_ / 2);
+          if (!open) ctx.fill();
+          if (open) ctx.setLineDash([2, 2]);
+          ctx.stroke(); ctx.setLineDash([]);
+          ctx.font = `${ans.no ? 400 : 600} ${FS}px ${MONO}`; ctx.fillStyle = ans.no ? colors['sheet-soft'] : colors['sheet-ink'];
+          ctx.fillText(t, x + padX, base);
+          trail.hits.push({ x: sheet.x + x, y: sheet.y + mid - PH_ / 2, w, h: PH_, id: ans.id, kind: 'again' });
+          x += w + gap;
+          return true;
+        };
+        const ink = ans.no ? colors['sheet-soft'] : colors['sheet-ink'];
+        if (ans.no) word('not ', colors['sheet-kw'], 600);
+        word(a.name, ans.no ? colors['sheet-soft'] : colors['sheet-head'] || ink, 600);
+        word('(', ink);
+        ans.args.forEach((v, j) => {
+          if (j) word(', ', ink);
+          if (v === null) word('_', ink); else if (!pill(v)) word('…', ink);
+        });
+        word(')', ink);
+        if (ans.value !== null && ans.value !== undefined && !ans.no) { word(' = ', ink); if (!pill(ans.value)) word('…', ink); }
+        // the ✕, to take it back
+        const xw = cw * 2.2, xx = Math.min(right - xw, x + cw * 1.2);
+        ctx.font = `400 ${FS}px ${SANS}`; ctx.fillStyle = colors['sheet-soft']; ctx.textAlign = 'center';
+        ctx.fillText('✕', xx + xw / 2, base);
+        ctx.textAlign = 'left';
+        trail.hits.push({ x: sheet.x + xx, y: sheet.y + top, w: xw, h: LH, id: ans.id, kind: 'drop' });
       });
-      if (lines.length > room) {               // more than there is room for: the last line cut short
-        lines.length = room;
-        const last = lines[room - 1];
-        let n = last.reduce((m, [g, t]) => m + g.length + t.length, 0);
-        while (last.length > 1 && n + 2 > chars) { const [g, t] = last.pop(); n -= g.length + t.length; }
-        last.push([' ', '…', 's']);
+      if (shown.length < answers.length) {
+        ctx.font = `italic 400 ${FS}px ${MONO}`; ctx.fillStyle = colors['sheet-soft'];
+        ctx.fillText(`+${answers.length - shown.length} more, on the ledger`, x0, s.y + LH * (room - 1) + LH * 0.78);
       }
-      const top = s.y + LH, h = room * LH;
-      ctx.fillStyle = colors['trail-said']; ctx.strokeStyle = colors['trail-said-ink']; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.roundRect(x, top + 1, w, h - 2, 3); ctx.fill(); ctx.stroke();
-      ctx.textAlign = 'left';
-      lines.forEach((line, i) => {
-        let at = x + 7;
-        const y = top + LH * (i + 0.74);
-        for (const [gap, text, style] of line) {
-          if (gap.trim()) { ctx.font = `400 ${FS}px ${MONO}`; ctx.fillStyle = colors['trail-said-ink']; ctx.fillText(gap, at, y); }
-          at += gap.length * cw;
-          ctx.font = `${style === 'b' ? 600 : 400} ${FS}px ${MONO}`;
-          ctx.fillStyle = style === 's' ? colors['sheet-soft'] : colors['sheet-ink'];
-          ctx.fillText(text, at, y);
-          at += text.length * cw;
-        }
-      });
     }
 
     /** A thread from the words on the page to the cite on the sheet, for each cite that is lit. */
@@ -1070,7 +1084,7 @@
     // chosen is drawn strongest. { kinds: block -> 'goal' | 'way' | 'ask', edges: [{ a, b, current }],
     // asks: block -> [question ids], current: { blocks } }
     // said: block -> what the ledger chosen says of the fact it declares, { rows: [{ label, value }], nos: [label] }
-    const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null, sheet: null, said: new Map() };
+    const trail = { kinds: new Map(), edges: [], asks: new Map(), current: null, sheet: null, said: new Map(), hits: [] };
     /** Where a block lies on its own sheet, if it is set on one: its sheet, and the item there. */
     function lies(b) {
       for (const sheet of sheets.get(b.home) || []) for (const item of sheet.blocks)
@@ -1112,7 +1126,7 @@
         for (const a of t.said || []) {
           const b = declared.get(String(a.pred).toLowerCase());
           if (!b) continue;
-          trail.said.set(b, a);
+          trail.said.set(b, Object.assign({ name: b.declares }, a, { name: (b.lines[0].match(/^\w+\s+(\w+)\s*\(/) || [])[1] || a.pred }));
           if (!trail.kinds.has(b)) trail.kinds.set(b, 'said');
         }
       }
@@ -1262,6 +1276,15 @@
 
     // ---- the hand on the table
 
+    /** An answer's pill or its ✕, filled in on a declaration, under a point on the canvas, if one is. */
+    function saidAt(mx, my) {
+      const wx = cam.x + mx / cam.k, wy = cam.y + my / cam.k;
+      for (let i = trail.hits.length - 1; i >= 0; i--) {
+        const h = trail.hits[i];
+        if (wx >= h.x && wx <= h.x + h.w && wy >= h.y && wy <= h.y + h.h) return { id: h.id, kind: h.kind };
+      }
+      return null;
+    }
     function under(mx, my) {
       const wx = cam.x + mx / cam.k, wy = cam.y + my / cam.k;
       for (const row of rows) {
@@ -1507,11 +1530,13 @@
       const u = PW * cam.k >= 110 || trail.kinds.size ? under(e.offsetX, e.offsetY) : null;
       const leads = u && (u.lead || u.links.length);
       hover(leads ? u : null);
-      canvas.style.cursor = u && (u.asking || u.goal) || leads && !(u.lead && u.lead.variable) ? 'pointer' : 'grab';
+      canvas.style.cursor = saidAt(e.offsetX, e.offsetY) || u && (u.asking || u.goal) || leads && !(u.lead && u.lead.variable) ? 'pointer' : 'grab';
     });
     const lift = e => {
       const was = release(e.pointerId);
       if (was !== 1 || dragged >= 5 || e.type !== 'pointerup') return;
+      const said = saidAt(e.offsetX, e.offsetY);
+      if (said && plane.onsaid) return plane.onsaid(said);
       const u = under(e.offsetX, e.offsetY);
       // a click on what the trail marks asks it; anywhere else, the page may put away what it asks
       if (u && u.asking && plane.onasking) return plane.onasking(u.asking);

@@ -752,7 +752,7 @@
   const ledgers = [];          // { id, goal, facts, denied, result, asked, lastGiven, el, laid }
   // ledger: the one chosen; away: the card put away; note: what the interpreter last said that is
   // not a question or the goal (starting, or an answer not taken)
-  const trailing = { ledger: null, current: null, currentAt: null, fresh: false, stay: false, away: false, note: '' };
+  const trailing = { ledger: null, current: null, currentAt: null, fresh: false, stay: false, away: false, note: '', again: null, hold: false };
   const goalText = g => `${g.pred}(${g.args.map(a => a === null ? '?' : a).join(', ')})`;
   const goalAddress = g => `trace/${g.pred}(${g.args.map(a => a === null ? '?' : a).join(',')})`;
   /** A ledger's address: an example's, #example/ and its name; any other's, #trace/ and its goal. */
@@ -970,6 +970,7 @@
     trailing.currentAt = (qs.find(q => q.key === trailing.current) || {}).declared || null;
     drawTrail();
     showCard();
+    if (trailing.hold) { trailing.hold = false; trailing.fresh = false; return; }
     // where to look: the whole way, at first; then each question as it comes; and the goal at the end
     if (trailing.fresh) { trailing.fresh = false; if (trailing.stay) trailing.stay = false; else if (qs.length) plane.flyToTrail(); else toGoal(); }
     else if (trailing.away) return;
@@ -983,27 +984,42 @@
     plane.setTrail({ goal: r.goal_at || (qs[0] && qs[0].chain[0]) || null, current: trailing.current, sheet: L.id,
                      questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared })), said: saidOf(L) });
   }
-  /** What a ledger says of each fact, for the plane to write on its declaration: each answer by the
-      arguments that tell it apart (not you, nor the goal's year) and its value as the ledger reads it,
-      and what was answered no. */
+  /** What a ledger says of each fact, for the plane to fill its declaration in with: each answer by
+      its arguments and its value, as the ledger reads them, and each answer no by its pattern (null
+      where it is left open); each with an id, f and its place among the answers, or d among the nos.
+      A no that only closes off more of what is answered ("no more") says nothing new there. */
   function saidOf(L) {
-    const r = L.result, year = yearOf(L.goal), by = new Map();
-    // the arguments that tell an answer apart: not you, nor the goal's year; one left open, as ?, but
-    // not at the end, where it goes without saying
-    const telling = args => {
-      const out = args.filter(a => a !== 'you' && a !== year).map(a => a === null ? '?' : String(a).replace(/_/g, ' '));
-      while (out.length && out[out.length - 1] === '?') out.pop();
-      return out.join(', ');
-    };
+    const r = L.result, typed = (r && r.facts) || [], by = new Map();
     const of = pred => { if (!by.has(pred)) by.set(pred, { pred, rows: [], nos: [] }); return by.get(pred); };
-    for (const f of (r && r.facts) || []) of(f.pred).rows.push({ label: telling(f.args), value: f.value === null ? 'yes' : String(f.value) });
-    for (const d of L.denied) {
-      // a no to more of what is answered already ("no more") says nothing new here
-      const more = ((r && r.facts) || []).some(f => f.pred === d.pred && d.pattern.every((a, i) => a === null || a === f.args[i]));
-      if (!more) of(d.pred).nos.push(telling(d.pattern));
-    }
+    const same = (x, y) => x.length === y.length && x.every((v, i) => String(v) === String(y[i]));
+    L.facts.forEach((f, i) => {
+      const t = typed.find(x => x.pred === f.pred && same(x.args, f.args));
+      if (r && !t) return;                      // not read by these rules, and left out of their ledger
+      of(f.pred).rows.push({ id: 'f' + i, args: f.args.map(String), value: t ? (t.value === null ? null : String(t.value)) : f.value || null });
+    });
+    L.denied.forEach((d, i) => {
+      const more = typed.some(f => f.pred === d.pred && d.pattern.every((a, j) => a === null || String(a) === String(f.args[j])));
+      if (!more) of(d.pred).nos.push({ id: 'd' + i, args: d.pattern.map(a => a === null ? null : String(a)) });
+    });
     return [...by.values()];
   }
+  // A pill on a filled-in declaration asks its answer again: it is taken back, and its question asked
+  // in the card with what was said filled in; its ✕ only takes it back.
+  plane.onsaid = ({ id, kind }) => {
+    const L = trailing.ledger;
+    if (!L) return;
+    const fact = id[0] === 'f', list = fact ? L.facts : L.denied, a = list[+id.slice(1)];
+    if (!a) return;
+    list.splice(+id.slice(1), 1);
+    if (kind === 'again') {
+      const open = (a.shown.match(/\((.*)\)$/) || [, ''])[1].split(', ').map((v, i) => v === '?' ? i : -1).filter(i => i >= 0);
+      trailing.again = { key: a.shown, fill: fact ? [...open.map(i => a.args[i]), ...(a.value ? [a.value] : [])] : [] };
+      Object.assign(trailing, { current: a.shown, away: false });
+    }
+    trailing.hold = true;                       // where it was clicked, the plane stays
+    drawTrail();
+    changedLedger(L);
+  };
   const questions = () => (trailing.ledger && trailing.ledger.result && trailing.ledger.result.questions) || [];
   /** Choose a question: its card, and the way to it drawn strongest; and go to it, unless there already. */
   function chooseAsk(key, go) {
@@ -1097,7 +1113,13 @@
       way.className = 'way';
       way.append(r.goal_at ? lead(r.goal_pred, r.goal_at) : r.goal_pred);
       for (const step of q.chain) way.append(' › ', lead(step.label, step));
-      parts.push(way, card(q, toLedger));
+      const asked = card(q, toLedger);
+      if (trailing.again && trailing.again.key === q.key) {     // asked again: what was said, filled in
+        const fields = [...asked.querySelectorAll('.fields input, .fields select')];
+        trailing.again.fill.forEach((v, i) => { if (fields[i] && v !== undefined && v !== null) fields[i].value = String(v); });
+        trailing.again = null;
+      }
+      parts.push(way, asked);
       const rest = here.filter(x => x !== q);
       if (rest.length) {
         const also = document.createElement('div');
