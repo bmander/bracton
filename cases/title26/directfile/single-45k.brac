@@ -21,8 +21,10 @@ event income_item(primary, 2024, compensation, employers) = $45,000 on 2025-04-1
 # unemployment compensation, less what was repaid in the year (Direct File's line 7 of Schedule 1)
 event unemployment_compensation_85(primary, 2024, payers) = $5,000 on 2025-04-15 attested by primary
 
-# what Direct File works out under law not encoded here
-assume deduction_221(primary, 2024) = $2,500 because "Direct File's student loan interest deduction"
+# interest paid on student loans (section 221): Direct File asks it as one amount for all of them,
+# and in one question whether they are qualified education loans and the filer may take it
+event education_loan_interest_221(primary, 2024, loans) = $5,000 on 2025-04-15 attested by primary
+event qualified_education_loan_221(primary, loans) on 2025-04-15 attested by primary
 
 # what section 32 asks
 # Direct File serves only those who lived all the year in a state it serves
@@ -37,4 +39,5 @@ expect standard_deduction(primary, 2024) = $14,600
 expect taxable_income(primary, 2024) = $32,900
 expect tax_imposed(primary, 2024) = $3,719
 expect included_by_part_ii(primary, 2024, sec85) = $5,000
+expect deduction_221(primary, 2024) = $2,500
 expect credit(primary, 2024, sec32) = $0

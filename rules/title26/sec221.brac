@@ -1,0 +1,313 @@
+public sec221 "Interest on education loans: 26 U.S.C. 221 (United States Code, 2024 edition)"
+# Section 221 of the income tax, as the 2024 edition prints it: the deduction for interest paid on a
+# qualified education loan, up to $2,500, reduced as modified adjusted gross income rises past a
+# threshold, which section 62(a)(17) takes from gross income in arriving at adjusted gross income
+# (sec62.brac).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1: the interest is what either spouse paid. Each loan is named
+# by a symbol the taxpayer chooses.
+#
+# What is decided, for an individual, for a taxable year beginning after 2001 (when Pub. L. 107-16
+# struck the 60-month limit of former (d) and set (b)(2) as it now reads):
+#   - the interest (a) allows: what was paid during the year on each qualified education loan,
+#     but for a loan owed to a related person or made under a qualified employer plan ((d)(1)), and
+#     less what another provision of the chapter allows a deduction for, or section 127 excludes as
+#     paid by an employer ((e)(1));
+#   - that, reduced by the distributions under section 529(c)(9) that (e)(1) names, and then no more
+#     than $2,500 ((b)(1));
+#   - the reduction of (b)(2), in the ratio of modified adjusted gross income over $50,000 ($100,000
+#     on a joint return) to $15,000 ($30,000), figured as (b)(2)(C) says; and from 2018 the
+#     $50,000 and $100,000 increased by the cost-of-living adjustment since 2001, rounded down to a
+#     multiple of $5,000 ((f));
+#   - no deduction for one another taxpayer is allowed a deduction under section 151 for (c), nor
+#     for one married at the close of the year who does not make a joint return ((e)(2)).
+# Left an open issue:
+#   - a taxable year beginning in 1998 through 2001, when the deduction was allowed only for the
+#     first 60 months in which interest payments were required, the most it could be rose from
+#     $1,000 to $2,500, and (b)(2) read $40,000 ($60,000) over $15,000;
+#   - the amounts of (b)(2) in 2003 through 2017, when (f) adjusted them by section 1(f)(3) as it
+#     then read, on the CPI alone; or later, where the price indexes are not on record;
+#   - a taxpayer with a qualified performing artist on the return: section 62(b) tests the artist by
+#     adjusted gross income with this section's deduction taken, and (b)(2)(C) takes the artist's
+#     deduction off modified adjusted gross income, so each waits on the other;
+#   - one married at the close of the year who files separately and whose spouse was away from a
+#     household of the taxpayer's for the last half of it: section 7703(b), which (e)(3) reads in,
+#     may treat the taxpayer as not married, and whether it does turns on a deduction for a child
+#     under section 151, which turns on adjusted gross income again.
+#
+# Read into the text, where it does not say so in words:
+#   - "In the case of an individual": as section 62 reads it, the individual, or the two spouses who
+#     make a joint return, with something gross income is worked out from in the year;
+#   - (b)(2)(C)'s adjusted gross income is figured from gross income's items, with what part II
+#     includes, all the unemployment compensation (section 85(c) disregarded, from 2020 as the 2021
+#     amendment reads; in 2009, less what former section 85(c) excluded, which the list did not
+#     name), what section 86 includes, and what sections 911, 931 and 933 exclude; less every
+#     deduction section 62(a) lists but this section's and section 222's (former paragraph (18),
+#     which (b)(2)(C)(i) named from 2002 to 2020, the years the deduction was allowed). Sections 135
+#     and 137 apply as gross income's items are figured (sec61.brac), and section 219 among section
+#     62(a)'s deductions. Section 199's deduction, which the list named from 2005 to 2017, is not
+#     among section 62's (not encoded);
+#   - the reduction of (b)(2) is not rounded, as the text does not round it (the Service's worksheet
+#     rounds the ratio to three places);
+#   - (e)(1)'s reduction for section 529(c)(9) distributions comes before (b)(1)'s $2,500, as it says
+#     ("prior to the application of subsection (b)"), and is of the taxpayer's interest on all loans
+#     together;
+#   - "married at the close of the taxable year" is section 7703(a)'s test (sec7703.brac); where
+#     7703(b) may apply, the deduction is left open (above).
+# Taken as the taxpayer states them: the interest paid on each loan, whether each is a qualified
+# education loan as (d)(1) to (4) define one, whether it is owed to a related person or made under a
+# qualified employer plan, the part of the interest another provision allows a deduction for or
+# section 127 excludes, the distributions (e)(1) names, and whether another taxpayer is allowed a
+# deduction under section 151 for the individual. The last is stated rather than worked out by
+# sec152.brac: section 152(c)(4) chooses among those who may claim a child by their adjusted gross
+# income, which rests on this deduction, so the rules would rest on themselves.
+# Not encoded: the notes, but for the effective dates of amendments.
+
+use rules.title26.elsewhere            # what sections 911, 931 and 933 exclude
+use rules.title26.sec1                 # joint returns, the cost-of-living adjustment
+use rules.title26.sec61                # gross income's items, and what part II includes
+use rules.title26.sec62                # an individual; the deductions of section 62(a)
+use rules.title26.sec85                # unemployment compensation
+use rules.title26.sec86                # what section 86 includes
+use rules.title26.sec7703              # who is married
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partVII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/221"
+
+types Taxpayer: party, Year: number, Amount: USD,
+    Loan: symbol "the loan: any name that tells it apart, such as its lender or servicer",
+    Return: one of (:joint "a joint return", :other "any other return")
+
+# ---- what the taxpayer states
+
+fact education_loan_interest_221(Taxpayer, Year, Loan) = Amount
+    "interest the taxpayer (on a joint return, either spouse) paid during the taxable year on the loan, as box 1 of Form 1098-E shows it where the lender furnishes one"
+    asks "In {Year}, did {Taxpayer} pay interest on a student loan? For each loan, how much interest was paid in {Year}." or "No"
+    attested by Taxpayer
+fact qualified_education_loan_221(Taxpayer, Loan)
+    "the loan is a qualified education loan: indebtedness the taxpayer incurred solely to pay qualified higher education expenses of the taxpayer, the spouse, or one who was the taxpayer's dependent when it was incurred, paid or incurred within a reasonable time before or after, for education furnished while the recipient was an eligible student; or indebtedness that refinances such a loan"
+    asks "Did {Taxpayer} take out {Loan} solely to pay higher education expenses (the cost of attendance, less tax-free assistance) for {Taxpayer}, a spouse or a dependent, while an eligible student; or does it refinance such a loan?" or "No"
+    attested by Taxpayer
+    defined in 221(d)(1), 221(d)(2), 221(d)(3), 221(d)(4)
+fact owed_to_related_221(Taxpayer, Loan)
+    "the loan is owed to a person related to the taxpayer within the meaning of section 267(b) or 707(b)(1), as a parent, grandparent or a corporation the taxpayer controls"
+    asks "Is {Loan} owed to a member of {Taxpayer's} family, or to a corporation, partnership or trust related to {Taxpayer}?" or "No"
+    attested by Taxpayer
+    defined in 267(b), 707(b)(1)
+fact employer_plan_loan_221(Taxpayer, Loan)
+    "the loan is a loan under a qualified employer plan (section 72(p)(4)), such as a 401(k) plan, or under a contract referred to in section 72(p)(5)"
+    asks "Is {Loan} a loan from a retirement plan of an employer, or from an annuity or endowment contract under such a plan?" or "No"
+    attested by Taxpayer
+    defined in 72(p)(4), 72(p)(5)
+fact interest_deductible_elsewhere_221(Taxpayer, Year, Loan) = Amount
+    "of the interest paid on the loan during the taxable year, the part for which another provision of this chapter allows a deduction, as section 162 for a loan of a trade or business or section 163(h)(3) for qualified residence interest"
+    asks "Of the interest {Taxpayer} paid on {Loan} in {Year}, how much is deducted elsewhere, as business interest or home mortgage interest?" or "Nothing"
+    attested by Taxpayer
+    defined in 162, 163
+fact employer_paid_127_221(Taxpayer, Year, Loan) = Amount
+    "of the interest paid on the loan during the taxable year, the part the taxpayer's employer paid that section 127 excludes from gross income, as a payment of principal or interest on a qualified education loan under an educational assistance program (section 127(c)(1)(B), payments made after March 27, 2020)"
+    asks "Of the interest on {Loan} in {Year}, how much did {Taxpayer's} employer pay under an educational assistance program, left out of wages?" or "Nothing"
+    attested by Taxpayer
+    defined in 127(c)(1)(B)
+fact distributions_529c9_221(Taxpayer, Year) = Amount
+    "so much of the distributions from a qualified tuition program treated as qualified higher education expenses under section 529(c)(9), for loans of the taxpayer, as would be includible in gross income under section 529(c)(3)(A) for the taxable year but for that treatment (distributions made after 2018)"
+    asks "In {Year}, how much of what {Taxpayer} took from a 529 plan to repay student loans would have been taxable, had it not gone to the loans?" or "Nothing"
+    attested by Taxpayer
+    defined in 529(c)(9), 529(c)(3)(A)
+fact dependent_of_another_221(Taxpayer, Year)
+    "a deduction under section 151 with respect to the individual is allowed to another taxpayer for the taxable year beginning in the calendar year in which the individual's taxable year begins: the individual is claimed as another's dependent"
+    asks "Can another taxpayer claim {Taxpayer} as a dependent for {Year}?" or "No"
+    attested by Taxpayer
+    defined in 151, 152
+
+# ---- what the section works out
+
+term interest_221(Taxpayer, Year, Loan) = Amount
+    "the interest paid during the taxable year on a qualified education loan, less what another provision allows a deduction for or section 127 excludes"
+term allowable_221(Taxpayer, Year) = Amount
+    "the deduction otherwise allowable under subsection (a), before (b): the interest on all qualified education loans, less the distributions (e)(1) names"
+term capped_221(Taxpayer, Year) = Amount "that, no more than $2,500 ((b)(1))"
+term magi_221(Taxpayer, Year) = Amount "modified adjusted gross income, as subsection (b)(2)(C) defines it"
+term return_221(Taxpayer, Year) = Return "a joint return, or any other"
+term threshold_221(Year, Return) = Amount
+    "the amount of modified adjusted gross income over which (b)(2) reduces the deduction, for the year: $50,000 or $100,000, as (f) adjusts it"
+term deduction_221(Taxpayer, Year) = Amount "the deduction section 221 allows, for interest on education loans (section 62(a)(17))"
+
+# ---- (a) and (d)(1): interest on a qualified education loan
+
+rule 221(a) "the interest paid during the year on a qualified education loan"
+    cites "In the case of an individual, there shall be allowed as a deduction for the taxable year an amount equal to the interest paid by the taxpayer during the taxable year on any qualified education loan."
+    cites 221(d)(1) "Such term includes indebtedness used to refinance indebtedness which qualifies as a qualified education loan."
+    cites 221(e)(1) "No deduction shall be allowed under this section for any amount for which a deduction is allowable under any other provision of this chapter, or for which an exclusion is allowable under section 127 to the taxpayer by reason of the payment by the taxpayer's employer of any indebtedness on a qualified education loan of the taxpayer."
+    cites PL105-34 "but only with respect to any loan interest payment due and paid after Dec. 31, 1997"
+    interest_221(T, Y, L) = max($0, Paid - Elsewhere - Employer)
+    when
+        individual_62(T, Y)
+        Y >= 1998
+        education_loan_interest_221(T, Y, L) = Paid
+        qualified_education_loan_221(T, L)
+        Elsewhere = sum of interest_deductible_elsewhere_221(T, Y, L)
+        Employer = sum of employer_paid_127_221(T, Y, L)
+
+rule 221(d)(1)-related "not a loan owed to a related person"
+    disapplies 221(a) for interest_221(T, Y, L)
+    cites 221(d)(1) "The term ""qualified education loan"" shall not include any indebtedness owed to a person who is related (within the meaning of section 267(b) or 707(b)(1)) to the taxpayer"
+    when
+        education_loan_interest_221(T, Y, L) = _
+        owed_to_related_221(T, L)
+
+rule 221(d)(1)-employer-plan "nor a loan under a qualified employer plan"
+    disapplies 221(a) for interest_221(T, Y, L)
+    cites 221(d)(1) "or to any person by reason of a loan under any qualified employer plan (as defined in section 72(p)(4)) or under any contract referred to in section 72(p)(5)"
+    when
+        education_loan_interest_221(T, Y, L) = _
+        employer_plan_loan_221(T, L)
+
+rule 221(e)(1) "on all such loans, less the distributions under section 529(c)(9) that would otherwise be gross income"
+    cites "The deduction otherwise allowable under subsection (a) (prior to the application of subsection (b)) to the taxpayer for any taxable year shall be reduced (but not below zero) by so much of the distributions treated as a qualified higher education expense under section 529(c)(9) with respect to loans of the taxpayer as would be includible in gross income under section 529(c)(3)(A) for such taxable year but for such treatment."
+    cites PL116-94 "shall apply to distributions made after December 31, 2018"
+    allowable_221(T, Y) = max($0, Interest - Distributions)
+    when
+        interest_221(T, Y, _) = _
+        Interest = sum of interest_221(T, Y, _)
+        Distributions = sum of distributions_529c9_221(T, Y)
+
+# ---- (b)(1): no more than $2,500
+
+rule 221(b)(1) "no more than $2,500"
+    cites "Except as provided in paragraph (2), the deduction allowed by subsection (a) for the taxable year shall not exceed $2,500."
+    capped_221(T, Y) = min(Allowable, $2,500)
+    when
+        allowable_221(T, Y) = Allowable
+
+rule before-2002 "in 1998 through 2001, only for the first 60 months of interest payments, up to an amount by year, reduced over $40,000 ($60,000): an open issue"
+    cites PL107-16 "shall apply with respect to any loan interest paid after December 31, 2001, in taxable years ending after such date"
+    cites PL107-16 "shall apply to taxable years ending after December 31, 2001"
+    deduction_221(T, Y) = unencoded
+    when
+        allowable_221(T, Y) = _
+        Y < 2002
+
+# ---- (b)(2): the limit on modified adjusted gross income
+
+rule joint "a joint return"
+    cites 221(b)(2)(B)(i)(II) "in the case of a joint return"
+    return_221(T, Y) = :joint
+    when
+        allowable_221(T, Y) = _
+        joint_return(T, Y)
+
+rule other "any other return"
+    return_221(T, Y) = :other
+    when
+        allowable_221(T, Y) = _
+        not joint_return(T, Y)
+
+table 221(b)(2)-amounts "the dollar amounts (b)(2) states: the threshold"
+    stated_amount_221(Return) = Amount
+    row other  $50,000     cites 221(b)(2)(B)(i)(II) "$50,000"
+    row joint  $100,000    cites 221(b)(2)(B)(i)(II) "($100,000 in the case of a joint return)"
+
+table 221(b)(2)(B)(ii) "and the width of the range over which the deduction goes to nothing"
+    range_221(Return) = Amount
+    row other  $15,000     cites "$15,000"
+    row joint  $30,000     cites "($30,000 in the case of a joint return)"
+
+rule 221(f)-2002 "in 2002, as stated"
+    cites 221(f)(1) "In the case of a taxable year beginning after 2002"
+    cites PL107-16 "shall apply to taxable years ending after December 31, 2001"
+    threshold_221(Y, R) = Stated
+    when
+        allowable_221(_, Y) = _
+        Y = 2002
+        stated_amount_221(R) = Stated
+
+rule 221(f)-not-settled "the amounts for a year this edition does not settle: in 2003 through 2017 (f) adjusted them by section 1(f)(3) as it then read; or the price indexes are not on record"
+    cites PL115-97 "applicable to taxable years beginning after Dec. 31, 2017"
+    threshold_221(Y, R) = unencoded
+    when
+        allowable_221(_, Y) = _
+        Y > 2002
+        stated_amount_221(R) = _
+
+rule 221(f) "after 2017, each increased by the cost-of-living adjustment since 2001, rounded down to a multiple of $5,000"
+    overrides 221(f)-not-settled
+    cites 221(f)(1) "the $50,000 and $100,000 amounts in subsection (b)(2) shall each be increased by an amount equal to"
+    cites 221(f)(1)(A) "such dollar amount, multiplied by"
+    cites 221(f)(1)(B) "the cost-of-living adjustment determined under section 1(f)(3) for the calendar year in which the taxable year begins, determined by substituting ""calendar year 2001"" for ""calendar year 2016"" in subparagraph (A)(ii) thereof"
+    cites 221(f)(2) "If any amount as adjusted under paragraph (1) is not a multiple of $5,000, such amount shall be rounded to the next lowest multiple of $5,000."
+    cites PL115-97 "applicable to taxable years beginning after Dec. 31, 2017"
+    threshold_221(Y, R) = floor(Stated + Stated * Adjustment, $5,000)
+    when
+        cost_of_living_adjustment(Y, 2001) = Adjustment
+        Y > 2017
+        stated_amount_221(R) = Stated
+
+rule 221(b)(2)(C) "modified adjusted gross income: adjusted gross income without this section and the others named, after section 86"
+    cites "The term ""modified adjusted gross income"" means adjusted gross income determined"
+    cites 221(b)(2)(C)(i) "without regard to this section"
+    cites 221(b)(2)(C)(i) "911, 931, and 933, and"
+    cites 221(b)(2)(C)(ii) "after application of sections 86, 135, 137, 219, and 469"
+    cites PL117-2 "Amendment by Pub. L. 117–2 applicable to taxable years beginning after Dec. 31, 2019"
+    cites PL116-260 "Amendment by Pub. L. 116–260 applicable to taxable years beginning after Dec. 31, 2020"
+    cites 62(a) "gross income minus the following deductions"
+    magi_221(T, Y) = max($0, Otherwise + Unemployment - Excluded2009 + SocialSecurity) - Listed
+    when
+        capped_221(T, Y) = _
+        included_otherwise_61(T, Y) = Otherwise
+        Unemployment = sum of unemployment_85(T, Y)
+        Excluded2009 = sum of excluded_2009_85(T, _, Y)
+        SocialSecurity = sum of included_86(T, Y)
+        Listed = sum of deduction_62(T, Y, P) where P != :a18
+
+rule performing-artist "with a performing artist on the return: section 62(b) and (b)(2)(C) each wait on the other"
+    cites 221(b)(2)(C)(i) "without regard to this section"
+    cites 62(b)(1)(C) "the adjusted gross income of such individual for the taxable year (determined without regard to subsection (a)(2)(B)) does not exceed $16,000"
+    magi_221(T, Y) = unencoded
+    when
+        capped_221(T, Y) = _
+        performing_arts_pay(T, _, Y, _) = _
+
+rule 221(b)(2) "reduced, not below nothing, in the ratio of modified adjusted gross income over the threshold to the range"
+    cites 221(b)(2)(A) "The amount which would (but for this paragraph) be allowable as a deduction under this section shall be reduced (but not below zero) by the amount determined under subparagraph (B)."
+    cites 221(b)(2)(B) "The amount determined under this subparagraph is the amount which bears the same ratio to the amount which would be so taken into account as"
+    cites 221(b)(2)(B)(i)(I) "the taxpayer's modified adjusted gross income for such taxable year, over"
+    deduction_221(T, Y) = max($0, Capped - Capped * (max($0, Income - Threshold) / Range))
+    when
+        capped_221(T, Y) = Capped
+        return_221(T, Y) = R
+        threshold_221(Y, R) = Threshold
+        range_221(R) = Range
+        magi_221(T, Y) = Income
+
+# ---- (c) and (e)(2): who may not take it
+
+rule 221(c) "not one another taxpayer is allowed a deduction for under section 151"
+    disapplies 221(b)(2) for deduction_221(T, Y)
+    cites "No deduction shall be allowed by this section to an individual for the taxable year"
+    cites "under section 151 with respect to such individual is allowed to another taxpayer for the taxable year beginning in the calendar year in which such individual's taxable year begins."
+    when
+        capped_221(T, Y) = _
+        dependent_of_another_221(T, Y)
+
+rule 221(e)(2) "one married at the close of the year: only on a joint return"
+    disapplies 221(b)(2) for deduction_221(T, Y)
+    cites "If the taxpayer is married at the close of the taxable year, the deduction shall be allowed under subsection (a) only if the taxpayer and the taxpayer's spouse file a joint return for the taxable year."
+    cites 221(e)(3) "Marital status shall be determined in accordance with section 7703."
+    when
+        capped_221(T, Y) = _
+        married_7703a(T, Y)
+        not joint_return(T, Y)
+
+rule 7703(b)-open "one section 7703(b) may treat as not married: left open"
+    cites 221(e)(3) "Marital status shall be determined in accordance with section 7703."
+    cites 7703(b) "such individual shall not be considered as married"
+    deduction_221(T, Y) = unencoded
+    when
+        capped_221(T, Y) = _
+        married_7703a(T, Y)
+        not joint_return(T, Y)
+        spouse_away_last_half(T, _, Y)
+        not files_as_married_separately(T, Y)

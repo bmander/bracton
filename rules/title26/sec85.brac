@@ -144,7 +144,7 @@ rule 85(c)(2) "adjusted gross income after section 86, and with all the unemploy
     cites 85(c)(2)(A) "after application of sections 86, 135, 137, 219, 221, 222, and 469, and"
     cites 85(c)(2)(B) "without regard to this section"
     cites 62(a) "gross income minus the following deductions"
-    agi_85c(T, Y) = max($0, Otherwise + Received + SocialSecurity - Abroad) - Listed
+    agi_85c(T, Y) = max($0, Otherwise + Received + SocialSecurity - Abroad) - Listed - Loans
     when
         unemployment_85(T, Y) = Received
         Y = 2020
@@ -152,6 +152,7 @@ rule 85(c)(2) "adjusted gross income after section 86, and with all the unemploy
         SocialSecurity = sum of included_86(T, Y)
         Abroad = sum of excluded_911_931_933(T, Y, _)
         Listed = sum of deduction_62(T, Y, _)
+        Loans = sum of deduction_62a17(T, Y)
 
 rule 85(c)-performing-artist "in 2020, with a performing artist on the return: section 62(b) and (c)(2) each wait on the other"
     cites 85(c)(2)(A) "after application of sections 86, 135, 137, 219, 221, 222, and 469"

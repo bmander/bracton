@@ -34,8 +34,10 @@ event own_home(couple, home, 2024) on 2025-04-15 attested by couple
 event income_item(couple, 2024, compensation, employers) = $72,000 on 2025-04-15 attested by couple
 event income_item(couple, 2024, interest, payers) = $3,200 on 2025-04-15 attested by couple
 
-# what Direct File works out under law not encoded here
-assume deduction_221(couple, 2024) = $2,300 because "Direct File's student loan interest deduction"
+# interest paid on student loans (section 221): Direct File asks it as one amount for all of them,
+# and in one question whether they are qualified education loans and the filer may take it
+event education_loan_interest_221(couple, 2024, loans) = $2,300 on 2025-04-15 attested by couple
+event qualified_education_loan_221(couple, loans) on 2025-04-15 attested by couple
 
 # The earned income credit is not expected: combat pay, which Direct File elects to count as
 # earned income where that gives more, or a credit disallowed before, is not translated yet.
@@ -46,5 +48,6 @@ expect adjusted_gross_income(couple, 2024) = $72,900
 expect standard_deduction(couple, 2024) = $29,200
 expect taxable_income(couple, 2024) = $43,700
 expect tax_imposed(couple, 2024) = $4,783
+expect deduction_221(couple, 2024) = $2,300
 expect qualifying_child(couple, p1, 2024)
 expect dependent(couple, p1, 2024)

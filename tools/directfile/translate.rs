@@ -9,12 +9,13 @@
 //!
 //! What a scenario says goes into the case as events: the filing status, each filer's day of birth
 //! and blindness, the items of income, the members of the household and what section 152 asks of
-//! each, the educator's expenses, unemployment compensation and social security benefits. What
-//! Direct File works out under law that is not encoded here goes in as assumptions, at Direct File's
-//! figure: the deductions of sections 221 and 223. What Bracton works out is expected at Direct
-//! File's figure: gross income, adjusted gross income, the standard deduction, taxable income and
-//! the tax; what sections 85 and 86 include; who is a qualifying child and a dependent; the head of
-//! a household, the surviving spouse, the earned income credit.
+//! each, the educator's expenses, unemployment compensation and social security benefits, the
+//! interest paid on student loans. What Direct File works out under law that is not encoded here goes
+//! in as assumptions, at Direct File's figure: the deduction of section 223. What Bracton works out
+//! is expected at Direct File's figure: gross income, adjusted gross income, the standard deduction,
+//! taxable income and the tax; what sections 85 and 86 include; the deduction of section 221; who is
+//! a qualifying child and a dependent; the head of a household, the surviving spouse, the earned
+//! income credit.
 
 use bracton::json::{text_of, truthy};
 use bracton::text::is_space;
@@ -342,12 +343,8 @@ fn translate(stem: &str, facts: &Facts, computed: &Computed) -> Result<String, N
     out.extend(income(t, computed));
     out.extend(educators(t, joint, computed));
     out.extend(part_ii(t, &status, computed));
+    out.extend(education_loans(t, facts));
     let mut assumed = Vec::new();
-    let loan = get_or(computed, "/studentLoanInterestAdjustmentAmount", "0.00");
-    if loan != "0.00" {
-        assumed.push(format!("assume deduction_221({}, {}) = {} because \"Direct File's student loan interest deduction\"",
-                             t, YEAR, money(loan)));
-    }
     let hsa = get_or(computed, "/hsaTotalDeductibleAmount", "0.00");
     if hsa != "0.00" {
         assumed.push(format!("assume deduction_223({}, {}) = {} because \"Direct File's HSA deduction\"", t, YEAR, money(hsa)));
@@ -390,6 +387,10 @@ fn translate(stem: &str, facts: &Facts, computed: &Computed) -> Result<String, N
         out.push(format!("expect included_by_part_ii({}, {}, sec86) = {} within $0.50", t, YEAR,
                          money(get_or(computed, "/taxableSocialSecurityBenefits", "0.00"))));
     }
+    let loan = get_or(computed, "/studentLoanInterestAdjustmentAmount", "0.00");
+    if loan != "0.00" {
+        out.push(format!("expect deduction_221({}, {}) = {}", t, YEAR, money(loan)));
+    }
     if status == "headOfHousehold" {
         out.push(format!("expect head_of_household({}, {})", t, YEAR));
     }
@@ -399,6 +400,26 @@ fn translate(stem: &str, facts: &Facts, computed: &Computed) -> Result<String, N
     out.extend(eitc_expected);
     out.extend(household_expected(t, facts, computed));
     Ok(out.join("\n") + "\n")
+}
+
+/// What section 221 works out from: the interest paid on student loans, which Direct File asks as one
+/// amount for all of them, and whether they are qualified education loans, with the rest of what it
+/// requires, in one question.
+fn education_loans(t: &str, facts: &Facts) -> Lines {
+    let mut out: Lines = vec![];
+    let paid = item(facts, "/studentLoanInterestAmount");
+    if !truthy(item(facts, "/hadStudentLoanInterestPayments")) || paid.is_none() {
+        return out;
+    }
+    out.push("".into());
+    out.push("# interest paid on student loans (section 221): Direct File asks it as one amount for all of them,".into());
+    out.push("# and in one question whether they are qualified education loans and the filer may take it".into());
+    out.push(format!("event education_loan_interest_221({}, {}, loans) = {} on {} attested by {}",
+                     t, YEAR, money(&text_of(paid)), ON, t));
+    if truthy(item(facts, "/studentLoansQualify")) {
+        out.push(format!("event qualified_education_loan_221({}, loans) on {} attested by {}", t, ON, t));
+    }
+    out
 }
 
 /// What sections 85 and 86 work out from: unemployment compensation and social security benefits;

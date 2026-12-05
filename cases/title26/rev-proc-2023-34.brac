@@ -12,6 +12,7 @@ use cases.title26.price_indexes
 use rules.title26.sec1
 use rules.title26.sec25B
 use rules.title26.sec32
+use rules.title26.sec221
 
 # ---- section 1(j)(2): where each bracket starts
 # (A) married filing jointly, and a surviving spouse
@@ -119,3 +120,7 @@ event income_item(cal, 2024, compensation, wages) = $20,000 on 2025-04-15 attest
 expect earned_income_amount(cal, 2024) = $17,400
 expect phaseout_amount(cal, 2024) = $22,720
 expect credit(cal, 2024, sec32) = $7,830
+
+# ---- section 221: where the deduction for interest on education loans begins to be reduced
+expect threshold_221(2024, other) = $80,000
+expect threshold_221(2024, joint) = $165,000

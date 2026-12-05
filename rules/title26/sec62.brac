@@ -72,7 +72,9 @@ public sec62 "Adjusted gross income defined: 26 U.S.C. 62 (United States Code, 2
 # Gross income is worked out by section 61, in sec61.brac, and so is which instruments the 2017
 # repeal of alimony reaches; an educator's expenses and jury pay remitted to an employer, by
 # section 162(a), in sec162.brac; moving
-# expenses, by section 217, in sec217.brac. Taken as
+# expenses, by section 217, in sec217.brac; interest on education loans, by section 221, in
+# sec221.brac, which figures it on adjusted gross income without it, so that paragraph (17) is kept
+# apart from the others (`deduction_62a17`). Taken as
 # stated (stubs, until their sections are encoded): each other deduction (a) lists that another
 # section allows, as that section allows it; the amounts sections 135, 529(c)(1) and 530(d)(2)
 # exclude; what a judgment, settlement or award brings into gross income. Taken as the taxpayer
@@ -90,6 +92,7 @@ use rules.title26.sec2                 # surviving spouses and heads of househol
 use rules.title26.sec7703              # who is married
 use rules.title26.sec162               # an educator's expenses, jury pay remitted
 use rules.title26.sec217               # moving expenses
+use rules.title26.sec221               # interest on education loans
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -98,7 +101,7 @@ link ".*" "https://www.law.cornell.edu/uscode/text/26/62"
 types Taxpayer: party, Person: party, Year: number, Amount: USD, Employer: party, Arrangement: symbol,
     Matter: symbol, Law: symbol, Instrument: symbol, Day: date,
     Paragraph: one of (:a1, :a2A, :a2C, :a2D, :a2E, :a3, :a4, :a5, :a6, :a7, :a8, :a9, :a10, :a11, :a12,
-                       :a13, :a14, :a15, :a16, :a17, :a18, :a19, :a20, :a21, :a22),
+                       :a13, :a14, :a15, :a16, :a18, :a19, :a20, :a21, :a22),
     Kind: one of (:development, :classroom)
 
 # ---- what these pages take from sections not yet encoded: each deduction as its section allows it
@@ -130,7 +133,6 @@ stub deduction_194(Taxpayer, Year) = Amount "the deduction section 194 allows, f
 stub benefits_repaid(Taxpayer, Year) = Amount
     "the deduction section 165 allows for repaying to a trust described in section 501(c)(9) or (17) supplemental unemployment compensation benefits received from it, where the repayment is required because trade readjustment allowances were received under section 231 or 232 of the Trade Act of 1974 (section 62(a)(12))"
 stub deduction_220(Taxpayer, Year) = Amount "the deduction section 220 allows, for an Archer MSA (section 62(a)(16))"
-stub deduction_221(Taxpayer, Year) = Amount "the deduction section 221 allows, for interest on education loans (section 62(a)(17))"
 stub deduction_223(Taxpayer, Year) = Amount "the deduction section 223 allows, for a health savings account (section 62(a)(19))"
 stub fees_and_costs(Taxpayer, Year, Matter) = Amount
     "any deduction this chapter allows for attorney fees and court costs paid by, or on behalf of, the taxpayer in connection with the action on the claim, or the award (section 62(a)(20) and (21))"
@@ -185,7 +187,9 @@ term agi_with_exclusions(Taxpayer, Year) = Amount
 term individual_62(Taxpayer, Year) "an individual, or the two spouses who make a joint return, with gross income for the taxable year"
 term person_62(Taxpayer, Person, Year) "the individual whose return it is, or on a joint return each spouse"
 term deduction_62(Taxpayer, Year, Paragraph) = Amount
-    "the deductions a paragraph of subsection (a) lists, other than (2)(B), as :a1, :a2A, :a7 and so on; :a8, :a10, :a14, :a18 and :a22 are paragraphs since struck out"
+    "the deductions a paragraph of subsection (a) lists, other than (2)(B) and (17), as :a1, :a2A, :a7 and so on; :a8, :a10, :a14, :a18 and :a22 are paragraphs since struck out"
+term deduction_62a17(Taxpayer, Year) = Amount
+    "the deduction paragraph (17) lists, section 221's: kept apart from the others, as section 221 figures it on adjusted gross income with the others and without it"
 term agi_without_62a2B(Taxpayer, Year) = Amount
     "adjusted gross income, determined without regard to subsection (a)(2)(B) (section 62(b)(1)(C))"
 term performing_artist_deduction(Taxpayer, Year) = Amount
@@ -232,11 +236,12 @@ table 62(e) "unlawful discrimination: an act unlawful under any of these"
 
 rule 62(a) "adjusted gross income: gross income minus the deductions (a) lists"
     cites "For purposes of this subtitle, the term ""adjusted gross income"" means, in the case of an individual, gross income minus the following deductions"
-    adjusted_gross_income(T, Y) = Gross - Listed - Artists
+    adjusted_gross_income(T, Y) = Gross - Listed - Loans - Artists
     when
         individual_62(T, Y)
         gross_income(T, Y) = Gross
         Listed = sum of deduction_62(T, Y, _)
+        Loans = sum of deduction_62a17(T, Y)
         Artists = sum of performing_artist_deduction(T, Y)
 
 rule before-1987 "before 1987 the list was otherwise, and the notes do not print all it was"
@@ -380,12 +385,13 @@ rule 62(b)(1) "a qualified performing artist: for 2 employers, with expenses ove
 
 rule 62(b)(1)(C) "adjusted gross income, determined without regard to (a)(2)(B)"
     cites "determined without regard to subsection (a)(2)(B)"
-    agi_without_62a2B(T, Y) = Gross - Listed
+    agi_without_62a2B(T, Y) = Gross - Listed - Loans
     when
         individual_62(T, Y)
         Y >= 1987
         gross_income(T, Y) = Gross
         Listed = sum of deduction_62(T, Y, _)
+        Loans = sum of deduction_62a17(T, Y)
 
 rule 62(b)(3)(A) "a married taxpayer takes it only on a joint return, unless the spouses lived apart all year"
     cites "Except in the case of a husband and wife who lived apart at all times during the taxable year, if the taxpayer is married at the close of the taxable year, subsection (a)(2)(B) shall apply only if the taxpayer and his spouse file a joint return for the taxable year"
@@ -604,7 +610,7 @@ rule 62(a)(16) "an Archer MSA, from 1997"
 rule 62(a)(17) "interest on education loans, from 1998"
     cites "The deduction allowed by section 221"
     cites PL105-34.202(e) "any loan interest payment due and paid after December 31, 1997"
-    deduction_62(T, Y, :a17) = Amount
+    deduction_62a17(T, Y) = Amount
     when
         individual_62(T, Y)
         Y >= 1998
