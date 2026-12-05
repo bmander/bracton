@@ -322,12 +322,23 @@ type VResult<T> = Result<T, VErr>;
 struct Verifier<'m> {
     model: &'m mut Model,
     done: HashSet<InstId>,
-    ledger: Vec<(Rc<str>, Vec<Value>, Value)>,
+    ledger: &'m Ledger,
+}
+
+/// The events and assumptions of a program, each as (predicate, arguments, value).
+struct Ledger(HashSet<(Rc<str>, Vec<Value>, Value)>);
+
+impl Ledger {
+    fn of(program: &Program) -> Ledger {
+        Ledger(program.events.iter().chain(&program.assumptions).map(|e| {
+            (e.atom.pred.clone(), e.atom.args.iter().map(|a| a.lit_value().unwrap().clone()).collect(),
+             e.atom.value.lit_value().cloned().unwrap_or(Value::Bool(true)))
+        }).collect())
+    }
 }
 
 /// One step of a proof being checked: the rule's body read against what the instance recorded.
 struct Checking {
-    inst: InstId,
     label: Rc<str>,
     shown: String,
     env: Env,
@@ -529,8 +540,7 @@ impl Verifier<'_> {
         }
         let Some(rule) = i.rule else {
             let value = i.value.clone().unwrap();
-            let found = self.ledger.iter().any(|(p, a, v)| *p == i.pred && **a == *i.args && *v == value);
-            if !found {
+            if !self.ledger.0.contains(&(i.pred.clone(), i.args.to_vec(), value)) {
                 return Err(VErr::Bad(format!("{}: no such event or assumption in the ledger", shown)));
             }
             return Ok(());
@@ -542,7 +552,7 @@ impl Verifier<'_> {
             bound = args_variables(&r.key.args);
         }
         let mut c = Checking {
-            inst, label: r.label.clone(), shown: shown.clone(), env: i.env.clone(),
+            label: r.label.clone(), shown: shown.clone(), env: i.env.clone(),
             premises: i.premises.iter().cloned().collect(), bound,
         };
         for lit in &r.body {
@@ -681,7 +691,6 @@ impl Verifier<'_> {
                 }
             }
         }
-        let _ = c.inst;
         Ok(())
     }
 }
@@ -723,11 +732,11 @@ fn restore(c: &mut Checking, saved: (Vec<Rc<str>>, Vec<(Rc<str>, Value)>)) {
 /// sum left nothing out, that no other exception applied. For absences it looks in the model's
 /// tables, and so trusts them to be complete.
 pub fn verify(model: &mut Model, inst: InstId) -> Result<(), BadProof> {
-    let program = model.program.clone();
-    let ledger = program.events.iter().chain(&program.assumptions).map(|e| {
-        (e.atom.pred.clone(), e.atom.args.iter().map(|a| a.lit_value().unwrap().clone()).collect(),
-         e.atom.value.lit_value().cloned().unwrap_or(Value::Bool(true)))
-    }).collect();
+    let ledger = Ledger::of(&model.program);
+    verify_with(model, inst, &ledger)
+}
+
+fn verify_with(model: &mut Model, inst: InstId, ledger: &Ledger) -> Result<(), BadProof> {
     let shown = model.insts[inst].to_string();
     let mut v = Verifier { model, done: HashSet::new(), ledger };
     match v.step(inst) {
@@ -747,16 +756,17 @@ pub fn unmet(model: &mut Model) -> Vec<(Option<Where>, String)> {
     if program.expects.is_empty() {
         out.push((None, "the case expects nothing".to_string()));
     }
+    let mut ledger = None; // read once, if a proof is checked
     for e in &program.expects {
         let args: Vec<Value> = e.atom.args.iter().map(|a| a.lit_value().unwrap().clone()).collect();
-        if let Some(wrong) = shortfall(model, e, &args) {
+        if let Some(wrong) = shortfall(model, e, &args, &mut ledger) {
             out.push((Some(e.where_.clone()), format!("{}: {}", show_key(&e.atom.pred, &args, None), wrong)));
         }
     }
     out
 }
 
-fn shortfall(model: &mut Model, e: &Expect, args: &[Value]) -> Option<String> {
+fn shortfall(model: &mut Model, e: &Expect, args: &[Value], ledger: &mut Option<Ledger>) -> Option<String> {
     if e.kind == "asks" {
         let asked = model.all_issues().iter().any(|i| i.pred == e.atom.pred && i.args == args);
         return if asked { None } else { Some("was not asked".into()) };
@@ -814,7 +824,8 @@ fn shortfall(model: &mut Model, e: &Expect, args: &[Value]) -> Option<String> {
         Ok(false) => return Some(format!("settled at {}, derived {}", show(&want), show(&got))),
         Err(p) => panic!("{}", p),
     }
-    if let Err(problem) = verify(model, w) {
+    let ledger = ledger.get_or_insert_with(|| Ledger::of(&model.program));
+    if let Err(problem) = verify_with(model, w, ledger) {
         return Some(format!("right, but the proof fails: {}", problem));
     }
     None

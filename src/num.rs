@@ -49,7 +49,7 @@ impl Num {
             n /= g;
             d /= g;
         }
-        if n >= i64::MIN as i128 + 1 && n <= i64::MAX as i128 && d <= i64::MAX as i128 {
+        if n > i64::MIN as i128 && n <= i64::MAX as i128 && d <= i64::MAX as i128 {
             Num::Small(n as i64, d as i64)
         } else {
             Num::Big(Rc::new(BigRational::new(BigInt::from(n), BigInt::from(d))))
@@ -93,6 +93,9 @@ impl Num {
 
     /// Read from digits, as written: 1470, 12.50, 1/6.
     pub fn parse(text: &str) -> Option<Num> {
+        if (1..=18).contains(&text.len()) && text.bytes().all(|c| c.is_ascii_digit()) {
+            return Some(Num::int(text.bytes().fold(0, |n, c| n * 10 + (c - b'0') as i64)));
+        }
         let text = text.trim();
         if let Some((a, b)) = text.split_once('/') {
             let a = Num::parse(a)?;
@@ -113,6 +116,14 @@ impl Num {
         let digits = |s: &str| s.chars().all(|c| c.is_ascii_digit() || c == '_');
         if !digits(whole) || !digits(frac) {
             return None;
+        }
+        // eighteen digits or fewer fit in a machine word, and so does ten to the eighteenth
+        let count = |s: &str| s.bytes().filter(|c| c.is_ascii_digit()).count();
+        let places = count(frac);
+        if (1..=18).contains(&(count(whole) + places)) {
+            let n = whole.bytes().chain(frac.bytes()).filter(|c| c.is_ascii_digit())
+                .fold(0i64, |n, c| n * 10 + (c - b'0') as i64);
+            return Some(Num::from_i128((if neg { -n } else { n }) as i128, 10i128.pow(places as u32)));
         }
         let all: String = format!("{}{}", whole, frac).replace('_', "");
         let n = BigInt::parse_bytes(if all.is_empty() { b"0" } else { all.as_bytes() }, 10)?;
@@ -250,7 +261,7 @@ impl Num {
         let k: i64 = 55 + d.bits() as i64 - n.bits() as i64;
         let (num, den) = if k >= 0 { (n << (k as usize), d) } else { (n, d << ((-k) as usize)) };
         let (mut q, r) = num.div_rem(&den);
-        let mut sticky = !r.is_zero();
+        let sticky = !r.is_zero();
         let mut exp = -k;
         let extra = q.bits() as i64 - 53;
         if extra > 0 {
@@ -264,12 +275,10 @@ impl Num {
                 Ordering::Less => false,
                 Ordering::Equal => sticky || (&q & BigInt::one()).is_one(),
             };
-            sticky = false;
             if round_up {
                 q += 1u32;
             }
         }
-        let _ = sticky;
         let mantissa = q.to_f64().unwrap_or(f64::INFINITY);
         let value = mantissa * (2f64).powi(exp.clamp(-1100, 1100) as i32);
         if neg {
@@ -301,7 +310,7 @@ impl Eq for Num {}
 
 impl PartialOrd for Num {
     fn partial_cmp(&self, o: &Num) -> Option<Ordering> {
-        Some(self.cmp_num(o))
+        Some(self.cmp(o))
     }
 }
 
@@ -359,6 +368,17 @@ mod tests {
         let a = Num::parse("12.50").unwrap();
         assert_eq!(a, Num::ratio(25, 2));
         assert_eq!(Num::parse("1/6").unwrap().to_string(), "1/6");
+        // in a machine word or not, a number is read the same
+        for (text, want) in [("0", Num::zero()), ("-0.0", Num::zero()), ("007", Num::int(7)), (".5", Num::ratio(1, 2)),
+                             ("1_000.250", Num::ratio(4001, 4)), ("999999999999999999", Num::int(999999999999999999)),
+                             ("-99999999999999999.9", Num::ratio(-999999999999999999, 10))] {
+            assert_eq!(Num::parse(text).unwrap(), want, "{}", text);
+        }
+        let big = Num::parse("9999999999999999999").unwrap();
+        assert!(matches!(big, Num::Big(_)));
+        assert_eq!(big.sub(&Num::int(i64::MAX)), Num::parse("776627963145224192").unwrap());
+        assert_eq!(Num::parse("_"), Some(Num::zero()));
+        assert_eq!(Num::parse("1.2.3"), None);
         let big = Num::int(i64::MAX).mul(&Num::int(i64::MAX));
         assert!(matches!(big, Num::Big(_)));
         assert_eq!(big.div(&Num::int(i64::MAX)), Num::int(i64::MAX));

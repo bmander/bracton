@@ -206,41 +206,43 @@ pub fn expr_atoms(x: &Expr, out: &mut Vec<(Atom, Role)>) {
 /// Every (atom, role) a premise reads.
 pub fn lit_atoms(lit: &Premise) -> Vec<(Atom, Role)> {
     let mut out = vec![];
-    match lit {
-        Premise::Atom(a) => out.push((a.clone(), Role::Read)),
-        Premise::Not(a, w) => {
-            out.push((a.clone(), Role::Read));
-            for x in w {
-                expr_atoms(x, &mut out);
-            }
-        }
-        Premise::Judged(a, _) => out.push((a.clone(), Role::Judged)),
-        Premise::Cond(c) => expr_atoms(c, &mut out),
-    }
+    lit_parts(lit, &mut |pred, args, value, role| {
+        let value = value.cloned().unwrap_or(Expr::Wild);
+        out.push((Atom { pred: pred.clone(), args: args.to_vec(), value }, role))
+    });
     out
 }
 
 /// The predicates a premise reads, without copying them.
 pub fn lit_reads(lit: &Premise, preds: &mut dyn FnMut(&str, Role)) {
-    let exprs = |x: &Expr, preds: &mut dyn FnMut(&str, Role)| {
+    lit_parts(lit, &mut |pred, _, _, role| preds(pred, role));
+}
+
+/// Called with the predicate, arguments and value of an atom read, and how it is read.
+type AtomParts<'a> = dyn FnMut(&Rc<str>, &[Expr], Option<&Expr>, Role) + 'a;
+
+/// The predicate, arguments and value of each atom a premise reads, and how: what lit_atoms
+/// gives, without copying it. A term read in an expression has no value written.
+fn lit_parts(lit: &Premise, f: &mut AtomParts) {
+    let exprs = |x: &Expr, f: &mut AtomParts| {
         for y in inside(x) {
             match y {
-                Expr::Sum(s) => preds(&s.atom.pred, Role::Read),
-                Expr::Lookup(p, _) => preds(p, Role::Read),
+                Expr::Sum(s) => f(&s.atom.pred, &s.atom.args, Some(&s.atom.value), Role::Read),
+                Expr::Lookup(p, a) => f(p, a, None, Role::Read),
                 _ => {}
             }
         }
     };
     match lit {
-        Premise::Atom(a) => preds(&a.pred, Role::Read),
+        Premise::Atom(a) => f(&a.pred, &a.args, Some(&a.value), Role::Read),
         Premise::Not(a, w) => {
-            preds(&a.pred, Role::Read);
+            f(&a.pred, &a.args, Some(&a.value), Role::Read);
             for x in w {
-                exprs(x, preds);
+                exprs(x, f);
             }
         }
-        Premise::Judged(a, _) => preds(&a.pred, Role::Judged),
-        Premise::Cond(c) => exprs(c, preds),
+        Premise::Judged(a, _) => f(&a.pred, &a.args, Some(&a.value), Role::Judged),
+        Premise::Cond(c) => exprs(c, f),
     }
 }
 
@@ -785,7 +787,13 @@ fn check_over(program: &Program, r: &Rule) -> LResult<()> {
     }
     let time = &r.key.args[over];
     if !variables(time).is_subset(&bound) || time.is_wild() {
-        let read = lit_atoms(&r.body[split]).into_iter().find(|(a, _)| group.contains(&a.pred)).unwrap().0.pred;
+        let mut read: Option<Rc<str>> = None;
+        lit_parts(&r.body[split], &mut |pred, _, _, _| {
+            if read.is_none() && group.contains(pred) {
+                read = Some(pred.clone());
+            }
+        });
+        let read = read.unwrap();
         return Err(LangError::at(&r.where_, format!("{} reads {} before it knows {}, the time it rests on earlier values of",
             r.label, read, show_expr(time, &no_env))));
     }

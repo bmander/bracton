@@ -166,7 +166,7 @@ pub fn reads(premises: &[Ground]) -> Vec<InstId> {
 }
 
 /// Names and their values, in the order they were given.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Env(pub Vec<(Rc<str>, Value)>);
 
 impl Env {
@@ -252,6 +252,57 @@ fn truthy(t: Result<Tri, ValueProblem>) -> EResult<bool> {
     Ok(t? != Tri::False)
 }
 
+/// The value of an expression that needs nothing from the model to work out, as eval has it;
+/// None for one that does.
+fn plain_value(e: &Expr, env: &Env) -> Option<EResult<Value>> {
+    match e {
+        Expr::Lit(v) => Some(Ok(v.clone())),
+        Expr::Implicit => Some(Ok(Value::Bool(true))),
+        Expr::Var(n) => Some(env.get(n).cloned().ok_or_else(|| EvalErr::Key(n.to_string()))),
+        _ => None,
+    }
+}
+
+/// Whether a pattern's value matches a value: an unknown matches anything.
+fn agree(wanted: &Value, value: &Value) -> EResult<bool> {
+    Ok(wanted.is_unknown() || value.is_unknown() || truthy(compare("=", wanted, value))?)
+}
+
+/// How a pattern meets a value, as unify has it, where that needs nothing from the model:
+/// Some(true) or Some(false) for whether it matches, None for a variable the value binds. None
+/// outside, for a pattern the model must work out.
+fn meet(pattern: &Expr, value: &Value, env: &Env) -> Option<EResult<Option<bool>>> {
+    if pattern.is_wild() || value.is_any() {
+        return Some(Ok(Some(true)));
+    }
+    let yes = Value::Bool(true);
+    let wanted = match pattern {
+        Expr::Var(n) => match env.get(n) {
+            Some(v) => v,
+            None => return Some(Ok(None)),
+        },
+        Expr::Lit(v) => v,
+        Expr::Implicit => &yes,
+        _ => return None,
+    };
+    Some(agree(wanted, value).map(Some))
+}
+
+/// Positions in a table: all of them, or these.
+enum Rows {
+    All,
+    These(Vec<usize>),
+}
+
+impl Rows {
+    fn positions(self, len: usize) -> Box<dyn Iterator<Item = usize>> {
+        match self {
+            Rows::All => Box::new(0..len),
+            Rows::These(v) => Box::new(v.into_iter()),
+        }
+    }
+}
+
 fn equal(a: &Value, b: &Value) -> bool {
     compare("=", a, b).map(|t| t != Tri::False).unwrap_or(false)
 }
@@ -314,9 +365,9 @@ struct Pending {
 struct Time {
     todo: HashSet<Rc<str>>,
     busy: Vec<Rc<str>>,
-    pending: HashMap<Rc<str>, IndexMap<Value, Vec<Pending>>>,
-    keyless: HashMap<Rc<str>, Vec<Pending>>,
-    over: HashMap<Rc<str>, usize>,
+    pending: HashMap<Rc<str>, Vec<Pending>>, // each term's work at this time
+    keyless: Rc<HashMap<Rc<str>, Vec<Pending>>>, // and at every time
+    over: Rc<HashMap<Rc<str>, usize>>,
     at: Value,
 }
 
@@ -394,10 +445,6 @@ impl Model {
 
     pub fn inst(&self, i: InstId) -> &Instance {
         &self.insts[i]
-    }
-
-    pub fn final_of(&self, i: InstId) -> Option<Status> {
-        self.insts[i].final_
     }
 
     // ---- what counts as established
@@ -641,20 +688,24 @@ impl Model {
             }
         }
         let mut times: Vec<Value> = vec![];
+        let mut seen: HashSet<&Value> = HashSet::new();
         for p in group {
             for t in pending[p].keys() {
-                if !times.contains(t) {
+                if seen.insert(t) {
                     times.push(t.clone());
                 }
             }
         }
         times.sort();
+        let (keyless, over) = (Rc::new(keyless), Rc::new(over));
         for t in times {
             for pred in group {
                 self.now.insert(pred.clone(), t.clone());
             }
+            let work = pending.iter_mut()
+                .filter_map(|(p, at)| at.swap_remove(&t).map(|w| (p.clone(), w))).collect();
             self.time = Some(Time {
-                todo: group.iter().cloned().collect(), busy: vec![], pending: pending.clone(),
+                todo: group.iter().cloned().collect(), busy: vec![], pending: work,
                 keyless: keyless.clone(), over: over.clone(), at: t,
             });
             for pred in group {
@@ -690,7 +741,7 @@ impl Model {
                     pred, at, at, by_way)));
             }
             time.busy.push(pred.clone());
-            let mut work: Vec<Pending> = time.pending[pred].get(&time.at).cloned().unwrap_or_default();
+            let mut work: Vec<Pending> = time.pending.get(pred).cloned().unwrap_or_default();
             work.extend(time.keyless[pred].iter().cloned());
             (time.at.clone(), time.over[pred], work)
         };
@@ -1025,14 +1076,14 @@ impl Model {
             if atom.args.iter().chain([&atom.value]).any(|a| a.is_wild()) {
                 hits.sort_by_key(|(inst, _)| self.insts[*inst].final_ != Some(IN));
             }
-            let mut sure: Vec<Env> = vec![];
+            let mut sure: HashSet<Env> = HashSet::new();
             for (inst, env) in hits {
                 // One witness is enough: the same bindings again would prove the same thing.
                 if sure.contains(&env) {
                     continue;
                 }
                 if self.insts[inst].final_ == Some(IN) {
-                    sure.push(env.clone());
+                    sure.insert(env.clone());
                 }
                 let mut nxt = step.clone();
                 nxt.env = env;
@@ -1166,57 +1217,48 @@ impl Model {
 
     /// The cells that could match: all of them, or fewer where a party, name or date is known.
     pub fn candidates(&mut self, pred: &str, patterns: &[Expr], env: &Env) -> Vec<(Args, Vec<InstId>)> {
-        let snapshot = |table: &IndexMap<Args, Cell>, positions: &mut dyn Iterator<Item = usize>| {
-            positions.map(|i| {
-                let (a, c) = table.get_index(i).unwrap();
-                (a.clone(), c.holding.clone())
-            }).collect::<Vec<_>>()
-        };
+        let rows = self.candidate_rows(pred, patterns, env);
         let Some(table) = self.tables.get(pred) else { return vec![] };
+        rows.positions(table.len()).map(|i| {
+            let (a, c) = table.get_index(i).unwrap();
+            (a.clone(), c.holding.clone())
+        }).collect()
+    }
+
+    /// Where in its table the cells that could match are.
+    fn candidate_rows(&mut self, pred: &str, patterns: &[Expr], env: &Env) -> Rows {
+        let Some(table) = self.tables.get(pred) else { return Rows::These(vec![]) };
         if self.given.contains_key(pred) && !patterns.iter().any(|p| p.is_wild()) {
             // read with all its arguments, as it always is, it is found by them; it is not
             // indexed, since its table grows as it is read
             let mut args = vec![];
-            let mut ok = true;
             for p in patterns {
-                let mut s = Step::new(env.clone());
-                match self.eval(p, &mut s) {
+                match self.eval_in(p, env) {
                     Ok(v) => args.push(v),
-                    Err(_) => {
-                        ok = false;
-                        break;
-                    }
+                    Err(_) => return Rows::All,
                 }
             }
-            let table = &self.tables[pred];
-            if !ok {
-                return snapshot(table, &mut (0..table.len()));
-            }
             if !args.iter().any(|a| a.is_unknown() || a.is_any()) {
-                return match table.get_index_of(args.as_slice()) {
-                    Some(i) => snapshot(table, &mut std::iter::once(i)),
-                    None => vec![],
-                };
+                return Rows::These(self.tables[pred].get_index_of(args.as_slice()).into_iter().collect());
             }
-            return snapshot(table, &mut (0..table.len()));
+            return Rows::All;
         }
         let mut known: Vec<(usize, Value)> = vec![];
         for (i, p) in patterns.iter().enumerate() {
             let v = match p {
-                Expr::Lit(v) => Some(v.clone()),
-                Expr::Implicit => Some(Value::Bool(true)),
-                Expr::Var(n) => env.get(n).cloned(),
+                Expr::Lit(v) => Some(v),
+                Expr::Var(n) => env.get(n),
                 _ => None,
             };
             if let Some(v @ (Value::Sym(_) | Value::Date(_))) = v {
-                known.push((i, v));
+                known.push((i, v.clone()));
             }
         }
         if known.is_empty() || table.len() < 8 {
-            return snapshot(table, &mut (0..table.len()));
+            return Rows::All;
         }
         let where_ = (Rc::from(pred), known.iter().map(|(i, _)| *i).collect::<Vec<_>>());
-        if !self.indexes.contains_key(&where_) {
+        let index = self.indexes.entry(where_).or_insert_with(|| {
             let mut index: HashMap<Option<Vec<Value>>, Vec<usize>> = HashMap::new();
             for (pos, args) in table.keys().enumerate() {
                 let key: Vec<Value> = known.iter().map(|(i, _)| args[*i].clone()).collect();
@@ -1224,13 +1266,20 @@ impl Model {
                 let k = if key.iter().any(|v| v.is_unknown() || v.is_any()) { None } else { Some(key) };
                 index.entry(k).or_default().push(pos);
             }
-            self.indexes.insert(where_.clone(), index);
-        }
-        let index = &self.indexes[&where_];
+            index
+        });
         let wanted: Vec<Value> = known.into_iter().map(|(_, v)| v).collect();
         let mut positions: Vec<usize> = index.get(&Some(wanted)).cloned().unwrap_or_default();
-        positions.extend(index.get(&None).cloned().unwrap_or_default());
-        snapshot(&self.tables[pred], &mut positions.into_iter())
+        positions.extend(index.get(&None).into_iter().flatten());
+        Rows::These(positions)
+    }
+
+    /// An expression's value with these bindings.
+    fn eval_in(&mut self, e: &Expr, env: &Env) -> EResult<Value> {
+        match plain_value(e, env) {
+            Some(v) => v,
+            None => self.eval(e, &mut Step::new(env.clone())),
+        }
     }
 
     /// Each holding instance that matches an atom, with the bindings it makes.
@@ -1240,7 +1289,7 @@ impl Model {
             let decl = &program.terms[&atom.pred];
             let at = &atom.args[decl.over.unwrap()];
             if !at.is_wild() && !matches!(at, Expr::Var(n) if !env.contains(n)) {
-                let when = self.eval(at, &mut Step::new(env.clone()))?;
+                let when = self.eval_in(at, env)?;
                 if !when.is_unknown() && truthy(compare(">", &when, &now))? {
                     return Err(EvalErr::Problem(format!("{} at {} is read at {}: only earlier values may be read",
                         atom.pred, show(&when), show(&now))));
@@ -1254,7 +1303,7 @@ impl Model {
             let mut args = vec![];
             let mut known = true;
             for a in &atom.args {
-                match self.eval(a, &mut Step::new(env.clone())) {
+                match self.eval_in(a, env) {
                     Ok(v) => args.push(v),
                     Err(EvalErr::Key(_)) => {
                         // asked of with arguments unknown, as the interview may
@@ -1269,37 +1318,83 @@ impl Model {
             }
         }
         let mut hits: Vec<(bool, Vec<Value>, InstId, Env)> = vec![];
-        for (args, holding) in self.candidates(&atom.pred, &atom.args, env) {
-            let mut bound = env.clone();
-            let mut all = true;
-            for (p, a) in atom.args.iter().zip(args.iter()) {
-                if !self.unify(p, a, &mut bound)? {
-                    all = false;
-                    break;
-                }
-            }
-            if !all {
-                continue;
-            }
-            for inst in holding {
-                let mut with_value = bound.clone();
-                let value = self.insts[inst].value.clone().unwrap_or(Value::Bool(true));
-                if self.unify(&atom.value, &value, &mut with_value)? {
-                    let mut key = vec![];
+        let plain = |e: &Expr| matches!(e, Expr::Lit(_) | Expr::Implicit | Expr::Var(_) | Expr::Wild);
+        if atom.args.iter().all(plain) && plain(&atom.value) {
+            // Matching needs nothing from the model and so changes none of its tables: the cells
+            // are read where they stand.
+            let rows = self.candidate_rows(&atom.pred, &atom.args, env);
+            if let Some(table) = self.tables.get(&atom.pred) {
+                for pos in rows.positions(table.len()) {
+                    let (args, cell) = table.get_index(pos).unwrap();
+                    let mut bound: Option<Env> = None; // env, until the row binds something
+                    let mut all = true;
                     for (p, a) in atom.args.iter().zip(args.iter()) {
-                        let fill = a.is_any() && !p.is_wild() && !matches!(p, Expr::Var(n) if !env.contains(n));
-                        if fill {
-                            key.push(self.eval(p, &mut Step::new(with_value.clone()))?);
-                        } else {
-                            key.push(a.clone());
+                        match meet(p, a, bound.as_ref().unwrap_or(env)).unwrap()? {
+                            Some(true) => {}
+                            Some(false) => {
+                                all = false;
+                                break;
+                            }
+                            None => bound.get_or_insert_with(|| env.clone()).insert(p.var_name().unwrap(), a.clone()),
                         }
                     }
-                    hits.push((args.iter().any(|a| a.is_any()), key, inst, with_value));
+                    if !all {
+                        continue;
+                    }
+                    let bound = bound.as_ref().unwrap_or(env);
+                    let yes = Value::Bool(true);
+                    for &inst in &cell.holding {
+                        let value = self.insts[inst].value.as_ref().unwrap_or(&yes);
+                        let with_value = match meet(&atom.value, value, bound).unwrap()? {
+                            Some(true) => bound.clone(),
+                            Some(false) => continue,
+                            None => {
+                                let mut with_value = bound.clone();
+                                with_value.insert(atom.value.var_name().unwrap(), value.clone());
+                                with_value
+                            }
+                        };
+                        let mut key = vec![];
+                        for (p, a) in atom.args.iter().zip(args.iter()) {
+                            let fill = a.is_any() && !p.is_wild() && !matches!(p, Expr::Var(n) if !env.contains(n));
+                            key.push(if fill { plain_value(p, &with_value).unwrap()? } else { a.clone() });
+                        }
+                        hits.push((args.iter().any(|a| a.is_any()), key, inst, with_value));
+                    }
+                }
+            }
+        } else {
+            for (args, holding) in self.candidates(&atom.pred, &atom.args, env) {
+                let mut bound = env.clone();
+                let mut all = true;
+                for (p, a) in atom.args.iter().zip(args.iter()) {
+                    if !self.unify(p, a, &mut bound)? {
+                        all = false;
+                        break;
+                    }
+                }
+                if !all {
+                    continue;
+                }
+                for inst in holding {
+                    let mut with_value = bound.clone();
+                    let value = self.insts[inst].value.clone().unwrap_or(Value::Bool(true));
+                    if self.unify(&atom.value, &value, &mut with_value)? {
+                        let mut key = vec![];
+                        for (p, a) in atom.args.iter().zip(args.iter()) {
+                            let fill = a.is_any() && !p.is_wild() && !matches!(p, Expr::Var(n) if !env.contains(n));
+                            key.push(if fill { self.eval_in(p, &with_value)? } else { a.clone() });
+                        }
+                        hits.push((args.iter().any(|a| a.is_any()), key, inst, with_value));
+                    }
                 }
             }
         }
         // A row for any value of an argument gives way to one for this value.
-        let exact: Vec<Vec<Value>> = hits.iter().filter(|h| !h.0).map(|h| h.1.clone()).collect();
+        if !hits.iter().any(|h| h.0) {
+            return Ok(hits.into_iter().map(|(_, _, inst, env)| (inst, env)).collect());
+        }
+        let exact: HashSet<Vec<Value>> = hits.iter().filter(|h| !h.0).map(|h| h.1.clone()).collect();
         Ok(hits.into_iter().filter(|(wild, key, _, _)| !(*wild && exact.contains(key)))
             .map(|(_, _, inst, env)| (inst, env)).collect())
     }
@@ -1331,17 +1426,17 @@ impl Model {
     }
 
     pub fn unify(&mut self, pattern: &Expr, value: &Value, env: &mut Env) -> EResult<bool> {
-        if pattern.is_wild() || value.is_any() {
-            return Ok(true);
-        }
-        if let Expr::Var(n) = pattern {
-            if !env.contains(n) {
-                env.insert(n, value.clone());
-                return Ok(true);
+        match meet(pattern, value, env) {
+            Some(Ok(None)) => {
+                env.insert(pattern.var_name().unwrap(), value.clone());
+                Ok(true)
+            }
+            Some(met) => met.map(|holds| holds.unwrap()),
+            None => {
+                let wanted = self.eval(pattern, &mut Step::new(env.clone()))?;
+                agree(&wanted, value)
             }
         }
-        let wanted = self.eval(pattern, &mut Step::new(env.clone()))?;
-        Ok(wanted.is_unknown() || value.is_unknown() || truthy(compare("=", &wanted, value))?)
     }
 
     pub fn eval(&mut self, e: &Expr, step: &mut Step) -> EResult<Value> {
@@ -1435,8 +1530,12 @@ impl Model {
 
     pub fn verdicts(&mut self, where_: &[Expr], env: &Env) -> EResult<Vec<Tri>> {
         let mut out = vec![];
+        if where_.is_empty() {
+            return Ok(out);
+        }
+        let mut step = Step::new(env.clone()); // what it records is not kept
         for c in where_ {
-            out.push(self.condition(c, &mut Step::new(env.clone()))?);
+            out.push(self.condition(c, &mut step)?);
         }
         Ok(out)
     }
@@ -1445,25 +1544,21 @@ impl Model {
         let mut insts = vec![];
         let mut unsure = false;
         let mut keys = vec![];
-        let looked = (|| -> EResult<()> {
-            for (inst, env) in self.lookup(&e.atom, &step.env)? {
-                let verdicts = self.verdicts(&e.where_, &env)?;
-                if verdicts.contains(&Tri::False) {
-                    continue;
-                }
-                insts.push(inst);
-                if self.insts[inst].final_ == Some(UNDECIDED) || verdicts.contains(&Tri::Unknown) {
-                    unsure = true;
-                    let more: Vec<Rc<Issue>> = self.insts[inst].issues.iter().cloned().collect();
-                    step.issues.extend(more);
-                }
-                if e.kind == "latest" {
-                    keys.push(self.eval(e.by.as_ref().unwrap(), &mut Step::new(env))?);
-                }
+        for (inst, env) in self.lookup(&e.atom, &step.env)? {
+            let verdicts = self.verdicts(&e.where_, &env)?;
+            if verdicts.contains(&Tri::False) {
+                continue;
             }
-            Ok(())
-        })();
-        looked?;
+            insts.push(inst);
+            if self.insts[inst].final_ == Some(UNDECIDED) || verdicts.contains(&Tri::Unknown) {
+                unsure = true;
+                let more: Vec<Rc<Issue>> = self.insts[inst].issues.iter().cloned().collect();
+                step.issues.extend(more);
+            }
+            if e.kind == "latest" {
+                keys.push(self.eval(e.by.as_ref().unwrap(), &mut Step::new(env))?);
+            }
+        }
         let total = if unsure {
             Ok(Value::Unknown)
         } else {

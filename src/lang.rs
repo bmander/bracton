@@ -551,9 +551,7 @@ fn token_at(text: &str) -> Option<(&'static str, usize)> {
             return Some(("date", 10));
         }
         if lead >= 4 && b.len() > 5 && b[4] == b'-' {
-            let end = if b[5] == b'Q' && b.len() > 6 && (b'1'..=b'4').contains(&b[6]) {
-                Some(7)
-            } else if digits_at(b, 5) >= 2 {
+            let end = if (b[5] == b'Q' && b.len() > 6 && (b'1'..=b'4').contains(&b[6])) || digits_at(b, 5) >= 2 {
                 Some(7)
             } else {
                 None
@@ -616,6 +614,19 @@ fn token_at(text: &str) -> Option<(&'static str, usize)> {
     None
 }
 
+/// Where a name was first written, for those that keep it.
+fn seen_at(name: &str, place: &Where) {
+    if name != "_" && !reserved(name) {
+        with_ctx(|ctx| {
+            if let Some(seen) = ctx.seen.as_mut() {
+                if !seen.contains_key(name) {
+                    seen.insert(name.to_string(), place.clone());
+                }
+            }
+        });
+    }
+}
+
 impl Tokens {
     pub fn new(text: &str, place: &Where, ground: bool) -> LResult<Tokens> {
         let mut items = vec![];
@@ -628,13 +639,7 @@ impl Tokens {
                 let start = if sym { i + 1 } else { i };
                 let end = names::scan_name(text, start);
                 let name = names::normal(&text[start..end]);
-                if name != "_" && !reserved(&name) {
-                    with_ctx(|ctx| {
-                        if let Some(seen) = ctx.seen.as_mut() {
-                            seen.entry(name.clone()).or_insert_with(|| place.clone());
-                        }
-                    });
-                }
+                seen_at(&name, place);
                 items.push((if sym { "sym" } else { "name" }, name));
                 i = end;
                 continue;
@@ -672,16 +677,14 @@ impl Tokens {
         Ok(Tokens { where_: place.clone(), items, pos: 0, ground })
     }
 
-    pub fn peek(&self) -> (&'static str, String) {
+    pub fn peek(&self) -> (&'static str, &str) {
         self.peek_at(0)
     }
 
-    pub fn peek_at(&self, offset: usize) -> (&'static str, String) {
-        let i = self.pos + offset;
-        if i < self.items.len() {
-            self.items[i].clone()
-        } else {
-            ("end", String::new())
+    pub fn peek_at(&self, offset: usize) -> (&'static str, &str) {
+        match self.items.get(self.pos + offset) {
+            Some((kind, text)) => (kind, text),
+            None => ("end", ""),
         }
     }
 
@@ -694,7 +697,8 @@ impl Tokens {
     }
 
     pub fn next(&mut self) -> (&'static str, String) {
-        let t = self.peek();
+        let (kind, text) = self.peek();
+        let t = (kind, text.to_string());
         self.pos += 1;
         t
     }
@@ -808,7 +812,8 @@ pub fn parse_term(t: &mut Tokens) -> LResult<Expr> {
 }
 
 fn number(text: &str) -> Num {
-    Num::parse(&text.replace(',', "")).unwrap_or_else(|| panic!("not a number: {}", text))
+    let n = if text.contains(',') { Num::parse(&text.replace(',', "")) } else { Num::parse(text) };
+    n.unwrap_or_else(|| panic!("not a number: {}", text))
 }
 
 pub fn parse_factor(t: &mut Tokens) -> LResult<Expr> {
@@ -820,8 +825,7 @@ pub fn parse_factor(t: &mut Tokens) -> LResult<Expr> {
     if t.accept("-") {
         return Ok(Expr::Bin("-", Box::new(Expr::Lit(Value::Num(Num::zero()))), Box::new(parse_factor(t)?)));
     }
-    let (kind, text) = t.peek();
-    if kind == "date" {
+    if t.peek_kind() == "date" {
         let first = parse_date(t)?;
         if t.accept("..") {
             // a span of days: 2025-07-01..2026-06-30
@@ -833,8 +837,8 @@ pub fn parse_factor(t: &mut Tokens) -> LResult<Expr> {
         }
         return Ok(Expr::Lit(Value::Date(first)));
     }
+    let (kind, text) = t.next();
     if kind == "period" {
-        t.next();
         let (year, rest_) = text.split_once('-').unwrap();
         let year: i32 = year.parse().unwrap();
         if let Some(q) = rest_.strip_prefix('Q') {
@@ -846,7 +850,6 @@ pub fn parse_factor(t: &mut Tokens) -> LResult<Expr> {
         }
         return Ok(Expr::Lit(Value::Period(crate::values::Period::month(year, m))));
     }
-    t.next();
     match kind {
         "money" => {
             let sign = text.chars().next().unwrap();
@@ -1014,7 +1017,7 @@ pub fn parse_literal(t: &mut Tokens) -> LResult<Premise> {
             atom.value = parse_expr(t)?;
         }
         Premise::Judged(atom, wanted)
-    } else if t.peek_kind() == "name" && t.peek_at(1) == ("op", "(".to_string())
+    } else if t.peek_kind() == "name" && t.peek_at(1) == ("op", "(")
         && function_arity(t.peek_text()).is_none() {
         let start = t.pos;
         let atom = parse_valued_atom(t)?;
@@ -1638,7 +1641,7 @@ fn parse_link(block: &[Line], source: &mut Source) -> LResult<()> {
     t.end()?;
     let compiled = Regex::new(&format!("^(?:{})$", pattern)).map_err(|e| {
         let text = e.to_string();
-        let last = text.lines().filter(|l| !l.trim().is_empty()).last().unwrap_or("").trim().to_string();
+        let last = text.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
         t.error(format!("{} is not a pattern: {}", text::repr(&pattern), last.trim_start_matches("error: ")))
     })?;
     if !is_http(&template) {
@@ -1869,7 +1872,11 @@ fn parse_contradiction(block: &[Line], index: usize, program: &mut Program) -> L
         }
         body.push(lit);
     }
-    if !body.iter().any(|lit| !lit_atoms(lit).is_empty()) {
+    let mut reads = false;
+    for lit in &body {
+        lit_reads(lit, &mut |_, _| reads = true);
+    }
+    if !reads {
         return Err(LangError::at(place, format!("contradiction {} reads nothing", label)));
     }
     let name = &program.sources[index].name;
@@ -2239,15 +2246,44 @@ fn cell_value(text: &str, kind: Option<&Type>, place: &Where) -> LResult<Value> 
             return Ok(Value::text(text));
         }
     }
-    let mut t = Tokens::new(text, place, true)?;
-    let value = ground_term(&parse_expr(&mut t)?, place)?;
-    t.end()?;
+    // a plain number or name is read as its one token would be
+    let value = if plain_number(text) {
+        Value::Num(number(text))
+    } else if let Some(name) = plain_name(text).filter(|n| n != "_") {
+        seen_at(&name, place);
+        match name.as_str() {
+            "yes" | "no" => Value::Bool(name == "yes"),
+            _ => Value::sym(&name),
+        }
+    } else {
+        let mut t = Tokens::new(text, place, true)?;
+        let value = ground_term(&parse_expr(&mut t)?, place)?;
+        t.end()?;
+        value
+    };
     if let (Some(k), Value::Num(n)) = (kind, &value) {
         if k.is("unit") && k.units.len() == 1 && k.units[0].1 == 1 {
             return Ok(Value::Qty(Qty::new(n.clone(), Rc::new(k.units.clone()))));
         }
     }
     Ok(value)
+}
+
+/// Digits, with a decimal point and more digits or not: one number token, and nothing else.
+fn plain_number(text: &str) -> bool {
+    let (whole, frac) = text.split_once('.').unwrap_or((text, "0"));
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit());
+    digits(whole) && digits(frac)
+}
+
+/// A name and nothing else, as the tokens read it.
+fn plain_name(text: &str) -> Option<String> {
+    let first = text.chars().next()?;
+    if names::starts_name(first) && names::scan_name(text, 0) == text.len() {
+        Some(names::normal(text))
+    } else {
+        None
+    }
 }
 
 fn parse_answer(block: &[Line], program: &mut Program) -> LResult<()> {
@@ -2289,7 +2325,7 @@ fn parse_expect(block: &[Line], program: &mut Program) -> LResult<()> {
         kind = "none";
     } else if t.accept("asks") {
         kind = "asks";
-    } else if t.peek() == ("name", "undecided".to_string()) && t.peek_at(1) != ("op", "(".to_string()) {
+    } else if t.peek() == ("name", "undecided") && t.peek_at(1) != ("op", "(") {
         t.next();
         kind = "undecided";
     }
