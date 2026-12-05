@@ -255,8 +255,9 @@ WebAssembly (`site/engine/`, loaded by `site/engine.js`), on the same rules, whi
 `engine.json`, with what the year's tax rests on that was published: the price indexes the year's
 adjustments read (only those, so the interpreter does not work out every other year's too) and the
 2024 Tax Table, added to the ledger it loads but not to the one it shows. Direct File's scenarios are examples: `tools/directfile/presets.rs` writes
-each case's answers, works the tax out answering no to whatever else is asked, and keeps the scenario
-where the tax comes out as Direct File's (`site/presets.json`).
+each case's answers, works the tax out with whatever else is asked left blank (none of it is needed:
+the tax could come to something without each), and keeps the scenario where the tax comes out as
+Direct File's (`site/presets.json`).
 
 A term is worked out from where it is written, by filling it in: a tap on a parameter of a term's
 declaration, or of the conclusion of a rule, opens a field over it, the line written again as slots

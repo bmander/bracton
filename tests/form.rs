@@ -249,8 +249,11 @@ fn the_presets_are_direct_files_scenarios() {
     deep(|| {
         let presets: Json = serde_json::from_str(&std::fs::read_to_string(root().join("site").join("presets.json")).unwrap()).unwrap();
         let p = presets.as_array().unwrap().iter().find(|p| p["name"] == "ticket-4893").unwrap();
+        // its answers, and nothing answered no: what is still asked may be left blank
         let r = ask(&json!({"year": 2024, "facts": p["facts"], "denied": p["denied"]}));
-        assert_eq!((&r["questions"], &r["amount"], &p["tax"]), (&json!([]), &json!("$813.00"), &json!("$813")));
+        assert_eq!(p["denied"], json!([]));
+        assert!(r["questions"].as_array().unwrap().iter().all(|q| q["required"] == json!(false)));
+        assert_eq!((&r["amount"], &p["tax"]), (&json!("$813.00"), &json!("$813")));
     })
 }
 
