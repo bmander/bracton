@@ -70,9 +70,11 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD, Day: date, N: n
 fact agi_increase_without_911_931_933(Taxpayer, Year) = Amount
     "how much more the adjusted gross income for the taxable year would be, figured without regard to sections 911, 931 and 933"
     attested by Taxpayer
+    defined in 911, 931, 933
 fact retirement_contribution_25B(Taxpayer, Person, Year, Contribution) = Amount
     "what the person put in for the taxable year: qualified retirement contributions as section 219(e) defines them (:sec219e); elective deferrals as section 402(g)(3) defines them (:sec402g3); elective deferrals of compensation under an eligible deferred compensation plan (section 457(b)) of an eligible employer described in section 457(e)(1)(A) (:sec457b); voluntary employee contributions to a qualified retirement plan as section 4974(c) defines one (:sec4974c)"
     attested by Taxpayer
+    defined in 219(e), 402(g)(3), 457(b), 4974(c)
 fact able_contribution_25B(Taxpayer, Person, Year, Day) = Amount
     "what the person contributed on the day, in the taxable year, to the ABLE account (section 529A) of which the person is the designated beneficiary"
     attested by Taxpayer
