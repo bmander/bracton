@@ -11,19 +11,29 @@ public sec26 "Limitation based on tax liability; definition of tax liability: 26
 # elsewhere.brac, less the part of each that a section treats as a credit of subpart C,
 # `refundable_credit`). Before 2012 the limit is an open issue: (a) read otherwise.
 # The regular tax liability is the tax section 1 imposes (`tax_imposed`, sec1.brac) or section 11
-# (`corporate_tax`, sec11.brac), with the tax any other section of chapter 1 imposes, taken as
-# stated; what those come to is undecided where they are.
+# (`corporate_tax`, sec11.brac), with the tax other sections of chapter 1 impose
+# (`other_chapter_1_tax`): of those encoded, the increase of section 30D(g)(10) on a buyer who
+# transferred the credit for a new clean vehicle to the dealer and whose income would have barred it
+# (`recapture_30D`, sec30D.brac), and the increase of section 36B(f)(2) for advance payments of the
+# premium tax credit over the credit, as (f)(2)(B) limits it (`excess_tax_36B`, sec36B.brac). The
+# other increases encoded are left out: section 36(f)'s recapture of the homebuyer credit and
+# section 24(j)(2)'s for excess advance payments of the child tax credit, which (b)(2)(W) and (Z)
+# list; and section 45F(d)'s recapture, which (d)(4)(B) of that section says is not tax imposed by
+# the chapter for determining any credit. The tax of the sections of chapter 1 not encoded is taken
+# as stated (`unencoded_chapter_1_tax`). What those come to is undecided where they are.
 #
 # Read into the text, where it does not say so in words: the regular tax liability "reduced by" the
 # foreign tax credit is not taken below nothing. Which of the subpart's credits gives way first,
 # where the limit bites, is not said here; the sections that care (23, 24, 25, 25A, 25D) say so in
 # their own words.
-# Not encoded: the taxes (b)(2) leaves out, which are none of those encoded here; the tax imposed by
+# Not encoded: the taxes (b)(2) leaves out, but for those of 36(f) and 24(j)(2); the tax imposed by
 # section 55(a), the foreign tax credit of section 27 and the tentative minimum tax of
 # section 55(b)(1), which are taken as stated; the notes but for the effective date of (a).
 
 use rules.title26.elsewhere
 use rules.title26.sec11
+use rules.title26.sec30D            # the increase in tax of (g)(10)
+use rules.title26.sec36B            # the increase in tax of (f)(2)
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -31,8 +41,10 @@ link ".*" "https://www.law.cornell.edu/uscode/text/26/26"
 
 types Taxpayer: party, Year: number, Amount: USD, Section: symbol
 
-stub other_chapter_1_tax(Taxpayer, Year) = Amount
-    "the tax imposed for the taxable year by sections of chapter 1 not encoded here, other than those subsection (b)(2) lists"
+term other_chapter_1_tax(Taxpayer, Year, Section) = Amount
+    "the tax imposed for the taxable year by a section of chapter 1 other than sections 1 and 11, that the regular tax liability takes in"
+stub unencoded_chapter_1_tax(Taxpayer, Year) = Amount
+    "the tax imposed for the taxable year by sections of chapter 1 not encoded here, other than those subsection (b)(2) lists and those the section imposing it says are not tax imposed by the chapter for determining a credit"
 fact foreign_tax_credit_27(Taxpayer, Year) = Amount "the foreign tax credit allowable under section 27"
     attested by Taxpayer
 stub minimum_tax_55a(Taxpayer, Year) = Amount "the tax imposed by section 55(a) for the taxable year"
@@ -56,12 +68,32 @@ table subpart-a "the sections of subpart A, whose credits section 26 limits"
 rule 26(b)(1) "the regular tax liability: the tax this chapter imposes for the year"
     cites "The term ""regular tax liability"" means the tax imposed by this chapter for the taxable year"
     cites 26(b)(2) "any tax imposed by any of the following provisions shall not be treated as tax imposed by this chapter"
+    cites 26(b)(2)(W) "section 36(f) (relating to recapture of homebuyer credit)"
+    cites 26(b)(2)(Z) "section 24(j)(2) (relating to excess advance payments)"
     regular_tax_liability(T, Y) = Individual + Corporate + Other
     when
         taxable_income(T, Y) = _
         Individual = sum of tax_imposed(T, Y)
         Corporate = sum of corporate_tax(T, Y)
-        Other = sum of other_chapter_1_tax(T, Y)
+        Other = sum of other_chapter_1_tax(T, Y, _)
+
+rule 30D(g)(10)-tax "the increase of section 30D(g)(10), on a buyer who transferred the credit and whose income would have barred it"
+    cites 30D(g)(10) "the tax imposed on such taxpayer under this chapter for the taxable year in which such vehicle was placed in service shall be increased by the amount of the payment received by such taxpayer"
+    other_chapter_1_tax(T, Y, :sec30D) = Amount
+    when
+        recapture_30D(T, Y) = Amount
+
+rule 36B(f)(2)-tax "the increase of section 36B(f)(2), for advance payments of the premium tax credit over the credit"
+    cites 36B(f)(2)(A) "the tax imposed by this chapter for the taxable year shall be increased by the amount of such excess"
+    cites 36B(f)(2)(B)(i) "the amount of the increase under subparagraph (A) shall in no event exceed the applicable dollar amount"
+    other_chapter_1_tax(T, Y, :sec36B) = Amount
+    when
+        excess_tax_36B(T, Y) = Amount
+
+rule not-encoded "and the tax of the sections not encoded, as stated"
+    other_chapter_1_tax(T, Y, :not_encoded) = Amount
+    when
+        unencoded_chapter_1_tax(T, Y) = Amount
 
 rule 26(c) "the tentative minimum tax: the amount section 55(b)(1) determines"
     cites "the term ""tentative minimum tax"" means the amount determined under section 55(b)(1)"
