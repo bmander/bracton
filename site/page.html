@@ -207,6 +207,7 @@
                        border-radius: 4px; color: var(--sheet-soft); }
   .ledger-sheet .bin:hover { color: var(--sheet-ink); background: var(--field); }
   .ledger-sheet summary { cursor: pointer; margin: 14px 0 6px; color: var(--sheet-soft); }
+  .ledger-sheet .told button.lead { font: inherit; }
   .ledger-sheet .told button.drop { text-decoration: none; color: var(--sheet-soft); font: 17px/1 var(--sans); padding: 2px 6px; border-radius: 3px; }
   .ledger-sheet .told button.drop:hover { color: var(--sheet-ink); background: var(--field); }
   .ledger-sheet pre.ledger { margin: 0; font: 15px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -857,7 +858,7 @@
     plane.addSheet(L.id, 850, r.goal_at || (qs[0] && qs[0].chain[0]) || null);
   }
   /** What a ledger shows: its goal, and the ledger the answers make, as Bracton; a bin to delete it,
-      and, folded, the answers, each with an ✕ to take it back. */
+      and, folded, the answers, each leading by its name to the fact's declaration, with an ✕ to take it back. */
   function drawLedger(L) {
     const el = L.el;
     if (!el) return;
@@ -872,16 +873,19 @@
     const goal = Object.assign(document.createElement('h2'), { textContent: r ? r.goal : goalText(L.goal) });
     const parts = [bin, head, goal];
     if (r && r.ledger) parts.push(Object.assign(document.createElement('pre'), { className: 'ledger', textContent: r.ledger.trim() }));
-    const items = [...L.facts.map((f, i) => [`${f.pred}(${f.args.join(', ')})${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`, () => L.facts.splice(i, 1), f.stub]),
-                   ...L.denied.map((d, i) => [`${d.said || 'no'}: ${d.shown}`, () => L.denied.splice(i, 1), false])];
+    // each answer as [what it says before the name, the name, after it]: the name leads to its declaration
+    const items = [...L.facts.map((f, i) => [['', f.pred, `(${f.args.join(', ')})${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`],
+                                             () => L.facts.splice(i, 1), f.stub]),
+                   ...L.denied.map((d, i) => [[`${d.said || 'no'}: `, d.pred, d.shown.slice(d.pred.length)], () => L.denied.splice(i, 1), false])];
     if (items.length) {
       const said = document.createElement('ul'), d = document.createElement('details');
       said.className = 'told';
-      for (const [text, takeBack, stub] of items) {
-        const li = document.createElement('li'), span = Object.assign(document.createElement('span'), { textContent: text });
+      for (const [[before, name, after], takeBack, stub] of items) {
+        const li = document.createElement('li'), span = document.createElement('span');
+        span.append(before, lead(name, plane.declaredAt(name)), after);
         if (stub) span.className = 'stub';
         const b = Object.assign(document.createElement('button'), { type: 'button', className: 'drop', textContent: '✕', title: 'Take this answer back' });
-        b.setAttribute('aria-label', `Take back ${text}`);
+        b.setAttribute('aria-label', `Take back ${before}${name}${after}`);
         b.addEventListener('click', () => { takeBack(); changedLedger(L); });
         li.append(span, b); said.append(li);
       }

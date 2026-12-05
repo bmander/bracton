@@ -1355,6 +1355,12 @@
                workable: !!rule || kind === 'term' };
     }
     plane.namesOf = name => namesOf(name, null);
+    /** Where a name is declared, its fact, stub, term or judgment, as a file and a line; null if no
+        sheet on the plane declares it. */
+    plane.declaredAt = name => {
+      const b = declared.get(String(name).toLowerCase());
+      return b ? { path: b.file.path, line: b.line } : null;
+    };
 
     /** A click on quoted words goes to the cite; on a cite, to its words; on a name or a label, to
         the block that defines it. */
