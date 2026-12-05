@@ -545,3 +545,17 @@ fn which_premises_of_each_rule_hold() {
         assert_eq!(held(&r, "sec441/441(d)-end"), Some(json!([0, 1])));
     })
 }
+
+#[test]
+fn a_month_by_its_name() {
+    deep(|| {
+        // a Month taken as a number is answered by its name as well: March is 3, sept. is 9
+        let goal = json!({"pred": "student_152f2", "args": ["you", "you", "2024"]});
+        let month = |m: &str| json!({"pred": "full_time_student", "args": ["you", "you", "2024", m]});
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [month("March"), month("sept."), month("12")], "denied": []}));
+        let months: Vec<Json> = r["facts"].as_array().unwrap().iter().map(|f| f["args"][3].clone()).collect();
+        assert_eq!(months, vec![json!("3"), json!("9"), json!("12")]);
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [month("Marchy")], "denied": []}));
+        assert!(r["problem"].as_str().unwrap().starts_with("not a number"));
+    })
+}

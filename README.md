@@ -281,7 +281,11 @@ file that declares it is used, so that it counts), or `cancel` leaves it. A fact
 for is marked, its line filled in already with what the rules know, `income_item([you], [2024],
 [interest], [Source]) = [Amount]`, each of those to be changed, and its gloss and what it asks left
 to be read under it; `yes` states one with nothing left open, and `leave blank` (`no more`, where more
-than one counts, as wages from each employer do) leaves it unstated. Nothing goes in the ledger for
+than one counts, as wages from each employer do) leaves it unstated. Where it asks for more and only
+one argument is open, as the months of `full_time_student` are, each answer is written in that slot,
+`[3] ✕ [4] ✕ [another Month]`, with how many are given beside `no more`; a Month may be answered by
+its name, March or mar. The lines its rows take are made room for, the description and the blocks
+under it moved down, as far as the sheet has room. Nothing goes in the ledger for
 that, as nothing needs to: an unstated fact is false. What is kept, beside the ledger, is that it was
 asked, so as not to ask it again; the folded answers list it. A fact answered is ticked, its
 declaration filled in with each answer in pills and an answer no as `not`, with `_` where it was

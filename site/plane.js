@@ -923,7 +923,7 @@
         g.setTransform(step, 0, 0, step, 0, -top * step);
         g.textBaseline = 'alphabetic'; g.textAlign = 'left';
         paintText(g, s, FS, LH, cw, face);
-        p = s.picture = { canvas, step, inks, top, bottom };
+        p = s.picture = { canvas, step, inks, top, bottom, lines: s.lines };
         pixels += wide * high;
         pictured.add(s);
       }
@@ -1152,96 +1152,150 @@
         As many as the block has lines for, the last saying how many more there are. Where something is
         still asked, the lines under it are left to be read, the gloss and what it asks; where nothing
         is, all of them are written over. Where each slot, pill and ✕ lies is kept, for a tap to find. */
-    function factRows(sheet, s, a, asking, FS, LH, cw) {
-      const first = s.lines[0], text = first ? first.t : '';
+    /** The rows written over a fact's declaration, laid out: each question still asked (its answers
+        so far in its open slot, where it asks for more, and its line running on under it where they
+        are too many for one), then each answer given and each no. For each row, its pieces and where
+        each lies, and how many lines it takes. */
+    function layoutRows(s, a, asking, cw) {
+      const text = s.lines[0] ? s.lines[0].t : '';
       const name = (s.block.lines[0].match(/^\w+\s+(\w+)\s*\(/) || [])[1] || (a && a.pred) || '';
-      const col = Math.max(0, text.indexOf(name + '('));
-      const x0 = CODE_L + col * cw, right = SHEET - CODE_R + 8, room = s.lines.length;
+      const x0 = CODE_L + Math.max(0, text.indexOf(name + '(')) * cw, right = SHEET - CODE_R + 8;
+      const padX = cw * 0.6, gap = cw * 0.2;
       const pending = (asking || []).map(q => Object.assign({ ask: true }, q));
       const answers = a ? [...a.rows.map(r => Object.assign({ no: false }, r)), ...a.nos.map(n => Object.assign({ no: true }, n))] : [];
-      let rows = [...pending, ...answers], more = '';
-      if (rows.length > room) {
-        const keep = Math.max(1, room - 1);
-        more = pending.length > keep ? `+${pending.length - keep} more to ask` : `+${rows.length - keep} more, on the ledger`;
-        rows = rows.slice(0, keep);
-      }
-      const lines = rows.length + (more ? 1 : 0);
-      const tint = colors[pending.some(q => !q.tmpl) ? 'trail-ask' : pending.length ? 'trail-way' : answers.some(r => r.goal) ? 'trail-goal' : 'trail-said'];
-      // what was written there, put out of sight: the first line from the name on (from the keyword,
-      // where a no comes first), and the lines under it that these take, or all of them
-      const from = rows[0] && rows[0].no ? Math.max(CODE_L, x0 - 5 * cw) : x0;
-      ctx.fillStyle = tint;
-      ctx.fillRect(from - 2, s.y, right - from + 2, LH);
-      const under = pending.length ? lines - 1 : room - 1;
-      if (under > 0) ctx.fillRect(CODE_L - 8, s.y + LH, right - CODE_L + 8, under * LH);
-      const PH_ = LH * 0.84, padX = cw * 0.6, gap = cw * 0.2;
-      rows.forEach((row, i) => {
-        const top = s.y + LH * i, base = top + LH * 0.78, mid = top + LH / 2;
-        let x = row.no ? x0 - 4 * cw : x0;
-        const ink = row.no ? colors['sheet-soft'] : colors['sheet-ink'];
-        const word = (t, color, weight) => { ctx.font = `${weight || 400} ${FS}px ${MONO}`; ctx.fillStyle = color; ctx.fillText(t, x, base); x += t.length * cw; };
-        const room_ = w => x + w + 2 * gap <= right - 7 * cw;
-        // a pill: a value given (solid), or a slot left open (dashed, its name, or what is drafted in it)
-        const pill = (t, look, hit) => {
-          const w = Math.max(3, t.length) * cw + 2 * padX;
-          if (!room_(w)) { word('…', ink); return; }
-          x += gap;
-          ctx.beginPath(); ctx.roundRect(x, mid - PH_ / 2, w, PH_, PH_ / 2);
-          if (look === 'slot' || look === 'draft') {
-            ctx.fillStyle = colors.sheet; ctx.fill();
-            ctx.setLineDash([3, 2]); ctx.strokeStyle = colors.trail; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
-          } else {
-            ctx.fillStyle = look === 'no' ? colors.sheet : look === 'known' ? colors['sheet-lit'] : colors['trail-said'];
-            ctx.fill();
-            ctx.strokeStyle = look === 'no' || look === 'known' ? colors['sheet-soft'] : colors['trail-said-ink']; ctx.lineWidth = 1; ctx.stroke();
-          }
-          ctx.font = `${look === 'slot' ? 'italic 400' : look === 'given' || look === 'draft' ? 600 : 400} ${FS}px ${MONO}`;
-          ctx.fillStyle = look === 'slot' || look === 'no' ? colors['sheet-soft'] : colors['sheet-ink'];
-          ctx.fillText(t, x + padX, base);
-          if (hit) trail.hits.push(Object.assign({ x: sheet.x + x, y: sheet.y + mid - PH_ / 2, w, h: PH_ }, hit));
-          x += w + gap;
-        };
-        if (row.no) word('not ', colors['sheet-kw'], 600);
-        word(name, row.no ? colors['sheet-soft'] : colors['sheet-head'], 600);
-        word('(', ink);
+      const rows = [...pending, ...answers].map(row => {
+        const pieces = [], ink = row.no ? 'sheet-soft' : 'sheet-ink';
+        const word = (t, color, weight) => pieces.push({ k: 'word', t, color: color || ink, weight, w: t.length * cw });
+        const pill = (t, look, hit) => pieces.push({ k: 'pill', t, look, hit, w: Math.max(3, t.length) * cw + 2 * padX + 2 * gap });
+        if (row.no) word('not ', 'sheet-kw', 600);
+        word(name, row.no ? 'sheet-soft' : 'sheet-head', 600);
+        word('(');
         row.args.forEach((v, j) => {
-          if (j) word(', ', ink);
+          if (j) word(', ');
           if (row.ask) {
-            if (v.draft) pill(v.draft, 'draft', { kind: 'slot', key: row.key, slot: j });
-            else if (v.value !== null && v.value !== undefined) pill(String(v.value), 'known', { kind: 'slot', key: row.key, slot: j });
-            else pill(v.name, 'slot', { kind: 'slot', key: row.key, slot: j });
-          } else if (v === null) word('_', ink);
+            const slot = { kind: 'slot', key: row.key, slot: j };
+            if (v.draft) pill(v.draft, 'draft', slot);
+            else if (v.value !== null && v.value !== undefined) pill(String(v.value), 'known', slot);
+            else {
+              for (const g of row.inline || []) {
+                pill(g.text, 'given', { kind: 'again', id: g.id, slot: j });
+                pieces.push({ k: 'x', hit: { kind: 'drop', id: g.id }, w: cw * 1.8 });
+              }
+              pill(row.more ? `another ${v.name}` : v.name, 'slot', slot);
+            }
+          } else if (v === null) word('_');
           else pill(v, row.no ? 'no' : 'given', row.goal ? null : { kind: 'again', id: row.id, slot: j });
         });
-        word(')', ink);
-        if (row.ask && row.value) { word(' = ', ink); pill(row.value.draft || row.value.name, row.value.draft ? 'draft' : 'slot', { kind: 'slot', key: row.key, slot: 'value' }); }
-        else if (!row.ask && row.value !== null && row.value !== undefined && !row.no) { word(' = ', ink); pill(row.value, row.goal && row.value === '?' ? 'slot' : 'given', row.goal ? null : { kind: 'again', id: row.id, slot: 'value' }); }
-        // at the end: what answers the question at once, or the ✕ that takes an answer back
-        ctx.textAlign = 'right';
-        let end = right - cw * 0.5;
+        word(')');
+        if (row.ask && row.value) { word(' = '); pill(row.value.draft || row.value.name, row.value.draft ? 'draft' : 'slot', { kind: 'slot', key: row.key, slot: 'value' }); }
+        else if (!row.ask && row.value !== null && row.value !== undefined && !row.no) { word(' = '); pill(row.value, row.goal && row.value === '?' ? 'slot' : 'given', row.goal ? null : { kind: 'again', id: row.id, slot: 'value' }); }
+        // what lies at the end of the first line: the chips that answer a question, and how many it
+        // has been given; or the ✕ that takes an answer back
+        const given = row.ask && row.more && row.given ? `${row.given} given` : '';
+        const tail = row.ask ? row.chips.reduce((w, c) => w + c.label.length * cw + 2 * padX + cw * 0.8, cw * 0.5) + (given ? (given.length + 1) * cw : 0)
+          : row.keep ? cw : cw * 3.6;
+        // a question runs on to the lines under it; an answer is cut short
+        let x = row.no ? x0 - 4 * cw : x0, line = 0, cut = false;
+        const placed = [];
+        for (const p of pieces) {
+          if (x + p.w > (line ? right - cw : right - tail)) {
+            if (row.ask && x > x0 + 8 * cw && x0 + 4 * cw + p.w <= right - cw) { line++; x = x0 + 4 * cw; }
+            else { cut = true; break; }
+          }
+          placed.push(Object.assign({ x, line }, p));
+          x += p.w;
+        }
+        return { row, placed, lines: line + 1, cut, end: x, given };
+      });
+      return { name, x0, right, padX, gap, rows, pending: pending.length };
+    }
+    function factRows(sheet, s, a, asking, FS, LH, cw) {
+      const lay = layoutRows(s, a, asking, cw), { x0, right, padX, gap } = lay, room = s.lines.length;
+      // as many as the block has lines for, and a line to say what more there is, where there is
+      let shown = [], used = 0, more = '';
+      for (const r of lay.rows) { if (used + r.lines > room) break; shown.push(r); used += r.lines; }
+      if (shown.length < lay.rows.length) {
+        while (shown.length > 1 && used + 1 > room) used -= shown.pop().lines;
+        if (!shown.length && lay.rows.length) { shown = [lay.rows[0]]; used = lay.rows[0].lines; }
+        const asked = lay.pending - shown.filter(r => r.row.ask).length;
+        more = asked > 0 ? `+${asked} more to ask` : `+${lay.rows.length - shown.length} more, on the ledger`;
+      }
+      const lines = used + (more ? 1 : 0), pending = lay.pending;
+      const tint = colors[shown.some(r => r.row.ask && !r.row.tmpl) ? 'trail-ask' : pending ? 'trail-way' : shown.some(r => r.row.goal) ? 'trail-goal' : 'trail-said'];
+      // what was written there, put out of sight: the first line from the name on (from the keyword,
+      // where a no comes first), and the lines under it that these take, or all of them
+      const from = shown[0] && shown[0].row.no ? Math.max(CODE_L, x0 - 5 * cw) : x0;
+      ctx.fillStyle = tint;
+      ctx.fillRect(from - 2, s.y, right - from + 2, LH);
+      const under = pending ? lines - 1 : room - 1;
+      if (under > 0) ctx.fillRect(CODE_L - 8, s.y + LH, right - CODE_L + 8, under * LH);
+      const PH_ = LH * 0.84;
+      let at = 0;                               // the line each row starts on
+      for (const { row, placed, lines: n, cut, end, given } of shown) {
+        const lineTop = i => s.y + LH * (at + i);
+        for (const p of placed) {
+          const top = lineTop(p.line), base = top + LH * 0.78, mid = top + LH / 2;
+          if (p.k === 'word') {
+            ctx.font = `${p.weight || 400} ${FS}px ${MONO}`; ctx.fillStyle = colors[p.color] || colors['sheet-ink'];
+            ctx.fillText(p.t, p.x, base);
+          } else if (p.k === 'x') {
+            ctx.font = `400 ${FS * 0.9}px ${SANS}`; ctx.fillStyle = colors['sheet-soft']; ctx.textAlign = 'center';
+            ctx.fillText('✕', p.x + p.w / 2, base);
+            ctx.textAlign = 'left';
+            trail.hits.push(Object.assign({ x: sheet.x + p.x, y: sheet.y + top, w: p.w, h: LH }, p.hit));
+          } else {
+            // a pill: a value given (solid), or a slot left open (dashed, its name, or what is drafted in it)
+            const x = p.x + gap, w = p.w - 2 * gap, look = p.look;
+            ctx.beginPath(); ctx.roundRect(x, mid - PH_ / 2, w, PH_, PH_ / 2);
+            if (look === 'slot' || look === 'draft') {
+              ctx.fillStyle = colors.sheet; ctx.fill();
+              ctx.setLineDash([3, 2]); ctx.strokeStyle = colors.trail; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+            } else {
+              ctx.fillStyle = look === 'no' ? colors.sheet : look === 'known' ? colors['sheet-lit'] : colors['trail-said'];
+              ctx.fill();
+              ctx.strokeStyle = look === 'no' || look === 'known' ? colors['sheet-soft'] : colors['trail-said-ink']; ctx.lineWidth = 1; ctx.stroke();
+            }
+            ctx.font = `${look === 'slot' ? 'italic 400' : look === 'given' || look === 'draft' ? 600 : 400} ${FS}px ${MONO}`;
+            ctx.fillStyle = look === 'slot' || look === 'no' ? colors['sheet-soft'] : colors['sheet-ink'];
+            ctx.fillText(p.t, x + padX, base);
+            if (p.hit) trail.hits.push(Object.assign({ x: sheet.x + x, y: sheet.y + mid - PH_ / 2, w, h: PH_ }, p.hit));
+          }
+        }
+        const last = placed.length ? placed[placed.length - 1].line : 0;
+        if (cut) { ctx.font = `400 ${FS}px ${MONO}`; ctx.fillStyle = colors['sheet-soft']; ctx.fillText('…', end, lineTop(last) + LH * 0.78); }
+        // at the end of the first line: what answers the question at once, and how many it has been
+        // given; or, after an answer, the ✕ that takes it back
+        const top = lineTop(0), base = top + LH * 0.78, mid = top + LH / 2;
+        let edge = right - cw * 0.5;
         if (row.ask) {
           for (const chip of [...row.chips].reverse()) {
             const w = chip.label.length * cw + 2 * padX;
-            end -= w;
-            ctx.beginPath(); ctx.roundRect(end, mid - PH_ / 2, w, PH_, 3);
+            edge -= w;
+            ctx.beginPath(); ctx.roundRect(edge, mid - PH_ / 2, w, PH_, 3);
             ctx.fillStyle = colors.sheet; ctx.fill(); ctx.strokeStyle = colors['sheet-kw']; ctx.lineWidth = 1; ctx.stroke();
-            ctx.font = `600 ${FS}px ${SANS}`; ctx.fillStyle = colors['sheet-kw'];
-            ctx.fillText(chip.label, end + w - padX, base);
-            trail.hits.push({ x: sheet.x + end, y: sheet.y + mid - PH_ / 2, w, h: PH_, kind: 'chip', key: row.key, act: chip.act });
-            end -= cw * 0.8;
+            ctx.font = `600 ${FS}px ${SANS}`; ctx.fillStyle = colors['sheet-kw']; ctx.textAlign = 'right';
+            ctx.fillText(chip.label, edge + w - padX, base);
+            ctx.textAlign = 'left';
+            trail.hits.push({ x: sheet.x + edge, y: sheet.y + mid - PH_ / 2, w, h: PH_, kind: 'chip', key: row.key, act: chip.act });
+            edge -= cw * 0.8;
+          }
+          if (given) {
+            ctx.font = `italic 400 ${FS}px ${SANS}`; ctx.fillStyle = colors['sheet-soft']; ctx.textAlign = 'right';
+            ctx.fillText(given, edge - cw * 0.4, base);
+            ctx.textAlign = 'left';
           }
         } else if (!row.keep) {
-          const xw = cw * 2.2;
+          const xw = cw * 2.2, xx = Math.min(edge - xw, end + cw * 1.2);
           ctx.font = `400 ${FS}px ${SANS}`; ctx.fillStyle = colors['sheet-soft']; ctx.textAlign = 'center';
-          const xx = Math.min(end - xw, x + cw * 1.2);
           ctx.fillText('✕', xx + xw / 2, base);
+          ctx.textAlign = 'left';
           trail.hits.push({ x: sheet.x + xx, y: sheet.y + top, w: xw, h: LH, kind: row.goal ? 'dropgoal' : 'drop', id: row.id });
         }
-        ctx.textAlign = 'left';
-      });
+        at += n;
+      }
       if (more) {
         ctx.font = `italic 400 ${FS}px ${MONO}`; ctx.fillStyle = colors['sheet-soft'];
-        ctx.fillText(more, x0, s.y + LH * rows.length + LH * 0.78);
+        ctx.fillText(more, x0, s.y + LH * at + LH * 0.78);
       }
     }
 
@@ -1337,8 +1391,55 @@
           trail.asking.get(b).push(a);
         }
       }
+      makeRoom();
       draw();
     };
+    // Room for what a fact is asked: its rows take its first line and as many lines under it as there
+    // are rows more, its description pushed down below them, and the blocks under it on its sheet with
+    // it, as far as the sheet has room. A sheet is set back as it was once nothing is asked on it.
+    const roomy = new Set();                    // the sheets with room made on them
+    const blank = { t: '', n: 0, first: false, from: 0, pad: 0, blank: true };
+    function makeRoom() {
+      const rows = new Map();                   // block -> the lines its rows take
+      const touched = new Set(roomy);
+      for (const [b, qs] of trail.asking) {
+        const l = lies(b);
+        if (!l) continue;
+        touched.add(l.sheet);
+        const lay = layoutRows(l.item.base ? Object.assign({}, l.item, { lines: l.item.base.lines }) : l.item, trail.said.get(b), qs, CW);
+        rows.set(b, lay.rows.reduce((n, r) => n + r.lines, 0));
+      }
+      roomy.clear();
+      for (const sheet of touched) {
+        const items = sheet.blocks;
+        for (const it of items) if (!it.base) it.base = { y: it.y, lines: it.lines, h: it.h };
+        const firstOf = it => it.base.lines.filter(l => l.n === 0).length;
+        const extra = items.map(it => it.again ? 0 : Math.max(0, (rows.get(it.block) || 0) - firstOf(it)));
+        // no more than the sheet has room for
+        const free = Math.floor((PH - 14 - TOP - items.reduce((h, it) => h + it.base.h, 0) - GAP * (items.length - 1)) / CODE_LH);
+        let over = extra.reduce((x, y) => x + y, 0) - Math.max(0, free);
+        for (let i = extra.length - 1; over > 0 && i >= 0; i--) { const cut = Math.min(extra[i], over); extra[i] -= cut; over -= cut; }
+        // each block where it was, or under the one above; then up, where the last runs past the foot
+        let y = -Infinity;
+        items.forEach((it, i) => {
+          const n = firstOf(it);
+          it.lines = extra[i] ? [...it.base.lines.slice(0, n), ...Array(extra[i]).fill(blank), ...it.base.lines.slice(n)] : it.base.lines;
+          it.h = it.base.h + extra[i] * CODE_LH;
+          it.y = Math.max(it.base.y, y);
+          y = it.y + it.h + GAP;
+        });
+        let limit = Math.max(PH - 14, ...items.map(it => it.base.y + it.base.h));   // a block already past the foot stays
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.y = Math.max(TOP, Math.min(it.y, limit - it.h));
+          limit = it.y - GAP;
+        }
+        for (const it of items) {
+          if (it.picture && (it.picture.top !== it.y - CODE_LH * sheet.f || it.lines !== it.picture.lines)) letGo(it);
+          if (it.y !== it.base.y || it.lines !== it.base.lines) roomy.add(sheet);
+        }
+      }
+    }
     /** Where on the canvas a block a line of a file is written in lies: its first line's left and
         top, and the right of its sheet, in canvas pixels; null if it is set on no sheet. */
     plane.spotOf = (path, line) => {

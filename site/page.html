@@ -728,10 +728,28 @@
       return;
     }
     if (!r) return;
-    const qs = r.questions || [];
+    const qs = r.questions || [], said = saidOf(L), asking = askingOf(qs);
+    inline(asking, said);
     plane.setTrail({ goals: goalsOf(L), current: trailing.current, sheet: L.id,
-                     questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared, goal: q.goal || 0 })), said: saidOf(L),
-                     asking: askingOf(qs), bound: r.bound || [] });
+                     questions: qs.map(q => ({ id: q.key, chain: q.chain, at: q.declared, goal: q.goal || 0 })), said,
+                     asking, bound: r.bound || [] });
+  }
+  /** A question that asks for more, with one argument open and no value: the answers it has had,
+      those that agree with what it knows, written in its open slot, one after another, rather than
+      each on a line of its own (as the months of full_time_student are). */
+  function inline(asking, said) {
+    for (const q of asking) {
+      if (!q.more || q.value) continue;
+      const open = q.args.map((a, i) => a.value === null || a.value === undefined ? i : -1).filter(i => i >= 0);
+      const group = said.find(g => g.pred === q.pred);
+      if (open.length !== 1 || !group) continue;
+      const j = open[0];
+      const mine = group.rows.filter(r => r.value === null && r.args.length === q.args.length
+        && r.args.every((v, i) => i === j || String(v) === String(q.args[i].value)));
+      q.inline = mine.map(r => ({ id: r.id, text: r.args[j] }));
+      q.given = mine.length;
+      group.rows = group.rows.filter(r => !mine.includes(r));
+    }
   }
   /** What the plane writes on the facts' declarations: each question still asked, the arguments the
       rules know and the slots left open, each with what is drafted in it, all to be changed; and each
@@ -743,7 +761,7 @@
     const asked = qs.map(q => {
       const draft = trailing.drafts[q.key] || {}, open = q.args.some(a => a.value === null) || !!q.value;
       const chips = [...(open ? [] : [{ label: 'yes', act: 'yes' }]), { label: q.more ? 'no more' : q.none || 'leave blank', act: 'no' }];
-      return { key: q.key, pred: q.pred,
+      return { key: q.key, pred: q.pred, more: !!q.more, given: 0,
                args: q.args.map((a, i) => ({ value: a.value, name: a.name, draft: draft[i] || '' })),
                value: q.value ? { name: q.value.name, draft: draft.value || '' } : null, chips };
     });

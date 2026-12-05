@@ -193,6 +193,18 @@ pub fn read(text: &str, typ: Option<&Type>) -> Result<String, String> {
     }
 }
 
+/// A month by its name, as a Month written as a number reads it: January, jan or Jan. is 1.
+fn month_number(text: &str) -> Option<&'static str> {
+    const MONTHS: [&str; 12] = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+    const NUMBERS: [&str; 12] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+    let word = text::strip(text).trim_end_matches('.').to_lowercase();
+    if word.len() < 3 || !word.chars().all(|c| c.is_ascii_alphabetic()) {
+        return None;
+    }
+    let full = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+    (0..12).find(|&i| word.starts_with(MONTHS[i]) && full[i].starts_with(&word)).map(|i| NUMBERS[i])
+}
+
 /// An argument of the goal as typed: as its type reads it, where the declaration gives one; else
 /// as a value is written in the rules (2024, 2024-12-31, "text"), or, failing that or where it is a
 /// name, as an answer writes a name: Brandon as brandon, so that what is said of it is said of the goal.
@@ -580,7 +592,9 @@ fn answered(program: &Program, a: &Json) -> Result<Json, String> {
     let mut args = vec![];
     for (i, text) in given.iter().take(decl.atom.args.len()).enumerate() {
         let typ = if decl.types.is_empty() { None } else { decl.types.get(i).and_then(|t| t.as_ref()) };
-        args.push(read(&text_of(text), typ)?);
+        let month = matches!(&decl.atom.args[i], Expr::Var(n) if &**n == "Month") && kind(typ) == "number";
+        let text = text_of(text);
+        args.push(read(if month { month_number(&text).unwrap_or(&text) } else { &text }, typ)?);
     }
     let v = a.get("value");
     let value = match v {
