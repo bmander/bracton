@@ -634,6 +634,12 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     let checked = (|| -> Result<(Vec<Json>, Vec<(Rc<str>, Vec<Option<Value>>)>), String> {
         let mut facts = vec![];
         for a in req.get("facts").and_then(|f| f.as_array()).into_iter().flatten() {
+            // an answer to a question on the way to another goal, from rules these do not use: no
+            // rule here reads it, so it is left out of this ledger rather than refused
+            let pred = get_str(a, "pred");
+            if asked(&base, pred).is_err() && base.declared(pred).is_none() && declaring(root, pred).is_some() {
+                continue;
+            }
             facts.push(answered(&base, a)?);
         }
         let mut denied = vec![];
@@ -678,7 +684,10 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     out.insert("facts".into(), json!(facts));
     out.insert("goal".into(), json!(named(&wanted)));
     out.insert("goal_pred".into(), json!(pred));
-    out.insert("goal_at".into(), declared(root, &program, pred).unwrap_or(Json::Null));
+    // where the goal is written: its declaration, or, for a name only a rule concludes, that rule
+    let goal_at = declared(root, &program, pred).or_else(|| program.rules.iter().position(|r| r.head.is_some() && &*r.key.pred == pred)
+        .map(|r| rule_at(root, &program, r)));
+    out.insert("goal_at".into(), goal_at.unwrap_or(Json::Null));
     // whether it has a value, as an amount does, or only holds or not
     let valued = match program.declared(pred) {
         Some(d) => matches!(d.atom.value, Expr::Var(_)),

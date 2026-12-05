@@ -271,9 +271,12 @@ click on its block, is asked in a card beside the block that declares it, with t
 come to by; each answer goes on to the next question, and when none is left, back to the goal,
 with what it comes to and how it follows. The form's *Trace on the plane* does the same for the
 tax. The answers are the form's: one given on the plane counts on the form, and the other way
-about. `form::ask` takes the goal as `"goal": {"pred": ..., "args": [...]}`, uses the file that
-declares it if section 1 does not, and gives each question its `chain`. Its address is `#trace/`
-and the goal, `#trace/earned_income_32(you,2024)`.
+about, and the form goes to the goal's year. An answer the form's rules do not read, as one on the
+way to a term of section 32, is left out of its ledger rather than refused. `form::ask` takes the
+goal as `"goal": {"pred": ..., "args": [...]}`, uses the file that declares it if section 1 does
+not, and gives each question its `chain`, and the goal where it is written (`goal_at`: its
+declaration, or the rule that concludes it). Its address is `#trace/` and the goal,
+`#trace/earned_income_32(you,2024)`, which a reload or Back comes back to.
 
 The bar across the top of the site searches the words of every page and the Bracton beside them
 (`/` or Ctrl+F). The build reads the text of each page from the PDF into `t00.txt` and on, which the

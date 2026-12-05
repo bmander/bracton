@@ -442,6 +442,28 @@ fn a_goal_with_an_argument_left_open() {
 }
 
 #[test]
+fn an_answer_on_the_way_to_another_goal_is_kept() {
+    deep(|| {
+        // the answers are shared: one given on the way to a term of section 32, which section 1 does
+        // not use, is no part of the tax form's ledger, and is not refused by it either
+        let kim = json!({"pred": "qualifying_child_32", "args": ["you", "kim", "2024"]});
+        let r = ask(&json!({"year": 2024, "facts": [kim.clone()], "denied": []}));
+        assert_eq!(r["problem"], Json::Null);
+        assert!(!r["ledger"].as_str().unwrap().contains("qualifying_child_32"));
+        // a name no rules declare is still not taken
+        let r = ask(&json!({"year": 2024, "facts": [{"pred": "no_such_fact", "args": []}], "denied": []}));
+        assert_eq!(r["problem"], json!("no fact no_such_fact"));
+        // on the way to its own goal, it counts: unmarried, kim is asked about next
+        let goal = json!({"pred": "counted_child", "args": ["you", "2024", null]});
+        let unmarried = json!({"pred": "child_married", "pattern": ["you", "kim", "2024"]});
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [kim], "denied": [unmarried]}));
+        assert_eq!(keys(&r), vec!["listed_on_return_32(you, kim, 2024)"]);
+        // a name no term declares is written where the rule that concludes it is
+        assert!(line_of(&r["goal_at"]["path"], &r["goal_at"]["line"]).starts_with("rule 32(c)(3)(D)(i) "));
+    })
+}
+
+#[test]
 fn a_goal_the_rules_cannot_take() {
     deep(|| {
         let r = ask(&json!({"year": 2024, "goal": {"pred": "no_such_term", "args": []}, "facts": [], "denied": []}));

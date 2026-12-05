@@ -133,6 +133,7 @@
   :is(.form-sheet, .ask) h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sheet-soft); }
   :is(.form-sheet, .ask) .q { margin: 0 0 12px; padding: 14px 16px; background: color-mix(in srgb, var(--field) 55%, transparent); border-radius: 4px; }
   :is(.form-sheet, .ask) .q .gloss { font: 600 21px/1.3 var(--serif); margin: 0 0 4px; }
+  :is(.form-sheet, .ask) .q .kicker { font-size: 14px; color: var(--sheet-soft); margin: 0 0 2px; }
   :is(.form-sheet, .ask) .q .atom { color: var(--sheet-soft); margin: 0 0 10px; white-space: pre-wrap; }
   :is(.form-sheet, .ask) button.lead { font: inherit; color: var(--sheet-kw); text-decoration: underline; text-underline-offset: 2px;
                             text-decoration-color: color-mix(in srgb, var(--sheet-kw) 40%, transparent); }
@@ -335,7 +336,7 @@
   /** Go to a place by its name. */
   function toPlace(name) {
     if (name === 'form' || name.startsWith('form/')) plane.toForm('tax-form');
-    else if (name.startsWith('trace/')) { const g = goalFrom(name.slice(6)); if (g) startTrail(g, true); else plane.fit(); }
+    else if (name.startsWith('trace/')) { if (!trailFromAddress(false)) plane.fit(); }
     else if (!name || !plane.show(name)) plane.fit();
   }
 
@@ -586,7 +587,10 @@
     const ask = text.match(/^(.*?\?)\s+(.+)$/s);
     const gloss = document.createElement('div'); gloss.className = 'gloss';
     gloss.textContent = (ask ? ask[1] : text).replace(/^./, c => c.toUpperCase());
-    const head = [gloss];
+    const free = q.args.some(a => a.value === null);
+    // a fact the rules describe but do not put as a question: what is wanted of it, over its words
+    const kicker = /\?/.test(text) ? null : q.value ? 'What is it, if anything?' : free ? 'Who or what is this, if any?' : 'Is this so?';
+    const head = kicker ? [Object.assign(document.createElement('div'), { className: 'kicker', textContent: kicker }), gloss] : [gloss];
     if (ask) head.push(Object.assign(document.createElement('div'), { className: 'help', textContent: ask[2] }));
     if (q.gloss && q.gloss !== text) {
       const rules = document.createElement('details'); rules.className = 'rules';
@@ -609,7 +613,6 @@
     for (const pair of inputs) if (pair) fields.append(pair[0]);
     const valueInput = q.value ? field(q.value) : null;
     if (valueInput) fields.append(valueInput[0]);
-    const free = inputs.some(Boolean);
     const yes = Object.assign(document.createElement('button'), { type: 'button', className: 'act', textContent: q.more ? 'Add' : q.value ? 'Enter' : 'Yes' });
     const no = Object.assign(document.createElement('button'), { type: 'button', className: 'act quiet', textContent: q.more ? 'No more' : q.value || free ? 'None' : 'No' });
     // where none means something, as December 31 does for when a year ends, it is the answer
@@ -721,7 +724,7 @@
   // and when nothing is left to ask, back to the goal, with what it comes to. The answers are the
   // form's: one given here counts there, and one given there counts here.
   const trailEl = $('trail'), askEl = $('ask-card'), askIn = askEl.firstElementChild, trailState = trailEl.querySelector('.state');
-  const trailing = { goal: null, asked: 0, result: null, current: null, fresh: false };
+  const trailing = { goal: null, asked: 0, result: null, current: null, fresh: false, stay: false };
   const goalText = g => `${g.pred}(${g.args.map(a => a === null ? '?' : a).join(', ')})`;
   /** A goal from its address, as earned_income_32(you,2024), with ? for an argument left open. */
   function goalFrom(text) {
@@ -729,13 +732,32 @@
     if (!m) return null;
     return { pred: m[1], args: m[2].trim() ? m[2].split(',').map(a => a.trim()).map(a => a === '?' || !a ? null : a) : [] };
   }
-  function startTrail(goal, fromAddress) {
-    Object.assign(trailing, { goal, result: null, current: null, fresh: true });
+  /** Start working out a goal. From its address, it is not a new place in the history; and where the
+      view is one kept (a reload, or Back), the plane is left where it was rather than flown. The form
+      goes to the goal's year, if it is one the form is for, so that the answers are of the same year. */
+  function startTrail(goal, fromAddress, stay) {
+    Object.assign(trailing, { goal, result: null, current: null, fresh: true, stay: !!stay });
+    const y = goal.args.find(a => a && /^(19|20)\d\d$/.test(a));
+    if (y && y !== told.year && [...$('tax-year').options].some(o => o.value === y)) {
+      if (presetEl.value) unpreset();
+      told.year = y; $('tax-year').value = y;
+      if (formOn) work();
+    }
     trailEl.querySelector('.goal-name').textContent = goalText(goal);
     trailEl.querySelector('.asks').replaceChildren();
     trailEl.hidden = false; askEl.hidden = true;
     if (!fromAddress) went(`trace/${goal.pred}(${goal.args.map(a => a === null ? '?' : a).join(',')})`);
     askTrail();
+  }
+  /** The goal the address names, #trace/ and the goal, worked out if it is not already: false if
+      the address names none. */
+  function trailFromAddress(stay) {
+    const p = place();
+    if (!p.startsWith('trace/')) return false;
+    const g = goalFrom(p.slice(6));
+    if (!g) return false;
+    if (!(trailing.goal && goalText(trailing.goal) === goalText(g))) startTrail(g, true, stay);
+    return true;
   }
   function stopTrail() {
     trailing.goal = trailing.result = null; trailing.asked++;
@@ -778,7 +800,7 @@
     // on a small screen, the list first, and the card once a question is chosen from it
     if (trailing.fresh && !wide() && qs.length) askEl.hidden = true; else showCard();
     // where to look: the whole way, at first; then each question as it comes; and the goal at the end
-    if (trailing.fresh) { trailing.fresh = false; if (qs.length) plane.flyToTrail(); else toGoal(); }
+    if (trailing.fresh) { trailing.fresh = false; if (trailing.stay) trailing.stay = false; else if (qs.length) plane.flyToTrail(); else toGoal(); }
     else if (!qs.length) toGoal();
     else if (trailing.current !== before) toQuestion(trailing.current);
   }
@@ -1094,12 +1116,12 @@
 
   plane.onready = () => {
     const kept = history.state && history.state.view;    // a reload, or a page come back to: the view as it was left
-    if (kept) plane.setView(kept, true); else toPlace(place());
+    if (kept) { plane.setView(kept, true); trailFromAddress(true); } else toPlace(place());
     presetFromAddress();                                  // a scenario's link, or a reload on one
   };
   window.addEventListener('popstate', e => {
     close();
-    if (e.state && e.state.view) plane.setView(e.state.view); else toPlace(place());
+    if (e.state && e.state.view) { plane.setView(e.state.view); trailFromAddress(true); } else toPlace(place());
     presetFromAddress();
   });
 })();

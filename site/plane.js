@@ -995,10 +995,11 @@
         if (item.block === b && !item.again) return { sheet, item };
       return null;
     }
-    /** Where a thread meets a block: at the left of its first line. */
-    function knot(b) {
+    /** Where a thread meets a block: at the left of its first line, or at the right, for one that
+        comes from a column to the right, so that it does not run across the words. */
+    function knot(b, right) {
       const at = lies(b);
-      return at && { x: at.sheet.x + CODE_L - 16, y: at.sheet.y + at.item.y + CODE_LH * 0.45 };
+      return at && { x: at.sheet.x + (right ? SHEET - CODE_R + 16 : CODE_L - 16), y: at.sheet.y + at.item.y + CODE_LH * 0.45 };
     }
     /** The trail, as the page has worked it out: the goal's place, and for each question its id, the
         places of the rules it is come to by, and the place of its own declaration; or null, none. */
@@ -1059,12 +1060,15 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.lineCap = 'round';
       for (const e of trail.edges) {
-        const a = knot(e.a), b = knot(e.b);
+        let a = knot(e.a), b = knot(e.b);
         if (!a || !b) continue;
+        // near one above the other, a thread bows out to the left of both; far apart, it runs across,
+        // from the side of each block that faces the other
+        const near = Math.abs(b.x - a.x) < SHEET * 0.6;
+        if (!near) { const east = b.x > a.x; a = knot(e.a, east); b = knot(e.b, !east); }
         const x1 = sx(a.x), y1 = sy(a.y), x2 = sx(b.x), y2 = sy(b.y);
         if (Math.max(x1, x2) < -400 || Math.min(x1, x2) > vw + 400 || Math.max(y1, y2) < -400 || Math.min(y1, y2) > vh + 400) continue;
-        // near one above the other, a thread bows out to the left of both; far apart, it runs across
-        const dx = x2 - x1, dy = y2 - y1, near = Math.abs(b.x - a.x) < SHEET * 0.6;
+        const dx = x2 - x1, dy = y2 - y1;
         const bow = Math.min(420 * k + 30, 26 + Math.abs(dy) * 0.22);
         ctx.strokeStyle = colors.trail;
         ctx.globalAlpha = e.current ? 1 : trail.current ? 0.45 : 0.85;
