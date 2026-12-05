@@ -1,17 +1,24 @@
 //! The declarations, rules and tables of some files, and what each cites, for the site's build.
 
-use bracton::lang::{self, Cite};
-use bracton::{fs, text};
-use serde_json::{json, Map, Value as Json};
-use std::collections::BTreeMap;
+use bracton::{fs, lang, text};
 use std::path::Path;
 
 const SHOWN: [&str; 9] = ["unit", "fact", "term", "stub", "judgment", "rule", "table", "contradiction", "exclusive"];
 
+/// A cite written in a block: the place, the words, the line from the block's first, and where
+/// the place is published.
+#[derive(PartialEq)]
+pub struct Cite {
+    pub place: String,
+    pub words: String,
+    pub line: usize,
+    pub url: String,
+}
+
 pub struct Block {
     pub line: usize,
     pub code: String,
-    pub cites: Vec<Json>,
+    pub cites: Vec<Cite>,
 }
 
 pub struct File {
@@ -26,38 +33,32 @@ pub fn cited(root: &Path, path: &Path) -> Result<File, String> {
     let program = lang::load(path, None).map_err(|e| e.to_string())?;
     let main = program.main();
     let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    let lines = text::splitlines(&text);
-    let mut blocks: BTreeMap<usize, Block> = BTreeMap::new();
-    let mut first: Option<usize> = None;
-    for (n, line) in lines.iter().enumerate() {
+    let mut blocks: Vec<Block> = vec![];
+    let mut open = false; // whether an indented line goes on the last block
+    for (n, line) in text::splitlines(&text).iter().enumerate() {
         let indented = line.chars().next().map(text::is_space).unwrap_or(false);
         let word = text::split(line).first().copied();
-        if indented && !text::strip(line).is_empty() && first.is_some() {
-            let b = blocks.get_mut(&first.unwrap()).unwrap();
+        if indented && !text::strip(line).is_empty() && open {
+            let b = blocks.last_mut().unwrap();
             b.code.push('\n');
             b.code.push_str(line);
         } else if word.map(|w| SHOWN.contains(&w)).unwrap_or(false) && !indented {
-            first = Some(n);
-            blocks.insert(n, Block { line: n + 1, code: line.to_string(), cites: vec![] });
+            open = true;
+            blocks.push(Block { line: n + 1, code: line.to_string(), cites: vec![] });
         } else {
-            first = None; // a blank line, a comment or another kind of block ends it
+            open = false; // a blank line, a comment or another kind of block ends it
         }
     }
-    let starts: Vec<usize> = blocks.keys().copied().collect();
-    let all: Vec<&Cite> = program.rules.iter().flat_map(|r| &r.cites)
-        .chain(program.contradictions.iter().flat_map(|c| &c.cites)).collect();
+    let all = program.rules.iter().flat_map(|r| &r.cites).chain(program.contradictions.iter().flat_map(|c| &c.cites));
     for c in all {
         if c.where_.path.as_deref() != main.path.as_ref() {
             continue;
         }
-        let Some(&first) = starts.iter().filter(|&&s| s < c.where_.line).max() else { continue };
-        let block = blocks.get_mut(&first).unwrap();
-        let mut cite = Map::new();
-        cite.insert("place".into(), json!(c.place));
-        cite.insert("words".into(), json!(c.words));
-        cite.insert("line".into(), json!(c.where_.line - 1 - first));
-        cite.insert("url".into(), json!(c.url(&program)));
-        let cite = Json::Object(cite);
+        // the last block to start before the cite: blocks start on lines in order
+        let i = blocks.partition_point(|b| b.line <= c.where_.line);
+        let Some(block) = i.checked_sub(1).map(|i| &mut blocks[i]) else { continue };
+        let cite = Cite { place: c.place.clone(), words: c.words.clone(), line: c.where_.line - block.line,
+                          url: c.url(&program) };
         if !block.cites.contains(&cite) {
             block.cites.push(cite);
         }
@@ -69,7 +70,7 @@ pub fn cited(root: &Path, path: &Path) -> Result<File, String> {
     Ok(File {
         path: relative.to_string_lossy().to_string(),
         about: main.title.split(':').next().unwrap_or("").to_string(),
-        blocks: blocks.into_values().collect(),
+        blocks,
         stubs,
     })
 }

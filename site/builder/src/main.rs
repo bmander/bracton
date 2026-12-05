@@ -16,18 +16,31 @@
 //!   c{N}.pdf        the official PDF, CHUNK pages to a file, which the browser draws when they are large
 //!   t{N}.txt        the words of the pages, TEXT pages to a file, which the search reads
 
+/// A regular expression, compiled the first time it is asked for.
+macro_rules! re {
+    ($pattern:expr) => {{
+        static R: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+        $crate::compiled(&R, $pattern)
+    }};
+}
+
+fn compiled(cell: &'static std::sync::OnceLock<regex::Regex>, pattern: &str) -> &'static regex::Regex {
+    cell.get_or_init(|| regex::Regex::new(pattern).unwrap())
+}
+
 mod cites;
 mod usc;
 
 use image::{imageops, GrayImage};
-use indexmap::IndexMap;
-use regex::Regex;
+use indexmap::{IndexMap, IndexSet};
 use serde_json::{json, Map, Value as Json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsStr;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 const POINTS: (f64, f64) = (612.0, 792.0); // a page of the official PDF
 const WIDTHS: [u32; 5] = [16, 32, 64, 128, 256]; // the pictures of the pages, small to large
@@ -72,6 +85,29 @@ fn run(cmd: &mut Command) -> String {
         fail(format!("{:?}: {}", cmd, String::from_utf8_lossy(&out.stderr)));
     }
     String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+fn threads() -> usize {
+    std::thread::available_parallelism().map_or(1, |n| n.get())
+}
+
+/// f of each item, in order, worked out on as many threads as there are processors.
+fn parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let threads = threads().min(items.len());
+    let next = AtomicUsize::new(0);
+    let mut done: Vec<(usize, R)> = std::thread::scope(|s| {
+        let workers: Vec<_> = (0..threads).map(|_| s.spawn(|| {
+            let mut done = vec![];
+            loop {
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                let Some(item) = items.get(i) else { return done };
+                done.push((i, f(item)));
+            }
+        })).collect();
+        workers.into_iter().flat_map(|w| w.join().unwrap()).collect()
+    });
+    done.sort_by_key(|&(i, _)| i);
+    done.into_iter().map(|(_, r)| r).collect()
 }
 
 /// Lower case letters and digits only.
@@ -156,29 +192,30 @@ type Run = (usize, usize);
 impl Printed {
     fn new(pdf: &Path, first: usize, last: usize) -> Printed {
         let xml = run(Command::new("pdftotext").args(["-bbox", "-f", &first.to_string(), "-l", &last.to_string()]).arg(pdf).arg("-"));
-        let re = Regex::new(r#"<page |<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>"#).unwrap();
-        let mut words = vec![];
-        let mut texts = vec![];
+        let word = re!(r#"<page |<word xMin="[\d.]+" yMin="[\d.]+" xMax="[\d.]+" yMax="[\d.]+">.*?</word>"#);
+        let (mut words, mut owner, mut text) = (vec![], vec![], String::new());
         let mut page = first - 1;
-        for m in re.captures_iter(&xml) {
-            let Some(x0) = m.get(1) else {
+        for m in word.find_iter(&xml).map(|m| m.as_str()) {
+            if m == "<page " {
                 page += 1;
                 continue;
-            };
-            let f = |i: usize| m[i].parse::<f64>().unwrap();
-            if f(4) > HEAD {
-                // below the running head
-                let text = m[5].replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"");
-                words.push((page, x0.as_str().parse().unwrap(), f(2), f(3), f(4)));
-                texts.push(text);
             }
-        }
-        let mut owner = vec![];
-        let mut text = String::new();
-        for (i, w) in texts.iter().enumerate() {
-            let n = norm(w);
-            owner.extend(std::iter::repeat(i).take(n.len()));
-            text += &n;
+            // <word xMin="x0" yMin="y0" xMax="x1" yMax="y1">the word</word>, as the pattern has it
+            let parts: Vec<&str> = m.splitn(9, '"').collect();
+            let f = |i: usize| parts[i].parse::<f64>().unwrap();
+            let y1 = f(7);
+            if y1 > HEAD {
+                // below the running head
+                let said = &parts[8][1..parts[8].len() - "</word>".len()];
+                let n = if said.contains('&') {
+                    norm(&said.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\""))
+                } else {
+                    norm(said)
+                };
+                owner.extend(std::iter::repeat_n(words.len(), n.len()));
+                text += &n;
+                words.push((page, f(1), f(3), f(5), y1));
+            }
         }
         Printed { words, owner, text }
     }
@@ -203,19 +240,22 @@ impl Printed {
     fn noted(&self, place: &str, words: &str) -> Option<Run> {
         let n = norm(words);
         let hits: Vec<usize> = if n.is_empty() { vec![] } else { self.text.match_indices(&n).map(|(i, _)| i).collect() };
-        let law = Regex::new(r"^PL(\d+)-(\d+)\.(\d+)((?:\([^)]+\))*)$").unwrap().captures(place);
+        let law = re!(r"^PL(\d+)-(\d+)\.(\d+)((?:\([^)]+\))*)$").captures(place);
         let (Some(law), false) = (law, hits.is_empty()) else {
             return hits.first().map(|&h| (h, h + n.len()));
         };
-        let parts: Vec<String> = Regex::new(r"\(([^)]+)\)").unwrap().captures_iter(&law[4]).map(|c| c[1].to_string()).collect();
+        let parts: Vec<&str> = re!(r"\(([^)]+)\)").captures_iter(&law[4]).map(|c| c.get(1).unwrap().as_str()).collect();
         for keep in (0..=parts.len()).rev() {
             let pattern = format!("publ{}{}(?:[a-z0-9]{{0,60}}?[a-z])?{}{}(?![0-9])", &law[1], &law[2], &law[3], parts[..keep].concat());
             let re = fancy_regex::Regex::new(&pattern).unwrap();
+            // where each naming ends, in order
             let named: Vec<usize> = re.find_iter(&self.text).filter_map(|m| m.ok()).map(|m| m.end()).collect();
-            let near: Vec<(usize, usize)> = hits.iter().filter_map(|&h| {
-                named.iter().filter(|&&a| a <= h).max().map(|&a| (h - a, h))
-            }).collect();
-            if let Some(&(_, at)) = near.iter().min() {
+            // the hit nearest after a naming: the earliest of those as near
+            let near = hits.iter().filter_map(|&h| {
+                let before = named.partition_point(|&a| a <= h);
+                before.checked_sub(1).map(|i| (h - named[i], h))
+            }).min();
+            if let Some((_, at)) = near {
                 return Some((at, at + n.len()));
             }
         }
@@ -295,29 +335,52 @@ struct Passage {
 }
 
 struct Link {
-    key: String,
-    line: Json,
+    passage: usize, // which, of the passages in order
+    line: usize,
     phrase: Option<Vec<Json>>,
 }
 
+/// A file, and the links of each of its blocks.
+type Linked = (cites::File, Vec<Vec<Link>>);
+
 /// The files' blocks, and the passages they cite with where each is printed. Stops at a cite the
 /// printed text does not bear out.
-fn located(site: &Site, pdf: &Path) -> (Vec<(cites::File, Vec<Vec<Link>>)>, Vec<Json>) {
-    let mut files = vec![];
-    for f in site.rules.keys() {
-        files.push(cites::cited(&site.root, &site.root.join(f)).unwrap_or_else(|e| fail(e)));
+fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
+    let files: Vec<cites::File> = parallel(&site.rules.keys().collect::<Vec<_>>(), |f| cites::cited(&site.root, &site.root.join(f)))
+        .into_iter().map(|f| f.unwrap_or_else(|e| fail(e))).collect();
+    // each chapter read once, in the order of the last time a file names it, so that a section
+    // in two is as the last read has it
+    let mut chapters: IndexSet<&String> = IndexSet::new();
+    for chapter in site.rules.values().flatten() {
+        chapters.shift_remove(chapter);
+        chapters.insert(chapter);
     }
+    let pages: Vec<PathBuf> = chapters.iter().map(|c| site.fetched(&format!("{}.htm", c), &site.text_url(c))).collect();
     let mut text: BTreeMap<String, Json> = BTreeMap::new();
-    for chapters in site.rules.values() {
-        for chapter in chapters {
-            let page = site.fetched(&format!("{}.htm", chapter), &site.text_url(chapter));
-            text.extend(usc::sections(&read(&page)));
-        }
+    for sections in parallel(&pages, |page| usc::sections(&read(page))) {
+        text.extend(sections);
     }
     let mut starts: Vec<usize> = text.values().map(|s| s["page"].as_u64().unwrap() as usize).collect();
     starts.sort();
-    let place_re = Regex::new(r"^(\d+[A-Z]*)((?:\([^)]+\))*)$").unwrap();
-    let mut printed: BTreeMap<String, Printed> = BTreeMap::new();
+    let place_re = re!(r"^(\d+[A-Z]*)((?:\([^)]+\))*)$");
+    // the section a cite is under: its own, or, for a provision set out as a note, the file's
+    let section = |path: &str, place: &str| -> Option<String> {
+        match place_re.captures(place) {
+            Some(m) if text.contains_key(&m[1]) => Some(m[1].to_string()),
+            _ => site.notes.get(path).cloned(),
+        }
+    };
+    // the pages of each section cited, read all at once
+    let cited: IndexSet<String> = files.iter()
+        .flat_map(|f| f.blocks.iter().flat_map(|b| &b.cites).filter_map(|c| section(&f.path, &c.place)))
+        .filter(|number| text.contains_key(number)).collect();
+    let cited: Vec<String> = cited.into_iter().collect();
+    let read = parallel(&cited, |number| {
+        let page = text[number]["page"].as_u64().unwrap() as usize;
+        let after = starts.iter().find(|&&s| s > page).copied().unwrap_or(site.pages);
+        Printed::new(pdf, page, (after + 1).min(page + 40).min(site.pages))
+    });
+    let printed: BTreeMap<String, Printed> = cited.into_iter().zip(read).collect();
     let mut found: IndexMap<String, Passage> = IndexMap::new();
     let mut out = vec![];
     for f in files {
@@ -325,10 +388,8 @@ fn located(site: &Site, pdf: &Path) -> (Vec<(cites::File, Vec<Vec<Link>>)>, Vec<
         for block in &f.blocks {
             let mut links = vec![];
             for cite in &block.cites {
-                let place = cite["place"].as_str().unwrap();
-                let words = cite["words"].as_str().unwrap();
-                let line = cite["line"].as_u64().unwrap() as usize;
-                let at_where = format!("{}:{}: cites {}", f.path, block.line + line, place);
+                let (place, words) = (cite.place.as_str(), cite.words.as_str());
+                let at_where = format!("{}:{}: cites {}", f.path, block.line + cite.line, place);
                 let m = place_re.captures(place);
                 let in_text = m.as_ref().map(|m| text.contains_key(&m[1])).unwrap_or(false);
                 let number = if in_text { m.as_ref().unwrap()[1].to_string() } else {
@@ -336,11 +397,7 @@ fn located(site: &Site, pdf: &Path) -> (Vec<(cites::File, Vec<Vec<Link>>)>, Vec<
                         .unwrap_or_else(|| fail(format!("{}: not a subsection of a section whose text was fetched", at_where)))
                 };
                 let sec = &text[&number];
-                let page = sec["page"].as_u64().unwrap() as usize;
-                let p = printed.entry(number.clone()).or_insert_with(|| {
-                    let after = starts.iter().find(|&&s| s > page).copied().unwrap_or(site.pages);
-                    Printed::new(pdf, page, (after + 1).min(page + 40).min(site.pages))
-                });
+                let p = &printed[&number];
                 if !in_text {
                     // a provision set out as a note under the section
                     let hit = if words.is_empty() { None } else { p.noted(place, words) };
@@ -348,29 +405,33 @@ fn located(site: &Site, pdf: &Path) -> (Vec<(cites::File, Vec<Vec<Link>>)>, Vec<
                         fail(format!("{}: the notes under section {} do not say \"{}\"", at_where, number, words))
                     };
                     let key = format!("{}\u{0}{}\u{0}{:?}", number, place, hit);
-                    found.insert(key.clone(), Passage { sec: number.clone(), cite: place.to_string(), runs: vec![hit],
-                                                         head: 0, wash: p.rects(hit) });
-                    links.push(Link { key, line: cite["line"].clone(), phrase: Some(p.rects(hit)) });
+                    let wash = p.rects(hit);
+                    let (passage, _) = found.insert_full(key, Passage { sec: number.clone(), cite: place.to_string(), runs: vec![hit],
+                                                                         head: 0, wash: wash.clone() });
+                    links.push(Link { passage, line: cite.line, phrase: Some(wash) });
                     continue;
                 }
                 let path = m.as_ref().unwrap()[2].to_string();
                 let key = format!("{}\u{0}{}", number, path);
-                if !found.contains_key(&key) {
-                    let paras = sec["paras"].as_array().unwrap();
-                    let Some(at) = paras.iter().position(|x| x["c"] == path.as_str() && x["h"] == 0) else {
-                        fail(format!("{}: section {} has no {}", at_where, number, path))
-                    };
-                    let title: String = sec["title"].as_str().unwrap().chars().take(30).collect();
-                    let head = p.find(&format!("{} {}", number, title), 0).unwrap_or((0, 0));
-                    let Some(runs) = p.placed(paras, at, head.1) else {
-                        fail(format!("{}: not printed as the text has it", at_where))
-                    };
-                    let wash = runs.iter().flat_map(|&r| p.rects(r)).collect();
-                    found.insert(key.clone(), Passage { sec: number.clone(), cite: path.clone(), runs, head: head.1, wash });
-                }
-                let passage = &found[&key];
-                let mut link = Link { key: key.clone(), line: cite["line"].clone(), phrase: None };
+                let passage = match found.get_index_of(&key) {
+                    Some(i) => i,
+                    None => {
+                        let paras = sec["paras"].as_array().unwrap();
+                        let Some(at) = paras.iter().position(|x| x["c"] == path.as_str() && x["h"] == 0) else {
+                            fail(format!("{}: section {} has no {}", at_where, number, path))
+                        };
+                        let title: String = sec["title"].as_str().unwrap().chars().take(30).collect();
+                        let head = p.find(&format!("{} {}", number, title), 0).unwrap_or((0, 0));
+                        let Some(runs) = p.placed(paras, at, head.1) else {
+                            fail(format!("{}: not printed as the text has it", at_where))
+                        };
+                        let wash = runs.iter().flat_map(|&r| p.rects(r)).collect();
+                        found.insert_full(key, Passage { sec: number.clone(), cite: path, runs, head: head.1, wash }).0
+                    }
+                };
+                let mut link = Link { passage, line: cite.line, phrase: None };
                 if !words.is_empty() {
+                    let passage = &found[passage];
                     let n = norm(words);
                     let hit = passage.runs.iter()
                         .find_map(|&(a, z)| p.text[a..z].find(&n).map(|at| (a + at, a + at + n.len())))
@@ -390,36 +451,37 @@ fn located(site: &Site, pdf: &Path) -> (Vec<(cites::File, Vec<Vec<Link>>)>, Vec<
         }
         out.push((f, all_links));
     }
+    // the passages in the order they are printed: by page, column, and how far down
     let first_rect = |p: &Passage| -> (i64, bool, f64) {
         let w = p.wash[0].as_array().unwrap();
         (w[0].as_i64().unwrap(), w[1].as_f64().unwrap() > 425.0, w[2].as_f64().unwrap())
     };
-    let mut keys: Vec<&String> = found.keys().collect();
-    keys.sort_by(|a, b| first_rect(&found[*a]).partial_cmp(&first_rect(&found[*b])).unwrap());
-    let index: BTreeMap<&String, usize> = keys.iter().enumerate().map(|(i, k)| (*k, i)).collect();
-    let mut files_out = vec![];
-    for (f, links) in out {
-        let resolved: Vec<Vec<Link>> = links.into_iter().map(|ls| ls.into_iter().map(|mut l| {
-            l.key = index[&l.key].to_string();
-            l
-        }).collect()).collect();
-        files_out.push((f, resolved));
+    let mut order: Vec<usize> = (0..found.len()).collect();
+    order.sort_by(|&a, &b| first_rect(&found[a]).partial_cmp(&first_rect(&found[b])).unwrap());
+    let mut rank = vec![0; order.len()];
+    for (i, &k) in order.iter().enumerate() {
+        rank[k] = i;
     }
-    let passages = keys.iter().map(|k| {
-        let p = &found[*k];
+    for (_, links) in &mut out {
+        for l in links.iter_mut().flatten() {
+            l.passage = rank[l.passage];
+        }
+    }
+    let passages = order.iter().map(|&k| {
+        let p = &found[k];
         json!({"sec": p.sec, "cite": p.cite, "wash": p.wash})
     }).collect();
-    (files_out, passages)
+    (out, passages)
 }
 
 /// The files as the page has them: each block, with its links to the passages it cites.
-fn files_json(files: &[(cites::File, Vec<Vec<Link>>)]) -> Json {
+fn files_json(files: &[Linked]) -> Json {
     Json::Array(files.iter().map(|(f, links)| {
         let blocks: Vec<Json> = f.blocks.iter().zip(links).map(|(b, ls)| {
             let links: Vec<Json> = ls.iter().map(|l| {
                 let mut m = Map::new();
-                m.insert("p".into(), json!(l.key.parse::<usize>().unwrap()));
-                m.insert("line".into(), l.line.clone());
+                m.insert("p".into(), json!(l.passage));
+                m.insert("line".into(), json!(l.line));
                 if let Some(phrase) = &l.phrase {
                     m.insert("phrase".into(), json!(phrase));
                 }
@@ -469,14 +531,14 @@ fn pictures(site: &Site, pdf: &Path) {
     let n = site.pages;
     let mut sheets: Vec<Option<GrayImage>> = spec.iter().map(|_| None).collect();
     let big = (512u32, (512.0 * POINTS.1 / POINTS.0).round() as u32);
-    for first in (1..=n).step_by(200) {
-        let last = n.min(first + 199);
+    // pages first..=last at each width
+    let drawn = |&(first, last): &(usize, usize)| -> Vec<Vec<GrayImage>> {
         let mut child = Command::new("pdftoppm")
             .args(["-gray", "-scale-to-x", &big.0.to_string(), "-scale-to-y", &big.1.to_string(),
                    "-f", &first.to_string(), "-l", &last.to_string()]).arg(pdf)
             .stdout(Stdio::piped()).spawn().unwrap_or_else(|e| fail(format!("pdftoppm: {}", e)));
         let mut out = BufReader::new(child.stdout.take().unwrap());
-        for page in first..=last {
+        let pages = (first..=last).map(|_| {
             let mut line = String::new();
             out.read_line(&mut line).unwrap();
             assert_eq!(line.trim(), "P5", "not a grey image");
@@ -488,38 +550,52 @@ fn pictures(site: &Site, pdf: &Path) {
             let mut raw = vec![0u8; (dims[0] * dims[1]) as usize];
             out.read_exact(&mut raw).unwrap();
             let image = GrayImage::from_raw(dims[0], dims[1], raw).unwrap();
-            let slot = page - 1;
-            for (level, s) in spec.iter().enumerate() {
-                let small = imageops::resize(&image, s.w, s.h, imageops::FilterType::Lanczos3);
-                let cell = slot % s.per;
-                if cell == 0 {
-                    let rows = s.per.min(n - slot).div_ceil(s.cols as usize) as u32;
-                    sheets[level] = Some(GrayImage::from_pixel(s.cols * s.w, rows * s.h, image::Luma([255])));
-                }
-                let sheet = sheets[level].as_mut().unwrap();
-                let (x, y) = ((cell as u32 % s.cols) * s.w, (cell as u32 / s.cols) * s.h);
-                imageops::replace(sheet, &small, x as i64, y as i64);
-                if cell == s.per - 1 || slot == n - 1 {
-                    save_webp(sheet, &site.out.join(format!("a{}_{}.webp", s.w, slot / s.per)));
+            spec.iter().map(|s| imageops::resize(&image, s.w, s.h, imageops::FilterType::Lanczos3)).collect()
+        }).collect();
+        let _ = child.wait();
+        pages
+    };
+    let runs: Vec<(usize, usize)> = (1..=n).step_by(200).map(|first| (first, n.min(first + 199))).collect();
+    // as many runs at once as there are processors, then the sheets they fill saved at once
+    for group in runs.chunks(threads()) {
+        let mut full = vec![];
+        for (&(first, last), pages) in group.iter().zip(parallel(group, drawn)) {
+            for (page, smalls) in (first..=last).zip(pages) {
+                let slot = page - 1;
+                for ((level, s), small) in spec.iter().enumerate().zip(smalls) {
+                    let cell = slot % s.per;
+                    if cell == 0 {
+                        let rows = s.per.min(n - slot).div_ceil(s.cols as usize) as u32;
+                        sheets[level] = Some(GrayImage::from_pixel(s.cols * s.w, rows * s.h, image::Luma([255])));
+                    }
+                    let sheet = sheets[level].as_mut().unwrap();
+                    let (x, y) = ((cell as u32 % s.cols) * s.w, (cell as u32 / s.cols) * s.h);
+                    imageops::replace(sheet, &small, x as i64, y as i64);
+                    if cell == s.per - 1 || slot == n - 1 {
+                        full.push((sheets[level].take().unwrap(), site.out.join(format!("a{}_{}.webp", s.w, slot / s.per))));
+                    }
                 }
             }
         }
-        let _ = child.wait();
-        println!("pictures through page {}", last);
+        parallel(&full, |(sheet, path)| save_webp(sheet, path));
+        for &(_, last) in group {
+            println!("pictures through page {}", last);
+        }
     }
 }
 
 /// The official PDF, a few pages to a file, for the browser to draw from.
 fn chunks(site: &Site, pdf: &Path) {
     let n = site.pages;
-    for first in (1..=n).step_by(CHUNK) {
+    let firsts: Vec<usize> = (1..=n).step_by(CHUNK).collect();
+    parallel(&firsts, |&first| {
         let last = n.min(first + CHUNK - 1);
         run(Command::new("pdftocairo").args(["-pdf", "-f", &first.to_string(), "-l", &last.to_string()]).arg(pdf)
             .arg(site.out.join(format!("c{:03}.pdf", (first - 1) / CHUNK))));
-        if (first - 1) / CHUNK % 40 == 0 {
+        if ((first - 1) / CHUNK).is_multiple_of(40) {
             println!("PDF through page {}", last);
         }
-    }
+    });
 }
 
 /// The words of every page, for the search: a page to a line, the sections its running head
@@ -539,10 +615,10 @@ fn texts(site: &Site, pdf: &Path) {
     // the head and the body, read at once
     let (heads, bodies) = (band(0.0, HEAD), band(HEAD, POINTS.1 - HEAD));
     let (heads, bodies) = (heads.join().unwrap(), bodies.join().unwrap());
-    let sections = Regex::new(r"(§+)\s*").unwrap();
-    let dots = Regex::new(r"\.{3,}(?: ?\.)*").unwrap();
-    let space = Regex::new(r"\s+").unwrap();
-    let quotes = Regex::new("\u{2018}\u{2018}|\u{2019}\u{2019}").unwrap();
+    let sections = re!(r"(§+)\s*");
+    let dots = re!(r"\.{3,}(?: ?\.)*");
+    let space = re!(r"\s+");
+    let quotes = re!("\u{2018}\u{2018}|\u{2019}\u{2019}");
     let mut lines = vec![];
     for (head, body) in heads.iter().zip(&bodies) {
         let head: Vec<&str> = head.split('\n').filter(|w| w.contains('§')).collect();
@@ -574,11 +650,9 @@ fn stamp(site: &Site, names: &[&str]) -> String {
     h.finalize().iter().map(|b| format!("{:02x}", b)).collect::<String>()[..10].to_string()
 }
 
+/// The files directly in a directory with that extension, in order of name.
 fn sorted_in(dir: &Path, ext: &str) -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = std::fs::read_dir(dir).map(|d| d.flatten().map(|e| e.path())
-        .filter(|p| p.is_file() && p.extension().map(|e| e == ext).unwrap_or(false)).collect()).unwrap_or_default();
-    out.sort();
-    out
+    bracton::fs::files_in(dir).into_iter().filter(|p| p.extension() == Some(OsStr::new(ext))).collect()
 }
 
 /// What the browser runs the form on: the interpreter, compiled to WebAssembly, and the files it
@@ -599,14 +673,21 @@ fn engine(site: &Site) {
     }
     write(&site.out.join("engine.json"), Json::Object(texts).to_string());
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-    let status = Command::new(cargo).current_dir(root)
-        .args(["build", "--release", "--target", "wasm32-unknown-unknown", "-p", "bracton-engine"])
-        .status().unwrap_or_else(|e| fail(format!("cargo: {}", e)));
-    if !status.success() {
+    // what cargo says it built, wherever its target directory is; its warnings and errors as usual
+    let built = Command::new(cargo).current_dir(root)
+        .args(["build", "--release", "--target", "wasm32-unknown-unknown", "-p", "bracton-engine",
+               "--message-format=json-render-diagnostics"])
+        .stderr(Stdio::inherit()).output().unwrap_or_else(|e| fail(format!("cargo: {}", e)));
+    if !built.status.success() {
         fail("the interpreter did not build for wasm32-unknown-unknown: rustup target add wasm32-unknown-unknown");
     }
-    let target = std::env::var("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|_| root.join("target"));
-    let wasm = target.join("wasm32-unknown-unknown").join("release").join("bracton_engine.wasm");
+    let wasm = String::from_utf8_lossy(&built.stdout).lines()
+        .filter_map(|line| serde_json::from_str::<Json>(line).ok())
+        .filter(|m| m["reason"] == "compiler-artifact" && m["target"]["name"] == "bracton_engine")
+        .flat_map(|m| m["filenames"].as_array().cloned().unwrap_or_default())
+        .filter_map(|f| f.as_str().map(PathBuf::from))
+        .find(|f| f.extension() == Some(OsStr::new("wasm")))
+        .unwrap_or_else(|| fail("cargo built no bracton_engine.wasm"));
     std::fs::copy(&wasm, site.out.join("engine.wasm")).unwrap_or_else(|e| fail(format!("{}: {}", wasm.display(), e)));
 }
 

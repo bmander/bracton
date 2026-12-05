@@ -6,11 +6,6 @@
 use regex::Regex;
 use serde_json::{json, Value as Json};
 use std::collections::BTreeMap;
-use std::sync::OnceLock;
-
-fn re(cell: &'static OnceLock<Regex>, pattern: &str) -> &'static Regex {
-    cell.get_or_init(|| Regex::new(pattern).unwrap())
-}
 
 fn level_of(cls: &str) -> Option<usize> {
     match cls {
@@ -24,8 +19,7 @@ fn level_of(cls: &str) -> Option<usize> {
 }
 
 fn designator() -> &'static Regex {
-    static R: OnceLock<Regex> = OnceLock::new();
-    re(&R, r"^\[?\(([A-Za-z0-9]+)\)\s*")
+    re!(r"^\[?\(([A-Za-z0-9]+)\)\s*")
 }
 
 fn is_lower(d: &str) -> bool {
@@ -109,20 +103,14 @@ pub fn unescape(s: &str) -> String {
 }
 
 pub fn clean(s: &str) -> String {
-    static SUP: OnceLock<Regex> = OnceLock::new();
-    static TAG: OnceLock<Regex> = OnceLock::new();
-    static SPACE: OnceLock<Regex> = OnceLock::new();
-    let s = re(&SUP, r"(?s)<sup>.*?</sup>").replace_all(s, "");
-    let s = re(&TAG, r"<[^>]+>").replace_all(&s, "");
+    let s = re!(r"(?s)<sup>.*?</sup>").replace_all(s, "");
+    let s = re!(r"<[^>]+>").replace_all(&s, "");
     let s = unescape(&s);
-    bracton::text::strip(&re(&SPACE, r"\s+").replace_all(&s, " ")).to_string()
+    bracton::text::strip(&re!(r"\s+").replace_all(&s, " ")).to_string()
 }
 
 /// {number: {"title", "page", "paras"}} for every section in one of govinfo's pages.
 pub fn sections(text: &str) -> BTreeMap<String, Json> {
-    static HEAD: OnceLock<Regex> = OnceLock::new();
-    static BODY: OnceLock<Regex> = OnceLock::new();
-    static NUMBER: OnceLock<Regex> = OnceLock::new();
     let mut out = BTreeMap::new();
     let mut starts: Vec<usize> = text.match_indices("<!-- documentid:").map(|(i, _)| i).collect();
     if starts.first() != Some(&0) {
@@ -131,12 +119,12 @@ pub fn sections(text: &str) -> BTreeMap<String, Json> {
     starts.push(text.len());
     for w in starts.windows(2) {
         let part = &text[w[0]..w[1]];
-        let m = re(&HEAD, r#"(?s)documentPDFPage:(\d+) -->\s*<!-- itempath:[^>]*/Sec\. [^>]*-->.*?<h3 class="section-head">(.*?)</h3>"#)
+        let m = re!(r#"(?s)documentPDFPage:(\d+) -->\s*<!-- itempath:[^>]*/Sec\. [^>]*-->.*?<h3 class="section-head">(.*?)</h3>"#)
             .captures(part);
-        let body = re(&BODY, r"(?s)<!-- field-start:statute -->(.*?)<!-- field-end:statute -->").captures(part);
+        let body = re!(r"(?s)<!-- field-start:statute -->(.*?)<!-- field-end:statute -->").captures(part);
         let (Some(m), Some(body)) = (m, body) else { continue };
         let cleaned = clean(&m[2]);
-        let Some(head) = re(&NUMBER, r"^§+\s*([0-9A-Za-z-]+)\.\s*(.*)").captures(&cleaned) else { continue };
+        let Some(head) = re!(r"^§+\s*([0-9A-Za-z-]+)\.\s*(.*)").captures(&cleaned) else { continue };
         out.insert(head[1].to_string(), json!({"title": &head[2], "page": m[1].parse::<i64>().unwrap(),
                                                 "paras": paragraphs(&body[1])}));
     }
@@ -144,27 +132,25 @@ pub fn sections(text: &str) -> BTreeMap<String, Json> {
 }
 
 pub fn paragraphs(body: &str) -> Vec<Json> {
-    static PARA: OnceLock<Regex> = OnceLock::new();
-    static EM: OnceLock<Regex> = OnceLock::new();
     let mut path: Vec<String> = vec![];
     let mut out = vec![];
-    for c in re(&PARA, r#"(?s)<(p|h4) class="([^"]+)">(.*?)</(?:p|h4)>"#).captures_iter(body) {
+    for c in re!(r#"(?s)<(p|h4) class="([^"]+)">(.*?)</(?:p|h4)>"#).captures_iter(body) {
         let (cls, inner) = (&c[2], &c[3]);
         let text = clean(inner);
         if text.is_empty() || cls == "footnote" {
             continue;
         }
         let head = level_of(cls).is_some();
-        let em = re(&EM, r"(\d)em").captures(cls);
+        let em = re!(r"(\d)em").captures(cls);
         let mut level = match level_of(cls) {
             Some(l) => l,
             None => em.map(|e| e[1].parse().unwrap()).unwrap_or(0),
         };
         let indent = level;
         let block = cls.contains("block") || cls.contains("flush");
-        let mut rest: &str = &text;
-        while !block {
-            let Some(m) = designator().captures(rest) else { break };
+        // the designators it opens with, but for a block or flush paragraph, which has none
+        let mut rest: &str = if block { "" } else { &text };
+        while let Some(m) = designator().captures(rest) {
             let d = m[1].to_string();
             if !head {
                 level = depth(&d, level, path.len());

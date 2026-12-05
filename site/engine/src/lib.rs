@@ -6,14 +6,23 @@
 //! the page asks for room with `alloc`, writes, and reads an answer from `out_ptr` and `out_len`.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use std::sync::Once;
 
 pub const ROOT: &str = "/title26";
 
 thread_local! {
-    static FILES: RefCell<BTreeMap<PathBuf, String>> = const { RefCell::new(BTreeMap::new()) };
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Before the first file or question: files are read only from those handed over, and a panic
+/// leaves what it says as the answer.
+fn begin() {
+    static BEGUN: Once = Once::new();
+    BEGUN.call_once(|| {
+        bracton::fs::use_memory(Default::default());
+        std::panic::set_hook(Box::new(|info| answer(&info.to_string())));
+    });
 }
 
 fn text(ptr: *const u8, len: usize) -> String {
@@ -49,18 +58,15 @@ pub unsafe extern "C" fn dealloc(ptr: *mut u8, len: usize) {
 /// A file the interpreter may read: its path under the root, and its text.
 #[no_mangle]
 pub extern "C" fn add_file(path: *const u8, path_len: usize, body: *const u8, body_len: usize) {
-    let path = Path::new(ROOT).join(text(path, path_len));
-    let body = text(body, body_len);
-    FILES.with(|f| f.borrow_mut().insert(path, body));
+    begin();
+    bracton::fs::add_file(Path::new(ROOT).join(text(path, path_len)), text(body, body_len));
 }
 
 /// Ask: the request is JSON, as `bracton::form::ask` takes it. 0 if the answer is the result, 1
 /// if it says what went wrong.
 #[no_mangle]
 pub extern "C" fn ask(request: *const u8, len: usize) -> u32 {
-    std::panic::set_hook(Box::new(|info| answer(&info.to_string())));
-    let files = FILES.with(|f| f.borrow().clone());
-    bracton::fs::use_memory(files);
+    begin();
     match bracton::form::ask(Path::new(ROOT), &text(request, len)) {
         Ok(out) => {
             answer(&out);

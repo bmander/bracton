@@ -15,6 +15,12 @@ pub fn use_memory(files: BTreeMap<PathBuf, String>) {
     MEMORY.with(|m| *m.borrow_mut() = Some(files));
 }
 
+/// One more text to read, by path, on this thread, which from now on reads files only from the
+/// texts handed over.
+pub fn add_file(path: PathBuf, text: String) {
+    MEMORY.with(|m| m.borrow_mut().get_or_insert_with(BTreeMap::new).insert(path, text));
+}
+
 fn in_memory<T>(f: impl FnOnce(&BTreeMap<PathBuf, String>) -> T) -> Option<T> {
     MEMORY.with(|m| m.borrow().as_ref().map(f))
 }
