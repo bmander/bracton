@@ -167,6 +167,9 @@ pub struct Decl {
     pub value_type: Option<Type>,
     pub asks: String,      // how to ask for it, in words, with {Arg} where an argument goes
     pub asks_none: String, // and what answering none means, in words
+    /// `asks each`: asked for once as a list of items, each argument with a choice of values (a
+    /// kind of income) left for the answer to name, however many of its values the rules read
+    pub asks_each: bool,
     // a fact
     pub attesters: Vec<Expr>,
     // a term
@@ -183,7 +186,7 @@ pub struct Decl {
 impl Decl {
     fn new(atom: Atom, where_: Where, types: Vec<Option<Type>>, value_type: Option<Type>) -> Decl {
         Decl {
-            atom, gloss: String::new(), where_, types, value_type, asks: String::new(), asks_none: String::new(),
+            atom, gloss: String::new(), where_, types, value_type, asks: String::new(), asks_none: String::new(), asks_each: false,
             attesters: vec![], over: None, given: false, stub: false, question: String::new(),
             answered_by: Expr::Wild, open_to: Expr::Wild, settled_by: Expr::Wild,
         }
@@ -1432,10 +1435,12 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
     head.end()?;
     let mut attesters: Vec<Expr> = vec![];
     let mut asks = (String::new(), String::new());
+    let mut each = false;
     for line in &block[1..] {
         if word(&line.text) == "asks" {
             let mut t = Tokens::new(&line.text, &line.where_, false)?;
             t.expect("asks")?;
+            each = t.accept("each");
             asks = parse_asks(&mut t, &atom)?;
             t.end()?;
         }
@@ -1461,6 +1466,11 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
     decl.attesters = attesters;
     decl.asks = asks.0;
     decl.asks_none = asks.1;
+    if each && !decl.types.iter().any(|t| t.as_ref().map(|t| &*t.kind == "one_of").unwrap_or(false)) {
+        return Err(LangError::at(&block[0].where_, format!(
+            "{} asks each, but none of its arguments is one of a list of values to name", decl.atom.pred)));
+    }
+    decl.asks_each = each;
     declare(&mut program.facts, decl)
 }
 

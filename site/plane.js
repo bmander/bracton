@@ -24,7 +24,7 @@
   // ---- Bracton, coloured the way the editor grammar colours it
 
   const WORDS = new Set(('rule table fact term judgment event answer public use types link row when where not and or of for by ' +
-    'attested otherwise unencoded overrides disapplies cites source sum min max count latest over contradiction exclusive').split(' '));
+    'attested otherwise unencoded overrides disapplies cites source sum min max count latest over contradiction exclusive asks each').split(' '));
   const TOKEN = /(#.*$)|("(?:[^"]|"")*")|([A-Za-z_][\w]*)|(\s+)|(.)/g;
 
   function tokens(line, first, concludes) {
@@ -1180,6 +1180,7 @@
         // what may be left out, where there is not room: a question that may be left blank, with no
         // answer under it; never an answer, nor what the goal needs
         if (!q.required && !q.tmpl && !had && !(q.inline && q.inline.length)) spare.add(q);
+        if (q.more && !q.given) q.given = had;   // a list asked for: how many items it has had
       }
       for (const r of answers) if (!taken.has(r)) order.push(r);
       const rows = order.map(row => {
@@ -1200,7 +1201,9 @@
                 pill(g.text, 'given', { kind: 'again', id: g.id, slot: j });
                 pieces.push({ k: 'x', hit: { kind: 'drop', id: g.id }, w: cw * 1.8 });
               }
-              pill(row.more ? `another ${v.name}` : v.name, 'slot', slot);
+              // where one argument is left to name, the next answer is another of it
+              const one = row.args.filter(w => w.value === null || w.value === undefined).length === 1;
+              pill(row.more && one ? `another ${v.name}` : v.name, 'slot', slot);
             }
           } else if (v === null) word('_');
           else pill(v, row.no ? 'no' : 'given', row.goal ? null : { kind: 'again', id: row.id, slot: j });
