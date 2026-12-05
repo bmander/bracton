@@ -1,0 +1,92 @@
+case sec85 "Section 85: unemployment compensation"
+# Each worked by hand from the words of the section and the notes on the dates its text applies from.
+
+use rules.title26.sec62
+
+# (a), (b): all of it, from every payer: $6,000 from a State and $1,500 from the Railroad Retirement
+# Board, with $20,000 of wages
+event individual(ana) on 2025-04-15 attested by ana
+event income_item(ana, 2024, compensation, acme) = $20,000 on 2025-04-15 attested by ana
+event unemployment_compensation_85(ana, 2024, ny_labor) = $6,000 on 2025-04-15 attested by ana
+event unemployment_compensation_85(ana, 2024, rrb) = $1,500 on 2025-04-15 attested by ana
+expect unemployment_85(ana, 2024) = $7,500
+expect included_by_part_ii(ana, 2024, sec85) = $7,500
+expect gross_income(ana, 2024) = $27,500
+expect adjusted_gross_income(ana, 2024) = $27,500
+
+# (c), 2020: adjusted gross income of $52,000 with all of it, under $150,000, so $10,200 of $12,000 is
+# not gross income
+event individual(ben) on 2021-04-15 attested by ben
+event income_item(ben, 2020, compensation, acme) = $40,000 on 2021-04-15 attested by ben
+event unemployment_compensation_85(ben, 2020, ny_labor) = $12,000 on 2021-04-15 attested by ben
+expect agi_85c(ben, 2020) = $52,000
+expect excluded_2020_85(ben, ben, 2020) = $10,200
+expect included_by_part_ii(ben, 2020, sec85) = $1,800
+expect gross_income(ben, 2020) = $41,800
+
+# the adjusted gross income is figured with the deductions of section 62(a): $145,000 of wages and
+# $6,000 of it, less $2,000 put in an IRA, is $149,000, under $150,000, and none of it is included
+event individual(cal) on 2021-04-15 attested by cal
+event income_item(cal, 2020, compensation, acme) = $145,000 on 2021-04-15 attested by cal
+event unemployment_compensation_85(cal, 2020, ny_labor) = $6,000 on 2021-04-15 attested by cal
+assume deduction_219(cal, 2020) = $2,000
+expect agi_85c(cal, 2020) = $149,000
+expect included_by_part_ii(cal, 2020, sec85) = $0
+expect gross_income(cal, 2020) = $145,000
+expect adjusted_gross_income(cal, 2020) = $143,000
+
+# and with what section 86 includes: $140,000 of a pension and $3,000 of it, with $10,000 of social
+# security benefits, of which 85%, $8,500, is included; $151,500 is not under $150,000
+event individual(dee) on 2021-04-15 attested by dee
+event income_item(dee, 2020, pensions, county_plan) = $140,000 on 2021-04-15 attested by dee
+event unemployment_compensation_85(dee, 2020, ny_labor) = $3,000 on 2021-04-15 attested by dee
+event social_security_benefits_86(dee, 2020, ssa) = $10,000 on 2021-04-15 attested by dee
+expect included_by_part_ii(dee, 2020, sec86) = $8,500
+expect agi_85c(dee, 2020) = $151,500
+expect no excluded_2020_85(dee, dee, 2020)
+expect gross_income(dee, 2020) = $151,500
+
+# on a joint return, $10,200 for each spouse, of what each received: $8,000 and $10,200 of $15,000,
+# with $100,000 of wages; at $153,000, neither
+event joint_return(the_okafors, 2020) on 2021-04-15 attested by the_okafors
+event spouse_on_return(the_okafors, ada, 2020) on 2021-04-15 attested by the_okafors
+event spouse_on_return(the_okafors, obi, 2020) on 2021-04-15 attested by the_okafors
+event income_item(the_okafors, 2020, compensation, acme) = $100,000 on 2021-04-15 attested by the_okafors
+event unemployment_compensation_85(the_okafors, 2020, ny_labor) = $8,000 on 2021-04-15 attested by the_okafors
+event received_by_85(the_okafors, 2020, ny_labor) = ada on 2021-04-15 attested by the_okafors
+event unemployment_compensation_85(the_okafors, 2020, nj_labor) = $15,000 on 2021-04-15 attested by the_okafors
+event received_by_85(the_okafors, 2020, nj_labor) = obi on 2021-04-15 attested by the_okafors
+expect unemployment_of_85(the_okafors, ada, 2020) = $8,000
+expect excluded_2020_85(the_okafors, ada, 2020) = $8,000
+expect excluded_2020_85(the_okafors, obi, 2020) = $10,200
+expect included_by_part_ii(the_okafors, 2020, sec85) = $4,800
+expect gross_income(the_okafors, 2020) = $104,800
+
+event joint_return(the_lees, 2020) on 2021-04-15 attested by the_lees
+event spouse_on_return(the_lees, ann, 2020) on 2021-04-15 attested by the_lees
+event spouse_on_return(the_lees, bo, 2020) on 2021-04-15 attested by the_lees
+event income_item(the_lees, 2020, compensation, acme) = $130,000 on 2021-04-15 attested by the_lees
+event unemployment_compensation_85(the_lees, 2020, ny_labor) = $8,000 on 2021-04-15 attested by the_lees
+event received_by_85(the_lees, 2020, ny_labor) = ann on 2021-04-15 attested by the_lees
+event unemployment_compensation_85(the_lees, 2020, nj_labor) = $15,000 on 2021-04-15 attested by the_lees
+event received_by_85(the_lees, 2020, nj_labor) = bo on 2021-04-15 attested by the_lees
+expect agi_85c(the_lees, 2020) = $153,000
+expect included_by_part_ii(the_lees, 2020, sec85) = $23,000
+
+# in 2021, nothing is excluded
+event individual(eve) on 2022-04-15 attested by eve
+event unemployment_compensation_85(eve, 2021, ny_labor) = $12,000 on 2022-04-15 attested by eve
+expect included_by_part_ii(eve, 2021, sec85) = $12,000
+expect gross_income(eve, 2021) = $12,000
+
+# former (c), 2009: $2,400 of $3,000, whatever the income
+event individual(fay) on 2010-04-15 attested by fay
+event income_item(fay, 2009, compensation, acme) = $400,000 on 2010-04-15 attested by fay
+event unemployment_compensation_85(fay, 2009, ny_labor) = $3,000 on 2010-04-15 attested by fay
+expect included_by_part_ii(fay, 2009, sec85) = $600
+expect gross_income(fay, 2009) = $400,600
+
+# before 1987, part of it, by a formula not encoded
+event individual(gus) on 1986-04-15 attested by gus
+event unemployment_compensation_85(gus, 1985, ny_labor) = $3,000 on 1986-04-15 attested by gus
+expect undecided included_by_part_ii(gus, 1985, sec85) because "before 1987"

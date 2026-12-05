@@ -38,17 +38,21 @@ What a case takes from Direct File, and why:
   the filer, citizenship, study, disability, support and gross income as far as Direct File asks
   them, and a release of the claim to a child of parents apart (section 152(e)); that the filer paid
   most of the cost of keeping up the home; what a K-12 educator paid for the work, which section
-  162(a) allows and section 62(a)(2)(D) limits; for the earned income credit, the wages, interest,
+  162(a) allows and section 62(a)(2)(D) limits; unemployment compensation, less what was repaid;
+  social security benefits, as the net of box 5 that Direct File asks (where that is less than
+  nothing, as repaid); tax-exempt interest, as a State's bond, since Direct File does not ask
+  whose; for the earned income credit, the wages, interest,
   valid SSNs, a qualifying child for it and whether listed with a valid SSN, and living apart from a
   spouse. With no business, REIT dividends or partnership income stated, section 199A's deduction
   is worked out as nothing;
-- **assumed at Direct File's figure**, where the law is not encoded here: what part II includes of
-  unemployment compensation and social security benefits (sections 85 and 86), the deductions of
+- **assumed at Direct File's figure**, where the law is not encoded here: the deductions of
   sections 221 and 223;
 - **expected at Direct File's figure**: gross income, adjusted gross income, the standard
   deduction, taxable income, and the tax, which section 3's Tax Table gives under $100,000 (over it
   the tax is figured to the cent and Direct File shows it in whole dollars, so it is expected within
-  $0.50); the head of a household and the surviving spouse; the earned income credit, which section
+  $0.50); what sections 85 and 86 include (Direct File rounds the part of social security benefits to
+  whole dollars, and section 86 does not, so that, gross income, adjusted gross income and taxable
+  income are expected to within $0.50 where there are benefits); the head of a household and the surviving spouse; the earned income credit, which section
   32(f)'s table gives: an amount where Direct File allows one, nothing where only the income is too
   much or too little, and none where the filer is not eligible; and for each member, whether a
   qualifying child, and whether a dependent (but not for a member without a TIN, whom Direct File

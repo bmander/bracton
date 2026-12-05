@@ -383,11 +383,12 @@ fn each_question_says_the_way_down_to_it() {
             }
             assert_eq!(steps.last().unwrap()["label"], q["needed_by"]["label"]);
         }
-        // the first concludes the goal; wages are come to by way of gross income
+        // the first concludes the goal; wages are come to by way of section 62's individual, who has
+        // something gross income is worked out from in the year: the items of section 61
         let wages = r["questions"].as_array().unwrap().iter()
             .find(|q| q["key"] == json!("income_item(you, 2018, compensation, ?)")).unwrap();
         let way = chain(wages);
-        assert!(way.contains(&"sec61/61(a)".to_string()), "{:?}", way);
+        assert!(way.contains(&"sec62/individual".to_string()) && way.contains(&"sec61/items".to_string()), "{:?}", way);
         assert_eq!(way.last().unwrap(), "sec61/61(a)(1)");
     })
 }

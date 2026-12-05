@@ -32,8 +32,10 @@ event income_item(couple, 2024, compensation, employers) = $47,000 on 2025-04-15
 event educator_hours(couple, spouse, 2024) = 900 on 2025-04-15 attested by couple
 event educator_paid(couple, spouse, 2024, classroom) = $300 on 2025-04-15 attested by couple
 
+# unemployment compensation, less what was repaid in the year (Direct File's line 7 of Schedule 1)
+event unemployment_compensation_85(couple, 2024, payers) = $300 on 2025-04-15 attested by couple
+
 # what Direct File works out under law not encoded here
-assume included_by_part_ii(couple, 2024, sec85) = $300 because "Direct File's unemploymentCompensation"
 assume deduction_221(couple, 2024) = $2,500 because "Direct File's student loan interest deduction"
 
 # what section 32 asks
@@ -48,4 +50,5 @@ expect adjusted_gross_income(couple, 2024) = $44,500
 expect standard_deduction(couple, 2024) = $29,200
 expect taxable_income(couple, 2024) = $15,300
 expect tax_imposed(couple, 2024) = $1,533
+expect included_by_part_ii(couple, 2024, sec85) = $300
 expect credit(couple, 2024, sec32) = $0

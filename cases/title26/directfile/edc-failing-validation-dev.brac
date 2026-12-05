@@ -18,6 +18,10 @@ event born(primary) = 1992-02-09 on 2025-04-15 attested by primary
 # the items of income (Direct File's lines 1z, 2b, 5b and 8)
 event income_item(primary, 2024, compensation, employers) = $17,400 on 2025-04-15 attested by primary
 
+# Direct File asks only the net benefits of box 5 of Form SSA-1099 or RRB-1099: those paid, less
+# those repaid (line 6a)
+event social_security_benefits_86(primary, 2024, ssa) = $20 on 2025-04-15 attested by primary
+
 # what section 32 asks
 # Direct File serves only those who lived all the year in a state it serves
 event abode_in_us_over_half(primary, 2024) on 2025-04-15 attested by primary
@@ -25,9 +29,10 @@ event tins_on_return_32(primary, 2024) on 2025-04-15 attested by primary
 event wages_includible(primary, 2024) = $17,400 on 2025-04-15 attested by primary
 
 # what Direct File works out, and Bracton should
-expect gross_income(primary, 2024) = $17,400
-expect adjusted_gross_income(primary, 2024) = $17,400
+expect gross_income(primary, 2024) = $17,400 within $0.50
+expect adjusted_gross_income(primary, 2024) = $17,400 within $0.50
 expect standard_deduction(primary, 2024) = $14,600
-expect taxable_income(primary, 2024) = $2,800
+expect taxable_income(primary, 2024) = $2,800 within $0.50
 expect tax_imposed(primary, 2024) = $281
+expect included_by_part_ii(primary, 2024, sec86) = $0 within $0.50
 expect credit(primary, 2024, sec32) = $89

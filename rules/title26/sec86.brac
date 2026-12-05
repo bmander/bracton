@@ -1,0 +1,321 @@
+public sec86 "Social security and tier 1 railroad retirement benefits: 26 U.S.C. 86 (United States Code, 2024 edition, pages 508 to 512)"
+# Section 86 of the income tax, as the 2024 edition prints it: the part of social security and tier 1
+# railroad retirement benefits that gross income includes, from the taxpayer's modified adjusted
+# gross income and half the benefits, over the base amount and the adjusted base amount. Section 61
+# adds what it includes to gross income (sec61.brac). The text ends on page 510; the pages after are
+# its notes.
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1: the benefits are those of both spouses.
+#
+# What is decided, for an individual, for a taxable year beginning after 1986:
+#   - the social security benefits received during the year (d), less what was repaid during it;
+#   - whether the taxpayer is one (b) describes, from the modified adjusted gross income, figured as
+#     (b)(2) says, and half the benefits, over the base amount (c)(1);
+#   - what (a)(1) includes: the lesser of half the benefits and half of that excess; and, from 1994,
+#     what (a)(2) includes instead where the sum is over the adjusted base amount (c)(2);
+#   - that nothing is included of the benefits of a taxpayer (b) does not describe, or where none
+#     are left once those repaid are taken off.
+# Left an open issue:
+#   - a taxable year beginning before 1987, which sec62.brac does not work out adjusted gross income
+#     for;
+#   - a taxpayer that is not an individual, as an estate or a trust, whose adjusted gross income
+#     section 62 does not define;
+#   - a lump-sum payment the taxpayer elects to have (e) limit, which asks what the payment would have
+#     added to the gross income of each earlier year it is attributable to;
+#   - the base amount of a married taxpayer who files separately and did not live apart from the
+#     spouse all year, but whose spouse was away from a household of the taxpayer's for the last
+#     half of it: section 7703(b) may treat the taxpayer as not married, and whether it does turns
+#     on a deduction for a child under section 151, which turns on gross income again;
+#   - a taxpayer with a qualified performing artist on the return: section 62(b) tests the artist by
+#     adjusted gross income with what this section includes, and (b)(2) takes the artist's deduction
+#     off modified adjusted gross income, so each waits on the other.
+#
+# Read into the text, where it does not say so in words:
+#   - the benefits received less those repaid (d)(2)(A) are not less than nothing: a repayment over
+#     what was received is what (d)(2)(B) speaks of, a deduction under section 165 (not encoded);
+#   - (b)(2)'s adjusted gross income is figured from gross income's items, with what part II includes
+#     but for this section, all the unemployment compensation (section 85(c) disregarded; in 2009,
+#     less what former section 85(c) excluded, which the list did not name), and what sections 135,
+#     137, 911, 931 and 933 exclude; less every deduction section 62(a) lists but section 221's (and
+#     section 222's, former paragraph (18), which the list named from 2002 to 2020, the years the
+#     deduction was allowed). Section 199's deduction, which the list named from 2005 to 2017, is
+#     not among section 62's (not encoded);
+#   - interest "exempt from tax" is interest the subtitle excludes from gross income, but under
+#     section 135, which (b)(2)(A) has disregarded already: interest on a State or local bond under
+#     section 103, and an exempt-interest dividend of a mutual fund, which section 852(b)(5) treats as
+#     such interest (stated as the dividend's exclusion under :sec852, sec61.brac);
+#   - the 1993 amendment, which added (a)(2) and (c)(2), applies to taxable years beginning after
+#     1993; (a)(1) and (c)(1) read as they do now since 1987, but for the words of (c)(1)'s marital
+#     test, which the 1986 amendment rewrote to name section 7703;
+#   - "married as of the close of the taxable year (within the meaning of section 7703)" is section
+#     7703(a)'s test (sec7703.brac); where 7703(b) may apply, the base amount is left open (above).
+# Taken as stated (stubs, until their sections are encoded): what a section of part II other than 85
+# and 86 includes, and what sections 135 and 137 exclude (sec61.brac); the deductions section 62(a)
+# lists from other sections (sec62.brac). Taken as the taxpayer states them: the benefits received
+# and repaid, as Form SSA-1099 or RRB-1099 shows them; that the spouses lived apart all year; the
+# election of (e).
+# Not encoded: (f), which treats a benefit as a pension or annuity for sections 22, 32, 219 and 911
+# (sec22.brac states such amounts as received; sec32.brac takes earned income as stated); the notes,
+# but for the effective dates of amendments.
+
+use rules.title26.elsewhere            # 911, 931 and 933
+use rules.title26.sec1                 # joint returns
+use rules.title26.sec61                # gross income's items; what part II includes; exclusions
+use rules.title26.sec62                # an individual; the deductions of section 62(a)
+use rules.title26.sec7703              # who is married
+use rules.title26.sec85                # unemployment compensation
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/86"
+
+types Taxpayer: party, Year: number, Amount: USD,
+    Source: symbol "who paid it: the Social Security Administration, the Railroad Retirement Board; any name that tells it apart, such as ssa"
+
+# ---- what the taxpayer states
+
+fact social_security_benefits_86(Taxpayer, Year, Source) = Amount
+    "the social security benefits the taxpayer received during the taxable year from the payer: amounts received by reason of entitlement to a monthly benefit under title II of the Social Security Act, or to a tier 1 railroad retirement benefit (section 86(d)(1) and (4)); with the part of a workmen's compensation benefit equal to a reduction of a social security benefit by reason of it (d)(3); a check delivered early, before the end of the month it is for, as received in the month after (d)(5); as box 3 of Form SSA-1099, or box 5 of Form RRB-1099, shows them"
+    asks "In {Year}, did {Taxpayer} receive social security benefits, or tier 1 railroad retirement benefits? From each payer, how much was paid (box 3 of Form SSA-1099)."
+    attested by Taxpayer
+fact benefits_repaid_86(Taxpayer, Year, Source) = Amount
+    "the social security benefits the taxpayer repaid to the payer during the taxable year, whether or not received in it (section 86(d)(2)(A)), as box 4 of Form SSA-1099 shows them"
+    asks "In {Year}, did {Taxpayer} repay any social security benefits to {Source}? How much (box 4 of Form SSA-1099)." or "None"
+    attested by Taxpayer
+fact lived_apart_86(Taxpayer, Year) "the taxpayer and his spouse lived apart at all times during the taxable year"
+    asks "Did {Taxpayer} live apart from {Taxpayer's} spouse at all times during {Year}?" or "No"
+    attested by Taxpayer
+fact elects_86e(Taxpayer, Year)
+    "the taxpayer elects under subsection (e) for the taxable year, to limit what is included of a lump-sum payment of benefits attributable to earlier taxable years"
+    attested by Taxpayer
+
+# ---- what the section works out
+
+term included_86(Taxpayer, Year) = Amount "what this section includes in gross income for the taxable year"
+term benefits_86(Taxpayer, Year) = Amount
+    "the social security benefits received during the taxable year, reduced by those repaid during it (section 86(d))"
+term magi_86(Taxpayer, Year) = Amount "modified adjusted gross income (section 86(b)(2))"
+term exempt_interest_86(Taxpayer, Year) = Amount "interest received or accrued during the taxable year which is exempt from tax"
+term combined_86(Taxpayer, Year) = Amount
+    "the modified adjusted gross income plus one-half of the benefits: the amount determined under subsection (b)(1)(A)"
+term base_86(Taxpayer, Year) = Amount "the base amount (section 86(c)(1))"
+term adjusted_base_86(Taxpayer, Year) = Amount "the adjusted base amount (section 86(c)(2))"
+term zero_base_86(Taxpayer, Year)
+    "a taxpayer (c)(1)(C) describes: married at the close of the year, not filing a joint return, and not living apart from the spouse all year"
+term amount_a1_86(Taxpayer, Year) = Amount "the amount determined under paragraph (1) of subsection (a)"
+
+# ---- (d): the benefits
+
+rule 86(d) "the benefits received, reduced by any repaid during the year"
+    cites 86(d)(1) "the term ""social security benefit"" means any amount received by the taxpayer by reason of entitlement to"
+    cites 86(d)(1)(A) "a monthly benefit under title II of the Social Security Act, or"
+    cites 86(d)(1)(B) "a tier 1 railroad retirement benefit"
+    cites 86(d)(2)(A) "the amount of social security benefits received during any taxable year shall be reduced by any repayment made by the taxpayer during the taxable year of a social security benefit previously received by the taxpayer (whether or not such benefit was received during the taxable year)"
+    cites 86(d)(3) "the term ""social security benefit"" includes that portion of such benefit received under the workmen's compensation act which equals such reduction"
+    cites 86(d)(5) "the benefits involved shall be deemed to have been received in the succeeding calendar month"
+    benefits_86(T, Y) = max($0, Received - Repaid)
+    when
+        social_security_benefits_86(T, Y, _) = _
+        Received = sum of social_security_benefits_86(T, Y, _)
+        Repaid = sum of benefits_repaid_86(T, Y, _)
+
+# ---- (b): the taxpayers (a) applies to
+
+rule 86(b)(2) "modified adjusted gross income: adjusted gross income without this section and the others named, with interest exempt from tax"
+    cites "the term ""modified adjusted gross income"" means adjusted gross income"
+    cites 86(b)(2)(A) "determined without regard to this section and sections 85(c), 135, 137, 221, 911, 931, and 933, and"
+    cites 86(b)(2)(B) "increased by the amount of interest received or accrued by the taxpayer during the taxable year which is exempt from tax"
+    cites 62(a) "gross income minus the following deductions"
+    magi_86(T, Y) = max($0, Otherwise + Unemployment - Excluded2009 + Excluded) - Listed + Exempt
+    when
+        benefits_86(T, Y) = _
+        individual_62(T, Y)
+        included_otherwise_61(T, Y) = Otherwise
+        Unemployment = sum of unemployment_85(T, Y)
+        Excluded2009 = sum of excluded_2009_85(T, _, Y)
+        Excluded = sum of excluded_under(T, Y, _, _, S) where S = :sec135 or S = :sec137
+        Listed = sum of deduction_62(T, Y, P) where P != :a17 and P != :a18
+        exempt_interest_86(T, Y) = Exempt
+
+rule 86(b)(2)(B) "interest exempt from tax: what the subtitle excludes of interest, but under section 135, and exempt-interest dividends"
+    cites "interest received or accrued by the taxpayer during the taxable year which is exempt from tax"
+    cites 103(a) "gross income does not include interest on any State or local bond"
+    exempt_interest_86(T, Y) = Interest + Dividends
+    when
+        benefits_86(T, Y) = _
+        Interest = sum of excluded_under(T, Y, :interest, _, S) where S != :sec135
+        Dividends = sum of excluded_under(T, Y, :dividends, _, :sec852)
+
+rule 86(b)(1) "modified adjusted gross income, plus half the benefits"
+    cites 86(b)(1)(A) "the sum of"
+    cites 86(b)(1)(A)(i) "the modified adjusted gross income of the taxpayer for the taxable year, plus"
+    cites 86(b)(1)(A)(ii) "one-half of the social security benefits received during the taxable year"
+    combined_86(T, Y) = Income + Benefits / 2
+    when
+        benefits_86(T, Y) = Benefits
+        Benefits > $0
+        magi_86(T, Y) = Income
+
+# ---- (a): what is included
+
+rule 86(a)(1) "the lesser of half the benefits and half the excess over the base amount"
+    cites "Except as provided in paragraph (2), gross income for the taxable year of any taxpayer described in subsection (b) (notwithstanding section 207 of the Social Security Act) includes social security benefits in an amount equal to the lesser of"
+    cites 86(a)(1)(A) "one-half of the social security benefits received during the taxable year, or"
+    cites 86(a)(1)(B) "one-half of the excess described in subsection (b)(1)"
+    cites 86(b)(1) "A taxpayer is described in this subsection if"
+    cites 86(b)(1)(A) "exceeds"
+    cites 86(b)(1)(B) "the base amount"
+    amount_a1_86(T, Y) = min(Benefits / 2, (Combined - Base) / 2)
+    when
+        combined_86(T, Y) = Combined
+        base_86(T, Y) = Base
+        Combined > Base
+        benefits_86(T, Y) = Benefits
+
+rule 86(a)(1)-included "from 1987, what paragraph (1) determines"
+    cites 86(a)(1) "includes social security benefits in an amount equal to the lesser of"
+    cites PL98-21.121(g) "shall apply to benefits received after December 31, 1983, in taxable years ending after such date"
+    included_86(T, Y) = Amount
+    when
+        amount_a1_86(T, Y) = Amount
+        Y >= 1987
+
+rule 86(a)(2) "from 1994, over the adjusted base amount: 85 percent of that excess, and the lesser of paragraph (1) and half the difference of the base amounts, up to 85 percent of the benefits"
+    overrides 86(a)(1)-included
+    cites "In the case of a taxpayer with respect to whom the amount determined under subsection (b)(1)(A) exceeds the adjusted base amount, the amount included in gross income under this section shall be equal to the lesser of"
+    cites 86(a)(2)(A) "the sum of"
+    cites 86(a)(2)(A)(i) "85 percent of such excess, plus"
+    cites 86(a)(2)(A)(ii) "the lesser of the amount determined under paragraph (1) or an amount equal to one-half of the difference between the adjusted base amount and the base amount of the taxpayer, or"
+    cites 86(a)(2)(B) "85 percent of the social security benefits received during the taxable year"
+    cites PL103-66.13215(d) "shall apply to taxable years beginning after December 31, 1993"
+    included_86(T, Y) = min((Combined - Adjusted) * 85% + min(First, (Adjusted - Base) / 2), Benefits * 85%)
+    when
+        combined_86(T, Y) = Combined
+        adjusted_base_86(T, Y) = Adjusted
+        Combined > Adjusted
+        Y >= 1994
+        amount_a1_86(T, Y) = First
+        base_86(T, Y) = Base
+        benefits_86(T, Y) = Benefits
+
+rule not-described "nothing, of the benefits of a taxpayer (b) does not describe"
+    cites 86(b)(1) "A taxpayer is described in this subsection if"
+    included_86(T, Y) = $0
+    when
+        combined_86(T, Y) = Combined
+        base_86(T, Y) = Base
+        Combined <= Base
+        Y >= 1987
+
+rule no-benefits "nothing, where none were received, or as many were repaid"
+    cites 86(a)(1)(A) "one-half of the social security benefits received during the taxable year"
+    cites 86(d)(2)(A) "shall be reduced by any repayment made by the taxpayer during the taxable year"
+    included_86(T, Y) = $0
+    when
+        benefits_86(T, Y) = $0
+
+rule to-gross-income "what this section includes, for section 61"
+    cites 86(a)(1) "gross income for the taxable year of any taxpayer described in subsection (b)"
+    cites 61(b) "For items specifically included in gross income, see part II (sec. 71 and following)"
+    included_by_part_ii(T, Y, :sec86) = Amount
+    when
+        included_86(T, Y) = Amount
+
+rule before-1987 "before 1987: adjusted gross income is not worked out"
+    cites PL98-21.121(g) "shall apply to benefits received after December 31, 1983, in taxable years ending after such date"
+    included_86(T, Y) = unencoded
+    when
+        benefits_86(T, Y) = Benefits
+        Benefits > $0
+        Y < 1987
+
+rule not-an-individual "a taxpayer that is not an individual, whose adjusted gross income section 62 does not define"
+    cites 86(a)(1) "gross income for the taxable year of any taxpayer"
+    included_86(T, Y) = unencoded
+    when
+        benefits_86(T, Y) = Benefits
+        Benefits > $0
+        not individual_62(T, Y)
+
+rule 86(e) "a lump-sum payment the taxpayer elects to have (e) limit (not encoded)"
+    cites 86(e)(1) "the amount included in gross income under this section for the taxable year by reason of the receipt of such portion shall not exceed the sum of the increases in gross income under this chapter for prior taxable years which would result solely from taking into account such portion in the taxable years to which it is attributable"
+    included_86(T, Y) = unencoded
+    when
+        benefits_86(T, Y) = Benefits
+        Benefits > $0
+        elects_86e(T, Y)
+
+rule performing-artist "with a performing artist on the return: section 62(b) and (b)(2) each wait on the other"
+    cites 86(b)(2)(A) "determined without regard to this section"
+    cites 62(b)(1)(C) "the adjusted gross income of such individual for the taxable year (determined without regard to subsection (a)(2)(B)) does not exceed $16,000"
+    included_86(T, Y) = unencoded
+    when
+        benefits_86(T, Y) = Benefits
+        Benefits > $0
+        performing_arts_pay(T, _, Y, _) = _
+
+# ---- (c): the base amount and the adjusted base amount
+
+rule 86(c)(1)(A) "$25,000"
+    cites "except as otherwise provided in this paragraph, $25,000"
+    base_86(T, Y) = $25,000
+    when
+        benefits_86(T, Y) = _
+        not joint_return(T, Y)
+        not zero_base_86(T, Y)
+
+rule 86(c)(1)(B) "$32,000 on a joint return"
+    cites "$32,000 in the case of a joint return"
+    base_86(T, Y) = $32,000
+    when
+        benefits_86(T, Y) = _
+        joint_return(T, Y)
+
+rule 86(c)(1)(C) "zero, for one married who files separately and did not live apart from the spouse all year"
+    cites "zero in the case of a taxpayer who"
+    base_86(T, Y) = $0
+    when
+        zero_base_86(T, Y)
+
+rule 86(c)(1)(C)-who "married at the close of the year, not filing jointly, not living apart all year"
+    cites 86(c)(1)(C)(i) "is married as of the close of the taxable year (within the meaning of section 7703) but does not file a joint return for such year, and"
+    cites 86(c)(1)(C)(ii) "does not live apart from his spouse at all times during the taxable year"
+    zero_base_86(T, Y)
+    when
+        benefits_86(T, Y) = _
+        married_7703a(T, Y)
+        not joint_return(T, Y)
+        not lived_apart_86(T, Y)
+
+rule 7703(b)-open "the base amount of one section 7703(b) may treat as not married: left open"
+    cites 7703(b) "such individual shall not be considered as married"
+    cites 86(c)(1)(C)(i) "within the meaning of section 7703"
+    base_86(T, Y) = unencoded
+    when
+        zero_base_86(T, Y)
+        benefits_86(T, Y) = Benefits
+        Benefits > $0
+        spouse_away_last_half(T, _, Y)
+        not files_as_married_separately(T, Y)
+
+rule 86(c)(2)(A) "$34,000"
+    cites "except as otherwise provided in this paragraph, $34,000"
+    adjusted_base_86(T, Y) = $34,000
+    when
+        benefits_86(T, Y) = _
+        not joint_return(T, Y)
+        not zero_base_86(T, Y)
+
+rule 86(c)(2)(B) "$44,000 on a joint return"
+    cites "$44,000 in the case of a joint return"
+    adjusted_base_86(T, Y) = $44,000
+    when
+        benefits_86(T, Y) = _
+        joint_return(T, Y)
+
+rule 86(c)(2)(C) "zero, for the taxpayer (c)(1)(C) describes"
+    cites "zero in the case of a taxpayer described in paragraph (1)(C)"
+    adjusted_base_86(T, Y) = $0
+    when
+        zero_base_86(T, Y)

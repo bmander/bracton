@@ -23,8 +23,9 @@ event days_present(primary, 2024) = 366 on 2025-04-15 attested by primary
 event income_item(primary, 2024, compensation, employers) = $35,000 on 2025-04-15 attested by primary
 event income_item(primary, 2024, interest, payers) = $150 on 2025-04-15 attested by primary
 
-# what Direct File works out under law not encoded here
-assume included_by_part_ii(primary, 2024, sec86) = $2,040 because "Direct File's taxableSocialSecurityBenefits"
+# Direct File asks only the net benefits of box 5 of Form SSA-1099 or RRB-1099: those paid, less
+# those repaid (line 6a)
+event social_security_benefits_86(primary, 2024, ssa) = $2,400 on 2025-04-15 attested by primary
 
 # what section 32 asks
 # Direct File serves only those who lived all the year in a state it serves
@@ -33,9 +34,10 @@ event wages_includible(primary, 2024) = $35,000 on 2025-04-15 attested by primar
 event disqualified_item(primary, 2024, interest_dividends) = $150 on 2025-04-15 attested by primary
 
 # what Direct File works out, and Bracton should
-expect gross_income(primary, 2024) = $37,190
-expect adjusted_gross_income(primary, 2024) = $37,190
+expect gross_income(primary, 2024) = $37,190 within $0.50
+expect adjusted_gross_income(primary, 2024) = $37,190 within $0.50
 expect standard_deduction(primary, 2024) = $16,550
-expect taxable_income(primary, 2024) = $20,640
+expect taxable_income(primary, 2024) = $20,640 within $0.50
 expect tax_imposed(primary, 2024) = $2,243
+expect included_by_part_ii(primary, 2024, sec86) = $2,040 within $0.50
 expect no credit(primary, 2024, sec32)
