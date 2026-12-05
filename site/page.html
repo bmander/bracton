@@ -988,7 +988,13 @@
       and what was answered no. */
   function saidOf(L) {
     const r = L.result, year = yearOf(L.goal), by = new Map();
-    const telling = args => args.filter(a => a !== null && a !== 'you' && a !== year).map(a => String(a).replace(/_/g, ' ')).join(', ');
+    // the arguments that tell an answer apart: not you, nor the goal's year; one left open, as ?, but
+    // not at the end, where it goes without saying
+    const telling = args => {
+      const out = args.filter(a => a !== 'you' && a !== year).map(a => a === null ? '?' : String(a).replace(/_/g, ' '));
+      while (out.length && out[out.length - 1] === '?') out.pop();
+      return out.join(', ');
+    };
     const of = pred => { if (!by.has(pred)) by.set(pred, { pred, rows: [], nos: [] }); return by.get(pred); };
     for (const f of (r && r.facts) || []) of(f.pred).rows.push({ label: telling(f.args), value: f.value === null ? 'yes' : String(f.value) });
     for (const d of L.denied) {

@@ -1003,43 +1003,52 @@
         if (a) saidBox(s, a, FS, LH, cw);
       }
     }
-    /** A box under a declaration's first line, over what it says of the fact and the question it
-        asks, down to who attests it: a line for each answer, its arguments and its value; and what was
-        answered no, on as many lines as the box has room for. */
+    /** A box over a declaration, under its first line and no further than the block goes: what the
+        ledger says of the fact, each answer by what tells it apart and its value, and what was answered
+        no, run on from one to the next and wrapped to the lines there are, the last cut short if they
+        do not all fit. */
     function saidBox(s, a, FS, LH, cw) {
-      const x = CODE_L + 2 * cw, w = SHEET - CODE_R - x, chars = Math.floor((w - 16) / cw);
-      let room = 0;
-      for (const line of s.lines.slice(1)) {
-        if (/^\s*(attested|cites)\b/.test(s.block.lines[line.n] || '') && line.n > 0) break;
-        room++;
-      }
-      const lines = a.rows.map(r => [r.label || r.value, r.label ? r.value : '']);
+      const x = CODE_L + 2 * cw, w = SHEET - CODE_R - x, chars = Math.floor((w - 14) / cw);
+      const room = Math.max(1, s.lines.length - 1);
+      // each entry its words, each word [text, style]: b for a value, s for what was answered no
+      const words = (text, style) => text.split(' ').filter(Boolean).map(t => [t, style]);
+      const entries = a.rows.map(r => r.label ? [...words(r.label + ':', ''), ...words(r.value, 'b')] : words(r.value, 'b'));
       if (a.nos.length) {
-        // no, to all of it; or no, to each of these, wrapped to the room left, the last cut short
-        const words = a.nos.some(n => !n) ? ['no'] : ['no:', ...a.nos.map((n, i) => n + (i < a.nos.length - 1 ? ',' : ''))];
-        const most = Math.max(1, room - lines.length);
-        const nos = [];
-        for (const word of words) {
-          const last = nos[nos.length - 1];
-          if (last !== undefined && last.length + 1 + word.length <= chars) nos[nos.length - 1] = last + ' ' + word;
-          else nos.push(word);
-        }
-        if (nos.length > most) { nos.length = most; nos[most - 1] = nos[most - 1].slice(0, chars - 1).replace(/,?$/, '…'); }
-        for (const t of nos) lines.push([t, '', true]);
+        const nos = [...new Set(a.nos)];
+        entries.push(nos.includes('') ? [['no', 's']] : [['no:', 's'], ...nos.flatMap((n, i) => words(n + (i < nos.length - 1 ? ';' : ''), 's'))]);
       }
-      if (!lines.length) return;
-      const top = s.y + LH + 2, h = Math.max(lines.length * LH + 10, room * LH - 4);
-      ctx.fillStyle = colors['trail-said']; ctx.strokeStyle = colors['trail-said-ink']; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect(x, top, w, h, 4); ctx.fill(); ctx.stroke();
-      ctx.font = `400 ${FS}px ${MONO}`;
-      lines.forEach(([left, right, no], i) => {
-        const y = top + 5 + LH * (i + 0.78);
-        ctx.fillStyle = no ? colors['sheet-soft'] : colors['sheet-ink'];
-        ctx.textAlign = 'left';
-        ctx.fillText(left.length > chars - right.length - 2 ? left.slice(0, Math.max(1, chars - right.length - 3)) + '…' : left, x + 8, y);
-        if (right) { ctx.textAlign = 'right'; ctx.font = `600 ${FS}px ${MONO}`; ctx.fillText(right, x + w - 8, y); ctx.font = `400 ${FS}px ${MONO}`; }
+      const lines = [[]];
+      let len = 0;
+      for (const entry of entries) entry.forEach((word, j) => {
+        const sep = len === 0 ? '' : j === 0 ? '  ·  ' : ' ';
+        if (len && len + sep.length + word[0].length > chars) { lines.push([]); len = 0; }
+        const gap = len === 0 ? '' : sep;
+        lines[lines.length - 1].push([gap, word[0], word[1]]);
+        len += gap.length + word[0].length;
       });
+      if (lines.length > room) {               // more than there is room for: the last line cut short
+        lines.length = room;
+        const last = lines[room - 1];
+        let n = last.reduce((m, [g, t]) => m + g.length + t.length, 0);
+        while (last.length > 1 && n + 2 > chars) { const [g, t] = last.pop(); n -= g.length + t.length; }
+        last.push([' ', '…', 's']);
+      }
+      const top = s.y + LH, h = room * LH;
+      ctx.fillStyle = colors['trail-said']; ctx.strokeStyle = colors['trail-said-ink']; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(x, top + 1, w, h - 2, 3); ctx.fill(); ctx.stroke();
       ctx.textAlign = 'left';
+      lines.forEach((line, i) => {
+        let at = x + 7;
+        const y = top + LH * (i + 0.74);
+        for (const [gap, text, style] of line) {
+          if (gap.trim()) { ctx.font = `400 ${FS}px ${MONO}`; ctx.fillStyle = colors['trail-said-ink']; ctx.fillText(gap, at, y); }
+          at += gap.length * cw;
+          ctx.font = `${style === 'b' ? 600 : 400} ${FS}px ${MONO}`;
+          ctx.fillStyle = style === 's' ? colors['sheet-soft'] : colors['sheet-ink'];
+          ctx.fillText(text, at, y);
+          at += text.length * cw;
+        }
+      });
     }
 
     /** A thread from the words on the page to the cite on the sheet, for each cite that is lit. */
