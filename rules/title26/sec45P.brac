@@ -5,15 +5,25 @@ public sec45P "Employer wage credit for employees who are active duty members of
 #
 # A taxable year is named by the calendar year it begins in, as in section 1.
 # What is decided: a taxable year beginning after 2015, when the amendments of Pub. L. 114-113,
-# section 122(b) opened the credit to any employer (the note on page 295). Left an open issue: an
-# earlier year, when only eligible small business employers had it.
+# section 122(b) opened the credit to any employer (the note on page 295); and a taxable year
+# beginning after June 17, 2008 and before 2016, when only eligible small business employers had
+# it. For the earlier rule the employer states its average number of employees on business days
+# and whether its written plan provides eligible differential wage payments to every qualified
+# employee. Both are required to establish eligibility; either known failure rules out the credit.
+# The 2015 amendment extended the credit permanently to payments after 2014; previous extensions
+# covered the years back to enactment. No credit for a year ending on or before June 17, 2008.
+# Left an open issue: a year that spans that date, since the annual payment totals do not
+# distinguish payments before and after enactment (unless the employer is ineligible anyway).
 # Not encoded, and taken as stated: what are differential wage payments (section 3401(h)(2)); who
-# is a qualified employee (91 days' employment); the order of (d)(1); the aggregation of (b)(3) and
-# the rules of section 52 that (e) applies. Subsection (c), which reduces other credits for the same
-# pay, is for those credits to apply.
+# is a qualified employee (91 days' employment); the order of (d)(1); the aggregation of (b)(3)
+# (the historical employer facts and differential pay are taken as stated for a single employer
+# after that aggregation); and the rules of section 52 that (e) applies. Subsection (c), which
+# reduces other credits for the same pay, is for those credits to apply.
 
 use rules.title26.elsewhere
 
+link "PL110-245.*" "https://www.govinfo.gov/content/pkg/PLAW-110publ245/html/PLAW-110publ245.htm"
+link "former45P.*" "https://www.govinfo.gov/content/pkg/USCODE-2014-title26/html/USCODE-2014-title26-subtitleA-chap1-subchapA-partIV-subpartD-sec45P.htm"
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
 link ".*" "https://www.law.cornell.edu/uscode/text/26/45P"
@@ -26,6 +36,12 @@ fact differential_wages(Employer, Worker, Year) = Amount
     defined in 3401(h)(2), 45P(b)(2)
 fact userra_order(Employer, Year)
     "a taxable year in which the employer is under a final order, judgment or other process of a district court under 38 U.S.C. 4323 for a violation of chapter 43 of title 38"
+    attested by Employer
+fact average_employees_45P(Employer, Year) = Employees: number
+    "the average number of employees employed on business days during the taxable year, treating the persons of former subsection (b)(3)(B) as a single employer"
+    attested by Employer
+fact written_plan_45P(Employer, Year) = Provides: yes_or_no
+    "whether under a written plan the employer provides eligible differential wage payments to every qualified employee for the taxable year"
     attested by Employer
 
 rule 45P(b)(1) "for each employee, the differential wage payments up to $20,000"
@@ -40,11 +56,13 @@ rule 45P(d) "no credit in a year under an order for violating reemployment right
     barred_45P(E, Y)
     when
         userra_order(E, Then)
+        first_day(E, Then) = Began
+        Began > 2008-06-17
         differential_wages(E, _, Y) = _
         Y >= Then
         Y <= Then + 2
 
-rule 45P-not-settled "a year before 2016: an open issue"
+rule 45P-not-settled "a year before 2016: applicability or small-employer eligibility not settled"
     business_credit(E, Y, :sec45P) = unencoded
     when
         eligible_payments_45P(E, Y, _) = _
@@ -60,3 +78,61 @@ rule 45P(a) "20 percent of the sum of the eligible payments"
         Y >= 2016
         not barred_45P(E, Y)
         Total = sum of eligible_payments_45P(E, Y, _)
+
+# The small-employer requirement as it stood before the amendments of Pub. L. 114-113, section
+# 122(b), which apply to taxable years beginning after December 31, 2015.
+
+rule former45P(b)(3)(A) "an eligible small business employer: fewer than 50 employees on average and a written plan for every qualified employee"
+    cites former45P(b)(3)(A)(i) "employed an average of less than 50 employees on business days during such taxable year"
+    cites former45P(b)(3)(A)(ii) "under a written plan of the employer, provides eligible differential wage payments to every qualified employee of the employer"
+    eligible_small_employer_45P(E, Y)
+    when
+        average_employees_45P(E, Y) = N
+        Y < 2016
+        N < 50
+        written_plan_45P(E, Y) = yes
+
+rule former45P(a) "the 20 percent credit for an eligible small business employer before 2016"
+    overrides 45P-not-settled
+    cites "in the case of an eligible small business employer"
+    cites "20 percent of the sum of the eligible differential wage payments"
+    cites PL110-245.111(e) "shall apply to amounts paid after the date of the enactment of this Act"
+    cites PL114-113.122(c) "shall apply to taxable years beginning after December 31, 2015"
+    business_credit(E, Y, :sec45P) = Total * 20%
+    when
+        eligible_payments_45P(E, Y, _) = _
+        Y < 2016
+        first_day(E, Y) = Began
+        Began > 2008-06-17
+        eligible_small_employer_45P(E, Y)
+        not barred_45P(E, Y)
+        Total = sum of eligible_payments_45P(E, Y, _)
+
+rule former45P(b)(3)(A)(i) "an average of 50 or more employees before 2016: no credit"
+    cites "employed an average of less than 50 employees on business days during such taxable year"
+    disapplies 45P-not-settled for business_credit(E, Y, :sec45P)
+    when
+        average_employees_45P(E, Y) = N
+        N >= 50
+        Y < 2016
+
+rule former45P(b)(3)(A)(ii) "no such written plan before 2016: no credit"
+    cites "under a written plan of the employer, provides eligible differential wage payments to every qualified employee of the employer"
+    disapplies 45P-not-settled for business_credit(E, Y, :sec45P)
+    when
+        written_plan_45P(E, Y) = no
+        Y < 2016
+
+rule PL110-245.111(e) "no credit for a taxable year ending on or before enactment"
+    cites "shall apply to amounts paid after the date of the enactment of this Act"
+    disapplies 45P-not-settled for business_credit(E, Y, :sec45P)
+    when
+        differential_wages(E, _, Y) = _
+        last_day(E, Y) = Ended
+        Ended <= 2008-06-17
+
+rule 45P(d)-not-settled "the bar also disallows the credit in a year before 2016"
+    cites 45P(d) "No credit shall be allowed under subsection (a)"
+    disapplies 45P-not-settled for business_credit(E, Y, :sec45P)
+    when
+        barred_45P(E, Y)
