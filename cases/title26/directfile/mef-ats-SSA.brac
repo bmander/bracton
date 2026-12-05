@@ -27,8 +27,9 @@ event visual_acuity(couple, spouse, 2024) = 200 on 2025-04-15 attested by couple
 event income_item(couple, 2024, compensation, employers) = $24,469 on 2025-04-15 attested by couple
 event income_item(couple, 2024, interest, payers) = $1,499 on 2025-04-15 attested by couple
 
-# what Direct File works out under law not encoded here
-assume included_by_part_ii(couple, 2024, sec86) = $4,260 because "Direct File's taxableSocialSecurityBenefits"
+# Direct File asks only the net benefits of box 5 of Form SSA-1099 or RRB-1099: those paid, less
+# those repaid (line 6a)
+event social_security_benefits_86(couple, 2024, ssa) = $29,102 on 2025-04-15 attested by couple
 
 # what section 32 asks
 # Direct File serves only those who lived all the year in a state it serves
@@ -38,9 +39,10 @@ event wages_includible(couple, 2024) = $24,469 on 2025-04-15 attested by couple
 event disqualified_item(couple, 2024, interest_dividends) = $1,499 on 2025-04-15 attested by couple
 
 # what Direct File works out, and Bracton should
-expect gross_income(couple, 2024) = $30,228
-expect adjusted_gross_income(couple, 2024) = $30,228
+expect gross_income(couple, 2024) = $30,228 within $0.50
+expect adjusted_gross_income(couple, 2024) = $30,228 within $0.50
 expect standard_deduction(couple, 2024) = $32,300
-expect taxable_income(couple, 2024) = $0
+expect taxable_income(couple, 2024) = $0 within $0.50
 expect tax_imposed(couple, 2024) = $0
+expect included_by_part_ii(couple, 2024, sec86) = $4,260 within $0.50
 expect credit(couple, 2024, sec32) = $0

@@ -9,12 +9,12 @@
 //!
 //! What a scenario says goes into the case as events: the filing status, each filer's day of birth
 //! and blindness, the items of income, the members of the household and what section 152 asks of
-//! each, and the educator's expenses. What Direct File works out under law that is not encoded here
-//! goes in as assumptions, at Direct File's figure: what part II includes of social security and
-//! unemployment benefits, the deductions of sections 221 and 223. What Bracton works out is expected
-//! at Direct File's figure: gross income, adjusted gross income, the standard deduction, taxable
-//! income and the tax; who is a qualifying child and a dependent; the head of a household, the
-//! surviving spouse, the earned income credit.
+//! each, the educator's expenses, unemployment compensation and social security benefits. What
+//! Direct File works out under law that is not encoded here goes in as assumptions, at Direct File's
+//! figure: the deductions of sections 221 and 223. What Bracton works out is expected at Direct
+//! File's figure: gross income, adjusted gross income, the standard deduction, taxable income and
+//! the tax; what sections 85 and 86 include; who is a qualifying child and a dependent; the head of
+//! a household, the surviving spouse, the earned income credit.
 
 use bracton::json::{text_of, truthy};
 use bracton::text::is_space;
@@ -341,14 +341,8 @@ fn translate(stem: &str, facts: &Facts, computed: &Computed) -> Result<String, N
 
     out.extend(income(t, computed));
     out.extend(educators(t, joint, computed));
+    out.extend(part_ii(t, &status, computed));
     let mut assumed = Vec::new();
-    for (section, path) in [("sec85", "/unemploymentCompensation"), ("sec86", "/taxableSocialSecurityBenefits")] {
-        let amount = get_or(computed, path, "0.00");
-        if amount != "0.00" {
-            assumed.push(format!("assume included_by_part_ii({}, {}, {}) = {} because \"Direct File's {}\"",
-                                 t, YEAR, section, money(amount), &path[1..]));
-        }
-    }
     let loan = get_or(computed, "/studentLoanInterestAdjustmentAmount", "0.00");
     if loan != "0.00" {
         assumed.push(format!("assume deduction_221({}, {}) = {} because \"Direct File's student loan interest deduction\"",
@@ -369,11 +363,17 @@ fn translate(stem: &str, facts: &Facts, computed: &Computed) -> Result<String, N
 
     out.push("".into());
     out.push("# what Direct File works out, and Bracton should".into());
+    // Direct File rounds the part of the benefits section 86 includes to whole dollars, as the return
+    // shows it; the section does not round, and what rests on it may differ by the cents
+    let benefits = get_or(computed, "/socialSecurityBenefits", "0.00") != "0.00";
     for (pred, path) in [("gross_income", "/totalIncome"), ("adjusted_gross_income", "/agi"),
                          ("standard_deduction", "/standardOrItemizedDeductions"),
                          ("taxable_income", "/taxableIncome"), ("tax_imposed", "/tentativeTaxFromTaxableIncome")] {
         let Some(amount) = get(computed, path) else { continue };
         let mut within = "";
+        if benefits && ["gross_income", "adjusted_gross_income", "taxable_income"].contains(&pred) {
+            within = " within $0.50";
+        }
         if pred == "tax_imposed"
             && Decimal::parse(get_or(computed, "/taxableIncome", "0")).compare(&Decimal::parse("100000")) != Ordering::Less {
             // over the Tax Table, the tax is figured to the cent; the return shows it in whole dollars,
@@ -381,6 +381,14 @@ fn translate(stem: &str, facts: &Facts, computed: &Computed) -> Result<String, N
             within = " within $0.50";
         }
         out.push(format!("expect {}({}, {}) = {}{}", pred, t, YEAR, money(amount), within));
+    }
+    let unemployment = get_or(computed, "/unemploymentCompensation", "0.00");
+    if unemployment != "0.00" {
+        out.push(format!("expect included_by_part_ii({}, {}, sec85) = {}", t, YEAR, money(unemployment)));
+    }
+    if benefits {
+        out.push(format!("expect included_by_part_ii({}, {}, sec86) = {} within $0.50", t, YEAR,
+                         money(get_or(computed, "/taxableSocialSecurityBenefits", "0.00"))));
     }
     if status == "headOfHousehold" {
         out.push(format!("expect head_of_household({}, {})", t, YEAR));
@@ -391,6 +399,47 @@ fn translate(stem: &str, facts: &Facts, computed: &Computed) -> Result<String, N
     out.extend(eitc_expected);
     out.extend(household_expected(t, facts, computed));
     Ok(out.join("\n") + "\n")
+}
+
+/// What sections 85 and 86 work out from: unemployment compensation and social security benefits;
+/// and the tax-exempt interest that section 86(b)(2)(B) adds to modified adjusted gross income.
+fn part_ii(t: &str, status: &str, computed: &Computed) -> Lines {
+    let mut out: Lines = vec![];
+    let exempt = get_or(computed, "/taxExemptInterest", "0.00");
+    if exempt != "0.00" {
+        out.push("# Direct File asks only the tax-exempt interest of box 8 of Form 1099-INT, not whose bond paid it".into());
+        out.push("# or when the bond was issued: here a State's, issued on the year's first day, which section 103".into());
+        out.push("# excludes".into());
+        out.push(format!("event income_item({}, {}, interest, tax_exempt) = {} on {} attested by {}", t, YEAR, money(exempt), ON, t));
+        out.push(format!("event bond_obligor_103({}, tax_exempt) = :state on {} attested by {}", t, ON, t));
+        out.push(format!("event bond_issued_103({}, tax_exempt) = {}-01-01 on {} attested by {}", t, YEAR, ON, t));
+    }
+    let unemployment = get_or(computed, "/unemploymentCompensation", "0.00");
+    if unemployment != "0.00" {
+        out.push("# unemployment compensation, less what was repaid in the year (Direct File's line 7 of Schedule 1)".into());
+        out.push(format!("event unemployment_compensation_85({}, {}, payers) = {} on {} attested by {}",
+                         t, YEAR, money(unemployment), ON, t));
+    }
+    let benefits = get_or(computed, "/socialSecurityBenefits", "0.00");
+    if benefits != "0.00" {
+        out.push("# Direct File asks only the net benefits of box 5 of Form SSA-1099 or RRB-1099: those paid, less".into());
+        out.push("# those repaid (line 6a)".into());
+        if Decimal::parse(benefits).below_zero() {
+            out.push(format!("event social_security_benefits_86({}, {}, ssa) = $0 on {} attested by {}", t, YEAR, ON, t));
+            out.push(format!("event benefits_repaid_86({}, {}, ssa) = {} on {} attested by {}",
+                             t, YEAR, money(&benefits[1..]), ON, t));
+        } else {
+            out.push(format!("event social_security_benefits_86({}, {}, ssa) = {} on {} attested by {}",
+                             t, YEAR, money(benefits), ON, t));
+        }
+        if status == "marriedFilingSeparately" && get(computed, "/livedApartAllYear") == Some("true") {
+            out.push(format!("event lived_apart_86({}, {}) on {} attested by {}", t, YEAR, ON, t));
+        }
+    }
+    if !out.is_empty() {
+        out.insert(0, String::new());
+    }
+    out
 }
 
 /// The items of income, as Direct File totals them on line 9 of Form 1040.

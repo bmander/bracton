@@ -33,13 +33,22 @@ public sec61 "Gross income defined: 26 U.S.C. 61 (United States Code, 2024 editi
 #     section 1001(a) works it out (not encoded); a loss is no gross income (section 62(a)(3) and
 #     section 165 deduct it);
 #   - an item of "all income from whatever source derived" that none of the paragraphs names is
-#     stated as of the kind :other; what part II (sections 71 to 91) includes by a computation of
-#     its own, such as the part of social security benefits section 86 includes, is a stub.
+#     stated as of the kind :other;
+#   - what part II (sections 71 to 91) includes by a computation of its own is added to what the
+#     items come to, section by section (`included_by_part_ii`): what sections 85 and 86 include,
+#     as those sections work it out (sec85.brac, sec86.brac), and what each section not yet encoded
+#     includes (a stub, `included_by`, by section). Those sections measure what they include by an
+#     adjusted gross income figured without it, so they read the items here (`included_61`), not
+#     gross income;
+#   - a taxpayer has gross income for a taxable year, nothing or more, where anything it is worked
+#     out from was received in it (`income_year_61`): what a paragraph of (a) names, unemployment
+#     compensation or social security benefits, or what another section of part II includes.
 # Taken as stated (stubs, until their sections are encoded): what the rest of part III and of the
 # subtitle exclude of an item, or do not recognize, section by section; the cost of goods sold; the
-# adjusted basis of property; what part II includes by a computation of its own. Taken as the
-# taxpayer states them: each item received, a business's gross receipts, what a dealing in property
-# realized, the alimony received under an instrument, and the day the instrument was executed.
+# adjusted basis of property; what a section of part II other than 85 and 86 includes by a
+# computation of its own. Taken as the taxpayer states them: each item received, a business's gross
+# receipts, what a dealing in property realized, the alimony received under an instrument, and the
+# day the instrument was executed.
 # Not encoded: subsection (b), which only points to parts II and III; the notes, but for the
 # effective date of the 2017 amendment and the text of the paragraph it struck out.
 
@@ -47,6 +56,8 @@ use rules.title26.elsewhere            # what sections 911, 931 and 933 exclude
 use rules.title26.sec101               # what section 101 excludes: death benefits
 use rules.title26.sec102               # what section 102 excludes: gifts and inheritances
 use rules.title26.sec103               # what section 103 excludes: interest on State and local bonds
+use rules.title26.sec85                # what section 85 includes: unemployment compensation
+use rules.title26.sec86                # what section 86 includes: social security benefits
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -74,7 +85,7 @@ types Taxpayer: party, Year: number, Amount: USD,
         :other "income of any other kind, from any other source, as gambling winnings and pay for jury duty are"),
     Item: one of (:compensation, :interest, :rents, :royalties, :dividends, :annuities, :life_insurance,
                   :pensions, :discharge_of_indebtedness, :partnership_share, :decedent, :estate_or_trust,
-                  :other, :business, :dealings, :alimony, :part_ii)
+                  :other, :business, :dealings, :alimony)
 
 # ---- what these pages take from sections not yet encoded
 
@@ -85,14 +96,15 @@ stub cost_of_goods_sold(Taxpayer, Year, Business) = Amount
     "the cost of goods sold in the business, with its returns and allowances, for the taxable year (Treas. Reg. 1.61-3(a))"
 stub adjusted_basis(Taxpayer, Year, Property) = Amount
     "the adjusted basis of the property, for determining the gain on its sale or other disposition (sections 1001(a) and 1011)"
-stub included_by_part_ii(Taxpayer, Year, Section) = Amount
-    "an amount a section of part II (sections 71 to 91) includes in gross income by a computation of its own, that no item states: section 86's part of social security benefits, as :sec86, and so on"
+stub included_by(Taxpayer, Year, Section) = Amount
+    "an amount a section of part II (sections 71 to 91) not yet encoded includes in gross income by a computation of its own, that no item states, the section named as :sec72, :sec79, :sec83, :sec87 and so on; not sections 85 and 86, which are encoded"
+    asks "In {Year}, does a section of part II of the income tax other than 85 and 86 (section 72 for an annuity, 79 for group-term life insurance, 83 for property received for services, and the like) include an amount in {Taxpayer's} gross income that no item of income states? Each section, and how much."
 
 # ---- what the taxpayer states
 
 fact income_item(Taxpayer, Year, Kind, Source) = Amount
-    "an item of income the taxpayer received during the taxable year, of the kind named, from the source named (a payer, an account, a property): :compensation for services, including fees, commissions, fringe benefits and similar items; :interest; :rents; :royalties; :dividends; :annuities; :life_insurance, income from life insurance and endowment contracts; :pensions; :discharge_of_indebtedness; :partnership_share, the distributive share of partnership gross income; :decedent, income in respect of a decedent; :estate_or_trust, income from an interest in an estate or trust; :other, income from any other source"
-    asks "In {Year}, did {Taxpayer} receive {Kind}? Each payer, and how much."
+    "an item of income the taxpayer received during the taxable year, of one of the kinds section 61(a) lists, from the source named (a payer, an account, a property)"
+    asks each "In {Year}, what income did {Taxpayer} receive? Each item: its kind, who paid it, and how much."
     attested by Taxpayer
 fact gross_receipts(Taxpayer, Year, Business) = Amount "the gross receipts of a business the taxpayer carries on, for the taxable year"
     asks "In {Year}, did {Taxpayer} carry on a business? Each business, and its gross receipts for the year."
@@ -116,6 +128,12 @@ fact modified_for_11051(Taxpayer, Instrument)
 # ---- what the section works out
 
 term gross_income(Taxpayer, Year) = Amount "gross income for the taxable year (section 61)"
+term income_year_61(Taxpayer, Year)
+    "the taxpayer received, during the taxable year, something gross income is worked out from: what a paragraph of subsection (a) names, or something a section of part II includes"
+term included_otherwise_61(Taxpayer, Year) = Amount
+    "what the items of income come to, each less what the subtitle excludes of it, with what a section of part II other than 85 and 86 includes: gross income before what sections 85 and 86 include, and before what sections 911, 931 and 933 exclude"
+term included_by_part_ii(Taxpayer, Year, Section) = Amount
+    "what a section of part II (sections 71 to 91) includes in gross income by a computation of its own, that no item states, as :sec85, :sec86 and so on"
 term included_61(Taxpayer, Year, Item) = Amount "what gross income includes of the items of a kind, as a paragraph of (a) names them"
 term item_included(Taxpayer, Year, Item, Source) = Amount "an item, less what the subtitle excludes of it"
 term excluded_part(Taxpayer, Year, Item, Source) = Amount
@@ -130,13 +148,50 @@ term reaches_instrument_61(Taxpayer, Instrument)
 
 # ---- (a): all income from whatever source derived
 
-rule 61(a) "gross income: all income from whatever source derived, less what sections 911, 931 and 933 exclude"
+rule 61(a) "gross income: all income from whatever source derived, with what part II includes, less what sections 911, 931 and 933 exclude"
     cites "Except as otherwise provided in this subtitle, gross income means all income from whatever source derived, including (but not limited to) the following items"
-    gross_income(T, Y) = max($0, Included - Abroad)
+    cites 61(b) "For items specifically included in gross income, see part II (sec. 71 and following)"
+    gross_income(T, Y) = max($0, Included + PartII - Abroad)
+    when
+        income_year_61(T, Y)
+        Included = sum of included_61(T, Y, _)
+        PartII = sum of included_by_part_ii(T, Y, _)
+        Abroad = sum of excluded_911_931_933(T, Y, _)
+
+rule otherwise "the items, with what part II includes but for sections 85 and 86"
+    cites 61(a) "all income from whatever source derived"
+    cites 61(b) "For items specifically included in gross income, see part II (sec. 71 and following)"
+    included_otherwise_61(T, Y) = Included + PartII
+    when
+        income_year_61(T, Y)
+        Included = sum of included_61(T, Y, _)
+        PartII = sum of included_by(T, Y, S) where S != :sec85 and S != :sec86
+
+rule items "an item of a kind subsection (a) names, or of any other"
+    cites 61(a) "all income from whatever source derived"
+    income_year_61(T, Y)
     when
         included_61(T, Y, _) = _
-        Included = sum of included_61(T, Y, _)
-        Abroad = sum of excluded_911_931_933(T, Y, _)
+
+rule part-ii "something a section of part II not yet encoded includes"
+    cites 61(b) "For items specifically included in gross income, see part II (sec. 71 and following)"
+    income_year_61(T, Y)
+    when
+        included_by(T, Y, _) = _
+
+rule unemployment "unemployment compensation, which section 85 includes"
+    cites 61(b) "For items specifically included in gross income, see part II (sec. 71 and following)"
+    cites 85(a) "gross income includes unemployment compensation"
+    income_year_61(T, Y)
+    when
+        unemployment_compensation_85(T, Y, _) = _
+
+rule benefits "social security benefits, of which section 86 includes a part"
+    cites 61(b) "For items specifically included in gross income, see part II (sec. 71 and following)"
+    cites 86(a)(1) "includes social security benefits"
+    income_year_61(T, Y)
+    when
+        social_security_benefits_86(T, Y, _) = _
 
 rule except-as-otherwise "each item less what the subtitle excludes of it"
     cites 61(a) "Except as otherwise provided in this subtitle"
@@ -281,12 +336,12 @@ rule from-whatever-source "income from any other source: the list does not limit
         income_item(T, Y, :other, _) = _
         Amount = sum of item_included(T, Y, :other, _)
 
-rule 61(b) "what a section of part II includes by a computation of its own"
+rule 61(b) "what a section of part II not yet encoded includes, as stated"
     cites "For items specifically included in gross income, see part II (sec. 71 and following)"
-    included_61(T, Y, :part_ii) = Amount
+    included_by_part_ii(T, Y, Section) = Amount
     when
-        included_by_part_ii(T, Y, _) = _
-        Amount = sum of included_by_part_ii(T, Y, _)
+        included_by(T, Y, Section) = Amount
+        Section != :sec85 and Section != :sec86
 
 # ---- former (8): alimony, under the instruments the 2017 repeal does not reach
 

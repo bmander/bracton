@@ -123,7 +123,7 @@ types Source: symbol "who paid it: an employer, a bank, a tenant, a fund; any na
     Kind: one of (:compensation "compensation for services (wages, salary, fees, ...)", :interest, ...)
 
 fact income_item(Taxpayer, Year, Kind, Source) = Amount "an item of income the taxpayer received ..."
-    asks "In {Year}, did {Taxpayer} receive {Kind}? Each payer, and how much."
+    asks each "In {Year}, what income did {Taxpayer} receive? Each item: its kind, who paid it, and how much."
     attested by Taxpayer
 ```
 
@@ -133,6 +133,13 @@ from what is known, a choice as what it means, and `{Argument's}` as whose (your
 gloss stays the rules' own description. Where answering none means something, `or` says what:
 `asks "When did {Taxpayer's} {Year} taxable year end?" or "December 31, {Year}"`, and the interview
 offers it as the answer. A stub may say `asks "..."` after its gloss.
+
+`asks each` makes a fact a list, asked for once: each argument that is one of a list of values (the
+kind of income) is left for the answer to choose, however many of its values the rules read, and the
+items are asked for one after another until there are no more. Section 61(a)'s rules read
+`income_item` once for each kind; without `each`, that is thirteen questions, one for each kind, and
+with it, one question, the kind chosen with each item. What the rules read is unchanged. A fact that
+asks each needs an argument that is one of a list.
 
 ## Links to the law
 
@@ -155,8 +162,9 @@ printed page (`cargo run --release -p site-build -- --check FILE` checks one fil
 parts I to III of the income tax and much of part IV, the credits (pages 24 to 323, with the
 sections listed at the end of this part still to do); and, ahead of the order, sections 61 to 63,
 which define the gross income and adjusted gross income the credits are measured by and the taxable
-income section 1 taxes (pages 443 to 457); and the start of part III, sections 101 to 103, the first of
-what section 61 takes out of gross income (pages 516 to 524).
+income section 1 taxes (pages 443 to 457); of part II, sections 85 and 86, what gross income includes
+of unemployment compensation and social security benefits (pages 507 to 512); and the start of part
+III, sections 101 to 103, the first of what section 61 takes out of gross income (pages 516 to 524).
 
 | | |
 |---|---|
@@ -168,7 +176,9 @@ what section 61 takes out of gross income (pages 516 to 524).
 | `sec31.brac` to `sec36B.brac` | Subpart C, the refundable credits: withholding (from the payroll rules of `rules/fit.brac`), the earned income credit, tax withheld at source, fuel, the health coverage tax credit, the first-time homebuyer credit, the premium tax credit. |
 | `sec38.brac`, `sec39.brac` | Subpart D: the general business credit and its limit, and the carrying of unused credit back a year and forward twenty, kept year by year. |
 | `sec40.brac` to `sec45AA.brac` | The business credits of sections 40, 40A, 40B, 41, 43, 45 (for electricity), 44, 45A, 45B, 45C, 45D, 45E, 45F, 45G, 45H, 45I, 45J, 45L, 45N, 45O, 45P, 45Q, 45R, 45S, 45T, 45U, 45V, 45W, 45X, 45Y, 45Z and 45AA. |
-| `sec61.brac` | Section 61: gross income, as the items the taxpayer received, each of the kinds (a) names or of any other, less what the rest of the subtitle excludes of it (sections 101 to 103 as they work it out, any other section as stated) and what sections 911, 931 and 933 exclude; the gross income derived from a business, as its receipts less the cost of goods sold; gains from dealings in property, as what was realized over the basis; what part II includes by a computation of its own; and alimony, which the paragraph struck out in 2017 named, under an instrument executed before 2019 and not modified to take up the repeal. |
+| `sec61.brac` | Section 61: gross income, as the items the taxpayer received, each of the kinds (a) names or of any other, less what the rest of the subtitle excludes of it (sections 101 to 103 as they work it out, any other section as stated) and what sections 911, 931 and 933 exclude; the gross income derived from a business, as its receipts less the cost of goods sold; gains from dealings in property, as what was realized over the basis; what part II includes by a computation of its own, section by section (sections 85 and 86 as they work it out, any other section as stated); and alimony, which the paragraph struck out in 2017 named, under an instrument executed before 2019 and not modified to take up the repeal. |
+| `sec85.brac` | Section 85: unemployment compensation, from 1987, all of it; in 2020, but for up to $10,200 for each spouse where adjusted gross income, with all of it and after section 86, is under $150,000; in 2009, from the notes, but for up to $2,400 for each. |
+| `sec86.brac` | Section 86: the part of social security and tier 1 railroad retirement benefits gross income includes, from 1987: the benefits less those repaid; modified adjusted gross income, without this section, section 85(c), the exclusions of sections 135, 137, 911, 931 and 933 and the deduction of section 221, with interest exempt from tax; half of the excess over the base amount, or from 1994 over the adjusted base amount 85 percent of it, up to half or 85 percent of the benefits; the base amounts of a joint return and of one married, filing separately and not apart all year. Left open: a lump sum the taxpayer elects (e) to limit, and the base amount where section 7703(b) may treat the taxpayer as not married. |
 | `sec101.brac` | Section 101: what is paid under a life insurance contract by reason of the insured's death, less the interest (c) includes, or prorated where the insurer holds it to pay later (d); the limits after a transfer for value, with its exceptions and the reportable policy sale of 2018 on, and on an employer-owned contract issued after August 17, 2006, with the notice and consent and the insured's heirs; a flexible premium contract of before 1985; accelerated death benefits to an insured who is terminally or chronically ill, and a sale to a viatical settlement provider, but not where the insurable interest is by reason of business; a public safety officer's survivor annuity; an employer's death benefits on account of a terrorist victim or an astronaut. |
 | `sec102.brac` | Section 102: the value of property acquired by gift, bequest, devise or inheritance; not the income from it, a gift of income from property (and what is paid at intervals out of income, or included under subchapter J), or, from 1987, what an employer transfers to an employee. |
 | `sec103.brac` | Section 103: interest on an obligation of a State, the District of Columbia, a possession or a political subdivision of one, issued after August 15, 1986; not on a private activity bond that is not a qualified bond, an arbitrage bond, or one that fails section 149, which the taxpayer or the Secretary states. |
@@ -199,7 +209,7 @@ answers and the Secretary may challenge, and what rests on it stays undecided un
 taxpayer. Kinds that exclude each other are declared `exclusive` (section 7701(a)(1)): a taxpayer
 said to be both an individual and a corporation is neither, until the record is put right, and the
 interview does not ask an individual whether it is also a trust. A word whose law is not encoded yet,
-such as what sections 104 to 140 exclude from gross income or a deduction section 62 lists that another section
+such as what sections 104 to 140 exclude from gross income, what a section of part II other than 85 and 86 includes, or a deduction section 62 lists that another section
 allows (section 219's, for retirement savings), is a `stub`, not a fact: a ledger or case assumes its
 value, every proof that rests on it says so, and the site draws it as an error. A fact that the law
 works out, but that is taken as stated until that law is encoded (a net short-term capital loss, which
@@ -227,8 +237,10 @@ Tax Table for 2024 is `cases/title26/tax_tables.brac`, read from the IRS's PDF.
 
 `cases/title26/directfile/` holds all 161 test scenarios of IRS Direct File, translated by
 `tools/directfile/`, with what Direct File's own fact graph works out for them expected: gross
-income, adjusted gross income, the standard deduction, taxable income, the tax, the filing status,
-the earned income credit, and who in the household is a qualifying child and a dependent (section
+income, adjusted gross income, the standard deduction, taxable income, the tax, what sections 85
+and 86 include of unemployment compensation and social security benefits (Direct File rounds the
+part of the benefits to whole dollars, and the section does not: what rests on it is expected to
+within $0.50), the filing status, the earned income credit, and who in the household is a qualifying child and a dependent (section
 152 works it out from the relationships, ages, abodes and support stated). 156 agree; the five that
 do not are filers Direct File treats as another's dependent on their word alone, which section 152
 cannot find from what Direct File asks (`tests/directfile.rs`). Where Direct File follows the Service's

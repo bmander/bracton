@@ -39,6 +39,9 @@ public sec62 "Adjusted gross income defined: 26 U.S.C. 62 (United States Code, 2
 # Read into the text, where it does not say so in words:
 #   - "in the case of an individual": one stated to be, or one who is married, a surviving spouse or
 #     the head of a household, or the two spouses who make a joint return, as in section 63;
+#     for a taxable year in which the individual received something gross income is worked out from
+#     (`income_year_61`, sec61.brac), not one in which gross income is worked out: sections 85 and
+#     86 measure what they include in gross income by adjusted gross income figured without it;
 #   - adjusted gross income, gross income "minus" the deductions, may be less than nothing;
 #   - the deductions (a) lists are taken as the sections that allow them allow them (stubs, below),
 #     each stated once: "Nothing in this section shall permit the same item to be deducted more than
@@ -254,21 +257,21 @@ rule individual "an individual"
     cites 62(a) "in the case of an individual"
     individual_62(T, Y)
     when
-        gross_income(T, Y) = _
+        income_year_61(T, Y)
         individual(T)
 
 rule joint-return "the two spouses who make a joint return"
     cites 62(b)(3)(B) "In the case of a joint return"
     individual_62(T, Y)
     when
-        gross_income(T, Y) = _
+        income_year_61(T, Y)
         joint_return(T, Y)
 
 rule married "a married individual; marital status as section 7703(a) determines it"
     cites 62(b)(3)(C) "marital status shall be determined under section 7703(a)"
     individual_62(T, Y)
     when
-        gross_income(T, Y) = _
+        income_year_61(T, Y)
         married_7703a(T, Y)
 
 rule alone "on a return that is not a joint return, the individual alone"

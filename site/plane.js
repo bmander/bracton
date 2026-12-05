@@ -24,7 +24,7 @@
   // ---- Bracton, coloured the way the editor grammar colours it
 
   const WORDS = new Set(('rule table fact term judgment event answer public use types link row when where not and or of for by ' +
-    'attested defined otherwise unencoded overrides disapplies cites source sum min max count latest over contradiction exclusive').split(' '));
+    'attested defined otherwise unencoded overrides disapplies cites source sum min max count latest over contradiction exclusive asks each').split(' '));
   const TOKEN = /(#.*$)|("(?:[^"]|"")*")|([A-Za-z_][\w]*)|(\s+)|(.)/g;
 
   function tokens(line, first, concludes) {
@@ -69,10 +69,8 @@
   });
   const passages = C.passages.map((p, i) => ({ id: i, sec: p.sec, cite: p.cite, wash: p.wash, slot: p.wash[0][0], blocks: [] }));
   const onPage = new Map();                     // slot -> the rectangles printed on it
-  for (const p of passages) for (const r of p.wash) {
-    if (!onPage.has(r[0])) onPage.set(r[0], { wash: [], phrase: [] });
-    onPage.get(r[0]).wash.push({ r, p });
-  }
+  const printed = slot => { if (!onPage.has(slot)) onPage.set(slot, { wash: [], phrase: [] }); return onPage.get(slot); };
+  for (const p of passages) for (const r of p.wash) printed(r[0]).wash.push({ r, p });
   const blocks = [];
   C.files.forEach(file => file.blocks.forEach(b => {
     b.id = blocks.length;
@@ -83,7 +81,9 @@
       link.passage = passages[link.p];
       if (!b.passages.includes(link.passage)) b.passages.push(link.passage);
       if (!link.passage.blocks.includes(b.id)) link.passage.blocks.push(b.id);
-      for (const r of link.phrase || []) onPage.get(r[0]).phrase.push({ r, link });
+      // the words a cite quotes, on whatever page they are printed: a passage that runs over a
+      // page break may be washed on the one page only, its words quoted from both
+      for (const r of link.phrase || []) printed(r[0]).phrase.push({ r, link });
     }
     b.ink = [];
     b.home = b.passages.length ? Math.min(...b.passages.map(p => p.slot)) : -1;
@@ -1195,6 +1195,7 @@
         // what may be left out, where there is not room: a question that may be left blank, with no
         // answer under it; never an answer, nor what the goal needs
         if (!q.required && !q.tmpl && !had && !(q.inline && q.inline.length)) spare.add(q);
+        if (q.more && !q.given) q.given = had;   // a list asked for: how many items it has had
       }
       for (const r of answers) if (!taken.has(r)) order.push(r);
       const rows = order.map(row => {
@@ -1215,7 +1216,9 @@
                 pill(g.text, 'given', { kind: 'again', id: g.id, slot: j });
                 pieces.push({ k: 'x', hit: { kind: 'drop', id: g.id }, w: cw * 1.8 });
               }
-              pill(row.more ? `another ${v.name}` : v.name, 'slot', slot);
+              // where one argument is left to name, the next answer is another of it
+              const one = row.args.filter(w => w.value === null || w.value === undefined).length === 1;
+              pill(row.more && one ? `another ${v.name}` : v.name, 'slot', slot);
             }
           } else if (v === null) word('_');
           else pill(v, row.no ? 'no' : 'given', row.goal ? null : { kind: 'again', id: row.id, slot: j });
