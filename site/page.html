@@ -1,5 +1,7 @@
 <title>Bracton Interleaved Edition</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <style>
   /* Layout: one table, edge to edge. Every official page of the code lies on it under its title, and
@@ -63,7 +65,8 @@
   .bar { position: relative; z-index: 3; flex: none; display: flex; align-items: center; gap: 14px; height: 48px; box-sizing: border-box;
          padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
          background: var(--panel); border-bottom: 1px solid var(--line); }
-  .bar .name { flex: none; font: 600 17px/1 var(--serif); white-space: nowrap; }
+  .bar .name { flex: none; font: 600 17px/1 var(--serif); white-space: nowrap; color: var(--ink); text-decoration: none; }
+  .bar .name:focus-visible { outline: 2px solid var(--pen); outline-offset: 3px; border-radius: 2px; }
   .bar .name span { font-weight: 400; color: var(--ink-soft); }
   .find { position: relative; flex: 1 1 auto; max-width: 600px; min-width: 0; display: flex; align-items: center; height: 32px; box-sizing: border-box;
           background: var(--well); border: 1px solid var(--line); border-radius: 4px; }
@@ -91,11 +94,41 @@
   .results button.more { display: block; margin: 4px 12px 6px; font-size: 12.5px; color: var(--pen); text-decoration: underline; text-underline-offset: 2px; }
 
   .table { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  /* zooming, floating over the plane: in, out, and the whole title */
+  .zoom { position: absolute; right: 16px; bottom: 16px; z-index: 3; display: flex; flex-direction: column;
+          background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); overflow: hidden; }
+  .zoom button { width: 36px; height: 36px; display: grid; place-items: center; color: var(--ink); }
+  .zoom button + button { border-top: 1px solid var(--line); }
+  .zoom button:hover { background: var(--line); }
+  .zoom button:focus-visible { outline: 2px solid var(--pen); outline-offset: -2px; }
+  @media (max-width: 520px) { .zoom { right: 10px; bottom: 10px; } }
   .table canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -3px; }
   .controls { flex: none; margin-left: auto; display: flex; gap: 6px; }
   .controls button { height: 30px; min-width: 30px; padding: 0 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
                      font-size: 13px; font-weight: 500; }
   .controls button:hover { border-color: var(--ink-soft); }
+  /* where the source is: a link, drawn as the buttons beside it are */
+  .controls a.source { height: 30px; min-width: 30px; box-sizing: border-box; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center;
+                       gap: 6px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 3px;
+                       font-size: 13px; font-weight: 500; text-decoration: none; }
+  .controls a.source:hover { border-color: var(--ink-soft); }
+  .controls a.source:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+  /* how to contribute: the text in a box in the middle, to read or to copy */
+  dialog.contribute { width: min(640px, calc(100% - 32px)); max-height: calc(100% - 64px); box-sizing: border-box; padding: 18px 20px 16px;
+                      background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+                      box-shadow: 0 12px 40px rgba(0, 0, 0, .35); display: none; flex-direction: column; gap: 12px; }
+  dialog.contribute[open] { display: flex; }
+  dialog.contribute::backdrop { background: rgba(10, 12, 16, .55); }
+  .contribute-top { display: flex; align-items: center; justify-content: space-between; }
+  .contribute-top h2 { margin: 0; font: 600 17px var(--sans); }
+  .contribute-top .close { width: 30px; height: 30px; border-radius: 3px; color: var(--ink-soft); }
+  .contribute-top .close:hover { color: var(--ink); background: var(--line); }
+  dialog.contribute textarea { flex: 1 1 auto; height: min(500px, calc(100vh - 210px)); min-height: 200px; resize: vertical; box-sizing: border-box; width: 100%; padding: 12px 14px;
+                               background: var(--desk); color: var(--ink); border: 1px solid var(--line); border-radius: 4px;
+                               font: 13.5px/1.55 var(--mono); white-space: pre-wrap; }
+  dialog.contribute textarea:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+  .contribute-acts { display: flex; align-items: center; justify-content: flex-end; gap: 12px; font-size: 13px; color: var(--ink-soft); }
+  .contribute-acts button { height: 30px; padding: 0 14px; border-radius: 3px; background: var(--pen); color: #fff; font-weight: 600; }
   .controls select { height: 30px; max-width: 190px; padding: 0 6px; background: var(--panel); color: var(--ink); border: 1px solid var(--line);
                      border-radius: 3px; font: 500 13px var(--sans); }
   .controls select:hover { border-color: var(--ink-soft); }
@@ -194,7 +227,7 @@
 </style>
 
 <header class="bar">
-  <div class="name">Title 26 <span>with Bracton</span></div>
+  <a class="name" href="../" title="Bracton, the front page">Title 26 <span>with Bracton</span></a>
   <div class="find" role="search">
     <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 15 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     <input id="q" type="search" placeholder="Search the title and its Bracton" autocomplete="off" spellcheck="false"
@@ -211,17 +244,49 @@
             title="Show an example ledger: one of IRS Direct File's test scenarios, its answers filled in">
       <option value="">Show example ledger</option></select>
     <button id="todo" class="todo" aria-pressed="false"><span class="long">Show TODO</span><span class="short">TODO</span><span class="n" id="todo-n"></span></button>
-    <button id="out" aria-label="Zoom out">−</button>
-    <button id="in" aria-label="Zoom in">+</button>
-    <button id="fit" aria-label="Whole title"><span class="long">Whole title</span><span class="short">All</span></button>
+    <button id="contribute" type="button" aria-haspopup="dialog" aria-label="Contribute"><span class="long">Contribute</span><span class="short">Help</span></button>
+    <a class="source" href="https://github.com/bmander/bracton" target="_blank" rel="noopener" aria-label="Bracton on GitHub" title="Bracton on GitHub">
+      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span class="long">GitHub</span></a>
   </div>
 </header>
+<dialog class="contribute" id="contribute-box" aria-labelledby="contribute-title">
+  <div class="contribute-top">
+    <h2 id="contribute-title">Contribute</h2>
+    <button type="button" class="close" id="contribute-close" aria-label="Close">&#x2715;</button>
+  </div>
+  <textarea id="contribute-text" readonly spellcheck="false" aria-label="How to contribute">Help to encode Title 26 of the U.S. Code into Bracton!
+
+Before starting:
+
+- Get the code. Fork https://github.com/bmander/bracton and clone your fork.
+- Review the Bracton language guide: https://github.com/bmander/bracton/blob/main/primer.md
+
+There are several ways to contribute:
+
+- Implement a `stub` (e.g. `stub excluded_by(...)`).
+- Implement an unencoded rule (e.g. `tax_after_g(C, Y) = unencoded`).
+- Implement a fact that is a stand-in for a rule (e.g. `fact qualified_dividend_income(...)`, marked `defined in 1(h)(11)`).
+- Add a test case.
+- Propose improvements to the Bracton language itself. Improvements should not be additions; they should be simplifications that make the language more expressive and compact.
+
+Then send a PR back to the project.</textarea>
+  <div class="contribute-acts"><span id="contribute-said" aria-live="polite"></span><button type="button" id="contribute-copy">Copy</button></div>
+</dialog>
 
 <section class="table" aria-label="Title 26 of the United States Code, page by page, with Bracton laid beside the pages it encodes">
   <canvas id="plane" tabindex="0" aria-label="Every page of Title 26 laid out in rows under its title, with sheets of Bracton beside some. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus from the keyboard."></canvas>
   <datalist id="answer-names"></datalist>
   <div class="names" id="names" role="dialog" aria-label="Where the name is defined and used" tabindex="-1" hidden></div>
   <div class="ask" id="ask-card" role="dialog" aria-label="A question on the way to the goal" hidden><div class="ask-in"></div></div>
+  <div class="zoom" role="group" aria-label="Zoom">
+    <button id="in" type="button" aria-label="Zoom in" title="Zoom in (+)">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+    <button id="out" type="button" aria-label="Zoom out" title="Zoom out (−)">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+    <button id="fit" type="button" aria-label="Whole title" title="Whole title">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 5V1.5H5M9 1.5h3.5V5M12.5 9v3.5H9M5 12.5H1.5V9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -236,6 +301,20 @@
   $('in').addEventListener('click', () => plane.zoomBy(1.8));
   $('out').addEventListener('click', () => plane.zoomBy(1 / 1.8));
   $('fit').addEventListener('click', () => { went(''); plane.fit(); });
+  // how to contribute: a box in the middle, closed by its ✕, Escape, or a click outside it
+  {
+    const box = $('contribute-box'), text = $('contribute-text'), said = $('contribute-said');
+    $('contribute').addEventListener('click', () => { said.textContent = ''; box.showModal(); text.scrollTop = 0; text.focus(); });
+    $('contribute-close').addEventListener('click', () => box.close());
+    box.addEventListener('click', e => {                     // the backdrop, outside the box
+      const r = box.getBoundingClientRect();
+      if (e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) box.close();
+    });
+    $('contribute-copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(text.value); said.textContent = 'Copied'; }
+      catch (e) { text.select(); said.textContent = 'Selected: copy it with Ctrl+C or ⌘C'; }
+    });
+  }
   // What is left to do, tinted red on the sheets: the stubs, the rules and tables whose law is
   // `unencoded`, and the facts that stand in for a rule not encoded yet (`defined in` where it is).
   (function () {
@@ -774,9 +853,16 @@
     showCard();
     reopen();
     if (trailing.hold) { trailing.hold = false; trailing.fresh = false; return; }
-    // where to look: the whole way, at first, or the ledger, where nothing is left to ask; then each
-    // question as it comes; and when the last is answered, nowhere new
-    if (trailing.fresh) { trailing.fresh = false; if (trailing.stay) trailing.stay = false; else if (qs.length) plane.flyToTrail(); else if (L.el) plane.toForm(L.id); }
+    // where to look: at first, an example's ledger, its answers all given; or the whole way, or the
+    // ledger, where nothing is left to ask; then each question as it comes; and when the last is
+    // answered, nowhere new
+    if (trailing.fresh) {
+      trailing.fresh = false;
+      if (trailing.stay) trailing.stay = false;
+      else if (L.example && L.el) plane.toForm(L.id);
+      else if (qs.length) plane.flyToTrail();
+      else if (L.el) plane.toForm(L.id);
+    }
     else if (trailing.away) return;
     else if (trailing.current !== before && !sameBlock(trailing.currentAt, beforeAt)) toQuestion(trailing.current);
   }
