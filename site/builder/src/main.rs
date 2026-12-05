@@ -40,7 +40,7 @@ use std::ffi::OsStr;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use bracton::threads::parallel;
 
 const POINTS: (f64, f64) = (612.0, 792.0); // a page of the official PDF
 const WIDTHS: [u32; 5] = [16, 32, 64, 128, 256]; // the pictures of the pages, small to large
@@ -89,25 +89,6 @@ fn run(cmd: &mut Command) -> String {
 
 fn threads() -> usize {
     std::thread::available_parallelism().map_or(1, |n| n.get())
-}
-
-/// f of each item, in order, worked out on as many threads as there are processors.
-fn parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let threads = threads().min(items.len());
-    let next = AtomicUsize::new(0);
-    let mut done: Vec<(usize, R)> = std::thread::scope(|s| {
-        let workers: Vec<_> = (0..threads).map(|_| s.spawn(|| {
-            let mut done = vec![];
-            loop {
-                let i = next.fetch_add(1, Ordering::Relaxed);
-                let Some(item) = items.get(i) else { return done };
-                done.push((i, f(item)));
-            }
-        })).collect();
-        workers.into_iter().flat_map(|w| w.join().unwrap()).collect()
-    });
-    done.sort_by_key(|&(i, _)| i);
-    done.into_iter().map(|(_, r)| r).collect()
 }
 
 /// Lower case letters and digits only.
