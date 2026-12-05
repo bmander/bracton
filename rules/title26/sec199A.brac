@@ -153,18 +153,22 @@ fact recovery_period_end_199A(Taxpayer, Property) = Day
     "the last day of the last full year in the applicable recovery period that would apply to the property under section 168, determined without regard to section 168(g)"
     asks "The last day of the last full year of {Property}'s recovery period under section 168?"
     attested by Taxpayer
+    defined in 168(c)
 fact reit_dividend_199A(Taxpayer, Year, Trust, Dividend) = Amount
     "dividends from the real estate investment trust received during the taxable year, of the kind named: :capital_gain_dividend, a capital gain dividend as section 857(b)(3) defines one; :qualified_dividend_income, qualified dividend income as section 1(h)(11) defines it; :other, any other"
     asks "In {Year}, did {Taxpayer} receive dividends from a real estate investment trust? Each trust, and how much of {Dividend}." or "No"
     attested by Taxpayer
+    defined in 857(b)(3), 1(h)(11)
 fact ptp_items_199A(Taxpayer, Year, Business) = Amount
     "the net amount of the taxpayer's allocable share of each qualified item of income, gain, deduction and loss (as section 199A(c)(3) defines them, determined after (c)(4)) from the publicly traded partnership (section 7704(a)), one not treated as a corporation under section 7704(c)"
     asks "In {Year}, did {Taxpayer} hold an interest in a publicly traded partnership? Each, and the net of {Taxpayer's} share of its qualified items of income, gain, deduction and loss." or "No"
     attested by Taxpayer
+    defined in 199A(c)(3)
 fact ptp_751_gain_199A(Taxpayer, Year, Business) = Amount
     "gain the taxpayer recognized during the taxable year on disposition of its interest in the publicly traded partnership, so far as section 751(a) treats it as an amount realized from the sale or exchange of property other than a capital asset"
     asks "In {Year}, did {Taxpayer} dispose of an interest in a publicly traded partnership at a gain treated as ordinary under section 751(a)? Each, and the gain." or "No"
     attested by Taxpayer
+    defined in 751(a)
 fact coop_income_199A(Taxpayer, Year, Business) = Amount
     "so much of the qualified business income with respect to the trade or business (before section 199A(d)(3)) as is properly allocable to qualified payments ((g)(2)(E)) the taxpayer received, as a patron, from a specified agricultural or horticultural cooperative"
     asks "In {Year}, did {Business} receive payments from an agricultural or horticultural cooperative, as a patron? How much of its qualified business income is allocable to them?" or "No"
