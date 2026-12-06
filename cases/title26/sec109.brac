@@ -1,0 +1,67 @@
+case sec109 "Section 109: improvements by lessee on lessor's property"
+# Hand-worked cases from 26 U.S.C. 109 (2024 edition) and coordination with sections 61 and 62.
+
+use rules.title26.sec61
+use rules.title26.sec62
+use rules.title26.sec109
+
+# ---- basic exclusion: lessor of real property on lease termination
+
+# landlord receives $15,000 regular rent and $80,000 value of lessee-erected building upon lease termination:
+# $80,000 excluded under section 109, $15,000 rent included in gross income and AGI
+event individual(ana) on 2025-04-15 attested by ana
+event income_item(ana, 2024, rents, main_st) = $15,000 on 2025-04-15 attested by ana
+event income_item(ana, 2024, other, main_st_building) = $80,000 on 2025-04-15 attested by ana
+event lessee_improvements_109(ana, 2024, main_st_building) on 2025-04-15 attested by ana
+expect excluded_under(ana, 2024, other, main_st_building, sec109) = $80,000
+expect gross_income(ana, 2024) = $15,000
+expect adjusted_gross_income(ana, 2024) = $15,000
+
+# corporate lessor receives $250,000 of lessee leasehold improvements on lease termination: fully excluded
+event corporation(acme) on 2025-04-15 attested by acme
+event income_item(acme, 2024, other, warehouse_lease) = $250,000 on 2025-04-15 attested by acme
+event lessee_improvements_109(acme, 2024, warehouse_lease) on 2025-04-15 attested by acme
+expect excluded_under(acme, 2024, other, warehouse_lease, sec109) = $250,000
+expect gross_income(acme, 2024) = $0
+
+# historical year (1960): section 109 has applied unchanged since the 1954 Code
+event income_item(ana, 1960, other, old_lease) = $12,000 on 1961-04-15 attested by ana
+event lessee_improvements_109(ana, 1960, old_lease) on 1961-04-15 attested by ana
+expect excluded_under(ana, 1960, other, old_lease, sec109) = $12,000
+expect gross_income(ana, 1960) = $0
+
+# ---- rent carve-out: "(other than rent)"
+
+# $100,000 of lessee improvements on termination, of which $25,000 was agreed in lieu of rent:
+# $75,000 excluded, $25,000 included in gross income
+event income_item(ben, 2024, other, oak_st_lease) = $100,000 on 2025-04-15 attested by ben
+event lessee_improvements_109(ben, 2024, oak_st_lease) on 2025-04-15 attested by ben
+event improvement_rent_109(ben, 2024, oak_st_lease) = $25,000 on 2025-04-15 attested by ben
+expect excluded_under(ben, 2024, other, oak_st_lease, sec109) = $75,000
+expect gross_income(ben, 2024) = $25,000
+
+# entire $40,000 improvement was erected in lieu of rent: nothing excluded under section 109
+event income_item(ben, 2023, other, pine_st_lease) = $40,000 on 2024-04-15 attested by ben
+event lessee_improvements_109(ben, 2023, pine_st_lease) on 2024-04-15 attested by ben
+event improvement_rent_109(ben, 2023, pine_st_lease) = $40,000 on 2024-04-15 attested by ben
+expect no excluded_under(ben, 2023, other, pine_st_lease, sec109)
+expect gross_income(ben, 2023) = $40,000
+
+# item stated as :rents is rent and is never excluded under section 109
+event income_item(cal, 2024, rents, elm_st_lease) = $30,000 on 2025-04-15 attested by cal
+event lessee_improvements_109(cal, 2024, elm_st_lease) on 2025-04-15 attested by cal
+expect no excluded_under(cal, 2024, rents, elm_st_lease, sec109)
+expect gross_income(cal, 2024) = $30,000
+
+# ---- non-qualifying items and stub interaction
+
+# ordinary :other income without lessee_improvements_109 is not excluded
+event income_item(cal, 2023, other, prize) = $2,000 on 2024-04-15 attested by cal
+expect no excluded_under(cal, 2023, other, prize, sec109)
+expect gross_income(cal, 2023) = $2,000
+
+# stub assumption for :sec109 is ignored now that section 109 is encoded
+event income_item(cal, 2022, other, bonus_payment) = $5,000 on 2023-04-15 attested by cal
+assume excluded_by(cal, 2022, other, bonus_payment, :sec109) = $5,000
+expect no excluded_under(cal, 2022, other, bonus_payment, sec109)
+expect gross_income(cal, 2022) = $5,000

@@ -1,0 +1,190 @@
+case sec111 "Section 111: recovery of tax benefit items"
+# Hand-worked cases from 26 U.S.C. 111 (2024 edition), Pub. L. 98-369 section 171(c) (effective
+# date for amounts recovered after December 31, 1983 in taxable years ending after such date), and
+# coordination with sections 61, 62, and 26.
+
+use rules.title26.sec61
+use rules.title26.sec62
+use rules.title26.sec26
+use rules.title26.sec111
+
+# ---- (a): recovery of prior-year deductions
+
+# full non-tax-benefit recovery: $4,000 state tax refund, none of which reduced prior tax -> $4,000 excluded
+event individual(ana) on 2025-04-15 attested by ana
+event income_item(ana, 2024, compensation, wages) = $50,000 on 2025-04-15 attested by ana
+event income_item(ana, 2024, other, state_refund) = $4,000 on 2025-04-15 attested by ana
+event deduction_did_not_reduce_tax_111(ana, 2024, state_refund) = $4,000 on 2025-04-15 attested by ana
+expect excluded_under(ana, 2024, other, state_refund, sec111) = $4,000
+expect gross_income(ana, 2024) = $50,000
+expect adjusted_gross_income(ana, 2024) = $50,000
+
+# partial non-tax-benefit recovery: $6,000 state tax refund, $2,500 did not reduce prior tax -> $2,500 excluded, $3,500 included
+event income_item(ana, 2023, other, state_refund) = $6,000 on 2024-04-15 attested by ana
+event deduction_did_not_reduce_tax_111(ana, 2023, state_refund) = $2,500 on 2024-04-15 attested by ana
+expect excluded_under(ana, 2023, other, state_refund, sec111) = $2,500
+expect gross_income(ana, 2023) = $3,500
+
+# recovery of previously deducted interest (stated as :interest): $1,200 refund, $1,200 did not reduce tax -> excluded
+event income_item(ana, 2022, interest, mortgage_refund) = $1,200 on 2023-04-15 attested by ana
+event deduction_did_not_reduce_tax_111(ana, 2022, mortgage_refund) = $1,200 on 2023-04-15 attested by ana
+expect excluded_under(ana, 2022, interest, mortgage_refund, sec111) = $1,200
+expect gross_income(ana, 2022) = $0
+
+# non-tax-benefit stated above recovered item is capped at the item ($3,000)
+event income_item(ana, 2021, other, bad_debt) = $3,000 on 2022-04-15 attested by ana
+event deduction_did_not_reduce_tax_111(ana, 2021, bad_debt) = $5,000 on 2022-04-15 attested by ana
+expect excluded_under(ana, 2021, other, bad_debt, sec111) = $3,000
+expect gross_income(ana, 2021) = $0
+
+# ---- (a) + (c): treatment of carryovers
+
+# $5,000 bad debt recovery did not reduce prior tax directly, but increased:
+#   - nol_unexpired ($1,500, expires 2026-12-31 >= 2024-01-01): counts as reducing tax
+#   - nol_indefinite ($1,000, no expiration date): counts as reducing tax
+#   - nol_on_start ($500, expires 2024-01-01, NOT before start of year): counts as reducing tax
+#   - nol_expired ($2,000, expires 2023-12-31 < 2024-01-01): expired before year start, does NOT reduce exclusion
+# total unexpired = $3,000 -> exclusion = $5,000 - $3,000 = $2,000; gross income = $3,000
+event income_item(ben, 2024, other, bad_debt) = $5,000 on 2025-04-15 attested by ben
+event deduction_did_not_reduce_tax_111(ben, 2024, bad_debt) = $5,000 on 2025-04-15 attested by ben
+event deduction_carryover_increase_111(ben, 2024, bad_debt, nol_unexpired) = $1,500 on 2025-04-15 attested by ben
+event deduction_carryover_expires_111(ben, bad_debt, nol_unexpired) = 2026-12-31 on 2025-04-15 attested by ben
+event deduction_carryover_increase_111(ben, 2024, bad_debt, nol_indefinite) = $1,000 on 2025-04-15 attested by ben
+event deduction_carryover_increase_111(ben, 2024, bad_debt, nol_on_start) = $500 on 2025-04-15 attested by ben
+event deduction_carryover_expires_111(ben, bad_debt, nol_on_start) = 2024-01-01 on 2025-04-15 attested by ben
+event deduction_carryover_increase_111(ben, 2024, bad_debt, nol_expired) = $2,000 on 2025-04-15 attested by ben
+event deduction_carryover_expires_111(ben, bad_debt, nol_expired) = 2023-12-31 on 2025-04-15 attested by ben
+expect unexpired_deduction_carryover_111(ben, 2024, bad_debt, nol_unexpired) = $1,500
+expect unexpired_deduction_carryover_111(ben, 2024, bad_debt, nol_indefinite) = $1,000
+expect unexpired_deduction_carryover_111(ben, 2024, bad_debt, nol_on_start) = $500
+expect no unexpired_deduction_carryover_111(ben, 2024, bad_debt, nol_expired)
+expect excluded_under(ben, 2024, other, bad_debt, sec111) = $2,000
+expect gross_income(ben, 2024) = $3,000
+
+# fiscal year ending June 30 (2024 taxable year starts 2024-07-01):
+# carryover expiring 2024-06-30 expired strictly before 2024-07-01 -> full $4,000 excluded
+event corporation(fiscal_co) on 2025-09-15 attested by fiscal_co
+event fiscal_year(fiscal_co, 2024) = :june on 2025-09-15 attested by fiscal_co
+event income_item(fiscal_co, 2024, other, prior_loss) = $4,000 on 2025-09-15 attested by fiscal_co
+event deduction_did_not_reduce_tax_111(fiscal_co, 2024, prior_loss) = $4,000 on 2025-09-15 attested by fiscal_co
+event deduction_carryover_increase_111(fiscal_co, 2024, prior_loss, old_nol) = $4,000 on 2025-09-15 attested by fiscal_co
+event deduction_carryover_expires_111(fiscal_co, prior_loss, old_nol) = 2024-06-30 on 2025-09-15 attested by fiscal_co
+expect no unexpired_deduction_carryover_111(fiscal_co, 2024, prior_loss, old_nol)
+expect excluded_under(fiscal_co, 2024, other, prior_loss, sec111) = $4,000
+expect gross_income(fiscal_co, 2024) = $0
+
+# unexpired carryover exceeds non-tax-benefit amount -> exclusion floors at $0
+event income_item(ben, 2023, other, bad_debt) = $3,000 on 2024-04-15 attested by ben
+event deduction_did_not_reduce_tax_111(ben, 2023, bad_debt) = $2,000 on 2024-04-15 attested by ben
+event deduction_carryover_increase_111(ben, 2023, bad_debt, big_nol) = $3,000 on 2024-04-15 attested by ben
+expect excluded_under(ben, 2023, other, bad_debt, sec111) = $0
+expect gross_income(ben, 2023) = $3,000
+
+# ---- (b): downward price adjustment of prior-year credits & section 26 coordination
+
+# C corporation with $100,000 taxable income (21% = $21,000 corporate tax) and a $1,500 credit
+# adjustment under 111(b)(1): credit_tax_increase_111 = $1,500, regular_tax_liability = $22,500
+event corporation(corp_c) on 2025-04-15 attested by corp_c
+event income_item(corp_c, 2024, other, revenue) = $100,000 on 2025-04-15 attested by corp_c
+assume deductions_allowed(corp_c, 2024) = $0
+event credit_adjustment_111(corp_c, 2024, equip_rebate) = $1,500 on 2025-04-15 attested by corp_c
+expect credit_recapture_111(corp_c, 2024, equip_rebate) = $1,500
+expect credit_tax_increase_111(corp_c, 2024) = $1,500
+expect other_chapter_1_tax(corp_c, 2024, sec111) = $1,500
+expect regular_tax_liability(corp_c, 2024) = $22,500
+expect limit_26(corp_c, 2024) = $22,500
+
+# (b)(2) exception + (c) carryovers:
+# $2,000 credit adjustment; $1,600 did not reduce prior tax directly;
+# $700 increased an unexpired credit carryover (expires 2029-12-31) and $400 expired 2023-12-31:
+# net (b)(2) exception = max($0, $1,600 - $700) = $900; tax increase = $2,000 - $900 = $1,100
+event credit_adjustment_111(cal, 2024, rebate_1) = $2,000 on 2025-04-15 attested by cal
+event credit_did_not_reduce_tax_111(cal, 2024, rebate_1) = $1,600 on 2025-04-15 attested by cal
+event credit_carryover_increase_111(cal, 2024, rebate_1, gbc_live) = $700 on 2025-04-15 attested by cal
+event credit_carryover_expires_111(cal, rebate_1, gbc_live) = 2029-12-31 on 2025-04-15 attested by cal
+event credit_carryover_increase_111(cal, 2024, rebate_1, gbc_dead) = $400 on 2025-04-15 attested by cal
+event credit_carryover_expires_111(cal, rebate_1, gbc_dead) = 2023-12-31 on 2025-04-15 attested by cal
+# plus a second adjustment of $500 (fully reduced prior tax)
+event credit_adjustment_111(cal, 2024, rebate_2) = $500 on 2025-04-15 attested by cal
+expect credit_recapture_111(cal, 2024, rebate_1) = $1,100
+expect credit_recapture_111(cal, 2024, rebate_2) = $500
+expect credit_tax_increase_111(cal, 2024) = $1,600
+
+# (b)(2): entire credit did not reduce prior tax and no carryovers -> $0 recapture, no tax increase
+event credit_adjustment_111(cal, 2023, unused_rebate) = $900 on 2024-04-15 attested by cal
+event credit_did_not_reduce_tax_111(cal, 2023, unused_rebate) = $900 on 2024-04-15 attested by cal
+expect credit_recapture_111(cal, 2023, unused_rebate) = $0
+expect no credit_tax_increase_111(cal, 2023)
+
+# (b)(3): section 46 investment tax credit and foreign tax credit are excluded from subsection (b)
+event credit_adjustment_111(cal, 2022, itc_rebate) = $3,000 on 2023-04-15 attested by cal
+event credit_exception_111(cal, itc_rebate) = :section_46 on 2023-04-15 attested by cal
+event credit_adjustment_111(cal, 2022, ftc_refund) = $1,200 on 2023-04-15 attested by cal
+event credit_exception_111(cal, ftc_refund) = :foreign_tax_credit on 2023-04-15 attested by cal
+expect no credit_recapture_111(cal, 2022, itc_rebate)
+expect no credit_recapture_111(cal, 2022, ftc_refund)
+expect no credit_tax_increase_111(cal, 2022)
+
+# ---- (d): special rules for section 531 (AET) and section 541 (PHC)
+
+# (d)(1): $3,000 excluded under (a) is also excluded for both section 531 and section 541
+event corporation(phc_co) on 2025-04-15 attested by phc_co
+event income_item(phc_co, 2024, other, state_refund) = $3,000 on 2025-04-15 attested by phc_co
+event deduction_did_not_reduce_tax_111(phc_co, 2024, state_refund) = $3,000 on 2025-04-15 attested by phc_co
+expect excluded_under(phc_co, 2024, other, state_refund, sec111) = $3,000
+expect excluded_531_541_111(phc_co, 2024, other, state_refund, sec531) = $3,000
+expect excluded_531_541_111(phc_co, 2024, other, state_refund, sec541) = $3,000
+
+# (d)(2): federal tax refund (not deductible under regular subtitle A, but deductible under section 531):
+# $8,000 recovered, $5,000 did not reduce prior section 531 tax -> NOT excluded from regular gross income,
+# IS excluded ($5,000) for section 531 (and not section 541)
+event income_item(phc_co, 2023, other, fed_tax_refund) = $8,000 on 2024-04-15 attested by phc_co
+event special_deduction_only_111(phc_co, 2023, fed_tax_refund, sec531) = $5,000 on 2024-04-15 attested by phc_co
+expect no excluded_under(phc_co, 2023, other, fed_tax_refund, sec111)
+expect gross_income(phc_co, 2023) = $8,000
+expect excluded_531_541_111(phc_co, 2023, other, fed_tax_refund, sec531) = $5,000
+expect no excluded_531_541_111(phc_co, 2023, other, fed_tax_refund, sec541)
+
+# ---- Pub. L. 98-369, section 171(c): effective date boundary (December 31, 1983)
+
+# calendar year 1983 (ends 1983-12-31): prior law applies -> undecided
+event income_item(dee, 1983, other, old_refund) = $1,000 on 1984-04-15 attested by dee
+event deduction_did_not_reduce_tax_111(dee, 1983, old_refund) = $1,000 on 1984-04-15 attested by dee
+event credit_adjustment_111(dee, 1983, old_credit) = $400 on 1984-04-15 attested by dee
+expect undecided excluded_under(dee, 1983, other, old_refund, sec111) because "prior law"
+expect undecided credit_recapture_111(dee, 1983, old_credit) because "prior law"
+
+# fiscal year beginning in 1983 and ending 1984-06-30:
+#   - recovery on 1984-01-01 (after Dec 31, 1983): decided under current section 111(a)
+#   - recovery on 1983-12-31 (not after Dec 31, 1983): prior law -> undecided
+#   - recovery with no date: undecided
+event fiscal_year(eli, 1983) = :june on 1984-09-15 attested by eli
+event income_item(eli, 1983, other, post_1983_rec) = $2,000 on 1984-09-15 attested by eli
+event deduction_did_not_reduce_tax_111(eli, 1983, post_1983_rec) = $2,000 on 1984-09-15 attested by eli
+event recovery_date_111(eli, 1983, post_1983_rec) = 1984-01-01 on 1984-09-15 attested by eli
+event income_item(eli, 1983, other, pre_1984_rec) = $1,500 on 1984-09-15 attested by eli
+event deduction_did_not_reduce_tax_111(eli, 1983, pre_1984_rec) = $1,500 on 1984-09-15 attested by eli
+event recovery_date_111(eli, 1983, pre_1984_rec) = 1983-12-31 on 1984-09-15 attested by eli
+event income_item(eli, 1983, other, undated_rec) = $900 on 1984-09-15 attested by eli
+event deduction_did_not_reduce_tax_111(eli, 1983, undated_rec) = $900 on 1984-09-15 attested by eli
+expect excluded_under(eli, 1983, other, post_1983_rec, sec111) = $2,000
+expect undecided excluded_under(eli, 1983, other, pre_1984_rec, sec111) because "prior law"
+expect undecided excluded_under(eli, 1983, other, undated_rec, sec111) because "no recovery date"
+
+# fiscal year 1983-07-01..1984-06-30 credit adjustments: dated after vs on/before vs undated
+event credit_adjustment_111(eli, 1983, post_1983_cred) = $600 on 1984-09-15 attested by eli
+event credit_adjustment_date_111(eli, 1983, post_1983_cred) = 1984-02-01 on 1984-09-15 attested by eli
+event credit_adjustment_111(eli, 1983, pre_1984_cred) = $300 on 1984-09-15 attested by eli
+event credit_adjustment_date_111(eli, 1983, pre_1984_cred) = 1983-12-15 on 1984-09-15 attested by eli
+event credit_adjustment_111(eli, 1983, undated_cred) = $200 on 1984-09-15 attested by eli
+expect credit_recapture_111(eli, 1983, post_1983_cred) = $600
+expect undecided credit_recapture_111(eli, 1983, pre_1984_cred) because "prior law"
+expect undecided credit_recapture_111(eli, 1983, undated_cred) because "no credit adjustment date"
+
+# ---- stub interaction
+
+# stub assumption for :sec111 is ignored now that section 111 is encoded
+event income_item(fay, 2024, other, refund_stub) = $1,800 on 2025-04-15 attested by fay
+assume excluded_by(fay, 2024, other, refund_stub, :sec111) = $1,800
+expect no excluded_under(fay, 2024, other, refund_stub, sec111)
+expect gross_income(fay, 2024) = $1,800

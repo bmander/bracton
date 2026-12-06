@@ -1,0 +1,198 @@
+public sec110 "Qualified lessee construction allowances for short-term leases: 26 U.S.C. 110 (United States Code, 2024 edition, page 560)"
+# Section 110 of the income tax, as the 2024 edition prints it: gross income of a lessee does not
+# include any amount received in cash (or treated as a rent reduction) from a lessor under a
+# short-term lease of retail space for the purpose of constructing or improving qualified long-term
+# real property for use in the lessee's trade or business at that retail space, to the extent it
+# does not exceed the amount expended by the lessee for that construction or improvement (subsection
+# (a)). Qualified long-term real property constructed or improved in connection with an excluded
+# amount is treated as nonresidential real property of the lessor (subsection (b)). Subsection (c)
+# defines qualified long-term real property, short-term lease (15 years or less under section
+# 168(i)(3)), and retail space. Subsection (d) requires the lessee and lessor to furnish
+# information to the Secretary under regulations. By Pub. L. 105-34, section 1213(e), the section
+# applies to leases entered into after August 5, 1997. Section 61 takes what this section excludes
+# off the item (sec61.brac).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1: each lease or construction allowance is identified by its
+# source.
+#
+# What is decided, for leases entered into after August 5, 1997:
+#   - (c)(3): what is retail space — real property leased, occupied, or otherwise used by a lessee
+#     in its trade or business of selling tangible personal property or services to the general
+#     public;
+#   - (c)(2): what is a short-term lease — a lease (or other agreement for occupancy or use) of
+#     retail space for 15 years or less (lease term taken as determined under section 168(i)(3));
+#   - (c)(1): what is qualified long-term real property — nonresidential real property which is
+#     part of, or otherwise present at, the retail space and which reverts to the lessor at the
+#     termination of the lease;
+#   - (a): exclusion from the lessee's gross income of cash or rent-reduction construction
+#     allowances under a short-term lease of retail space entered into after August 5, 1997, up to
+#     the amount expended by the lessee for constructing or improving qualified long-term real
+#     property for use in its trade or business at that retail space;
+#   - (b): consistent treatment by the lessor — the constructed or improved property is treated as
+#     nonresidential real property of the lessor where any amount is excluded under (a);
+#   - (d): information reporting obligation of the lessee and lessor where an amount is excluded
+#     under (a).
+#
+# Read into the text, where it does not say so in words:
+#   - the construction allowance received in cash or treated as a rent reduction is stated under
+#     section 61 as an item of :other income, from the source naming the lease or allowance;
+#   - a lease entered into on or before August 5, 1997 receives no exclusion under this section,
+#     since Pub. L. 105-34 enacted section 110 prospectively for leases entered into after that
+#     date;
+#   - subsection (d) creates an information reporting duty (enforced by section 6724 penalties)
+#     and does not disallow the subsection (a) exclusion.
+# Taken as the taxpayer states them: whether the item was received in cash or as a rent reduction
+# from a lessor, the date the lease was entered into, whether the leased real property is used in a
+# trade or business of selling tangible personal property or services to the general public, the
+# lease term in years (as determined under section 168(i)(3)), whether the constructed or improved
+# property is nonresidential real property at the retail space and reverts to the lessor at lease
+# termination, whether the allowance was received for business construction or improvement at the
+# retail space, the amount expended by the lessee, and (for (b) and (d)) the lessor.
+# Not encoded: section 168(i)(3) lease-term determination rules, section 168(e)(2)(B) definition of
+# nonresidential real property, section 168(i)(8)(B) disposition rules, Treas. Reg. 1.110-1's
+# 8-1/2-month expenditure safe harbor and lease-agreement express-purpose rule, section 6724
+# information-return penalties, and prior section 110 (repealed by Pub. L. 101-508 in 1990).
+
+use rules.title26.sec61                # the items of income
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/110"
+
+types Taxpayer: party, Lessor: party, Year: number, Amount: USD, Day: date,
+    Source: symbol "the retail lease or construction allowance: any name that tells it apart, such as mall_store_lease",
+    AllowanceForm: one of (
+        :cash "an amount received in cash by the lessee from the lessor",
+        :rent_reduction "an amount treated as a rent reduction by the lessee from the lessor"),
+    RetailSale: one of (
+        :tangible_personal_property "selling tangible personal property to the general public",
+        :services "selling services to the general public")
+
+# ---- what the taxpayer states
+
+fact allowance_form_110(Taxpayer, Year, Source) = AllowanceForm
+    "the :other income item from the source is an amount received by the taxpayer as lessee from a lessor in cash or treated as a rent reduction (section 110(a))"
+    asks "Was what {Taxpayer} received in {Year} from {Source} a construction allowance received by a lessee from a lessor, in cash or as a rent reduction?" or "No"
+    attested by Taxpayer
+fact lease_entered_110(Taxpayer, Source) = Day
+    "the day the lease (or other agreement for occupancy or use) was entered into (Pub. L. 105-34, section 1213(e))"
+    asks "When was the lease for {Source} entered into?"
+    attested by Taxpayer
+fact retail_space_use_110(Taxpayer, Source) = RetailSale
+    "the real property leased, occupied, or otherwise used under the lease is used by the lessee in its trade or business of selling tangible personal property or services to the general public (section 110(c)(3))"
+    asks "Is the leased real property for {Source} used in {Taxpayer's} trade or business of selling tangible personal property or services to the general public? Which?" or "No"
+    attested by Taxpayer
+fact lease_term_years_110(Taxpayer, Source) = Years: number
+    "the term of the lease (or other agreement for occupancy or use), in years, as determined under the rules of section 168(i)(3) (section 110(c)(2))"
+    asks "What is the term of the lease for {Source}, in years (as determined under section 168(i)(3))?"
+    attested by Taxpayer
+    defined in 168(i)(3)
+fact nonresidential_real_property_110(Taxpayer, Source)
+    "the property constructed or improved is nonresidential real property that is part of, or otherwise present at, the retail space (section 110(c)(1))"
+    asks "Is the property constructed or improved for {Source} nonresidential real property that is part of, or otherwise present at, the retail space?" or "No"
+    attested by Taxpayer
+    defined in 168(e)(2)(B)
+fact reverts_to_lessor_110(Taxpayer, Source)
+    "the property constructed or improved reverts to the lessor at the termination of the lease (section 110(c)(1))"
+    asks "Does the constructed or improved property for {Source} revert to the lessor at the termination of the lease?" or "No"
+    attested by Taxpayer
+fact for_business_construction_110(Taxpayer, Year, Source)
+    "the amount from the source was received for the purpose of the lessee's constructing or improving the qualified long-term real property for use in the lessee's trade or business at the retail space (section 110(a)(2))"
+    asks "Was the allowance from {Source} in {Year} received for constructing or improving that property for use in {Taxpayer's} trade or business at the retail space?" or "No"
+    attested by Taxpayer
+fact amount_expended_110(Taxpayer, Year, Source) = Amount
+    "the amount expended by the lessee for constructing or improving the qualified long-term real property for use in the lessee's trade or business at the retail space (section 110(a))"
+    asks "How much did {Taxpayer} expend for constructing or improving that property for {Source} in {Year}?" or "None"
+    attested by Taxpayer
+fact lease_lessor_110(Taxpayer, Lessor, Source)
+    "the lessor of the retail space under the lease, for subsection (b) consistent treatment and subsection (d) information reporting (section 110(b), (d))"
+    attested by Taxpayer or Lessor
+
+# ---- what the section works out
+
+term retail_space_110(Taxpayer, Source)
+    "real property leased, occupied, or otherwise used by the lessee in its trade or business of selling tangible personal property or services to the general public (section 110(c)(3))"
+term short_term_lease_110(Taxpayer, Source)
+    "a lease (or other agreement for occupancy or use) of retail space for 15 years or less (section 110(c)(2))"
+term qualified_long_term_real_property_110(Taxpayer, Source)
+    "nonresidential real property which is part of, or otherwise present at, the retail space and which reverts to the lessor at the termination of the lease (section 110(c)(1))"
+term lessor_nonresidential_real_property_110(Lessor, Taxpayer, Year, Source)
+    "qualified long-term real property constructed or improved in connection with an amount excluded from the lessee's income under section 110(a), treated as nonresidential real property of the lessor (section 110(b))"
+term information_required_110(Taxpayer, Year, Source)
+    "party required under regulations to furnish information to the Secretary concerning the construction allowance and expenditures (section 110(d))"
+
+# ---- (c): definitions
+
+rule 110(c)(3) "retail space: real property used by a lessee in its trade or business of selling tangible personal property or services to the general public"
+    cites "The term ""retail space"" means real property leased, occupied, or otherwise used by a lessee in its trade or business of selling tangible personal property or services to the general public."
+    retail_space_110(T, S)
+    when
+        retail_space_use_110(T, S) = _
+
+rule 110(c)(2) "short-term lease: a lease of retail space for 15 years or less"
+    cites "The term ""short-term lease"" means a lease (or other agreement for occupancy or use) of retail space for 15 years or less (as determined under the rules of section 168(i)(3))."
+    short_term_lease_110(T, S)
+    when
+        retail_space_110(T, S)
+        lease_term_years_110(T, S) = Years
+        Years > 0
+        Years <= 15
+
+rule 110(c)(1) "qualified long-term real property: nonresidential real property at the retail space that reverts to the lessor at lease termination"
+    cites "The term ""qualified long-term real property"" means nonresidential real property which is part of, or otherwise present at, the retail space referred to in subsection (a) and which reverts to the lessor at the termination of the lease."
+    qualified_long_term_real_property_110(T, S)
+    when
+        retail_space_110(T, S)
+        nonresidential_real_property_110(T, S)
+        reverts_to_lessor_110(T, S)
+
+# ---- (a): exclusion from lessee's gross income
+
+rule 110(a) "qualified lessee construction allowance under a short-term retail lease entered into after August 5, 1997, up to the amount expended"
+    cites "Gross income of a lessee does not include any amount received in cash (or treated as a rent reduction) by a lessee from a lessor"
+    cites 110(a)(1) "under a short-term lease of retail space, and"
+    cites 110(a)(2) "for the purpose of such lessee's constructing or improving qualified long-term real property for use in such lessee's trade or business at such retail space"
+    cites "but only to the extent that such amount does not exceed the amount expended by the lessee for such construction or improvement."
+    cites PL105-34.1213(e) "shall apply to leases entered into after the date of the enactment of this Act"
+    excluded_under(T, Y, :other, S, :sec110) = min(Amount, Expended)
+    when
+        income_item(T, Y, :other, S) = Amount
+        Amount > $0
+        allowance_form_110(T, Y, S) = _
+        lease_entered_110(T, S) = Entered
+        Entered > 1997-08-05
+        short_term_lease_110(T, S)
+        qualified_long_term_real_property_110(T, S)
+        for_business_construction_110(T, Y, S)
+        amount_expended_110(T, Y, S) = Expended
+        Expended >= $0
+
+# ---- (b): consistent treatment by lessor
+
+rule 110(b) "property constructed or improved in connection with an excluded allowance is treated as nonresidential real property of the lessor"
+    cites "Qualified long-term real property constructed or improved in connection with any amount excluded from a lessee's income by reason of subsection (a) shall be treated as nonresidential real property of the lessor (including for purposes of section 168(i)(8)(B))."
+    lessor_nonresidential_real_property_110(L, T, Y, S)
+    when
+        excluded_under(T, Y, :other, S, :sec110) = Excluded
+        Excluded > $0
+        lease_lessor_110(T, L, S)
+
+# ---- (d): information required to be furnished to Secretary
+
+rule 110(d)-lessee "the lessee described in subsection (a) must furnish required information to the Secretary"
+    cites 110(d) "the lessee and lessor described in subsection (a) shall, at such times and in such manner as may be provided in such regulations, furnish to the Secretary"
+    cites 110(d)(1) "information concerning the amounts received (or treated as a rent reduction) and expended as described in subsection (a)"
+    information_required_110(T, Y, S)
+    when
+        excluded_under(T, Y, :other, S, :sec110) = Excluded
+        Excluded > $0
+
+rule 110(d)-lessor "the lessor described in subsection (a) must furnish required information to the Secretary"
+    cites 110(d) "the lessee and lessor described in subsection (a) shall, at such times and in such manner as may be provided in such regulations, furnish to the Secretary"
+    cites 110(d)(1) "information concerning the amounts received (or treated as a rent reduction) and expended as described in subsection (a)"
+    information_required_110(L, Y, S)
+    when
+        excluded_under(T, Y, :other, S, :sec110) = Excluded
+        Excluded > $0
+        lease_lessor_110(T, L, S)
