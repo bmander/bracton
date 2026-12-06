@@ -273,7 +273,8 @@ are not all of the wages. Only what is counted is asked for again; a rule that n
 asks for one. Each question is worded as its `asks` says, with the gloss beside it; a name is typed
 as the person likes (`Acme Corp.` is `acme_corp`), and those given already are offered again.
 `src/form.rs` keeps the answers as a ledger, and the interpreter runs in the page compiled to
-WebAssembly (`site/engine/`, loaded by `site/engine.js`), on the same rules, which the build packs into
+WebAssembly (`site/engine/`, loaded by `site/engine.js` as the page opens, a bar over the plane
+showing how much of it has come), on the same rules, which the build packs into
 `engine.json`, with what the year's tax rests on that was published: the price indexes the year's
 adjustments read (only those, so the interpreter does not work out every other year's too) and the
 2024 Tax Table, added to the ledger it loads but not to the one it shows. Direct File's scenarios are examples: `tools/directfile/presets.rs` writes

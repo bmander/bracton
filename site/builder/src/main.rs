@@ -754,7 +754,10 @@ fn main() {
     // A host may let a browser keep a file a while (GitHub Pages: ten minutes), so each is asked for
     // at an address that changes with what is in it: the page names the scripts and data so, and
     // the data names the interpreter's, which the worker passes on to what it fetches.
-    data.insert("engine".into(), json!(stamp(&site, &["engine.js", "engine.json", "engine.wasm"])));
+    // and how many bytes of it the page fetches, for the bar that shows it coming as the page opens
+    let bytes: u64 = ["engine.wasm", "engine.json"].iter()
+        .map(|n| std::fs::metadata(site.out.join(n)).unwrap_or_else(|e| fail(format!("{}: {}", n, e))).len()).sum();
+    data.insert("engine".into(), json!({"v": stamp(&site, &["engine.js", "engine.json", "engine.wasm"]), "bytes": bytes}));
     let list: Vec<Json> = presets.as_array().unwrap().iter()
         .map(|p| json!({"name": p["name"], "status": p["status"], "tax": p["tax"]})).collect();
     data.insert("presets".into(), json!({"v": stamp(&site, &["presets.json"]), "list": list}));
