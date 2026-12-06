@@ -1,8 +1,11 @@
 # Bracton
 
-<https://bmander.github.io/bracton>
+<https://bractonlang.org>
 
 A formal rule language for obligations.
+
+Title 26 of the U.S. Code, the Internal Revenue Code, is being encoded in it: every page of the 2024
+edition, beside its encoding, is at [bractonlang.org/irs](https://bractonlang.org/irs/).
 
 ```bracton
 rule 1 "a parcel delivered is paid $5 within a week"

@@ -625,21 +625,37 @@
              y: rect.y + rect.h / 2 - (pad.t + (vh - pad.t - pad.b) / 2) / k });
     };
     plane.fit = () => goTo(fitView());
+    /** The whole title, at once: where a first visit starts, to be flown in from. */
+    plane.fitNow = () => { anim = null; Object.assign(cam, fitView()); clampView(); draw(); };
     /** Where the view is, as its middle and its scale, and back to it: what the history keeps. */
     plane.view = () => ({ x: cam.x + vw / 2 / cam.k, y: cam.y + vh / 2 / cam.k, k: cam.k });
     plane.setView = (v, now) => {
       const view = { k: v.k, x: v.x - vw / 2 / v.k, y: v.y - vh / 2 / v.k };
       if (now) { anim = null; Object.assign(cam, view); clampView(); draw(); } else goTo(view);
     };
-    /** A form, its top filling the view. */
-    plane.toForm = id => {
+    /** A form, its top filling the view; with `whole` 'center', all of it, in the middle of the view; with
+        any other `whole`, all of it, at the right of the view, the plane to its left filling the rest. */
+    plane.toForm = (id, whole) => {
       const f = forms.find(f => f.id === id);
-      if (f) plane.flyTo({ x: f.x - 20, y: f.y - 20, w: f.w + 40, h: Math.min(f.h, f.w * 0.75) }, 0.98);   // its top, to read
+      if (!f) return;
+      if (whole === 'center') {
+        const m = f.w * 0.03;
+        return plane.flyTo({ x: f.x - m, y: f.y - m, w: f.w + 2 * m, h: f.h + 2 * m }, 1);
+      }
+      if (whole) {
+        // more room on the right, for the zoom buttons that float there
+        const pad = plane.pad(), m = f.w * 0.03, right = f.w * 0.09, h = f.h + 2 * m;
+        const w = Math.max(f.w + m + right, h * (vw - pad.l - pad.r) / Math.max(1, vh - pad.t - pad.b));
+        return plane.flyTo({ x: f.x + f.w + right - w, y: f.y - m, w, h }, 1);
+      }
+      plane.flyTo({ x: f.x - 20, y: f.y - 20, w: f.w + 40, h: Math.min(f.h, f.w * 0.75) }, 0.98);   // its top, to read
     };
     /** A form has grown or shrunk to hold what it says: its height on the plane, which is its height in CSS pixels. */
     plane.formHeight = (id, h) => {
       const f = forms.find(f => f.id === id);
-      if (!f || !(h > 0) || Math.abs(f.h - h) < 1) return;
+      if (!f || !(h > 0)) return;
+      h *= f.scale || 1;                        // a sheet drawn larger than it is laid out
+      if (Math.abs(f.h - h) < 1) return;
       f.h = h;
       restack();
       reach();
@@ -653,24 +669,32 @@
       bounds.w = Math.max(W, ...forms.map(f => f.x + f.w)) - bounds.x;
       bounds.h = Math.max(H, ...forms.map(f => f.y + f.h)) - bounds.y;
     }
-    /** Each sheet in the column under the one above it, where it would lie over it. */
+    /** Each sheet in the column under the one above it, where it would lie over it; the column beyond
+        a sheet laid beside the pages, while there is one. */
     function restack() {
-      const column = forms.filter(f => f.added).sort((a, b) => a.y - b.y);
+      const beside = forms.find(f => f.beside);
+      const x = beside ? Math.max(LEDGERS, beside.x + beside.w + FORM_GAP) : LEDGERS;
+      const column = forms.filter(f => f.added && !f.beside).sort((a, b) => a.y - b.y);
+      for (const f of column) f.x = x;
       for (let i = 1; i < column.length; i++)
         column[i].y = Math.max(column[i].y, column[i - 1].y + column[i - 1].h + GY);
     }
     /** Lay a sheet on the plane: w wide, beside the column of sheets, level with the page beside
-        which a line of a file is set (or with the top). Where it lies, { x, y, w, h }. */
-    plane.addSheet = (id, w, at) => {
+        which a line of a file is set (or with the top). With `beside`, it lies instead at the top,
+        right beside the pages, drawn `scale` times as large as it is laid out (its layout w / scale
+        wide), and the column of sheets goes beyond it. Where it lies, { x, y, w, h }. */
+    plane.addSheet = (id, w, at, opts) => {
       const b = at && blockAt(at.path, at.line), slot = b ? b.b.home : null;
-      const f = { id, added: true, x: LEDGERS, y: slot !== null && slot !== undefined && ys[slot] !== undefined ? ys[slot] : 0, w, h: PH };
+      const f = opts && opts.beside
+        ? { id, added: true, beside: true, scale: opts.scale || 1, x: W + FORM_GAP, y: 0, w, h: w }
+        : { id, added: true, x: LEDGERS, y: slot !== null && slot !== undefined && ys[slot] !== undefined ? ys[slot] : 0, w, h: PH };
       forms.push(f);
       restack(); reach(); draw();
       return f;
     };
     plane.removeSheet = id => {
       const i = forms.findIndex(f => f.id === id && f.added);
-      if (i >= 0) { forms.splice(i, 1); reach(); draw(); }
+      if (i >= 0) { forms.splice(i, 1); restack(); reach(); draw(); }
     };
     /** What the page does over the canvas, as the canvas would do it: zoom at a point, and pan. */
     plane.wheel = (mx, my, deltaY, deltaMode, ctrl) =>
