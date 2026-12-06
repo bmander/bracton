@@ -183,24 +183,50 @@ fn ledger_line(line: &str) -> String {
     out
 }
 
-/// The README as HTML; the first paragraph after the title is the page's lede, and the ways on are
-/// set under it.
-pub fn readme_html(md: &str, ways: &str) -> String {
+/// Text set as HTML, with its tags taken out: escaped, for an attribute.
+fn untagged(html: &str) -> String {
+    let (mut out, mut inside) = (String::new(), false);
+    for c in html.chars() {
+        match c {
+            '<' => inside = true,
+            '>' => inside = false,
+            c if !inside => out.push(c),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Whether a line of Markdown is a link and nothing else.
+fn only_link(line: &str) -> bool {
+    line.starts_with('[') && line.ends_with(')') && line.matches("](").count() == 1
+}
+
+/// The README as HTML, and its lede as text, escaped: the first paragraph after the title is the
+/// page's lede, and the ways on are set under it. A paragraph of links, one to a line, keeps its lines.
+pub fn readme_html(md: &str, ways: &str) -> (String, String) {
     let mut out = String::new();
+    let mut lede = String::new();
     let mut para: Vec<String> = vec![];
     let mut list: Vec<String> = vec![];
     let mut fence: Option<(String, Vec<String>)> = None;
     let mut ledes = 0;
-    let flush = |out: &mut String, para: &mut Vec<String>, list: &mut Vec<String>, ledes: &mut usize| {
+    let flush = |out: &mut String, para: &mut Vec<String>, list: &mut Vec<String>, ledes: &mut usize, lede: &mut String| {
         if !para.is_empty() {
             let text = para.join(" ");
             let only_self = is_site(text.trim().trim_start_matches('<').trim_end_matches('>'));
             if !only_self {
                 *ledes += 1;
                 let class = if *ledes == 1 { " class=\"lede\"" } else { "" };
-                *out += &format!("<p{}>{}</p>\n", class, inline(&text));
+                let html = if para.len() > 1 && para.iter().all(|l| only_link(l)) {
+                    para.iter().map(|l| inline(l)).collect::<Vec<_>>().join("<br>\n")
+                } else {
+                    inline(&text)
+                };
+                *out += &format!("<p{}>{}</p>\n", class, html);
                 if *ledes == 1 {
                     *out += ways;
+                    *lede = untagged(&html);
                 }
             }
             para.clear();
@@ -227,17 +253,17 @@ pub fn readme_html(md: &str, ways: &str) -> String {
         }
         let t = line.trim();
         if let Some(lang) = t.strip_prefix("```") {
-            flush(&mut out, &mut para, &mut list, &mut ledes);
+            flush(&mut out, &mut para, &mut list, &mut ledes, &mut lede);
             fence = Some((lang.trim().to_string(), vec![]));
         } else if t.is_empty() {
-            flush(&mut out, &mut para, &mut list, &mut ledes);
+            flush(&mut out, &mut para, &mut list, &mut ledes, &mut lede);
         } else if let Some(h) = t.strip_prefix('#') {
-            flush(&mut out, &mut para, &mut list, &mut ledes);
+            flush(&mut out, &mut para, &mut list, &mut ledes, &mut lede);
             let level = 1 + h.chars().take_while(|c| *c == '#').count();
             let text = h.trim_start_matches('#').trim();
             out += &format!("<h{0}>{1}</h{0}>\n", level.min(4), inline(text));
         } else if let Some(item) = t.strip_prefix("- ").or_else(|| t.strip_prefix("* ")) {
-            if !para.is_empty() { flush(&mut out, &mut para, &mut list, &mut ledes); }
+            if !para.is_empty() { flush(&mut out, &mut para, &mut list, &mut ledes, &mut lede); }
             list.push(item.to_string());
         } else if !list.is_empty() && line.starts_with("  ") {
             let last = list.len() - 1;
@@ -246,26 +272,26 @@ pub fn readme_html(md: &str, ways: &str) -> String {
             para.push(t.to_string());
         }
     }
-    flush(&mut out, &mut para, &mut list, &mut ledes);
-    out
+    flush(&mut out, &mut para, &mut list, &mut ledes, &mut lede);
+    (out, lede)
 }
 
-/// The front page: the README, with the ways on to the interleaved edition and to the source.
-/// `favicon`: the icon's address, stamped.
+/// The front page: the README, with the ways on to the interleaved edition and to the source, and no
+/// bar over it. `favicon`: the icon's address, stamped.
 pub fn page(md: &str, favicon_svg: &str, favicon_png: &str) -> String {
     let ways = format!(r#"<nav class="ways" aria-label="Where to go">
-  <a class="way" href="irs/">Title 26 with Bracton</a>
+  <a class="way" href="irs/">Encode federal tax law</a>
   <a class="way" href="{repo}" rel="noopener">Source on GitHub</a>
 </nav>
 "#, repo = REPO);
-    let body = readme_html(md, &ways);
+    let (body, lede) = readme_html(md, &ways);
     format!(r##"<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bracton</title>
-<meta name="description" content="A language for who owes whom what, and Title 26 of the U.S. Code encoded in it.">
+<meta name="description" content="{lede}">
 <link rel="icon" href="{svg}" type="image/svg+xml">
 <link rel="icon" href="{png}" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
@@ -274,7 +300,7 @@ pub fn page(md: &str, favicon_svg: &str, favicon_png: &str) -> String {
   if (/^#(p\d|rules\/|text\/|trace\/|example\/|form\/)/.test(location.hash)) location.replace('irs/' + location.hash);
 </script>
 <style>
-  /* Layout: one column of the README, as long as a line reads well, under the site's bar; the ways on
+  /* Layout: one column of the README, as long as a line reads well; the ways on
      to the edition and the source set under its first paragraph. */
   :root {{
     --desk: #f4f5f7; --panel: #ffffff; --ink: #1b2126; --ink-soft: #5b6670; --line: #d6dbe1;
@@ -295,15 +321,6 @@ pub fn page(md: &str, favicon_svg: &str, favicon_png: &str) -> String {
   body {{ background: var(--desk); color: var(--ink); font: 16px/1.6 var(--sans); }}
   a {{ color: var(--pen); text-underline-offset: 2px; }}
   a:focus-visible {{ outline: 2px solid var(--pen); outline-offset: 2px; border-radius: 2px; }}
-
-  .bar {{ display: flex; align-items: center; gap: 14px; height: 48px; box-sizing: border-box;
-          padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
-          background: var(--panel); border-bottom: 1px solid var(--line); }}
-  .bar .name {{ font: 600 17px/1 var(--serif); color: var(--ink); text-decoration: none; }}
-  .bar nav {{ margin-left: auto; display: flex; gap: 6px; }}
-  .bar nav a {{ height: 30px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px;
-               border: 1px solid var(--line); border-radius: 3px; color: var(--ink); text-decoration: none; font: 500 13px var(--sans); }}
-  .bar nav a:hover {{ border-color: var(--ink-soft); }}
 
   main {{ max-width: 820px; margin: 0 auto; padding-block: 48px 72px;
           padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }}
@@ -340,18 +357,21 @@ pub fn page(md: &str, favicon_svg: &str, favicon_png: &str) -> String {
 </style>
 </head>
 <body>
-<header class="bar">
-  <a class="name" href="./">Bracton</a>
-  <nav aria-label="Elsewhere">
-    <a href="irs/">Title 26</a>
-    <a href="{repo}" rel="noopener" aria-label="Bracton on GitHub">
-      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-      GitHub</a>
-  </nav>
-</header>
 <main>
 {body}</main>
 </body>
 </html>
-"##, svg = favicon_svg, png = favicon_png, repo = REPO, body = body)
+"##, svg = favicon_svg, png = favicon_png, lede = lede, body = body)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    // the front page has no bar over it, and the README's lede is its description
+    fn readme() {
+        let md = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md")).unwrap();
+        let html = super::page(&md, "favicon.svg", "favicon.png");
+        assert!(!html.contains("<header"));
+        assert!(!html.contains("<meta name=\"description\" content=\"\">"));
+    }
 }
