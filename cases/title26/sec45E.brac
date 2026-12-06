@@ -1,0 +1,64 @@
+case historical_startup_credit "Section 45E: the $500 startup credit cap before 2020"
+
+use rules.title26.sec45E
+
+# First credit year 2017: half of $800 is below the $500 cap.
+event first_credit_year_45E(bakery) = 2017 on 2018-04-15 attested by bakery
+event employees_408p(bakery, 2016) = 10 on 2017-04-15 attested by bakery
+event startup_costs_45E(bakery, 2017) = $800 on 2018-04-15 attested by bakery
+expect business_credit(bakery, 2017, sec45E) = $400
+
+# The second and third credit years: half of $2,000 is limited to $500 each.
+event employees_408p(bakery, 2017) = 10 on 2018-04-15 attested by bakery
+event startup_costs_45E(bakery, 2018) = $2,000 on 2019-04-15 attested by bakery
+expect business_credit(bakery, 2018, sec45E) = $500
+event employees_408p(bakery, 2018) = 10 on 2019-04-15 attested by bakery
+event startup_costs_45E(bakery, 2019) = $2,000 on 2020-04-15 attested by bakery
+expect business_credit(bakery, 2019, sec45E) = $500
+
+# The fourth credit year is outside the three-year window, even before the 2020 amendment.
+event first_credit_year_45E(mill) = 2016 on 2017-04-15 attested by mill
+event employees_408p(mill, 2018) = 10 on 2019-04-15 attested by mill
+event startup_costs_45E(mill, 2019) = $2,000 on 2020-04-15 attested by mill
+expect no startup_credit_45E(mill, 2019)
+expect business_credit(mill, 2019, sec45E) = $0
+
+# The new cap applies in 2020 to a plan already in its second credit year.
+event first_credit_year_45E(dairy) = 2019 on 2020-04-15 attested by dairy
+event employees_408p(dairy, 2018) = 20 on 2019-04-15 attested by dairy
+event startup_costs_45E(dairy, 2019) = $4,000 on 2020-04-15 attested by dairy
+expect business_credit(dairy, 2019, sec45E) = $500
+event employees_408p(dairy, 2019) = 20 on 2020-04-15 attested by dairy
+event startup_costs_45E(dairy, 2020) = $4,000 on 2021-04-15 attested by dairy
+event rank_and_file_eligible_45E(dairy, 2020) = 12 on 2021-04-15 attested by dairy
+expect business_credit(dairy, 2020, sec45E) = $2,000
+
+# First qualifying year under the 2001 enactment.
+event first_credit_year_45E(press) = 2002 on 2003-04-15 attested by press
+event employees_408p(press, 2001) = 10 on 2002-04-15 attested by press
+event startup_costs_45E(press, 2002) = $2,000 on 2003-04-15 attested by press
+expect business_credit(press, 2002, sec45E) = $500
+
+# The first credit year 2001 might have been elected for a plan first effective in 2002.
+event first_credit_year_45E(loom) = 2001 on 2002-04-15 attested by loom
+event employees_408p(loom, 2001) = 10 on 2002-04-15 attested by loom
+event startup_costs_45E(loom, 2002) = $2,000 on 2003-04-15 attested by loom
+expect undecided business_credit(loom, 2002, sec45E) because "when the plan first became effective is not settled"
+
+# A missing first credit year should not silently turn the historical startup credit into zero.
+event employees_408p(shop, 2018) = 10 on 2019-04-15 attested by shop
+event startup_costs_45E(shop, 2019) = $2,000 on 2020-04-15 attested by shop
+expect undecided business_credit(shop, 2019, sec45E) because "not on record"
+
+# No credit before the costs' effective date or if the employer elects out.
+event first_credit_year_45E(forge) = 2001 on 2002-04-15 attested by forge
+event employees_408p(forge, 2000) = 10 on 2001-04-15 attested by forge
+event startup_costs_45E(forge, 2001) = $2,000 on 2002-04-15 attested by forge
+expect no startup_credit_45E(forge, 2001)
+expect business_credit(forge, 2001, sec45E) = $0
+
+event first_credit_year_45E(mint) = 2019 on 2020-04-15 attested by mint
+event employees_408p(mint, 2018) = 10 on 2019-04-15 attested by mint
+event startup_costs_45E(mint, 2019) = $2,000 on 2020-04-15 attested by mint
+event elects_out_45E(mint, 2019) on 2020-04-15 attested by mint
+expect no business_credit(mint, 2019, sec45E)
