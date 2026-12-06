@@ -102,6 +102,23 @@
   .zoom button:hover { background: var(--line); }
   .zoom button:focus-visible { outline: 2px solid var(--pen); outline-offset: -2px; }
   @media (max-width: 520px) { .zoom { right: 10px; bottom: 10px; } }
+  /* the interpreter coming as the page opens: a bar floating over the plane, gone once it is here */
+  .loading { position: absolute; left: 16px; bottom: 16px; z-index: 3; width: 250px; max-width: calc(100% - 84px); box-sizing: border-box;
+             padding: 8px 10px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+             box-shadow: 0 2px 10px rgba(0, 0, 0, .3); font-size: 12px; color: var(--ink-soft); transition: opacity .4s; }
+  .loading .said { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .loading .n { font-variant-numeric: tabular-nums; }
+  .loading .track { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .loading .fill { display: block; height: 100%; width: 0; background: var(--pen); transition: width .15s linear; }
+  .loading.unknown .fill { width: 30%; animation: loading-unknown 1.2s ease-in-out infinite; }  /* how much is to come, not known */
+  @keyframes loading-unknown { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+  .loading.failed .fill { width: 100%; background: var(--sheet-stub); }
+  .loading.gone { opacity: 0; }
+  @media (max-width: 520px) { .loading { left: 10px; bottom: 10px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .loading, .loading .fill { transition: none; }
+    .loading.unknown .fill { width: 100%; opacity: .5; animation: none; }
+  }
   .table canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -3px; }
   .controls { flex: none; margin-left: auto; display: flex; gap: 6px; }
   .controls button { height: 30px; min-width: 30px; padding: 0 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
@@ -287,6 +304,11 @@ Then send a PR back to the project.</textarea>
     <button id="fit" type="button" aria-label="Whole title" title="Whole title">
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 5V1.5H5M9 1.5h3.5V5M12.5 9v3.5H9M5 12.5H1.5V9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
+  <div class="loading" id="loading" role="progressbar" aria-label="Loading the interpreter, which works out the ledgers"
+       aria-valuemin="0" aria-valuemax="100" hidden>
+    <div class="said"><span id="loading-what">Loading the interpreter</span><span class="n" id="loading-n"></span></div>
+    <span class="track"><span class="fill" id="loading-fill"></span></span>
+  </div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -440,7 +462,9 @@ Then send a PR back to the project.</textarea>
   };
 
   // A worker if the page may start one; if not, the same script, imported by the page. Each ledger
-  // asks it, and takes only its own latest answer.
+  // asks it, and takes only its own latest answer. It is begun as the page opens, not when a ledger
+  // first asks, and a bar over the plane shows it coming.
+  const ENGINE = CODE.engine || {};
   let inPage = null, heard = false;
   const replies = new Map();                 // id -> what to do with the answer
   const replied = reply => { const then = replies.get(reply.id); if (then) { replies.delete(reply.id); then(reply); } };
@@ -451,23 +475,59 @@ Then send a PR back to the project.</textarea>
   }
   function engine() {
     if (worker) return worker;
-    const send = (id, form) => {
-      inPage = inPage || import(`./engine.js?v=${CODE.engine || ''}`);
-      inPage.then(m => m.answer(form)).then(result => ({ id, result }), err => ({ id, error: String(err && err.message || err) }))
+    const send = m => {
+      inPage = inPage || import(`./engine.js?v=${ENGINE.v || ''}`);
+      const said = err => String(err && err.message || err);
+      if ('warm' in m) { inPage.then(e => e.warm(m.warm, loading), err => loading({ failed: said(err) })); return; }
+      inPage.then(e => e.answer(m.form)).then(result => ({ id: m.id, result }), err => ({ id: m.id, error: said(err) }))
         .then(replied);
     };
-    const here = { postMessage: m => send(m.id, m.form) };
+    const here = { postMessage: send };
     try {
-      const w = new Worker(`engine.js?v=${CODE.engine || ''}`, { type: 'module' }), sent = new Map();
-      w.onmessage = e => { heard = true; sent.clear(); replied(e.data); };
-      // a worker that cannot start: what was sent to it, asked again in the page
-      w.onerror = e => { e.preventDefault(); if (!heard) { worker = here; for (const [id, form] of sent) if (replies.has(id)) send(id, form); } };
-      worker = { postMessage: m => { if (!heard) sent.set(m.id, m.form); w.postMessage(m); } };
+      const w = new Worker(`engine.js?v=${ENGINE.v || ''}`, { type: 'module' }), sent = new Map();
+      w.onmessage = e => { heard = true; sent.clear(); if (e.data.loading) loading(e.data.loading); else replied(e.data); };
+      // a worker that cannot start: what was sent to it, sent again in the page
+      w.onerror = e => { e.preventDefault(); if (!heard) { worker = here; for (const m of sent.values()) if ('warm' in m || replies.has(m.id)) send(m); } };
+      worker = { postMessage: m => { if (!heard) sent.set('warm' in m ? 'warm' : m.id, m); w.postMessage(m); } };
     } catch (err) {
       worker = here;
     }
     return worker;
   }
+  /** The bar: how much of the interpreter has come ({ loaded, total }), that it is here ({ ready }),
+      or that it did not come ({ failed }). It shows only once fetching has gone on a moment, so a
+      browser that kept the interpreter from before does not flash it. */
+  const bar = $('loading'), barFill = $('loading-fill'), barN = $('loading-n'), barWhat = $('loading-what');
+  let barShowing = 0, barGoing = 0, engineHere = false;
+  function barGone(after) {
+    barGoing = setTimeout(() => { bar.classList.add('gone'); barGoing = setTimeout(() => { bar.hidden = true; }, 450); }, after);
+  }
+  function loading(s) {
+    clearTimeout(barGoing);
+    engineHere = !!s.ready;
+    if (s.ready) {
+      clearTimeout(barShowing); barShowing = 0;
+      if (!bar.hidden) { barFill.style.width = '100%'; barN.textContent = '100%'; bar.setAttribute('aria-valuenow', '100'); barGone(150); }
+      return;
+    }
+    bar.classList.remove('gone');
+    bar.classList.toggle('failed', !!s.failed);
+    if (s.failed) {
+      clearTimeout(barShowing); barShowing = 0;
+      barWhat.textContent = 'The interpreter did not load'; barN.textContent = '';
+      bar.title = s.failed; bar.removeAttribute('aria-valuenow');
+      bar.hidden = false; barGone(6000);
+      return;
+    }
+    const known = s.total > 0, part = known ? Math.min(1, s.loaded / s.total) : 0;
+    barWhat.textContent = 'Loading the interpreter'; bar.title = '';
+    bar.classList.toggle('unknown', !known);
+    barFill.style.width = known ? (100 * part).toFixed(1) + '%' : '';
+    barN.textContent = known ? Math.round(100 * part) + '%' : (s.loaded / 1048576).toFixed(1) + ' MB';
+    if (known) bar.setAttribute('aria-valuenow', String(Math.round(100 * part))); else bar.removeAttribute('aria-valuenow');
+    if (bar.hidden && !barShowing) barShowing = setTimeout(() => { barShowing = 0; bar.hidden = false; }, 200);
+  }
+  engine().postMessage({ warm: ENGINE.bytes || 0 });
 
   // Direct File's test scenarios, as tools/directfile/presets.rs writes their answers, each with the
   // answer no to whatever else the tax asks: the example ledgers
@@ -649,7 +709,7 @@ Then send a PR back to the project.</textarea>
   /** Ask the interpreter what a ledger comes to, and what it still asks. */
   function askLedger(L) {
     const id = ++L.asked;
-    if (!L.result && trailing.ledger === L) noted(answered ? 'Working it out…' : 'Starting the interpreter in this page: a few megabytes to fetch the first time…');
+    if (!L.result && trailing.ledger === L) noted(answered || engineHere ? 'Working it out…' : 'Starting the interpreter in this page: a few megabytes to fetch the first time…');
     Promise.all(L.goals.map(goal => request({ year: yearOf(goal), goal, facts: L.facts, denied: L.denied })))
       .then(replies => { if (id === L.asked) ledgerHeard(L, together(L, replies)); });
   }
