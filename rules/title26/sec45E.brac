@@ -2,17 +2,21 @@ public sec45E "Small employer pension plan startup costs: 26 U.S.C. 45E (United 
 # The small employer pension plan startup cost credit, a business credit of section 38(b), as the
 # 2024 edition prints it: half (or all, for an employer of 50 or fewer) of the costs of starting a
 # retirement plan, up to the greater of $500 and $250 for each rank-and-file employee who may join,
-# but not more than $5,000, for three years; and from 2023 a share of the employer's contributions,
-# up to $1,000 an employee, for five years.
+# but not more than $5,000 (formerly up to $500), for three years; and from 2023 a share of the
+# employer's contributions, up to $1,000 an employee, for five years.
 #
 # A taxable year is named by the calendar year it begins in, as in section 1.
 #
-# What is decided: the startup cost credit for a taxable year beginning after 2019, under the
-# amendment of Pub. L. 116-94 that gave (b) its present form (the note on page 275), at 50 percent
-# before 2023 and as (e)(4) has it after; the credit for contributions of (f), added for taxable
-# years beginning after 2022 (Pub. L. 117-328, section 102(d)), for 2023, and for later years where
-# the price indexes that increase (f)(2)(C)'s $100,000 are on record. Left an open issue: the
-# startup cost credit for an earlier year.
+# What is decided: the startup cost credit for a taxable year beginning after 2001, under
+# Pub. L. 107-16, section 619(d), capped at $500 before 2020 and under (b) as amended by
+# Pub. L. 116-94 thereafter, at 50 percent before 2023 and as (e)(4) has it after; the credit for
+# contributions of (f), added for taxable years beginning after 2022 (Pub. L. 117-328, section
+# 102(d)), for 2023, and for later years where
+# the price indexes that increase (f)(2)(C)'s $100,000 are on record. The 2001 enactment requires
+# the plan to be first effective after 2001 as well as the costs to be from years beginning after
+# 2001. Left an open issue: the startup credit in 2002 or 2003 if the first credit year is 2001
+# (it could be the elected year before a plan first effective in 2002); and before 2020 if the first
+# credit year is not on record.
 #
 # Read into the text, where it does not say so in words: an employer "which would be an eligible
 # employer ... if section 408(p)(2)(C)(i) was applied by substituting 50 employees" is one that had
@@ -92,29 +96,56 @@ rule 45E(b)(1) "for the first credit year and the two after: the greater of $500
     cites "for the first credit year and each of the 2 taxable years immediately following the first credit year, the greater of"
     cites 45E(b)(1)(B)(i) "$250 for each employee of the eligible employer who is not a highly compensated employee"
     cites 45E(b)(1)(B)(ii) "$5,000"
+    cites PL116-94.104(b) "shall apply to taxable years beginning after December 31, 2019"
     startup_cap_45E(E, Y) = max($500, min($250 * Count, $5,000))
     when
         first_credit_year_45E(E) = First
         startup_costs_45E(E, Y) = _
         Y >= First
         Y <= First + 2
+        Y >= 2020
         rank_and_file_eligible_45E(E, Y) = Count
 
-rule 45E-not-settled "the startup credit for a year before 2020: an open issue"
+rule former45E(b)(1) "$500 for each of the first three credit years, before 2020"
+    source "https://www.govinfo.gov/content/pkg/USCODE-2018-title26/pdf/USCODE-2018-title26-subtitleA-chap1-subchapA-partIV-subpartD-sec45E.pdf"
+    cites former45E(b)(1) "$500 for the first credit year and each of the 2 taxable years immediately following the first credit year"
+    cites PL107-16.619(d) "Section applicable to costs paid or incurred in taxable years beginning after Dec. 31, 2001, with respect to qualified employer plans first effective after such date"
+    cites PL116-94.104(b) "shall apply to taxable years beginning after December 31, 2019"
+    startup_cap_45E(E, Y) = $500
+    when
+        first_credit_year_45E(E) = First
+        startup_costs_45E(E, Y) = _
+        First >= 2002
+        Y >= First
+        Y <= First + 2
+        Y < 2020
+
+rule 45E-plan-effective "a first credit year of 2001: when the plan first became effective is not settled"
+    cites PL107-16.619(d) "qualified employer plans first effective after such date"
     startup_credit_45E(E, Y) = unencoded
     when
         startup_costs_45E(E, Y) = _
         eligible_employer_408p(E, Y)
+        first_credit_year_45E(E) = 2001
+        Y >= 2002
+        Y <= 2003
+
+rule 45E-first-year-missing "the first credit year before 2020 is not on record"
+    startup_credit_45E(E, Y) = unencoded
+    when
+        startup_costs_45E(E, Y) = _
+        eligible_employer_408p(E, Y)
+        Y >= 2002
         Y < 2020
+        not first_credit_year_45E(E) = _
 
 rule 45E(a) "the startup cost credit"
-    overrides 45E-not-settled
-    cites PL116-94.104(b) "shall apply to taxable years beginning after December 31, 2019"
+    cites 45E(a) "50 percent of the qualified startup costs"
     startup_credit_45E(E, Y) = min(Costs * Rate, Cap)
     when
         startup_costs_45E(E, Y) = Costs
         eligible_employer_408p(E, Y)
-        Y >= 2020
+        Y >= 2002
         startup_rate_45E(E, Y) = Rate
         startup_cap_45E(E, Y) = Cap
 
