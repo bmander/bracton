@@ -739,7 +739,7 @@ Then send a PR back to the project.</textarea>
     oriented = true;
   }
   /** Go to the sheet, the whole of it, once its type has loaded and it is as tall as it will be. */
-  function toOrientation(wait, where) {
+  function toOrientation(wait) {
     const settled = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     Promise.all([settled, new Promise(go => setTimeout(go, wait))]).then(() => {
       const el = $(ORIENT);
@@ -748,7 +748,7 @@ Then send a PR back to the project.</textarea>
       el.hidden = false;
       requestAnimationFrame(() => {
         if (el.offsetHeight) plane.formHeight(ORIENT, el.offsetHeight);
-        plane.toForm(ORIENT, where || true);
+        plane.toForm(ORIENT, true);
       });
     });
   }
@@ -757,7 +757,7 @@ Then send a PR back to the project.</textarea>
   $('help').addEventListener('click', () => {
     try { localStorage.removeItem(ORIENT_KEY); } catch (e) { /* laid for this visit only */ }
     layOrientation();
-    toOrientation(120, 'center');
+    toOrientation(120);
   });
 
   // ---- working out any term on the plane: the way from it down the rules to what is still to be asked

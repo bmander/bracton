@@ -633,20 +633,13 @@
       const view = { k: v.k, x: v.x - vw / 2 / v.k, y: v.y - vh / 2 / v.k };
       if (now) { anim = null; Object.assign(cam, view); clampView(); draw(); } else goTo(view);
     };
-    /** A form, its top filling the view; with `whole` 'center', all of it, in the middle of the view; with
-        any other `whole`, all of it, at the right of the view, the plane to its left filling the rest. */
+    /** A form, its top filling the view; or, with `whole`, all of it, in the middle of the view. */
     plane.toForm = (id, whole) => {
       const f = forms.find(f => f.id === id);
       if (!f) return;
-      if (whole === 'center') {
+      if (whole) {
         const m = f.w * 0.03;
         return plane.flyTo({ x: f.x - m, y: f.y - m, w: f.w + 2 * m, h: f.h + 2 * m }, 1);
-      }
-      if (whole) {
-        // more room on the right, for the zoom buttons that float there
-        const pad = plane.pad(), m = f.w * 0.03, right = f.w * 0.09, h = f.h + 2 * m;
-        const w = Math.max(f.w + m + right, h * (vw - pad.l - pad.r) / Math.max(1, vh - pad.t - pad.b));
-        return plane.flyTo({ x: f.x + f.w + right - w, y: f.y - m, w, h }, 1);
       }
       plane.flyTo({ x: f.x - 20, y: f.y - 20, w: f.w + 40, h: Math.min(f.h, f.w * 0.75) }, 0.98);   // its top, to read
     };
