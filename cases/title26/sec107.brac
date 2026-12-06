@@ -1,0 +1,225 @@
+case sec107 "Section 107: rental value of parsonages"
+# Hand-worked cases from 26 U.S.C. 107 (2024 edition), Pub. L. 107-181 section 2(b) (effective date
+# of the 2002 fair rental value limitation), and coordination with sections 61 and 62.
+
+use rules.title26.sec61
+use rules.title26.sec62
+use rules.title26.sec107
+
+# ---- (1): home furnished as part of compensation
+
+# active minister with $50,000 salary and $24,000 furnished parsonage: $24,000 excluded, $50,000 gross income
+event individual(ana) on 2025-04-15 attested by ana
+event income_item(ana, 2024, compensation, first_church_salary) = $50,000 on 2025-04-15 attested by ana
+event income_item(ana, 2024, compensation, first_church_parsonage) = $24,000 on 2025-04-15 attested by ana
+event minister_of_the_gospel_107(ana, 2024, first_church_parsonage) on 2025-04-15 attested by ana
+event housing_107(ana, 2024, first_church_parsonage) = :furnished_home on 2025-04-15 attested by ana
+expect excluded_under(ana, 2024, compensation, first_church_parsonage, sec107) = $24,000
+expect gross_income(ana, 2024) = $50,000
+expect adjusted_gross_income(ana, 2024) = $50,000
+
+# retired minister receiving $18,000 furnished home through a church pension plan (:pensions): fully excluded
+event income_item(ana, 2023, pensions, church_pension_home) = $18,000 on 2024-04-15 attested by ana
+event minister_of_the_gospel_107(ana, 2023, church_pension_home) on 2024-04-15 attested by ana
+event housing_107(ana, 2023, church_pension_home) = :furnished_home on 2024-04-15 attested by ana
+expect excluded_under(ana, 2023, pensions, church_pension_home, sec107) = $18,000
+expect gross_income(ana, 2023) = $0
+
+# pre-2002 furnished home (1995): paragraph (1) excludes in full in any year
+event income_item(ana, 1995, compensation, old_parsonage) = $12,000 on 1996-04-15 attested by ana
+event minister_of_the_gospel_107(ana, 1995, old_parsonage) on 1996-04-15 attested by ana
+event housing_107(ana, 1995, old_parsonage) = :furnished_home on 1996-04-15 attested by ana
+expect excluded_under(ana, 1995, compensation, old_parsonage, sec107) = $12,000
+expect gross_income(ana, 1995) = $0
+
+# non-minister (church administrator) furnished a $20,000 home: not excluded under section 107
+event income_item(ben, 2024, compensation, church_admin_home) = $20,000 on 2025-04-15 attested by ben
+event housing_107(ben, 2024, church_admin_home) = :furnished_home on 2025-04-15 attested by ben
+expect no excluded_under(ben, 2024, compensation, church_admin_home, sec107)
+expect gross_income(ben, 2024) = $20,000
+
+# stub assumption for :sec107 is ignored now that section 107 is encoded
+event income_item(ben, 2023, compensation, stipend) = $5,000 on 2024-04-15 attested by ben
+assume excluded_by(ben, 2023, compensation, stipend, :sec107) = $5,000
+expect no excluded_under(ben, 2023, compensation, stipend, sec107)
+expect gross_income(ben, 2023) = $5,000
+
+# non-compensation item (:interest) is not excluded under section 107
+event income_item(ben, 2022, interest, church_bond) = $1,500 on 2023-04-15 attested by ben
+event minister_of_the_gospel_107(ben, 2022, church_bond) on 2023-04-15 attested by ben
+event housing_107(ben, 2022, church_bond) = :furnished_home on 2023-04-15 attested by ben
+expect no excluded_under(ben, 2022, interest, church_bond, sec107)
+expect gross_income(ben, 2022) = $1,500
+
+# ---- (2): rental allowance paid as part of compensation (2002 and later)
+
+# allowance ($18,000) is the least of allowance ($18,000), used ($22,000), and FRV+utilities ($23,000)
+event individual(cal) on 2025-04-15 attested by cal
+event income_item(cal, 2024, compensation, salary) = $40,000 on 2025-04-15 attested by cal
+event income_item(cal, 2024, compensation, housing) = $18,000 on 2025-04-15 attested by cal
+event minister_of_the_gospel_107(cal, 2024, housing) on 2025-04-15 attested by cal
+event housing_107(cal, 2024, housing) = :rental_allowance on 2025-04-15 attested by cal
+event used_for_home_107(cal, 2024, housing) = $22,000 on 2025-04-15 attested by cal
+event fair_rental_value_107(cal, 2024, housing) = $20,000 on 2025-04-15 attested by cal
+event utilities_cost_107(cal, 2024, housing) = $3,000 on 2025-04-15 attested by cal
+expect fair_rental_limit_107(cal, 2024, housing) = $23,000
+expect excluded_under(cal, 2024, compensation, housing, sec107) = $18,000
+expect gross_income(cal, 2024) = $40,000
+expect adjusted_gross_income(cal, 2024) = $40,000
+
+# amount used ($18,000) is the least of allowance ($25,000), used ($18,000), and FRV+utilities ($23,000): $7,000 included
+event income_item(cal, 2023, compensation, housing) = $25,000 on 2024-04-15 attested by cal
+event minister_of_the_gospel_107(cal, 2023, housing) on 2024-04-15 attested by cal
+event housing_107(cal, 2023, housing) = :rental_allowance on 2024-04-15 attested by cal
+event used_for_home_107(cal, 2023, housing) = $18,000 on 2024-04-15 attested by cal
+event fair_rental_value_107(cal, 2023, housing) = $20,000 on 2024-04-15 attested by cal
+event utilities_cost_107(cal, 2023, housing) = $3,000 on 2024-04-15 attested by cal
+expect excluded_under(cal, 2023, compensation, housing, sec107) = $18,000
+expect gross_income(cal, 2023) = $7,000
+
+# fair rental value + utilities ($19,000 + $3,000 = $22,000) is the least of allowance ($25,000), used ($24,000), and $22,000: $3,000 included
+event income_item(cal, 2022, compensation, housing) = $25,000 on 2023-04-15 attested by cal
+event minister_of_the_gospel_107(cal, 2022, housing) on 2023-04-15 attested by cal
+event housing_107(cal, 2022, housing) = :rental_allowance on 2023-04-15 attested by cal
+event used_for_home_107(cal, 2022, housing) = $24,000 on 2023-04-15 attested by cal
+event fair_rental_value_107(cal, 2022, housing) = $19,000 on 2023-04-15 attested by cal
+event utilities_cost_107(cal, 2022, housing) = $3,000 on 2023-04-15 attested by cal
+expect fair_rental_limit_107(cal, 2022, housing) = $22,000
+expect excluded_under(cal, 2022, compensation, housing, sec107) = $22,000
+expect gross_income(cal, 2022) = $3,000
+
+# utilities omitted: cap equals fair rental value alone ($18,000), so $2,000 of $20,000 allowance is included
+event income_item(dee, 2024, compensation, housing) = $20,000 on 2025-04-15 attested by dee
+event minister_of_the_gospel_107(dee, 2024, housing) on 2025-04-15 attested by dee
+event housing_107(dee, 2024, housing) = :rental_allowance on 2025-04-15 attested by dee
+event used_for_home_107(dee, 2024, housing) = $19,000 on 2025-04-15 attested by dee
+event fair_rental_value_107(dee, 2024, housing) = $18,000 on 2025-04-15 attested by dee
+expect fair_rental_limit_107(dee, 2024, housing) = $18,000
+expect excluded_under(dee, 2024, compensation, housing, sec107) = $18,000
+expect gross_income(dee, 2024) = $2,000
+
+# retired minister receiving designated rental allowance from church pension (:pensions): $14,000 excluded, $1,000 included
+event income_item(dee, 2023, pensions, pension_allowance) = $15,000 on 2024-04-15 attested by dee
+event minister_of_the_gospel_107(dee, 2023, pension_allowance) on 2024-04-15 attested by dee
+event housing_107(dee, 2023, pension_allowance) = :rental_allowance on 2024-04-15 attested by dee
+event used_for_home_107(dee, 2023, pension_allowance) = $14,000 on 2024-04-15 attested by dee
+event fair_rental_value_107(dee, 2023, pension_allowance) = $12,000 on 2024-04-15 attested by dee
+event utilities_cost_107(dee, 2023, pension_allowance) = $2,500 on 2024-04-15 attested by dee
+expect excluded_under(dee, 2023, pensions, pension_allowance, sec107) = $14,000
+expect gross_income(dee, 2023) = $1,000
+
+# furnished parsonage under (1) ($24,000) plus separate utility allowance under (2) ($3,600, $3,100 used, $0 FRV + $3,100 utilities)
+event income_item(dee, 2022, compensation, parsonage) = $24,000 on 2023-04-15 attested by dee
+event minister_of_the_gospel_107(dee, 2022, parsonage) on 2023-04-15 attested by dee
+event housing_107(dee, 2022, parsonage) = :furnished_home on 2023-04-15 attested by dee
+event income_item(dee, 2022, compensation, utility_allowance) = $3,600 on 2023-04-15 attested by dee
+event minister_of_the_gospel_107(dee, 2022, utility_allowance) on 2023-04-15 attested by dee
+event housing_107(dee, 2022, utility_allowance) = :rental_allowance on 2023-04-15 attested by dee
+event used_for_home_107(dee, 2022, utility_allowance) = $3,100 on 2023-04-15 attested by dee
+event fair_rental_value_107(dee, 2022, utility_allowance) = $0 on 2023-04-15 attested by dee
+event utilities_cost_107(dee, 2022, utility_allowance) = $3,100 on 2023-04-15 attested by dee
+expect excluded_under(dee, 2022, compensation, parsonage, sec107) = $24,000
+expect excluded_under(dee, 2022, compensation, utility_allowance, sec107) = $3,100
+expect gross_income(dee, 2022) = $500
+
+# zero used for home: $0 excluded, full $15,000 allowance included
+event income_item(eli, 2024, compensation, housing) = $15,000 on 2025-04-15 attested by eli
+event minister_of_the_gospel_107(eli, 2024, housing) on 2025-04-15 attested by eli
+event housing_107(eli, 2024, housing) = :rental_allowance on 2025-04-15 attested by eli
+event used_for_home_107(eli, 2024, housing) = $0 on 2025-04-15 attested by eli
+event fair_rental_value_107(eli, 2024, housing) = $18,000 on 2025-04-15 attested by eli
+expect excluded_under(eli, 2024, compensation, housing, sec107) = $0
+expect gross_income(eli, 2024) = $15,000
+
+# no housing expenses stated: nothing excluded, full $15,000 allowance included
+event income_item(eli, 2023, compensation, housing) = $15,000 on 2024-04-15 attested by eli
+event minister_of_the_gospel_107(eli, 2023, housing) on 2024-04-15 attested by eli
+event housing_107(eli, 2023, housing) = :rental_allowance on 2024-04-15 attested by eli
+event fair_rental_value_107(eli, 2023, housing) = $18,000 on 2024-04-15 attested by eli
+expect no excluded_under(eli, 2023, compensation, housing, sec107)
+expect gross_income(eli, 2023) = $15,000
+
+# joint return: one spouse is a minister (first_church_housing), the other is not (acme_housing)
+event income_item(couple, 2024, compensation, first_church_housing) = $20,000 on 2025-04-15 attested by couple
+event minister_of_the_gospel_107(couple, 2024, first_church_housing) on 2025-04-15 attested by couple
+event housing_107(couple, 2024, first_church_housing) = :rental_allowance on 2025-04-15 attested by couple
+event used_for_home_107(couple, 2024, first_church_housing) = $20,000 on 2025-04-15 attested by couple
+event fair_rental_value_107(couple, 2024, first_church_housing) = $22,000 on 2025-04-15 attested by couple
+event income_item(couple, 2024, compensation, acme_housing) = $10,000 on 2025-04-15 attested by couple
+event housing_107(couple, 2024, acme_housing) = :rental_allowance on 2025-04-15 attested by couple
+event used_for_home_107(couple, 2024, acme_housing) = $10,000 on 2025-04-15 attested by couple
+event fair_rental_value_107(couple, 2024, acme_housing) = $12,000 on 2025-04-15 attested by couple
+expect excluded_under(couple, 2024, compensation, first_church_housing, sec107) = $20,000
+expect no excluded_under(couple, 2024, compensation, acme_housing, sec107)
+expect gross_income(couple, 2024) = $10,000
+
+# ---- Pub. L. 107-181, section 2(b): effective date of the 2002 fair rental value limitation
+
+# 2002 (first year under (b)(1)): FRV+utilities ($22,000) caps $28,000 used of $30,000 allowance -> $22,000 excluded
+event income_item(fay, 2002, compensation, housing) = $30,000 on 2003-04-15 attested by fay
+event minister_of_the_gospel_107(fay, 2002, housing) on 2003-04-15 attested by fay
+event housing_107(fay, 2002, housing) = :rental_allowance on 2003-04-15 attested by fay
+event used_for_home_107(fay, 2002, housing) = $28,000 on 2003-04-15 attested by fay
+event fair_rental_value_107(fay, 2002, housing) = $20,000 on 2003-04-15 attested by fay
+event utilities_cost_107(fay, 2002, housing) = $2,000 on 2003-04-15 attested by fay
+expect frv_cap_applies_107(fay, 2002)
+expect excluded_under(fay, 2002, compensation, housing, sec107) = $22,000
+expect gross_income(fay, 2002) = $8,000
+
+# 2001, return filed 2002-04-15 (before April 17, 2002), not limited on return ((b)(3)): no FRV cap -> $28,000 excluded
+event income_item(fay, 2001, compensation, housing) = $30,000 on 2002-04-15 attested by fay
+event minister_of_the_gospel_107(fay, 2001, housing) on 2002-04-15 attested by fay
+event housing_107(fay, 2001, housing) = :rental_allowance on 2002-04-15 attested by fay
+event used_for_home_107(fay, 2001, housing) = $28,000 on 2002-04-15 attested by fay
+event fair_rental_value_107(fay, 2001, housing) = $20,000 on 2002-04-15 attested by fay
+event utilities_cost_107(fay, 2001, housing) = $2,000 on 2002-04-15 attested by fay
+event return_filed_107(fay, 2001) = 2002-04-15 on 2002-04-15 attested by fay
+expect no frv_cap_applies_107(fay, 2001)
+expect excluded_under(fay, 2001, compensation, housing, sec107) = $28,000
+expect gross_income(fay, 2001) = $2,000
+
+# 2001, exact boundary: return filed on 2002-04-16 (not after April 16, 2002), not limited -> no FRV cap
+event income_item(gus, 2001, compensation, housing) = $30,000 on 2002-04-16 attested by gus
+event minister_of_the_gospel_107(gus, 2001, housing) on 2002-04-16 attested by gus
+event housing_107(gus, 2001, housing) = :rental_allowance on 2002-04-16 attested by gus
+event used_for_home_107(gus, 2001, housing) = $28,000 on 2002-04-16 attested by gus
+event fair_rental_value_107(gus, 2001, housing) = $20,000 on 2002-04-16 attested by gus
+event utilities_cost_107(gus, 2001, housing) = $2,000 on 2002-04-16 attested by gus
+event return_filed_107(gus, 2001) = 2002-04-16 on 2002-04-16 attested by gus
+expect no frv_cap_applies_107(gus, 2001)
+expect excluded_under(gus, 2001, compensation, housing, sec107) = $28,000
+expect gross_income(gus, 2001) = $2,000
+
+# 2001, return filed before April 17, 2002 AND taxpayer limited exclusion on return ((b)(2)(A)): FRV cap applies -> $22,000 excluded
+event income_item(hal, 2001, compensation, housing) = $30,000 on 2002-04-15 attested by hal
+event minister_of_the_gospel_107(hal, 2001, housing) on 2002-04-15 attested by hal
+event housing_107(hal, 2001, housing) = :rental_allowance on 2002-04-15 attested by hal
+event used_for_home_107(hal, 2001, housing) = $28,000 on 2002-04-15 attested by hal
+event fair_rental_value_107(hal, 2001, housing) = $20,000 on 2002-04-15 attested by hal
+event utilities_cost_107(hal, 2001, housing) = $2,000 on 2002-04-15 attested by hal
+event return_filed_107(hal, 2001) = 2002-04-15 on 2002-04-15 attested by hal
+event limited_on_return_107(hal, 2001) on 2002-04-15 attested by hal
+expect frv_cap_applies_107(hal, 2001)
+expect excluded_under(hal, 2001, compensation, housing, sec107) = $22,000
+expect gross_income(hal, 2001) = $8,000
+
+# 2001, exact boundary: return filed on 2002-04-17 (after April 16, 2002) ((b)(2)(B)): FRV cap applies -> $22,000 excluded
+event income_item(ivy, 2001, compensation, housing) = $30,000 on 2002-04-17 attested by ivy
+event minister_of_the_gospel_107(ivy, 2001, housing) on 2002-04-17 attested by ivy
+event housing_107(ivy, 2001, housing) = :rental_allowance on 2002-04-17 attested by ivy
+event used_for_home_107(ivy, 2001, housing) = $28,000 on 2002-04-17 attested by ivy
+event fair_rental_value_107(ivy, 2001, housing) = $20,000 on 2002-04-17 attested by ivy
+event utilities_cost_107(ivy, 2001, housing) = $2,000 on 2002-04-17 attested by ivy
+event return_filed_107(ivy, 2001) = 2002-04-17 on 2002-04-17 attested by ivy
+expect frv_cap_applies_107(ivy, 2001)
+expect excluded_under(ivy, 2001, compensation, housing, sec107) = $22,000
+expect gross_income(ivy, 2001) = $8,000
+
+# 1999, no FRV stated and not subject to 2002 amendment ((b)(3)): $21,000 used of $24,000 allowance -> $21,000 excluded
+event income_item(jo, 1999, compensation, housing) = $24,000 on 2000-04-15 attested by jo
+event minister_of_the_gospel_107(jo, 1999, housing) on 2000-04-15 attested by jo
+event housing_107(jo, 1999, housing) = :rental_allowance on 2000-04-15 attested by jo
+event used_for_home_107(jo, 1999, housing) = $21,000 on 2000-04-15 attested by jo
+expect no frv_cap_applies_107(jo, 1999)
+expect excluded_under(jo, 1999, compensation, housing, sec107) = $21,000
+expect gross_income(jo, 1999) = $3,000

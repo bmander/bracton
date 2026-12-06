@@ -1,0 +1,177 @@
+public sec107 "Rental value of parsonages: 26 U.S.C. 107 (United States Code, 2024 edition, pages 546 to 547)"
+# Section 107 of the income tax, as the 2024 edition prints it: in the case of a minister of the
+# gospel, gross income does not include the rental value of a home furnished as part of
+# compensation (paragraph (1)), or a rental allowance paid as part of compensation to the extent
+# used to rent or provide a home and, for taxable years beginning after December 31, 2001 (and
+# certain pre-2002 return positions under Pub. L. 107-181, section 2(b)), to the extent the
+# allowance does not exceed the fair rental value of the home, including furnishings and
+# appurtenances such as a garage, plus the cost of utilities (paragraph (2)). Section 61 takes what
+# this section excludes off the item (sec61.brac).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1: each housing item is identified by its source, and
+# minister status and housing amounts are stated for the minister receiving the home or allowance
+# from that source.
+#
+# What is decided, in any year:
+#   - (1): the rental value of a home furnished to a minister of the gospel as part of
+#     compensation, in full;
+#   - (2): a rental allowance paid to a minister of the gospel as part of compensation, to the
+#     extent used by the minister to rent or provide a home, and — where Pub. L. 107-181, section
+#     2(b) applies the 2002 amendment — not exceeding the fair rental value of the home (including
+#     furnishings and appurtenances such as a garage) plus the cost of utilities;
+#   - Pub. L. 107-181, section 2(b): the fair rental value limitation applies to taxable years
+#     beginning after December 31, 2001 ((b)(1)), and to any taxable year beginning before January
+#     1, 2002 for which the taxpayer either limited the exclusion as provided in the amendment on a
+#     return filed before April 17, 2002 ((b)(2)(A)) or filed a return after April 16, 2002
+#     ((b)(2)(B)); for all other taxable years beginning before January 1, 2002, the limitation
+#     does not apply ((b)(3)).
+#
+# Read into the text, where it does not say so in words:
+#   - the items this section reaches are stated under section 61 as :compensation or :pensions
+#     (covering active and retired ministers receiving housing or a designated rental allowance as
+#     part of compensation for ministerial services);
+#   - a furnished home and a separate rental allowance (such as a utility or furnishings allowance
+#     paid alongside a rent-free parsonage) are each stated as their own income item and source;
+#     where more than one rental allowance is received for the same home in one taxable year, the
+#     housing expenses, fair rental value, and utilities cost are stated per source for the portion
+#     attributable to it;
+#   - where utilities are not separately stated (for example, when included in the furnished fair
+#     rental value or $0), the sum of utilities cost is $0 and the cap is the fair rental value.
+# Taken as the taxpayer states them: whether the recipient is a minister of the gospel, whether the
+# item is the rental value of a furnished home or a designated rental allowance paid as part of
+# compensation, the amount used to rent or provide a home, the fair rental value of the home
+# (including furnishings and appurtenances such as a garage), the cost of utilities, and for
+# pre-2002 years the return filing date and whether the taxpayer limited the exclusion on a return
+# filed before April 17, 2002.
+# Not encoded: self-employment tax treatment under section 1402(a)(8) (which includes section 107
+# exclusions in net earnings from self-employment); Treas. Reg. 1.107-1's advance-designation
+# procedure and list of expenses directly related to providing a home.
+
+use rules.title26.sec61                # the items of income
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/107"
+
+types Taxpayer: party, Year: number, Amount: USD, Day: date,
+    Source: symbol "who furnished the home or paid the allowance: a church, denomination, or church pension board; any name that tells it apart",
+    HousingKind: one of (
+        :furnished_home "the rental value of a home furnished to the minister as part of compensation (section 107(1))",
+        :rental_allowance "a rental allowance paid (and designated as such) to the minister as part of compensation (section 107(2))")
+
+# ---- what the taxpayer states
+
+fact minister_of_the_gospel_107(Taxpayer, Year, Source)
+    "the recipient of the compensation from the source is a minister of the gospel (section 107)"
+    asks "Was {Taxpayer} (for what {Source} paid in {Year}) a minister of the gospel?" or "No"
+    attested by Taxpayer
+fact housing_107(Taxpayer, Year, Source) = HousingKind
+    "the item from the source is the rental value of a home furnished, or a rental allowance paid, to the minister as part of compensation (section 107)"
+    asks "Was what {Taxpayer} received in {Year} from {Source} a home furnished as part of compensation, or a rental allowance?" or "No"
+    attested by Taxpayer
+fact used_for_home_107(Taxpayer, Year, Source) = Amount
+    "of the rental allowance from the source during the taxable year, the amount used by the minister to rent or provide a home (section 107(2))"
+    asks "How much of the rental allowance from {Source} in {Year} was used to rent or provide a home?" or "None"
+    attested by Taxpayer
+fact fair_rental_value_107(Taxpayer, Year, Source) = Amount
+    "the fair rental value of the home, including furnishings and appurtenances such as a garage, for the taxable year (section 107(2))"
+    asks "What was the fair rental value of the home in {Year} (including furnishings and appurtenances such as a garage)?"
+    attested by Taxpayer
+fact utilities_cost_107(Taxpayer, Year, Source) = Amount
+    "the cost of utilities for the home for the taxable year (section 107(2))"
+    asks "What was the cost of utilities for the home in {Year}?" or "None"
+    attested by Taxpayer
+fact return_filed_107(Taxpayer, Year) = Day
+    "the day the taxpayer filed the return for the pre-2002 taxable year (Pub. L. 107-181, section 2(b)(2))"
+    attested by Taxpayer
+fact limited_on_return_107(Taxpayer, Year)
+    "on a return filed before April 17, 2002 for the pre-2002 taxable year, the taxpayer limited the exclusion under section 107 to fair rental value plus utilities as provided in Pub. L. 107-181 (section 2(b)(2)(A))"
+    attested by Taxpayer
+
+# ---- what the section works out
+
+term frv_cap_applies_107(Taxpayer, Year)
+    "the fair rental value limitation added by Pub. L. 107-181 applies to the taxable year (section 2(b))"
+term fair_rental_limit_107(Taxpayer, Year, Source) = Amount
+    "the fair rental value of the home (including furnishings and appurtenances such as a garage) plus the cost of utilities (section 107(2))"
+
+# ---- effective date of the 2002 fair rental value limitation (Pub. L. 107-181, section 2(b))
+
+rule PL107-181-2b1 "for taxable years beginning after December 31, 2001, the fair rental value limitation applies"
+    cites PL107-181 "shall apply to taxable years beginning after December 31, 2001."
+    frv_cap_applies_107(T, Y)
+    when
+        minister_of_the_gospel_107(T, Y, _)
+        Y >= 2002
+
+rule PL107-181-2b2A "for a pre-2002 year where the taxpayer limited the exclusion on a return filed before April 17, 2002, the limitation applies"
+    cites PL107-181 "on a return filed before April 17, 2002, limited the exclusion under section 107 of the Internal Revenue Code of 1986 as provided in such amendment, or"
+    frv_cap_applies_107(T, Y)
+    when
+        minister_of_the_gospel_107(T, Y, _)
+        Y < 2002
+        limited_on_return_107(T, Y)
+        not return_filed_107(T, Y) = Filed where Filed > 2002-04-16
+
+rule PL107-181-2b2B "for a pre-2002 year where the taxpayer filed a return after April 16, 2002, the limitation applies"
+    cites PL107-181 "filed a return after April 16, 2002."
+    frv_cap_applies_107(T, Y)
+    when
+        minister_of_the_gospel_107(T, Y, _)
+        Y < 2002
+        return_filed_107(T, Y) = Filed
+        Filed > 2002-04-16
+
+# ---- (1): home furnished as part of compensation
+
+rule 107(1) "rental value of a home furnished to a minister of the gospel as part of compensation is excluded from gross income"
+    cites 107 "In the case of a minister of the gospel, gross income does not include"
+    cites "the rental value of a home furnished to him as part of his compensation"
+    excluded_under(T, Y, K, S, :sec107) = Item
+    when
+        income_item(T, Y, K, S) = Item
+        K = :compensation or K = :pensions
+        Item > $0
+        minister_of_the_gospel_107(T, Y, S)
+        housing_107(T, Y, S) = :furnished_home
+
+# ---- (2): rental allowance paid as part of compensation
+
+rule 107(2)-limit "fair rental value of the home, including furnishings and appurtenances such as a garage, plus the cost of utilities"
+    cites 107(2) "the fair rental value of the home, including furnishings and appurtenances such as a garage, plus the cost of utilities."
+    fair_rental_limit_107(T, Y, S) = max($0, Frv + Utilities)
+    when
+        fair_rental_value_107(T, Y, S) = Frv
+        Frv >= $0
+        Utilities = sum of utilities_cost_107(T, Y, S)
+
+rule 107(2) "rental allowance paid to a minister of the gospel, up to what is used for a home and the fair rental value plus utilities"
+    cites 107 "In the case of a minister of the gospel, gross income does not include"
+    cites "the rental allowance paid to him as part of his compensation, to the extent used by him to rent or provide a home and to the extent such allowance does not exceed the fair rental value of the home, including furnishings and appurtenances such as a garage, plus the cost of utilities."
+    excluded_under(T, Y, K, S, :sec107) = min(Item, min(Used, Limit))
+    when
+        income_item(T, Y, K, S) = Item
+        K = :compensation or K = :pensions
+        Item > $0
+        minister_of_the_gospel_107(T, Y, S)
+        housing_107(T, Y, S) = :rental_allowance
+        frv_cap_applies_107(T, Y)
+        used_for_home_107(T, Y, S) = Used
+        Used >= $0
+        fair_rental_limit_107(T, Y, S) = Limit
+
+rule 107(2)-pre2002 "rental allowance paid to a minister of the gospel for a pre-2002 year not subject to the 2002 amendment: up to what is used for a home"
+    cites 107 "In the case of a minister of the gospel, gross income does not include"
+    cites 107(2) "the rental allowance paid to him as part of his compensation, to the extent used by him to rent or provide a home"
+    cites PL107-181 "no person shall be subject to the limitations added to section 107 of such Code by this Act for any taxable year beginning before January 1, 2002."
+    excluded_under(T, Y, K, S, :sec107) = min(Item, Used)
+    when
+        income_item(T, Y, K, S) = Item
+        K = :compensation or K = :pensions
+        Item > $0
+        minister_of_the_gospel_107(T, Y, S)
+        housing_107(T, Y, S) = :rental_allowance
+        not frv_cap_applies_107(T, Y)
+        used_for_home_107(T, Y, S) = Used
+        Used >= $0

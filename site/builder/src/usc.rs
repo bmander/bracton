@@ -132,7 +132,7 @@ pub fn sections(text: &str) -> BTreeMap<String, Json> {
 }
 
 pub fn paragraphs(body: &str) -> Vec<Json> {
-    let mut path: Vec<String> = vec![];
+    let mut path: Vec<(usize, String)> = vec![];
     let mut out = vec![];
     for c in re!(r#"(?s)<(p|h4) class="([^"]+)">(.*?)</(?:p|h4)>"#).captures_iter(body) {
         let (cls, inner) = (&c[2], &c[3]);
@@ -155,17 +155,56 @@ pub fn paragraphs(body: &str) -> Vec<Json> {
             if !head {
                 level = depth(&d, level, path.len());
             }
-            path.truncate(level.min(path.len()));
-            path.push(d);
+            while path.last().is_some_and(|(l, _)| *l >= level) {
+                path.pop();
+            }
+            path.push((level, d));
             rest = &rest[m.get(0).unwrap().end()..];
             if head || !designator().is_match(rest) {
                 break;
             }
             level += 1;
         }
-        let cite: Vec<&String> = if block && level < path.len() { path[..level + 1].iter().collect() } else { path.iter().collect() };
+        let cite: Vec<&str> = if block {
+            path.iter().take_while(|(l, _)| *l <= level).map(|(_, p)| p.as_str()).collect()
+        } else {
+            path.iter().map(|(_, p)| p.as_str()).collect()
+        };
         out.push(json!({"c": cite.iter().map(|p| format!("({})", p)).collect::<String>(), "i": indent,
                         "h": head as i64, "t": text}));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paragraphs_without_subsections() {
+        let html = r#"
+            <p class="statutory-body">In the case of a minister of the gospel, gross income does not include&mdash;</p>
+            <p class="statutory-body-1em">(1) the rental value of a home furnished to him as part of his compensation; or</p>
+            <p class="statutory-body-1em">(2) the rental allowance paid to him as part of his compensation.</p>
+        "#;
+        let paras = paragraphs(html);
+        let cites: Vec<&str> = paras.iter().map(|p| p["c"].as_str().unwrap()).collect();
+        assert_eq!(cites, vec!["", "(1)", "(2)"]);
+    }
+
+    #[test]
+    fn nested_paragraphs_and_flush_blocks() {
+        let html = r#"
+            <h4 class="subsection-head">(a) In general</h4>
+            <p class="statutory-body">Intro:</p>
+            <p class="statutory-body-1em">(1) first</p>
+            <p class="statutory-body-2em">(A) alpha</p>
+            <p class="statutory-body-block-1em">flush under (1)</p>
+            <p class="statutory-body-1em">(2) second</p>
+            <p class="statutory-body-flush0_hang1">flush under (a)</p>
+        "#;
+        let paras = paragraphs(html);
+        let cites: Vec<&str> = paras.iter().map(|p| p["c"].as_str().unwrap()).collect();
+        assert_eq!(cites, vec!["(a)", "(a)", "(a)(1)", "(a)(1)(A)", "(a)(1)", "(a)(2)", "(a)"]);
+    }
 }
