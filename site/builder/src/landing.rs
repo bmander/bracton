@@ -7,7 +7,14 @@
 //! the page is that site. Bracton in a fence is coloured as the sheets colour it.
 
 const REPO: &str = "https://github.com/bmander/bracton";
-const SITE: &str = "https://bmander.github.io/bracton";
+/// The site's address, and the one it had before, which still forwards to it: a link to either from
+/// the README is a link to this page.
+const SITES: &[&str] = &["https://bractonlang.org", "https://bmander.github.io/bracton"];
+
+fn is_site(to: &str) -> bool {
+    let bare = to.trim_end_matches('/');
+    SITES.iter().any(|s| bare == *s || bare == s.replacen("https://", "http://", 1))
+}
 
 /// The words the sheets colour as keywords.
 const WORDS: &[&str] = &[
@@ -23,8 +30,7 @@ fn escape(s: &str) -> String {
 
 /// Where a link in the README goes from the front page.
 fn href(to: &str) -> String {
-    let bare = to.trim_end_matches('/');
-    if bare == SITE {
+    if is_site(to) {
         "./".into()
     } else if to.starts_with("http://") || to.starts_with("https://") || to.starts_with('#') || to.starts_with("mailto:") {
         to.into()
@@ -35,7 +41,7 @@ fn href(to: &str) -> String {
 
 fn link(text: &str, to: &str) -> String {
     let h = href(to);
-    let out = if h.starts_with("http") && !h.starts_with(SITE) { " rel=\"noopener\"" } else { "" };
+    let out = if h.starts_with("http") && !is_site(&h) { " rel=\"noopener\"" } else { "" };
     format!("<a href=\"{}\"{}>{}</a>", escape(&h), out, text)
 }
 
@@ -188,7 +194,7 @@ pub fn readme_html(md: &str, ways: &str) -> String {
     let flush = |out: &mut String, para: &mut Vec<String>, list: &mut Vec<String>, ledes: &mut usize| {
         if !para.is_empty() {
             let text = para.join(" ");
-            let only_self = text.trim().trim_start_matches('<').trim_end_matches('>').trim_end_matches('/') == SITE;
+            let only_self = is_site(text.trim().trim_start_matches('<').trim_end_matches('>'));
             if !only_self {
                 *ledes += 1;
                 let class = if *ledes == 1 { " class=\"lede\"" } else { "" };
