@@ -1173,12 +1173,20 @@
       const reach = first.from + first.t.length - first.pad;
       const spec = { pred: d.pred, stub: d.kind === 'stub', term: d.kind === 'term', params: d.params.map(p => ({ name: p.name, type: p.type })),
                      value: d.kind === 'term' ? null : d.value && d.value.name };
+      // each one to be filled in, underlined, dashed, so that it reads as a slot without a hover
+      ctx.save();
+      const onePx = dpr / (ctx.getTransform().a || 1);            // a pixel on the screen, here
+      ctx.strokeStyle = colors.trail; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(LH * 0.07, 1.5 * onePx);
+      ctx.setLineDash([Math.max(LH * 0.2, 4 * onePx), Math.max(LH * 0.13, 3 * onePx)]);
       const at = (col, len, slot) => {
         if (col + len > reach) return;
-        trail.hits.push({ x: sheet.x + CODE_L + (col - first.from + first.pad) * cw - 2, y: sheet.y + top, w: len * cw + 4, h: LH, kind: 'param', slot, decl: spec });
+        const x = CODE_L + (col - first.from + first.pad) * cw;
+        ctx.beginPath(); ctx.moveTo(x, top + LH * 0.9); ctx.lineTo(x + len * cw, top + LH * 0.9); ctx.stroke();
+        trail.hits.push({ x: sheet.x + x - 2, y: sheet.y + top, w: len * cw + 4, h: LH, kind: 'param', slot, decl: spec });
       };
       d.params.forEach((p, i) => at(p.at, p.len, i));
       if (d.value && d.kind !== 'term') at(d.value.at, d.value.len, 'value');
+      ctx.restore();
     }
     /** A declaration filled in: from the name on, its first line written again for each question still
         asked of the fact, the arguments known in pills and each left open a slot named for it, to be
@@ -1814,6 +1822,15 @@
     };
     /** Go to the block a line of a file is written in, as the interpreter names a rule: its file
         under the project root, and the line. Whether it is on a sheet. */
+    /** Go to the block a line of a file is written in, as goToLine does, and ring it, as a block
+        selected is, until a click elsewhere: where a link from outside the plane has brought you. */
+    plane.pointTo = (path, line) => {
+      const at = blockAt(path, line);
+      if (!at) return false;
+      trail.selected = at.b;
+      visitBlock(at.b, at.n);
+      return true;
+    };
     plane.goToLine = (path, line) => {
       const at = blockAt(path, line);
       if (at) visitBlock(at.b, at.n);

@@ -781,6 +781,8 @@ fn main() {
     for name in ["favicon.svg", "favicon.png"] {
         std::fs::copy(site.out.join(name), site.top.join(name)).unwrap_or_else(|e| fail(format!("{}: {}", name, e)));
     }
+    // the picture a link to any of them shows: pages of the title beside their Bracton
+    std::fs::copy(site.here.join("og.jpg"), site.top.join("og.jpg")).unwrap_or_else(|e| fail(format!("og.jpg: {}", e)));
     let icon = |name: &str| format!("{}?v={}", name, stamp(&site, &[name]));
     write(&site.top.join("index.html"), landing::front(&read(&site.root.join("README.md")), &icon("favicon.svg"), &icon("favicon.png")));
     // the primer, from primer.md as it is now, with its contents at the top
