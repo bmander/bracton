@@ -274,7 +274,7 @@ pub fn readme_html(md: &str, ways: &str) -> (String, String) {
 /// bar over it. `favicon`: the icon's address, stamped.
 pub fn page(md: &str, favicon_svg: &str, favicon_png: &str) -> String {
     let ways = format!(r#"<nav class="ways" aria-label="Where to go">
-  <a class="way" href="irs/">Title 26 with Bracton</a>
+  <a class="way" href="irs/">Encode federal tax law</a>
   <a class="way" href="{repo}" rel="noopener">Source on GitHub</a>
 </nav>
 "#, repo = REPO);
