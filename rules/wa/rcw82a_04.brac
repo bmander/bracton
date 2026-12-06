@@ -1,0 +1,392 @@
+public rcw82a_04 "Washington income tax: chapter 82A.04 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82A.04 RCW, enacted by chapter 238, Laws of 2026 (ESSB 6346), as printed in the 2026
+# Revised Code of Washington (Title 82A, pages 1369 to 1399).
+#
+# What is decided:
+#   - residency (82A.04.010(8)(a)): domiciled in Washington unless meeting the three-part exception
+#     (no permanent abode in WA, permanent abode outside WA, and <= 30 days in WA), or nondomiciled
+#     with a WA abode and > 183 days in WA;
+#   - Washington base income (82A.04.200 through 82A.04.270): federal adjusted gross income modified
+#     for long-term capital gains/losses and chapter 82.87 capital gains, non-Washington municipal
+#     bond interest (IRC sec. 103), deducted net-income and B&O/PUT-credited taxes, pre-2028 and NOL
+#     carryovers (80 percent deduction for post-2028 WA-apportioned NOLs), federal obligations
+#     interest (net of expenses), incomplete-gift nongrantor trust income (for residents), and
+#     exempt tribal income;
+#   - Washington taxable income (82A.04.320 through 82A.04.363): Washington base income plus PTE tax
+#     add-back, less capital construction fund deposits (IRC sec. 7518), 90 percent of Washington
+#     wagering losses (capped at WA wagering income), IRC sec. 280E cannabis expenditures, and the
+#     $1,000,000 standard deduction (prorated for nonresidents by WA base income / federal AGI);
+#   - tax imposed (82A.04.030): beginning January 1, 2028, 9.90 percent of Washington taxable
+#     income ($0 if Washington taxable income is less than or equal to $0);
+#   - nonrefundable credits (82A.04.110 through 82A.04.140): income tax paid to another jurisdiction
+#     (resident, capped at proportional WA tax), B&O and public utility tax, Washington capital
+#     gains tax, and pass-through entity tax payments (reduced by any overlapping 82A.04.110 credit).
+#
+# Not encoded: odd-year inflation indexing of the $1,000,000 standard deduction beginning October
+# 2029 for tax year 2030+ (82A.04.367), detailed nonresident apportionment/sourcing rules
+# (82A.04.410 through 82A.04.460), estimated tax payments (82A.04.510), pass-through entity
+# election mechanics (82A.04.520), and return filing rules (82A.04.550, 82A.04.560).
+
+link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
+link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82A.04"
+
+types Taxpayer: party, Year: number, Amount: USD, Days: number, Jurisdiction: symbol
+
+# ---- what the taxpayer states
+
+fact wa_individual_82a(Taxpayer)
+    "the taxpayer is an individual (a natural person) under RCW 82A.04.010(4)"
+    asks "Is {Taxpayer} an individual (a natural person)?" or "No"
+    attested by Taxpayer
+fact wa_domiciled(Taxpayer, Year)
+    "the individual is domiciled in Washington during the taxable year (RCW 82A.04.010(8)(a)(i))"
+    asks "Was {Taxpayer} domiciled in Washington during {Year}?" or "No"
+    attested by Taxpayer
+fact wa_abode_in_state(Taxpayer, Year)
+    "the individual maintained a permanent place of abode in Washington during the taxable year (RCW 82A.04.010(8)(a))"
+    asks "Did {Taxpayer} maintain a place of abode in Washington during {Year}?" or "No"
+    attested by Taxpayer
+fact wa_abode_outside_state(Taxpayer, Year)
+    "the individual maintained a permanent place of abode outside Washington during the entire taxable year (RCW 82A.04.010(8)(a)(i)(B))"
+    asks "Did {Taxpayer} maintain a permanent place of abode outside Washington for all of {Year}?" or "No"
+    attested by Taxpayer
+fact wa_days_present(Taxpayer, Year) = Days
+    "aggregate calendar days (or portions of calendar days) spent in Washington during the taxable year (RCW 82A.04.010(8))"
+    asks "How many days was {Taxpayer} physically present in Washington during {Year}?" or "None"
+    attested by Taxpayer
+
+fact federal_agi(Taxpayer, Year) = Amount
+    "federal adjusted gross income for the taxable year (RCW 82A.04.010(3))"
+    asks "What was {Taxpayer}'s federal adjusted gross income for {Year}?"
+    attested by Taxpayer
+fact wa_nonresident_base_income(Taxpayer, Year) = Amount
+    "for a nonresident or part-year resident, Washington-allocated base income before chapter 82A.04.320-360 deductions (RCW 82A.04.410-460)"
+    asks "What was {Taxpayer}'s Washington-source base income for {Year}?" or "None"
+    attested by Taxpayer
+    defined in 82A.04.410
+fact federal_ltcg_in_agi(Taxpayer, Year) = Amount
+    "long-term capital gains included in computing federal adjusted gross income (RCW 82A.04.210(1))"
+    asks "How much long-term capital gain was included in {Taxpayer}'s {Year} federal AGI?" or "None"
+    attested by Taxpayer
+fact federal_ltcl_in_agi(Taxpayer, Year) = Amount
+    "long-term capital losses included in computing federal adjusted gross income (RCW 82A.04.210(2))"
+    asks "How much long-term capital loss was included in {Taxpayer}'s {Year} federal AGI?" or "None"
+    attested by Taxpayer
+fact wa_cap_gains_taxable_82_87(Taxpayer, Year) = Amount
+    "Washington capital gains subject to tax under chapter 82.87 RCW plus the RCW 82.87.060(1) standard deduction, when owing chapter 82.87 tax (RCW 82A.04.210(3))"
+    asks "If {Taxpayer} owed WA capital gains tax in {Year}, what was the sum of taxable WA capital gains plus the RCW 82.87.060(1) standard deduction?" or "None"
+    attested by Taxpayer
+fact non_wa_muni_interest(Taxpayer, Year) = Amount
+    "interest excluded under IRC section 103 on obligations of states or localities other than Washington (RCW 82A.04.220)"
+    asks "How much non-Washington municipal bond interest excluded under IRC section 103 did {Taxpayer} receive in {Year}?" or "None"
+    attested by Taxpayer
+fact deducted_net_income_taxes(Taxpayer, Year) = Amount
+    "taxes on or measured by net income deducted in computing federal AGI (RCW 82A.04.230(1))"
+    asks "How much net income tax was deducted in computing {Taxpayer}'s {Year} federal AGI?" or "None"
+    attested by Taxpayer
+fact deducted_bo_put_taxes(Taxpayer, Year) = Amount
+    "taxes deducted for federal purposes for which a B&O or public utility tax credit is allowed (RCW 82A.04.230(2))"
+    asks "How much B&O or public utility tax credited under RCW 82A.04.120 was deducted in {Taxpayer}'s {Year} federal AGI?" or "None"
+    attested by Taxpayer
+fact pre_2028_carryover_deducted(Taxpayer, Year) = Amount
+    "amounts deducted in computing federal AGI carried over from taxable years ending before January 1, 2028 (RCW 82A.04.240(1))"
+    asks "How much pre-2028 carryover was deducted in {Taxpayer}'s {Year} federal AGI?" or "None"
+    attested by Taxpayer
+fact post_2028_nol_deducted(Taxpayer, Year) = Amount
+    "net operating loss carryover from post-2028 years deducted in computing federal AGI (RCW 82A.04.240(2)(a))"
+    asks "How much post-2028 net operating loss carryover was deducted in {Taxpayer}'s {Year} federal AGI?" or "None"
+    attested by Taxpayer
+fact post_2028_wa_nol_eligible(Taxpayer, Year) = Amount
+    "post-2028 Washington-apportioned net operating loss carryover meeting RCW 82A.04.240(2)(b)"
+    asks "How much of that post-2028 NOL carryover was apportioned to Washington?" or "None"
+    attested by Taxpayer
+fact federal_obligations_income(Taxpayer, Year) = Amount
+    "income from United States obligations included in federal AGI that Washington is federally prohibited from taxing, net of production expenses (RCW 82A.04.250)"
+    asks "How much net income from U.S. government obligations (e.g., Treasury interest) was included in {Taxpayer}'s {Year} federal AGI?" or "None"
+    attested by Taxpayer
+fact incomplete_nongrantor_trust_income(Taxpayer, Year) = Amount
+    "income from an incomplete-gift nongrantor trust not otherwise included in a resident's Washington base income (RCW 82A.04.260)"
+    asks "How much income did {Taxpayer} have from an incomplete-gift nongrantor trust in {Year}?" or "None"
+    attested by Taxpayer
+fact exempt_tribal_income(Taxpayer, Year) = Amount
+    "tribal income exempt under RCW 82A.04.270(1) included in federal AGI"
+    asks "How much exempt tribal income under RCW 82A.04.270 was included in {Taxpayer}'s {Year} federal AGI?" or "None"
+    attested by Taxpayer
+
+fact pte_tax_deducted_federal(Taxpayer, Year) = Amount
+    "distributive share of pass-through entity tax expense under RCW 82A.04.520 deducted in calculating federal AGI (RCW 82A.04.320)"
+    asks "How much Washington pass-through entity tax expense was deducted in {Taxpayer}'s {Year} federal AGI?" or "None"
+    attested by Taxpayer
+fact capital_construction_fund_deposit(Taxpayer, Year) = Amount
+    "amount deposited in a capital construction fund under IRC section 7518 that reduced federal taxable income (RCW 82A.04.330)"
+    asks "How much did {Taxpayer} deposit in an IRC section 7518 capital construction fund in {Year}?" or "None"
+    attested by Taxpayer
+fact wa_wagering_income(Taxpayer, Year) = Amount
+    "Washington-allocated wagering income included in Washington base income (RCW 82A.04.340)"
+    asks "How much Washington-allocated wagering income was included in {Taxpayer}'s {Year} base income?" or "None"
+    attested by Taxpayer
+fact wa_wagering_losses(Taxpayer, Year) = Amount
+    "Washington-allocated wagering losses for the taxable year (RCW 82A.04.340)"
+    asks "How much Washington-allocated wagering loss did {Taxpayer} have in {Year}?" or "None"
+    attested by Taxpayer
+fact cannabis_280e_expenses(Taxpayer, Year) = Amount
+    "expenditures disallowed under IRC section 280E related to licensed Washington commercial cannabis activities (RCW 82A.04.350)"
+    asks "How much IRC section 280E licensed Washington cannabis expenditure did {Taxpayer} have in {Year}?" or "None"
+    attested by Taxpayer
+
+fact other_state_income_tax_paid(Taxpayer, Year, Jurisdiction) = Amount
+    "income tax paid to another state or political subdivision on net income sourced there and included in Washington base income (RCW 82A.04.110(1))"
+    asks "How much income tax did {Taxpayer} pay to {Jurisdiction} in {Year}?" or "None"
+    attested by Taxpayer
+fact other_state_fagi_sourced(Taxpayer, Year, Jurisdiction) = Amount
+    "federal adjusted gross income subject to tax in the other jurisdiction (RCW 82A.04.110(1)(b)(ii))"
+    asks "How much of {Taxpayer}'s {Year} federal AGI was subject to tax in {Jurisdiction}?" or "None"
+    attested by Taxpayer
+fact wa_bo_put_tax_credit_paid(Taxpayer, Year) = Amount
+    "tax paid under chapter 82.04 (B&O) or 82.16 (PUT) RCW on income also subject to chapter 82A.04 RCW (RCW 82A.04.120)"
+    asks "How much Washington B&O or public utility tax did {Taxpayer} pay on income also subject to WA income tax in {Year}?" or "None"
+    attested by Taxpayer
+fact wa_cap_gains_tax_paid_82a(Taxpayer, Year) = Amount
+    "tax imposed on Washington capital gains under chapter 82.87 RCW for the same tax year (RCW 82A.04.130)"
+    asks "How much Washington capital gains tax was imposed on {Taxpayer} for {Year}?" or "None"
+    attested by Taxpayer
+fact wa_pte_tax_credit_share(Taxpayer, Year) = Amount
+    "owner's attributable share of pass-through entity tax incurred under RCW 82A.04.520 (RCW 82A.04.140(1))"
+    asks "What was {Taxpayer}'s share of Washington pass-through entity tax paid under RCW 82A.04.520 for {Year}?" or "None"
+    attested by Taxpayer
+fact wa_pte_credit_other_state_overlap(Taxpayer, Year) = Amount
+    "portion of RCW 82A.04.110 credit claimed on the same Washington taxable income as the pass-through entity tax credit (RCW 82A.04.140(1))"
+    asks "How much of {Taxpayer}'s other-state tax credit overlapped with the pass-through entity income in {Year}?" or "None"
+    attested by Taxpayer
+
+# ---- what the chapter works out
+
+term wa_resident(Taxpayer, Year)
+    "whether the individual is a Washington resident for the taxable year (RCW 82A.04.010(8))"
+term wa_base_income(Taxpayer, Year) = Amount
+    "Washington base income (RCW 82A.04.010(11), 82A.04.200)"
+term wa_wagering_deduction(Taxpayer, Year) = Amount
+    "wagering loss deduction allowed under RCW 82A.04.340"
+term wa_standard_deduction_base(Year) = Amount
+    "the statutory standard deduction amount before nonresident adjustment (RCW 82A.04.360, 82A.04.367)"
+term wa_standard_deduction(Taxpayer, Year) = Amount
+    "the standard deduction allowed to the taxpayer (RCW 82A.04.360, 82A.04.363)"
+term wa_taxable_income(Taxpayer, Year) = Amount
+    "Washington taxable income (RCW 82A.04.010(12), 82A.04.320-363)"
+term wa_income_tax_before_credits(Taxpayer, Year) = Amount
+    "Washington income tax imposed before credits (RCW 82A.04.030)"
+term wa_other_state_credit(Taxpayer, Year, Jurisdiction) = Amount
+    "credit for income taxes paid to another jurisdiction (RCW 82A.04.110)"
+term wa_pte_credit(Taxpayer, Year) = Amount
+    "credit for pass-through entity tax payments (RCW 82A.04.140)"
+term wa_income_tax(Taxpayer, Year) = Amount
+    "net Washington income tax due under chapter 82A.04 RCW"
+
+# ---- residency (RCW 82A.04.010(8))
+
+rule 82A.04.010(8)(a)(i) "domiciled in Washington and maintained a permanent abode in Washington"
+    cites "Who is domiciled in this state during the taxable year"
+    wa_resident(T, Y)
+    when
+        wa_individual_82a(T)
+        wa_domiciled(T, Y)
+        wa_abode_in_state(T, Y)
+
+rule 82A.04.010(8)(a)(i)-outside "domiciled in Washington without a permanent abode outside Washington all year"
+    cites 82A.04.010(8)(a)(i) "maintained a permanent place of abode outside of this state during the entire taxable year"
+    wa_resident(T, Y)
+    when
+        wa_individual_82a(T)
+        wa_domiciled(T, Y)
+        not wa_abode_outside_state(T, Y)
+
+rule 82A.04.010(8)(a)(i)-days "domiciled in Washington and spent more than 30 days in Washington"
+    cites 82A.04.010(8)(a)(i) "spent in the aggregate not more than 30 days of the taxable year in this state"
+    wa_resident(T, Y)
+    when
+        wa_individual_82a(T)
+        wa_domiciled(T, Y)
+        wa_days_present(T, Y) = D
+        D > 30
+
+rule 82A.04.010(8)(a)(ii) "not domiciled in Washington, but maintained an abode and present more than 183 days"
+    cites "maintained a place of abode and was physically present in this state for more than 183 days during the taxable year"
+    wa_resident(T, Y)
+    when
+        wa_individual_82a(T)
+        wa_abode_in_state(T, Y)
+        not wa_domiciled(T, Y)
+        wa_days_present(T, Y) = D
+        D > 183
+
+# ---- Washington base income (RCW 82A.04.200 through 82A.04.270)
+
+rule 82A.04.200-resident "for a resident: federal AGI with statutory additions and subtractions"
+    cites 82A.04.200 "In computing Washington base income for a taxable year, modifications must be made to the taxpayer's federal adjusted gross income"
+    cites 82A.04.210(1) "deduct from the taxpayer's federal adjusted gross income any long-term capital gains"
+    cites 82A.04.210(2) "add to the taxpayer's federal adjusted gross income any long-term capital losses"
+    cites 82A.04.210(3) "add to the taxpayer's federal adjusted gross income the amount of Washington capital gains subject to tax under chapter 82.87 RCW"
+    cites 82A.04.220 "except interest on obligations of the state of Washington or political subdivisions of the state of Washington"
+    cites 82A.04.230(1) "Taxes on or measured by net income which have been deducted under the internal revenue code"
+    cites 82A.04.240(1) "carried over from taxable years ending before January 1, 2028"
+    cites 82A.04.240(2)(b) "Deduct 80 percent of the amount of net operating loss carryover"
+    cites 82A.04.250 "any income derived from obligations of the United States"
+    cites 82A.04.260 "income from a trust treated as a nongrantor trust for federal income tax purposes but funded with an incomplete gift"
+    cites 82A.04.270(1) "The following is exempt from the tax imposed by this chapter"
+    wa_base_income(T, Y) = Agi - Ltcg + Ltcl + WaCg + Muni + NetTax + BoPutTax + Pre28 + NolAdd - cents(WaNol * 80%) - FedObl + TrustInc - Tribal
+    when
+        wa_resident(T, Y)
+        federal_agi(T, Y) = Agi
+        Ltcg = sum of federal_ltcg_in_agi(T, Y)
+        Ltcl = sum of federal_ltcl_in_agi(T, Y)
+        WaCg = sum of wa_cap_gains_taxable_82_87(T, Y)
+        Muni = sum of non_wa_muni_interest(T, Y)
+        NetTax = sum of deducted_net_income_taxes(T, Y)
+        BoPutTax = sum of deducted_bo_put_taxes(T, Y)
+        Pre28 = sum of pre_2028_carryover_deducted(T, Y)
+        NolAdd = sum of post_2028_nol_deducted(T, Y)
+        WaNol = sum of post_2028_wa_nol_eligible(T, Y)
+        FedObl = sum of federal_obligations_income(T, Y)
+        TrustInc = sum of incomplete_nongrantor_trust_income(T, Y)
+        Tribal = sum of exempt_tribal_income(T, Y)
+
+rule 82A.04.410(2) "for a nonresident: Washington-allocated base income"
+    cites "For nonresident individuals, income derived from sources within this state must be allocated to this state."
+    wa_base_income(T, Y) = Base
+    when
+        wa_individual_82a(T)
+        wa_nonresident_base_income(T, Y) = Base
+        not wa_resident(T, Y)
+
+# ---- Washington taxable income and standard deduction (RCW 82A.04.320 through 82A.04.367)
+
+rule 82A.04.340 "90 percent of Washington wagering losses, not exceeding Washington wagering income"
+    cites "deduct an amount equal to 90 percent of any Washington allocated wagering losses for the tax year. The amount of the losses deducted cannot be more than the Washington allocated wagering income"
+    wa_wagering_deduction(T, Y) = min(Income, cents(Losses * 90%))
+    when
+        wa_wagering_losses(T, Y) = Losses
+        Losses > $0
+        wa_wagering_income(T, Y) = Income
+        Income > $0
+
+rule 82A.04.360-base "standard deduction of $1,000,000 for 2028 and 2029 (indexed beginning October 2029 for 2030+)"
+    cites 82A.04.360 "a standard deduction of $1,000,000 per individual"
+    cites 82A.04.367(1) "Beginning October 2029 and each October of an odd-numbered year thereafter"
+    wa_standard_deduction_base(Y) = $1,000,000
+    when
+        wa_base_income(_, Y) = _
+        Y >= 2028
+        Y <= 2029
+
+rule 82A.04.367(1)-indexed "from 2030, standard deduction is inflation-indexed under RCW 82A.04.367"
+    cites 82A.04.367(1) "the department must adjust the standard deduction under RCW 82A.04.360"
+    wa_standard_deduction_base(Y) = unencoded
+    when
+        wa_base_income(_, Y) = _
+        Y >= 2030
+
+rule 82A.04.360-resident "full standard deduction for a Washington resident"
+    cites 82A.04.360 "a standard deduction of $1,000,000 per individual, or in the case of spouses or state registered domestic partners, their combined standard deduction is $1,000,000"
+    wa_standard_deduction(T, Y) = Std
+    when
+        wa_resident(T, Y)
+        wa_standard_deduction_base(Y) = Std
+
+rule 82A.04.363 "nonresident standard deduction prorated by Washington base income over federal AGI (capped at 1)"
+    cites "reduced by multiplying the amount of the deduction by a fraction. The numerator of the fraction is the individual's Washington base income. The denominator of the fraction is the individual's federal adjusted gross income from all sources. The fraction may never be greater than one."
+    wa_standard_deduction(T, Y) = cents(Std * min(1, max(0, Base / Agi)))
+    when
+        wa_individual_82a(T)
+        wa_base_income(T, Y) = Base
+        not wa_resident(T, Y)
+        federal_agi(T, Y) = Agi
+        Agi > $0
+        wa_standard_deduction_base(Y) = Std
+
+rule 82A.04.363-nonpositive-agi "nonresident with nonpositive federal AGI receives no prorated standard deduction"
+    cites 82A.04.363 "The denominator of the fraction is the individual's federal adjusted gross income from all sources."
+    wa_standard_deduction(T, Y) = $0
+    when
+        wa_individual_82a(T)
+        wa_base_income(T, Y) = _
+        not wa_resident(T, Y)
+        federal_agi(T, Y) = Agi
+        Agi <= $0
+
+rule 82A.04.320-taxable "Washington taxable income from Washington base income and taxable-income modifications"
+    cites 82A.04.320 "add to the taxpayer's Washington base income the taxpayer's distributive share of the tax expense incurred by a pass-through entity"
+    cites 82A.04.330 "amount deposited in a capital construction fund under section 7518 of the internal revenue code"
+    cites 82A.04.350 "amount of expenditures disallowed pursuant to section 280E of the internal revenue code"
+    cites 82A.04.360 "a taxpayer may deduct from the taxpayer's Washington base income a standard deduction"
+    wa_taxable_income(T, Y) = Base + PteAdd - Ccf - Wagering - Cannabis - Std
+    when
+        wa_base_income(T, Y) = Base
+        wa_standard_deduction(T, Y) = Std
+        PteAdd = sum of pte_tax_deducted_federal(T, Y)
+        Ccf = sum of capital_construction_fund_deposit(T, Y)
+        Wagering = sum of wa_wagering_deduction(T, Y)
+        Cannabis = sum of cannabis_280e_expenses(T, Y)
+
+# ---- tax imposed (RCW 82A.04.030)
+
+rule 82A.04.030(1) "beginning January 1, 2028: 9.90 percent of Washington taxable income"
+    cites "Beginning January 1, 2028, a tax is imposed on the receipt of Washington taxable income. Only individuals are subject to payment of the tax, which equals 9.90 percent multiplied by an individual's Washington taxable income."
+    wa_income_tax_before_credits(T, Y) = cents(Taxable * 9.9%)
+    when
+        wa_taxable_income(T, Y) = Taxable
+        Taxable > $0
+        Y >= 2028
+
+rule 82A.04.030(2) "if Washington taxable income is less than or equal to zero, no tax is due"
+    cites "If an individual's Washington taxable income is less than zero for a taxable year, no tax is due under this section."
+    wa_income_tax_before_credits(T, Y) = $0
+    when
+        wa_taxable_income(T, Y) = Taxable
+        Taxable <= $0
+
+rule 82A.04.030(1)-before-2028 "no tax is imposed before January 1, 2028"
+    cites 82A.04.030(1) "Beginning January 1, 2028, a tax is imposed on the receipt of Washington taxable income."
+    wa_income_tax_before_credits(T, Y) = $0
+    when
+        wa_individual_82a(T)
+        federal_agi(T, Y) = _
+        Y < 2028
+
+# ---- nonrefundable credits (RCW 82A.04.110 through 82A.04.140)
+
+rule 82A.04.110(1)(b) "credit for income tax paid to another jurisdiction, capped at the proportional WA tax"
+    cites 82A.04.110(1)(b) "The amount of the credit may not exceed the smaller of"
+    cites 82A.04.110(1)(b)(i) "The amount of tax paid to the other jurisdiction on net income from sources within the other jurisdiction"
+    cites 82A.04.110(1)(b)(ii) "The fraction may never be greater than one."
+    wa_other_state_credit(T, Y, J) = min(Paid, cents(Tax * min(1, max(0, Sourced / Base))))
+    when
+        wa_resident(T, Y)
+        other_state_income_tax_paid(T, Y, J) = Paid
+        Paid > $0
+        other_state_fagi_sourced(T, Y, J) = Sourced
+        wa_base_income(T, Y) = Base
+        Base > $0
+        wa_income_tax_before_credits(T, Y) = Tax
+        Tax > $0
+
+rule 82A.04.140(1) "credit for pass-through entity tax payments, reduced by overlapping other-state credit for residents"
+    cites "a nonrefundable credit is allowed against taxes due under this chapter for the amount of the tax expense incurred by a pass-through entity"
+    wa_pte_credit(T, Y) = max($0, Share - Overlap)
+    when
+        wa_pte_tax_credit_share(T, Y) = Share
+        Share > $0
+        Overlap = sum of wa_pte_credit_other_state_overlap(T, Y)
+        Y >= 2028
+
+rule 82A.04.030-net "net Washington income tax after nonrefundable credits"
+    cites 82A.04.110(3) "The credit claimed under this section for a taxable year may not exceed the tax otherwise due under this chapter for that taxable year."
+    cites 82A.04.120(1) "a nonrefundable credit is allowed against taxes due under this chapter on income that is also subject to the tax imposed under chapter 82.04 or 82.16 RCW"
+    cites 82A.04.130(1) "a nonrefundable credit is allowed against taxes due under this chapter for the amount of tax imposed on Washington capital gains for the same tax year"
+    cites 82A.04.140(2) "No refunds may be granted for unused credit under this section."
+    wa_income_tax(T, Y) = max($0, Tax - OtherStates - BoPut - CapGains - Pte)
+    when
+        wa_income_tax_before_credits(T, Y) = Tax
+        OtherStates = sum of wa_other_state_credit(T, Y, _)
+        BoPut = sum of wa_bo_put_tax_credit_paid(T, Y)
+        CapGains = sum of wa_cap_gains_tax_paid_82a(T, Y)
+        Pte = sum of wa_pte_credit(T, Y)

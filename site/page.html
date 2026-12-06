@@ -408,14 +408,15 @@ Then send a PR back to the project.</textarea>
     button.title = `${plural(n.stub, 'stub', 'stubs')}, ${plural(n.unencoded, 'rule', 'rules')} left unencoded, and ` +
       `${plural(n.defined, 'fact that stands', 'facts that stand')} in for a rule not encoded yet`;
     $('todo-n').textContent = all;
+    const todoKey = `${CODE.storagePrefix || 'bracton'}-todo`;
     let on = false;
-    try { on = localStorage.getItem('bracton-todo') === 'on'; } catch (e) { /* storage refused */ }
+    try { on = localStorage.getItem(todoKey) === 'on'; } catch (e) { /* storage refused */ }
     const set = v => {
       on = v;
       button.setAttribute('aria-pressed', String(on));
       button.querySelector('.long').textContent = on ? 'Hide TODO' : 'Show TODO';
       plane.showTodo(on);
-      try { localStorage.setItem('bracton-todo', on ? 'on' : 'off'); } catch (e) { /* as above */ }
+      try { localStorage.setItem(todoKey, on ? 'on' : 'off'); } catch (e) { /* as above */ }
     };
     button.addEventListener('click', () => set(!on));
     set(on);
@@ -508,9 +509,8 @@ Then send a PR back to the project.</textarea>
   // The sheets laid off to the right of the pages, the ledgers: placed with the plane each frame, and
   // shown once they can be read.
   let worker = null, asked = 0, answered = false;
-  /** The year a goal is for where it names none, and the one first filled in: that of Direct File's
-      scenarios, the last for which what was published is all there. */
-  const YEAR = '2024';
+  /** The year a goal is for where it names none, and the one first filled in. */
+  const YEAR = String(CODE.defaultYear || '2024');
   plane.onframe = (cam, forms) => {
     clearTimeout(keeping); keeping = setTimeout(keep, 350);
     placeAsk(); placeSlot();
@@ -535,7 +535,10 @@ Then send a PR back to the project.</textarea>
   /** Ask the interpreter: a promise of { result } or { error }. */
   function request(form) {
     const id = ++asked;
-    return new Promise(then => { replies.set(id, then); engine().postMessage({ id, form: JSON.parse(JSON.stringify(form)) }); });
+    const payload = JSON.parse(JSON.stringify(form));
+    if (ENGINE.entry) payload.entry = ENGINE.entry;
+    if (ENGINE.rulesDirs) payload.rules_dirs = ENGINE.rulesDirs;
+    return new Promise(then => { replies.set(id, then); engine().postMessage({ id, form: payload }); });
   }
   function engine() {
     if (worker) return worker;
@@ -664,7 +667,7 @@ Then send a PR back to the project.</textarea>
 
   // ---- what this is: a sheet at the head of the column beside the pages, laid until it is thrown away
 
-  const ORIENT = 'orientation', ORIENT_KEY = 'bracton-orientation';
+  const ORIENT = 'orientation', ORIENT_KEY = `${CODE.storagePrefix || 'bracton'}-orientation`;
   // what is kept of it in this browser: nothing yet (a first visit, which goes to it), 'seen' (it lies
   // on the plane, not gone to again), or 'dismissed' (closed: not laid until Help)
   let orientKept = null;
@@ -674,7 +677,7 @@ Then send a PR back to the project.</textarea>
   const firstLook = orientKept === null;
   // too narrow to read it on the plane: it opens as a box at a size to read instead
   const narrow = () => canvas.getBoundingClientRect().width < 700;
-  const ORIENT_BODY = `
+  const ORIENT_BODY = CODE.orient || `
       <h2>What's this?</h2>
       <p>This is the full text of the 2024 Internal Revenue Code, interleaved with its formal encoding in the
         <a href="../">Bracton</a> language. Zoom and pan to explore the document.</p>
@@ -836,7 +839,7 @@ Then send a PR back to the project.</textarea>
   /** The year the goal is for, where it names one; YEAR, where it does not. */
   const yearOf = goal => goal.args.find(a => a && /^(19|20)\d\d$/.test(a)) || YEAR;
   // each ledger kept under a key of its own, so that two pages open at once keep each other's
-  const STORE = 'bracton-ledger:';
+  const STORE = `${CODE.storagePrefix || 'bracton'}-ledger:`;
   function save(L) {
     try { localStorage.setItem(STORE + L.id, JSON.stringify({ id: L.id, made: L.made, goal: L.goal, goals: L.goals, facts: L.facts, denied: L.denied, example: L.example })); }
     catch (e) { /* a browser that keeps nothing: the ledgers last as long as the page */ }
@@ -1436,7 +1439,7 @@ Then send a PR back to the project.</textarea>
   // tax with all its answers, as presets.json has them; its address is #example/ and its name
   const examplesEl = $('examples');
   // a few to start with, named for who files and on what, before the rest under their filing statuses
-  const FEATURED = [
+  const FEATURED = (CODE.presets && CODE.presets.featured) || [
     ['1040-withholdings-without-attachments', 'Single, $29,122 pension'],
     ['single-35k', 'Single, $35,000 wages, with interest and Social Security'],
     ['ticket-4893', 'Head of household, one child, $30,000 wages'],
@@ -1460,7 +1463,7 @@ Then send a PR back to the project.</textarea>
     for (const [status, list] of byStatus) {
       const group = document.createElement('optgroup');
       group.label = status.replace(/^./, c => c.toUpperCase());
-      group.append(...list.map(p => new Option(`${p.name} (${p.tax})`, p.name)));
+      group.append(...list.map(p => new Option(`${p.label || p.name} (${p.tax})`, p.name)));
       examplesEl.append(group);
     }
     examplesEl.hidden = !byStatus.size;
@@ -1480,7 +1483,8 @@ Then send a PR back to the project.</textarea>
     const p = all.find(x => x.name === name);
     if (!p) { alone(`There is no example ${name}.`); return; }
     if (ledgers.some(L => L.example === name)) return;           // made while the examples were fetched
-    startTrail({ pred: 'tax_imposed', args: ['you', '2024'] }, fromAddress, stay, p, name);
+    const goal = p.goal || { pred: 'tax_imposed', args: ['you', YEAR] };
+    startTrail(goal, fromAddress, stay, p, name);
   }
   // the ledgers kept from the last visit, each worked out to be laid on the plane
   try {
@@ -1489,10 +1493,12 @@ Then send a PR back to the project.</textarea>
       const key = localStorage.key(i);
       if (key && key.startsWith(STORE)) try { kept.push(JSON.parse(localStorage.getItem(key))); } catch (e) { /* not one that can be read */ }
     }
-    // kept before each had a key of its own: all under one, which is moved to theirs
-    const old = JSON.parse(localStorage.getItem('bracton-ledgers') || '[]');
-    for (const k of Array.isArray(old) ? old : []) if (k) kept.push(Object.assign({}, k, { id: null }));
-    localStorage.removeItem('bracton-ledgers');
+    if (!CODE.storagePrefix || CODE.storagePrefix === 'bracton') {
+      // kept before each had a key of its own: all under one, which is moved to theirs
+      const old = JSON.parse(localStorage.getItem('bracton-ledgers') || '[]');
+      for (const k of Array.isArray(old) ? old : []) if (k) kept.push(Object.assign({}, k, { id: null }));
+      localStorage.removeItem('bracton-ledgers');
+    }
     kept.sort((a, b) => (a.made || 0) - (b.made || 0));
     for (const k of kept) {
       if (!k || !k.goal || !Array.isArray(k.facts) || !Array.isArray(k.denied)) continue;

@@ -1,0 +1,245 @@
+public rcw82_87 "Washington capital gains tax: chapter 82.87 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.87 RCW, the Washington excise tax on the sale or exchange of long-term capital assets,
+# as printed in the 2026 Revised Code of Washington (Title 82, pages 1309 to 1326).
+#
+# What is decided:
+#   - adjusted capital gain (82.87.020(1)): federal net long-term capital gain plus non-Washington
+#     losses and pre-2022 or exempt loss carryforwards and section 1256 long-term adjustments, less
+#     gains not allocated to Washington and gains from exempt sales or exchanges;
+#   - deductions (82.87.060): annual inflation-adjusted standard deduction (82.87.060(1), 82.87.150,
+#     using the Department of Revenue's published amounts for 2022 through 2026), constitutionally
+#     prohibited amounts (82.87.060(2)), qualified family-owned small business deduction
+#     (82.87.060(3), 82.87.070), and charitable donation deduction (82.87.060(4), 82.87.080);
+#   - tax imposed (82.87.040): 7 percent of Washington capital gains from 2022 (82.87.040(1)(a)),
+#     plus an additional 2.90 percent on Washington capital gains exceeding $1,000,000 from 2025
+#     (82.87.040(1)(b)); $0 when Washington capital gains are less than or equal to $0 (82.87.040(3));
+#   - nonrefundable credits: tax paid to another taxing jurisdiction (82.87.100(2)(a)) and B&O tax
+#     paid on the same sale or exchange from 2025 (82.87.160(1)).
+#
+# Not encoded: transaction-level allocation rules (82.87.100(1)), entity real-estate exemption
+# valuation (82.87.050(2)), QFOSB ownership/holding-period qualification tests (82.87.070(2)),
+# CPI computation itself (82.87.150), and filing/late-payment penalties (82.87.110).
+
+link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
+link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.87"
+
+types Taxpayer: party, Year: number, Amount: USD
+
+# ---- what the taxpayer states
+
+fact wa_individual_82_87(Taxpayer)
+    "the taxpayer is a natural person subject to chapter 82.87 RCW (RCW 82.87.020(4))"
+    asks "Is {Taxpayer} an individual (a natural person)?" or "No"
+    attested by Taxpayer
+fact federal_net_ltcg(Taxpayer, Year) = Amount
+    "federal net long-term capital gain as determined under RCW 82.87.020(3)"
+    asks "What was {Taxpayer}'s federal net long-term capital gain for {Year}?" or "None"
+    attested by Taxpayer
+fact cg_loss_not_wa(Taxpayer, Year) = Amount
+    "long-term capital loss from a sale or exchange not allocated to Washington included in federal net long-term capital gain (RCW 82.87.020(1)(b))"
+    asks "How much long-term capital loss not allocated to Washington was included in {Taxpayer}'s {Year} federal net long-term capital gain?" or "None"
+    attested by Taxpayer
+    defined in 82.87.100(1)
+fact cg_loss_carryover_addback(Taxpayer, Year) = Amount
+    "long-term capital loss carryover from non-Washington, exempt, or pre-2022 sales included in federal net long-term capital gain (RCW 82.87.020(1)(c)-(e))"
+    asks "How much non-Washington, exempt, or pre-2022 long-term capital loss carryover was included in {Taxpayer}'s {Year} federal net long-term capital gain?" or "None"
+    attested by Taxpayer
+fact cg_sec1256_adjustment(Taxpayer, Year) = Amount
+    "net long-term capital gain or loss from section 1256 contracts held over one year not included in federal net long-term capital gain (RCW 82.87.020(1)(f))"
+    asks "What was {Taxpayer}'s section 1256 long-term capital gain or loss adjustment for {Year}?" or "None"
+    attested by Taxpayer
+fact cg_gain_not_wa(Taxpayer, Year) = Amount
+    "long-term capital gain from a sale or exchange not allocated to Washington included in federal net long-term capital gain (RCW 82.87.020(1)(g))"
+    asks "How much long-term capital gain not allocated to Washington was included in {Taxpayer}'s {Year} federal net long-term capital gain?" or "None"
+    attested by Taxpayer
+    defined in 82.87.100(1)
+fact cg_exempt_gain(Taxpayer, Year) = Amount
+    "long-term capital gain from a sale or exchange exempt under RCW 82.87.050 (such as real estate or retirement accounts)"
+    asks "How much exempt long-term capital gain (e.g., real estate, retirement accounts, timber) was included for {Taxpayer} in {Year}?" or "None"
+    attested by Taxpayer
+    defined in 82.87.050
+fact cg_prohibited_by_constitution(Taxpayer, Year) = Amount
+    "amounts that Washington is prohibited from taxing under the state or federal constitution (RCW 82.87.060(2))"
+    asks "How much of {Taxpayer}'s {Year} capital gain is Washington constitutionally prohibited from taxing?" or "None"
+    attested by Taxpayer
+fact cg_qfosb_gain(Taxpayer, Year) = Amount
+    "adjusted capital gain from the sale or transfer of a qualified family-owned small business (RCW 82.87.070)"
+    asks "How much of {Taxpayer}'s {Year} adjusted capital gain came from selling a qualified family-owned small business?" or "None"
+    attested by Taxpayer
+    defined in 82.87.070(2)
+fact cg_charitable_donations(Taxpayer, Year) = Amount
+    "donations to qualified Washington nonprofit organizations during the taxable year (RCW 82.87.080)"
+    asks "How much did {Taxpayer} donate to qualified Washington charitable organizations in {Year}?" or "None"
+    attested by Taxpayer
+fact cg_other_jurisdiction_tax_paid(Taxpayer, Year) = Amount
+    "legally imposed income or excise tax paid to another taxing jurisdiction on capital gains included in Washington capital gains (RCW 82.87.100(2)(a))"
+    asks "How much tax did {Taxpayer} pay to another taxing jurisdiction on capital gains also taxed by Washington in {Year}?" or "None"
+    attested by Taxpayer
+fact cg_other_jurisdiction_wa_tax(Taxpayer, Year) = Amount
+    "the portion of Washington capital gains tax derived from the capital assets taxed by another jurisdiction (RCW 82.87.100(2)(a)(i))"
+    asks "How much of {Taxpayer}'s {Year} Washington capital gains tax is attributable to the assets taxed by another jurisdiction?" or "None"
+    attested by Taxpayer
+fact cg_bo_tax_paid(Taxpayer, Year) = Amount
+    "business and occupation tax paid under chapter 82.04 RCW on a sale or exchange also subject to chapter 82.87 RCW (RCW 82.87.160)"
+    asks "How much Washington B&O tax did {Taxpayer} pay on the same capital asset sales in {Year}?" or "None"
+    attested by Taxpayer
+
+# ---- what the chapter works out
+
+term cg_standard_deduction(Year) = Amount
+    "the inflation-adjusted standard deduction for Washington capital gains tax (RCW 82.87.060(1), 82.87.150)"
+term cg_charitable_threshold(Year) = Amount
+    "the inflation-adjusted minimum qualifying charitable donation amount (RCW 82.87.080(1), 82.87.150)"
+term cg_charitable_max(Year) = Amount
+    "the inflation-adjusted maximum charitable donation deduction (RCW 82.87.080(2), 82.87.150)"
+term adjusted_capital_gain(Taxpayer, Year) = Amount
+    "adjusted capital gain under RCW 82.87.020(1)"
+term cg_charitable_deduction(Taxpayer, Year) = Amount
+    "charitable donation deduction allowed under RCW 82.87.080"
+term washington_capital_gains(Taxpayer, Year) = Amount
+    "Washington capital gains after statutory deductions (RCW 82.87.020(16), 82.87.060)"
+term wa_capital_gains_tax_before_credits(Taxpayer, Year) = Amount
+    "Washington capital gains excise tax imposed before credits (RCW 82.87.040)"
+term cg_other_jurisdiction_credit(Taxpayer, Year) = Amount
+    "credit for taxes paid to another taxing jurisdiction (RCW 82.87.100(2)(a))"
+term cg_bo_credit(Taxpayer, Year) = Amount
+    "credit for B&O tax paid on the same sale or exchange (RCW 82.87.160)"
+term wa_capital_gains_tax(Taxpayer, Year) = Amount
+    "net Washington capital gains tax due under chapter 82.87 RCW"
+
+# ---- inflation-adjusted amounts (RCW 82.87.060(1), 82.87.080, 82.87.150)
+
+table 82.87.060(1)-amounts "standard deduction, as published by the Department of Revenue under RCW 82.87.150" otherwise unencoded
+    cites 82.87.060(1) "A standard deduction of $250,000 per individual"
+    cites 82.87.150(1) "The department must publish the adjusted applicable amounts on its public website by October 31st."
+    cg_standard_deduction(Year) = Amount
+    row 2022 $250,000
+    row 2023 $262,000
+    row 2024 $270,000
+    row 2025 $278,000
+    row 2026 $290,000
+
+table 82.87.080(1)-amounts "minimum qualifying charitable donation amount, as adjusted under RCW 82.87.150" otherwise unencoded
+    cites 82.87.080(1) "the minimum qualifying charitable donation amount equals $250,000"
+    cg_charitable_threshold(Year) = Amount
+    row 2022 $250,000
+    row 2023 $262,000
+    row 2024 $270,000
+    row 2025 $278,000
+    row 2026 $290,000
+
+table 82.87.080(2)-amounts "maximum charitable donation deduction, as adjusted under RCW 82.87.150" otherwise unencoded
+    cites 82.87.080(2) "The deduction authorized under subsection (1) of this section may not exceed $100,000 for the taxable year."
+    cg_charitable_max(Year) = Amount
+    row 2022 $100,000
+    row 2023 $105,000
+    row 2024 $108,000
+    row 2025 $111,000
+    row 2026 $116,000
+
+# ---- adjusted capital gain (RCW 82.87.020(1))
+
+rule 82.87.020(1) "federal net long-term capital gain adjusted for Washington allocation, exemptions, carryovers, and section 1256"
+    cites 82.87.020(1)(b) "to the extent such loss was included in calculating federal net long-term capital gain"
+    cites 82.87.020(1)(g) "Less any amount of long-term capital gain from a sale or exchange that is not allocated to Washington"
+    cites 82.87.020(1)(h) "Less any amount of long-term capital gain from a sale or exchange that is exempt"
+    adjusted_capital_gain(T, Y) = Fed + LossNotWa + CarryAdd + Sec1256 - GainNotWa - Exempt
+    when
+        wa_individual_82_87(T)
+        Fed = sum of federal_net_ltcg(T, Y)
+        LossNotWa = sum of cg_loss_not_wa(T, Y)
+        CarryAdd = sum of cg_loss_carryover_addback(T, Y)
+        Sec1256 = sum of cg_sec1256_adjustment(T, Y)
+        GainNotWa = sum of cg_gain_not_wa(T, Y)
+        Exempt = sum of cg_exempt_gain(T, Y)
+
+# ---- charitable donation deduction (RCW 82.87.080)
+
+rule 82.87.080(1) "charitable donations in excess of the minimum threshold, capped at the annual maximum"
+    cites 82.87.080(1) "in excess of the minimum qualifying charitable donation amount"
+    cites 82.87.080(2) "may not exceed $100,000 for the taxable year"
+    cg_charitable_deduction(T, Y) = min(Cap, max($0, Donated - Min))
+    when
+        cg_charitable_donations(T, Y) = Donated
+        Donated > $0
+        cg_charitable_threshold(Y) = Min
+        cg_charitable_max(Y) = Cap
+
+# ---- Washington capital gains (RCW 82.87.020(16), 82.87.060)
+
+rule 82.87.060 "adjusted capital gain less standard, constitutional, family business, and charitable deductions"
+    cites 82.87.020(16) "an individual's adjusted capital gain, as modified in RCW 82.87.060"
+    cites 82.87.060(1) "A standard deduction of $250,000 per individual"
+    cites 82.87.060(2) "Amounts that the state is prohibited from taxing"
+    cites 82.87.060(3) "qualified family-owned small business pursuant to RCW 82.87.070"
+    cites 82.87.060(4) "Charitable donations deductible under RCW 82.87.080"
+    washington_capital_gains(T, Y) = Adj - Std - Const - Qfosb - Char
+    when
+        adjusted_capital_gain(T, Y) = Adj
+        Adj > $0
+        cg_standard_deduction(Y) = Std
+        Const = sum of cg_prohibited_by_constitution(T, Y)
+        Qfosb = sum of cg_qfosb_gain(T, Y)
+        Char = sum of cg_charitable_deduction(T, Y)
+
+rule 82.87.060-zero "when adjusted capital gain is not positive, Washington capital gains are zero"
+    cites 82.87.040(3) "If an individual's Washington capital gains are less than zero for a taxable year, no tax is due under this section"
+    washington_capital_gains(T, Y) = $0
+    when
+        adjusted_capital_gain(T, Y) = Adj
+        Adj <= $0
+
+# ---- tax imposed (RCW 82.87.040)
+
+rule 82.87.040(1)(a) "2022 through 2024: 7 percent of Washington capital gains"
+    cites "Beginning January 1, 2022, an excise tax is imposed on the sale or exchange of long-term capital assets. Only individuals are subject to payment of the tax, which equals seven percent multiplied by an individual's Washington capital gains."
+    wa_capital_gains_tax_before_credits(T, Y) = cents(Gains * 7%)
+    when
+        washington_capital_gains(T, Y) = Gains
+        Gains > $0
+        Y >= 2022
+        Y < 2025
+
+rule 82.87.040(1)(b) "from 2025: 7 percent of Washington capital gains plus 2.90 percent on the portion exceeding $1,000,000"
+    cites 82.87.040(1)(a) "seven percent multiplied by an individual's Washington capital gains"
+    cites "Beginning January 1, 2025, an additional excise tax is imposed on the sale or exchange of long-term capital assets, which equals 2.90 percent multiplied by the portion of an individual's Washington capital gains exceeding $1,000,000."
+    wa_capital_gains_tax_before_credits(T, Y) = cents(Gains * 7% + max($0, Gains - $1,000,000) * 2.9%)
+    when
+        washington_capital_gains(T, Y) = Gains
+        Gains > $0
+        Y >= 2025
+
+rule 82.87.040(3) "no tax is due when Washington capital gains are not positive or before 2022"
+    cites "If an individual's Washington capital gains are less than zero for a taxable year, no tax is due under this section"
+    wa_capital_gains_tax_before_credits(T, Y) = $0
+    when
+        washington_capital_gains(T, Y) = Gains
+        Gains <= $0 or Y < 2022
+
+# ---- nonrefundable credits (RCW 82.87.100(2), 82.87.160)
+
+rule 82.87.100(2)(a) "credit for tax paid to another taxing jurisdiction on the same capital assets"
+    cites "The amount of credit under this subsection is the lesser of: (i) The total amount of tax due under this chapter derived from such capital assets; or (ii) the total amount of tax paid to the other taxing jurisdiction on the capital gains derived from such capital assets."
+    cg_other_jurisdiction_credit(T, Y) = min(Paid, WaTaxOnAssets)
+    when
+        cg_other_jurisdiction_tax_paid(T, Y) = Paid
+        Paid > $0
+        cg_other_jurisdiction_wa_tax(T, Y) = WaTaxOnAssets
+        WaTaxOnAssets > $0
+
+rule 82.87.160(1) "beginning in 2025, credit for B&O tax paid on the same sale or exchange"
+    cites "Beginning in tax year 2025 with taxes due in 2026, to avoid taxing the same sale or exchange under both the business and occupation tax and capital gains tax, a nonrefundable credit is allowed against taxes due under this chapter"
+    cg_bo_credit(T, Y) = Paid
+    when
+        cg_bo_tax_paid(T, Y) = Paid
+        Paid > $0
+        Y >= 2025
+
+rule 82.87.040-net "net Washington capital gains tax after nonrefundable credits"
+    cites 82.87.100(2)(a) "The credit under this subsection (2) is nonrefundable"
+    cites 82.87.160(2) "The credit claimed for a tax reporting period may not exceed the tax otherwise due under this chapter"
+    wa_capital_gains_tax(T, Y) = max($0, Gross - OtherCredit - BoCredit)
+    when
+        wa_capital_gains_tax_before_credits(T, Y) = Gross
+        OtherCredit = sum of cg_other_jurisdiction_credit(T, Y)
+        BoCredit = sum of cg_bo_credit(T, Y)

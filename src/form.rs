@@ -257,6 +257,11 @@ pub fn ledger_using(year: i64, facts: &[Json], also: Option<&str>) -> String {
 
 /// The form's ledger, using as well each file named, as `use` names it, other than section 1's.
 pub fn ledger_with(year: i64, facts: &[Json], uses: &[String]) -> String {
+    ledger_for(year, facts, &["rules.title26.sec1".to_string()], uses)
+}
+
+/// The form's ledger for an edition's entry modules and any additional modules used.
+pub fn ledger_for(year: i64, facts: &[Json], entries: &[String], uses: &[String]) -> String {
     let on = format!("{}-04-15", year + 1);
     let mut lines = String::new();
     for f in facts {
@@ -271,8 +276,14 @@ pub fn ledger_with(year: i64, facts: &[Json], uses: &[String]) -> String {
             lines += &format!("event {} on {} attested by {}\n", atom, on, get_str(f, "by"));
         }
     }
-    let also: String = uses.iter().filter(|u| *u != "rules.title26.sec1").map(|u| format!("use {}\n", u)).collect();
-    format!("ledger form \"what the interview was told\"\n\nuse rules.title26.sec1\n{}\n{}", also, lines)
+    let mut all_uses: Vec<&str> = vec![];
+    for u in entries.iter().chain(uses.iter()) {
+        if !u.is_empty() && !all_uses.contains(&u.as_str()) {
+            all_uses.push(u.as_str());
+        }
+    }
+    let use_lines: String = all_uses.into_iter().map(|u| format!("use {}\n", u)).collect();
+    format!("ledger form \"what the interview was told\"\n\n{}\n{}", use_lines, lines)
 }
 
 /// What the form works out: a name the rules conclude or declare, with each argument known or left
@@ -303,15 +314,28 @@ impl Goal {
 /// The file of rules that declares a name, as `use` names it: the first in rules/title26 with a
 /// `term`, `fact` or `judgment` of it, or a rule or table that concludes it.
 pub fn declaring(root: &Path, pred: &str) -> Option<String> {
+    declaring_in(root, pred, &["rules/title26".to_string()])
+}
+
+/// Like `declaring`, searching each directory (relative to `root`) in order.
+pub fn declaring_in(root: &Path, pred: &str, dirs: &[String]) -> Option<String> {
     let name = regex::escape(pred);
-    let declares = Regex::new(&format!(r"(?m)^(?:public\s+)?(?:term|fact|judgment)\s+{}\s*\(", name)).unwrap();
+    let declares = Regex::new(&format!(r"(?m)^(?:public\s+)?(?:term|fact|judgment|stub)\s+{}\s*\(", name)).unwrap();
     let concludes = Regex::new(&format!(r"(?m)^\s+{}\s*\(", name)).unwrap();
-    let files: Vec<PathBuf> = fs::files_in(&root.join("rules").join("title26")).into_iter()
-        .filter(|f| f.extension().map(|e| e == "brac").unwrap_or(false)).collect();
-    let texts: Vec<(&PathBuf, String)> = files.iter().map(|f| (f, fs::read_to_string(f).unwrap_or_default())).collect();
-    let found = texts.iter().find(|(_, t)| declares.is_match(t)).or_else(|| texts.iter().find(|(_, t)| concludes.is_match(t)))?;
-    let stem = found.0.file_stem()?.to_string_lossy().to_string();
-    Some(format!("rules.title26.{}", stem))
+    let mut texts: Vec<(String, String)> = vec![];
+    for dir in dirs {
+        let prefix = dir.trim_matches('/').replace('/', ".");
+        let files: Vec<PathBuf> = fs::files_in(&root.join(dir)).into_iter()
+            .filter(|f| f.extension().map(|e| e == "brac").unwrap_or(false)).collect();
+        for f in files {
+            let Some(stem) = f.file_stem().map(|s| s.to_string_lossy().to_string()) else { continue };
+            let module = if prefix.is_empty() { stem } else { format!("{}.{}", prefix, stem) };
+            texts.push((module, fs::read_to_string(&f).unwrap_or_default()));
+        }
+    }
+    let found = texts.iter().find(|(_, t)| declares.is_match(t))
+        .or_else(|| texts.iter().find(|(_, t)| concludes.is_match(t)))?;
+    Some(found.0.clone())
 }
 
 fn csv_rows(path: &Path) -> Vec<BTreeMap<String, String>> {
@@ -393,6 +417,9 @@ pub fn base_years(root: &Path) -> BTreeSet<i64> {
 
 /// The form's ledger, with what was published added.
 pub fn loaded(root: &Path, year: i64, text: &str) -> String {
+    if !text.contains("use rules.title26.sec1\n") {
+        return text.to_string();
+    }
     let (uses, events) = published(root, year);
     text.replacen("use rules.title26.sec1\n", &format!("use rules.title26.sec1\n{}", uses), 1) + &events
 }
@@ -622,6 +649,17 @@ fn year_of(req: &Json) -> Result<i64, String> {
     }
 }
 
+fn string_list(v: Option<&Json>) -> Option<Vec<String>> {
+    match v {
+        Some(Json::String(s)) if !s.is_empty() => Some(vec![s.clone()]),
+        Some(Json::Array(a)) => {
+            let list: Vec<String> = a.iter().filter_map(|x| x.as_str().filter(|s| !s.is_empty()).map(String::from)).collect();
+            if list.is_empty() { None } else { Some(list) }
+        }
+        _ => None,
+    }
+}
+
 /// What the page is to show next, as JSON; an error where the rules themselves cannot be read.
 pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     let req: Json = serde_json::from_str(request).map_err(|e| e.to_string())?;
@@ -630,24 +668,30 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
         Ok(g) => g,
         Err(e) => return Ok(json!({"problem": e, "goal_problem": true}).to_string()),
     };
-    let also = if goal.pred == GOAL { None } else { declaring(root, &goal.pred) };
+    let entries = string_list(req.get("entry")).unwrap_or_else(|| vec!["rules.title26.sec1".to_string()]);
+    let rules_dirs = string_list(req.get("rules_dirs")).unwrap_or_else(|| vec!["rules/title26".to_string()]);
+    let also = if goal.pred == GOAL && entries.iter().any(|e| e == "rules.title26.sec1") {
+        None
+    } else {
+        declaring_in(root, &goal.pred, &rules_dirs)
+    };
     let path: PathBuf = root.join("form.brac"); // never written: the text is handed to the loader
     let open = |text: String| indexmap::IndexMap::from([(path.clone(), text)]);
     let mut uses: Vec<String> = also.into_iter().collect();
-    let mut base = lang::load(&path, Some(&open(ledger_with(year, &[], &uses)))).map_err(|e| e.to_string())?;
+    let mut base = lang::load(&path, Some(&open(ledger_for(year, &[], &entries, &uses)))).map_err(|e| e.to_string())?;
     // an answer about a fact these rules do not declare, as any fact may be stated: the file that
     // declares it is used as well, so that what is said counts
     let mut more = false;
     for a in req.get("facts").and_then(|f| f.as_array()).into_iter().flatten() {
         let pred = get_str(a, "pred");
         if asked(&base, pred).is_err() && base.declared(pred).is_none() {
-            if let Some(u) = declaring(root, pred) {
+            if let Some(u) = declaring_in(root, pred, &rules_dirs) {
                 if !uses.contains(&u) { uses.push(u); more = true; }
             }
         }
     }
     if more {
-        base = lang::load(&path, Some(&open(ledger_with(year, &[], &uses)))).map_err(|e| e.to_string())?;
+        base = lang::load(&path, Some(&open(ledger_for(year, &[], &entries, &uses)))).map_err(|e| e.to_string())?;
     }
     // the goal, as the rules have it: a problem with it is the goal's, not an answer's
     let wanted = (|| -> Result<Vec<Option<Value>>, String> {
@@ -701,7 +745,7 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
         Ok(x) => x,
         Err(e) => return Ok(json!({"problem": e}).to_string()),
     };
-    let text = ledger_with(year, &facts, &uses);
+    let text = ledger_for(year, &facts, &entries, &uses);
     let program = Rc::new(lang::load(&path, Some(&open(loaded(root, year, &text)))).map_err(|e| e.to_string())?);
     let mut model = Model::new(program.clone(), None, Suppose::new());
     let pred: &str = &goal.pred;

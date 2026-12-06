@@ -1,0 +1,127 @@
+[
+  {
+    "name": "wa-income-resident-1500k",
+    "label": "WA resident, $1.5M AGI (2028)",
+    "status": "income tax (RCW 82A.04)",
+    "tax": "$49,500",
+    "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
+    "facts": [
+      {"pred": "wa_individual_82a", "args": ["you"], "value": null, "stub": false, "shown": "wa_individual_82a(you)"},
+      {"pred": "wa_domiciled", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_domiciled(you, 2028)"},
+      {"pred": "wa_abode_in_state", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_abode_in_state(you, 2028)"},
+      {"pred": "federal_agi", "args": ["you", "2028"], "value": "$1,500,000", "stub": false, "shown": "federal_agi(you, 2028)"}
+    ],
+    "denied": []
+  },
+  {
+    "name": "wa-income-resident-under-1m",
+    "label": "WA resident, $850,000 AGI — below $1M standard deduction (2028)",
+    "status": "income tax (RCW 82A.04)",
+    "tax": "$0",
+    "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
+    "facts": [
+      {"pred": "wa_individual_82a", "args": ["you"], "value": null, "stub": false, "shown": "wa_individual_82a(you)"},
+      {"pred": "wa_domiciled", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_domiciled(you, 2028)"},
+      {"pred": "wa_abode_in_state", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_abode_in_state(you, 2028)"},
+      {"pred": "federal_agi", "args": ["you", "2028"], "value": "$850,000", "stub": false, "shown": "federal_agi(you, 2028)"}
+    ],
+    "denied": []
+  },
+  {
+    "name": "wa-income-resident-bond-modifications",
+    "label": "WA resident, $2M AGI with $200k Treasuries and $50k out-of-state munis (2028)",
+    "status": "income tax (RCW 82A.04)",
+    "tax": "$84,150",
+    "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
+    "facts": [
+      {"pred": "wa_individual_82a", "args": ["you"], "value": null, "stub": false, "shown": "wa_individual_82a(you)"},
+      {"pred": "wa_domiciled", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_domiciled(you, 2028)"},
+      {"pred": "wa_abode_in_state", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_abode_in_state(you, 2028)"},
+      {"pred": "federal_agi", "args": ["you", "2028"], "value": "$2,000,000", "stub": false, "shown": "federal_agi(you, 2028)"},
+      {"pred": "federal_obligations_income", "args": ["you", "2028"], "value": "$200,000", "stub": false, "shown": "federal_obligations_income(you, 2028)"},
+      {"pred": "non_wa_muni_interest", "args": ["you", "2028"], "value": "$50,000", "stub": false, "shown": "non_wa_muni_interest(you, 2028)"}
+    ],
+    "denied": []
+  },
+  {
+    "name": "wa-income-nonresident-prorated",
+    "label": "Nonresident, $1M WA-source / $2M federal AGI — prorated deduction (2028)",
+    "status": "income tax (RCW 82A.04)",
+    "tax": "$49,500",
+    "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
+    "facts": [
+      {"pred": "wa_individual_82a", "args": ["you"], "value": null, "stub": false, "shown": "wa_individual_82a(you)"},
+      {"pred": "wa_nonresident_base_income", "args": ["you", "2028"], "value": "$1,000,000", "stub": false, "shown": "wa_nonresident_base_income(you, 2028)"},
+      {"pred": "federal_agi", "args": ["you", "2028"], "value": "$2,000,000", "stub": false, "shown": "federal_agi(you, 2028)"}
+    ],
+    "denied": [
+      {"pred": "wa_domiciled", "pattern": ["you", "2028"]},
+      {"pred": "wa_abode_in_state", "pattern": ["you", "2028"]}
+    ]
+  },
+  {
+    "name": "wa-cap-gains-500k-2026",
+    "label": "$500,000 long-term capital gain (2026)",
+    "status": "capital gains tax (RCW 82.87)",
+    "tax": "$14,700",
+    "goal": {"pred": "wa_capital_gains_tax", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "wa_individual_82_87", "args": ["you"], "value": null, "stub": false, "shown": "wa_individual_82_87(you)"},
+      {"pred": "federal_net_ltcg", "args": ["you", "2026"], "value": "$500,000", "stub": false, "shown": "federal_net_ltcg(you, 2026)"}
+    ],
+    "denied": []
+  },
+  {
+    "name": "wa-cap-gains-2m-surtax-2026",
+    "label": "$2,000,000 long-term capital gain with 2.9% surtax (2026)",
+    "status": "capital gains tax (RCW 82.87)",
+    "tax": "$140,290",
+    "goal": {"pred": "wa_capital_gains_tax", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "wa_individual_82_87", "args": ["you"], "value": null, "stub": false, "shown": "wa_individual_82_87(you)"},
+      {"pred": "federal_net_ltcg", "args": ["you", "2026"], "value": "$2,000,000", "stub": false, "shown": "federal_net_ltcg(you, 2026)"}
+    ],
+    "denied": []
+  },
+  {
+    "name": "wa-cap-gains-charity-2026",
+    "label": "$800,000 gain with $350,000 qualified WA charitable donation (2026)",
+    "status": "capital gains tax (RCW 82.87)",
+    "tax": "$31,500",
+    "goal": {"pred": "wa_capital_gains_tax", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "wa_individual_82_87", "args": ["you"], "value": null, "stub": false, "shown": "wa_individual_82_87(you)"},
+      {"pred": "federal_net_ltcg", "args": ["you", "2026"], "value": "$800,000", "stub": false, "shown": "federal_net_ltcg(you, 2026)"},
+      {"pred": "cg_charitable_donations", "args": ["you", "2026"], "value": "$350,000", "stub": false, "shown": "cg_charitable_donations(you, 2026)"}
+    ],
+    "denied": []
+  },
+  {
+    "name": "wa-estate-5m-late-2026",
+    "label": "$5,000,000 Washington estate, Oct 2026",
+    "status": "estate tax (RCW 83.100)",
+    "tax": "$240,000",
+    "goal": {"pred": "wa_estate_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "estate_death_date", "args": ["you"], "value": "2026-10-15", "stub": false, "shown": "estate_death_date(you)"},
+      {"pred": "federal_taxable_estate", "args": ["you"], "value": "$5,000,000", "stub": false, "shown": "federal_taxable_estate(you)"}
+    ],
+    "denied": [
+      {"pred": "estate_has_out_of_state_property", "pattern": ["you"]}
+    ]
+  },
+  {
+    "name": "wa-estate-12m-spring-2026",
+    "label": "$12,076,000 Washington estate, Mar 2026 (higher rate period)",
+    "status": "estate tax (RCW 83.100)",
+    "tax": "$1,930,000",
+    "goal": {"pred": "wa_estate_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "estate_death_date", "args": ["you"], "value": "2026-03-15", "stub": false, "shown": "estate_death_date(you)"},
+      {"pred": "federal_taxable_estate", "args": ["you"], "value": "$12,076,000", "stub": false, "shown": "federal_taxable_estate(you)"}
+    ],
+    "denied": [
+      {"pred": "estate_has_out_of_state_property", "pattern": ["you"]}
+    ]
+  }
+]

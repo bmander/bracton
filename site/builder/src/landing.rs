@@ -72,6 +72,23 @@ const STYLE: &str = r#"
           font: 500 14px var(--sans); text-decoration: none; }
   .way::after { content: "\2192"; }
   .way:hover { border-color: var(--pen); }
+  .way-menu { position: relative; }
+  .way-menu > summary { list-style: none; cursor: pointer; user-select: none; }
+  .way-menu > summary::-webkit-details-marker { display: none; }
+  .way-menu > summary::after { content: "\25BE"; font-size: 11px; margin-left: 2px; transition: transform .12s; }
+  .way-menu[open] > summary { border-color: var(--pen); }
+  .way-menu[open] > summary::after { transform: rotate(180deg); }
+  .way-drop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 10; min-width: 240px; padding: 6px;
+              border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+              box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+  .way-group { margin: 8px 10px 3px; padding-top: 6px; border-top: 1px solid var(--line);
+               font: 600 11px var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-soft); }
+  .way-group:first-child { margin-top: 2px; padding-top: 0; border-top: 0; }
+  .way-drop a { display: flex; justify-content: space-between; align-items: baseline; gap: 14px;
+                padding: 6px 10px; border-radius: 6px; font: 500 14px var(--sans); color: var(--pen);
+                text-decoration: none; white-space: nowrap; }
+  .way-drop a:hover, .way-drop a:focus-visible { background: var(--desk); }
+  .way-drop a span { color: var(--ink-soft); font-size: 12.5px; font-weight: 400; }
 
   .crumb { margin: 0 0 18px; font: 500 14px var(--sans); }
   .crumb a { text-decoration: none; }
@@ -89,9 +106,48 @@ const STYLE: &str = r#"
   @media (max-width: 600px) { main { padding-top: 32px; } }
 "#;
 
+/// A state tax code edition listed under "State" in the "Encode tax law" dropdown.
+pub struct StateLink {
+    pub path: String,  // e.g. "state/wa/"
+    pub title: String, // e.g. "Washington"
+    pub note: String,  // e.g. "Titles 82, 82A, 83 & 84 RCW"
+}
+
+/// The "Encode tax law" dropdown menu, grouped into Federal and State editions.
+fn encode_menu(prefix: &str, states: &[StateLink]) -> String {
+    let mut items = format!(
+        "    <p class=\"way-group\">Federal</p>\n    <a role=\"menuitem\" href=\"{prefix}irs/\">Internal Revenue Code <span>Title 26</span></a>\n",
+        prefix = prefix
+    );
+    if !states.is_empty() {
+        items.push_str("    <p class=\"way-group\">State</p>\n");
+        for s in states {
+            items.push_str(&format!(
+                "    <a role=\"menuitem\" href=\"{prefix}{path}\">{title} <span>{note}</span></a>\n",
+                prefix = prefix,
+                path = markdown::escape(&s.path),
+                title = markdown::escape(&s.title),
+                note = markdown::escape(&s.note),
+            ));
+        }
+    }
+    format!(
+        "  <details class=\"way-menu\">\n    <summary class=\"way\">Encode tax law</summary>\n    <div class=\"way-drop\" role=\"menu\">\n{}    </div>\n  </details>",
+        items
+    )
+}
+
 /// A page of prose: its title, its description, the icon's addresses (stamped), a script to run
 /// first, and what is in it.
 fn page(title: &str, description: &str, favicon_svg: &str, favicon_png: &str, script: &str, main: &str) -> String {
+    let close_menu = r#"<script>
+  document.addEventListener('click', e => {
+    for (const m of document.querySelectorAll('details.way-menu[open]')) if (!m.contains(e.target)) m.open = false;
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') for (const m of document.querySelectorAll('details.way-menu[open]')) m.open = false;
+  });
+</script>"#;
     format!(r##"<!doctype html>
 <html lang="en">
 <head>
@@ -113,20 +169,21 @@ fn page(title: &str, description: &str, favicon_svg: &str, favicon_png: &str, sc
 <body>
 <main>
 {main}</main>
+{close_menu}
 </body>
 </html>
-"##, title = title, description = description, svg = favicon_svg, png = favicon_png, script = script, style = STYLE, main = main)
+"##, title = title, description = description, svg = favicon_svg, png = favicon_png, script = script, style = STYLE, main = main, close_menu = close_menu)
 }
 
-/// The front page: the README, with the ways on to the interleaved edition and to the source, and no
-/// bar over it. `favicon`: the icon's address, stamped.
-pub fn front(md: &str, favicon_svg: &str, favicon_png: &str) -> String {
+/// The front page: the README, with the ways on to the interleaved editions and to the source, and
+/// no bar over it. `favicon`: the icon's address, stamped.
+pub fn front(md: &str, favicon_svg: &str, favicon_png: &str, states: &[StateLink]) -> String {
     let ways = format!(r#"<nav class="ways" aria-label="Where to go">
-  <a class="way" href="irs/">Encode federal tax law</a>
+{menu}
   <a class="way" href="primer/">Learn the language</a>
   <a class="way" href="{repo}" rel="noopener">Source on GitHub</a>
 </nav>
-"#, repo = REPO);
+"#, menu = encode_menu("", states), repo = REPO);
     let doc = markdown::render(md, "");
     let script = r#"<script>
   // a link to the edition from before it moved to irs/ (a page, a line of Bracton, a ledger) goes on to it
@@ -157,37 +214,49 @@ fn contents(doc: &Doc) -> String {
 
 /// The primer, under `primer/`: set from `primer.md` as it is when the site is built, with its
 /// contents at the top, under the lede.
-pub fn primer(md: &str, favicon_svg: &str, favicon_png: &str) -> String {
+pub fn primer(md: &str, favicon_svg: &str, favicon_png: &str, states: &[StateLink]) -> String {
     let doc = markdown::render(md, "../");
     let ways = format!(r#"<nav class="ways" aria-label="Where to go">
-  <a class="way" href="../irs/">Encode federal tax law</a>
+{menu}
   <a class="way" href="{repo}/blob/main/primer.md" rel="noopener">This primer on GitHub</a>
 </nav>
-"#, repo = REPO);
+"#, menu = encode_menu("../", states), repo = REPO);
     let main = format!("<p class=\"crumb\"><a href=\"../\">Bracton</a></p>\n{}{}{}{}", doc.top, ways, contents(&doc), doc.body);
     page(&format!("{} · Bracton", doc.title), &doc.lede, favicon_svg, favicon_png, "", &main)
 }
 
 #[cfg(test)]
 mod tests {
+    use super::StateLink;
+
     fn read(name: &str) -> String {
         std::fs::read_to_string(format!("{}/../../{}", env!("CARGO_MANIFEST_DIR"), name)).unwrap()
     }
 
+    fn wa() -> Vec<StateLink> {
+        vec![StateLink { path: "state/wa/".into(), title: "Washington".into(), note: "Titles 82, 82A, 83 & 84 RCW".into() }]
+    }
+
     #[test]
-    // the front page has no bar over it, and the README's lede is its description
+    // the front page has no bar over it, the README's lede is its description, and the dropdown
+    // offers both federal and state editions
     fn readme() {
-        let html = super::front(&read("README.md"), "favicon.svg", "favicon.png");
+        let html = super::front(&read("README.md"), "favicon.svg", "favicon.png", &wa());
         assert!(!html.contains("<header"));
         assert!(!html.contains("<meta name=\"description\" content=\"\">"));
+        assert!(html.contains("<summary class=\"way\">Encode tax law</summary>"));
+        assert!(html.contains(">Federal<") && html.contains("href=\"irs/\""));
+        assert!(html.contains(">State<") && html.contains("href=\"state/wa/\""));
     }
 
     #[test]
     // the primer has its contents at the top, every link within it goes to a heading it has, and
     // no Markdown is left unset
     fn primer() {
-        let html = super::primer(&read("primer.md"), "../favicon.svg", "../favicon.png");
+        let html = super::primer(&read("primer.md"), "../favicon.svg", "../favicon.png", &wa());
         assert!(!html.contains("<meta name=\"description\" content=\"\">"));
+        assert!(html.contains("<summary class=\"way\">Encode tax law</summary>"));
+        assert!(html.contains("href=\"../irs/\"") && html.contains("href=\"../state/wa/\""));
         let toc = html.find("class=\"toc\"").expect("contents");
         assert!(toc < html.find("<h2").unwrap());
         let ids: Vec<&str> = html.split(" id=\"").skip(1).map(|s| &s[..s.find('"').unwrap()]).collect();
