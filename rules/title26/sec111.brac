@@ -1,0 +1,353 @@
+public sec111 "Recovery of tax benefit items: 26 U.S.C. 111 (United States Code, 2024 edition, pages 560 to 561)"
+# Section 111 of the income tax, as the 2024 edition prints it: gross income does not include
+# income attributable to the recovery during the taxable year of any amount deducted in any prior
+# taxable year to the extent the amount did not reduce the amount of tax imposed by chapter 1
+# (subsection (a)). Where a credit was allowable for a prior taxable year and a downward price
+# adjustment or similar adjustment occurs during the taxable year, chapter 1 tax is increased by
+# the credit attributable to the adjustment, except to the extent the credit did not reduce
+# chapter 1 tax, and not for the section 46 investment tax credit or the foreign tax credit
+# (subsection (b)). An increase in a carryover that has not expired before the beginning of the
+# recovery or adjustment year is treated as reducing chapter 1 tax (subsection (c)). Subsection (d)
+# coordinates subsection (a) with the accumulated earnings tax (section 531) and personal holding
+# company tax (section 541). By Pub. L. 98-369, section 171(c) (and Pub. L. 99-514, sections
+# 1812(a) and 1881), the current section applies to amounts recovered after December 31, 1983, in
+# taxable years ending after that date. Section 61 takes what subsection (a) excludes off the item
+# (sec61.brac), and section 26 takes subsection (b)'s tax increase into regular tax liability
+# (sec26.brac).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1: each recovery or credit adjustment is identified by its
+# source or adjustment name.
+#
+# What is decided, for amounts recovered after December 31, 1983 in taxable years ending after that
+# date:
+#   - (a): exclusion from gross income of the recovery of a prior-year deduction to the extent it
+#     did not reduce chapter 1 tax, reduced by any increase in an unexpired carryover under (c);
+#   - (b): increase in chapter 1 tax for a downward price adjustment or similar adjustment to a
+#     prior-year credit ((b)(1)), reduced by the portion of the credit that did not reduce
+#     chapter 1 tax less any increase in an unexpired carryover ((b)(2), (c)), and inapplicable to
+#     the section 46 investment tax credit and the foreign tax credit ((b)(3));
+#   - (c): carryover increases that have not expired before the first day of the taxable year
+#     (first_day from sec441.brac) — including indefinite carryovers with no expiration date — are
+#     treated as reducing chapter 1 tax for both (a) and (b) (and (d)(2)); carryovers that expired
+#     strictly before first_day are not;
+#   - (d): for determining section 531 (accumulated earnings tax) or section 541 (personal holding
+#     company tax), any amount excluded under (a) for regular subtitle A purposes is also allowed
+#     under (d)(1) regardless of whether it reduced section 531 or 541 tax, and an amount
+#     deductible only under section 531 or 541 (not regular subtitle A) is excluded for that tax
+#     under (d)(2) to the extent it did not reduce that tax (taking unexpired carryovers into
+#     account).
+# Left an open issue:
+#   - recoveries or credit adjustments in taxable years ending on or before December 31, 1983, or
+#     occurring on or before December 31, 1983 in a fiscal year spanning that date (governed by
+#     pre-1984 section 111 on bad debts, prior taxes, and delinquency amounts, not printed in this
+#     edition);
+#   - a fiscal taxable year spanning December 31, 1983 where no recovery or adjustment date is on
+#     record.
+#
+# Read into the text, where it does not say so in words:
+#   - a deduction recovery under (a) (or (d)(2)) is stated as an income item under section 61 of
+#     any kind (commonly :other for state tax refunds, bad debt recoveries, or reimbursed expenses,
+#     or :interest, :rents, etc.);
+#   - the taxpayer states the portion of the recovered deduction (or credit) that did not reduce
+#     prior-year chapter 1 tax before considering carryovers; any unexpired carryover increase
+#     attributable to that item reduces that non-tax-benefit portion under (c);
+#   - under section 26(b)(1)–(2), subsection (b)'s increase in chapter 1 tax is not among the taxes
+#     excluded by section 26(b)(2) and is therefore included in regular tax liability (sec26.brac).
+# Taken as the taxpayer states them: the non-tax-benefit portion of a recovered prior-year
+# deduction (and for (d)(2), of a section 531/541-only deduction), any credit attributable to a
+# downward price or similar adjustment and any non-tax-benefit portion of it, whether the credit is
+# a section 46 investment tax credit or foreign tax credit, carryover increases and their
+# expiration dates (if any), and (for fiscal years spanning December 31, 1983) the recovery or
+# adjustment date.
+# Not encoded: prior section 111 (before Pub. L. 98-369), sections 531 and 541 themselves, and the
+# full multi-year tax recomputation required to determine whether a prior-year deduction or credit
+# reduced prior-year chapter 1 tax.
+
+use rules.title26.sec61                # the items of income (and sec441 via elsewhere)
+
+link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII.htm"
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/111"
+
+types Taxpayer: party, Year: number, Amount: USD, Day: date, Item: symbol,
+    Source: symbol "the recovered deduction item: any name that tells it apart, such as state_tax_refund",
+    Adjustment: symbol "the credit downward price adjustment: any name that tells it apart, such as equipment_rebate",
+    Carryover: symbol "a carryover increased by the prior deduction or credit: any name that tells it apart, such as nol_2022",
+    CreditException: one of (
+        :section_46 "the investment tax credit determined under section 46",
+        :foreign_tax_credit "the foreign tax credit"),
+    SpecialTax: one of (
+        :sec531 "the accumulated earnings tax under section 531",
+        :sec541 "the personal holding company tax under section 541")
+
+# ---- what the taxpayer states
+
+fact deduction_did_not_reduce_tax_111(Taxpayer, Year, Source) = Amount
+    "of an amount deducted in a prior taxable year and recovered in the income item from the source, the portion that did not reduce the tax imposed by chapter 1 for the prior taxable year, before taking into account unexpired carryovers under section 111(c) (section 111(a))"
+    asks "Was what {Taxpayer} received in {Year} from {Source} a recovery of an amount deducted in a prior taxable year that did not reduce {Taxpayer's} chapter 1 tax? If so, how much did not reduce tax (before carryovers)." or "No"
+    attested by Taxpayer
+fact deduction_carryover_increase_111(Taxpayer, Year, Source, Carryover) = Amount
+    "an increase in a carryover attributable to the recovered prior-year deduction from the source (section 111(c))"
+    asks "Did the recovered deduction from {Source} in {Year} increase a carryover? Each carryover, and by how much." or "None"
+    attested by Taxpayer
+fact deduction_carryover_expires_111(Taxpayer, Source, Carryover) = Day
+    "the day the deduction carryover expires, if it has an expiration date (section 111(c))"
+    asks "When does the carryover {Carryover} (for {Source}) expire, if it expires?" or "Does not expire"
+    attested by Taxpayer
+fact recovery_date_111(Taxpayer, Year, Source) = Day
+    "the day during the taxable year on which the prior-year deduction was recovered (needed only for a fiscal year spanning December 31, 1983; Pub. L. 98-369, section 171(c))"
+    attested by Taxpayer
+
+fact credit_adjustment_111(Taxpayer, Year, Adjustment) = Amount
+    "the amount of a credit allowable for a prior taxable year that is attributable to a downward price adjustment or similar adjustment during the taxable year (section 111(b)(1))"
+    asks "In {Year}, did {Taxpayer} have a downward price adjustment or similar adjustment for an amount for which a tax credit was allowable in a prior year? Each adjustment, and the credit attributable to it." or "None"
+    attested by Taxpayer
+fact credit_did_not_reduce_tax_111(Taxpayer, Year, Adjustment) = Amount
+    "of the credit allowable for the recovered amount, the portion that did not reduce the tax imposed by chapter 1 for the prior taxable year, before taking into account unexpired carryovers under section 111(c) (section 111(b)(2))"
+    asks "Of the credit for {Adjustment} in {Year}, how much did not reduce {Taxpayer's} chapter 1 tax in the prior year (before carryovers)?" or "None"
+    attested by Taxpayer
+fact credit_carryover_increase_111(Taxpayer, Year, Adjustment, Carryover) = Amount
+    "an increase in a credit carryover attributable to the adjusted prior-year credit (section 111(c))"
+    asks "Did the prior-year credit for {Adjustment} in {Year} increase a carryover? Each carryover, and by how much." or "None"
+    attested by Taxpayer
+fact credit_carryover_expires_111(Taxpayer, Adjustment, Carryover) = Day
+    "the day the credit carryover expires, if it has an expiration date (section 111(c))"
+    asks "When does the credit carryover {Carryover} (for {Adjustment}) expire, if it expires?" or "Does not expire"
+    attested by Taxpayer
+fact credit_exception_111(Taxpayer, Adjustment) = CreditException
+    "the prior-year credit is the investment tax credit determined under section 46 or the foreign tax credit, to which subsection (b) does not apply (section 111(b)(3))"
+    asks "Was the prior-year credit for {Adjustment} the section 46 investment tax credit or the foreign tax credit?" or "No"
+    attested by Taxpayer
+fact credit_adjustment_date_111(Taxpayer, Year, Adjustment) = Day
+    "the day during the taxable year on which the downward price adjustment or similar adjustment occurred (needed only for a fiscal year spanning December 31, 1983; Pub. L. 98-369, section 171(c))"
+    attested by Taxpayer
+
+fact special_deduction_only_111(Taxpayer, Year, Source, SpecialTax) = Amount
+    "for a recovery of an amount not allowable as a deduction for the prior taxable year for purposes of subtitle A other than section 531 or section 541, but allowable under section 531 or section 541 as named, the portion recovered that did not reduce that tax for the prior taxable year before carryovers (section 111(d)(2))"
+    attested by Taxpayer
+
+# ---- what the section works out
+
+term after_1983_recovery_111(Taxpayer, Year, Source)
+    "the deduction recovery occurred after December 31, 1983, in a taxable year ending after that date (Pub. L. 98-369, section 171(c))"
+term after_1983_adjustment_111(Taxpayer, Year, Adjustment)
+    "the credit adjustment occurred after December 31, 1983, in a taxable year ending after that date (Pub. L. 98-369, section 171(c))"
+term unexpired_deduction_carryover_111(Taxpayer, Year, Source, Carryover) = Amount
+    "an increase in a deduction carryover that has not expired before the beginning of the recovery year, treated as reducing chapter 1 tax (section 111(c))"
+term unexpired_credit_carryover_111(Taxpayer, Year, Adjustment, Carryover) = Amount
+    "an increase in a credit carryover that has not expired before the beginning of the adjustment year, treated as reducing chapter 1 tax (section 111(c))"
+term credit_recapture_111(Taxpayer, Year, Adjustment) = Amount
+    "the increase in chapter 1 tax for the taxable year attributable to a downward price adjustment or similar adjustment to a prior-year credit (section 111(b))"
+term credit_tax_increase_111(Taxpayer, Year) = Amount
+    "the total increase in chapter 1 tax for the taxable year under section 111(b)"
+term excluded_531_541_111(Taxpayer, Year, Item, Source, SpecialTax) = Amount
+    "the amount excluded under section 111(a) for the purpose of determining the accumulated earnings tax under section 531 or the personal holding company tax under section 541 (section 111(d))"
+
+table special-taxes-111 "the special corporate taxes section 111(d) governs"
+    cites 111(d) "determining the accumulated earnings tax under section 531 or the tax under section 541 (relating to personal holding companies)"
+    special_tax_111(SpecialTax)
+    row sec531
+    row sec541
+
+# ---- effective date of the 1984 general revision (Pub. L. 98-369, section 171(c))
+
+rule PL98-369.171(c)-recovery-year "a taxable year beginning after December 31, 1983: every recovery in it is after 1983"
+    cites "The amendments made by this section [amending this section] shall apply to amounts recovered after December 31, 1983, in taxable years ending after such date."
+    after_1983_recovery_111(T, Y, S)
+    when
+        income_item(T, Y, _, S) = _
+        first_day(T, Y) = Start
+        Start > 1983-12-31
+
+rule PL98-369.171(c)-recovery-dated "a fiscal year spanning December 31, 1983 with a recovery after December 31, 1983"
+    cites "The amendments made by this section [amending this section] shall apply to amounts recovered after December 31, 1983, in taxable years ending after such date."
+    after_1983_recovery_111(T, Y, S)
+    when
+        income_item(T, Y, _, S) = _
+        last_day(T, Y) = End
+        End > 1983-12-31
+        recovery_date_111(T, Y, S) = Day
+        Day > 1983-12-31
+
+rule PL98-369.171(c)-adjustment-year "a taxable year beginning after December 31, 1983: every credit adjustment in it is after 1983"
+    cites "The amendments made by this section [amending this section] shall apply to amounts recovered after December 31, 1983, in taxable years ending after such date."
+    after_1983_adjustment_111(T, Y, A)
+    when
+        credit_adjustment_111(T, Y, A) = _
+        first_day(T, Y) = Start
+        Start > 1983-12-31
+
+rule PL98-369.171(c)-adjustment-dated "a fiscal year spanning December 31, 1983 with a credit adjustment after December 31, 1983"
+    cites "The amendments made by this section [amending this section] shall apply to amounts recovered after December 31, 1983, in taxable years ending after such date."
+    after_1983_adjustment_111(T, Y, A)
+    when
+        credit_adjustment_111(T, Y, A) = _
+        last_day(T, Y) = End
+        End > 1983-12-31
+        credit_adjustment_date_111(T, Y, A) = Day
+        Day > 1983-12-31
+
+# ---- (c): treatment of carryovers
+
+rule 111(c)-deduction "an increase in a deduction carryover that has not expired before the beginning of the recovery year reduces the exclusion"
+    cites 111(c) "For purposes of this section, an increase in a carryover which has not expired before the beginning of the taxable year in which the recovery or adjustment takes place shall be treated as reducing tax imposed by this chapter."
+    unexpired_deduction_carryover_111(T, Y, S, C) = Carry
+    when
+        deduction_carryover_increase_111(T, Y, S, C) = Carry
+        Carry > $0
+        first_day(T, Y) = Start
+        not deduction_carryover_expires_111(T, S, C) = Exp where Exp < Start
+
+rule 111(c)-credit "an increase in a credit carryover that has not expired before the beginning of the adjustment year is treated as reducing chapter 1 tax"
+    cites 111(c) "For purposes of this section, an increase in a carryover which has not expired before the beginning of the taxable year in which the recovery or adjustment takes place shall be treated as reducing tax imposed by this chapter."
+    unexpired_credit_carryover_111(T, Y, A, C) = Carry
+    when
+        credit_carryover_increase_111(T, Y, A, C) = Carry
+        Carry > $0
+        first_day(T, Y) = Start
+        not credit_carryover_expires_111(T, A, C) = Exp where Exp < Start
+
+# ---- (a): recovery of prior-year deductions
+
+rule 111(a) "recovery of a prior-year deduction is excluded to the extent it did not reduce chapter 1 tax (including unexpired carryovers)"
+    cites "Gross income does not include income attributable to the recovery during the taxable year of any amount deducted in any prior taxable year to the extent such amount did not reduce the amount of tax imposed by this chapter."
+    excluded_under(T, Y, K, S, :sec111) = min(Item, max($0, NoBenefit - Unexpired))
+    when
+        income_item(T, Y, K, S) = Item
+        Item > $0
+        deduction_did_not_reduce_tax_111(T, Y, S) = NoBenefit
+        NoBenefit >= $0
+        after_1983_recovery_111(T, Y, S)
+        Unexpired = sum of unexpired_deduction_carryover_111(T, Y, S, _)
+
+rule PL98-369.171(c)-pre1984-deduction "deduction recovery in a taxable year ending on or before December 31, 1983: prior law (not encoded)"
+    cites "The amendments made by this section [amending this section] shall apply to amounts recovered after December 31, 1983, in taxable years ending after such date."
+    excluded_under(T, Y, K, S, :sec111) = unencoded
+    when
+        income_item(T, Y, K, S) = Item
+        Item > $0
+        deduction_did_not_reduce_tax_111(T, Y, S) = NoBenefit
+        NoBenefit >= $0
+        last_day(T, Y) = End
+        End <= 1983-12-31
+
+rule PL98-369.171(c)-pre1984-dated-deduction "deduction recovery on or before December 31, 1983 in a fiscal year ending after that date: prior law (not encoded)"
+    cites "The amendments made by this section [amending this section] shall apply to amounts recovered after December 31, 1983, in taxable years ending after such date."
+    excluded_under(T, Y, K, S, :sec111) = unencoded
+    when
+        income_item(T, Y, K, S) = Item
+        Item > $0
+        deduction_did_not_reduce_tax_111(T, Y, S) = NoBenefit
+        NoBenefit >= $0
+        first_day(T, Y) = Start
+        last_day(T, Y) = End
+        Start <= 1983-12-31
+        End > 1983-12-31
+        recovery_date_111(T, Y, S) = Day
+        Day <= 1983-12-31
+
+rule PL98-369.171(c)-span-deduction "fiscal year spanning December 31, 1983 with no recovery date on record: not encoded"
+    cites "The amendments made by this section [amending this section] shall apply to amounts recovered after December 31, 1983, in taxable years ending after such date."
+    excluded_under(T, Y, K, S, :sec111) = unencoded
+    when
+        income_item(T, Y, K, S) = Item
+        Item > $0
+        deduction_did_not_reduce_tax_111(T, Y, S) = NoBenefit
+        NoBenefit >= $0
+        not recovery_date_111(T, Y, S) = _
+        first_day(T, Y) = Start
+        last_day(T, Y) = End
+        Start <= 1983-12-31
+        End > 1983-12-31
+
+# ---- (b): recovery / downward price adjustment of prior-year credits
+
+rule 111(b)(1) "downward price adjustment or similar adjustment to a prior-year credit increases chapter 1 tax, less any non-tax-benefit portion"
+    cites 111(b)(1)(A) "a credit was allowable with respect to any amount for any prior taxable year"
+    cites 111(b)(1)(B) "during the taxable year there is a downward price adjustment or similar adjustment"
+    cites 111(b)(1) "the tax imposed by this chapter for the taxable year shall be increased by the amount of the credit attributable to the adjustment."
+    cites 111(b)(2) "Paragraph (1) shall not apply to the extent that the credit allowable for the recovered amount did not reduce the amount of tax imposed by this chapter."
+    credit_recapture_111(T, Y, A) = max($0, Credit - max($0, NoBenefit - Unexpired))
+    when
+        credit_adjustment_111(T, Y, A) = Credit
+        Credit > $0
+        after_1983_adjustment_111(T, Y, A)
+        NoBenefit = sum of credit_did_not_reduce_tax_111(T, Y, A)
+        NoBenefit >= $0
+        Unexpired = sum of unexpired_credit_carryover_111(T, Y, A, _)
+
+rule 111(b)(3) "subsection (b) does not apply to the section 46 investment tax credit or the foreign tax credit"
+    cites "This subsection shall not apply with respect to the credit determined under section 46 and the foreign tax credit."
+    disapplies 111(b)(1) for credit_recapture_111(T, Y, A)
+    when
+        credit_exception_111(T, A) = _
+
+rule PL98-369.171(c)-pre1984-credit "credit adjustment in a taxable year ending on or before December 31, 1983: prior law (not encoded)"
+    cites "The amendments made by this section [amending this section] shall apply to amounts recovered after December 31, 1983, in taxable years ending after such date."
+    credit_recapture_111(T, Y, A) = unencoded
+    when
+        credit_adjustment_111(T, Y, A) = Credit
+        Credit > $0
+        not credit_exception_111(T, A) = _
+        last_day(T, Y) = End
+        End <= 1983-12-31
+
+rule PL98-369.171(c)-pre1984-dated-credit "credit adjustment on or before December 31, 1983 in a fiscal year ending after that date: prior law (not encoded)"
+    cites "The amendments made by this section [amending this section] shall apply to amounts recovered after December 31, 1983, in taxable years ending after such date."
+    credit_recapture_111(T, Y, A) = unencoded
+    when
+        credit_adjustment_111(T, Y, A) = Credit
+        Credit > $0
+        not credit_exception_111(T, A) = _
+        first_day(T, Y) = Start
+        last_day(T, Y) = End
+        Start <= 1983-12-31
+        End > 1983-12-31
+        credit_adjustment_date_111(T, Y, A) = Day
+        Day <= 1983-12-31
+
+rule PL98-369.171(c)-span-credit "fiscal year spanning December 31, 1983 with no credit adjustment date on record: not encoded"
+    cites "The amendments made by this section [amending this section] shall apply to amounts recovered after December 31, 1983, in taxable years ending after such date."
+    credit_recapture_111(T, Y, A) = unencoded
+    when
+        credit_adjustment_111(T, Y, A) = Credit
+        Credit > $0
+        not credit_exception_111(T, A) = _
+        not credit_adjustment_date_111(T, Y, A) = _
+        first_day(T, Y) = Start
+        last_day(T, Y) = End
+        Start <= 1983-12-31
+        End > 1983-12-31
+
+rule 111(b)(1)-total "total increase in chapter 1 tax under section 111(b) for the taxable year"
+    cites 111(b)(1) "the tax imposed by this chapter for the taxable year shall be increased by the amount of the credit attributable to the adjustment."
+    credit_tax_increase_111(T, Y) = Total
+    when
+        credit_recapture_111(T, Y, _) = _
+        Total = sum of credit_recapture_111(T, Y, _)
+        Total > $0
+
+# ---- (d): special rules for accumulated earnings tax (section 531) and personal holding company tax (section 541)
+
+rule 111(d)(1) "any amount excluded under subsection (a) for regular subtitle A purposes is also excluded for sections 531 and 541"
+    cites 111(d) "In applying subsection (a) for the purpose of determining the accumulated earnings tax under section 531 or the tax under section 541 (relating to personal holding companies)"
+    cites "any excluded amount under subsection (a) allowed for the purposes of this subtitle (other than section 531 or section 541) shall be allowed whether or not such amount resulted in a reduction of the tax under section 531 or the tax under section 541 for the prior taxable year"
+    excluded_531_541_111(T, Y, K, S, Tax) = Amount
+    when
+        excluded_under(T, Y, K, S, :sec111) = Amount
+        Amount > $0
+        special_tax_111(Tax)
+
+rule 111(d)(2) "an amount deductible only under section 531 or 541 (not regular subtitle A) is excluded for that tax if it did not reduce it"
+    cites 111(d) "In applying subsection (a) for the purpose of determining the accumulated earnings tax under section 531 or the tax under section 541 (relating to personal holding companies)"
+    cites "where any excluded amount under subsection (a) was not allowable as a deduction for the prior taxable year for purposes of this subtitle other than of section 531 or section 541 but was allowable for the same taxable year under section 531 or section 541, then such excluded amount shall be allowable if it did not result in a reduction of the tax under section 531 or the tax under section 541."
+    excluded_531_541_111(T, Y, K, S, Tax) = min(Item, max($0, NoBenefit - Unexpired))
+    when
+        income_item(T, Y, K, S) = Item
+        Item > $0
+        special_deduction_only_111(T, Y, S, Tax) = NoBenefit
+        NoBenefit >= $0
+        after_1983_recovery_111(T, Y, S)
+        not excluded_under(T, Y, K, S, :sec111) = E where E > $0
+        Unexpired = sum of unexpired_deduction_carryover_111(T, Y, S, _)

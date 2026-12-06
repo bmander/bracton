@@ -1,0 +1,59 @@
+public sec109 "Improvements by lessee on lessor's property: 26 U.S.C. 109 (United States Code, 2024 edition, page 560)"
+# Section 109 of the income tax, as the 2024 edition prints it: gross income does not include
+# income (other than rent) derived by a lessor of real property on the termination of a lease,
+# representing the value of such property attributable to buildings erected or other improvements
+# made by the lessee. Section 61 takes what this section excludes off the item (sec61.brac).
+#
+# A taxable year is named by the calendar year it begins in, as in section 1. A joint return is one
+# taxpayer, the couple, as in section 1: each terminated lease is identified by its source.
+#
+# What is decided, in any year (the section has stood unchanged since the 1954 Code):
+#   - the value of real property attributable to buildings erected or other improvements made by a
+#     lessee, derived by the lessor on the termination of the lease, is excluded from gross income
+#     except to the extent it represents rent.
+#
+# Read into the text, where it does not say so in words:
+#   - the income derived on the termination of a lease from lessee buildings or improvements is
+#     stated under section 61 as :other, from the source naming the lease or property. An item
+#     stated as :rents is rent and is not excluded by this section;
+#   - where part of the value of the lessee's improvements represents rent (such as improvements
+#     erected in lieu of rent, Treas. Reg. 1.109-1(a)), only the excess over that rent portion is
+#     excluded.
+# Taken as the taxpayer states them: whether the :other income item is derived by the taxpayer as
+# lessor of real property on the termination of a lease and represents the value attributable to
+# buildings erected or other improvements made by the lessee, and any portion of that value that
+# represents rent.
+# Not encoded: section 1019 (basis of real property on which a lessee has made improvements is
+# neither increased nor diminished by income excluded under this section).
+
+use rules.title26.sec61                # the items of income
+
+link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+link ".*" "https://www.law.cornell.edu/uscode/text/26/109"
+
+types Taxpayer: party, Year: number, Amount: USD,
+    Source: symbol "the terminated lease or leased real property: any name that tells it apart, such as main_st_lease"
+
+# ---- what the taxpayer states
+
+fact lessee_improvements_109(Taxpayer, Year, Source)
+    "the :other income item from the source is derived by the taxpayer as lessor of real property on the termination of a lease and represents the value of that real property attributable to buildings erected or other improvements made by the lessee (section 109)"
+    asks "Was what {Taxpayer} received in {Year} from {Source} the value of buildings erected or other improvements made by a lessee, derived as lessor of real property on the termination of a lease?" or "No"
+    attested by Taxpayer
+fact improvement_rent_109(Taxpayer, Year, Source) = Amount
+    "the part of the value of the lessee's buildings or improvements from the source that represents rent, such as improvements made in lieu of rent (section 109)"
+    asks "Did any part of the value of the lessee's improvements from {Source} in {Year} represent rent? How much." or "None"
+    attested by Taxpayer
+
+# ---- the exclusion
+
+rule 109 "value of lessee's buildings or improvements derived by a lessor of real property on lease termination, other than rent"
+    cites "Gross income does not include income (other than rent) derived by a lessor of real property on the termination of a lease, representing the value of such property attributable to buildings erected or other improvements made by the lessee."
+    excluded_under(T, Y, :other, S, :sec109) = Amount - Rent
+    when
+        income_item(T, Y, :other, S) = Amount
+        Amount > $0
+        lessee_improvements_109(T, Y, S)
+        Rent = sum of improvement_rent_109(T, Y, S)
+        Rent >= $0
+        Amount > Rent

@@ -1,0 +1,170 @@
+case sec110 "Section 110: qualified lessee construction allowances for short-term leases"
+# Hand-worked cases from 26 U.S.C. 110 (2024 edition), Pub. L. 105-34 section 1213(e) (effective
+# date for leases entered into after August 5, 1997), and coordination with sections 61 and 62.
+
+use rules.title26.sec61
+use rules.title26.sec62
+use rules.title26.sec110
+
+# ---- (a), (b), (c), (d): full qualification and expenditure limits
+
+# retail store (tangible personal property) on a 10-year lease entered into in 2022 receives
+# $100,000 cash allowance and expends $100,000 on reverting nonresidential real property:
+# fully excluded, treated as lessor's nonresidential real property, both parties must report
+event corporation(shop) on 2025-04-15 attested by shop
+event income_item(shop, 2024, other, mall_lease) = $100,000 on 2025-04-15 attested by shop
+event allowance_form_110(shop, 2024, mall_lease) = :cash on 2025-04-15 attested by shop
+event lease_entered_110(shop, mall_lease) = 2022-03-01 on 2025-04-15 attested by shop
+event retail_space_use_110(shop, mall_lease) = :tangible_personal_property on 2025-04-15 attested by shop
+event lease_term_years_110(shop, mall_lease) = 10 on 2025-04-15 attested by shop
+event nonresidential_real_property_110(shop, mall_lease) on 2025-04-15 attested by shop
+event reverts_to_lessor_110(shop, mall_lease) on 2025-04-15 attested by shop
+event for_business_construction_110(shop, 2024, mall_lease) on 2025-04-15 attested by shop
+event amount_expended_110(shop, 2024, mall_lease) = $100,000 on 2025-04-15 attested by shop
+event lease_lessor_110(shop, mall_owner, mall_lease) on 2025-04-15 attested by shop
+expect retail_space_110(shop, mall_lease) = yes
+expect short_term_lease_110(shop, mall_lease) = yes
+expect qualified_long_term_real_property_110(shop, mall_lease) = yes
+expect excluded_under(shop, 2024, other, mall_lease, sec110) = $100,000
+expect gross_income(shop, 2024) = $0
+expect lessor_nonresidential_real_property_110(mall_owner, shop, 2024, mall_lease) = yes
+expect information_required_110(shop, 2024, mall_lease) = yes
+expect information_required_110(mall_owner, 2024, mall_lease) = yes
+
+# retail service business (salon) receives $50,000 as a rent reduction, expends $38,000:
+# $38,000 excluded, $12,000 included in gross income and AGI
+event individual(ana) on 2025-04-15 attested by ana
+event income_item(ana, 2024, other, salon_lease) = $50,000 on 2025-04-15 attested by ana
+event allowance_form_110(ana, 2024, salon_lease) = :rent_reduction on 2025-04-15 attested by ana
+event lease_entered_110(ana, salon_lease) = 2023-06-01 on 2025-04-15 attested by ana
+event retail_space_use_110(ana, salon_lease) = :services on 2025-04-15 attested by ana
+event lease_term_years_110(ana, salon_lease) = 5 on 2025-04-15 attested by ana
+event nonresidential_real_property_110(ana, salon_lease) on 2025-04-15 attested by ana
+event reverts_to_lessor_110(ana, salon_lease) on 2025-04-15 attested by ana
+event for_business_construction_110(ana, 2024, salon_lease) on 2025-04-15 attested by ana
+event amount_expended_110(ana, 2024, salon_lease) = $38,000 on 2025-04-15 attested by ana
+expect excluded_under(ana, 2024, other, salon_lease, sec110) = $38,000
+expect gross_income(ana, 2024) = $12,000
+expect adjusted_gross_income(ana, 2024) = $12,000
+
+# expended ($75,000) exceeds allowance received ($60,000): exclusion capped at $60,000
+event income_item(ana, 2023, other, cafe_lease) = $60,000 on 2024-04-15 attested by ana
+event allowance_form_110(ana, 2023, cafe_lease) = :cash on 2024-04-15 attested by ana
+event lease_entered_110(ana, cafe_lease) = 2023-01-15 on 2024-04-15 attested by ana
+event retail_space_use_110(ana, cafe_lease) = :tangible_personal_property on 2024-04-15 attested by ana
+event lease_term_years_110(ana, cafe_lease) = 7 on 2024-04-15 attested by ana
+event nonresidential_real_property_110(ana, cafe_lease) on 2024-04-15 attested by ana
+event reverts_to_lessor_110(ana, cafe_lease) on 2024-04-15 attested by ana
+event for_business_construction_110(ana, 2023, cafe_lease) on 2024-04-15 attested by ana
+event amount_expended_110(ana, 2023, cafe_lease) = $75,000 on 2024-04-15 attested by ana
+expect excluded_under(ana, 2023, other, cafe_lease, sec110) = $60,000
+expect gross_income(ana, 2023) = $0
+
+# $0 expended: $0 excluded, and neither (b) nor (d) triggers
+event income_item(ana, 2022, other, unspent_lease) = $20,000 on 2023-04-15 attested by ana
+event allowance_form_110(ana, 2022, unspent_lease) = :cash on 2023-04-15 attested by ana
+event lease_entered_110(ana, unspent_lease) = 2022-01-01 on 2023-04-15 attested by ana
+event retail_space_use_110(ana, unspent_lease) = :services on 2023-04-15 attested by ana
+event lease_term_years_110(ana, unspent_lease) = 3 on 2023-04-15 attested by ana
+event nonresidential_real_property_110(ana, unspent_lease) on 2023-04-15 attested by ana
+event reverts_to_lessor_110(ana, unspent_lease) on 2023-04-15 attested by ana
+event for_business_construction_110(ana, 2022, unspent_lease) on 2023-04-15 attested by ana
+event amount_expended_110(ana, 2022, unspent_lease) = $0 on 2023-04-15 attested by ana
+event lease_lessor_110(ana, landlord_a, unspent_lease) on 2023-04-15 attested by ana
+expect excluded_under(ana, 2022, other, unspent_lease, sec110) = $0
+expect gross_income(ana, 2022) = $20,000
+expect no lessor_nonresidential_real_property_110(landlord_a, ana, 2022, unspent_lease)
+expect no information_required_110(ana, 2022, unspent_lease)
+expect no information_required_110(landlord_a, 2022, unspent_lease)
+
+# ---- (c)(2): 15-year lease term boundary
+
+# exactly 15 years: qualifies as a short-term lease
+event income_item(ben, 2024, other, fifteen_yr) = $40,000 on 2025-04-15 attested by ben
+event allowance_form_110(ben, 2024, fifteen_yr) = :cash on 2025-04-15 attested by ben
+event lease_entered_110(ben, fifteen_yr) = 2024-01-01 on 2025-04-15 attested by ben
+event retail_space_use_110(ben, fifteen_yr) = :tangible_personal_property on 2025-04-15 attested by ben
+event lease_term_years_110(ben, fifteen_yr) = 15 on 2025-04-15 attested by ben
+event nonresidential_real_property_110(ben, fifteen_yr) on 2025-04-15 attested by ben
+event reverts_to_lessor_110(ben, fifteen_yr) on 2025-04-15 attested by ben
+event for_business_construction_110(ben, 2024, fifteen_yr) on 2025-04-15 attested by ben
+event amount_expended_110(ben, 2024, fifteen_yr) = $40,000 on 2025-04-15 attested by ben
+expect short_term_lease_110(ben, fifteen_yr) = yes
+expect excluded_under(ben, 2024, other, fifteen_yr, sec110) = $40,000
+expect gross_income(ben, 2024) = $0
+
+# 16 years: exceeds 15 years, not a short-term lease, no exclusion
+event income_item(ben, 2023, other, sixteen_yr) = $40,000 on 2024-04-15 attested by ben
+event allowance_form_110(ben, 2023, sixteen_yr) = :cash on 2024-04-15 attested by ben
+event lease_entered_110(ben, sixteen_yr) = 2023-01-01 on 2024-04-15 attested by ben
+event retail_space_use_110(ben, sixteen_yr) = :tangible_personal_property on 2024-04-15 attested by ben
+event lease_term_years_110(ben, sixteen_yr) = 16 on 2024-04-15 attested by ben
+event nonresidential_real_property_110(ben, sixteen_yr) on 2024-04-15 attested by ben
+event reverts_to_lessor_110(ben, sixteen_yr) on 2024-04-15 attested by ben
+event for_business_construction_110(ben, 2023, sixteen_yr) on 2024-04-15 attested by ben
+event amount_expended_110(ben, 2023, sixteen_yr) = $40,000 on 2024-04-15 attested by ben
+expect no short_term_lease_110(ben, sixteen_yr)
+expect no excluded_under(ben, 2023, other, sixteen_yr, sec110)
+expect gross_income(ben, 2023) = $40,000
+
+# ---- Pub. L. 105-34, section 1213(e): effective date boundary (August 5, 1997)
+
+# lease entered into on August 5, 1997 (not after): section 110 does not apply
+event income_item(cal, 1998, other, aug5_lease) = $30,000 on 1999-04-15 attested by cal
+event allowance_form_110(cal, 1998, aug5_lease) = :cash on 1999-04-15 attested by cal
+event lease_entered_110(cal, aug5_lease) = 1997-08-05 on 1999-04-15 attested by cal
+event retail_space_use_110(cal, aug5_lease) = :tangible_personal_property on 1999-04-15 attested by cal
+event lease_term_years_110(cal, aug5_lease) = 10 on 1999-04-15 attested by cal
+event nonresidential_real_property_110(cal, aug5_lease) on 1999-04-15 attested by cal
+event reverts_to_lessor_110(cal, aug5_lease) on 1999-04-15 attested by cal
+event for_business_construction_110(cal, 1998, aug5_lease) on 1999-04-15 attested by cal
+event amount_expended_110(cal, 1998, aug5_lease) = $30,000 on 1999-04-15 attested by cal
+expect no excluded_under(cal, 1998, other, aug5_lease, sec110)
+expect gross_income(cal, 1998) = $30,000
+
+# lease entered into on August 6, 1997 (after enactment): qualifies
+event income_item(cal, 1999, other, aug6_lease) = $30,000 on 2000-04-15 attested by cal
+event allowance_form_110(cal, 1999, aug6_lease) = :cash on 2000-04-15 attested by cal
+event lease_entered_110(cal, aug6_lease) = 1997-08-06 on 2000-04-15 attested by cal
+event retail_space_use_110(cal, aug6_lease) = :tangible_personal_property on 2000-04-15 attested by cal
+event lease_term_years_110(cal, aug6_lease) = 10 on 2000-04-15 attested by cal
+event nonresidential_real_property_110(cal, aug6_lease) on 2000-04-15 attested by cal
+event reverts_to_lessor_110(cal, aug6_lease) on 2000-04-15 attested by cal
+event for_business_construction_110(cal, 1999, aug6_lease) on 2000-04-15 attested by cal
+event amount_expended_110(cal, 1999, aug6_lease) = $30,000 on 2000-04-15 attested by cal
+expect excluded_under(cal, 1999, other, aug6_lease, sec110) = $30,000
+expect gross_income(cal, 1999) = $0
+
+# ---- missing statutory requirements & stub interaction
+
+# property does not revert to lessor at lease termination: fails (c)(1)
+event income_item(dee, 2024, other, no_revert) = $25,000 on 2025-04-15 attested by dee
+event allowance_form_110(dee, 2024, no_revert) = :cash on 2025-04-15 attested by dee
+event lease_entered_110(dee, no_revert) = 2024-01-01 on 2025-04-15 attested by dee
+event retail_space_use_110(dee, no_revert) = :tangible_personal_property on 2025-04-15 attested by dee
+event lease_term_years_110(dee, no_revert) = 5 on 2025-04-15 attested by dee
+event nonresidential_real_property_110(dee, no_revert) on 2025-04-15 attested by dee
+event for_business_construction_110(dee, 2024, no_revert) on 2025-04-15 attested by dee
+event amount_expended_110(dee, 2024, no_revert) = $25,000 on 2025-04-15 attested by dee
+expect no qualified_long_term_real_property_110(dee, no_revert)
+expect no excluded_under(dee, 2024, other, no_revert, sec110)
+expect gross_income(dee, 2024) = $25,000
+
+# not retail space (office not selling to the general public): fails (c)(3)
+event income_item(dee, 2023, other, office_lease) = $25,000 on 2024-04-15 attested by dee
+event allowance_form_110(dee, 2023, office_lease) = :cash on 2024-04-15 attested by dee
+event lease_entered_110(dee, office_lease) = 2023-01-01 on 2024-04-15 attested by dee
+event lease_term_years_110(dee, office_lease) = 5 on 2024-04-15 attested by dee
+event nonresidential_real_property_110(dee, office_lease) on 2024-04-15 attested by dee
+event reverts_to_lessor_110(dee, office_lease) on 2024-04-15 attested by dee
+event for_business_construction_110(dee, 2023, office_lease) on 2024-04-15 attested by dee
+event amount_expended_110(dee, 2023, office_lease) = $25,000 on 2024-04-15 attested by dee
+expect no retail_space_110(dee, office_lease)
+expect no excluded_under(dee, 2023, other, office_lease, sec110)
+expect gross_income(dee, 2023) = $25,000
+
+# stub assumption for :sec110 is ignored now that section 110 is encoded
+event income_item(dee, 2022, other, allowance_stub) = $10,000 on 2023-04-15 attested by dee
+assume excluded_by(dee, 2022, other, allowance_stub, :sec110) = $10,000
+expect no excluded_under(dee, 2022, other, allowance_stub, sec110)
+expect gross_income(dee, 2022) = $10,000

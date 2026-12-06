@@ -14,8 +14,10 @@ public sec26 "Limitation based on tax liability; definition of tax liability: 26
 # (`corporate_tax`, sec11.brac), with the tax other sections of chapter 1 impose
 # (`other_chapter_1_tax`): of those encoded, the increase of section 30D(g)(10) on a buyer who
 # transferred the credit for a new clean vehicle to the dealer and whose income would have barred it
-# (`recapture_30D`, sec30D.brac), and the increase of section 36B(f)(2) for advance payments of the
-# premium tax credit over the credit, as (f)(2)(B) limits it (`excess_tax_36B`, sec36B.brac). The
+# (`recapture_30D`, sec30D.brac), the increase of section 36B(f)(2) for advance payments of the
+# premium tax credit over the credit, as (f)(2)(B) limits it (`excess_tax_36B`, sec36B.brac), and
+# the increase of section 111(b)(1) for a downward price adjustment or similar adjustment of a
+# prior-year credit (`credit_tax_increase_111`, sec111.brac). The
 # other increases encoded are left out: section 106(e)(3)(A)(ii)'s 10-percent additional tax on a
 # recaptured qualified HSA distribution, section 36(f)'s recapture of the homebuyer credit and
 # section 24(j)(2)'s for excess advance payments of the child tax credit, which (b)(2)(S), (W) and
@@ -35,6 +37,7 @@ use rules.title26.elsewhere
 use rules.title26.sec11
 use rules.title26.sec30D            # the increase in tax of (g)(10)
 use rules.title26.sec36B            # the increase in tax of (f)(2)
+use rules.title26.sec111            # the increase in tax of (b)(1)
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -92,6 +95,12 @@ rule 36B(f)(2)-tax "the increase of section 36B(f)(2), for advance payments of t
     other_chapter_1_tax(T, Y, :sec36B) = Amount
     when
         excess_tax_36B(T, Y) = Amount
+
+rule 111(b)(1)-tax "the increase of section 111(b)(1), for a downward price adjustment or similar adjustment of a prior-year credit"
+    cites 111(b)(1) "the tax imposed by this chapter for the taxable year shall be increased by the amount of the credit attributable to the adjustment."
+    other_chapter_1_tax(T, Y, :sec111) = Amount
+    when
+        credit_tax_increase_111(T, Y) = Amount
 
 rule not-encoded "and the tax of the sections not encoded, as stated"
     other_chapter_1_tax(T, Y, :not_encoded) = Amount
