@@ -1,0 +1,29 @@
+case orphan_drug_credit "Section 45C: historical rate, its change in 2018, and the election"
+
+use rules.title26.sec45C
+
+# A year entirely after the former termination provision was repealed: 50%.
+event clinical_testing_expenses(pharma, 1998) = $2,000,000 on 1999-04-15 attested by pharma
+event elects_45C(pharma, 1998) on 1999-04-15 attested by pharma
+expect business_credit(pharma, 1998, sec45C) = $1,000,000
+
+# The rate change applies to years BEGINNING after 2017, not ending after 2017.
+event fiscal_year(pharma, 2017) = june on 2018-10-15 attested by pharma
+event clinical_testing_expenses(pharma, 2017) = $2,000,000 on 2018-10-15 attested by pharma
+event elects_45C(pharma, 2017) on 2018-10-15 attested by pharma
+expect business_credit(pharma, 2017, sec45C) = $1,000,000
+
+event clinical_testing_expenses(pharma, 2018) = $2,000,000 on 2019-04-15 attested by pharma
+event elects_45C(pharma, 2018) on 2019-04-15 attested by pharma
+expect business_credit(pharma, 2018, sec45C) = $500,000
+
+# The election is required under both rates.
+event clinical_testing_expenses(no_election, 2017) = $2,000,000 on 2018-04-15 attested by no_election
+expect no business_credit(no_election, 2017, sec45C)
+event clinical_testing_expenses(no_election, 2018) = $2,000,000 on 2019-04-15 attested by no_election
+expect no business_credit(no_election, 2018, sec45C)
+
+# Earlier termination provisions are not encoded, so the result must remain open.
+event clinical_testing_expenses(pharma, 1996) = $2,000,000 on 1997-04-15 attested by pharma
+event elects_45C(pharma, 1996) on 1997-04-15 attested by pharma
+expect undecided business_credit(pharma, 1996, sec45C) because "before 1998"
