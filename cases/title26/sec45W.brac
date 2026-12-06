@@ -1,0 +1,48 @@
+case incremental_cost "Section 45W(b)(2): deriving incremental cost from purchase prices"
+
+use rules.title26.sec45W
+
+# Basis is not the purchase price. $50,000 - $43,000 is $7,000, less than both
+# 30% of the $40,000 basis ($12,000) and the light vehicle cap ($7,500).
+event commercial_vehicle_acquired(fleet, van) = 2024-01-10 on 2025-04-15 attested by fleet
+event commercial_vehicle_placed(fleet, van) = 2024 on 2025-04-15 attested by fleet
+event commercial_vehicle_basis(fleet, van) = $40,000 on 2025-04-15 attested by fleet
+event commercial_vehicle_purchase_price(fleet, van) = $50,000 on 2025-04-15 attested by fleet
+event comparable_vehicle_price_45W(fleet, van) = $43,000 on 2025-04-15 attested by fleet
+event no_combustion_engine(fleet, van) on 2025-04-15 attested by fleet
+event weight_rating(fleet, van) = 9000 on 2025-04-15 attested by fleet
+event vin_on_return_45W(fleet, van) on 2025-04-15 attested by fleet
+expect incremental_cost_45W(fleet, van) = $7,000
+expect business_credit(fleet, 2024, sec45W) = $7,000
+
+# A vehicle that costs less than its comparable conventional vehicle has no excess.
+event commercial_vehicle_acquired(courier, van) = 2024-02-10 on 2025-04-15 attested by courier
+event commercial_vehicle_placed(courier, van) = 2024 on 2025-04-15 attested by courier
+event commercial_vehicle_basis(courier, van) = $40,000 on 2025-04-15 attested by courier
+event commercial_vehicle_purchase_price(courier, van) = $40,000 on 2025-04-15 attested by courier
+event comparable_vehicle_price_45W(courier, van) = $41,000 on 2025-04-15 attested by courier
+event no_combustion_engine(courier, van) on 2025-04-15 attested by courier
+event weight_rating(courier, van) = 9000 on 2025-04-15 attested by courier
+event vin_on_return_45W(courier, van) on 2025-04-15 attested by courier
+expect incremental_cost_45W(courier, van) = $0
+expect business_credit(courier, 2024, sec45W) = $0
+
+# Missing the qualified vehicle's price does not allow the basis to stand in for it.
+event commercial_vehicle_acquired(plumber, van) = 2024-03-10 on 2025-04-15 attested by plumber
+event commercial_vehicle_placed(plumber, van) = 2024 on 2025-04-15 attested by plumber
+event commercial_vehicle_basis(plumber, van) = $40,000 on 2025-04-15 attested by plumber
+event comparable_vehicle_price_45W(plumber, van) = $35,000 on 2025-04-15 attested by plumber
+event weight_rating(plumber, van) = 9000 on 2025-04-15 attested by plumber
+event vin_on_return_45W(plumber, van) on 2025-04-15 attested by plumber
+expect undecided incremental_cost_45W(plumber, van) because "commercial clean vehicle's purchase price is not on record"
+expect undecided business_credit(plumber, 2024, sec45W)
+
+# Missing the comparable vehicle's price likewise leaves the credit undecided.
+event commercial_vehicle_acquired(bakery, van) = 2024-04-10 on 2025-04-15 attested by bakery
+event commercial_vehicle_placed(bakery, van) = 2024 on 2025-04-15 attested by bakery
+event commercial_vehicle_basis(bakery, van) = $40,000 on 2025-04-15 attested by bakery
+event commercial_vehicle_purchase_price(bakery, van) = $40,000 on 2025-04-15 attested by bakery
+event weight_rating(bakery, van) = 9000 on 2025-04-15 attested by bakery
+event vin_on_return_45W(bakery, van) on 2025-04-15 attested by bakery
+expect undecided incremental_cost_45W(bakery, van) because "comparable vehicle's purchase price is not on record"
+expect undecided business_credit(bakery, 2024, sec45W)

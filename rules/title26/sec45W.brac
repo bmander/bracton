@@ -8,10 +8,11 @@ public sec45W "Credit for qualified commercial clean vehicles: 26 U.S.C. 45W (Un
 # What is decided: a vehicle acquired in 2023 (when Pub. L. 117-169, section 13403, added the
 # section, the note on page 310) through 2032, after which (g) ends it.
 # Not encoded, and taken as stated: whether a vehicle is a qualified commercial clean vehicle
-# ((c)); its basis, purchase price and a comparable vehicle's ((b)(2), (b)(3)); the rules of section
-# 30D(f) that (d)(1) applies but for the VIN of (e), the exempt entities of (d)(2), and (d)(3).
-# The cap of (b)(4) is read from the vehicle's gross vehicle weight rating; where that is not on
-# record it is an open issue.
+# ((c)); its basis and purchase price, and the price of a comparable vehicle as (b)(3) defines it;
+# the rules of section 30D(f) that (d)(1) applies but for the VIN of (e), the exempt entities of
+# (d)(2), (d)(3), and the guidance under (f). The incremental cost of (b)(2) is worked out from
+# the two purchase prices, and the cap of (b)(4) from the vehicle's gross vehicle weight rating.
+# Where a required price or the weight rating is not on record it is an open issue.
 
 use rules.title26.elsewhere
 
@@ -28,13 +29,40 @@ fact commercial_vehicle_placed(Taxpayer, Vehicle) = Year "the taxable year it wa
     attested by Taxpayer
 fact commercial_vehicle_basis(Taxpayer, Vehicle) = Amount "its basis"
     attested by Taxpayer
-fact incremental_cost_45W(Taxpayer, Vehicle) = Amount "its purchase price over the price of a comparable vehicle"
+fact commercial_vehicle_purchase_price(Taxpayer, Vehicle) = Amount "the purchase price of the qualified commercial clean vehicle"
+    attested by Taxpayer
+fact comparable_vehicle_price_45W(Taxpayer, Vehicle) = Amount
+    "the purchase price of a vehicle powered solely by a gasoline or diesel internal combustion engine and comparable in size and use to the qualified commercial clean vehicle"
     attested by Taxpayer
     defined in 45W(b)(3)
 fact no_combustion_engine(Taxpayer, Vehicle) "it is not powered by a gasoline or diesel internal combustion engine"
     attested by Taxpayer
 fact vin_on_return_45W(Taxpayer, Vehicle) "the vehicle identification number is included on the return"
     attested by Taxpayer
+
+term incremental_cost_45W(Taxpayer, Vehicle) = Amount "the excess of the vehicle's purchase price over the purchase price of a comparable vehicle"
+
+rule 45W(b)(2) "the excess of the two purchase prices, if any"
+    cites "the excess of the purchase price for such vehicle over such price of a comparable vehicle"
+    cites 45W(b)(3) "comparable in size and use to such vehicle"
+    incremental_cost_45W(T, V) = max($0, Purchase - Comparable)
+    when
+        commercial_vehicle_purchase_price(T, V) = Purchase
+        comparable_vehicle_price_45W(T, V) = Comparable
+
+rule purchase-price-unstated "the commercial clean vehicle's purchase price is not on record"
+    cites 45W(b)(2) "the purchase price for such vehicle"
+    incremental_cost_45W(T, V) = unencoded
+    when
+        commercial_vehicle_acquired(T, V) = _
+        not commercial_vehicle_purchase_price(T, V) = _
+
+rule comparable-price-unstated "the comparable vehicle's purchase price is not on record"
+    cites 45W(b)(2) "such price of a comparable vehicle"
+    incremental_cost_45W(T, V) = unencoded
+    when
+        commercial_vehicle_acquired(T, V) = _
+        not comparable_vehicle_price_45W(T, V) = _
 
 rule rate-15 "15 percent of basis"
     cites 45W(b)(1)(A) "15 percent of the basis of such vehicle"
