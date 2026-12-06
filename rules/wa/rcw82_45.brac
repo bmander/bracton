@@ -1,0 +1,481 @@
+public rcw82_45 "Washington real estate excise tax: chapter 82.45 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.45 RCW, the Washington state excise tax on real estate sales (REET), as printed in the
+# 2026 Revised Code of Washington (Title 82, pages 1130 to 1168).
+#
+# What is decided:
+#   - taxable sales and controlling interest transfers (82.45.010(1)-(2), 82.45.033(1)): direct
+#     conveyances of real property for valuable consideration, and transfers or acquisitions within
+#     any 36-month period of a controlling interest (50 percent or more) in an entity owning
+#     Washington real property;
+#   - statutory exclusions and exemptions (82.45.010(3)(a) through (w), 82.45.190, 82.45.195),
+#     including the July 1, 2035 expiration of the qualified low-income housing exclusion
+#     (82.45.010(3)(s)(iii)) and the January 1, 2026 start date of the affordable housing community
+#     space exclusion (82.45.010(3)(w)(i));
+#   - selling price (82.45.030): total consideration paid or contracted to be paid (including
+#     assumed/unpaid liens and encumbrances, excluding government tax/special-benefit liens and
+#     deed-in-lieu relocation assistance), true and fair value (required for controlling interest
+#     transfers), or county tax-roll assessed value when neither can be ascertained;
+#   - state tax rates and quadrennial threshold adjustments (82.45.060):
+#     * through December 31, 2019: flat 1.28 percent (82.45.060(1)(a));
+#     * from January 1, 2020, agricultural land or timberland: flat 1.28 percent (82.45.060(1)(c));
+#     * from January 1, 2020, all other real property: graduated 1.1%, 1.28%, 2.75%, and 3.0% tiers
+#       using the statutory base thresholds for 2020-2022 ($500k / $1.5M / $3M) and the Department
+#       of Revenue's published quadrennial CPI-shelter-adjusted thresholds for 2023-2026
+#       ($525k / $1.525M / $3.025M) and 2027-2030 ($551k / $1.551M / $3.051M); 2031+ unencoded;
+#   - single-family residential trade-in credit within nine months (82.45.105);
+#   - delinquency penalties (82.45.100(2)): 5 percent after one month, 10 percent after two months,
+#     and 20 percent after three months.
+#
+# Not encoded: local real estate excise taxes under chapter 82.46 RCW, monthly variable interest
+# under RCW 82.32.050(2), recapture of the mere-change-in-identity (82.45.010(3)(p)) and qualifying
+# low-income housing grantee (82.45.010(3)(v)) exemptions, lease-with-option-to-purchase valuation
+# rules (82.45.035), and county processing/technology fees (82.45.180).
+
+link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
+link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.45"
+
+types Sale: party, Day: date, Amount: USD, Share: number, Months: number,
+    ExclusionKind: one of (
+        :gift_or_inheritance "gift, devise, or inheritance (RCW 82.45.010(3)(a))",
+        :transfer_on_death_deed "transfer on death deed not in satisfaction of a contract (RCW 82.45.010(3)(b))",
+        :non_option_leasehold "leasehold interest without option to purchase (RCW 82.45.010(3)(c))",
+        :forfeiture_or_deed_in_lieu "vendee forfeiture or deed in lieu of mortgage foreclosure (RCW 82.45.010(3)(d))",
+        :partition "partition by tenants in common (RCW 82.45.010(3)(e))",
+        :divorce_settlement "transfer between spouses or domestic partners in dissolution (RCW 82.45.010(3)(f))",
+        :vendor_assignment "assignment of vendor's interest in a real estate contract (RCW 82.45.010(3)(g))",
+        :condemnation "transfer by condemnation proceedings (RCW 82.45.010(3)(h))",
+        :security_interest "mortgage or transfer merely to secure a debt (RCW 82.45.010(3)(i))",
+        :foreclosure_or_execution "foreclosure sale, court order, or deed in lieu of deed of trust (RCW 82.45.010(3)(j))",
+        :fha_va_conveyance "conveyance to FHA or VA by an authorized mortgagee (RCW 82.45.010(3)(k))",
+        :prior_paid_lease_or_contract "transfer under a lease or contract on which tax was already paid (RCW 82.45.010(3)(l))",
+        :cemetery_lot "grave or lot in an established cemetery (RCW 82.45.010(3)(m))",
+        :government_seller "sale by the United States, Washington, or a political subdivision (RCW 82.45.010(3)(n))",
+        :transit_sale_leaseback "sale to a regional transit authority under a sale/leaseback agreement (RCW 82.45.010(3)(o))",
+        :mere_change_in_identity "mere change in identity or form with no change in beneficial ownership (RCW 82.45.010(3)(p))",
+        :tax_free_entity_reorg "federal nonrecognition entity formation, liquidation, or reorganization (RCW 82.45.010(3)(q))",
+        :mobile_home_community "qualified sale of a manufactured/mobile home community (RCW 82.45.010(3)(r))",
+        :low_income_housing "qualified low-income housing development before July 1, 2035 (RCW 82.45.010(3)(s))",
+        :developmental_disabilities_residence "qualified residence transfer for an adult child with developmental disabilities (RCW 82.45.010(3)(t))",
+        :self_help_housing "sale of self-help housing by an affordable homeownership facilitator (RCW 82.45.010(3)(u))",
+        :low_income_qualifying_grantee "sale to a qualifying grantee for low-income housing (RCW 82.45.010(3)(v))",
+        :affordable_housing_community_space "qualified space in an affordable housing development for community use, from 2026 (RCW 82.45.010(3)(w))",
+        :sr16_corridor "sale of State Route 16 corridor transportation facilities (RCW 82.45.190)",
+        :standing_timber_bo "sale of standing timber taxable under RCW 82.04.260(12)(d) (RCW 82.45.195)"
+    )
+
+# ---- what the seller states
+
+fact reet_sale_date(Sale) = Day
+    "the date of sale or transfer of the real property or controlling interest (RCW 82.45.060, 82.45.100)"
+    asks "What was the date of the real estate sale for {Sale}?"
+    attested by Sale
+fact reet_consideration(Sale) = Amount
+    "total consideration paid or contracted to be paid in money or anything of value (RCW 82.45.030(1), (3))"
+    asks "What was the total consideration paid or contracted to be paid for {Sale}?"
+    attested by Sale
+fact reet_assumed_encumbrances(Sale) = Amount
+    "unpaid liens, mortgages, contract indebtedness, or other encumbrances given to secure or remaining unpaid on the property, not already included in consideration (RCW 82.45.030(3))"
+    asks "How much additional unpaid mortgage, lien, or encumbrance remained on the property in {Sale}?" or "None"
+    attested by Sale
+fact reet_gov_tax_liens(Sale) = Amount
+    "outstanding lien or encumbrance in favor of the United States, the state, or a municipal corporation for taxes, special benefits, or improvements included in stated consideration (RCW 82.45.030(3))"
+    asks "How much of the stated consideration for {Sale} was an outstanding government tax or assessment lien?" or "None"
+    attested by Sale
+fact reet_relocation_assistance(Sale) = Amount
+    "relocation assistance provided to the transferor in a deed in lieu of foreclosure to satisfy a deed of trust, if included in stated consideration (RCW 82.45.030(3))"
+    asks "How much relocation assistance in a deed in lieu of foreclosure was included in {Sale}?" or "None"
+    attested by Sale
+fact reet_true_fair_value(Sale) = Amount
+    "true and fair value of the Washington real property conveyed or owned by the entity (RCW 82.45.030(1)-(2))"
+    asks "What was the true and fair value of the Washington real property in {Sale}?" or "None"
+    attested by Sale
+fact reet_assessed_value(Sale) = Amount
+    "market value assessment maintained on the county property tax rolls at the time of sale when consideration and true and fair value cannot be determined (RCW 82.45.030(4))"
+    asks "If neither consideration nor true and fair value can be determined, what was the county tax roll market value assessment for {Sale}?" or "None"
+    attested by Sale
+fact reet_controlling_interest_transfer(Sale)
+    "the transaction is a transfer or acquisition of an ownership interest in an entity owning Washington real property (RCW 82.45.010(2), 82.45.033)"
+    asks "Was {Sale} a transfer of an ownership interest in an entity owning Washington real property rather than a direct deeded transfer?" or "No"
+    attested by Sale
+fact reet_entity_share_transferred(Sale) = Share
+    "percentage of voting power or capital, profits, or beneficial interest transferred or acquired in the entity (RCW 82.45.033(1))"
+    asks "What percentage of voting power or capital, profits, or beneficial interest in the entity was transferred for {Sale}?"
+    attested by Sale
+fact reet_transfer_span_months(Sale) = Months
+    "number of months over which the aggregated ownership interest transfers occurred (RCW 82.45.010(2)(a))"
+    asks "Over how many months did the ownership interest transfers occur for {Sale}?"
+    attested by Sale
+fact reet_agricultural_or_timberland(Sale)
+    "the real property is predominantly classified as agricultural land or timberland under RCW 82.45.060(5)"
+    asks "Was the real property in {Sale} predominantly classified as agricultural land or timberland?" or "No"
+    attested by Sale
+    defined in 82.45.060(5)
+fact reet_exclusion(Sale) = ExclusionKind
+    "a statutory exclusion from 'sale' under RCW 82.45.010(3) or exemption under RCW 82.45.190 or 82.45.195"
+    asks "Does a statutory exclusion or exemption apply to {Sale}?" or "No"
+    attested by Sale
+fact reet_prior_tradein_tax_paid(Sale) = Amount
+    "REET paid on the prior transfer of single-family residential property accepted as consideration for another single-family residence (RCW 82.45.105)"
+    asks "How much REET was paid on a qualifying prior single-family residential trade-in transfer for {Sale}?" or "None"
+    attested by Sale
+fact reet_prior_tradein_date(Sale) = Day
+    "the date of the prior single-family residential trade-in transfer to the broker or party (RCW 82.45.105)"
+    asks "What was the date of the prior single-family residential trade-in transfer for {Sale}?"
+    attested by Sale
+fact reet_payment_date(Sale) = Day
+    "the date payment of the real estate excise tax was received by the county treasurer or department of revenue (RCW 82.45.100(2))"
+    asks "On what date was the real estate excise tax paid for {Sale}?"
+    attested by Sale
+
+# ---- what the chapter works out
+
+term reet_unconditional_exclusion(ExclusionKind)
+    "whether an exclusion or exemption kind applies without a statutory date boundary (RCW 82.45.010(3), 82.45.190, 82.45.195)"
+term reet_exempt(Sale)
+    "whether the transfer is excluded from 'sale' or exempt from real estate excise tax"
+term reet_taxable_sale(Sale)
+    "whether the transaction is a taxable sale of real property under chapter 82.45 RCW"
+term reet_selling_price(Sale) = Amount
+    "the selling price on which real estate excise tax is measured (RCW 82.45.030)"
+term reet_tier1_threshold(Sale) = Amount
+    "the upper selling price limit of the 1.1 percent tier in effect on the date of sale (RCW 82.45.060(1)(b)(i), (2))"
+term reet_tier2_threshold(Sale) = Amount
+    "the upper selling price limit of the 1.28 percent tier in effect on the date of sale (RCW 82.45.060(1)(b)(ii), (2))"
+term reet_tier3_threshold(Sale) = Amount
+    "the upper selling price limit of the 2.75 percent tier in effect on the date of sale (RCW 82.45.060(1)(b)(iii), (2))"
+term reet_tax_before_credits(Sale) = Amount
+    "state real estate excise tax imposed before credits (RCW 82.45.060)"
+term reet_tradein_credit(Sale) = Amount
+    "single-family residential trade-in tax credit within nine months (RCW 82.45.105)"
+term wa_real_estate_excise_tax(Sale) = Amount
+    "net Washington state real estate excise tax due under chapter 82.45 RCW"
+term reet_delinquency_penalty(Sale) = Amount
+    "delinquent payment penalty assessed under RCW 82.45.100(2)"
+
+# ---- statutory exclusions and exemptions (RCW 82.45.010(3), 82.45.190, 82.45.195)
+
+table 82.45.010(3)-exclusions "exclusions from 'sale' and statutory exemptions"
+    cites 82.45.010(3) "The term ""sale"" does not include:"
+    reet_unconditional_exclusion(ExclusionKind)
+    row gift_or_inheritance                 cites 82.45.010(3)(a) "A transfer by gift, devise, or inheritance."
+    row transfer_on_death_deed              cites 82.45.010(3)(b) "A transfer by transfer on death deed"
+    row non_option_leasehold                cites 82.45.010(3)(c) "A transfer of any leasehold interest other than of the type mentioned above."
+    row forfeiture_or_deed_in_lieu          cites 82.45.010(3)(d) "A cancellation or forfeiture of a vendee's interest in a contract for the sale of real property"
+    row partition                           cites 82.45.010(3)(e) "The partition of property by tenants in common by agreement or as the result of a court decree."
+    row divorce_settlement                  cites 82.45.010(3)(f) "The assignment of property or interest in property from one spouse or one domestic partner"
+    row vendor_assignment                   cites 82.45.010(3)(g) "The assignment or other transfer of a vendor's interest in a contract for the sale of real property"
+    row condemnation                        cites 82.45.010(3)(h) "Transfers by appropriation or decree in condemnation proceedings"
+    row security_interest                   cites 82.45.010(3)(i) "A mortgage or other transfer of an interest in real property merely to secure a debt, or the assignment thereof."
+    row foreclosure_or_execution            cites 82.45.010(3)(j) "Any transfer or conveyance made pursuant to a deed of trust or an order of sale by the court"
+    row fha_va_conveyance                   cites 82.45.010(3)(k) "A conveyance to the federal housing administration or veterans administration"
+    row prior_paid_lease_or_contract        cites 82.45.010(3)(l) "A transfer in compliance with the terms of any lease or contract upon which the tax as imposed by this chapter has been paid"
+    row cemetery_lot                        cites 82.45.010(3)(m) "The sale of any grave or lot in an established cemetery."
+    row government_seller                   cites 82.45.010(3)(n) "A sale by the United States, this state or any political subdivision thereof, or a municipal corporation of this state."
+    row transit_sale_leaseback              cites 82.45.010(3)(o) "A sale to a regional transit authority or public corporation under RCW 81.112.320"
+    row mere_change_in_identity             cites 82.45.010(3)(p) "a mere change in identity or form of ownership of an entity where there is no change in the beneficial ownership"
+    row tax_free_entity_reorg               cites 82.45.010(3)(q)(i) "A transfer that for federal income tax purposes does not involve the recognition of gain or loss"
+    row mobile_home_community               cites 82.45.010(3)(r) "A qualified sale of a manufactured/mobile home community, as defined in RCW 59.20.030."
+    row developmental_disabilities_residence cites 82.45.010(3)(t)(i) "A qualified transfer of residential property by a legal representative of a person with developmental disabilities"
+    row self_help_housing                   cites 82.45.010(3)(u)(i) "The sale by an affordable homeownership facilitator of self-help housing to a low-income household."
+    row low_income_qualifying_grantee       cites 82.45.010(3)(v)(i) "A sale or transfer of real property to a qualifying grantee that uses the property for housing for low-income persons"
+    row sr16_corridor                       cites 82.45.190 "Sales of the state route number 16 corridor transportation systems and facilities"
+    row standing_timber_bo                  cites 82.45.195 "A sale of standing timber is exempt from tax under this chapter if the gross income from such sale is taxable under RCW 82.04.260(12)(d)."
+
+rule 82.45.010(3)-exempt "excluded from 'sale' or exempt under chapter 82.45 RCW"
+    cites 82.45.010(3) "The term ""sale"" does not include:"
+    reet_exempt(S)
+    when
+        reet_exclusion(S) = Kind
+        reet_unconditional_exclusion(Kind)
+
+rule 82.45.010(3)(s)-low-income "qualified low-income housing development transfer before July 1, 2035"
+    cites 82.45.010(3)(s)(i) "A transfer of a qualified low-income housing development or controlling interest in a qualified low-income housing development"
+    cites 82.45.010(3)(s)(iii) "does not apply to transfers of a qualified low-income housing development or controlling interest in a qualified low-income housing development occurring on or after July 1, 2035"
+    reet_exempt(S)
+    when
+        reet_exclusion(S) = :low_income_housing
+        reet_sale_date(S) = D
+        D < 2035-07-01
+
+rule 82.45.010(3)(w)-community-space "qualified space in an affordable housing development for exempt community purpose, beginning January 1, 2026"
+    cites 82.45.010(3)(w)(i) "Beginning January 1, 2026, the sale of qualified space in a development that qualifies for a property tax exemption"
+    reet_exempt(S)
+    when
+        reet_exclusion(S) = :affordable_housing_community_space
+        reet_sale_date(S) = D
+        D >= 2026-01-01
+
+# ---- taxable sale and controlling interest (RCW 82.45.010(1)-(2), 82.45.033)
+
+rule 82.45.010(1) "direct conveyance or transfer of real property for valuable consideration"
+    cites "includes any conveyance, grant, assignment, quitclaim, or transfer of the ownership of or title to real property"
+    reet_taxable_sale(S)
+    when
+        reet_sale_date(S) = _
+        not reet_controlling_interest_transfer(S)
+        not reet_exempt(S)
+
+rule 82.45.010(2)(a) "transfer or acquisition within any 36-month period of a controlling interest (50 percent or more)"
+    cites "transfer or acquisition within any 36 month period of a controlling interest in any entity with an interest in real property located in this state for a valuable consideration"
+    cites 82.45.033(1)(a) "fifty percent or more of the total combined voting power"
+    cites 82.45.033(1)(b) "fifty percent or more of the capital, profits, or beneficial interest"
+    reet_taxable_sale(S)
+    when
+        reet_sale_date(S) = _
+        reet_controlling_interest_transfer(S)
+        reet_entity_share_transferred(S) = Pct
+        Pct >= 50%
+        reet_transfer_span_months(S) = M
+        M <= 36
+        not reet_exempt(S)
+
+# ---- selling price (RCW 82.45.030)
+
+rule 82.45.030(1)-consideration "direct arm's-length sale: total consideration plus unpaid encumbrances, less government tax liens and relocation assistance"
+    cites 82.45.030(1) "the selling price is equal to the total consideration paid or contracted to be paid"
+    cites 82.45.030(3) "shall include the amount of any lien, mortgage, contract indebtedness, or other incumbrance"
+    reet_selling_price(S) = max($0, Consid + Encumb - GovLiens - Reloc)
+    when
+        reet_consideration(S) = Consid
+        not reet_controlling_interest_transfer(S)
+        not reet_true_fair_value(S) = _
+        Encumb = sum of reet_assumed_encumbrances(S)
+        GovLiens = sum of reet_gov_tax_liens(S)
+        Reloc = sum of reet_relocation_assistance(S)
+
+rule 82.45.030(1)-fmv "direct sale where true and fair value is established"
+    cites 82.45.030(1) "means the true and fair value of the property conveyed"
+    reet_selling_price(S) = Fmv
+    when
+        reet_true_fair_value(S) = Fmv
+        not reet_controlling_interest_transfer(S)
+
+rule 82.45.030(2) "controlling interest transfer: true and fair value of Washington real property owned by the entity"
+    cites "the selling price shall be the true and fair value of the real property owned by the entity and located in this state"
+    reet_selling_price(S) = Fmv
+    when
+        reet_controlling_interest_transfer(S)
+        reet_true_fair_value(S) = Fmv
+
+rule 82.45.030(4)-direct "fallback to county tax roll market value assessment when consideration and true and fair value cannot be determined"
+    cites 82.45.030(4) "the market value assessment for the property maintained on the county property tax rolls at the time of the sale shall be used as the selling price"
+    reet_selling_price(S) = Assessed
+    when
+        reet_assessed_value(S) = Assessed
+        not reet_controlling_interest_transfer(S)
+        not reet_consideration(S) = _
+        not reet_true_fair_value(S) = _
+
+rule 82.45.030(4)-controlling "controlling interest transfer fallback to county tax roll market value assessment"
+    cites 82.45.030(2) "If the true and fair value of the real property located in this state cannot reasonably be determined, the selling price shall be determined according to subsection (4) of this section."
+    cites 82.45.030(4) "the market value assessment for the property maintained on the county property tax rolls at the time of the sale shall be used as the selling price"
+    reet_selling_price(S) = Assessed
+    when
+        reet_controlling_interest_transfer(S)
+        not reet_true_fair_value(S) = _
+        reet_assessed_value(S) = Assessed
+
+# ---- quadrennial selling price thresholds (RCW 82.45.060(1)(b), (2))
+
+rule 82.45.060(1)(b)-2020 "2020 through 2022 statutory base tier 1 threshold: $500,000"
+    cites 82.45.060(1)(b)(i) "less than or equal to five hundred thousand dollars"
+    reet_tier1_threshold(S) = $500,000
+    when
+        reet_sale_date(S) = D
+        D >= 2020-01-01
+        D < 2023-01-01
+
+rule 82.45.060(1)(b)-2020-t2 "2020 through 2022 statutory base tier 2 threshold: $1,500,000"
+    cites 82.45.060(1)(b)(ii) "equal to or less than one million five hundred thousand dollars"
+    reet_tier2_threshold(S) = $1,500,000
+    when
+        reet_sale_date(S) = D
+        D >= 2020-01-01
+        D < 2023-01-01
+
+rule 82.45.060(1)(b)-2020-t3 "2020 through 2022 statutory base tier 3 threshold: $3,000,000"
+    cites 82.45.060(1)(b)(iii) "equal to or less than three million dollars"
+    reet_tier3_threshold(S) = $3,000,000
+    when
+        reet_sale_date(S) = D
+        D >= 2020-01-01
+        D < 2023-01-01
+
+rule 82.45.060(2)-2023-t1 "2023 through 2026 DOR-adjusted tier 1 threshold: $525,000"
+    cites 82.45.060(2)(a) "adjust the selling price threshold in subsection (1)(b)(i) of this section to reflect the lesser of the growth of the consumer price index for shelter or five percent"
+    cites 82.45.060(2)(c) "Updated selling price thresholds will apply beginning January 1, 2023, and January 1st every fourth year thereafter."
+    reet_tier1_threshold(S) = $525,000
+    when
+        reet_sale_date(S) = D
+        D >= 2023-01-01
+        D < 2027-01-01
+
+rule 82.45.060(2)-2023-t2 "2023 through 2026 DOR-adjusted tier 2 threshold: $1,525,000"
+    cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
+    reet_tier2_threshold(S) = $1,525,000
+    when
+        reet_sale_date(S) = D
+        D >= 2023-01-01
+        D < 2027-01-01
+
+rule 82.45.060(2)-2023-t3 "2023 through 2026 DOR-adjusted tier 3 threshold: $3,025,000"
+    cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
+    reet_tier3_threshold(S) = $3,025,000
+    when
+        reet_sale_date(S) = D
+        D >= 2023-01-01
+        D < 2027-01-01
+
+rule 82.45.060(2)-2027-t1 "2027 through 2030 DOR-adjusted tier 1 threshold: $551,000"
+    cites 82.45.060(2)(c) "Adjusted selling price thresholds must be rounded to the nearest one thousand dollars."
+    reet_tier1_threshold(S) = $551,000
+    when
+        reet_sale_date(S) = D
+        D >= 2027-01-01
+        D < 2031-01-01
+
+rule 82.45.060(2)-2027-t2 "2027 through 2030 DOR-adjusted tier 2 threshold: $1,551,000"
+    cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
+    reet_tier2_threshold(S) = $1,551,000
+    when
+        reet_sale_date(S) = D
+        D >= 2027-01-01
+        D < 2031-01-01
+
+rule 82.45.060(2)-2027-t3 "2027 through 2030 DOR-adjusted tier 3 threshold: $3,051,000"
+    cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
+    reet_tier3_threshold(S) = $3,051,000
+    when
+        reet_sale_date(S) = D
+        D >= 2027-01-01
+        D < 2031-01-01
+
+rule 82.45.060(2)-2031-t1 "2031 and after: quadrennial CPI-shelter threshold adjustment not yet published"
+    cites 82.45.060(2)(c) "Updated selling price thresholds will apply beginning January 1, 2023, and January 1st every fourth year thereafter."
+    reet_tier1_threshold(S) = unencoded
+    when
+        reet_sale_date(S) = D
+        D >= 2031-01-01
+
+rule 82.45.060(2)-2031-t2 "2031 and after: tier 2 threshold adjustment not yet published"
+    cites 82.45.060(2)(c) "Updated selling price thresholds will apply beginning January 1, 2023, and January 1st every fourth year thereafter."
+    reet_tier2_threshold(S) = unencoded
+    when
+        reet_sale_date(S) = D
+        D >= 2031-01-01
+
+rule 82.45.060(2)-2031-t3 "2031 and after: tier 3 threshold adjustment not yet published"
+    cites 82.45.060(2)(c) "Updated selling price thresholds will apply beginning January 1, 2023, and January 1st every fourth year thereafter."
+    reet_tier3_threshold(S) = unencoded
+    when
+        reet_sale_date(S) = D
+        D >= 2031-01-01
+
+# ---- state REET imposed before credits (RCW 82.45.060)
+
+rule 82.45.060(1)(a) "through December 31, 2019: flat 1.28 percent of the selling price"
+    cites "Through December 31, 2019, the rate of the tax imposed under this section is 1.28 percent of the selling price."
+    reet_tax_before_credits(S) = cents(Price * 1.28%)
+    when
+        reet_taxable_sale(S)
+        reet_sale_date(S) = D
+        D < 2020-01-01
+        reet_selling_price(S) = Price
+
+rule 82.45.060(1)(c) "from January 1, 2020: timberland or agricultural land taxed at a flat 1.28 percent"
+    cites "The sale of real property that is classified as timberland or agricultural land is subject to the tax imposed under this section at a rate of 1.28 percent of the selling price."
+    reet_tax_before_credits(S) = cents(Price * 1.28%)
+    when
+        reet_taxable_sale(S)
+        reet_sale_date(S) = D
+        D >= 2020-01-01
+        reet_agricultural_or_timberland(S)
+        reet_selling_price(S) = Price
+
+rule 82.45.060(1)(b) "from January 1, 2020: graduated 1.1%, 1.28%, 2.75%, and 3.0% tiers on general real property"
+    cites 82.45.060(1)(b)(i) "1.1 percent of the portion of the selling price that is less than or equal to five hundred thousand dollars"
+    cites 82.45.060(1)(b)(ii) "1.28 percent of the portion of the selling price"
+    cites 82.45.060(1)(b)(iii) "2.75 percent of the portion of the selling price"
+    cites 82.45.060(1)(b)(iv) "Three percent of the portion of the selling price"
+    reet_tax_before_credits(S) = cents(min(Price, T1) * 1.1% + max($0, min(Price, T2) - T1) * 1.28% + max($0, min(Price, T3) - T2) * 2.75% + max($0, Price - T3) * 3%)
+    when
+        reet_taxable_sale(S)
+        reet_sale_date(S) = D
+        D >= 2020-01-01
+        not reet_agricultural_or_timberland(S)
+        reet_selling_price(S) = Price
+        reet_tier1_threshold(S) = T1
+        reet_tier2_threshold(S) = T2
+        reet_tier3_threshold(S) = T3
+
+rule 82.45.060(1)-not-taxable "no state REET when the transfer is exempt or not a taxable sale"
+    cites 82.45.060(1) "There is imposed an excise tax upon each sale of real property."
+    reet_tax_before_credits(S) = $0
+    when
+        reet_sale_date(S) = _
+        not reet_taxable_sale(S)
+
+# ---- single-family residential trade-in credit (RCW 82.45.105)
+
+rule 82.45.105 "credit for REET paid on a prior single-family residential trade-in transferred within nine months"
+    cites "a credit for the amount of the tax paid at the time of the transfer to the broker or party shall be allowed toward the amount of the tax due upon a subsequent transfer of the property by the broker or party if said transfer is made within nine months"
+    reet_tradein_credit(S) = PriorPaid
+    when
+        reet_taxable_sale(S)
+        reet_prior_tradein_tax_paid(S) = PriorPaid
+        PriorPaid > $0
+        reet_prior_tradein_date(S) = PriorDay
+        reet_sale_date(S) = D
+        D >= PriorDay
+        D <= add_months(PriorDay, 9)
+
+# ---- net state REET due (RCW 82.45.060, 82.45.080, 82.45.105)
+
+rule 82.45.080(1)-net "net Washington state real estate excise tax owed by the seller (no refund for excess trade-in credit)"
+    cites 82.45.080(1) "The tax levied under this chapter is the obligation of the seller"
+    cites 82.45.105 "if the tax initially paid is greater than the amount of the tax which would be due on the subsequent transfer no refund shall be allowed"
+    wa_real_estate_excise_tax(S) = max($0, Gross - Credit)
+    when
+        reet_tax_before_credits(S) = Gross
+        Credit = sum of reet_tradein_credit(S)
+
+# ---- delinquency penalties (RCW 82.45.100(1)-(2))
+
+rule 82.45.100(2)-timely "no penalty when payment is received within one month of the date of sale"
+    cites 82.45.100(1) "Payment of the tax imposed under this chapter is due and payable immediately at the time of sale"
+    cites 82.45.100(2) "if the payment of any tax is not received by the county treasurer or the department of revenue, as the case may be, within one month of the date due, there is assessed a penalty of five percent"
+    reet_delinquency_penalty(S) = $0
+    when
+        wa_real_estate_excise_tax(S) = _
+        reet_sale_date(S) = D
+        reet_payment_date(S) = Paid
+        Paid <= add_months(D, 1)
+
+rule 82.45.100(2)-one-month "5 percent penalty when paid more than one month and within two months after sale"
+    cites 82.45.100(2) "within one month of the date due, there is assessed a penalty of five percent of the amount of the tax"
+    reet_delinquency_penalty(S) = cents(Tax * 5%)
+    when
+        wa_real_estate_excise_tax(S) = Tax
+        reet_sale_date(S) = D
+        reet_payment_date(S) = Paid
+        Paid > add_months(D, 1)
+        Paid <= add_months(D, 2)
+
+rule 82.45.100(2)-two-months "10 percent total penalty when paid more than two months and within three months after sale"
+    cites 82.45.100(2) "if the tax is not received within two months of the date due, there will be assessed a total penalty of ten percent of the amount of the tax"
+    reet_delinquency_penalty(S) = cents(Tax * 10%)
+    when
+        wa_real_estate_excise_tax(S) = Tax
+        reet_sale_date(S) = D
+        reet_payment_date(S) = Paid
+        Paid > add_months(D, 2)
+        Paid <= add_months(D, 3)
+
+rule 82.45.100(2)-three-months "20 percent total penalty when paid more than three months after sale"
+    cites 82.45.100(2) "if the tax is not received within three months of the date due, there will be assessed a total penalty of twenty percent of the amount of the tax"
+    reet_delinquency_penalty(S) = cents(Tax * 20%)
+    when
+        wa_real_estate_excise_tax(S) = Tax
+        reet_sale_date(S) = D
+        reet_payment_date(S) = Paid
+        Paid > add_months(D, 3)

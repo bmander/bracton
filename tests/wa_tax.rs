@@ -1,4 +1,4 @@
-//! Tests for Washington state tax code rules (Titles 82, 82A, and 83 RCW) and the WA site presets.
+//! Tests for Washington state tax code rules (Titles 82, 82A, 83, and 84 RCW) and the WA site presets.
 
 mod common;
 
@@ -127,6 +127,59 @@ event estate_gross_value(est_oct) = $12,000,000 on 2026-12-01 attested by est_oc
     // est_oct: WA taxable estate = $9,000,000 -> schedule tax $1,490,000 * (6M / 12M) = $745,000
     assert_eq!(value(&mut m, "wa_estate_schedule_tax", &[s("est_oct")]), Holds::Value(usd("1490000")));
     assert_eq!(value(&mut m, "wa_estate_tax", &[s("est_oct")]), Holds::Value(usd("745000")));
+}
+
+#[test]
+fn wa_reet_graduated_controlling_interest_and_penalties() {
+    let mut m = eval(r#"
+ledger test "WA REET graduated tiers, 2027 adjustment, controlling interest, and trade-in credit"
+use rules.wa.rcw82_45
+
+# 2026 $4M sale: $525k*1.1% + $1M*1.28% + $1.5M*2.75% + $975k*3% = $89,075
+event reet_sale_date(sale26) = 2026-12-15 on 2026-12-15 attested by sale26
+event reet_consideration(sale26) = $4,000,000 on 2026-12-15 attested by sale26
+
+# 2027 $4M sale: $551k*1.1% + $1M*1.28% + $1.5M*2.75% + $949k*3% = $88,581
+event reet_sale_date(sale27) = 2027-01-15 on 2027-01-15 attested by sale27
+event reet_consideration(sale27) = $4,000,000 on 2027-01-15 attested by sale27
+
+# Controlling interest (60% over 24 months) on $1M WA real property FMV -> $11,855
+event reet_sale_date(ctrl) = 2026-07-01 on 2026-07-01 attested by ctrl
+event reet_controlling_interest_transfer(ctrl) on 2026-07-01 attested by ctrl
+event reet_entity_share_transferred(ctrl) = 60% on 2026-07-01 attested by ctrl
+event reet_transfer_span_months(ctrl) = 24 on 2026-07-01 attested by ctrl
+event reet_true_fair_value(ctrl) = $1,000,000 on 2026-07-01 attested by ctrl
+event reet_payment_date(ctrl) = 2026-09-15 on 2026-09-15 attested by ctrl
+"#);
+    assert_eq!(value(&mut m, "wa_real_estate_excise_tax", &[s("sale26")]), Holds::Value(usd("89075")));
+    assert_eq!(value(&mut m, "wa_real_estate_excise_tax", &[s("sale27")]), Holds::Value(usd("88581")));
+    assert_eq!(value(&mut m, "wa_real_estate_excise_tax", &[s("ctrl")]), Holds::Value(usd("11855")));
+    // Paid > 2 months and <= 3 months late -> 10% penalty = $1,185.50
+    assert_eq!(value(&mut m, "reet_delinquency_penalty", &[s("ctrl")]), Holds::Value(usd("1185.50")));
+}
+
+#[test]
+fn wa_senior_property_tax_exemption_tiers() {
+    let mut m = eval(r#"
+ledger test "WA senior/disabled/veteran residential property tax exemption (RCW 84.36.381)"
+use rules.wa.rcw84_36
+
+event prop_ex_owns_residence(alice, 2028) on 2027-06-01 attested by alice
+event prop_ex_months_occupied(alice, 2028) = 12 on 2027-06-01 attested by alice
+event prop_ex_birth_date(alice) = 1959-04-10 on 2027-06-01 attested by alice
+event prop_ex_federal_agi(alice, 2028) = $45,000 on 2027-06-01 attested by alice
+event prop_ex_disposable_addbacks(alice, 2028) = $24,000 on 2027-06-01 attested by alice
+event prop_ex_county_median_income(alice, 2028) = $120,000 on 2027-06-01 attested by alice
+event prop_ex_current_assessed_value(alice, 2028) = $600,000 on 2027-06-01 attested by alice
+event prop_ex_base_frozen_value(alice, 2028) = $500,000 on 2027-06-01 attested by alice
+event prop_ex_local_regular_levy_per_1000(alice, 2028) = 4 on 2027-06-01 attested by alice
+event prop_ex_state_school_levy_per_1000(alice, 2028) = 2.5 on 2027-06-01 attested by alice
+event prop_ex_excess_levy_per_1000(alice, 2028) = 3.5 on 2027-06-01 attested by alice
+"#);
+    assert_eq!(value(&mut m, "wa_combined_disposable_income", &[s("alice"), int(2028)]), Holds::Value(usd("61500")));
+    assert_eq!(value(&mut m, "wa_residence_exemption_tier", &[s("alice"), int(2028)]), Holds::Value(s("tier_1")));
+    assert_eq!(value(&mut m, "wa_residence_exempt_regular_value", &[s("alice"), int(2028)]), Holds::Value(usd("400000")));
+    assert_eq!(value(&mut m, "wa_residence_property_tax", &[s("alice"), int(2028)]), Holds::Value(usd("400")));
 }
 
 #[test]

@@ -1,0 +1,569 @@
+public rcw84_36 "Washington senior citizen, disabled person, and veteran property tax exemption: RCW 84.36.381–84.36.385 (Revised Code of Washington, 2026 edition)"
+# RCW 84.36.381 through 84.36.385, the residential property tax exemption for senior citizens,
+# retired disabled persons, and disabled veterans, as printed in the 2026 Revised Code of
+# Washington (Title 84, pages 1622 to 1633), incorporating Laws of 2026, chapter 163 (effective
+# for taxes levied for collection in calendar year 2027 and thereafter).
+#
+# Parameterization: Year is the calendar year in which property taxes are levied for collection
+# (the assessment and claim year is Year - 1).
+#
+# What is decided:
+#   - occupancy and ownership (84.36.381(1)-(2), 84.36.383(11)): principal place of residence
+#     occupied more than six months each calendar year, or qualifying long-term care confinement
+#     (residence unoccupied, occupied by spouse/domestic partner/dependent, or rented to pay care
+#     costs), and qualifying ownership interest;
+#   - personal qualification (84.36.381(3)): age 61 or older on December 31 of the claim year,
+#     retired from regular gainful employment by reason of disability, armed forces veteran
+#     receiving VA compensation at a combined service-connected rating of 40 percent or higher or
+#     total disability rating, or surviving spouse/domestic partner age 57 or older of a decedent
+#     who was receiving the exemption at death;
+#   - disposable income and combined disposable income (84.36.383(2), (7), (14), 84.36.381(4)):
+#     federal AGI plus statutory add-backs (capital gains not reinvested under IRC sec. 121,
+#     deducted losses, depreciation, pensions/annuities, non-excluded military and veterans
+#     benefits, social security/railroad retirement, dividends, and state/municipal bond interest)
+#     for the claimant, spouse/domestic partner, and cotenants, less the greater of the statutory
+#     standard deduction ($7,500, plus $7,500 for a spouse/domestic partner, from 2027) or
+#     itemized medical/care expenses plus up to $6,000 of non-short-term residential rental income;
+#     and annualized monthly average when retired or income reduced for two or more months;
+#   - county income thresholds 1, 2, and 3 (84.36.383(8)-(10), 84.36.385(8)): fixed amounts before
+#     2020 ($30k/$35k/$40k), and county median household income percentages (45/55/65% for
+#     2020-2023, 50/60/70% for 2024-2026, 60/70/80% from 2027) rounded up to the nearest $1,000
+#     and floored at the prior year's threshold;
+#   - valuation freeze (84.36.381(6)): frozen at base assessed value, capped at current true and
+#     fair value, plus subsequent improvements at true and fair value;
+#   - tiered exemptions from 2027 (84.36.381(5)):
+#     * Tier 3 (CDI <= threshold 3): exempt from all excess levies, state school levy (84.52.065),
+#       and ballot-identified 84.55.050 regular levies, plus frozen valuation;
+#     * Tier 2 (threshold 1 < CDI <= threshold 2): also exempt from regular property taxes on the
+#       greater of $70,000 or 45 percent of frozen residence valuation, up to $200,000;
+#     * Tier 1 (CDI <= threshold 1): also exempt from regular property taxes on the greater of
+#       $80,000 or 80 percent of frozen residence valuation;
+#   - resulting residence property tax due when county levy rates (per $1,000) are stated.
+#
+# Not encoded: pre-2027 regular-levy exemption formulas prior to Laws of 2026 c. 163 (marked
+# unencoded for collection years before 2027), the 2024-only Social Security COLA hold-harmless
+# rule (84.36.381(4)(d)), CPI-U fallback adjustment when thresholds are not updated by county
+# median income (84.36.385(9)), and six-year renewal/audit administration (84.36.385(1)-(7)).
+
+link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
+link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=84.36.381"
+
+types Claimant: party, Year: number, Amount: USD, Day: date, Months: number, Rate: number,
+    CareStatus: one of (
+        :unoccupied "the residence is temporarily unoccupied during confinement (RCW 84.36.381(1)(a)(i))",
+        :spouse_or_dependent "the residence is occupied by a spouse, domestic partner, or financial dependent (RCW 84.36.381(1)(a)(ii))",
+        :rented_for_care "the residence is rented to pay nursing home, hospital, assisted living, or adult family home costs (RCW 84.36.381(1)(a)(iii))"
+    ),
+    Tier: one of (:tier_1, :tier_2, :tier_3, :none)
+
+# ---- what the claimant states
+
+fact prop_ex_owns_residence(Claimant, Year)
+    "the claimant owned the residence at the time of filing in fee, as a life estate, by contract purchase, or as a cooperative share, marital community, domestic partner, or cotenant (RCW 84.36.381(2))"
+    asks "Did {Claimant} own the residence at the time of filing for the {Year} collection year?" or "No"
+    attested by Claimant
+fact prop_ex_months_occupied(Claimant, Year) = Months
+    "number of months during the calendar year the claimant occupied the residence (RCW 84.36.383(11))"
+    asks "For how many months of the calendar year did {Claimant} occupy the residence for {Year}?" or "None"
+    attested by Claimant
+fact prop_ex_long_term_care(Claimant, Year) = CareStatus
+    "claimant is confined to a hospital, nursing home, assisted living facility, adult family home, or relative's home for long-term care with qualifying residence status (RCW 84.36.381(1)(a))"
+    asks "Was {Claimant} confined for long-term care with a qualifying residence status for {Year}?" or "No"
+    attested by Claimant
+
+fact prop_ex_birth_date(Claimant) = Day
+    "the claimant's date of birth (RCW 84.36.381(3))"
+    asks "What is {Claimant}'s date of birth?"
+    attested by Claimant
+fact prop_ex_retired_disabled(Claimant, Year)
+    "the claimant was retired from regular gainful employment by reason of disability at the time of filing (RCW 84.36.381(3)(a)(i))"
+    asks "Was {Claimant} retired from regular gainful employment by reason of disability for {Year}?" or "No"
+    attested by Claimant
+fact prop_ex_va_rating(Claimant, Year) = Rate
+    "combined service-connected VA disability evaluation rating for a veteran receiving VA compensation (RCW 84.36.381(3)(a)(ii)(A))"
+    asks "What was {Claimant}'s combined VA service-connected disability rating for {Year}?" or "None"
+    attested by Claimant
+fact prop_ex_va_total_disability(Claimant, Year)
+    "armed forces veteran entitled to and receiving VA compensation at a total disability rating for a service-connected disability (RCW 84.36.381(3)(a)(ii)(B))"
+    asks "Did {Claimant} receive VA compensation at a total service-connected disability rating for {Year}?" or "No"
+    attested by Claimant
+fact prop_ex_surviving_spouse(Claimant, Year)
+    "surviving spouse or surviving domestic partner of a person who was receiving an RCW 84.36.381 exemption at death (RCW 84.36.381(3)(b))"
+    asks "Is {Claimant} the surviving spouse or domestic partner of a person who was receiving this exemption at death for {Year}?" or "No"
+    attested by Claimant
+
+fact prop_ex_has_spouse(Claimant, Year)
+    "the claimant has a spouse or state registered domestic partner (RCW 84.36.383(2), (14))"
+    asks "Did {Claimant} have a spouse or domestic partner for {Year}?" or "No"
+    attested by Claimant
+fact prop_ex_federal_agi(Claimant, Year) = Amount
+    "federal adjusted gross income of the claimant (and spouse/domestic partner if filing jointly) for the assessment year (RCW 84.36.383(7))"
+    asks "What was {Claimant}'s federal adjusted gross income for the {Year} exemption assessment year?" or "None"
+    attested by Claimant
+fact prop_ex_disposable_addbacks(Claimant, Year) = Amount
+    "statutory additions to federal AGI under RCW 84.36.383(7)(a)-(i): non-reinvested capital gains, deducted losses, depreciation, nontaxable pensions/annuities, non-excluded military/veterans benefits, social security/railroad retirement, dividends, and state/municipal bond interest"
+    asks "How much additional disposable income (e.g., Social Security, nontaxable pensions, municipal bond interest, deducted losses) did {Claimant} have for {Year}?" or "None"
+    attested by Claimant
+fact prop_ex_spouse_cotenant_income(Claimant, Year) = Amount
+    "disposable income of a separate-filing spouse/domestic partner and any cotenants occupying the residence (RCW 84.36.383(2))"
+    asks "How much disposable income did any separate spouse, domestic partner, or cotenant occupying the residence have for {Year}?" or "None"
+    attested by Claimant
+fact prop_ex_itemized_medical(Claimant, Year) = Amount
+    "nonreimbursed qualifying medical, prescription drug, care, Medicare, and long-term care insurance expenses paid during the assessment year (RCW 84.36.383(2)(a)-(m))"
+    asks "How much qualifying medical, prescription, care, or Medicare expense under RCW 84.36.383(2)(a)-(m) did {Claimant} pay for {Year}?" or "None"
+    attested by Claimant
+fact prop_ex_residential_rent_received(Claimant, Year) = Amount
+    "non-short-term rental amounts received from renting living space in the principal place of residence, deductible up to $6,000 (RCW 84.36.383(2)(n))"
+    asks "How much non-short-term rental income from living space in the residence did {Claimant} receive for {Year}?" or "None"
+    attested by Claimant
+fact prop_ex_avg_monthly_cdi_after_change(Claimant, Year) = Amount
+    "average monthly combined disposable income during retirement or after spouse death or other indefinite substantial income reduction lasting at least two months of the assessment year (RCW 84.36.381(4)(b)-(c))"
+    asks "If {Claimant} retired or had an indefinite income reduction for 2+ months in the assessment year, what was the average monthly combined disposable income afterward?" or "None"
+    attested by Claimant
+
+fact prop_ex_county_median_income(Claimant, Year) = Amount
+    "Office of Financial Management estimated county median household income for the residence's county (RCW 84.36.383(4), 84.36.385(8))"
+    asks "What was the county median household income published by OFM for {Claimant}'s county for {Year}?"
+    attested by Claimant
+fact prop_ex_prior_threshold_1(Claimant, Year) = Amount
+    "the county's income threshold 1 for the previous year, if higher than the current county median percentage (RCW 84.36.383(8))"
+    asks "What was the county's prior-year income threshold 1 for {Year}?" or "None"
+    attested by Claimant
+fact prop_ex_prior_threshold_2(Claimant, Year) = Amount
+    "the county's income threshold 2 for the previous year, if higher than the current county median percentage (RCW 84.36.383(9))"
+    asks "What was the county's prior-year income threshold 2 for {Year}?" or "None"
+    attested by Claimant
+fact prop_ex_prior_threshold_3(Claimant, Year) = Amount
+    "the county's income threshold 3 for the previous year, if higher than the current county median percentage (RCW 84.36.383(10))"
+    asks "What was the county's prior-year income threshold 3 for {Year}?" or "None"
+    attested by Claimant
+
+fact prop_ex_current_assessed_value(Claimant, Year) = Amount
+    "true and fair value of the residence on January 1st of the assessment year (RCW 84.36.381(6)(b))"
+    asks "What was the residence's current assessed (true and fair) value on January 1 of the assessment year for {Year}?"
+    attested by Claimant
+fact prop_ex_base_frozen_value(Claimant, Year) = Amount
+    "assessed value of the residence on the later of January 1, 1995, or January 1st of the assessment year the claimant first qualified (or requalified/transferred) (RCW 84.36.381(6)(a))"
+    asks "If {Claimant} qualified in an earlier year, what was the residence's frozen base assessed value?" or "None"
+    attested by Claimant
+fact prop_ex_subsequent_improvements(Claimant, Year) = Amount
+    "true and fair value of subsequent improvements added to the residence (RCW 84.36.381(6)(c))"
+    asks "What was the true and fair value of any subsequent improvements added to {Claimant}'s residence for {Year}?" or "None"
+    attested by Claimant
+
+fact prop_ex_local_regular_levy_per_1000(Claimant, Year) = Rate
+    "local regular property tax levy rate per $1,000 of assessed value (excluding state school levy and ballot-exempted RCW 84.55.050 levies)"
+    asks "What is the local regular property tax levy rate (dollars per $1,000 of assessed value) for {Claimant} in {Year}?" or "None"
+    attested by Claimant
+fact prop_ex_state_school_levy_per_1000(Claimant, Year) = Rate
+    "state property tax levy rate for support of common schools under RCW 84.52.065 per $1,000 of assessed value (exempt under RCW 84.36.381(5)(a))"
+    asks "What is the state school property tax levy rate (RCW 84.52.065, dollars per $1,000) for {Claimant} in {Year}?" or "None"
+    attested by Claimant
+fact prop_ex_excess_levy_per_1000(Claimant, Year) = Rate
+    "total excess property tax levy rate per $1,000 of assessed value (exempt under RCW 84.36.381(5)(a))"
+    asks "What is the total excess property tax levy rate (dollars per $1,000) for {Claimant} in {Year}?" or "None"
+    attested by Claimant
+fact prop_ex_lid_lift_exempt_levy_per_1000(Claimant, Year) = Rate
+    "voter-approved RCW 84.55.050 additional regular levy rate per $1,000 where the ballot ordinance identified the RCW 84.36.381 exemption (RCW 84.36.381(5)(a))"
+    asks "What is any ballot-exempted RCW 84.55.050 regular levy rate (dollars per $1,000) for {Claimant} in {Year}?" or "None"
+    attested by Claimant
+
+# ---- what the sections work out
+
+term prop_ex_principal_residence(Claimant, Year)
+    "whether the occupancy requirement is satisfied (RCW 84.36.381(1), 84.36.383(11))"
+term prop_ex_personally_qualified(Claimant, Year)
+    "whether the claimant satisfies the age, disability, veteran, or surviving-spouse test (RCW 84.36.381(3))"
+term prop_ex_eligible(Claimant, Year)
+    "whether the claimant meets ownership, occupancy, and personal qualification tests before income thresholds (RCW 84.36.381(1)-(3))"
+term prop_ex_cdi_standard_deduction(Claimant, Year) = Amount
+    "the statutory standard deduction from combined disposable income (RCW 84.36.383(14))"
+term prop_ex_cdi_itemized_deduction(Claimant, Year) = Amount
+    "total itemized deductions from combined disposable income (RCW 84.36.383(2)(a)-(n))"
+term wa_combined_disposable_income(Claimant, Year) = Amount
+    "combined disposable income under RCW 84.36.383(2) and 84.36.381(4)"
+term wa_residence_income_threshold_1(Claimant, Year) = Amount
+    "county income threshold 1 (RCW 84.36.383(8), 84.36.385(8))"
+term wa_residence_income_threshold_2(Claimant, Year) = Amount
+    "county income threshold 2 (RCW 84.36.383(9), 84.36.385(8))"
+term wa_residence_income_threshold_3(Claimant, Year) = Amount
+    "county income threshold 3 (RCW 84.36.383(10), 84.36.385(8))"
+term wa_residence_exemption_tier(Claimant, Year) = Tier
+    "exemption tier granted under RCW 84.36.381(5): :tier_1, :tier_2, :tier_3, or :none"
+term wa_residence_frozen_valuation(Claimant, Year) = Amount
+    "residence valuation frozen under RCW 84.36.381(6)"
+term wa_residence_exempt_regular_value(Claimant, Year) = Amount
+    "assessed valuation of the residence exempt from regular property taxes (RCW 84.36.381(5)(b))"
+term wa_residence_taxable_regular_value(Claimant, Year) = Amount
+    "assessed valuation of the residence remaining subject to local regular property taxes"
+term wa_residence_property_tax(Claimant, Year) = Amount
+    "net property tax payable on the residence after the RCW 84.36.381 exemption"
+
+# ---- occupancy and ownership (RCW 84.36.381(1)-(2), 84.36.383(11))
+
+rule 84.36.383(11) "occupied as principal place of residence for more than six months each calendar year"
+    cites 84.36.381(1)(a) "occupied by the person claiming the exemption as a principal place of residence as of the time of filing"
+    cites "occupied for more than six months each calendar year by a person claiming an exemption under RCW 84.36.381"
+    prop_ex_principal_residence(C, Y)
+    when
+        prop_ex_months_occupied(C, Y) = M
+        M > 6
+
+rule 84.36.381(1)(a)-care "confinement for long-term care does not disqualify when residence meets statutory condition"
+    cites 84.36.381(1)(a)(i) "The residence is temporarily unoccupied"
+    cites 84.36.381(1)(a)(ii) "The residence is occupied by a spouse or a domestic partner and/or a person financially dependent on the claimant for support"
+    cites 84.36.381(1)(a)(iii) "The residence is rented for the purpose of paying nursing home, hospital, assisted living facility, or adult family home costs."
+    prop_ex_principal_residence(C, Y)
+    when
+        prop_ex_long_term_care(C, Y) = _
+
+# ---- personal qualification (RCW 84.36.381(3))
+
+rule 84.36.381(3)(a)(i)-age "61 years of age or older on December 31 of the claim year (Year - 1)"
+    cites 84.36.381(3)(a)(i) "Sixty-one years of age or older on December 31st of the year in which the exemption claim is filed"
+    prop_ex_personally_qualified(C, Y)
+    when
+        prop_ex_owns_residence(C, Y)
+        prop_ex_birth_date(C) = Born
+        Born <= day(Y - 62, 12, 31)
+
+rule 84.36.381(3)(a)(i)-disabled "retired from regular gainful employment by reason of disability"
+    cites 84.36.381(3)(a)(i) "retired from regular gainful employment by reason of disability"
+    prop_ex_personally_qualified(C, Y)
+    when
+        prop_ex_retired_disabled(C, Y)
+
+rule 84.36.381(3)(a)(ii)(A) "armed forces veteran with VA combined service-connected rating of 40 percent or higher"
+    cites "A combined service-connected evaluation rating of 40 percent or higher"
+    prop_ex_personally_qualified(C, Y)
+    when
+        prop_ex_va_rating(C, Y) = R
+        R >= 40%
+
+rule 84.36.381(3)(a)(ii)(B) "armed forces veteran with VA total disability rating for a service-connected disability"
+    cites "A total disability rating for a service-connected disability without regard to evaluation percent."
+    prop_ex_personally_qualified(C, Y)
+    when
+        prop_ex_va_total_disability(C, Y)
+
+rule 84.36.381(3)(b) "surviving spouse or domestic partner age 57 or older of a decedent receiving the exemption"
+    cites "surviving spouse or surviving domestic partner is 57 years of age or older"
+    prop_ex_personally_qualified(C, Y)
+    when
+        prop_ex_surviving_spouse(C, Y)
+        prop_ex_birth_date(C) = Born
+        Born <= day(Y - 58, 12, 31)
+
+rule 84.36.381(2)-eligible "meets ownership, principal residence, and personal qualification requirements"
+    cites 84.36.381(2) "owned, at the time of filing, in fee, as a life estate, or by contract purchase, the residence on which the property taxes have been imposed"
+    prop_ex_eligible(C, Y)
+    when
+        prop_ex_owns_residence(C, Y)
+        prop_ex_principal_residence(C, Y)
+        prop_ex_personally_qualified(C, Y)
+
+# ---- combined disposable income (RCW 84.36.383(2), (7), (14), 84.36.381(4))
+
+rule 84.36.383(14)-single "standard deduction of $7,500 for an unmarried claimant (2027 and after)"
+    cites 84.36.383(14) "$7,500 for the person claiming the exemption plus an additional $7,500 for the person's spouse or domestic partner."
+    prop_ex_cdi_standard_deduction(C, Y) = $7,500
+    when
+        prop_ex_current_assessed_value(C, Y) = _
+        not prop_ex_has_spouse(C, Y)
+        Y >= 2027
+
+rule 84.36.383(14)-married "standard deduction of $15,000 for a claimant with a spouse or domestic partner (2027 and after)"
+    cites 84.36.383(14) "$7,500 for the person claiming the exemption plus an additional $7,500 for the person's spouse or domestic partner."
+    prop_ex_cdi_standard_deduction(C, Y) = $15,000
+    when
+        prop_ex_current_assessed_value(C, Y) = _
+        prop_ex_has_spouse(C, Y)
+        Y >= 2027
+
+rule 84.36.383(14)-before-2027 "no standard deduction before collection year 2027 (Laws of 2026 c. 163)"
+    cites 84.36.383(14) "$7,500 for the person claiming the exemption"
+    prop_ex_cdi_standard_deduction(C, Y) = $0
+    when
+        prop_ex_current_assessed_value(C, Y) = _
+        Y < 2027
+
+rule 84.36.383(2)-itemized "itemized qualifying medical/care expenses plus up to $6,000 of non-short-term residential rent"
+    cites 84.36.383(2) "may choose to use the standard deduction amount or the total itemized amount"
+    cites 84.36.383(2)(n) "Rental amounts up to $6,000 per year received from the renting of living space in the person's principal place of residence."
+    prop_ex_cdi_itemized_deduction(C, Y) = Med + min($6,000, Rent)
+    when
+        prop_ex_current_assessed_value(C, Y) = _
+        Med = sum of prop_ex_itemized_medical(C, Y)
+        Rent = sum of prop_ex_residential_rent_received(C, Y)
+
+rule 84.36.383(2)-cdi "combined disposable income: household disposable income less greater of standard or itemized deduction"
+    cites 84.36.383(2) "the disposable income of the person claiming the exemption, plus the disposable income of his or her spouse or domestic partner, and the disposable income of each cotenant occupying the residence"
+    cites 84.36.383(7) "adjusted gross income as defined in the federal internal revenue code"
+    wa_combined_disposable_income(C, Y) = max($0, Agi + Add + Other - max(Std, Item))
+    when
+        prop_ex_current_assessed_value(C, Y) = _
+        not prop_ex_avg_monthly_cdi_after_change(C, Y) = _
+        Agi = sum of prop_ex_federal_agi(C, Y)
+        Add = sum of prop_ex_disposable_addbacks(C, Y)
+        Other = sum of prop_ex_spouse_cotenant_income(C, Y)
+        prop_ex_cdi_standard_deduction(C, Y) = Std
+        prop_ex_cdi_itemized_deduction(C, Y) = Item
+
+rule 84.36.381(4)(b) "annualized combined disposable income when retired or income reduced for two or more months"
+    cites "retired for two months or more of the assessment year, the combined disposable income of such person must be calculated by multiplying the average monthly combined disposable income of such person during the months such person was retired by 12."
+    cites 84.36.381(4)(c) "reduced for two or more months of the assessment year by reason of the death of the person's spouse or the person's domestic partner, or when other substantial changes occur in disposable income"
+    wa_combined_disposable_income(C, Y) = max($0, cents(AvgMonthly * 12))
+    when
+        prop_ex_avg_monthly_cdi_after_change(C, Y) = AvgMonthly
+
+# ---- county income thresholds (RCW 84.36.383(8)-(10), 84.36.385(8))
+
+rule 84.36.383(8)(a) "income threshold 1 before 2020: $30,000"
+    cites "For taxes levied for collection in calendar years prior to 2020, a combined disposable income equal to $30,000"
+    wa_residence_income_threshold_1(C, Y) = $30,000
+    when
+        prop_ex_current_assessed_value(C, Y) = _
+        Y < 2020
+
+rule 84.36.383(8)(b) "income threshold 1 for 2020-2023: greater of prior threshold or 45% of county median income rounded up to $1,000"
+    cites "equal to the greater of ""income threshold 1"" for the previous year or 45 percent of the county median household income"
+    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
+    wa_residence_income_threshold_1(C, Y) = max(Prior, floor(cents(Median * 45%) + $999.99, $1,000))
+    when
+        prop_ex_county_median_income(C, Y) = Median
+        Y >= 2020
+        Y <= 2023
+        Prior = sum of prop_ex_prior_threshold_1(C, Y)
+
+rule 84.36.383(8)(c) "income threshold 1 for 2024-2026: greater of prior threshold or 50% of county median income rounded up to $1,000"
+    cites "equal to the greater of ""income threshold 1"" for the previous year or 50 percent of the county median household income"
+    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
+    wa_residence_income_threshold_1(C, Y) = max(Prior, floor(cents(Median * 50%) + $999.99, $1,000))
+    when
+        prop_ex_county_median_income(C, Y) = Median
+        Y >= 2024
+        Y <= 2026
+        Prior = sum of prop_ex_prior_threshold_1(C, Y)
+
+rule 84.36.383(8)(d) "income threshold 1 from 2027: greater of prior threshold or 60% of county median income rounded up to $1,000"
+    cites "equal to the greater of ""income threshold 1"" for the previous year or 60 percent of the county median household income"
+    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
+    wa_residence_income_threshold_1(C, Y) = max(Prior, floor(cents(Median * 60%) + $999.99, $1,000))
+    when
+        prop_ex_county_median_income(C, Y) = Median
+        Y >= 2027
+        Prior = sum of prop_ex_prior_threshold_1(C, Y)
+
+rule 84.36.383(9)(a) "income threshold 2 before 2020: $35,000"
+    cites "For taxes levied for collection in calendar years prior to 2020, a combined disposable income equal to $35,000"
+    wa_residence_income_threshold_2(C, Y) = $35,000
+    when
+        prop_ex_current_assessed_value(C, Y) = _
+        Y < 2020
+
+rule 84.36.383(9)(b) "income threshold 2 for 2020-2023: greater of prior threshold or 55% of county median income rounded up to $1,000"
+    cites "equal to the greater of ""income threshold 2"" for the previous year or 55 percent of the county median household income"
+    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
+    wa_residence_income_threshold_2(C, Y) = max(Prior, floor(cents(Median * 55%) + $999.99, $1,000))
+    when
+        prop_ex_county_median_income(C, Y) = Median
+        Y >= 2020
+        Y <= 2023
+        Prior = sum of prop_ex_prior_threshold_2(C, Y)
+
+rule 84.36.383(9)(c) "income threshold 2 for 2024-2026: greater of prior threshold or 60% of county median income rounded up to $1,000"
+    cites "equal to the greater of ""income threshold 2"" for the previous year or 60 percent of the county median household income"
+    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
+    wa_residence_income_threshold_2(C, Y) = max(Prior, floor(cents(Median * 60%) + $999.99, $1,000))
+    when
+        prop_ex_county_median_income(C, Y) = Median
+        Y >= 2024
+        Y <= 2026
+        Prior = sum of prop_ex_prior_threshold_2(C, Y)
+
+rule 84.36.383(9)(d) "income threshold 2 from 2027: greater of prior threshold or 70% of county median income rounded up to $1,000"
+    cites "equal to the greater of ""income threshold 2"" for the previous year or 70 percent of the county median household income"
+    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
+    wa_residence_income_threshold_2(C, Y) = max(Prior, floor(cents(Median * 70%) + $999.99, $1,000))
+    when
+        prop_ex_county_median_income(C, Y) = Median
+        Y >= 2027
+        Prior = sum of prop_ex_prior_threshold_2(C, Y)
+
+rule 84.36.383(10)(a) "income threshold 3 before 2020: $40,000"
+    cites "For taxes levied for collection in calendar years prior to 2020, a combined disposable income equal to $40,000"
+    wa_residence_income_threshold_3(C, Y) = $40,000
+    when
+        prop_ex_current_assessed_value(C, Y) = _
+        Y < 2020
+
+rule 84.36.383(10)(b) "income threshold 3 for 2020-2023: greater of prior threshold or 65% of county median income rounded up to $1,000"
+    cites "65 percent of the county median household income"
+    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
+    wa_residence_income_threshold_3(C, Y) = max(Prior, floor(cents(Median * 65%) + $999.99, $1,000))
+    when
+        prop_ex_county_median_income(C, Y) = Median
+        Y >= 2020
+        Y <= 2023
+        Prior = sum of prop_ex_prior_threshold_3(C, Y)
+
+rule 84.36.383(10)(c) "income threshold 3 for 2024-2026: greater of prior threshold or 70% of county median income rounded up to $1,000"
+    cites "70 percent of the county median household income"
+    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
+    wa_residence_income_threshold_3(C, Y) = max(Prior, floor(cents(Median * 70%) + $999.99, $1,000))
+    when
+        prop_ex_county_median_income(C, Y) = Median
+        Y >= 2024
+        Y <= 2026
+        Prior = sum of prop_ex_prior_threshold_3(C, Y)
+
+rule 84.36.383(10)(d) "income threshold 3 from 2027: greater of prior threshold or 80% of county median income rounded up to $1,000"
+    cites "80 percent of the county median household income"
+    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
+    wa_residence_income_threshold_3(C, Y) = max(Prior, floor(cents(Median * 80%) + $999.99, $1,000))
+    when
+        prop_ex_county_median_income(C, Y) = Median
+        Y >= 2027
+        Prior = sum of prop_ex_prior_threshold_3(C, Y)
+
+# ---- exemption tier (RCW 84.36.381(5))
+
+rule 84.36.381(5)(b)(ii)-tier "Tier 1: eligible with combined disposable income at or below threshold 1"
+    cites 84.36.381(5)(b)(ii) "has a combined disposable income equal to or less than income threshold 1"
+    wa_residence_exemption_tier(C, Y) = :tier_1
+    when
+        prop_ex_eligible(C, Y)
+        wa_combined_disposable_income(C, Y) = Cdi
+        wa_residence_income_threshold_1(C, Y) = T1
+        Cdi <= T1
+
+rule 84.36.381(5)(b)(i)-tier "Tier 2: eligible with combined disposable income above threshold 1 and at or below threshold 2"
+    cites 84.36.381(5)(b)(i) "has a combined disposable income equal to or less than income threshold 2 but greater than income threshold 1"
+    wa_residence_exemption_tier(C, Y) = :tier_2
+    when
+        prop_ex_eligible(C, Y)
+        wa_combined_disposable_income(C, Y) = Cdi
+        wa_residence_income_threshold_1(C, Y) = T1
+        wa_residence_income_threshold_2(C, Y) = T2
+        Cdi > T1
+        Cdi <= T2
+
+rule 84.36.381(5)(a)-tier "Tier 3: eligible with combined disposable income above threshold 2 and at or below threshold 3"
+    cites 84.36.381(5)(a) "has a combined disposable income equal to or less than income threshold 3"
+    wa_residence_exemption_tier(C, Y) = :tier_3
+    when
+        prop_ex_eligible(C, Y)
+        wa_combined_disposable_income(C, Y) = Cdi
+        wa_residence_income_threshold_2(C, Y) = T2
+        wa_residence_income_threshold_3(C, Y) = T3
+        Cdi > T2
+        Cdi <= T3
+
+rule 84.36.381(5)-none-income "no exemption when combined disposable income exceeds threshold 3"
+    cites 84.36.381(5)(a) "has a combined disposable income equal to or less than income threshold 3"
+    wa_residence_exemption_tier(C, Y) = :none
+    when
+        prop_ex_eligible(C, Y)
+        wa_combined_disposable_income(C, Y) = Cdi
+        wa_residence_income_threshold_3(C, Y) = T3
+        Cdi > T3
+
+rule 84.36.381(5)-none-ineligible "no exemption when ownership, occupancy, or personal qualification is not met"
+    cites 84.36.381(5)(a) "A person who otherwise qualifies under this section"
+    wa_residence_exemption_tier(C, Y) = :none
+    when
+        prop_ex_current_assessed_value(C, Y) = _
+        not prop_ex_eligible(C, Y)
+
+# ---- frozen residence valuation (RCW 84.36.381(6))
+
+rule 84.36.381(6)-base "qualified claimant with prior frozen base value: lesser of base or current value, plus subsequent improvements"
+    cites 84.36.381(6)(a) "the valuation of the residence is the assessed value of the residence on the later of January 1, 1995, or January 1st of the assessment year the person first qualifies under this section."
+    cites 84.36.381(6)(b) "In no event may the valuation under this subsection be greater than the true and fair value of the residence on January 1st of the assessment year."
+    cites 84.36.381(6)(c) "Subsequent improvements to the property must be added to the value otherwise determined under this subsection at their true and fair value in the year in which they are made."
+    wa_residence_frozen_valuation(C, Y) = min(Current, Base) + Impr
+    when
+        wa_residence_exemption_tier(C, Y) = Tier
+        Tier != :none
+        prop_ex_current_assessed_value(C, Y) = Current
+        prop_ex_base_frozen_value(C, Y) = Base
+        Impr = sum of prop_ex_subsequent_improvements(C, Y)
+
+rule 84.36.381(6)-initial "qualified claimant without a prior frozen base value: current assessed value plus subsequent improvements"
+    cites 84.36.381(6)(a) "January 1st of the assessment year the person first qualifies under this section"
+    wa_residence_frozen_valuation(C, Y) = Current + Impr
+    when
+        wa_residence_exemption_tier(C, Y) = Tier
+        Tier != :none
+        prop_ex_current_assessed_value(C, Y) = Current
+        not prop_ex_base_frozen_value(C, Y) = _
+        Impr = sum of prop_ex_subsequent_improvements(C, Y)
+
+rule 84.36.381(6)-unfrozen "unqualified claimant: valuation is not frozen"
+    cites 84.36.381(6)(a) "For a person who otherwise qualifies under this section and has a combined disposable income equal to or less than income threshold 3"
+    wa_residence_frozen_valuation(C, Y) = Current
+    when
+        wa_residence_exemption_tier(C, Y) = :none
+        prop_ex_current_assessed_value(C, Y) = Current
+
+# ---- exempt and taxable regular valuation (RCW 84.36.381(5)(b))
+
+rule 84.36.381(5)(b)(ii) "Tier 1 (from 2027): exempt from regular property taxes on greater of $80,000 or 80 percent of frozen valuation"
+    cites "is exempt from all regular property taxes on the greater of $80,000 or 80 percent of the valuation of his or her residence"
+    wa_residence_exempt_regular_value(C, Y) = min(Val, max($80,000, cents(Val * 80%)))
+    when
+        wa_residence_exemption_tier(C, Y) = :tier_1
+        wa_residence_frozen_valuation(C, Y) = Val
+        Y >= 2027
+
+rule 84.36.381(5)(b)(i) "Tier 2 (from 2027): exempt from regular property taxes on greater of $70,000 or 45 percent of frozen valuation, up to $200,000"
+    cites "is exempt from all regular property taxes on the greater of $70,000 or 45 percent of the valuation of his or her residence, but not to exceed $200,000 of the valuation of his or her residence"
+    wa_residence_exempt_regular_value(C, Y) = min(Val, min($200,000, max($70,000, cents(Val * 45%))))
+    when
+        wa_residence_exemption_tier(C, Y) = :tier_2
+        wa_residence_frozen_valuation(C, Y) = Val
+        Y >= 2027
+
+rule 84.36.381(5)(b)-before-2027 "Tier 1 and Tier 2 regular-tax exemption amounts before 2027 (prior to Laws of 2026 c. 163) are unencoded"
+    cites 84.36.381(5)(b)(i) "is exempt from all regular property taxes"
+    wa_residence_exempt_regular_value(C, Y) = unencoded
+    when
+        wa_residence_exemption_tier(C, Y) = Tier
+        Tier = :tier_1 or Tier = :tier_2
+        Y < 2027
+
+rule 84.36.381(5)(a)-reg-zero "Tier 3 or no exemption: $0 regular valuation exemption"
+    cites 84.36.381(5)(a) "is exempt from all excess property taxes, the state property tax imposed under RCW 84.52.065"
+    wa_residence_exempt_regular_value(C, Y) = $0
+    when
+        wa_residence_exemption_tier(C, Y) = Tier
+        Tier = :tier_3 or Tier = :none
+
+rule 84.36.381(5)-taxable-value "residence valuation remaining subject to local regular property taxes"
+    cites 84.36.381(5)(b)(i) "is exempt from all regular property taxes"
+    wa_residence_taxable_regular_value(C, Y) = max($0, Val - Exempt)
+    when
+        wa_residence_frozen_valuation(C, Y) = Val
+        wa_residence_exempt_regular_value(C, Y) = Exempt
+
+# ---- net residence property tax after exemption (RCW 84.36.381(5))
+
+rule 84.36.381(5)(a)-tax-exempt "qualified claimant: exempt from excess, state school (84.52.065), and ballot-identified 84.55.050 levies; pays local regular levy on remaining frozen valuation"
+    cites 84.36.381(5)(a) "is exempt from all excess property taxes, the state property tax imposed under RCW 84.52.065, and the portion of the regular property taxes authorized pursuant to RCW 84.55.050"
+    wa_residence_property_tax(C, Y) = cents(Taxable * LocalReg / 1000)
+    when
+        wa_residence_exemption_tier(C, Y) = Tier
+        Tier != :none
+        wa_residence_taxable_regular_value(C, Y) = Taxable
+        LocalReg = sum of prop_ex_local_regular_levy_per_1000(C, Y)
+
+rule 84.36.381(5)-tax-unexempt "unqualified claimant: pays all regular, state school, and excess levies on full current assessed value"
+    cites 84.36.381(5)(a) "A person who otherwise qualifies under this section"
+    wa_residence_property_tax(C, Y) = cents(Val * (LocalReg + StateSchool + Excess + LidLift) / 1000)
+    when
+        wa_residence_exemption_tier(C, Y) = :none
+        wa_residence_taxable_regular_value(C, Y) = Val
+        LocalReg = sum of prop_ex_local_regular_levy_per_1000(C, Y)
+        StateSchool = sum of prop_ex_state_school_levy_per_1000(C, Y)
+        Excess = sum of prop_ex_excess_levy_per_1000(C, Y)
+        LidLift = sum of prop_ex_lid_lift_exempt_levy_per_1000(C, Y)

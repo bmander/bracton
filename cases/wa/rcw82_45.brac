@@ -1,0 +1,186 @@
+case rcw82_45 "Chapter 82.45 RCW: Washington real estate excise tax"
+# Hand-worked cases from chapter 82.45 RCW (2026 edition) and WA DOR published thresholds.
+
+use rules.wa.rcw82_45
+
+# ---- 2023-2026 graduated tiers ($525k / $1.525M / $3.025M)
+
+# Tier 1 only: $400,000 sale in 2026 -> 1.1% * $400,000 = $4,400
+event reet_sale_date(sale_400k) = 2026-06-15 on 2026-06-15 attested by sale_400k
+event reet_consideration(sale_400k) = $400,000 on 2026-06-15 attested by sale_400k
+expect wa_real_estate_excise_tax(sale_400k) = $4,400
+
+# Tiers 1-2: $600,000 sale in 2026 -> $525k * 1.1% ($5,775) + $75k * 1.28% ($960) = $6,735
+event reet_sale_date(sale_600k) = 2026-06-15 on 2026-06-15 attested by sale_600k
+event reet_consideration(sale_600k) = $600,000 on 2026-06-15 attested by sale_600k
+expect wa_real_estate_excise_tax(sale_600k) = $6,735
+
+# Tiers 1-3: $1,800,000 sale in 2026 -> $5,775 + $12,800 + $275k * 2.75% ($7,562.50) = $26,137.50
+event reet_sale_date(sale_1800k) = 2026-06-15 on 2026-06-15 attested by sale_1800k
+event reet_consideration(sale_1800k) = $1,800,000 on 2026-06-15 attested by sale_1800k
+expect wa_real_estate_excise_tax(sale_1800k) = $26,137.50
+
+# All 4 tiers: $4,000,000 sale in 2026
+# $525k*1.1% ($5,775) + $1M*1.28% ($12,800) + $1.5M*2.75% ($41,250) + $975k*3% ($29,250) = $89,075
+event reet_sale_date(sale_4m_2026) = 2026-12-15 on 2026-12-15 attested by sale_4m_2026
+event reet_consideration(sale_4m_2026) = $4,000,000 on 2026-12-15 attested by sale_4m_2026
+expect wa_real_estate_excise_tax(sale_4m_2026) = $89,075
+
+# ---- 2027-2030 graduated tiers ($551k / $1.551M / $3.051M)
+
+# Same $4,000,000 sale closing Jan 2027: saves $494 ($89,075 - $88,581)
+# $551k*1.1% ($6,061) + $1M*1.28% ($12,800) + $1.5M*2.75% ($41,250) + $949k*3% ($28,470) = $88,581
+event reet_sale_date(sale_4m_2027) = 2027-01-15 on 2027-01-15 attested by sale_4m_2027
+event reet_consideration(sale_4m_2027) = $4,000,000 on 2027-01-15 attested by sale_4m_2027
+expect wa_real_estate_excise_tax(sale_4m_2027) = $88,581
+
+# ---- 2020-2022 statutory base tiers ($500k / $1.5M / $3M)
+
+# $2,000,000 sale in 2021: $500k*1.1% ($5,500) + $1M*1.28% ($12,800) + $500k*2.75% ($13,750) = $32,050
+event reet_sale_date(sale_2021) = 2021-05-01 on 2021-05-01 attested by sale_2021
+event reet_consideration(sale_2021) = $2,000,000 on 2021-05-01 attested by sale_2021
+expect wa_real_estate_excise_tax(sale_2021) = $32,050
+
+# ---- pre-2020 flat 1.28% rate (RCW 82.45.060(1)(a))
+
+event reet_sale_date(sale_2019) = 2019-12-31 on 2019-12-31 attested by sale_2019
+event reet_consideration(sale_2019) = $2,000,000 on 2019-12-31 attested by sale_2019
+expect wa_real_estate_excise_tax(sale_2019) = $25,600
+
+# ---- 2031+ unencoded quadrennial thresholds
+
+event reet_sale_date(sale_2031) = 2031-03-01 on 2031-03-01 attested by sale_2031
+event reet_consideration(sale_2031) = $1,000,000 on 2031-03-01 attested by sale_2031
+expect undecided wa_real_estate_excise_tax(sale_2031) because "not yet published"
+
+# ---- agricultural land and timberland flat 1.28% rate (RCW 82.45.060(1)(c))
+
+event reet_sale_date(farm_sale) = 2026-08-01 on 2026-08-01 attested by farm_sale
+event reet_consideration(farm_sale) = $4,000,000 on 2026-08-01 attested by farm_sale
+event reet_agricultural_or_timberland(farm_sale) on 2026-08-01 attested by farm_sale
+expect wa_real_estate_excise_tax(farm_sale) = $51,200
+
+# ---- selling price adjustments (RCW 82.45.030)
+
+# $400k cash + $150k assumed mortgage - $25k unpaid municipal tax lien = $525,000 -> 1.1% = $5,775
+event reet_sale_date(sale_encumb) = 2026-04-01 on 2026-04-01 attested by sale_encumb
+event reet_consideration(sale_encumb) = $400,000 on 2026-04-01 attested by sale_encumb
+event reet_assumed_encumbrances(sale_encumb) = $150,000 on 2026-04-01 attested by sale_encumb
+event reet_gov_tax_liens(sale_encumb) = $25,000 on 2026-04-01 attested by sale_encumb
+expect reet_selling_price(sale_encumb) = $525,000
+expect wa_real_estate_excise_tax(sale_encumb) = $5,775
+
+# fallback to county tax roll assessment when neither consideration nor FMV is known (82.45.030(4))
+event reet_sale_date(sale_assessed) = 2026-04-01 on 2026-04-01 attested by sale_assessed
+event reet_assessed_value(sale_assessed) = $500,000 on 2026-04-01 attested by sale_assessed
+expect reet_selling_price(sale_assessed) = $500,000
+expect wa_real_estate_excise_tax(sale_assessed) = $5,500
+
+# ---- controlling interest transfers (RCW 82.45.010(2), 82.45.033)
+
+# 60% transferred over 24 months: taxable on true and fair value of WA real property ($1,000,000)
+# $525k*1.1% ($5,775) + $475k*1.28% ($6,080) = $11,855
+event reet_sale_date(ctrl_taxable) = 2026-07-01 on 2026-07-01 attested by ctrl_taxable
+event reet_controlling_interest_transfer(ctrl_taxable) on 2026-07-01 attested by ctrl_taxable
+event reet_entity_share_transferred(ctrl_taxable) = 60% on 2026-07-01 attested by ctrl_taxable
+event reet_transfer_span_months(ctrl_taxable) = 24 on 2026-07-01 attested by ctrl_taxable
+event reet_true_fair_value(ctrl_taxable) = $1,000,000 on 2026-07-01 attested by ctrl_taxable
+expect wa_real_estate_excise_tax(ctrl_taxable) = $11,855
+
+# 49% transferred over 12 months: below 50% threshold -> not a taxable sale -> $0
+event reet_sale_date(ctrl_below_50) = 2026-07-01 on 2026-07-01 attested by ctrl_below_50
+event reet_controlling_interest_transfer(ctrl_below_50) on 2026-07-01 attested by ctrl_below_50
+event reet_entity_share_transferred(ctrl_below_50) = 49% on 2026-07-01 attested by ctrl_below_50
+event reet_transfer_span_months(ctrl_below_50) = 12 on 2026-07-01 attested by ctrl_below_50
+event reet_true_fair_value(ctrl_below_50) = $1,000,000 on 2026-07-01 attested by ctrl_below_50
+expect wa_real_estate_excise_tax(ctrl_below_50) = $0
+
+# 60% transferred over 40 months: outside 36-month window -> not a taxable sale -> $0
+event reet_sale_date(ctrl_over_36m) = 2026-07-01 on 2026-07-01 attested by ctrl_over_36m
+event reet_controlling_interest_transfer(ctrl_over_36m) on 2026-07-01 attested by ctrl_over_36m
+event reet_entity_share_transferred(ctrl_over_36m) = 60% on 2026-07-01 attested by ctrl_over_36m
+event reet_transfer_span_months(ctrl_over_36m) = 40 on 2026-07-01 attested by ctrl_over_36m
+event reet_true_fair_value(ctrl_over_36m) = $1,000,000 on 2026-07-01 attested by ctrl_over_36m
+expect wa_real_estate_excise_tax(ctrl_over_36m) = $0
+
+# ---- statutory exclusions and date-bounded exemptions
+
+# Gift or inheritance (82.45.010(3)(a)): $0
+event reet_sale_date(gift_transfer) = 2026-05-01 on 2026-05-01 attested by gift_transfer
+event reet_consideration(gift_transfer) = $800,000 on 2026-05-01 attested by gift_transfer
+event reet_exclusion(gift_transfer) = gift_or_inheritance on 2026-05-01 attested by gift_transfer
+expect wa_real_estate_excise_tax(gift_transfer) = $0
+
+# Affordable housing community space (82.45.010(3)(w)): exempt from Jan 1, 2026, not in 2025
+event reet_sale_date(comm_space_2025) = 2025-12-31 on 2025-12-31 attested by comm_space_2025
+event reet_consideration(comm_space_2025) = $500,000 on 2025-12-31 attested by comm_space_2025
+event reet_exclusion(comm_space_2025) = affordable_housing_community_space on 2025-12-31 attested by comm_space_2025
+expect wa_real_estate_excise_tax(comm_space_2025) = $5,500
+
+event reet_sale_date(comm_space_2026) = 2026-01-01 on 2026-01-01 attested by comm_space_2026
+event reet_consideration(comm_space_2026) = $500,000 on 2026-01-01 attested by comm_space_2026
+event reet_exclusion(comm_space_2026) = affordable_housing_community_space on 2026-01-01 attested by comm_space_2026
+expect wa_real_estate_excise_tax(comm_space_2026) = $0
+
+# Low-income housing (82.45.010(3)(s)): exempt before July 1, 2035
+event reet_sale_date(lihtc_2030) = 2030-06-30 on 2030-06-30 attested by lihtc_2030
+event reet_consideration(lihtc_2030) = $2,000,000 on 2030-06-30 attested by lihtc_2030
+event reet_exclusion(lihtc_2030) = low_income_housing on 2030-06-30 attested by lihtc_2030
+expect wa_real_estate_excise_tax(lihtc_2030) = $0
+
+# Standing timber taxable under B&O (82.45.195): $0
+event reet_sale_date(timber_bo) = 2026-05-01 on 2026-05-01 attested by timber_bo
+event reet_consideration(timber_bo) = $300,000 on 2026-05-01 attested by timber_bo
+event reet_exclusion(timber_bo) = standing_timber_bo on 2026-05-01 attested by timber_bo
+expect wa_real_estate_excise_tax(timber_bo) = $0
+
+# ---- single-family residential trade-in credit (RCW 82.45.105)
+
+# Subsequent transfer within 9 months: gross $6,735 less $5,000 prior tax = $1,735
+event reet_sale_date(tradein_ok) = 2026-10-01 on 2026-10-01 attested by tradein_ok
+event reet_consideration(tradein_ok) = $600,000 on 2026-10-01 attested by tradein_ok
+event reet_prior_tradein_date(tradein_ok) = 2026-01-01 on 2026-10-01 attested by tradein_ok
+event reet_prior_tradein_tax_paid(tradein_ok) = $5,000 on 2026-10-01 attested by tradein_ok
+expect reet_tradein_credit(tradein_ok) = $5,000
+expect wa_real_estate_excise_tax(tradein_ok) = $1,735
+
+# Excess prior tax paid: no refund allowed (net $0)
+event reet_sale_date(tradein_cap) = 2026-06-01 on 2026-06-01 attested by tradein_cap
+event reet_consideration(tradein_cap) = $400,000 on 2026-06-01 attested by tradein_cap
+event reet_prior_tradein_date(tradein_cap) = 2026-02-01 on 2026-06-01 attested by tradein_cap
+event reet_prior_tradein_tax_paid(tradein_cap) = $6,000 on 2026-06-01 attested by tradein_cap
+expect wa_real_estate_excise_tax(tradein_cap) = $0
+
+# Subsequent transfer more than 9 months later: no credit
+event reet_sale_date(tradein_late) = 2026-10-02 on 2026-10-02 attested by tradein_late
+event reet_consideration(tradein_late) = $600,000 on 2026-10-02 attested by tradein_late
+event reet_prior_tradein_date(tradein_late) = 2026-01-01 on 2026-10-02 attested by tradein_late
+event reet_prior_tradein_tax_paid(tradein_late) = $5,000 on 2026-10-02 attested by tradein_late
+expect no reet_tradein_credit(tradein_late)
+expect wa_real_estate_excise_tax(tradein_late) = $6,735
+
+# ---- delinquency penalties (RCW 82.45.100(2))
+
+# Paid within 1 month: $0 penalty
+event reet_sale_date(pen_timely) = 2026-03-10 on 2026-03-10 attested by pen_timely
+event reet_consideration(pen_timely) = $500,000 on 2026-03-10 attested by pen_timely
+event reet_payment_date(pen_timely) = 2026-04-10 on 2026-04-10 attested by pen_timely
+expect reet_delinquency_penalty(pen_timely) = $0
+
+# Paid after 1 month (within 2 months): 5% of $5,500 = $275
+event reet_sale_date(pen_5pct) = 2026-03-10 on 2026-03-10 attested by pen_5pct
+event reet_consideration(pen_5pct) = $500,000 on 2026-03-10 attested by pen_5pct
+event reet_payment_date(pen_5pct) = 2026-04-11 on 2026-04-11 attested by pen_5pct
+expect reet_delinquency_penalty(pen_5pct) = $275
+
+# Paid after 2 months (within 3 months): 10% of $5,500 = $550
+event reet_sale_date(pen_10pct) = 2026-03-10 on 2026-03-10 attested by pen_10pct
+event reet_consideration(pen_10pct) = $500,000 on 2026-03-10 attested by pen_10pct
+event reet_payment_date(pen_10pct) = 2026-05-15 on 2026-05-15 attested by pen_10pct
+expect reet_delinquency_penalty(pen_10pct) = $550
+
+# Paid after 3 months: 20% of $5,500 = $1,100
+event reet_sale_date(pen_20pct) = 2026-03-10 on 2026-03-10 attested by pen_20pct
+event reet_consideration(pen_20pct) = $500,000 on 2026-03-10 attested by pen_20pct
+event reet_payment_date(pen_20pct) = 2026-06-15 on 2026-06-15 attested by pen_20pct
+expect reet_delinquency_penalty(pen_20pct) = $1,100
