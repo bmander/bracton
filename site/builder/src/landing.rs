@@ -44,7 +44,7 @@ const STYLE: &str = r#"
 
   pre.code { margin: 0 0 18px; overflow-x: auto; border-radius: 6px; padding: 16px 18px; font: 12.75px/1.6 var(--mono); }
   pre.code code { font: inherit; background: none; border: 0; padding: 0; }
-  pre.bracton { background: var(--sheet); color: var(--sheet-ink); border-left: 4px solid var(--pen); }
+  pre.bracton { background: var(--sheet); color: var(--sheet-ink); }
   pre.bracton .kw { color: var(--sheet-kw); font-weight: 600; }
   pre.bracton .fn { color: var(--sheet-head); font-weight: 600; }
   pre.bracton .str { color: var(--sheet-str); }
