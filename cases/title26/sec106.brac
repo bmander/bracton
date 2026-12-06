@@ -1,0 +1,405 @@
+case sec106 "Section 106: contributions by employer to accident and health plans"
+# Hand-worked cases from 26 U.S.C. 106 (2024 edition), IRS Notice 2007-22 (section 106(e)), and
+# coordination with sections 26, 61 and 105.
+
+use rules.title26.sec26
+use rules.title26.sec61
+use rules.title26.sec105
+use rules.title26.sec106
+
+# ---- (a): general rule and former (b) COBRA continuation coverage (1986 to 1988)
+
+# active employee with $60,000 wages and $12,000 employer-provided health coverage: $12,000 excluded
+event income_item(ana, 2024, compensation, wages) = $60,000 on 2025-04-15 attested by ana
+event income_item(ana, 2024, compensation, acme_health) = $12,000 on 2025-04-15 attested by ana
+event employer_coverage_106(ana, 2024, acme_health) = :accident_or_health on 2025-04-15 attested by ana
+expect excluded_under(ana, 2024, compensation, acme_health, sec106) = $12,000
+expect gross_income(ana, 2024) = $60,000
+
+# retired employee receiving $6,000 employer-provided health coverage (:pensions): fully excluded
+event income_item(ana, 2023, pensions, retiree_health) = $6,000 on 2024-04-15 attested by ana
+event employer_coverage_106(ana, 2023, retiree_health) = :accident_or_health on 2024-04-15 attested by ana
+expect excluded_under(ana, 2023, pensions, retiree_health, sec106) = $6,000
+expect gross_income(ana, 2023) = $0
+
+# stub assumption for :sec106 is ignored now that section 106 is encoded
+event income_item(ana, 2022, compensation, non_health) = $5,000 on 2023-04-15 attested by ana
+assume excluded_by(ana, 2022, compensation, non_health, :sec106) = $5,000
+expect no excluded_under(ana, 2022, compensation, non_health, sec106)
+expect gross_income(ana, 2022) = $5,000
+
+# former subsection (b) COBRA continuation failure: 1985 excluded, 1987 undecided, 1989 excluded
+event income_item(ben, 1985, compensation, grp_plan) = $3,000 on 1986-04-15 attested by ben
+event employer_coverage_106(ben, 1985, grp_plan) = :accident_or_health on 1986-04-15 attested by ben
+event cobra_failure_former_106b(ben, 1985, grp_plan) on 1986-04-15 attested by ben
+expect excluded_under(ben, 1985, compensation, grp_plan, sec106) = $3,000
+
+event income_item(ben, 1987, compensation, grp_plan) = $3,000 on 1988-04-15 attested by ben
+event employer_coverage_106(ben, 1987, grp_plan) = :accident_or_health on 1988-04-15 attested by ben
+event cobra_failure_former_106b(ben, 1987, grp_plan) on 1988-04-15 attested by ben
+expect undecided excluded_under(ben, 1987, compensation, grp_plan, sec106) because "repealed law"
+
+event income_item(ben, 1989, compensation, grp_plan) = $3,000 on 1990-04-15 attested by ben
+event employer_coverage_106(ben, 1989, grp_plan) = :accident_or_health on 1990-04-15 attested by ben
+event cobra_failure_former_106b(ben, 1989, grp_plan) on 1990-04-15 attested by ben
+expect excluded_under(ben, 1989, compensation, grp_plan, sec106) = $3,000
+
+# ---- (b): contributions to Archer MSAs (from 1997)
+
+# 1996 (before effective date): not excluded
+event income_item(cal, 1996, compensation, msa_plan) = $2,000 on 1997-04-15 attested by cal
+event employer_coverage_106(cal, 1996, msa_plan) = :archer_msa on 1997-04-15 attested by cal
+event msa_eligible_individual_106b(cal, 1996, msa_plan) on 1997-04-15 attested by cal
+event msa_limit_220b1(cal, 1996) = $2,400 on 1997-04-15 attested by cal
+expect no excluded_under(cal, 1996, compensation, msa_plan, sec106)
+expect gross_income(cal, 1996) = $2,000
+
+# 1997 within limit: fully excluded and reported under (b)(4)
+event income_item(cal, 1997, compensation, msa_plan) = $2,000 on 1998-04-15 attested by cal
+event employer_coverage_106(cal, 1997, msa_plan) = :archer_msa on 1998-04-15 attested by cal
+event msa_eligible_individual_106b(cal, 1997, msa_plan) on 1998-04-15 attested by cal
+event msa_limit_220b1(cal, 1997) = $2,400 on 1998-04-15 attested by cal
+expect excluded_under(cal, 1997, compensation, msa_plan, sec106) = $2,000
+expect employer_msa_contributions_106b4(cal, 1997) = $2,000
+expect gross_income(cal, 1997) = $0
+
+# 2024 single employer over limit: $3,500 contributed, $2,800 limit -> $2,800 excluded, $700 included
+event income_item(cal, 2024, compensation, msa_plan) = $3,500 on 2025-04-15 attested by cal
+event employer_coverage_106(cal, 2024, msa_plan) = :archer_msa on 2025-04-15 attested by cal
+event msa_eligible_individual_106b(cal, 2024, msa_plan) on 2025-04-15 attested by cal
+event msa_limit_220b1(cal, 2024) = $2,800 on 2025-04-15 attested by cal
+expect excluded_under(cal, 2024, compensation, msa_plan, sec106) = $2,800
+expect employer_msa_contributions_106b4(cal, 2024) = $3,500
+expect gross_income(cal, 2024) = $700
+
+# multiple employers exceeding annual Archer MSA limit: $2,000 + $2,000 vs $3,000 limit -> $1,500 each
+event income_item(cal, 2023, compensation, msa_a) = $2,000 on 2024-04-15 attested by cal
+event employer_coverage_106(cal, 2023, msa_a) = :archer_msa on 2024-04-15 attested by cal
+event msa_eligible_individual_106b(cal, 2023, msa_a) on 2024-04-15 attested by cal
+event income_item(cal, 2023, compensation, msa_b) = $2,000 on 2024-04-15 attested by cal
+event employer_coverage_106(cal, 2023, msa_b) = :archer_msa on 2024-04-15 attested by cal
+event msa_eligible_individual_106b(cal, 2023, msa_b) on 2024-04-15 attested by cal
+event msa_limit_220b1(cal, 2023) = $3,000 on 2024-04-15 attested by cal
+expect excluded_under(cal, 2023, compensation, msa_a, sec106) = $1,500
+expect excluded_under(cal, 2023, compensation, msa_b, sec106) = $1,500
+expect employer_msa_contributions_106b4(cal, 2023) = $4,000
+expect gross_income(cal, 2023) = $1,000
+
+# ineligible individual for Archer MSA: none excluded, full amount still reportable on return
+event income_item(cal, 2022, compensation, msa_inelig) = $1,800 on 2023-04-15 attested by cal
+event employer_coverage_106(cal, 2022, msa_inelig) = :archer_msa on 2023-04-15 attested by cal
+event msa_limit_220b1(cal, 2022) = $2,500 on 2023-04-15 attested by cal
+expect no excluded_under(cal, 2022, compensation, msa_inelig, sec106)
+expect employer_msa_contributions_106b4(cal, 2022) = $1,800
+expect gross_income(cal, 2022) = $1,800
+
+# ---- (c): long-term care benefits provided through flexible spending arrangements
+
+# 2024: $10,000 plan with $1,200 LTC through FSA (max $4,999 < 500% of $1,000) -> $1,200 included
+event income_item(dee, 2024, compensation, ltc_fsa) = $10,000 on 2025-04-15 attested by dee
+event employer_coverage_106(dee, 2024, ltc_fsa) = :accident_or_health on 2025-04-15 attested by dee
+event ltc_coverage_106c(dee, 2024, ltc_fsa) = $1,200 on 2025-04-15 attested by dee
+event fsa_reimburses_incurred_106c(dee, 2024, ltc_fsa) on 2025-04-15 attested by dee
+event fsa_max_reimbursement_106c(dee, 2024, ltc_fsa) = $4,999 on 2025-04-15 attested by dee
+event fsa_coverage_value_106c(dee, 2024, ltc_fsa) = $1,000 on 2025-04-15 attested by dee
+expect excluded_under(dee, 2024, compensation, ltc_fsa, sec106) = $8,800
+expect gross_income(dee, 2024) = $1,200
+
+# exact 500% boundary: max $5,000 = 500% of $1,000 (not less than 500%) -> not an FSA, fully excluded
+event income_item(dee, 2023, compensation, ltc_exact500) = $10,000 on 2024-04-15 attested by dee
+event employer_coverage_106(dee, 2023, ltc_exact500) = :accident_or_health on 2024-04-15 attested by dee
+event ltc_coverage_106c(dee, 2023, ltc_exact500) = $1,200 on 2024-04-15 attested by dee
+event fsa_reimburses_incurred_106c(dee, 2023, ltc_exact500) on 2024-04-15 attested by dee
+event fsa_max_reimbursement_106c(dee, 2023, ltc_exact500) = $5,000 on 2024-04-15 attested by dee
+event fsa_coverage_value_106c(dee, 2023, ltc_exact500) = $1,000 on 2024-04-15 attested by dee
+expect excluded_under(dee, 2023, compensation, ltc_exact500, sec106) = $10,000
+expect gross_income(dee, 2023) = $0
+
+# similar arrangement under (c)(1): included in gross income
+event income_item(dee, 2022, compensation, ltc_similar) = $5,000 on 2023-04-15 attested by dee
+event employer_coverage_106(dee, 2022, ltc_similar) = :accident_or_health on 2023-04-15 attested by dee
+event ltc_coverage_106c(dee, 2022, ltc_similar) = $1,500 on 2023-04-15 attested by dee
+event similar_arrangement_106c(dee, 2022, ltc_similar) on 2023-04-15 attested by dee
+expect excluded_under(dee, 2022, compensation, ltc_similar, sec106) = $3,500
+expect gross_income(dee, 2022) = $1,500
+
+# pre-1997 contract issued on 1996-12-31 is grandfathered in 1997 -> fully excluded
+event income_item(dee, 1997, compensation, ltc_old) = $4,000 on 1998-04-15 attested by dee
+event employer_coverage_106(dee, 1997, ltc_old) = :accident_or_health on 1998-04-15 attested by dee
+event ltc_coverage_106c(dee, 1997, ltc_old) = $1,000 on 1998-04-15 attested by dee
+event similar_arrangement_106c(dee, 1997, ltc_old) on 1998-04-15 attested by dee
+event ltc_contract_issued_106c(dee, ltc_old) = 1996-12-31 on 1998-04-15 attested by dee
+expect excluded_under(dee, 1997, compensation, ltc_old, sec106) = $4,000
+expect gross_income(dee, 1997) = $0
+
+# calendar year 1996 (before Jan. 1, 1997): subsection (c) does not apply
+event income_item(dee, 1996, compensation, ltc_1996) = $4,000 on 1997-04-15 attested by dee
+event employer_coverage_106(dee, 1996, ltc_1996) = :accident_or_health on 1997-04-15 attested by dee
+event ltc_coverage_106c(dee, 1996, ltc_1996) = $1,000 on 1997-04-15 attested by dee
+event similar_arrangement_106c(dee, 1996, ltc_1996) on 1997-04-15 attested by dee
+expect excluded_under(dee, 1996, compensation, ltc_1996, sec106) = $4,000
+
+# fiscal year spanning Jan. 1, 1997 without pre-1997 contract date: undecided
+event fiscal_year(eli, 1996) = :june on 1997-10-15 attested by eli
+event income_item(eli, 1996, compensation, ltc_span) = $4,000 on 1997-10-15 attested by eli
+event employer_coverage_106(eli, 1996, ltc_span) = :accident_or_health on 1997-10-15 attested by eli
+event ltc_coverage_106c(eli, 1996, ltc_span) = $1,000 on 1997-10-15 attested by eli
+event similar_arrangement_106c(eli, 1996, ltc_span) on 1997-10-15 attested by eli
+expect undecided excluded_under(eli, 1996, compensation, ltc_span, sec106) because "coverage dates not on record"
+
+# ---- (d): contributions to health savings accounts (from 2004)
+
+# 2003 (before effective date): not excluded
+event income_item(fay, 2003, compensation, hsa_early) = $2,000 on 2004-04-15 attested by fay
+event employer_coverage_106(fay, 2003, hsa_early) = :hsa on 2004-04-15 attested by fay
+event hsa_eligible_individual_106d(fay, 2003, hsa_early) on 2004-04-15 attested by fay
+event hsa_limit_223b(fay, 2003) = $2,600 on 2004-04-15 attested by fay
+expect no excluded_under(fay, 2003, compensation, hsa_early, sec106)
+expect gross_income(fay, 2003) = $2,000
+
+# 2004 within limit: fully excluded and reported under (d)(2)
+event income_item(fay, 2004, compensation, hsa_2004) = $2,500 on 2005-04-15 attested by fay
+event employer_coverage_106(fay, 2004, hsa_2004) = :hsa on 2005-04-15 attested by fay
+event hsa_eligible_individual_106d(fay, 2004, hsa_2004) on 2005-04-15 attested by fay
+event hsa_limit_223b(fay, 2004) = $2,600 on 2005-04-15 attested by fay
+expect excluded_under(fay, 2004, compensation, hsa_2004, sec106) = $2,500
+expect employer_hsa_contributions_106d2(fay, 2004) = $2,500
+expect gross_income(fay, 2004) = $0
+
+# 2024 over limit: $5,000 contributed vs $4,150 limit -> $4,150 excluded, $850 included
+event income_item(fay, 2024, compensation, hsa_2024) = $5,000 on 2025-04-15 attested by fay
+event employer_coverage_106(fay, 2024, hsa_2024) = :hsa on 2025-04-15 attested by fay
+event hsa_eligible_individual_106d(fay, 2024, hsa_2024) on 2025-04-15 attested by fay
+event hsa_limit_223b(fay, 2024) = $4,150 on 2025-04-15 attested by fay
+expect excluded_under(fay, 2024, compensation, hsa_2024, sec106) = $4,150
+expect employer_hsa_contributions_106d2(fay, 2024) = $5,000
+expect gross_income(fay, 2024) = $850
+
+# multiple employers in 2023 exceeding annual HSA limit: $3,000 + $2,000 vs $4,000 -> $2,400 + $1,600
+event income_item(fay, 2023, compensation, hsa_a) = $3,000 on 2024-04-15 attested by fay
+event employer_coverage_106(fay, 2023, hsa_a) = :hsa on 2024-04-15 attested by fay
+event hsa_eligible_individual_106d(fay, 2023, hsa_a) on 2024-04-15 attested by fay
+event income_item(fay, 2023, compensation, hsa_b) = $2,000 on 2024-04-15 attested by fay
+event employer_coverage_106(fay, 2023, hsa_b) = :hsa on 2024-04-15 attested by fay
+event hsa_eligible_individual_106d(fay, 2023, hsa_b) on 2024-04-15 attested by fay
+event hsa_limit_223b(fay, 2023) = $4,000 on 2024-04-15 attested by fay
+expect excluded_under(fay, 2023, compensation, hsa_a, sec106) = $2,400
+expect excluded_under(fay, 2023, compensation, hsa_b, sec106) = $1,600
+expect employer_hsa_contributions_106d2(fay, 2023) = $5,000
+expect gross_income(fay, 2023) = $1,000
+
+# ---- (e): FSA and HRA terminations to fund HSAs (Dec. 20, 2006 through Dec. 31, 2011)
+
+# 2007 qualified HSA distribution of $2,500 (Sep. 21, 2006 balance $2,000, dist balance $2,500):
+# capped at $2,000; $500 excess included in 2007 gross income; regular $2,850 employer HSA
+# contribution in 2007 still gets full $2,850 exclusion because (e)(4)(C) treats rollover separately;
+# employee fails HDHP eligibility in 2008-03 (exact 12th month after 2007-03): $2,000 recaptured into
+# 2008 gross income + $200 additional tax (and excluded from regular_tax_liability per 26(b)(2)(S))
+event individual(gus) on 2008-04-15 attested by gus
+event income_item(gus, 2007, compensation, fsa_roll) = $2,500 on 2008-04-15 attested by gus
+event employer_coverage_106(gus, 2007, fsa_roll) = :qualified_hsa_distribution on 2008-04-15 attested by gus
+event hsa_eligible_individual_106d(gus, 2007, fsa_roll) on 2008-04-15 attested by gus
+event hsa_dist_contributed_on_106e(gus, fsa_roll) = 2007-03-15 on 2008-04-15 attested by gus
+event hsa_dist_balance_sep21_106e(gus, fsa_roll) = $2,000 on 2008-04-15 attested by gus
+event hsa_dist_balance_on_dist_106e(gus, fsa_roll) = $2,500 on 2008-04-15 attested by gus
+event income_item(gus, 2007, compensation, reg_hsa) = $2,850 on 2008-04-15 attested by gus
+event employer_coverage_106(gus, 2007, reg_hsa) = :hsa on 2008-04-15 attested by gus
+event hsa_eligible_individual_106d(gus, 2007, reg_hsa) on 2008-04-15 attested by gus
+event hsa_limit_223b(gus, 2007) = $2,850 on 2008-04-15 attested by gus
+event first_ineligible_month_106e(gus, fsa_roll) = 2008-03 on 2009-04-15 attested by gus
+expect qualified_hsa_distribution_106e(gus, 2007, compensation, fsa_roll) = $2,000
+expect excluded_under(gus, 2007, compensation, fsa_roll, sec106) = $2,000
+expect excluded_under(gus, 2007, compensation, reg_hsa, sec106) = $2,850
+expect gross_income(gus, 2007) = $500
+expect recapture_income_106e(gus, 2008, fsa_roll) = $2,000
+expect gross_income(gus, 2008) = $2,000
+expect additional_tax_106e(gus, 2008, fsa_roll) = $200
+expect total_additional_tax_106e(gus, 2008) = $200
+expect no other_chapter_1_tax(gus, 2008, sec106)
+
+# ineligible month 2008-04 (13th month after 2007-03, outside testing period): no recapture or tax
+event income_item(hal, 2007, compensation, fsa_ok) = $1,500 on 2008-04-15 attested by hal
+event employer_coverage_106(hal, 2007, fsa_ok) = :qualified_hsa_distribution on 2008-04-15 attested by hal
+event hsa_eligible_individual_106d(hal, 2007, fsa_ok) on 2008-04-15 attested by hal
+event hsa_dist_contributed_on_106e(hal, fsa_ok) = 2007-03-15 on 2008-04-15 attested by hal
+event hsa_dist_balance_sep21_106e(hal, fsa_ok) = $2,000 on 2008-04-15 attested by hal
+event hsa_dist_balance_on_dist_106e(hal, fsa_ok) = $1,500 on 2008-04-15 attested by hal
+event first_ineligible_month_106e(hal, fsa_ok) = 2008-04 on 2009-04-15 attested by hal
+expect excluded_under(hal, 2007, compensation, fsa_ok, sec106) = $1,500
+expect no recapture_income_106e(hal, 2008, fsa_ok)
+expect no additional_tax_106e(hal, 2008, fsa_ok)
+
+# death or disability exception (e)(3)(B): ceases eligible in 2007-10 due to disability -> no recapture
+event income_item(ivy, 2007, compensation, fsa_dis) = $1,800 on 2008-04-15 attested by ivy
+event employer_coverage_106(ivy, 2007, fsa_dis) = :qualified_hsa_distribution on 2008-04-15 attested by ivy
+event hsa_eligible_individual_106d(ivy, 2007, fsa_dis) on 2008-04-15 attested by ivy
+event hsa_dist_contributed_on_106e(ivy, fsa_dis) = 2007-04-01 on 2008-04-15 attested by ivy
+event hsa_dist_balance_sep21_106e(ivy, fsa_dis) = $1,800 on 2008-04-15 attested by ivy
+event hsa_dist_balance_on_dist_106e(ivy, fsa_dis) = $1,800 on 2008-04-15 attested by ivy
+event first_ineligible_month_106e(ivy, fsa_dis) = 2007-10 on 2008-04-15 attested by ivy
+event ceased_eligible_death_or_disability_106e(ivy, fsa_dis) = :disability on 2008-04-15 attested by ivy
+expect excluded_under(ivy, 2007, compensation, fsa_dis, sec106) = $1,800
+expect no recapture_income_106e(ivy, 2007, fsa_dis)
+expect no additional_tax_106e(ivy, 2007, fsa_dis)
+expect gross_income(ivy, 2007) = $0
+
+# window boundaries and one-per-arrangement limit for (e)(2):
+# before Dec. 20, 2006 -> not qualified; on Jan. 1, 2012 -> not qualified; 2nd distribution -> not qualified
+event income_item(jo, 2006, compensation, fsa_early) = $1,000 on 2007-04-15 attested by jo
+event employer_coverage_106(jo, 2006, fsa_early) = :qualified_hsa_distribution on 2007-04-15 attested by jo
+event hsa_eligible_individual_106d(jo, 2006, fsa_early) on 2007-04-15 attested by jo
+event hsa_dist_contributed_on_106e(jo, fsa_early) = 2006-12-19 on 2007-04-15 attested by jo
+event hsa_dist_balance_sep21_106e(jo, fsa_early) = $1,000 on 2007-04-15 attested by jo
+event hsa_dist_balance_on_dist_106e(jo, fsa_early) = $1,000 on 2007-04-15 attested by jo
+expect no excluded_under(jo, 2006, compensation, fsa_early, sec106)
+
+event income_item(jo, 2012, compensation, fsa_late) = $1,000 on 2013-04-15 attested by jo
+event employer_coverage_106(jo, 2012, fsa_late) = :qualified_hsa_distribution on 2013-04-15 attested by jo
+event hsa_eligible_individual_106d(jo, 2012, fsa_late) on 2013-04-15 attested by jo
+event hsa_dist_contributed_on_106e(jo, fsa_late) = 2012-01-01 on 2013-04-15 attested by jo
+event hsa_dist_balance_sep21_106e(jo, fsa_late) = $1,000 on 2013-04-15 attested by jo
+event hsa_dist_balance_on_dist_106e(jo, fsa_late) = $1,000 on 2013-04-15 attested by jo
+expect no excluded_under(jo, 2012, compensation, fsa_late, sec106)
+
+event income_item(jo, 2008, compensation, fsa_second) = $1,000 on 2009-04-15 attested by jo
+event employer_coverage_106(jo, 2008, fsa_second) = :qualified_hsa_distribution on 2009-04-15 attested by jo
+event hsa_eligible_individual_106d(jo, 2008, fsa_second) on 2009-04-15 attested by jo
+event hsa_dist_contributed_on_106e(jo, fsa_second) = 2008-06-01 on 2009-04-15 attested by jo
+event hsa_dist_balance_sep21_106e(jo, fsa_second) = $1,000 on 2009-04-15 attested by jo
+event hsa_dist_balance_on_dist_106e(jo, fsa_second) = $1,000 on 2009-04-15 attested by jo
+event hsa_dist_prior_from_arrangement_106e(jo, fsa_second) on 2009-04-15 attested by jo
+expect no excluded_under(jo, 2008, compensation, fsa_second, sec106)
+
+# same-year failure with excess over Sep. 21, 2006 balance: $2,500 dist, $2,000 qualified; fails
+# 2007-09 -> $500 excess + $2,000 recapture = $2,500 gross income, $200 (10% of $2,000) additional tax
+event income_item(kim, 2007, compensation, fsa_same) = $2,500 on 2008-04-15 attested by kim
+event employer_coverage_106(kim, 2007, fsa_same) = :qualified_hsa_distribution on 2008-04-15 attested by kim
+event hsa_eligible_individual_106d(kim, 2007, fsa_same) on 2008-04-15 attested by kim
+event hsa_dist_contributed_on_106e(kim, fsa_same) = 2007-03-15 on 2008-04-15 attested by kim
+event hsa_dist_balance_sep21_106e(kim, fsa_same) = $2,000 on 2008-04-15 attested by kim
+event hsa_dist_balance_on_dist_106e(kim, fsa_same) = $2,500 on 2008-04-15 attested by kim
+event first_ineligible_month_106e(kim, fsa_same) = 2007-09 on 2008-04-15 attested by kim
+expect excluded_under(kim, 2007, compensation, fsa_same, sec106) = $2,000
+expect recapture_income_106e(kim, 2007, fsa_same) = $2,000
+expect gross_income(kim, 2007) = $2,500
+expect additional_tax_106e(kim, 2007, fsa_same) = $200
+
+# prior-year distribution not in ledger, recaptured in 2011; and fiscal-year recapture routing
+event prior_qualified_hsa_dist_106e(leo, fsa_prev) = $1,200 on 2012-04-15 attested by leo
+event hsa_dist_contributed_on_106e(leo, fsa_prev) = 2010-11-15 on 2012-04-15 attested by leo
+event first_ineligible_month_106e(leo, fsa_prev) = 2011-08 on 2012-04-15 attested by leo
+expect recapture_income_106e(leo, 2011, fsa_prev) = $1,200
+expect gross_income(leo, 2011) = $1,200
+expect additional_tax_106e(leo, 2011, fsa_prev) = $120
+
+event fiscal_year(mia, 2007) = :june on 2008-10-15 attested by mia
+event fiscal_year(mia, 2008) = :june on 2009-10-15 attested by mia
+event prior_qualified_hsa_dist_106e(mia, fsa_fy) = $1,000 on 2008-10-15 attested by mia
+event hsa_dist_contributed_on_106e(mia, fsa_fy) = 2007-08-10 on 2008-10-15 attested by mia
+event first_ineligible_month_106e(mia, fsa_fy) = 2008-02 on 2008-10-15 attested by mia
+expect recapture_income_106e(mia, 2007, fsa_fy) = $1,000
+expect no recapture_income_106e(mia, 2008, fsa_fy)
+expect additional_tax_106e(mia, 2007, fsa_fy) = $100
+
+# ---- (f): menstrual care products (after 2019) and former prescribed-drug rule (2011 to 2019)
+
+# 2024 section 105(b): $400 medical + $150 menstrual care products -> $550 excluded;
+# and pure $120 menstrual care reimbursement -> $120 excluded
+event income_item(nia, 2024, other, fsa_med) = $550 on 2025-04-15 attested by nia
+event accident_health_plan_105(nia, 2024, fsa_med) = :employee_plan on 2025-04-15 attested by nia
+event employer_paid_105a(nia, 2024, fsa_med) = $550 on 2025-04-15 attested by nia
+event medical_reimbursement_105b(nia, 2024, fsa_med) = $400 on 2025-04-15 attested by nia
+event menstrual_care_reimbursement_106f(nia, 2024, fsa_med) = $150 on 2025-04-15 attested by nia
+event medical_care_for_105b(nia, 2024, fsa_med) = :taxpayer on 2025-04-15 attested by nia
+event income_item(nia, 2024, other, fsa_only_menstrual) = $120 on 2025-04-15 attested by nia
+event accident_health_plan_105(nia, 2024, fsa_only_menstrual) = :employee_plan on 2025-04-15 attested by nia
+event employer_paid_105a(nia, 2024, fsa_only_menstrual) = $120 on 2025-04-15 attested by nia
+event menstrual_care_reimbursement_106f(nia, 2024, fsa_only_menstrual) = $120 on 2025-04-15 attested by nia
+event medical_care_for_105b(nia, 2024, fsa_only_menstrual) = :taxpayer on 2025-04-15 attested by nia
+expect excluded_under(nia, 2024, other, fsa_med, sec105) = $550
+expect excluded_under(nia, 2024, other, fsa_only_menstrual, sec105) = $120
+expect gross_income(nia, 2024) = $0
+
+# 2019 menstrual care (before Jan. 1, 2020): not treated as medical care by section 106(f)
+event income_item(nia, 2019, other, fsa_2019_menstrual) = $120 on 2020-04-15 attested by nia
+event accident_health_plan_105(nia, 2019, fsa_2019_menstrual) = :employee_plan on 2020-04-15 attested by nia
+event employer_paid_105a(nia, 2019, fsa_2019_menstrual) = $120 on 2020-04-15 attested by nia
+event menstrual_care_reimbursement_106f(nia, 2019, fsa_2019_menstrual) = $120 on 2020-04-15 attested by nia
+event medical_care_for_105b(nia, 2019, fsa_2019_menstrual) = :taxpayer on 2020-04-15 attested by nia
+expect no excluded_under(nia, 2019, other, fsa_2019_menstrual, sec105)
+expect gross_income(nia, 2019) = $120
+
+# former 106(f) non-prescribed OTC drugs: 2010 allowed, 2015 disallowed under both 105 and 106, 2020 allowed
+event income_item(oma, 2010, other, otc_plan) = $1,000 on 2011-04-15 attested by oma
+event accident_health_plan_105(oma, 2010, otc_plan) = :employee_plan on 2011-04-15 attested by oma
+event employer_paid_105a(oma, 2010, otc_plan) = $1,000 on 2011-04-15 attested by oma
+event medical_reimbursement_105b(oma, 2010, otc_plan) = $1,000 on 2011-04-15 attested by oma
+event nonprescribed_drug_reimbursement_106f(oma, 2010, otc_plan) = $300 on 2011-04-15 attested by oma
+event medical_care_for_105b(oma, 2010, otc_plan) = :taxpayer on 2011-04-15 attested by oma
+expect excluded_under(oma, 2010, other, otc_plan, sec105) = $1,000
+
+event income_item(oma, 2015, other, otc_plan) = $1,000 on 2016-04-15 attested by oma
+event accident_health_plan_105(oma, 2015, otc_plan) = :employee_plan on 2016-04-15 attested by oma
+event employer_paid_105a(oma, 2015, otc_plan) = $1,000 on 2016-04-15 attested by oma
+event medical_reimbursement_105b(oma, 2015, otc_plan) = $1,000 on 2016-04-15 attested by oma
+event nonprescribed_drug_reimbursement_106f(oma, 2015, otc_plan) = $300 on 2016-04-15 attested by oma
+event medical_care_for_105b(oma, 2015, otc_plan) = :taxpayer on 2016-04-15 attested by oma
+expect excluded_under(oma, 2015, other, otc_plan, sec105) = $700
+expect gross_income(oma, 2015) = $300
+
+event income_item(oma, 2016, compensation, otc_106) = $1,000 on 2017-04-15 attested by oma
+event employer_coverage_106(oma, 2016, otc_106) = :accident_or_health on 2017-04-15 attested by oma
+event nonprescribed_drug_reimbursement_106f(oma, 2016, otc_106) = $300 on 2017-04-15 attested by oma
+expect excluded_under(oma, 2016, compensation, otc_106, sec106) = $700
+expect gross_income(oma, 2016) = $300
+
+event income_item(oma, 2020, other, otc_plan) = $1,000 on 2021-04-15 attested by oma
+event accident_health_plan_105(oma, 2020, otc_plan) = :employee_plan on 2021-04-15 attested by oma
+event employer_paid_105a(oma, 2020, otc_plan) = $1,000 on 2021-04-15 attested by oma
+event medical_reimbursement_105b(oma, 2020, otc_plan) = $1,000 on 2021-04-15 attested by oma
+event nonprescribed_drug_reimbursement_106f(oma, 2020, otc_plan) = $300 on 2021-04-15 attested by oma
+event medical_care_for_105b(oma, 2020, otc_plan) = :taxpayer on 2021-04-15 attested by oma
+expect excluded_under(oma, 2020, other, otc_plan, sec105) = $1,000
+
+# fiscal year spanning Dec. 31, 2019 for (f) menstrual care and non-prescribed drugs: undecided
+event fiscal_year(pat, 2019) = :june on 2020-10-15 attested by pat
+event income_item(pat, 2019, other, span_menstrual) = $100 on 2020-10-15 attested by pat
+event accident_health_plan_105(pat, 2019, span_menstrual) = :employee_plan on 2020-10-15 attested by pat
+event employer_paid_105a(pat, 2019, span_menstrual) = $100 on 2020-10-15 attested by pat
+event menstrual_care_reimbursement_106f(pat, 2019, span_menstrual) = $100 on 2020-10-15 attested by pat
+event medical_care_for_105b(pat, 2019, span_menstrual) = :taxpayer on 2020-10-15 attested by pat
+expect undecided excluded_under(pat, 2019, other, span_menstrual, sec105) because "expense date not on record"
+
+event income_item(pat, 2019, compensation, span_drug) = $500 on 2020-10-15 attested by pat
+event employer_coverage_106(pat, 2019, span_drug) = :accident_or_health on 2020-10-15 attested by pat
+event nonprescribed_drug_reimbursement_106f(pat, 2019, span_drug) = $100 on 2020-10-15 attested by pat
+expect undecided excluded_under(pat, 2019, compensation, span_drug, sec106) because "expense date not on record"
+
+# ---- (g): QSEHRA minimum essential coverage rule (from 2017)
+
+# 2024 QSEHRA under sec106: $4,000 paid, $1,500 in months without MEC -> $2,500 excluded, $1,500 included
+event income_item(quinn, 2024, compensation, qsehra_plan) = $4,000 on 2025-04-15 attested by quinn
+event employer_coverage_106(quinn, 2024, qsehra_plan) = :accident_or_health on 2025-04-15 attested by quinn
+event qsehra_106g(quinn, 2024, qsehra_plan) on 2025-04-15 attested by quinn
+event qsehra_no_mec_106g(quinn, 2024, qsehra_plan) = $1,500 on 2025-04-15 attested by quinn
+expect excluded_under(quinn, 2024, compensation, qsehra_plan, sec106) = $2,500
+expect gross_income(quinn, 2024) = $1,500
+
+# 2017 QSEHRA under sec105(b): $3,000 reimbursed, $1,000 in months without MEC -> $2,000 excluded
+event income_item(quinn, 2017, other, qsehra_105) = $3,000 on 2018-04-15 attested by quinn
+event accident_health_plan_105(quinn, 2017, qsehra_105) = :employee_plan on 2018-04-15 attested by quinn
+event employer_paid_105a(quinn, 2017, qsehra_105) = $3,000 on 2018-04-15 attested by quinn
+event medical_reimbursement_105b(quinn, 2017, qsehra_105) = $3,000 on 2018-04-15 attested by quinn
+event medical_care_for_105b(quinn, 2017, qsehra_105) = :taxpayer on 2018-04-15 attested by quinn
+event qsehra_106g(quinn, 2017, qsehra_105) on 2018-04-15 attested by quinn
+event qsehra_no_mec_106g(quinn, 2017, qsehra_105) = $1,000 on 2018-04-15 attested by quinn
+expect excluded_under(quinn, 2017, other, qsehra_105, sec105) = $2,000
+expect gross_income(quinn, 2017) = $1,000
+
+# 2016 (before 2017 effective date): subsection (g) does not apply
+event income_item(quinn, 2016, compensation, qsehra_pre) = $3,000 on 2017-04-15 attested by quinn
+event employer_coverage_106(quinn, 2016, qsehra_pre) = :accident_or_health on 2017-04-15 attested by quinn
+event qsehra_106g(quinn, 2016, qsehra_pre) on 2017-04-15 attested by quinn
+event qsehra_no_mec_106g(quinn, 2016, qsehra_pre) = $1,000 on 2017-04-15 attested by quinn
+expect excluded_under(quinn, 2016, compensation, qsehra_pre, sec106) = $3,000
+expect gross_income(quinn, 2016) = $0

@@ -22,8 +22,8 @@ public sec61 "Gross income defined: 26 U.S.C. 61 (United States Code, 2024 editi
 # Read into the text, where it does not say so in words:
 #   - "except as otherwise provided in this subtitle": each item is taken less the part the subtitle
 #     excludes from gross income or does not recognize, never below nothing: what sections 101 to
-#     105 exclude, as those sections work it out (sec101.brac, sec102.brac, sec103.brac,
-#     sec104.brac, sec105.brac), and what each section not yet encoded excludes (a stub,
+#     106 exclude, as those sections work it out (sec101.brac, sec102.brac, sec103.brac,
+#     sec104.brac, sec105.brac, sec106.brac), and what each section not yet encoded excludes (a stub,
 #     `excluded_by`, by section); and what sections 911, 931 and 933 exclude comes off the total,
 #     as those sections are stated (`excluded_911_931_933`). Gross income is not less than nothing;
 #   - the gross income derived from a business is its gross receipts, less returns and allowances
@@ -37,12 +37,14 @@ public sec61 "Gross income defined: 26 U.S.C. 61 (United States Code, 2024 editi
 #   - what part II (sections 71 to 91) includes by a computation of its own is added to what the
 #     items come to, section by section (`included_by_part_ii`): what sections 85 and 86 include,
 #     as those sections work it out (sec85.brac, sec86.brac), and what each section not yet encoded
-#     includes (a stub, `included_by`, by section). Those sections measure what they include by an
-#     adjusted gross income figured without it, so they read the items here (`included_61`), not
-#     gross income;
+#     includes (a stub, `included_by`, by section), along with any qualified HSA distribution
+#     recapture under section 106(e)(3)(A)(i) (`recapture_income_106e`). Sections 85 and 86 measure
+#     what they include by an adjusted gross income figured without it, so they read
+#     `included_otherwise_61`, not gross income;
 #   - a taxpayer has gross income for a taxable year, nothing or more, where anything it is worked
 #     out from was received in it (`income_year_61`): what a paragraph of (a) names, unemployment
-#     compensation or social security benefits, or what another section of part II includes.
+#     compensation or social security benefits, what another section of part II includes, or a
+#     section 106(e)(3) recapture.
 # Taken as stated (stubs, until their sections are encoded): what the rest of part III and of the
 # subtitle exclude of an item, or do not recognize, section by section; the cost of goods sold; the
 # adjusted basis of property; what a section of part II other than 85 and 86 includes by a
@@ -58,6 +60,7 @@ use rules.title26.sec102               # what section 102 excludes: gifts and in
 use rules.title26.sec103               # what section 103 excludes: interest on State and local bonds
 use rules.title26.sec104               # what section 104 excludes: compensation for injuries or sickness
 use rules.title26.sec105               # what section 105 excludes: amounts received under accident and health plans
+use rules.title26.sec106               # what section 106 excludes (and recaptures under (e)(3)): employer accident and health coverage
 use rules.title26.sec85                # what section 85 includes: unemployment compensation
 use rules.title26.sec86                # what section 86 includes: social security benefits
 
@@ -92,8 +95,8 @@ types Taxpayer: party, Year: number, Amount: USD,
 # ---- what these pages take from sections not yet encoded
 
 stub excluded_by(Taxpayer, Year, Item, Source, Section) = Amount
-    "the part of the item that a section of this subtitle not yet encoded excludes from gross income or does not recognize, the section named as :sec106, :sec121, :sec72, :sec1001c and so on: the rest of part III (sections 106 to 140), section 72's exclusion of part of an annuity, section 1001(c)'s nonrecognition and the like; not sections 101 to 105, which are encoded, and not what sections 911, 931 and 933 exclude, which is stated as excluded_911_931_933"
-    asks "Of the {Item} {Taxpayer} received in {Year} from {Source}, does the tax law exclude any from gross income, or not recognize it, under a section other than 101 to 105 (section 106 to 140 of part III, section 72 for an annuity, section 121 for a home, and the like)? Each section, and how much. Not what sections 911, 931 and 933 exclude for income earned abroad."
+    "the part of the item that a section of this subtitle not yet encoded excludes from gross income or does not recognize, the section named as :sec107, :sec121, :sec72, :sec1001c and so on: the rest of part III (sections 107 to 140), section 72's exclusion of part of an annuity, section 1001(c)'s nonrecognition and the like; not sections 101 to 106, which are encoded, and not what sections 911, 931 and 933 exclude, which is stated as excluded_911_931_933"
+    asks "Of the {Item} {Taxpayer} received in {Year} from {Source}, does the tax law exclude any from gross income, or not recognize it, under a section other than 101 to 106 (section 107 to 140 of part III, section 72 for an annuity, section 121 for a home, and the like)? Each section, and how much. Not what sections 911, 931 and 933 exclude for income earned abroad."
 stub cost_of_goods_sold(Taxpayer, Year, Business) = Amount
     "the cost of goods sold in the business, with its returns and allowances, for the taxable year (Treas. Reg. 1.61-3(a))"
 stub adjusted_basis(Taxpayer, Year, Property) = Amount
@@ -133,7 +136,7 @@ term gross_income(Taxpayer, Year) = Amount "gross income for the taxable year (s
 term income_year_61(Taxpayer, Year)
     "the taxpayer received, during the taxable year, something gross income is worked out from: what a paragraph of subsection (a) names, or something a section of part II includes"
 term included_otherwise_61(Taxpayer, Year) = Amount
-    "what the items of income come to, each less what the subtitle excludes of it, with what a section of part II other than 85 and 86 includes: gross income before what sections 85 and 86 include, and before what sections 911, 931 and 933 exclude"
+    "what the items of income come to, each less what the subtitle excludes of it, with what a section of part II other than 85 and 86 includes and any section 106(e)(3) recapture: gross income before what sections 85 and 86 include, and before what sections 911, 931 and 933 exclude"
 term included_by_part_ii(Taxpayer, Year, Section) = Amount
     "what a section of part II (sections 71 to 91) includes in gross income by a computation of its own, that no item states, as :sec85, :sec86 and so on"
 term included_61(Taxpayer, Year, Item) = Amount "what gross income includes of the items of a kind, as a paragraph of (a) names them"
@@ -153,21 +156,23 @@ term reaches_instrument_61(Taxpayer, Instrument)
 rule 61(a) "gross income: all income from whatever source derived, with what part II includes, less what sections 911, 931 and 933 exclude"
     cites "Except as otherwise provided in this subtitle, gross income means all income from whatever source derived, including (but not limited to) the following items"
     cites 61(b) "For items specifically included in gross income, see part II (sec. 71 and following)"
-    gross_income(T, Y) = max($0, Included + PartII - Abroad)
+    gross_income(T, Y) = max($0, Included + PartII + Recap106e - Abroad)
     when
         income_year_61(T, Y)
         Included = sum of included_61(T, Y, _)
         PartII = sum of included_by_part_ii(T, Y, _)
+        Recap106e = sum of recapture_income_106e(T, Y, _)
         Abroad = sum of excluded_911_931_933(T, Y, _)
 
 rule otherwise "the items, with what part II includes but for sections 85 and 86"
     cites 61(a) "all income from whatever source derived"
     cites 61(b) "For items specifically included in gross income, see part II (sec. 71 and following)"
-    included_otherwise_61(T, Y) = Included + PartII
+    included_otherwise_61(T, Y) = Included + PartII + Recap106e
     when
         income_year_61(T, Y)
         Included = sum of included_61(T, Y, _)
         PartII = sum of included_by(T, Y, S) where S != :sec85 and S != :sec86
+        Recap106e = sum of recapture_income_106e(T, Y, _)
 
 rule items "an item of a kind subsection (a) names, or of any other"
     cites 61(a) "all income from whatever source derived"
@@ -195,6 +200,12 @@ rule benefits "social security benefits, of which section 86 includes a part"
     when
         social_security_benefits_86(T, Y, _) = _
 
+rule recapture-106e "a qualified HSA distribution recaptured into gross income under section 106(e)(3)(A)(i)"
+    cites 61(a) "all income from whatever source derived"
+    income_year_61(T, Y)
+    when
+        recapture_income_106e(T, Y, _) = _
+
 rule except-as-otherwise "each item less what the subtitle excludes of it"
     cites 61(a) "Except as otherwise provided in this subtitle"
     cites 61(b) "For items specifically excluded from gross income, see part III (sec. 101 and following)"
@@ -215,7 +226,7 @@ rule except-as-otherwise-unencoded "what a section not yet encoded excludes, as 
     excluded_under(T, Y, K, S, Section) = Amount
     when
         excluded_by(T, Y, K, S, Section) = Amount
-        Section != :sec101 and Section != :sec102 and Section != :sec103 and Section != :sec104 and Section != :sec105
+        Section != :sec101 and Section != :sec102 and Section != :sec103 and Section != :sec104 and Section != :sec105 and Section != :sec106
 
 rule 61(a)(1) "compensation for services"
     cites "Compensation for services, including fees, commissions, fringe benefits, and similar items"
