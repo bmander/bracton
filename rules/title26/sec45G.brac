@@ -4,9 +4,12 @@ public sec45G "Railroad track maintenance credit: 26 U.S.C. 45G (United States C
 # railroad track maintenance expenditures, up to $3,500 a mile of track owned, leased or assigned.
 #
 # A taxable year is named by the calendar year it begins in, as in section 1.
-# What is decided: a taxable year ending after December 27, 2020, to which the amendments of
-# Pub. L. 116-260, div. EE, section 105 apply (the note on page 278): from 2020, the year being
-# named by the calendar year it begins in. Left an open issue: an earlier year.
+# What is decided: a taxable year beginning in 2005 or later. Former (f), as last extended by
+# Pub. L. 116-94, section 112, covered years beginning in 2005 through 2022. Pub. L. 116-260,
+# section 105, removed that termination and reduced the rate to 40 percent from 2023.
+# The earlier extensions reached back to the years they had passed, as the notes show.
+# The expenditures and miles are taken as qualified under the law applicable to that year,
+# including the historical change in (d)'s track ownership date and the safe harbor assignments.
 # Not encoded, and taken as stated: who is an eligible taxpayer ((c)), what are the qualified
 # expenditures ((d)), and the miles owned, leased or assigned at the year's close ((b)(2)).
 
@@ -37,21 +40,17 @@ rule rate-50 "50 percent in a year beginning before 2023"
     cites 45G(a) "(50 percent in the case of any taxable year beginning before January 1, 2023)"
     rate_45G(Y) = 50%
     when
+        Y >= 2005
         Y < 2023
 
-rule 45G-not-settled "a year before 2020: an open issue"
-    business_credit(T, Y, :sec45G) = unencoded
-    when
-        track_expenditures(T, Y) = _
-        Y < 2020
-
 rule 45G(a) "the rate of the expenditures, up to $3,500 a mile"
-    overrides 45G-not-settled
     cites 45G(b)(1) "The credit allowed under subsection (a) for any taxable year shall not exceed the product of"
     cites 45G(b)(1)(A) "$3,500, multiplied by"
+    cites PL108-357.245(e) "Section applicable to taxable years beginning after Dec. 31, 2004"
+    cites PL116-260.105(a) "paid or incurred during taxable years beginning after December 31, 2004, and before January 1, 2023"
     cites PL116-260.105(c) "shall apply to taxable years ending after the date of the enactment of this Act"
     business_credit(T, Y, :sec45G) = min(Spent * rate_45G(Y), $3,500 * Miles)
     when
         track_expenditures(T, Y) = Spent
-        Y >= 2020
+        Y >= 2005
         track_miles_45G(T, Y) = Miles

@@ -1,0 +1,34 @@
+case railroad_track_credit "Section 45G: original effective date, historical extensions and the 2023 rate change"
+
+use rules.title26.sec45G
+
+# 2004 is before the first taxable year to which the section applies.
+event track_expenditures(railroad, 2004) = $100,000 on 2005-04-15 attested by railroad
+event track_miles_45G(railroad, 2004) = 30 on 2005-04-15 attested by railroad
+expect no business_credit(railroad, 2004, sec45G)
+
+# 2005: 50% of $500,000, limited to $3,500 x 30 miles = $105,000.
+event track_expenditures(railroad, 2005) = $500,000 on 2006-04-15 attested by railroad
+event track_miles_45G(railroad, 2005) = 30 on 2006-04-15 attested by railroad
+expect business_credit(railroad, 2005, sec45G) = $105,000
+
+# The retroactive 2019 extension covers 2018 and 2019, including a fiscal year
+# beginning in 2019 and ending before December 27, 2020.
+event track_expenditures(railroad, 2018) = $100,000 on 2019-04-15 attested by railroad
+event track_miles_45G(railroad, 2018) = 30 on 2019-04-15 attested by railroad
+expect business_credit(railroad, 2018, sec45G) = $50,000
+
+event fiscal_year(railroad, 2019) = june on 2020-10-15 attested by railroad
+event track_expenditures(railroad, 2019) = $100,000 on 2020-10-15 attested by railroad
+event track_miles_45G(railroad, 2019) = 30 on 2020-10-15 attested by railroad
+expect business_credit(railroad, 2019, sec45G) = $50,000
+
+# The lower rate applies to years beginning in 2023, not years ending then.
+event fiscal_year(railroad, 2022) = june on 2023-10-15 attested by railroad
+event track_expenditures(railroad, 2022) = $100,000 on 2023-10-15 attested by railroad
+event track_miles_45G(railroad, 2022) = 30 on 2023-10-15 attested by railroad
+expect business_credit(railroad, 2022, sec45G) = $50,000
+
+event track_expenditures(railroad, 2023) = $100,000 on 2024-04-15 attested by railroad
+event track_miles_45G(railroad, 2023) = 30 on 2024-04-15 attested by railroad
+expect business_credit(railroad, 2023, sec45G) = $40,000
