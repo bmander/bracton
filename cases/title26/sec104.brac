@@ -119,16 +119,22 @@ expect undecided excluded_under(eli, 2024, annuities, decree_1995, sec104) becau
 # ---- (a)(3): accident or health insurance, employer portions, self-employed plan, and arrangements
 
 # individual policy ($15,000) fully excluded; employer policy ($20,000) with $12,000 employer
-# contributions and $3,000 employer-paid excludes $5,000 (plus $3,000 assumed under sec105 -> $8,000)
+# contributions and $3,000 employer-paid excludes $5,000 under sec104 plus $3,000 medical care
+# reimbursement under sec105(b) -> $8,000 total excluded, $12,000 gross income
 event income_item(fay, 2024, other, own_policy) = $15,000 on 2025-04-15 attested by fay
 event injury_or_sickness_104(fay, 2024, own_policy) = :accident_or_health on 2025-04-15 attested by fay
 event income_item(fay, 2024, pensions, work_disability) = $20,000 on 2025-04-15 attested by fay
 event injury_or_sickness_104(fay, 2024, work_disability) = :accident_or_health on 2025-04-15 attested by fay
 event employer_attributable_104a3(fay, 2024, work_disability) = $12,000 on 2025-04-15 attested by fay
 event employer_paid_104a3(fay, 2024, work_disability) = $3,000 on 2025-04-15 attested by fay
-assume excluded_by(fay, 2024, pensions, work_disability, :sec105) = $3,000
+event accident_health_plan_105(fay, 2024, work_disability) = :insurance on 2025-04-15 attested by fay
+event employer_attributable_105a(fay, 2024, work_disability) = $12,000 on 2025-04-15 attested by fay
+event employer_paid_105a(fay, 2024, work_disability) = $3,000 on 2025-04-15 attested by fay
+event medical_reimbursement_105b(fay, 2024, work_disability) = $3,000 on 2025-04-15 attested by fay
+event medical_care_for_105b(fay, 2024, work_disability) = :taxpayer on 2025-04-15 attested by fay
 expect excluded_under(fay, 2024, other, own_policy, sec104) = $15,000
 expect excluded_under(fay, 2024, pensions, work_disability, sec104) = $5,000
+expect excluded_under(fay, 2024, pensions, work_disability, sec105) = $3,000
 expect excluded_part(fay, 2024, pensions, work_disability) = $8,000
 expect gross_income(fay, 2024) = $12,000
 

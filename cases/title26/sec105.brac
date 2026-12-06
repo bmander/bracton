@@ -1,0 +1,415 @@
+case sec105 "Section 105: amounts received under accident and health plans"
+# Hand-worked cases from 26 U.S.C. 105 (2024 edition) and the examples of Treas. Reg. 1.105-11(d)-(e).
+
+use rules.title26.sec61
+use rules.title26.sec104
+use rules.title26.sec105
+
+# ---- (a), (b), (e): medical care reimbursements through insurance, employee plans, and State funds
+
+# employer accident/health plan (e)(1) paying $8,000 for taxpayer's medical care: fully excluded
+event income_item(ana, 2024, other, acme_hra) = $8,000 on 2025-04-15 attested by ana
+event accident_health_plan_105(ana, 2024, acme_hra) = :employee_plan on 2025-04-15 attested by ana
+event employer_paid_105a(ana, 2024, acme_hra) = $8,000 on 2025-04-15 attested by ana
+event medical_reimbursement_105b(ana, 2024, acme_hra) = $8,000 on 2025-04-15 attested by ana
+event medical_care_for_105b(ana, 2024, acme_hra) = :taxpayer on 2025-04-15 attested by ana
+expect excluded_under(ana, 2024, other, acme_hra, sec105) = $8,000
+expect gross_income(ana, 2024) = $0
+
+# State sickness and disability fund (e)(2): $5,000 received, $3,500 employer-attributable, $3,500
+# for spouse's medical care, $1,000 attributable to prior-year section 213 deduction -> $2,500 excluded
+event income_item(ana, 2023, other, state_fund) = $5,000 on 2024-04-15 attested by ana
+event accident_health_plan_105(ana, 2023, state_fund) = :state_fund on 2024-04-15 attested by ana
+event employer_attributable_105a(ana, 2023, state_fund) = $3,500 on 2024-04-15 attested by ana
+event medical_reimbursement_105b(ana, 2023, state_fund) = $3,500 on 2024-04-15 attested by ana
+event medical_care_for_105b(ana, 2023, state_fund) = :spouse on 2024-04-15 attested by ana
+event prior_medical_deduction_105b(ana, 2023, state_fund) = $1,000 on 2024-04-15 attested by ana
+expect excluded_under(ana, 2023, other, state_fund, sec105) = $2,500
+expect gross_income(ana, 2023) = $2,500
+
+# prior-year section 213 deduction exceeding reimbursement leaves $0 excluded (never negative)
+event income_item(ana, 2022, other, small_reimb) = $1,500 on 2023-04-15 attested by ana
+event accident_health_plan_105(ana, 2022, small_reimb) = :employee_plan on 2023-04-15 attested by ana
+event employer_paid_105a(ana, 2022, small_reimb) = $1,500 on 2023-04-15 attested by ana
+event medical_reimbursement_105b(ana, 2022, small_reimb) = $1,500 on 2023-04-15 attested by ana
+event medical_care_for_105b(ana, 2022, small_reimb) = :dependent on 2023-04-15 attested by ana
+event prior_medical_deduction_105b(ana, 2022, small_reimb) = $2,000 on 2023-04-15 attested by ana
+expect excluded_under(ana, 2022, other, small_reimb, sec105) = $0
+expect gross_income(ana, 2022) = $1,500
+
+# mixed funding: $10,000 accident/health insurance ($4,000 employee-paid excluded by sec104(a)(3),
+# $6,000 employer-attributable); $8,000 medical care reimbursement is capped at $6,000 under sec105(b)
+# -> $4,000 + $6,000 = $10,000 excluded, $0 gross income; and employer-paid wage replacement without
+# medical care or permanent injury is included in gross income under (a)
+event income_item(ben, 2024, other, mixed_plan) = $10,000 on 2025-04-15 attested by ben
+event injury_or_sickness_104(ben, 2024, mixed_plan) = :accident_or_health on 2025-04-15 attested by ben
+event employer_attributable_104a3(ben, 2024, mixed_plan) = $6,000 on 2025-04-15 attested by ben
+event accident_health_plan_105(ben, 2024, mixed_plan) = :insurance on 2025-04-15 attested by ben
+event employer_attributable_105a(ben, 2024, mixed_plan) = $6,000 on 2025-04-15 attested by ben
+event medical_reimbursement_105b(ben, 2024, mixed_plan) = $8,000 on 2025-04-15 attested by ben
+event medical_care_for_105b(ben, 2024, mixed_plan) = :taxpayer on 2025-04-15 attested by ben
+event income_item(ben, 2024, compensation, sick_wages) = $4,000 on 2025-04-15 attested by ben
+event accident_health_plan_105(ben, 2024, sick_wages) = :employee_plan on 2025-04-15 attested by ben
+event employer_paid_105a(ben, 2024, sick_wages) = $4,000 on 2025-04-15 attested by ben
+expect excluded_under(ben, 2024, other, mixed_plan, sec104) = $4,000
+expect excluded_under(ben, 2024, other, mixed_plan, sec105) = $6,000
+expect excluded_part(ben, 2024, other, mixed_plan) = $10,000
+expect no excluded_under(ben, 2024, compensation, sick_wages, sec105)
+expect gross_income(ben, 2024) = $4,000
+
+# ---- (b): child of divorced parents (152(e), from 1985) and child under age 27 (after March 30, 2010)
+
+# 152(e) child: excluded in 1985, not excluded in 1984
+event income_item(cal, 1985, other, child_plan) = $2,400 on 1986-04-15 attested by cal
+event accident_health_plan_105(cal, 1985, child_plan) = :employee_plan on 1986-04-15 attested by cal
+event employer_paid_105a(cal, 1985, child_plan) = $2,400 on 1986-04-15 attested by cal
+event medical_reimbursement_105b(cal, 1985, child_plan) = $2,400 on 1986-04-15 attested by cal
+event medical_care_for_105b(cal, 1985, child_plan) = :child_152e on 1986-04-15 attested by cal
+expect excluded_under(cal, 1985, other, child_plan, sec105) = $2,400
+
+event income_item(cal, 1984, other, child_plan) = $2,400 on 1985-04-15 attested by cal
+event accident_health_plan_105(cal, 1984, child_plan) = :employee_plan on 1985-04-15 attested by cal
+event employer_paid_105a(cal, 1984, child_plan) = $2,400 on 1985-04-15 attested by cal
+event medical_reimbursement_105b(cal, 1984, child_plan) = $2,400 on 1985-04-15 attested by cal
+event medical_care_for_105b(cal, 1984, child_plan) = :child_152e on 1985-04-15 attested by cal
+expect no excluded_under(cal, 1984, other, child_plan, sec105)
+
+# non-dependent 152(f)(1) child under age 27 at close of 2024:
+# born 1998-01-01 (turns 27 on 2025-01-01) -> excluded; born 1997-12-31 (turns 27 on 2024-12-31) -> not excluded
+event income_item(dee, 2024, other, child_26) = $3,000 on 2025-04-15 attested by dee
+event accident_health_plan_105(dee, 2024, child_26) = :employee_plan on 2025-04-15 attested by dee
+event employer_paid_105a(dee, 2024, child_26) = $3,000 on 2025-04-15 attested by dee
+event medical_reimbursement_105b(dee, 2024, child_26) = $3,000 on 2025-04-15 attested by dee
+event medical_care_for_105b(dee, 2024, child_26) = :child_152f1 on 2025-04-15 attested by dee
+event child_born_105b(dee, 2024, child_26) = 1998-01-01 on 2025-04-15 attested by dee
+
+event income_item(dee, 2024, other, child_27) = $1,800 on 2025-04-15 attested by dee
+event accident_health_plan_105(dee, 2024, child_27) = :employee_plan on 2025-04-15 attested by dee
+event employer_paid_105a(dee, 2024, child_27) = $1,800 on 2025-04-15 attested by dee
+event medical_reimbursement_105b(dee, 2024, child_27) = $1,800 on 2025-04-15 attested by dee
+event medical_care_for_105b(dee, 2024, child_27) = :child_152f1 on 2025-04-15 attested by dee
+event child_born_105b(dee, 2024, child_27) = 1997-12-31 on 2025-04-15 attested by dee
+
+expect excluded_under(dee, 2024, other, child_26, sec105) = $3,000
+expect no excluded_under(dee, 2024, other, child_27, sec105)
+expect gross_income(dee, 2024) = $1,800
+
+# under-27 child effective date: 2009 not excluded, 2010 spanning March 30, 2010 undecided, 2011 excluded
+event income_item(dee, 2009, other, young_adult) = $2,000 on 2010-04-15 attested by dee
+event accident_health_plan_105(dee, 2009, young_adult) = :employee_plan on 2010-04-15 attested by dee
+event employer_paid_105a(dee, 2009, young_adult) = $2,000 on 2010-04-15 attested by dee
+event medical_reimbursement_105b(dee, 2009, young_adult) = $2,000 on 2010-04-15 attested by dee
+event medical_care_for_105b(dee, 2009, young_adult) = :child_152f1 on 2010-04-15 attested by dee
+event child_born_105b(dee, 2009, young_adult) = 1986-05-10 on 2010-04-15 attested by dee
+expect no excluded_under(dee, 2009, other, young_adult, sec105)
+
+event income_item(dee, 2010, other, young_adult) = $2,000 on 2011-04-15 attested by dee
+event accident_health_plan_105(dee, 2010, young_adult) = :employee_plan on 2011-04-15 attested by dee
+event employer_paid_105a(dee, 2010, young_adult) = $2,000 on 2011-04-15 attested by dee
+event medical_reimbursement_105b(dee, 2010, young_adult) = $2,000 on 2011-04-15 attested by dee
+event medical_care_for_105b(dee, 2010, young_adult) = :child_152f1 on 2011-04-15 attested by dee
+event child_born_105b(dee, 2010, young_adult) = 1986-05-10 on 2011-04-15 attested by dee
+expect undecided excluded_under(dee, 2010, other, young_adult, sec105) because "payment date not on record"
+
+event income_item(dee, 2011, other, young_adult) = $2,000 on 2012-04-15 attested by dee
+event accident_health_plan_105(dee, 2011, young_adult) = :employee_plan on 2012-04-15 attested by dee
+event employer_paid_105a(dee, 2011, young_adult) = $2,000 on 2012-04-15 attested by dee
+event medical_reimbursement_105b(dee, 2011, young_adult) = $2,000 on 2012-04-15 attested by dee
+event medical_care_for_105b(dee, 2011, young_adult) = :child_152f1 on 2012-04-15 attested by dee
+event child_born_105b(dee, 2011, young_adult) = 1986-05-10 on 2012-04-15 attested by dee
+expect excluded_under(dee, 2011, other, young_adult, sec105) = $2,000
+
+# ---- (g): self-employed individual (401(c)(1)) not an employee from 1963
+
+event income_item(eli, 2024, other, solo_plan) = $5,000 on 2025-04-15 attested by eli
+event accident_health_plan_105(eli, 2024, solo_plan) = :employee_plan on 2025-04-15 attested by eli
+event employer_paid_105a(eli, 2024, solo_plan) = $5,000 on 2025-04-15 attested by eli
+event self_employed_105g(eli, 2024, solo_plan) on 2025-04-15 attested by eli
+event medical_reimbursement_105b(eli, 2024, solo_plan) = $5,000 on 2025-04-15 attested by eli
+event medical_care_for_105b(eli, 2024, solo_plan) = :taxpayer on 2025-04-15 attested by eli
+expect no excluded_under(eli, 2024, other, solo_plan, sec105)
+expect gross_income(eli, 2024) = $5,000
+
+event income_item(eli, 1962, other, solo_plan) = $5,000 on 1963-04-15 attested by eli
+event accident_health_plan_105(eli, 1962, solo_plan) = :employee_plan on 1963-04-15 attested by eli
+event employer_paid_105a(eli, 1962, solo_plan) = $5,000 on 1963-04-15 attested by eli
+event self_employed_105g(eli, 1962, solo_plan) on 1963-04-15 attested by eli
+event medical_reimbursement_105b(eli, 1962, solo_plan) = $5,000 on 1963-04-15 attested by eli
+event medical_care_for_105b(eli, 1962, solo_plan) = :taxpayer on 1963-04-15 attested by eli
+expect excluded_under(eli, 1962, other, solo_plan, sec105) = $5,000
+
+# ---- (c) and (f): permanent loss or disfigurement unrelated to absence from work
+
+# permanent loss of use computed without regard to absence: excluded (prior 213 deduction does not reduce (c))
+event income_item(fay, 2024, other, dismemberment) = $25,000 on 2025-04-15 attested by fay
+event accident_health_plan_105(fay, 2024, dismemberment) = :insurance on 2025-04-15 attested by fay
+event employer_attributable_105a(fay, 2024, dismemberment) = $25,000 on 2025-04-15 attested by fay
+event permanent_injury_payment_105c(fay, 2024, dismemberment) = $25,000 on 2025-04-15 attested by fay
+event permanent_injury_kind_105c(fay, 2024, dismemberment) = :permanent_loss on 2025-04-15 attested by fay
+event permanent_injury_who_105c(fay, 2024, dismemberment) = :taxpayer on 2025-04-15 attested by fay
+event computed_without_absence_105c(fay, 2024, dismemberment) on 2025-04-15 attested by fay
+event prior_medical_deduction_105b(fay, 2024, dismemberment) = $3,000 on 2025-04-15 attested by fay
+
+# permanent disfigurement of spouse, NOT computed without regard to absence from work -> not excluded
+event income_item(fay, 2024, other, absence_based) = $10,000 on 2025-04-15 attested by fay
+event accident_health_plan_105(fay, 2024, absence_based) = :insurance on 2025-04-15 attested by fay
+event employer_attributable_105a(fay, 2024, absence_based) = $10,000 on 2025-04-15 attested by fay
+event permanent_injury_payment_105c(fay, 2024, absence_based) = $10,000 on 2025-04-15 attested by fay
+event permanent_injury_kind_105c(fay, 2024, absence_based) = :permanent_disfigurement on 2025-04-15 attested by fay
+event permanent_injury_who_105c(fay, 2024, absence_based) = :spouse on 2025-04-15 attested by fay
+
+expect excluded_under(fay, 2024, other, dismemberment, sec105) = $25,000
+expect excluded_105c(fay, 2024, other, dismemberment) = $25,000
+expect no excluded_under(fay, 2024, other, absence_based, sec105)
+expect gross_income(fay, 2024) = $10,000
+
+# ---- former (d): pre-1984 disability retirement / wage continuation
+
+event income_item(gus, 1983, pensions, disability_ret) = $6,000 on 1984-04-15 attested by gus
+event accident_health_plan_105(gus, 1983, disability_ret) = :employee_plan on 1984-04-15 attested by gus
+event employer_paid_105a(gus, 1983, disability_ret) = $6,000 on 1984-04-15 attested by gus
+event disability_sick_pay_105d(gus, 1983, disability_ret) on 1984-04-15 attested by gus
+expect undecided excluded_under(gus, 1983, pensions, disability_ret, sec105) because "repealed law"
+
+event income_item(gus, 1984, pensions, disability_ret) = $6,000 on 1985-04-15 attested by gus
+event accident_health_plan_105(gus, 1984, disability_ret) = :employee_plan on 1985-04-15 attested by gus
+event employer_paid_105a(gus, 1984, disability_ret) = $6,000 on 1985-04-15 attested by gus
+event disability_sick_pay_105d(gus, 1984, disability_ret) on 1985-04-15 attested by gus
+expect no excluded_under(gus, 1984, pensions, disability_ret, sec105)
+
+# ---- (h): discriminatory self-insured medical reimbursement plans
+
+# Treas. Reg. 1.105-11(e)(4) Example 1: plan covers all employees, but limit is $5,000 for officers
+# and $1,000 for all others; top-5 officer receives $4,000 -> $3,000 discriminatory benefit excess,
+# $1,000 excluded, $3,000 included
+event income_item(hal, 2024, other, corp_m) = $4,000 on 2025-04-15 attested by hal
+event accident_health_plan_105(hal, 2024, corp_m) = :employee_plan on 2025-04-15 attested by hal
+event employer_paid_105a(hal, 2024, corp_m) = $4,000 on 2025-04-15 attested by hal
+event medical_reimbursement_105b(hal, 2024, corp_m) = $4,000 on 2025-04-15 attested by hal
+event medical_care_for_105b(hal, 2024, corp_m) = :taxpayer on 2025-04-15 attested by hal
+event self_insured_plan_105h(hal, 2024, corp_m) on 2025-04-15 attested by hal
+event officer_rank_105h(hal, 2024, corp_m) = 2 on 2025-04-15 attested by hal
+event employees_total_105h(hal, 2024, corp_m) = 50 on 2025-04-15 attested by hal
+event employees_benefiting_105h(hal, 2024, corp_m) = 50 on 2025-04-15 attested by hal
+event discriminatory_benefit_105h(hal, 2024, corp_m) = $3,000 on 2025-04-15 attested by hal
+expect excess_reimbursement_105h(hal, 2024, other, corp_m, benefit) = $3,000
+expect no excess_reimbursement_105h(hal, 2024, other, corp_m, coverage)
+expect excluded_under(hal, 2024, other, corp_m, sec105) = $1,000
+expect gross_income(hal, 2024) = $3,000
+
+# Treas. Reg. 1.105-11(e)(4) Example 4: 1980 plan fails eligibility (40 of 100 benefit); HCI receives
+# $4,500; plan paid $50,000 total ($30,000 to HCIs) -> $4,500 * $30,000/$50,000 = $2,700 excess,
+# $1,800 excluded, $2,700 included
+event income_item(ivy, 1980, other, corp_p) = $4,500 on 1981-04-15 attested by ivy
+event accident_health_plan_105(ivy, 1980, corp_p) = :employee_plan on 1981-04-15 attested by ivy
+event employer_paid_105a(ivy, 1980, corp_p) = $4,500 on 1981-04-15 attested by ivy
+event medical_reimbursement_105b(ivy, 1980, corp_p) = $4,500 on 1981-04-15 attested by ivy
+event medical_care_for_105b(ivy, 1980, corp_p) = :taxpayer on 1981-04-15 attested by ivy
+event self_insured_plan_105h(ivy, 1980, corp_p) on 1981-04-15 attested by ivy
+event stock_ownership_105h(ivy, 1980, corp_p) = 15% on 1981-04-15 attested by ivy
+event employees_total_105h(ivy, 1980, corp_p) = 100 on 1981-04-15 attested by ivy
+event employees_benefiting_105h(ivy, 1980, corp_p) = 40 on 1981-04-15 attested by ivy
+event plan_reimbursements_all_105h(ivy, 1980, corp_p) = $50,000 on 1981-04-15 attested by ivy
+event plan_reimbursements_hci_105h(ivy, 1980, corp_p) = $30,000 on 1981-04-15 attested by ivy
+expect excess_reimbursement_105h(ivy, 1980, other, corp_p, coverage) = $2,700
+expect excluded_under(ivy, 1980, other, corp_p, sec105) = $1,800
+expect gross_income(ivy, 1980) = $2,700
+
+# Treas. Reg. 1.105-11(e)(4) Example 5: 1981 plan fails eligibility AND provides $300 officer-only
+# dental benefit; HCI receives $4,800 ($300 dental + $4,500 surgery); plan total $50,300 ($300
+# discriminatory), HCI total $30,300 ($300 discriminatory) -> excess = $300 + $4,500 * $30,000/$50,000
+# = $3,000; $1,800 excluded, $3,000 included
+event income_item(jo, 1981, other, corp_q) = $4,800 on 1982-04-15 attested by jo
+event accident_health_plan_105(jo, 1981, corp_q) = :employee_plan on 1982-04-15 attested by jo
+event employer_paid_105a(jo, 1981, corp_q) = $4,800 on 1982-04-15 attested by jo
+event medical_reimbursement_105b(jo, 1981, corp_q) = $4,800 on 1982-04-15 attested by jo
+event medical_care_for_105b(jo, 1981, corp_q) = :taxpayer on 1982-04-15 attested by jo
+event self_insured_plan_105h(jo, 1981, corp_q) on 1982-04-15 attested by jo
+event officer_rank_105h(jo, 1981, corp_q) = 5 on 1982-04-15 attested by jo
+event employees_total_105h(jo, 1981, corp_q) = 100 on 1982-04-15 attested by jo
+event employees_benefiting_105h(jo, 1981, corp_q) = 40 on 1982-04-15 attested by jo
+event discriminatory_benefit_105h(jo, 1981, corp_q) = $300 on 1982-04-15 attested by jo
+event plan_reimbursements_all_105h(jo, 1981, corp_q) = $50,300 on 1982-04-15 attested by jo
+event plan_reimbursements_hci_105h(jo, 1981, corp_q) = $30,300 on 1982-04-15 attested by jo
+event plan_discriminatory_all_105h(jo, 1981, corp_q) = $300 on 1982-04-15 attested by jo
+event plan_discriminatory_hci_105h(jo, 1981, corp_q) = $300 on 1982-04-15 attested by jo
+expect excess_reimbursement_105h(jo, 1981, other, corp_q, benefit) = $300
+expect excess_reimbursement_105h(jo, 1981, other, corp_q, coverage) = $2,700
+expect excluded_under(jo, 1981, other, corp_q, sec105) = $1,800
+expect gross_income(jo, 1981) = $3,000
+
+# HCI boundary checks: (h)(5)(C) 5 employees -> rank 2 is top 25% (rounded up to 2), rank 3 is not;
+# (h)(5)(B) exact 10% shareholder is not HCI; (h)(5)(A) 6th officer is not HCI
+event income_item(kim, 2024, other, rank2_plan) = $2,000 on 2025-04-15 attested by kim
+event accident_health_plan_105(kim, 2024, rank2_plan) = :employee_plan on 2025-04-15 attested by kim
+event employer_paid_105a(kim, 2024, rank2_plan) = $2,000 on 2025-04-15 attested by kim
+event medical_reimbursement_105b(kim, 2024, rank2_plan) = $2,000 on 2025-04-15 attested by kim
+event medical_care_for_105b(kim, 2024, rank2_plan) = :taxpayer on 2025-04-15 attested by kim
+event self_insured_plan_105h(kim, 2024, rank2_plan) on 2025-04-15 attested by kim
+event pay_rank_105h(kim, 2024, rank2_plan) = 2 on 2025-04-15 attested by kim
+event counted_employees_pay_105h(kim, 2024, rank2_plan) = 5 on 2025-04-15 attested by kim
+event discriminatory_benefit_105h(kim, 2024, rank2_plan) = $500 on 2025-04-15 attested by kim
+
+event income_item(kim, 2024, other, non_hci_plan) = $2,000 on 2025-04-15 attested by kim
+event accident_health_plan_105(kim, 2024, non_hci_plan) = :employee_plan on 2025-04-15 attested by kim
+event employer_paid_105a(kim, 2024, non_hci_plan) = $2,000 on 2025-04-15 attested by kim
+event medical_reimbursement_105b(kim, 2024, non_hci_plan) = $2,000 on 2025-04-15 attested by kim
+event medical_care_for_105b(kim, 2024, non_hci_plan) = :taxpayer on 2025-04-15 attested by kim
+event self_insured_plan_105h(kim, 2024, non_hci_plan) on 2025-04-15 attested by kim
+event officer_rank_105h(kim, 2024, non_hci_plan) = 6 on 2025-04-15 attested by kim
+event stock_ownership_105h(kim, 2024, non_hci_plan) = 10% on 2025-04-15 attested by kim
+event pay_rank_105h(kim, 2024, non_hci_plan) = 3 on 2025-04-15 attested by kim
+event counted_employees_pay_105h(kim, 2024, non_hci_plan) = 5 on 2025-04-15 attested by kim
+event discriminatory_benefit_105h(kim, 2024, non_hci_plan) = $500 on 2025-04-15 attested by kim
+
+expect excluded_under(kim, 2024, other, rank2_plan, sec105) = $1,500
+expect excluded_under(kim, 2024, other, non_hci_plan, sec105) = $2,000
+
+# (h)(3)(A)(i) 70%/80% test with (h)(3)(B) exclusions: 100 total, 30 excluded (10 under 3 years,
+# 10 under age 25, 10 CBA with Secretary finding) -> 70 non-excluded; 49 eligible (70%) and
+# 40 benefiting (40/49 = 81.6% >= 80%) -> passes eligibility -> $0 excess, full $3,000 excluded
+event income_item(lee, 2024, other, plan_70_80) = $3,000 on 2025-04-15 attested by lee
+event accident_health_plan_105(lee, 2024, plan_70_80) = :employee_plan on 2025-04-15 attested by lee
+event employer_paid_105a(lee, 2024, plan_70_80) = $3,000 on 2025-04-15 attested by lee
+event medical_reimbursement_105b(lee, 2024, plan_70_80) = $3,000 on 2025-04-15 attested by lee
+event medical_care_for_105b(lee, 2024, plan_70_80) = :taxpayer on 2025-04-15 attested by lee
+event self_insured_plan_105h(lee, 2024, plan_70_80) on 2025-04-15 attested by lee
+event officer_rank_105h(lee, 2024, plan_70_80) = 1 on 2025-04-15 attested by lee
+event employees_total_105h(lee, 2024, plan_70_80) = 100 on 2025-04-15 attested by lee
+event employees_excluded_105h(lee, 2024, plan_70_80, under_3_years) = 10 on 2025-04-15 attested by lee
+event employees_excluded_105h(lee, 2024, plan_70_80, under_age_25) = 10 on 2025-04-15 attested by lee
+event employees_excluded_105h(lee, 2024, plan_70_80, collective_bargaining) = 10 on 2025-04-15 attested by lee
+event cba_found_105h(lee, 2024, plan_70_80) on 2025-04-15 attested by secretary
+event employees_eligible_105h(lee, 2024, plan_70_80) = 49 on 2025-04-15 attested by lee
+event employees_benefiting_105h(lee, 2024, plan_70_80) = 40 on 2025-04-15 attested by lee
+event plan_reimbursements_all_105h(lee, 2024, plan_70_80) = $20,000 on 2025-04-15 attested by lee
+event plan_reimbursements_hci_105h(lee, 2024, plan_70_80) = $10,000 on 2025-04-15 attested by lee
+expect nonexcluded_employees_105h(lee, 2024, plan_70_80) = 70
+expect excluded_under(lee, 2024, other, plan_70_80, sec105) = $3,000
+
+# (h)(3)(A)(ii): Secretary nondiscriminatory classification finding saves plan with 40/100 benefiting
+event income_item(lee, 2023, other, plan_class) = $3,000 on 2024-04-15 attested by lee
+event accident_health_plan_105(lee, 2023, plan_class) = :employee_plan on 2024-04-15 attested by lee
+event employer_paid_105a(lee, 2023, plan_class) = $3,000 on 2024-04-15 attested by lee
+event medical_reimbursement_105b(lee, 2023, plan_class) = $3,000 on 2024-04-15 attested by lee
+event medical_care_for_105b(lee, 2023, plan_class) = :taxpayer on 2024-04-15 attested by lee
+event self_insured_plan_105h(lee, 2023, plan_class) on 2024-04-15 attested by lee
+event officer_rank_105h(lee, 2023, plan_class) = 1 on 2024-04-15 attested by lee
+event employees_total_105h(lee, 2023, plan_class) = 100 on 2024-04-15 attested by lee
+event employees_benefiting_105h(lee, 2023, plan_class) = 40 on 2024-04-15 attested by lee
+event nondiscriminatory_classification_105h(lee, 2023, plan_class) on 2024-04-15 attested by secretary
+event plan_reimbursements_all_105h(lee, 2023, plan_class) = $20,000 on 2024-04-15 attested by lee
+event plan_reimbursements_hci_105h(lee, 2023, plan_class) = $10,000 on 2024-04-15 attested by lee
+expect excluded_under(lee, 2023, other, plan_class, sec105) = $3,000
+
+# (h) effective date: 1979 (before Dec. 31, 1979) not subject to (h); fiscal year 1979-07-01..1980-06-30
+# with discriminatory benefit is undecided
+event income_item(mae, 1979, other, old_plan) = $4,000 on 1980-04-15 attested by mae
+event accident_health_plan_105(mae, 1979, old_plan) = :employee_plan on 1980-04-15 attested by mae
+event employer_paid_105a(mae, 1979, old_plan) = $4,000 on 1980-04-15 attested by mae
+event medical_reimbursement_105b(mae, 1979, old_plan) = $4,000 on 1980-04-15 attested by mae
+event medical_care_for_105b(mae, 1979, old_plan) = :taxpayer on 1980-04-15 attested by mae
+event self_insured_plan_105h(mae, 1979, old_plan) on 1980-04-15 attested by mae
+event officer_rank_105h(mae, 1979, old_plan) = 1 on 1980-04-15 attested by mae
+event discriminatory_benefit_105h(mae, 1979, old_plan) = $3,000 on 1980-04-15 attested by mae
+expect excluded_under(mae, 1979, other, old_plan, sec105) = $4,000
+
+event fiscal_year(ned, 1979) = june on 1980-09-15 attested by ned
+event income_item(ned, 1979, other, span_plan) = $4,000 on 1980-09-15 attested by ned
+event accident_health_plan_105(ned, 1979, span_plan) = :employee_plan on 1980-09-15 attested by ned
+event employer_paid_105a(ned, 1979, span_plan) = $4,000 on 1980-09-15 attested by ned
+event medical_reimbursement_105b(ned, 1979, span_plan) = $4,000 on 1980-09-15 attested by ned
+event medical_care_for_105b(ned, 1979, span_plan) = :taxpayer on 1980-09-15 attested by ned
+event self_insured_plan_105h(ned, 1979, span_plan) on 1980-09-15 attested by ned
+event officer_rank_105h(ned, 1979, span_plan) = 1 on 1980-09-15 attested by ned
+event discriminatory_benefit_105h(ned, 1979, span_plan) = $3,000 on 1980-09-15 attested by ned
+expect undecided excluded_under(ned, 1979, other, span_plan, sec105) because "reimbursement dates not on record"
+
+# ---- (i): Railroad Unemployment Insurance Act sick pay
+
+# 2024: $6,000 RUIA sick pay, $2,000 for on-the-job injury -> $2,000 excluded, $4,000 in gross income;
+# $3,000 non-job RUIA sick pay is included notwithstanding any other provision
+event income_item(ora, 2024, other, rrb_mixed) = $6,000 on 2025-04-15 attested by ora
+event ruia_sick_pay_105i(ora, 2024, rrb_mixed) on 2025-04-15 attested by ora
+event ruia_on_the_job_105i(ora, 2024, rrb_mixed) = $2,000 on 2025-04-15 attested by railroad_retirement_board
+
+event income_item(ora, 2024, other, rrb_illness) = $3,000 on 2025-04-15 attested by ora
+event ruia_sick_pay_105i(ora, 2024, rrb_illness) on 2025-04-15 attested by ora
+event accident_health_plan_105(ora, 2024, rrb_illness) = :employee_plan on 2025-04-15 attested by ora
+event employer_paid_105a(ora, 2024, rrb_illness) = $3,000 on 2025-04-15 attested by ora
+event medical_reimbursement_105b(ora, 2024, rrb_illness) = $3,000 on 2025-04-15 attested by ora
+event medical_care_for_105b(ora, 2024, rrb_illness) = :taxpayer on 2025-04-15 attested by ora
+
+expect excluded_under(ora, 2024, other, rrb_mixed, sec105) = $2,000
+expect no excluded_under(ora, 2024, other, rrb_illness, sec105)
+expect gross_income(ora, 2024) = $7,000
+
+# fiscal year spanning December 31, 1983 for RUIA sick pay: undecided
+event fiscal_year(pat, 1983) = june on 1984-09-15 attested by pat
+event income_item(pat, 1983, other, rrb_span) = $2,500 on 1984-09-15 attested by pat
+event ruia_sick_pay_105i(pat, 1983, rrb_span) on 1984-09-15 attested by pat
+expect undecided excluded_under(pat, 1983, other, rrb_span, sec105) because "receipt dates not on record"
+
+# ---- (j): special rule for certain governmental plans
+
+# private plan reimbursing a deceased employee's non-qualified beneficiary fails (b)
+event income_item(ray, 2024, other, private_tainted) = $4,000 on 2025-04-15 attested by ray
+event accident_health_plan_105(ray, 2024, private_tainted) = :employee_plan on 2025-04-15 attested by ray
+event employer_paid_105a(ray, 2024, private_tainted) = $4,000 on 2025-04-15 attested by ray
+event medical_reimbursement_105b(ray, 2024, private_tainted) = $4,000 on 2025-04-15 attested by ray
+event medical_care_for_105b(ray, 2024, private_tainted) = :taxpayer on 2025-04-15 attested by ray
+event plan_reimburses_other_beneficiary_105j(ray, 2024, private_tainted) on 2025-04-15 attested by ray
+expect no excluded_under(ray, 2024, other, private_tainted, sec105)
+
+# public retirement system medical trust with State legislature authorization, provided on or before
+# Jan. 1, 2008: preserves (b) even for 2005 (Pub. L. 110-458 applies before, on, or after Dec. 23, 2008)
+event income_item(ray, 2005, other, state_ret_trust) = $4,000 on 2006-04-15 attested by ray
+event accident_health_plan_105(ray, 2005, state_ret_trust) = :employee_plan on 2006-04-15 attested by ray
+event employer_paid_105a(ray, 2005, state_ret_trust) = $4,000 on 2006-04-15 attested by ray
+event medical_reimbursement_105b(ray, 2005, state_ret_trust) = $4,000 on 2006-04-15 attested by ray
+event medical_care_for_105b(ray, 2005, state_ret_trust) = :taxpayer on 2006-04-15 attested by ray
+event plan_reimburses_other_beneficiary_105j(ray, 2005, state_ret_trust) on 2006-04-15 attested by ray
+event provided_by_2008_105j(ray, state_ret_trust) on 2006-04-15 attested by ray
+event gov_trust_founder_105j(ray, state_ret_trust) = :public_retirement on 2006-04-15 attested by ray
+event gov_trust_auth_105j(ray, state_ret_trust) = :state_legislature on 2006-04-15 attested by ray
+event qualified_taxpayer_105j(ray, 2005, state_ret_trust) = :employee on 2006-04-15 attested by ray
+expect excluded_under(ray, 2005, other, state_ret_trust, sec105) = $4,000
+
+# 2015 expansion (State/political subdivision trust with 501(c)(9) IRS ruling):
+# 2014 not saved, 2015 spanning Dec. 18, 2015 undecided, 2016 saved
+event income_item(sam, 2014, other, city_veba) = $3,500 on 2015-04-15 attested by sam
+event accident_health_plan_105(sam, 2014, city_veba) = :employee_plan on 2015-04-15 attested by sam
+event employer_paid_105a(sam, 2014, city_veba) = $3,500 on 2015-04-15 attested by sam
+event medical_reimbursement_105b(sam, 2014, city_veba) = $3,500 on 2015-04-15 attested by sam
+event medical_care_for_105b(sam, 2014, city_veba) = :spouse on 2015-04-15 attested by sam
+event plan_reimburses_other_beneficiary_105j(sam, 2014, city_veba) on 2015-04-15 attested by sam
+event provided_by_2008_105j(sam, city_veba) on 2015-04-15 attested by sam
+event gov_trust_founder_105j(sam, city_veba) = :state_or_subdivision on 2015-04-15 attested by sam
+event gov_trust_auth_105j(sam, city_veba) = :irs_501c9 on 2015-04-15 attested by secretary
+event qualified_taxpayer_105j(sam, 2014, city_veba) = :spouse on 2015-04-15 attested by sam
+expect no excluded_under(sam, 2014, other, city_veba, sec105)
+
+event income_item(sam, 2015, other, city_veba) = $3,500 on 2016-04-15 attested by sam
+event accident_health_plan_105(sam, 2015, city_veba) = :employee_plan on 2016-04-15 attested by sam
+event employer_paid_105a(sam, 2015, city_veba) = $3,500 on 2016-04-15 attested by sam
+event medical_reimbursement_105b(sam, 2015, city_veba) = $3,500 on 2016-04-15 attested by sam
+event medical_care_for_105b(sam, 2015, city_veba) = :spouse on 2016-04-15 attested by sam
+event plan_reimburses_other_beneficiary_105j(sam, 2015, city_veba) on 2016-04-15 attested by sam
+event qualified_taxpayer_105j(sam, 2015, city_veba) = :spouse on 2016-04-15 attested by sam
+expect undecided excluded_under(sam, 2015, other, city_veba, sec105) because "payment date not on record"
+
+event income_item(sam, 2016, other, city_veba) = $3,500 on 2017-04-15 attested by sam
+event accident_health_plan_105(sam, 2016, city_veba) = :employee_plan on 2017-04-15 attested by sam
+event employer_paid_105a(sam, 2016, city_veba) = $3,500 on 2017-04-15 attested by sam
+event medical_reimbursement_105b(sam, 2016, city_veba) = $3,500 on 2017-04-15 attested by sam
+event medical_care_for_105b(sam, 2016, city_veba) = :spouse on 2017-04-15 attested by sam
+event plan_reimburses_other_beneficiary_105j(sam, 2016, city_veba) on 2017-04-15 attested by sam
+event qualified_taxpayer_105j(sam, 2016, city_veba) = :spouse on 2017-04-15 attested by sam
+expect excluded_under(sam, 2016, other, city_veba, sec105) = $3,500
+
+# ---- stub excluded_by(..., :sec105) is ignored now that section 105 is encoded
+
+event income_item(zoe, 2024, other, plan_stub) = $5,000 on 2025-04-15 attested by zoe
+assume excluded_by(zoe, 2024, other, plan_stub, :sec105) = $5,000
+expect no excluded_under(zoe, 2024, other, plan_stub, sec105)
+expect gross_income(zoe, 2024) = $5,000
