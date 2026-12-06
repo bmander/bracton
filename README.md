@@ -6,6 +6,8 @@ A formal rule language for obligations.
 
 Title 26 of the U.S. Code, the Internal Revenue Code, is being encoded in it: every page of the 2024
 edition, beside its encoding, is at [bractonlang.org/irs](https://bractonlang.org/irs/).
+State tax codes are also being encoded alongside their official pages, starting with Washington
+(Titles 82, 82A, 83, and 84 RCW) at [bractonlang.org/state/wa](https://bractonlang.org/state/wa/).
 
 ```bracton
 rule 1 "a parcel delivered is paid $5 within a week"

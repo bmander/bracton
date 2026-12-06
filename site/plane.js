@@ -11,7 +11,7 @@
   const C = window.CODE;
   const STUBS = new Set(C.stubs || []);                    // words whose law is not encoded yet
   const PW = 850, PH = PW * C.points[1] / C.points[0];      // a page, in the units used here
-  const GX = 90, GY = 130, BREAK = 320, COLS = 76;          // between pages and rows; more above a subtitle
+  const GX = 90, GY = 130, BREAK = 320, COLS = C.cols || 76; // between pages and rows; more above a subtitle
   const SHEET = PW, CODE_FS = 12.5, CODE_LH = 17.5, CODE_L = 50, CODE_R = 40;    // a sheet of Bracton is a page wide
   const SERIF = '"Source Serif 4", "Iowan Old Style", Georgia, serif';
   const SANS = '"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif';
@@ -61,7 +61,7 @@
 
   const N = C.pages;
   const parts = C.parts.map((p, i) => Object.assign({ index: i }, p));
-  const partOf = new Uint8Array(N);
+  const partOf = new Uint16Array(N);
   parts.forEach((p, i) => {
     const end = i + 1 < parts.length ? parts[i + 1].page : N + 1;
     p.pages = end - p.page;
@@ -453,7 +453,8 @@
       let str = '', eol = false;
       const runs = [];
       for (const it of content.items) {
-        if (typeof it.str !== 'string' || C.points[1] - it.transform[5] < C.head) continue;
+        const yTop = C.points[1] - it.transform[5];
+        if (typeof it.str !== 'string' || yTop < C.head || (C.foot && yTop > C.foot)) continue;
         if (it.str) {
           if (eol && /\p{L}- $/u.test(str) && /^\p{Ll}/u.test(it.str)) {
             str = str.slice(0, -2);

@@ -36,9 +36,11 @@
     return needed ? new RegExp(source, 'giu') : null;
   }
 
-  /** A query that names a section, "32", "§ 45AA" or "section 25A", as the heading it is printed
-      under: "§ 32. ". */
+  /** A query that names a section, "32", "§ 45AA", "section 25A", or "RCW 82A.04.030", as the
+      heading it is printed under. */
   function sectionOf(query) {
+    const rcw = /^\s*(?:rcw\s+|§+\s*|sec(?:tion|\.)?\s*)?(\d+[A-Za-z]?\.\d+[A-Za-z]?\.\d+[A-Za-z]?)\s*\.?\s*$/i.exec(query);
+    if (rcw) return new RegExp(`RCW ${rcw[1].replace(/\./g, '\\.')} (?=\\p{Lu}|")`, 'iu');
     const m = /^\s*(?:§+|sec(?:tion|\.)?)?\s*(\d+[A-Za-z]{0,3}(?:-\d+)?)\s*\.?\s*$/i.exec(query);
     return m ? new RegExp(`§ ?${m[1]}\\. (?=\\p{Lu})`, 'iu') : null;
   }

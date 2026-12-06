@@ -1,17 +1,18 @@
 //! Build the companion site: every official page of a title on one plane, with Bracton beside the
 //! pages it encodes.
 //!
-//!     cargo run --release -p site-build                what changed since the last build
+//!     cargo run --release -p site-build                what changed since the last build (all editions)
+//!     cargo run --release -p site-build -- --only wa   only one edition (e.g. irs, wa, state/wa)
 //!     cargo run --release -p site-build -- --images    the page images, PDFs and text too, from scratch
 //!     cargo run --release -p site-build -- --check rules/title26/sec11.brac
 //!                                                      each cite of those files against the printed
 //!                                                      text, and nothing built
 //!
-//! Needs poppler's pdftoppm, pdftotext and pdftocairo, cwebp, curl, and the wasm32-unknown-unknown
-//! target, for the interpreter the form runs on. What it fetches is kept in site/cache, and the
-//! site is written to site/build: a static folder, as GitHub Pages serves one: the front page, the
-//! README, at its top, the primer on the language, from primer.md, under primer/, and the edition
-//! under irs/.
+//! Needs poppler's pdftoppm, pdftotext, pdftocairo and pdfunite, cwebp, curl, and the
+//! wasm32-unknown-unknown target, for the interpreter the form runs on. What it fetches is kept in
+//! site/cache, and the site is written to site/build: a static folder, as GitHub Pages serves one:
+//! the front page, the README, at its top, the primer on the language, from primer.md, under
+//! primer/, federal tax law under irs/, and state tax codes under state/<xx>/.
 //!
 //! The pictures do not depend on what is encoded: only data.js changes when a rule cites something new.
 //!   a{W}_{N}.webp   pages W pixels wide, in reading order, many to a file, for when they are small
@@ -33,6 +34,7 @@ fn compiled(cell: &'static std::sync::OnceLock<regex::Regex>, pattern: &str) -> 
 mod cites;
 mod landing;
 mod markdown;
+mod rcw;
 mod usc;
 
 use image::{imageops, GrayImage};
@@ -51,25 +53,31 @@ const WIDTHS: [u32; 5] = [16, 32, 64, 128, 256]; // the pictures of the pages, s
 const ATLAS: u32 = 2048;
 const CHUNK: usize = 16;
 const TEXT: usize = 256;
-const HEAD: f64 = 50.0; // the running head is above this, in points from the top
+const HEAD: f64 = 50.0; // default running head (Title 26), in points from the top
 
 fn unit() -> f64 {
     850.0 / POINTS.0 // the page script draws a page 850 wide
 }
 
-fn fail(text: impl AsRef<str>) -> ! {
+pub fn fail(text: impl AsRef<str>) -> ! {
     eprintln!("{}", text.as_ref());
     std::process::exit(1)
 }
 
 struct Site {
+    id: String, // "irs" or "state/wa"
     here: PathBuf,
     root: PathBuf,
     cache: PathBuf,
-    top: PathBuf, // the site: its front page, and the edition under it
-    out: PathBuf, // the edition: irs/
+    top: PathBuf, // the site: its front page, and the editions under it
+    out: PathBuf, // this edition: irs/ or state/wa/
+    presets_path: Option<PathBuf>,
     title: Json,
     pages: usize,
+    source: String, // "usc" or "rcw"
+    head: f64,
+    foot: f64,
+    two_column: bool,
     rules: IndexMap<String, Vec<String>>,
     notes: IndexMap<String, String>,
 }
@@ -104,21 +112,97 @@ fn round1(x: f64) -> f64 {
     format!("{:.1}", x).parse().unwrap()
 }
 
+fn load_encoded(path: &Path) -> (IndexMap<String, Vec<String>>, IndexMap<String, String>) {
+    let encoded: Json = serde_json::from_str(&read(path)).unwrap();
+    let rules = encoded["rules"].as_object().unwrap().iter()
+        .map(|(k, v)| (k.clone(), v.as_array().unwrap().iter().map(|c| c.as_str().unwrap().to_string()).collect()))
+        .collect();
+    let notes = encoded.get("notes").and_then(|v| v.as_object())
+        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())).collect())
+        .unwrap_or_default();
+    (rules, notes)
+}
+
 impl Site {
-    fn new() -> Site {
+    fn irs(here: &Path, root: &Path) -> Site {
+        let title: Json = serde_json::from_str(&read(&here.join("title26.json"))).unwrap();
+        let (rules, notes) = load_encoded(&here.join("encoded.json"));
+        let pages = title["pages"].as_u64().unwrap() as usize;
+        Site {
+            id: "irs".into(),
+            here: here.to_path_buf(),
+            root: root.to_path_buf(),
+            cache: here.join("cache"),
+            top: here.join("build"),
+            out: here.join("build").join("irs"),
+            presets_path: Some(here.join("presets.json")),
+            title,
+            pages,
+            source: "usc".into(),
+            head: HEAD,
+            foot: POINTS.1,
+            two_column: true,
+            rules,
+            notes,
+        }
+    }
+
+    fn state(here: &Path, root: &Path, code: &str, dir: &Path) -> Site {
+        let title: Json = serde_json::from_str(&read(&dir.join("code.json"))).unwrap();
+        let (rules, notes) = load_encoded(&dir.join("encoded.json"));
+        let pages = title["pages"].as_u64().unwrap() as usize;
+        let source = title.get("source").and_then(|v| v.as_str()).unwrap_or("rcw").to_string();
+        let head = title.get("head").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let foot = title.get("foot").and_then(|v| v.as_f64()).unwrap_or(POINTS.1);
+        let two_column = title.get("twoColumn").and_then(|v| v.as_bool()).unwrap_or(false);
+        let presets = dir.join("presets.json");
+        Site {
+            id: format!("state/{}", code),
+            here: here.to_path_buf(),
+            root: root.to_path_buf(),
+            cache: here.join("cache").join(code),
+            top: here.join("build"),
+            out: here.join("build").join("state").join(code),
+            presets_path: presets.exists().then_some(presets),
+            title,
+            pages,
+            source,
+            head,
+            foot,
+            two_column,
+            rules,
+            notes,
+        }
+    }
+
+    /// All configured editions: federal (`irs`) followed by each `site/state/<xx>/`.
+    fn editions() -> Vec<Site> {
         let here = PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
         let root = here.parent().unwrap().to_path_buf();
-        let title: Json = serde_json::from_str(&read(&here.join("title26.json"))).unwrap();
-        let encoded: Json = serde_json::from_str(&read(&here.join("encoded.json"))).unwrap();
-        let rules = encoded["rules"].as_object().unwrap().iter()
-            .map(|(k, v)| (k.clone(), v.as_array().unwrap().iter().map(|c| c.as_str().unwrap().to_string()).collect()))
-            .collect();
-        let notes = encoded["notes"].as_object().unwrap().iter()
-            .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())).collect();
-        Site {
-            cache: here.join("cache"), top: here.join("build"), out: here.join("build").join("irs"), pages: title["pages"].as_u64().unwrap() as usize,
-            here, root, title, rules, notes,
+        let mut out = vec![Site::irs(&here, &root)];
+        let states_dir = here.join("state");
+        if let Ok(entries) = std::fs::read_dir(&states_dir) {
+            let mut dirs: Vec<(String, PathBuf)> = entries.flatten()
+                .filter_map(|e| {
+                    let p = e.path();
+                    if p.is_dir() && p.join("code.json").exists() && p.join("encoded.json").exists() {
+                        Some((e.file_name().to_string_lossy().to_string(), p))
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            dirs.sort_by(|a, b| a.0.cmp(&b.0));
+            for (code, dir) in dirs {
+                out.push(Site::state(&here, &root, &code, &dir));
+            }
         }
+        out
+    }
+
+    fn matches_filter(&self, filter: &str) -> bool {
+        let f = filter.trim_matches('/');
+        self.id == f || self.id.strip_prefix("state/") == Some(f)
     }
 
     fn shelf(&self) -> Vec<String> {
@@ -157,8 +241,60 @@ impl Site {
         fail(format!("could not fetch {}", url))
     }
 
+    /// The edition's full PDF: fetched directly when single, or united from component title PDFs.
+    fn pdf_path(&self) -> PathBuf {
+        if let Some(url) = self.title.get("pdf").and_then(|v| v.as_str()) {
+            return self.fetched("title.pdf", url);
+        }
+        let pdfs = self.title.get("pdfs").and_then(|v| v.as_array())
+            .unwrap_or_else(|| fail(format!("{}: code config has neither pdf nor pdfs", self.id)));
+        let parts: Vec<PathBuf> = pdfs.iter()
+            .map(|p| self.fetched(p["name"].as_str().unwrap(), p["url"].as_str().unwrap()))
+            .collect();
+        if parts.len() == 1 {
+            return parts[0].clone();
+        }
+        let combined = self.cache.join("combined.pdf");
+        let stale = !combined.exists() || {
+            let out_m = std::fs::metadata(&combined).and_then(|m| m.modified()).ok();
+            parts.iter().any(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok() > out_m)
+        };
+        if stale {
+            let part = self.cache.join("combined.pdf.part");
+            let mut cmd = Command::new("pdfunite");
+            for p in &parts {
+                cmd.arg(p);
+            }
+            cmd.arg(&part);
+            run(&mut cmd);
+            std::fs::rename(&part, &combined).unwrap();
+        }
+        combined
+    }
+
     fn text_url(&self, chapter: &str) -> String {
         self.title["text"].as_str().unwrap().replace("{}", chapter)
+    }
+
+    /// For an RCW chapter code (e.g. "82A.04"), its 1-based `(first_page, last_page)` in `parts`.
+    fn chapter_pages(&self, chap: &str) -> (usize, usize) {
+        let parts = self.title["parts"].as_array().unwrap();
+        let idx = parts.iter().position(|p| p.get("chap").and_then(|v| v.as_str()) == Some(chap))
+            .unwrap_or_else(|| fail(format!("{}: no chapter {} in parts", self.id, chap)));
+        let first = parts[idx]["page"].as_u64().unwrap() as usize;
+        let last = if idx + 1 < parts.len() {
+            parts[idx + 1]["page"].as_u64().unwrap() as usize - 1
+        } else {
+            self.pages
+        };
+        (first, last)
+    }
+
+    fn rules_dirs(&self) -> Vec<String> {
+        if let Some(arr) = self.title.get("rulesDirs").and_then(|v| v.as_array()) {
+            return arr.iter().filter_map(|v| v.as_str().map(String::from)).collect();
+        }
+        vec!["rules/title26".to_string()]
     }
 }
 
@@ -174,7 +310,7 @@ struct Printed {
 type Run = (usize, usize);
 
 impl Printed {
-    fn new(pdf: &Path, first: usize, last: usize) -> Printed {
+    fn new(pdf: &Path, first: usize, last: usize, head: f64, foot: f64) -> Printed {
         let xml = run(Command::new("pdftotext").args(["-bbox", "-f", &first.to_string(), "-l", &last.to_string()]).arg(pdf).arg("-"));
         let word = re!(r#"<page |<word xMin="[\d.]+" yMin="[\d.]+" xMax="[\d.]+" yMax="[\d.]+">.*?</word>"#);
         let (mut words, mut owner, mut text) = (vec![], vec![], String::new());
@@ -187,18 +323,20 @@ impl Printed {
             // <word xMin="x0" yMin="y0" xMax="x1" yMax="y1">the word</word>, as the pattern has it
             let parts: Vec<&str> = m.splitn(9, '"').collect();
             let f = |i: usize| parts[i].parse::<f64>().unwrap();
+            let y0 = f(3);
             let y1 = f(7);
-            if y1 > HEAD {
-                // below the running head
+            if y1 > head && y0 < foot {
+                // below the running head and above the running footer
                 let said = &parts[8][1..parts[8].len() - "</word>".len()];
                 let n = if said.contains('&') {
-                    norm(&said.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\""))
+                    norm(&said.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+                        .replace("&quot;", "\"").replace("&apos;", "'"))
                 } else {
                     norm(said)
                 };
                 owner.extend(std::iter::repeat_n(words.len(), n.len()));
                 text += &n;
-                words.push((page, f(1), f(3), f(5), y1));
+                words.push((page, f(1), y0, f(5), y1));
             }
         }
         Printed { words, owner, text }
@@ -287,7 +425,13 @@ impl Printed {
                 }
             }
         }
-        if n.len() >= 30 { self.aligned(t(at), start) } else { None }
+        if n.len() >= 30 {
+            self.aligned(t(at), start)
+        } else if before.is_empty() && after.is_empty() {
+            self.find(t(at), start).map(|r| vec![r])
+        } else {
+            None
+        }
     }
 
     /// A rectangle for each printed line of the words holding letters a..z: [page - 1, x, y, w, h].
@@ -339,14 +483,25 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
         chapters.shift_remove(chapter);
         chapters.insert(chapter);
     }
-    let pages: Vec<PathBuf> = chapters.iter().map(|c| site.fetched(&format!("{}.htm", c), &site.text_url(c))).collect();
     let mut text: BTreeMap<String, Json> = BTreeMap::new();
-    for sections in parallel(&pages, |page| usc::sections(&read(page))) {
-        text.extend(sections);
+    if site.source == "rcw" {
+        let ranges: Vec<(usize, usize)> = chapters.iter().map(|c| site.chapter_pages(c)).collect();
+        for sections in parallel(&ranges, |&(first, last)| rcw::sections(pdf, first, last, site.foot)) {
+            text.extend(sections);
+        }
+    } else {
+        let pages: Vec<PathBuf> = chapters.iter().map(|c| site.fetched(&format!("{}.htm", c), &site.text_url(c))).collect();
+        for sections in parallel(&pages, |page| usc::sections(&read(page))) {
+            text.extend(sections);
+        }
     }
     let mut starts: Vec<usize> = text.values().map(|s| s["page"].as_u64().unwrap() as usize).collect();
     starts.sort();
-    let place_re = re!(r"^(\d+[A-Z]*)((?:\([^)]+\))*)$");
+    let place_re = if site.source == "rcw" {
+        re!(r"^(\d+[A-Z]?\.\d+[A-Z]?\.\d+[A-Z]?)((?:\([^)]+\))*)$")
+    } else {
+        re!(r"^(\d+[A-Z]*)((?:\([^)]+\))*)$")
+    };
     // the section a cite is under: its own, or, for a provision set out as a note, the file's
     let section = |path: &str, place: &str| -> Option<String> {
         match place_re.captures(place) {
@@ -359,12 +514,12 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
         .flat_map(|f| f.blocks.iter().flat_map(|b| &b.cites).filter_map(|c| section(&f.path, &c.place)))
         .filter(|number| text.contains_key(number)).collect();
     let cited: Vec<String> = cited.into_iter().collect();
-    let read = parallel(&cited, |number| {
+    let read_printed = parallel(&cited, |number| {
         let page = text[number]["page"].as_u64().unwrap() as usize;
         let after = starts.iter().find(|&&s| s > page).copied().unwrap_or(site.pages);
-        Printed::new(pdf, page, (after + 1).min(page + 40).min(site.pages))
+        Printed::new(pdf, page, (after + 1).min(page + 40).min(site.pages), site.head, site.foot)
     });
-    let printed: BTreeMap<String, Printed> = cited.into_iter().zip(read).collect();
+    let printed: BTreeMap<String, Printed> = cited.into_iter().zip(read_printed).collect();
     let mut found: IndexMap<String, Passage> = IndexMap::new();
     let mut out = vec![];
     for f in files {
@@ -405,7 +560,13 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
                             fail(format!("{}: section {} has no {}", at_where, number, path))
                         };
                         let title: String = sec["title"].as_str().unwrap().chars().take(30).collect();
-                        let head = p.find(&format!("{} {}", number, title), 0).unwrap_or((0, 0));
+                        let head = if site.source == "rcw" {
+                            p.find(&format!("RCW {} {}", number, title), 0)
+                                .or_else(|| p.find(&format!("RCW {}", number), 0))
+                                .unwrap_or((0, 0))
+                        } else {
+                            p.find(&format!("{} {}", number, title), 0).unwrap_or((0, 0))
+                        };
                         let Some(runs) = p.placed(paras, at, head.1) else {
                             fail(format!("{}: not printed as the text has it", at_where))
                         };
@@ -435,10 +596,11 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
         }
         out.push((f, all_links));
     }
-    // the passages in the order they are printed: by page, column, and how far down
+    // the passages in the order they are printed: by page, column (for two-column codes), and how far down
+    let two_col = site.two_column;
     let first_rect = |p: &Passage| -> (i64, bool, f64) {
         let w = p.wash[0].as_array().unwrap();
-        (w[0].as_i64().unwrap(), w[1].as_f64().unwrap() > 425.0, w[2].as_f64().unwrap())
+        (w[0].as_i64().unwrap(), two_col && w[1].as_f64().unwrap() > 425.0, w[2].as_f64().unwrap())
     };
     let mut order: Vec<usize> = (0..found.len()).collect();
     order.sort_by(|&a, &b| first_rect(&found[a]).partial_cmp(&first_rect(&found[b])).unwrap());
@@ -567,7 +729,7 @@ fn pictures(site: &Site, pdf: &Path) {
         }
         parallel(&full, |(sheet, path)| save_webp(sheet, path));
         for &(_, last) in group {
-            println!("pictures through page {}", last);
+            println!("{}: pictures through page {}", site.id, last);
         }
     }
 }
@@ -581,13 +743,13 @@ fn chunks(site: &Site, pdf: &Path) {
         run(Command::new("pdftocairo").args(["-pdf", "-f", &first.to_string(), "-l", &last.to_string()]).arg(pdf)
             .arg(site.out.join(format!("c{:03}.pdf", (first - 1) / CHUNK))));
         if ((first - 1) / CHUNK).is_multiple_of(40) {
-            println!("PDF through page {}", last);
+            println!("{}: PDF through page {}", site.id, last);
         }
     });
 }
 
-/// The words of every page, for the search: a page to a line, the sections its running head
-/// names, a tab, and the text under the head, as poppler reads it (a word broken over two lines
+/// The words of every page, for the search: a page to a line, the sections or chapter its running
+/// head/footer names, a tab, and the body text, as poppler reads it (a word broken over two lines
 /// made whole again), with the dots that lead across a table to a number made one, and the
 /// printer's quotes and dashes made plain.
 fn texts(site: &Site, pdf: &Path) {
@@ -600,17 +762,25 @@ fn texts(site: &Site, pdf: &Path) {
             text.split('\u{c}').take(n).map(|s| s.to_string()).collect::<Vec<String>>()
         })
     };
-    // the head and the body, read at once
-    let (heads, bodies) = (band(0.0, HEAD), band(HEAD, POINTS.1 - HEAD));
+    let (heads, bodies) = if site.source == "rcw" {
+        (band(site.foot, POINTS.1 - site.foot), band(site.head, site.foot - site.head))
+    } else {
+        (band(0.0, site.head), band(site.head, POINTS.1 - site.head))
+    };
     let (heads, bodies) = (heads.join().unwrap(), bodies.join().unwrap());
     let sections = re!(r"(§+)\s*");
+    let rcw_head = re!(r"(?:Chapter\s+\d+[A-Z]?\.\d+[A-Z]?\s+RCW|Title\s+\d+[A-Z]?\s+RCW)");
     let dots = re!(r"\.{3,}(?: ?\.)*");
     let space = re!(r"\s+");
     let quotes = re!("\u{2018}\u{2018}|\u{2019}\u{2019}");
     let mut lines = vec![];
     for (head, body) in heads.iter().zip(&bodies) {
-        let head: Vec<&str> = head.split('\n').filter(|w| w.contains('§')).collect();
-        let head = sections.replace_all(&head.join(" "), "$1 ").to_string();
+        let head = if site.source == "rcw" {
+            rcw_head.find(head).map(|m| space.replace_all(m.as_str(), " ").into_owned()).unwrap_or_default()
+        } else {
+            let h: Vec<&str> = head.split('\n').filter(|w| w.contains('§')).collect();
+            sections.replace_all(&h.join(" "), "$1 ").to_string()
+        };
         let body = dots.replace_all(body, " ... ");
         let body = space.replace_all(&body, " ");
         let body = quotes.replace_all(bracton::text::strip(&body), "\"").to_string();
@@ -629,28 +799,27 @@ fn texts(site: &Site, pdf: &Path) {
     }
 }
 
-/// A short hash of built files, to put in the address they are asked for at.
 /// A build from before the edition moved under irs/: what it made (the pictures, the PDFs, the text
 /// of the pages, which take long to make again) is moved there, rather than made again beside it.
-fn moved_under(site: &Site) {
-    if site.out.exists() || !site.top.exists() {
+fn moved_under(top: &Path, irs: &Path) {
+    if irs.exists() || !top.exists() || top.join("state").exists() {
         return;
     }
-    std::fs::create_dir_all(&site.out).unwrap();
-    for entry in std::fs::read_dir(&site.top).unwrap().flatten() {
+    std::fs::create_dir_all(irs).unwrap();
+    for entry in std::fs::read_dir(top).unwrap().flatten() {
         let from = entry.path();
-        if from == site.out {
+        if from == irs {
             continue;
         }
-        let to = site.out.join(entry.file_name());
+        let to = irs.join(entry.file_name());
         std::fs::rename(&from, &to).unwrap_or_else(|e| fail(format!("{} to {}: {}", from.display(), to.display(), e)));
     }
 }
 
-fn stamp(site: &Site, names: &[&str]) -> String {
+fn stamp_in(dir: &Path, names: &[&str]) -> String {
     let mut h = Sha256::new();
     for name in names {
-        h.update(std::fs::read(site.out.join(name)).unwrap_or_else(|e| fail(format!("{}: {}", name, e))));
+        h.update(std::fs::read(dir.join(name)).unwrap_or_else(|e| fail(format!("{}: {}", name, e))));
     }
     h.finalize().iter().map(|b| format!("{:02x}", b)).collect::<String>()[..10].to_string()
 }
@@ -660,23 +829,8 @@ fn sorted_in(dir: &Path, ext: &str) -> Vec<PathBuf> {
     bracton::fs::files_in(dir).into_iter().filter(|p| p.extension() == Some(OsStr::new(ext))).collect()
 }
 
-/// What the browser works the ledgers out on: the interpreter, compiled to WebAssembly, and the files
-/// it reads: the rules they ask of, what was published that they rest on (the price indexes and
-/// the Tax Table), and the project file that roots them: each file's text by its path, as JSON,
-/// which any host serves.
-fn engine(site: &Site) {
-    let root = &site.root;
-    let mut files = sorted_in(&root.join("rules").join("title26"), "brac");
-    files.push(root.join("bracton.toml"));
-    let published = root.join("cases").join("title26");
-    files.extend(sorted_in(&published.join("price_indexes"), "csv"));
-    files.push(published.join("tax_tables.brac"));
-    files.extend(sorted_in(&published.join("tax_tables"), "csv"));
-    let mut texts = Map::new();
-    for f in files {
-        texts.insert(f.strip_prefix(root).unwrap().to_string_lossy().to_string(), json!(read(&f)));
-    }
-    write(&site.out.join("engine.json"), Json::Object(texts).to_string());
+/// Compile the WebAssembly interpreter once for all editions.
+fn compile_wasm(root: &Path) -> PathBuf {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     // what cargo says it built, wherever its target directory is; its warnings and errors as usual
     let built = Command::new(cargo).current_dir(root)
@@ -686,51 +840,118 @@ fn engine(site: &Site) {
     if !built.status.success() {
         fail("the interpreter did not build for wasm32-unknown-unknown: rustup target add wasm32-unknown-unknown");
     }
-    let wasm = String::from_utf8_lossy(&built.stdout).lines()
+    String::from_utf8_lossy(&built.stdout).lines()
         .filter_map(|line| serde_json::from_str::<Json>(line).ok())
         .filter(|m| m["reason"] == "compiler-artifact" && m["target"]["name"] == "bracton_engine")
         .flat_map(|m| m["filenames"].as_array().cloned().unwrap_or_default())
         .filter_map(|f| f.as_str().map(PathBuf::from))
         .find(|f| f.extension() == Some(OsStr::new("wasm")))
-        .unwrap_or_else(|| fail("cargo built no bracton_engine.wasm"));
-    std::fs::copy(&wasm, site.out.join("engine.wasm")).unwrap_or_else(|e| fail(format!("{}: {}", wasm.display(), e)));
+        .unwrap_or_else(|| fail("cargo built no bracton_engine.wasm"))
 }
 
-fn main() {
-    let argv: Vec<String> = std::env::args().skip(1).collect();
-    let mut site = Site::new();
-    if let Some(i) = argv.iter().position(|a| a == "--check") {
-        // each cite of those files against the printed text, and nothing built
-        let cwd = std::env::current_dir().unwrap();
-        let wanted: Vec<String> = argv[i + 1..].iter().map(|f| {
-            let p = if site.root.join(f).exists() { site.root.join(f) } else { cwd.join(f) };
-            let p = bracton::fs::resolve(&p);
-            p.strip_prefix(&site.root).map(|r| r.to_string_lossy().to_string()).unwrap_or_else(|_| f.clone())
-        }).collect();
-        let missing: Vec<&String> = wanted.iter().filter(|f| !site.rules.contains_key(*f)).collect();
-        if !missing.is_empty() {
-            fail(format!("not in rules in site/encoded.json: {}",
-                missing.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")));
+/// What the browser works the ledgers out on: the interpreter, compiled to WebAssembly, and the files
+/// it reads: the rules they ask of, what was published that they rest on, and the project file that
+/// roots them: each file's text by its path, as JSON, which any host serves.
+fn engine(site: &Site, wasm: &Path) {
+    let root = &site.root;
+    let mut files: Vec<PathBuf> = vec![];
+    for dir in site.rules_dirs() {
+        let p = root.join(&dir);
+        if p.exists() {
+            files.extend(sorted_in(&p, "brac"));
         }
-        site.rules.retain(|f, _| wanted.contains(f));
-        let pdf = site.fetched("title.pdf", site.title["pdf"].as_str().unwrap());
-        let (files, passages) = located(&site, &pdf);
-        let cites: usize = files.iter().flat_map(|(_, ls)| ls).map(|l| l.len()).sum();
-        println!("{} cites, {} passages, all found as printed", cites, passages.len());
-        return;
     }
-    moved_under(&site);
+    files.push(root.join("bracton.toml"));
+    if site.id == "irs" {
+        let published = root.join("cases").join("title26");
+        files.extend(sorted_in(&published.join("price_indexes"), "csv"));
+        files.push(published.join("tax_tables.brac"));
+        files.extend(sorted_in(&published.join("tax_tables"), "csv"));
+    }
+    let mut texts = Map::new();
+    for f in files {
+        texts.insert(f.strip_prefix(root).unwrap().to_string_lossy().to_string(), json!(read(&f)));
+    }
+    write(&site.out.join("engine.json"), Json::Object(texts).to_string());
+    std::fs::copy(wasm, site.out.join("engine.wasm")).unwrap_or_else(|e| fail(format!("{}: {}", wasm.display(), e)));
+}
+
+/// Render `site/page.html` for an edition: for `irs`, exact existing HTML; for other editions,
+/// substitute head metadata, brand link, aria labels, and Contribute copy from `code.json`.
+fn render_page(site: &Site) -> String {
+    let mut page = read(&site.here.join("page.html"));
+    if site.id != "irs" {
+        let page_title = site.title["pageTitle"].as_str().unwrap_or("Bracton");
+        let desc = site.title["description"].as_str().unwrap_or("");
+        let canonical = site.title["canonical"].as_str().unwrap_or("https://bractonlang.org/");
+        let home = site.title["home"].as_str().unwrap_or("../../");
+        let short_title = site.title["shortTitle"].as_str().unwrap_or(site.title["title"].as_str().unwrap_or("Code"));
+        let code_name = site.title["name"].as_str().unwrap_or(short_title);
+        page = page
+            .replace(
+                "<title>Formalizing the Internal Revenue Code in Bracton</title>",
+                &format!("<title>{}</title>", page_title),
+            )
+            .replace(
+                "Every page of the Internal Revenue Code along with its formal encoding in the Bracton language.",
+                desc,
+            )
+            .replace("https://bractonlang.org/irs/", canonical)
+            .replace(
+                "Formalizing the Internal Revenue Code in Bracton",
+                page_title,
+            )
+            .replace(
+                r#"<a class="name" href="../" title="Bracton, the front page">Title 26 <span>with Bracton</span></a>"#,
+                &format!(r#"<a class="name" href="{}" title="Bracton, the front page">{} <span>with Bracton</span></a>"#, home, short_title),
+            )
+            .replace(
+                "Show an example ledger: one of IRS Direct File's test scenarios, its answers filled in",
+                &format!("Show an example ledger for {}, its answers filled in", short_title),
+            )
+            .replace(
+                "Help to encode Title 26 of the U.S. Code into Bracton!",
+                &format!("Help to encode {} ({}) into Bracton!", short_title, code_name),
+            )
+            .replace(
+                "Title 26 of the United States Code, page by page, with Bracton laid beside the pages it encodes",
+                &format!("{}, page by page, with Bracton laid beside the pages it encodes", short_title),
+            )
+            .replace(
+                "Every page of Title 26 laid out in rows under its title",
+                &format!("Every page of {} laid out in rows under its title", short_title),
+            );
+    }
+    for name in ["data.js", "plane.js", "find.js"] {
+        page = page.replace(&format!("<script src=\"{}\">", name), &format!("<script src=\"{}?v={}\">", name, stamp_in(&site.out, &[name])));
+    }
+    for name in ["favicon.svg", "favicon.png"] {
+        page = page.replace(&format!("href=\"{}\"", name), &format!("href=\"{}?v={}\"", name, stamp_in(&site.out, &[name])));
+    }
+    format!(
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
+         <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n\
+         <style>body{{margin:0}}[hidden]{{display:none!important}}</style>\n{}</body>\n</html>\n",
+        page.replacen("</style>\n", "</style>\n</head>\n<body>\n", 1)
+    )
+}
+
+fn build_edition(site: &Site, wasm: &Path, images: bool) {
     std::fs::create_dir_all(&site.out).unwrap();
-    let pdf = site.fetched("title.pdf", site.title["pdf"].as_str().unwrap());
-    let (files, passages) = located(&site, &pdf);
-    let images = argv.iter().any(|a| a == "--images");
+    let pdf = site.pdf_path();
+    let (files, passages) = located(site, &pdf);
     let shelf = site.shelf();
     if images || !shelf.iter().all(|f| site.out.join(f).exists()) {
-        texts(&site, &pdf);
+        texts(site, &pdf);
     }
     let mut data = Map::new();
     for k in ["edition", "title", "name", "pages", "subtitles", "parts"] {
         data.insert(k.into(), site.title[k].clone());
+    }
+    for k in ["cols", "defaultYear", "storagePrefix", "orient"] {
+        if let Some(v) = site.title.get(k) {
+            data.insert(k.into(), v.clone());
+        }
     }
     let stubs: BTreeSet<&String> = files.iter().flat_map(|(f, _)| &f.stubs).collect();
     data.insert("files".into(), files_json(&files));
@@ -738,10 +959,13 @@ fn main() {
     data.insert("levels".into(), levels_json());
     data.insert("chunk".into(), json!(CHUNK));
     data.insert("points".into(), json!([POINTS.0 as i64, POINTS.1 as i64]));
-    data.insert("head".into(), json!(HEAD as i64));
+    data.insert("head".into(), json!(site.head as i64));
+    if site.foot < POINTS.1 {
+        data.insert("foot".into(), json!(site.foot as i64));
+    }
     data.insert("stubs".into(), json!(stubs));
     let shelf_names: Vec<&str> = shelf.iter().map(|s| s.as_str()).collect();
-    data.insert("text".into(), json!({"per": TEXT, "files": shelf.len(), "v": stamp(&site, &shelf_names)}));
+    data.insert("text".into(), json!({"per": TEXT, "files": shelf.len(), "v": stamp_in(&site.out, &shelf_names)}));
     for name in ["plane.js", "find.js", "engine.js"] {
         write(&site.out.join(name), read(&site.here.join(name)));
     }
@@ -749,9 +973,12 @@ fn main() {
     for name in ["favicon.svg", "favicon.png"] {
         std::fs::copy(site.here.join(name), site.out.join(name)).unwrap_or_else(|e| fail(format!("{}: {}", name, e)));
     }
-    engine(&site);
+    engine(site, wasm);
     // the form's presets: the list in the data, each scenario's answers fetched when it is chosen
-    let presets: Json = serde_json::from_str(&read(&site.here.join("presets.json"))).unwrap();
+    let presets: Json = match &site.presets_path {
+        Some(p) => serde_json::from_str(&read(p)).unwrap(),
+        None => json!([]),
+    };
     write(&site.out.join("presets.json"), presets.to_string());
     // A host may let a browser keep a file a while (GitHub Pages: ten minutes), so each is asked for
     // at an address that changes with what is in it: the page names the scripts and data so, and
@@ -759,41 +986,33 @@ fn main() {
     // and how many bytes of it the page fetches, for the bar that shows it coming as the page opens
     let bytes: u64 = ["engine.wasm", "engine.json"].iter()
         .map(|n| std::fs::metadata(site.out.join(n)).unwrap_or_else(|e| fail(format!("{}: {}", n, e))).len()).sum();
-    data.insert("engine".into(), json!({"v": stamp(&site, &["engine.js", "engine.json", "engine.wasm"]), "bytes": bytes}));
-    let list: Vec<Json> = presets.as_array().unwrap().iter()
-        .map(|p| json!({"name": p["name"], "status": p["status"], "tax": p["tax"]})).collect();
-    data.insert("presets".into(), json!({"v": stamp(&site, &["presets.json"]), "list": list}));
+    let mut eng = json!({"v": stamp_in(&site.out, &["engine.js", "engine.json", "engine.wasm"]), "bytes": bytes});
+    if let Some(entry) = site.title.get("entry") {
+        eng["entry"] = entry.clone();
+    }
+    if let Some(dirs) = site.title.get("rulesDirs") {
+        eng["rulesDirs"] = dirs.clone();
+    }
+    data.insert("engine".into(), eng);
+    let list: Vec<Json> = presets.as_array().unwrap().iter().map(|p| {
+        let mut m = json!({"name": p["name"], "status": p["status"], "tax": p["tax"]});
+        if let Some(label) = p.get("label") {
+            m["label"] = label.clone();
+        }
+        m
+    }).collect();
+    let mut presets_meta = json!({"v": stamp_in(&site.out, &["presets.json"]), "list": list});
+    if let Some(featured) = site.title.get("featured") {
+        presets_meta["featured"] = featured.clone();
+    }
+    data.insert("presets".into(), presets_meta);
     write(&site.out.join("data.js"), format!("window.CODE = {};\n", Json::Object(data)));
-    let mut page = read(&site.here.join("page.html"));
-    for name in ["data.js", "plane.js", "find.js"] {
-        page = page.replace(&format!("<script src=\"{}\">", name), &format!("<script src=\"{}?v={}\">", name, stamp(&site, &[name])));
-    }
-    for name in ["favicon.svg", "favicon.png"] {
-        page = page.replace(&format!("href=\"{}\"", name), &format!("href=\"{}?v={}\"", name, stamp(&site, &[name])));
-    }
-    write(&site.out.join("index.html"), format!(
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
-         <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n\
-         <style>body{{margin:0}}[hidden]{{display:none!important}}</style>\n{}</body>\n</html>\n",
-        page.replacen("</style>\n", "</style>\n</head>\n<body>\n", 1)));
-    write(&site.top.join(".nojekyll"), "");
-    // the front page: the README, with the ways on to the edition, the primer and the source
-    for name in ["favicon.svg", "favicon.png"] {
-        std::fs::copy(site.out.join(name), site.top.join(name)).unwrap_or_else(|e| fail(format!("{}: {}", name, e)));
-    }
-    // the picture a link to any of them shows: pages of the title beside their Bracton
-    std::fs::copy(site.here.join("og.jpg"), site.top.join("og.jpg")).unwrap_or_else(|e| fail(format!("og.jpg: {}", e)));
-    let icon = |name: &str| format!("{}?v={}", name, stamp(&site, &[name]));
-    write(&site.top.join("index.html"), landing::front(&read(&site.root.join("README.md")), &icon("favicon.svg"), &icon("favicon.png")));
-    // the primer, from primer.md as it is now, with its contents at the top
-    std::fs::create_dir_all(site.top.join("primer")).unwrap();
-    let up = |name: &str| format!("../{}", icon(name));
-    write(&site.top.join("primer").join("index.html"), landing::primer(&read(&site.root.join("primer.md")), &up("favicon.svg"), &up("favicon.png")));
+    write(&site.out.join("index.html"), render_page(site));
     if images || !site.out.join(format!("a{}_0.webp", WIDTHS[0])).exists() {
-        pictures(&site, &pdf);
+        pictures(site, &pdf);
     }
     if images || !site.out.join("c000.pdf").exists() {
-        chunks(&site, &pdf);
+        chunks(site, &pdf);
     }
     let mut sizes: BTreeMap<&str, u64> = BTreeMap::new();
     let mut count = 0;
@@ -809,6 +1028,91 @@ fn main() {
         *sizes.entry(kind).or_default() += e.metadata().map(|m| m.len()).unwrap_or(0);
     }
     let pages: BTreeSet<i64> = passages.iter().flat_map(|p| p["wash"].as_array().unwrap().iter().map(|r| r[0].as_i64().unwrap())).collect();
-    println!("{} passages on {} pages; {} in {} files", passages.len(), pages.len(),
+    println!("{}: {} passages on {} pages; {} in {} files", site.id, passages.len(), pages.len(),
         sizes.iter().map(|(k, v)| format!("{} {:.1} MB", k, *v as f64 / 1e6)).collect::<Vec<_>>().join(", "), count);
+}
+
+fn main() {
+    let argv: Vec<String> = std::env::args().skip(1).collect();
+    let mut editions = Site::editions();
+    let root = editions[0].root.clone();
+    let here = editions[0].here.clone();
+    let top = editions[0].top.clone();
+
+    if let Some(i) = argv.iter().position(|a| a == "--check") {
+        // each cite of those files against the printed text, and nothing built
+        let cwd = std::env::current_dir().unwrap();
+        let wanted: Vec<String> = argv[i + 1..].iter().map(|f| {
+            let p = if root.join(f).exists() { root.join(f) } else { cwd.join(f) };
+            let p = bracton::fs::resolve(&p);
+            p.strip_prefix(&root).map(|r| r.to_string_lossy().to_string()).unwrap_or_else(|_| f.clone())
+        }).collect();
+        let missing: Vec<&String> = wanted.iter()
+            .filter(|f| !editions.iter().any(|e| e.rules.contains_key(*f)))
+            .collect();
+        if !missing.is_empty() {
+            fail(format!("not in rules in any edition's encoded.json: {}",
+                missing.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")));
+        }
+        let mut total_cites = 0usize;
+        let mut total_passages = 0usize;
+        for site in &mut editions {
+            site.rules.retain(|f, _| wanted.contains(f));
+            if site.rules.is_empty() {
+                continue;
+            }
+            let pdf = site.pdf_path();
+            let (files, passages) = located(site, &pdf);
+            let cites: usize = files.iter().flat_map(|(_, ls)| ls).map(|l| l.len()).sum();
+            total_cites += cites;
+            total_passages += passages.len();
+        }
+        println!("{} cites, {} passages, all found as printed", total_cites, total_passages);
+        return;
+    }
+
+    let only: Vec<String> = argv.windows(2).filter(|w| w[0] == "--only").map(|w| w[1].clone()).collect();
+    let images = argv.iter().any(|a| a == "--images");
+    if only.is_empty() {
+        moved_under(&top, &top.join("irs"));
+    }
+    std::fs::create_dir_all(&top).unwrap();
+    let wasm = compile_wasm(&root);
+
+    let selected: Vec<&Site> = if only.is_empty() {
+        editions.iter().collect()
+    } else {
+        let s: Vec<&Site> = editions.iter().filter(|e| only.iter().any(|f| e.matches_filter(f))).collect();
+        if s.is_empty() {
+            let avail: Vec<&str> = editions.iter().map(|e| e.id.as_str()).collect();
+            fail(format!("unknown edition {:?} (available: {})", only, avail.join(", ")));
+        }
+        s
+    };
+
+    for site in selected {
+        build_edition(site, &wasm, images);
+    }
+
+    // the front page: the README, with the ways on to the editions, the primer and the source
+    let states: Vec<landing::StateLink> = editions.iter()
+        .filter(|e| e.id.starts_with("state/"))
+        .map(|e| landing::StateLink {
+            path: format!("{}/", e.id),
+            title: e.title["title"].as_str().unwrap_or(&e.id).to_string(),
+            note: e.title["name"].as_str().unwrap_or("").to_string(),
+        })
+        .collect();
+    write(&top.join(".nojekyll"), "");
+    for name in ["favicon.svg", "favicon.png"] {
+        std::fs::copy(here.join(name), top.join(name)).unwrap_or_else(|e| fail(format!("{}: {}", name, e)));
+    }
+    // the picture a link to any of them shows: pages of the title beside their Bracton
+    std::fs::copy(here.join("og.jpg"), top.join("og.jpg")).unwrap_or_else(|e| fail(format!("og.jpg: {}", e)));
+    let icon = |name: &str| format!("{}?v={}", name, stamp_in(&top, &[name]));
+    write(&top.join("index.html"), landing::front(&read(&root.join("README.md")), &icon("favicon.svg"), &icon("favicon.png"), &states));
+    // the primer, from primer.md as it is now, with its contents at the top
+    std::fs::create_dir_all(top.join("primer")).unwrap();
+    let up = |name: &str| format!("../{}", icon(name));
+    write(&top.join("primer").join("index.html"), landing::primer(&read(&root.join("primer.md")), &up("favicon.svg"), &up("favicon.png"), &states));
 }
