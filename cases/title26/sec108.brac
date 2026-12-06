@@ -1,0 +1,605 @@
+case sec108 "Section 108: income from discharge of indebtedness"
+# Hand-worked cases from 26 U.S.C. 108 (2024 edition), its statutory notes (Pub. L. 96-589,
+# 98-369, 99-514, 101-508, 103-66, 105-34, 107-134, 108-357, 110-142, 111-5, 111-148, 114-113,
+# 115-97, 116-260, 117-2), and coordination with sections 61 and 62.
+
+use rules.title26.sec61
+use rules.title26.sec62
+use rules.title26.sec108
+
+# ---- baseline: solvent taxpayer with no exclusion, stub ignored, nonrecourse debt (d)(1)(B)
+
+# solvent individual with $10,000 credit card discharge and no exclusion: fully included
+event individual(ana) on 2025-04-15 attested by ana
+event income_item(ana, 2024, discharge_of_indebtedness, card_bank) = $10,000 on 2025-04-15 attested by ana
+event liabilities_before_discharge_108(ana, 2024, card_bank) = $50,000 on 2025-04-15 attested by ana
+event assets_fmv_before_discharge_108(ana, 2024, card_bank) = $80,000 on 2025-04-15 attested by ana
+expect no excluded_under(ana, 2024, discharge_of_indebtedness, card_bank, sec108)
+expect gross_income(ana, 2024) = $10,000
+expect adjusted_gross_income(ana, 2024) = $10,000
+
+# stub assumption for :sec108 is ignored now that section 108 is encoded
+event income_item(ana, 2023, discharge_of_indebtedness, card_2023) = $5,000 on 2024-04-15 attested by ana
+assume excluded_by(ana, 2023, discharge_of_indebtedness, card_2023, :sec108) = $5,000
+expect no excluded_under(ana, 2023, discharge_of_indebtedness, card_2023, sec108)
+expect gross_income(ana, 2023) = $5,000
+
+# (d)(1)(B): nonrecourse debt (property held subject to debt) qualifies for insolvency exclusion
+event income_item(ana, 2022, discharge_of_indebtedness, nonrecourse_note) = $20,000 on 2023-04-15 attested by ana
+event holds_property_subject_to_108d1(ana, 2022, nonrecourse_note) on 2023-04-15 attested by ana
+event liabilities_before_discharge_108(ana, 2022, nonrecourse_note) = $120,000 on 2023-04-15 attested by ana
+event assets_fmv_before_discharge_108(ana, 2022, nonrecourse_note) = $100,000 on 2023-04-15 attested by ana
+expect indebtedness_of_taxpayer_108(ana, 2022, nonrecourse_note)
+expect excluded_108a1B(ana, 2022, nonrecourse_note) = $20,000
+expect gross_income(ana, 2022) = $0
+
+# ---- (a)(1)(A) title 11 bankruptcy, (a)(2)(A) precedence, and (d)(8) section 1398 estate
+
+# title 11 discharge of $75,000 when solvent ($100k assets, $80k liabilities): full $75,000 excluded;
+# title 11 takes precedence over insolvency and QPRI
+event individual(ben) on 2025-04-15 attested by ben
+event income_item(ben, 2024, discharge_of_indebtedness, bk_debt) = $75,000 on 2025-04-15 attested by ben
+event title_11_discharge_108(ben, 2024, bk_debt) on 2025-04-15 attested by ben
+event liabilities_before_discharge_108(ben, 2024, bk_debt) = $80,000 on 2025-04-15 attested by ben
+event assets_fmv_before_discharge_108(ben, 2024, bk_debt) = $100,000 on 2025-04-15 attested by ben
+event qpri_acquisition_debt_108h(ben, 2024, bk_debt) = $200,000 on 2025-04-15 attested by ben
+event nol_current_108b(ben, 2024) = $40,000 on 2025-04-15 attested by ben
+expect excluded_108a1A(ben, 2024, bk_debt) = $75,000
+expect no excluded_108a1B(ben, 2024, bk_debt)
+expect no excluded_108a1E(ben, 2024, bk_debt)
+expect gross_income(ben, 2024) = $0
+expect total_for_108b(ben, 2024) = $75,000
+expect reduced_nol_current_108b(ben, 2024) = $40,000
+expect unabsorbed_cod_108b(ben, 2024) = $35,000
+
+# (d)(8): individual in section 1398 chapter 7 bankruptcy case: COD excluded, but estate (not individual) reduces attributes
+event income_item(ben, 2023, discharge_of_indebtedness, ch7_debt) = $50,000 on 2024-04-15 attested by ben
+event title_11_discharge_108(ben, 2023, ch7_debt) on 2024-04-15 attested by ben
+event section_1398_case_108d8(ben, 2023) on 2024-04-15 attested by ben
+event nol_current_108b(ben, 2023) = $30,000 on 2024-04-15 attested by ben
+expect excluded_108a1A(ben, 2023, ch7_debt) = $50,000
+expect gross_income(ben, 2023) = $0
+expect no total_for_108b(ben, 2023)
+expect no reduced_nol_108b(ben, 2023)
+
+# ---- (a)(1)(B), (a)(3), (d)(3) insolvency
+
+# insolvent by $40,000 ($150,000 liabilities, $110,000 assets), $65,000 discharged: $40,000 excluded, $25,000 included
+event individual(cal) on 2025-04-15 attested by cal
+event income_item(cal, 2024, discharge_of_indebtedness, lender_1) = $65,000 on 2025-04-15 attested by cal
+event liabilities_before_discharge_108(cal, 2024, lender_1) = $150,000 on 2025-04-15 attested by cal
+event assets_fmv_before_discharge_108(cal, 2024, lender_1) = $110,000 on 2025-04-15 attested by cal
+expect insolvency_108d3(cal, 2024, lender_1) = $40,000
+expect excluded_108a1B(cal, 2024, lender_1) = $40,000
+expect gross_income(cal, 2024) = $25,000
+expect adjusted_gross_income(cal, 2024) = $25,000
+
+# two discharges in one year with different immediately-before balance sheets:
+# debt_a: $30k discharged, insolvent by $50k -> $30k excluded
+# debt_b (later, after debt_a reduced liabilities): $25k discharged, insolvent by $20k -> $20k excluded, $5k included
+event income_item(cal, 2023, discharge_of_indebtedness, debt_a) = $30,000 on 2024-04-15 attested by cal
+event liabilities_before_discharge_108(cal, 2023, debt_a) = $150,000 on 2024-04-15 attested by cal
+event assets_fmv_before_discharge_108(cal, 2023, debt_a) = $100,000 on 2024-04-15 attested by cal
+event income_item(cal, 2023, discharge_of_indebtedness, debt_b) = $25,000 on 2024-04-15 attested by cal
+event liabilities_before_discharge_108(cal, 2023, debt_b) = $120,000 on 2024-04-15 attested by cal
+event assets_fmv_before_discharge_108(cal, 2023, debt_b) = $100,000 on 2024-04-15 attested by cal
+expect excluded_108a1B(cal, 2023, debt_a) = $30,000
+expect excluded_108a1B(cal, 2023, debt_b) = $20,000
+expect total_for_108b(cal, 2023) = $50,000
+expect gross_income(cal, 2023) = $5,000
+
+# ---- (b) full 7-step tax attribute reduction waterfall, (b)(5) election, S corp, historical rates
+
+# 2024 full waterfall: $200,000 excluded in title 11;
+# (A) current NOL $20k + carryover $10k = $30k (rem $170k)
+# (B) GBC $10k absorbs $30k at 33-1/3c/$1 (rem $140k)
+# (C) MTC $5k absorbs $15k at 33-1/3c/$1 (rem $125k)
+# (D) current cap loss $15k + carryover $10k = $25k (rem $100k)
+# (E) property basis $40k (rem $60k)
+# (F) PAL $20k (rem $40k), then PAC $5k absorbs $15k (rem $25k)
+# (G) FTC $5k absorbs $15k (rem $10k unabsorbed "black hole" COD)
+event corporation(dee_corp) on 2025-04-15 attested by dee_corp
+event income_item(dee_corp, 2024, discharge_of_indebtedness, bondholders) = $200,000 on 2025-04-15 attested by dee_corp
+event title_11_discharge_108(dee_corp, 2024, bondholders) on 2025-04-15 attested by dee_corp
+event nol_current_108b(dee_corp, 2024) = $20,000 on 2025-04-15 attested by dee_corp
+event nol_carryover_108b(dee_corp, 2024) = $10,000 on 2025-04-15 attested by dee_corp
+event gbc_carryover_108b(dee_corp, 2024) = $10,000 on 2025-04-15 attested by dee_corp
+event mtc_available_108b(dee_corp, 2024) = $5,000 on 2025-04-15 attested by dee_corp
+event capital_loss_current_108b(dee_corp, 2024) = $15,000 on 2025-04-15 attested by dee_corp
+event capital_loss_carryover_108b(dee_corp, 2024) = $10,000 on 2025-04-15 attested by dee_corp
+event property_basis_limit_108b2E(dee_corp, 2024) = $40,000 on 2025-04-15 attested by dee_corp
+event pal_carryover_108b(dee_corp, 2024) = $20,000 on 2025-04-15 attested by dee_corp
+event pac_carryover_108b(dee_corp, 2024) = $5,000 on 2025-04-15 attested by dee_corp
+event ftc_carryover_108b(dee_corp, 2024) = $5,000 on 2025-04-15 attested by dee_corp
+expect reduced_nol_current_108b(dee_corp, 2024) = $20,000
+expect reduced_nol_carryover_108b(dee_corp, 2024) = $10,000
+expect reduced_nol_108b(dee_corp, 2024) = $30,000
+expect reduced_gbc_108b(dee_corp, 2024) = $10,000
+expect reduced_mtc_108b(dee_corp, 2024) = $5,000
+expect reduced_cap_current_108b(dee_corp, 2024) = $15,000
+expect reduced_cap_carryover_108b(dee_corp, 2024) = $10,000
+expect reduced_cap_108b(dee_corp, 2024) = $25,000
+expect reduced_basis_108b(dee_corp, 2024) = $40,000
+expect reduced_pal_108b(dee_corp, 2024) = $20,000
+expect reduced_pac_108b(dee_corp, 2024) = $5,000
+expect reduced_ftc_108b(dee_corp, 2024) = $5,000
+expect unabsorbed_cod_108b(dee_corp, 2024) = $10,000
+
+# (b)(5) election to reduce depreciable property basis first: $80,000 excluded, elects $60,000 against
+# $50,000 depreciable basis -> $50,000 under (b)(5), remaining $30,000 hits current NOL ($25k) and carryover ($5k of $20k)
+event income_item(dee_corp, 2023, discharge_of_indebtedness, b5_debt) = $80,000 on 2024-04-15 attested by dee_corp
+event title_11_discharge_108(dee_corp, 2023, b5_debt) on 2024-04-15 attested by dee_corp
+event elects_depreciable_basis_first_108b5(dee_corp, 2023) = $60,000 on 2024-04-15 attested by dee_corp
+event depreciable_property_basis_108b5(dee_corp, 2023) = $50,000 on 2024-04-15 attested by dee_corp
+event nol_current_108b(dee_corp, 2023) = $25,000 on 2024-04-15 attested by dee_corp
+event nol_carryover_108b(dee_corp, 2023) = $20,000 on 2024-04-15 attested by dee_corp
+expect reduced_b5_108b(dee_corp, 2023) = $50,000
+expect reduced_nol_current_108b(dee_corp, 2023) = $25,000
+expect reduced_nol_carryover_108b(dee_corp, 2023) = $5,000
+expect reduced_nol_108b(dee_corp, 2023) = $30,000
+expect unabsorbed_cod_108b(dee_corp, 2023) = $0
+
+# (d)(7)(A)-(B): S corporation corporate-level exclusion and section 1366(d)(1) disallowed loss treated as current NOL
+event corporation(eli_scorp) on 2025-04-15 attested by eli_scorp
+event s_corporation_108(eli_scorp, 2024) on 2025-04-15 attested by eli_scorp
+event income_item(eli_scorp, 2024, discharge_of_indebtedness, bank_loan) = $45,000 on 2025-04-15 attested by eli_scorp
+event liabilities_before_discharge_108(eli_scorp, 2024, bank_loan) = $200,000 on 2025-04-15 attested by eli_scorp
+event assets_fmv_before_discharge_108(eli_scorp, 2024, bank_loan) = $155,000 on 2025-04-15 attested by eli_scorp
+event disallowed_1366d1_loss_108d7B(eli_scorp, 2024) = $30,000 on 2025-04-15 attested by eli_scorp
+event gbc_carryover_108b(eli_scorp, 2024) = $6,000 on 2025-04-15 attested by eli_scorp
+expect no c_corporation_108(eli_scorp, 2024)
+expect excluded_108a1B(eli_scorp, 2024, bank_loan) = $45,000
+expect reduced_nol_current_108b(eli_scorp, 2024) = $30,000
+expect reduced_gbc_108b(eli_scorp, 2024) = $5,000
+expect unabsorbed_cod_108b(eli_scorp, 2024) = $0
+
+# 1985 historical rate: 50 cents per dollar for credits, and no MTC/PAL/PAC
+# $50,000 excluded: $10k NOL (rem $40k), $15k GBC absorbs $30k at 50c/$1 (rem $10k), $10k cap loss (rem $0)
+event income_item(dee_corp, 1985, discharge_of_indebtedness, old_debt) = $50,000 on 1986-04-15 attested by dee_corp
+event title_11_discharge_108(dee_corp, 1985, old_debt) on 1986-04-15 attested by dee_corp
+event nol_current_108b(dee_corp, 1985) = $10,000 on 1986-04-15 attested by dee_corp
+event gbc_carryover_108b(dee_corp, 1985) = $15,000 on 1986-04-15 attested by dee_corp
+event mtc_available_108b(dee_corp, 1985) = $9,000 on 1986-04-15 attested by dee_corp
+event capital_loss_current_108b(dee_corp, 1985) = $10,000 on 1986-04-15 attested by dee_corp
+expect reduced_nol_108b(dee_corp, 1985) = $10,000
+expect reduced_gbc_108b(dee_corp, 1985) = $15,000
+expect reduced_mtc_108b(dee_corp, 1985) = $0
+expect reduced_cap_108b(dee_corp, 1985) = $10,000
+expect reduced_pal_108b(dee_corp, 1985) = $0
+expect reduced_pac_108b(dee_corp, 1985) = $0
+expect unabsorbed_cod_108b(dee_corp, 1985) = $0
+
+# 1990 historical rate: 33-1/3 cents per dollar for credits, still no MTC/PAL/PAC (added from 1994)
+# $60,000 excluded: $15k GBC absorbs $45k, skips MTC, $15k cap loss absorbs remaining $15k
+event income_item(dee_corp, 1990, discharge_of_indebtedness, debt_1990) = $60,000 on 1991-04-15 attested by dee_corp
+event title_11_discharge_108(dee_corp, 1990, debt_1990) on 1991-04-15 attested by dee_corp
+event gbc_carryover_108b(dee_corp, 1990) = $15,000 on 1991-04-15 attested by dee_corp
+event mtc_available_108b(dee_corp, 1990) = $5,000 on 1991-04-15 attested by dee_corp
+event capital_loss_current_108b(dee_corp, 1990) = $15,000 on 1991-04-15 attested by dee_corp
+expect reduced_gbc_108b(dee_corp, 1990) = $15,000
+expect reduced_mtc_108b(dee_corp, 1990) = $0
+expect reduced_cap_108b(dee_corp, 1990) = $15,000
+expect unabsorbed_cod_108b(dee_corp, 1990) = $0
+
+# 1981 transitional attribute reduction rule: left open as unencoded
+event income_item(dee_corp, 1981, discharge_of_indebtedness, debt_1981) = $20,000 on 1982-04-15 attested by dee_corp
+event title_11_discharge_108(dee_corp, 1981, debt_1981) on 1982-04-15 attested by dee_corp
+expect excluded_108a1A(dee_corp, 1981, debt_1981) = $20,000
+expect undecided reduced_basis_108b(dee_corp, 1981) because "1981 transitional rule"
+
+# ---- (a)(1)(C) and (g): qualified farm indebtedness and (g)(3)(D) insolvency coordination
+
+# solvent farmer, exact 50% farming gross receipts over 3 prior years ($150k / $300k),
+# $100k debt discharged by qualified person; attributes: $20k NOL, $10k GBC ($30k adj), $35k qualified property basis
+# -> limit = $20k + $30k + $35k = $85k -> $85k excluded, $15k gross income
+event individual(fay) on 2025-04-15 attested by fay
+event income_item(fay, 2024, discharge_of_indebtedness, ag_bank) = $100,000 on 2025-04-15 attested by fay
+event incurred_in_farming_108g(fay, 2024, ag_bank) on 2025-04-15 attested by fay
+event discharged_by_qualified_person_108g(fay, 2024, ag_bank) on 2025-04-15 attested by fay
+event gross_receipts_108g(fay, 2021) = $100,000 on 2025-04-15 attested by fay
+event farming_gross_receipts_108g(fay, 2021) = $40,000 on 2025-04-15 attested by fay
+event gross_receipts_108g(fay, 2022) = $100,000 on 2025-04-15 attested by fay
+event farming_gross_receipts_108g(fay, 2022) = $50,000 on 2025-04-15 attested by fay
+event gross_receipts_108g(fay, 2023) = $100,000 on 2025-04-15 attested by fay
+event farming_gross_receipts_108g(fay, 2023) = $60,000 on 2025-04-15 attested by fay
+event nol_carryover_108b(fay, 2024) = $20,000 on 2025-04-15 attested by fay
+event gbc_carryover_108b(fay, 2024) = $10,000 on 2025-04-15 attested by fay
+event qualified_property_basis_108g(fay, 2024) = $35,000 on 2025-04-15 attested by fay
+event property_basis_limit_108b2E(fay, 2024) = $35,000 on 2025-04-15 attested by fay
+expect farming_receipts_test_108g2B(fay, 2024)
+expect adjusted_tax_attributes_108g3B(fay, 2024) = $50,000
+expect farm_limit_108g3(fay, 2024) = $85,000
+expect excluded_108a1C(fay, 2024, ag_bank) = $85,000
+expect gross_income(fay, 2024) = $15,000
+expect reduced_nol_108b(fay, 2024) = $20,000
+expect reduced_gbc_108b(fay, 2024) = $10,000
+expect reduced_basis_108b(fay, 2024) = $35,000
+expect unabsorbed_cod_108b(fay, 2024) = $0
+
+# combined insolvency + qualified farm on ONE $100,000 discharge ((a)(2)(B) + (g)(3)(D)):
+# insolvent by $40,000 -> first $40k excluded under (a)(1)(B);
+# attributes before: $20k NOL, $10k GBC, $30k qualified property basis;
+# after $40k insolvency reduction: NOL -> $0 (absorbed $20k), GBC reduced by $20k/3 -> $10k/3 remaining ($10k adj),
+# qualified property basis still $30k -> (g)(3) cap = $10k + $30k = $40k;
+# remaining $60k farm debt gets $40k under (a)(1)(C) -> total excluded $80k, gross income $20k
+event individual(gus) on 2025-04-15 attested by gus
+event income_item(gus, 2024, discharge_of_indebtedness, farm_lender) = $100,000 on 2025-04-15 attested by gus
+event liabilities_before_discharge_108(gus, 2024, farm_lender) = $240,000 on 2025-04-15 attested by gus
+event assets_fmv_before_discharge_108(gus, 2024, farm_lender) = $200,000 on 2025-04-15 attested by gus
+event incurred_in_farming_108g(gus, 2024, farm_lender) on 2025-04-15 attested by gus
+event discharged_by_qualified_person_108g(gus, 2024, farm_lender) on 2025-04-15 attested by gus
+event gross_receipts_108g(gus, 2021) = $100,000 on 2025-04-15 attested by gus
+event farming_gross_receipts_108g(gus, 2021) = $80,000 on 2025-04-15 attested by gus
+event nol_current_108b(gus, 2024) = $20,000 on 2025-04-15 attested by gus
+event gbc_carryover_108b(gus, 2024) = $10,000 on 2025-04-15 attested by gus
+event qualified_property_basis_108g(gus, 2024) = $30,000 on 2025-04-15 attested by gus
+event property_basis_limit_108b2E(gus, 2024) = $30,000 on 2025-04-15 attested by gus
+expect excluded_108a1B(gus, 2024, farm_lender) = $40,000
+expect adjusted_tax_attributes_108g3B(gus, 2024) = $10,000
+expect farm_limit_108g3(gus, 2024) = $40,000
+expect excluded_108a1C(gus, 2024, farm_lender) = $40,000
+expect total_for_108b(gus, 2024) = $80,000
+expect reduced_nol_108b(gus, 2024) = $20,000
+expect reduced_gbc_108b(gus, 2024) = $10,000
+expect reduced_basis_108b(gus, 2024) = $30,000
+expect gross_income(gus, 2024) = $20,000
+
+# failing farming receipts test (49% < 50%): no qualified farm exclusion
+event individual(hal) on 2025-04-15 attested by hal
+event income_item(hal, 2024, discharge_of_indebtedness, ag_bank) = $50,000 on 2025-04-15 attested by hal
+event incurred_in_farming_108g(hal, 2024, ag_bank) on 2025-04-15 attested by hal
+event discharged_by_qualified_person_108g(hal, 2024, ag_bank) on 2025-04-15 attested by hal
+event gross_receipts_108g(hal, 2023) = $100,000 on 2025-04-15 attested by hal
+event farming_gross_receipts_108g(hal, 2023) = $49,000 on 2025-04-15 attested by hal
+event qualified_property_basis_108g(hal, 2024) = $100,000 on 2025-04-15 attested by hal
+expect no farming_receipts_test_108g2B(hal, 2024)
+expect no excluded_108a1C(hal, 2024, ag_bank)
+expect gross_income(hal, 2024) = $50,000
+
+# April 9, 1986 boundary (Pub. L. 99-514, section 405(c)): on 1986-04-09 excluded = none; on 1986-04-10 excluded
+event income_item(fay, 1986, discharge_of_indebtedness, farm_apr9) = $20,000 on 1987-04-15 attested by fay
+event discharge_date_108(fay, 1986, farm_apr9) = 1986-04-09 on 1987-04-15 attested by fay
+event incurred_in_farming_108g(fay, 1986, farm_apr9) on 1987-04-15 attested by fay
+event discharged_by_qualified_person_108g(fay, 1986, farm_apr9) on 1987-04-15 attested by fay
+event income_item(fay, 1986, discharge_of_indebtedness, farm_apr10) = $20,000 on 1987-04-15 attested by fay
+event discharge_date_108(fay, 1986, farm_apr10) = 1986-04-10 on 1987-04-15 attested by fay
+event incurred_in_farming_108g(fay, 1986, farm_apr10) on 1987-04-15 attested by fay
+event discharged_by_qualified_person_108g(fay, 1986, farm_apr10) on 1987-04-15 attested by fay
+event gross_receipts_108g(fay, 1985) = $100,000 on 1987-04-15 attested by fay
+event farming_gross_receipts_108g(fay, 1985) = $90,000 on 1987-04-15 attested by fay
+event qualified_property_basis_108g(fay, 1986) = $50,000 on 1987-04-15 attested by fay
+expect no excluded_108a1C(fay, 1986, farm_apr9)
+expect excluded_108a1C(fay, 1986, farm_apr10) = $20,000
+expect gross_income(fay, 1986) = $20,000
+
+# ---- (a)(1)(D) and (c): qualified real property business indebtedness
+
+# individual with QRPBI: principal $800k, FMV $700k, other QRPBI $50k -> net FMV $650k -> (c)(2)(A) limit = $150k;
+# $200k discharged, depreciable real property basis $300k -> $150k excluded, $50k included, basis reduction $150k
+event individual(ivy) on 2025-04-15 attested by ivy
+event income_item(ivy, 2024, discharge_of_indebtedness, commercial_bank) = $200,000 on 2025-04-15 attested by ivy
+event real_property_business_debt_108c(ivy, 2024, commercial_bank) on 2025-04-15 attested by ivy
+event qualified_acquisition_debt_108c(ivy, 2024, commercial_bank) on 2025-04-15 attested by ivy
+event elects_qrpbi_108c(ivy, 2024, commercial_bank) on 2025-04-15 attested by ivy
+event qrpbi_principal_108c(ivy, 2024, commercial_bank) = $800,000 on 2025-04-15 attested by ivy
+event qrpbi_property_fmv_108c(ivy, 2024, commercial_bank) = $700,000 on 2025-04-15 attested by ivy
+event other_qrpbi_principal_108c(ivy, 2024, commercial_bank) = $50,000 on 2025-04-15 attested by ivy
+event depreciable_real_property_basis_108c(ivy, 2024) = $300,000 on 2025-04-15 attested by ivy
+expect qrpbi_excess_over_fmv_108c2A(ivy, 2024, commercial_bank) = $150,000
+expect qrpbi_overall_limit_108c2B(ivy, 2024) = $300,000
+expect excluded_108a1D(ivy, 2024, commercial_bank) = $150,000
+expect qrpbi_basis_reduction_108c1(ivy, 2024) = $150,000
+expect gross_income(ivy, 2024) = $50,000
+
+# C corporation cannot use (a)(1)(D) QRPBI; S corporation CAN use (a)(1)(D)
+event income_item(dee_corp, 2022, discharge_of_indebtedness, bldg_loan) = $100,000 on 2023-04-15 attested by dee_corp
+event real_property_business_debt_108c(dee_corp, 2022, bldg_loan) on 2023-04-15 attested by dee_corp
+event qualified_acquisition_debt_108c(dee_corp, 2022, bldg_loan) on 2023-04-15 attested by dee_corp
+event elects_qrpbi_108c(dee_corp, 2022, bldg_loan) on 2023-04-15 attested by dee_corp
+event qrpbi_principal_108c(dee_corp, 2022, bldg_loan) = $500,000 on 2023-04-15 attested by dee_corp
+event qrpbi_property_fmv_108c(dee_corp, 2022, bldg_loan) = $350,000 on 2023-04-15 attested by dee_corp
+event depreciable_real_property_basis_108c(dee_corp, 2022) = $400,000 on 2023-04-15 attested by dee_corp
+expect no excluded_108a1D(dee_corp, 2022, bldg_loan)
+expect gross_income(dee_corp, 2022) = $100,000
+
+event s_corporation_108(eli_scorp, 2023) on 2024-04-15 attested by eli_scorp
+event income_item(eli_scorp, 2023, discharge_of_indebtedness, warehouse_loan) = $100,000 on 2024-04-15 attested by eli_scorp
+event real_property_business_debt_108c(eli_scorp, 2023, warehouse_loan) on 2024-04-15 attested by eli_scorp
+event qualified_acquisition_debt_108c(eli_scorp, 2023, warehouse_loan) on 2024-04-15 attested by eli_scorp
+event elects_qrpbi_108c(eli_scorp, 2023, warehouse_loan) on 2024-04-15 attested by eli_scorp
+event qrpbi_principal_108c(eli_scorp, 2023, warehouse_loan) = $500,000 on 2024-04-15 attested by eli_scorp
+event qrpbi_property_fmv_108c(eli_scorp, 2023, warehouse_loan) = $350,000 on 2024-04-15 attested by eli_scorp
+event depreciable_real_property_basis_108c(eli_scorp, 2023) = $80,000 on 2024-04-15 attested by eli_scorp
+expect excluded_108a1D(eli_scorp, 2023, warehouse_loan) = $80,000
+expect gross_income(eli_scorp, 2023) = $20,000
+
+# (c)(3) refinancing limit: $600k loan refinanced $500k of prior QRPBI, FMV $450k -> (c)(2)(A) limit = $500k - $450k = $50k
+event income_item(ivy, 2023, discharge_of_indebtedness, refi_loan) = $120,000 on 2024-04-15 attested by ivy
+event real_property_business_debt_108c(ivy, 2023, refi_loan) on 2024-04-15 attested by ivy
+event refinanced_qrpbi_limit_108c(ivy, 2023, refi_loan) = $500,000 on 2024-04-15 attested by ivy
+event elects_qrpbi_108c(ivy, 2023, refi_loan) on 2024-04-15 attested by ivy
+event qrpbi_principal_108c(ivy, 2023, refi_loan) = $600,000 on 2024-04-15 attested by ivy
+event qrpbi_property_fmv_108c(ivy, 2023, refi_loan) = $450,000 on 2024-04-15 attested by ivy
+event depreciable_real_property_basis_108c(ivy, 2023) = $200,000 on 2024-04-15 attested by ivy
+expect qrpbi_excess_over_fmv_108c2A(ivy, 2023, refi_loan) = $50,000
+expect excluded_108a1D(ivy, 2023, refi_loan) = $50,000
+expect gross_income(ivy, 2023) = $70,000
+
+# (c)(2)(B) coordination with (b): insolvency exclusion reduces property basis by $40k, lowering QRPBI overall limit from $100k to $60k
+event individual(jo) on 2025-04-15 attested by jo
+event income_item(jo, 2024, discharge_of_indebtedness, bldg_debt) = $120,000 on 2025-04-15 attested by jo
+event liabilities_before_discharge_108(jo, 2024, bldg_debt) = $540,000 on 2025-04-15 attested by jo
+event assets_fmv_before_discharge_108(jo, 2024, bldg_debt) = $500,000 on 2025-04-15 attested by jo
+event property_basis_limit_108b2E(jo, 2024) = $100,000 on 2025-04-15 attested by jo
+event real_property_business_debt_108c(jo, 2024, bldg_debt) on 2025-04-15 attested by jo
+event qualified_acquisition_debt_108c(jo, 2024, bldg_debt) on 2025-04-15 attested by jo
+event elects_qrpbi_108c(jo, 2024, bldg_debt) on 2025-04-15 attested by jo
+event qrpbi_principal_108c(jo, 2024, bldg_debt) = $500,000 on 2025-04-15 attested by jo
+event qrpbi_property_fmv_108c(jo, 2024, bldg_debt) = $400,000 on 2025-04-15 attested by jo
+event depreciable_real_property_basis_108c(jo, 2024) = $100,000 on 2025-04-15 attested by jo
+expect excluded_108a1B(jo, 2024, bldg_debt) = $40,000
+expect reduced_basis_108b(jo, 2024) = $40,000
+expect qrpbi_overall_limit_108c2B(jo, 2024) = $60,000
+expect excluded_108a1D(jo, 2024, bldg_debt) = $60,000
+expect gross_income(jo, 2024) = $20,000
+
+# (d)(6): partnership does not apply (a)(1) at the partnership level
+event partnership_108(oak_lp, 2024) on 2025-04-15 attested by oak_lp
+event income_item(oak_lp, 2024, discharge_of_indebtedness, lp_debt) = $50,000 on 2025-04-15 attested by oak_lp
+event title_11_discharge_108(oak_lp, 2024, lp_debt) on 2025-04-15 attested by oak_lp
+expect no excluded_108a1A(oak_lp, 2024, lp_debt)
+expect gross_income(oak_lp, 2024) = $50,000
+
+# ---- (a)(1)(E) and (h): qualified principal residence indebtedness and (a)(2)(C) election
+
+# 2024 single filer, $900k acquisition debt (exceeds $750k limit -> $150k non-QPRI), $200k discharged -> $50k excluded
+event individual(kim) on 2025-04-15 attested by kim
+event income_item(kim, 2024, discharge_of_indebtedness, home_mort) = $200,000 on 2025-04-15 attested by kim
+event qpri_acquisition_debt_108h(kim, 2024, home_mort) = $900,000 on 2025-04-15 attested by kim
+event principal_residence_basis_108h1(kim, 2024) = $600,000 on 2025-04-15 attested by kim
+expect qpri_limit_108h2(kim, 2024, home_mort) = $750,000
+expect qpri_qualifying_balance_108h(kim, 2024, home_mort) = $750,000
+expect excluded_108a1E(kim, 2024, home_mort) = $50,000
+expect residence_basis_reduction_108h1(kim, 2024) = $50,000
+expect gross_income(kim, 2024) = $150,000
+
+# 2020 (pre-2021 $2,000,000 cap): $1,500,000 acquisition debt, $300,000 discharged -> full $300,000 excluded
+event income_item(kim, 2020, discharge_of_indebtedness, old_home) = $300,000 on 2021-04-15 attested by kim
+event qpri_acquisition_debt_108h(kim, 2020, old_home) = $1,500,000 on 2021-04-15 attested by kim
+expect qpri_limit_108h2(kim, 2020, old_home) = $2,000,000
+expect excluded_108a1E(kim, 2020, old_home) = $300,000
+expect gross_income(kim, 2020) = $0
+
+# 2024 MFS ($375,000 cap): $500,000 acquisition debt ($125,000 non-QPRI), $150,000 discharged -> $25,000 excluded
+event individual(leo) on 2025-04-15 attested by leo
+event spouse_at_close(leo, 2024) on 2025-04-15 attested by leo
+event income_item(leo, 2024, discharge_of_indebtedness, mfs_mort) = $150,000 on 2025-04-15 attested by leo
+event qpri_acquisition_debt_108h(leo, 2024, mfs_mort) = $500,000 on 2025-04-15 attested by leo
+expect qpri_limit_108h2(leo, 2024, mfs_mort) = $375,000
+expect excluded_108a1E(leo, 2024, mfs_mort) = $25,000
+expect gross_income(leo, 2024) = $125,000
+
+# (h)(4) mixed loan ($400k total, $300k QPRI, $100k non-QPRI) with $150k discharged and $60k insolvency:
+# $50k excluded under (a)(1)(E), and remaining $100k non-QPRI gets $60k under (a)(1)(B) -> $110k excluded, $40k gross income
+event individual(mia) on 2025-04-15 attested by mia
+event income_item(mia, 2024, discharge_of_indebtedness, mixed_mort) = $150,000 on 2025-04-15 attested by mia
+event qpri_acquisition_debt_108h(mia, 2024, mixed_mort) = $300,000 on 2025-04-15 attested by mia
+event qpri_total_loan_108h(mia, 2024, mixed_mort) = $400,000 on 2025-04-15 attested by mia
+event liabilities_before_discharge_108(mia, 2024, mixed_mort) = $460,000 on 2025-04-15 attested by mia
+event assets_fmv_before_discharge_108(mia, 2024, mixed_mort) = $400,000 on 2025-04-15 attested by mia
+expect excluded_108a1E(mia, 2024, mixed_mort) = $50,000
+expect excluded_108a1B(mia, 2024, mixed_mort) = $60,000
+expect total_for_108b(mia, 2024) = $60,000
+expect gross_income(mia, 2024) = $40,000
+
+# (a)(2)(C) precedence vs election: insolvent ($100k) with $80k QPRI discharge:
+# 2023 (no election): (a)(1)(E) takes precedence, no subsection (b) attribute reduction
+# 2022 (elects insolvency over QPRI): (a)(1)(B) applies instead, reducing NOL by $80k
+event income_item(mia, 2023, discharge_of_indebtedness, qpri_2023) = $80,000 on 2024-04-15 attested by mia
+event qpri_acquisition_debt_108h(mia, 2023, qpri_2023) = $300,000 on 2024-04-15 attested by mia
+event liabilities_before_discharge_108(mia, 2023, qpri_2023) = $400,000 on 2024-04-15 attested by mia
+event assets_fmv_before_discharge_108(mia, 2023, qpri_2023) = $300,000 on 2024-04-15 attested by mia
+event nol_current_108b(mia, 2023) = $80,000 on 2024-04-15 attested by mia
+expect excluded_108a1E(mia, 2023, qpri_2023) = $80,000
+expect no excluded_108a1B(mia, 2023, qpri_2023)
+expect no total_for_108b(mia, 2023)
+
+event income_item(mia, 2022, discharge_of_indebtedness, qpri_2022) = $80,000 on 2023-04-15 attested by mia
+event qpri_acquisition_debt_108h(mia, 2022, qpri_2022) = $300,000 on 2023-04-15 attested by mia
+event liabilities_before_discharge_108(mia, 2022, qpri_2022) = $400,000 on 2023-04-15 attested by mia
+event assets_fmv_before_discharge_108(mia, 2022, qpri_2022) = $300,000 on 2023-04-15 attested by mia
+event elects_insolvency_over_qpri_108(mia, 2022, qpri_2022) on 2023-04-15 attested by mia
+event nol_current_108b(mia, 2022) = $80,000 on 2023-04-15 attested by mia
+expect no excluded_108a1E(mia, 2022, qpri_2022)
+expect excluded_108a1B(mia, 2022, qpri_2022) = $80,000
+expect reduced_nol_108b(mia, 2022) = $80,000
+
+# (a)(1)(E)(ii): 2026 discharge under pre-2026 written arrangement IS excluded; without arrangement is NOT excluded
+event income_item(kim, 2026, discharge_of_indebtedness, written_2026) = $40,000 on 2027-04-15 attested by kim
+event qpri_acquisition_debt_108h(kim, 2026, written_2026) = $300,000 on 2027-04-15 attested by kim
+event qpri_written_arrangement_108a1E(kim, 2026, written_2026) = 2025-12-15 on 2027-04-15 attested by kim
+event income_item(kim, 2026, discharge_of_indebtedness, late_2026) = $30,000 on 2027-04-15 attested by kim
+event qpri_acquisition_debt_108h(kim, 2026, late_2026) = $200,000 on 2027-04-15 attested by kim
+expect excluded_108a1E(kim, 2026, written_2026) = $40,000
+expect no excluded_108a1E(kim, 2026, late_2026)
+expect gross_income(kim, 2026) = $30,000
+
+# (h)(3) exception: discharge for services performed for lender is NOT excluded under (a)(1)(E)
+event income_item(kim, 2023, discharge_of_indebtedness, lender_services) = $25,000 on 2024-04-15 attested by kim
+event qpri_acquisition_debt_108h(kim, 2023, lender_services) = $250,000 on 2024-04-15 attested by kim
+event qpri_unrelated_to_condition_108h3(kim, 2023, lender_services) on 2024-04-15 attested by kim
+expect no excluded_108a1E(kim, 2023, lender_services)
+expect gross_income(kim, 2023) = $25,000
+
+# ---- (e) general rules: (e)(2), (e)(5), (e)(3)/(6)/(8)/(10), (e)(7)
+
+# (e)(2) lost deductions + (a)(1)(B) insolvency: $10k debt includes $4k deductible expense; insolvent by $3k
+# -> $4k not realized under (e)(2) (no attribute reduction), $3k excluded under (a)(1)(B) (reduces NOL by $3k), $3k gross income
+event individual(ned) on 2025-04-15 attested by ned
+event income_item(ned, 2024, discharge_of_indebtedness, vendor) = $10,000 on 2025-04-15 attested by ned
+event deductible_if_paid_108e2(ned, 2024, vendor) = $4,000 on 2025-04-15 attested by ned
+event liabilities_before_discharge_108(ned, 2024, vendor) = $53,000 on 2025-04-15 attested by ned
+event assets_fmv_before_discharge_108(ned, 2024, vendor) = $50,000 on 2025-04-15 attested by ned
+event nol_current_108b(ned, 2024) = $10,000 on 2025-04-15 attested by ned
+expect not_realized_108e2(ned, 2024, vendor) = $4,000
+expect realized_cod_108(ned, 2024, vendor) = $6,000
+expect excluded_108a1B(ned, 2024, vendor) = $3,000
+expect total_for_108b(ned, 2024) = $3,000
+expect reduced_nol_108b(ned, 2024) = $3,000
+expect gross_income(ned, 2024) = $3,000
+
+# (e)(5) purchase-money debt reduction: solvent buyer gets purchase price adjustment (no attribute reduction);
+# insolvent buyer does NOT get (e)(5) and uses (a)(1)(B) instead
+event income_item(ned, 2023, discharge_of_indebtedness, seller_solvent) = $15,000 on 2024-04-15 attested by ned
+event purchase_money_debt_108e5(ned, 2023, seller_solvent) on 2024-04-15 attested by ned
+event nol_current_108b(ned, 2023) = $10,000 on 2024-04-15 attested by ned
+expect purchase_price_adj_108e5(ned, 2023, seller_solvent) = $15,000
+expect no total_for_108b(ned, 2023)
+expect gross_income(ned, 2023) = $0
+
+event income_item(ned, 2022, discharge_of_indebtedness, seller_insolvent) = $15,000 on 2023-04-15 attested by ned
+event purchase_money_debt_108e5(ned, 2022, seller_insolvent) on 2023-04-15 attested by ned
+event liabilities_before_discharge_108(ned, 2022, seller_insolvent) = $60,000 on 2023-04-15 attested by ned
+event assets_fmv_before_discharge_108(ned, 2022, seller_insolvent) = $50,000 on 2023-04-15 attested by ned
+expect no purchase_price_adj_108e5(ned, 2022, seller_insolvent)
+expect excluded_108a1B(ned, 2022, seller_insolvent) = $10,000
+expect gross_income(ned, 2022) = $5,000
+
+# (e)(3), (e)(6), (e)(8), (e)(10), and (e)(7) computation terms
+event debt_face_amount_108e(dee_corp, 2024, cap_contrib) = $100,000 on 2025-04-15 attested by dee_corp
+event unamortized_premium_108e3(dee_corp, 2024, cap_contrib) = $5,000 on 2025-04-15 attested by dee_corp
+event unamortized_discount_108e3(dee_corp, 2024, cap_contrib) = $2,000 on 2025-04-15 attested by dee_corp
+event shareholder_debt_basis_108e6(dee_corp, 2024, cap_contrib) = $70,000 on 2025-04-15 attested by dee_corp
+expect adjusted_debt_108e3(dee_corp, 2024, cap_contrib) = $103,000
+expect cod_from_capital_contribution_108e6(dee_corp, 2024, cap_contrib) = $33,000
+
+event debt_face_amount_108e(dee_corp, 2024, stock_swap) = $100,000 on 2025-04-15 attested by dee_corp
+event stock_or_interest_fmv_108e8(dee_corp, 2024, stock_swap) = $65,000 on 2025-04-15 attested by dee_corp
+expect cod_from_equity_transfer_108e8(dee_corp, 2024, stock_swap) = $35,000
+
+event debt_face_amount_108e(dee_corp, 2024, debt_swap) = $100,000 on 2025-04-15 attested by dee_corp
+event new_debt_issue_price_108e10(dee_corp, 2024, debt_swap) = $82,000 on 2025-04-15 attested by dee_corp
+expect cod_from_debt_exchange_108e10(dee_corp, 2024, debt_swap) = $18,000
+
+event creditor_stock_166_loss_108e7(ana, 2024, debtor_stock) = $25,000 on 2025-04-15 attested by ana
+event creditor_ordinary_loss_108e7(ana, 2024, debtor_stock) = $5,000 on 2025-04-15 attested by ana
+event creditor_income_on_exchange_108e7(ana, 2024, debtor_stock) = $3,000 on 2025-04-15 attested by ana
+expect recapture_base_108e7(ana, 2024, debtor_stock) = $27,000
+
+# ---- (f) student loans & Pub. L. 107-134
+
+# (f)(1) public-service work provision (US loan in 2019): excluded without attribute reduction
+event individual(pat) on 2025-04-15 attested by pat
+event income_item(pat, 2019, discharge_of_indebtedness, pslf_loan) = $45,000 on 2020-04-15 attested by pat
+event student_loan_lender_108f2(pat, 2019, pslf_loan) = :us on 2020-04-15 attested by pat
+event worked_in_profession_108f1(pat, 2019, pslf_loan) on 2020-04-15 attested by pat
+expect excluded_108f1(pat, 2019, pslf_loan) = $45,000
+expect no total_for_108b(pat, 2019)
+
+# (f)(3) exception: educational organization loan discharged for services performed for the school -> NOT excluded
+event income_item(pat, 2019, discharge_of_indebtedness, school_loan) = $10,000 on 2020-04-15 attested by pat
+event student_loan_lender_108f2(pat, 2019, school_loan) = :edu_org_unmet_needs on 2020-04-15 attested by pat
+event worked_in_profession_108f1(pat, 2019, school_loan) on 2020-04-15 attested by pat
+event services_for_lender_108f(pat, 2019, school_loan) on 2020-04-15 attested by pat
+expect no excluded_108f1(pat, 2019, school_loan)
+expect gross_income(pat, 2019) = $10,000
+
+# (f)(4) NHSC and State health care loan repayment programs (including :other income kind):
+# 2008: NHSC excluded, other_state_underserved NOT yet excluded (took effect 2009); 2009: excluded
+event income_item(pat, 2008, other, nhsc_award) = $25,000 on 2009-04-15 attested by pat
+event health_loan_repayment_108f4(pat, 2008, nhsc_award) = :nhsc_338Bg on 2009-04-15 attested by pat
+event income_item(pat, 2008, other, state_prog) = $12,000 on 2009-04-15 attested by pat
+event health_loan_repayment_108f4(pat, 2008, state_prog) = :other_state_underserved on 2009-04-15 attested by pat
+expect excluded_108f4(pat, 2008, other, nhsc_award) = $25,000
+expect no excluded_108f4(pat, 2008, other, state_prog)
+expect gross_income(pat, 2008) = $12,000
+
+event income_item(pat, 2009, other, state_prog_2009) = $12,000 on 2010-04-15 attested by pat
+event health_loan_repayment_108f4(pat, 2009, state_prog_2009) = :other_state_underserved on 2010-04-15 attested by pat
+expect excluded_108f4(pat, 2009, other, state_prog_2009) = $12,000
+expect gross_income(pat, 2009) = $0
+
+# (f)(5) 2021-2025 postsecondary & private education loans:
+# 2024 private education loan excluded; 2024 services-for-lender NOT excluded; 2026 NOT excluded
+event income_item(pat, 2024, discharge_of_indebtedness, priv_student) = $30,000 on 2025-04-15 attested by pat
+event postsecondary_loan_108f5(pat, 2024, priv_student) = :private_education_loan on 2025-04-15 attested by pat
+event income_item(pat, 2024, discharge_of_indebtedness, lender_work) = $8,000 on 2025-04-15 attested by pat
+event postsecondary_loan_108f5(pat, 2024, lender_work) = :private_education_loan on 2025-04-15 attested by pat
+event services_for_lender_108f(pat, 2024, lender_work) on 2025-04-15 attested by pat
+expect excluded_108f5(pat, 2024, priv_student) = $30,000
+expect no excluded_108f5(pat, 2024, lender_work)
+expect gross_income(pat, 2024) = $8,000
+
+event income_item(pat, 2026, discharge_of_indebtedness, post_2025) = $20,000 on 2027-04-15 attested by pat
+event postsecondary_loan_108f5(pat, 2026, post_2025) = :us on 2027-04-15 attested by pat
+expect no excluded_108f5(pat, 2026, post_2025)
+expect gross_income(pat, 2026) = $20,000
+
+# former (f)(5) (2018-2020 death/disability student loan discharge): left open as unencoded
+event income_item(pat, 2018, discharge_of_indebtedness, tpd_loan) = $15,000 on 2019-04-15 attested by pat
+event student_loan_death_or_disability_108f5(pat, 2018, tpd_loan) on 2019-04-15 attested by pat
+expect undecided excluded_108f5(pat, 2018, tpd_loan) because "former section 108(f)(5)"
+
+# Pub. L. 107-134, section 105: discharge on 2001-11-15 due to Sept. 11 death excluded; 2002-01-15 not excluded
+event income_item(pat, 2001, discharge_of_indebtedness, sept11_debt) = $40,000 on 2002-04-15 attested by pat
+event discharge_date_108(pat, 2001, sept11_debt) = 2001-11-15 on 2002-04-15 attested by pat
+event terrorist_or_anthrax_death_discharge_PL107_134(pat, 2001, sept11_debt) on 2002-04-15 attested by pat
+expect excluded_PL107_134(pat, 2001, sept11_debt) = $40,000
+expect gross_income(pat, 2001) = $0
+
+event income_item(pat, 2002, discharge_of_indebtedness, late_911) = $40,000 on 2003-04-15 attested by pat
+event discharge_date_108(pat, 2002, late_911) = 2002-01-15 on 2003-04-15 attested by pat
+event terrorist_or_anthrax_death_discharge_PL107_134(pat, 2002, late_911) on 2003-04-15 attested by pat
+expect no excluded_PL107_134(pat, 2002, late_911)
+expect gross_income(pat, 2002) = $40,000
+
+# ---- (i) 2009-2010 business debt reacquisition deferral, ratable inclusion, acceleration, OID
+
+# C corporation reacquires bonds in 2009 ($100,000 COD) and elects (i):
+# $100,000 excluded in 2009; $20,000 included in gross income in each of 2014 through 2018
+event corporation(rei_corp) on 2010-04-15 attested by rei_corp
+event income_item(rei_corp, 2009, discharge_of_indebtedness, bond_2009) = $100,000 on 2010-04-15 attested by rei_corp
+event applicable_debt_reacquisition_108i(rei_corp, 2009, bond_2009) = 2009-06-15 on 2010-04-15 attested by rei_corp
+event elects_deferral_108i(rei_corp, 2009, bond_2009) on 2010-04-15 attested by rei_corp
+expect deferred_108i(rei_corp, 2009, bond_2009) = $100,000
+expect gross_income(rei_corp, 2009) = $0
+expect no deferred_inclusion_108i(rei_corp, 2013, bond_2009)
+expect deferred_inclusion_108i(rei_corp, 2014, bond_2009) = $20,000
+expect gross_income(rei_corp, 2014) = $20,000
+expect gross_income(rei_corp, 2018) = $20,000
+
+# 2010 business debt reacquisition ($50,000 COD) with $60,000 pre-2014 OID and acceleration in 2016:
+# OID disallowed capped at $50,000; 2014 & 2015 get $10,000 each; 2016 accelerates remaining $30,000; 2017 gets nothing
+event individual(sam) on 2011-04-15 attested by sam
+event income_item(sam, 2010, discharge_of_indebtedness, biz_note) = $50,000 on 2011-04-15 attested by sam
+event business_debt_108i(sam, 2010, biz_note) on 2011-04-15 attested by sam
+event applicable_debt_reacquisition_108i(sam, 2010, biz_note) = 2010-03-01 on 2011-04-15 attested by sam
+event elects_deferral_108i(sam, 2010, biz_note) on 2011-04-15 attested by sam
+event reacq_oid_accrued_before_inclusion_108i2(sam, biz_note) = $60,000 on 2011-04-15 attested by sam
+event acceleration_event_108i(sam, biz_note) = 2016 on 2017-04-15 attested by sam
+expect deferred_108i(sam, 2010, biz_note) = $50,000
+expect oid_disallowed_108i2(sam, biz_note) = $50,000
+expect deferred_inclusion_108i(sam, 2014, biz_note) = $10,000
+expect oid_ratable_deduction_108i2(sam, 2014, biz_note) = $10,000
+expect deferred_inclusion_108i(sam, 2015, biz_note) = $10,000
+expect deferred_inclusion_108i(sam, 2016, biz_note) = $30,000
+expect oid_ratable_deduction_108i2(sam, 2016, biz_note) = $30,000
+expect gross_income(sam, 2016) = $30,000
+expect no deferred_inclusion_108i(sam, 2017, biz_note)
+
+# ---- open issues: pre-1981 discharge, pre-1987 former QBI, 7703(b) QPRI
+
+event income_item(ben, 1979, discharge_of_indebtedness, pre81_debt) = $20,000 on 1980-04-15 attested by ben
+event title_11_discharge_108(ben, 1979, pre81_debt) on 1980-04-15 attested by ben
+expect undecided cod_for_108a(ben, 1979, pre81_debt) because "before January 1, 1981"
+
+event income_item(ben, 1985, discharge_of_indebtedness, qbi_debt) = $20,000 on 1986-04-15 attested by ben
+event qualified_business_debt_former_108c(ben, 1985, qbi_debt) on 1986-04-15 attested by ben
+expect undecided gross_income(ben, 1985) because "qualified business indebtedness"
+
+event individual(uma) on 2025-04-15 attested by uma
+event spouse_at_close(uma, 2024) on 2025-04-15 attested by uma
+event spouse_away_last_half(uma, main_home, 2024) on 2025-04-15 attested by uma
+event income_item(uma, 2024, discharge_of_indebtedness, apart_mort) = $50,000 on 2025-04-15 attested by uma
+event qpri_acquisition_debt_108h(uma, 2024, apart_mort) = $400,000 on 2025-04-15 attested by uma
+expect undecided qpri_limit_108h2(uma, 2024, apart_mort) because "7703(b)"
