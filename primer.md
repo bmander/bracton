@@ -1,20 +1,19 @@
 # A primer on the Bracton language
 
-Bracton is the language of this repository: records of what happened and rules that apply go in;
-what each party owes, with the proof of it, comes out. The design and its reasons are in
-[who-owes-whom.md](who-owes-whom.md); how far the encoded law is checked is in the
-[overview](docs/overview.md#how-far-it-is-checked). The parser is `src/lang.rs`, and where this
-primer and the parser disagree, the parser is right.
+Bracton is a language for working out who owes whom. You give it rules and a record of events;
+it tells you what each party owes, with a proof. [who-owes-whom.md](who-owes-whom.md) explains
+the design, and the [overview](docs/overview.md#how-far-it-is-checked) says how thoroughly the
+encoded law is checked. The parser, `src/lang.rs`, has the last word: where it and this primer
+disagree, the parser is right.
 
-The first part builds one example in eighteen steps, from a two-line rule to an ordinance, a
-contract and a ledger that use most of the language. Each step adds one thing. The second part is
-a reference.
+Part 1 builds one example in eighteen steps, from a two-line rule to an ordinance, a contract and
+a ledger that together use most of the language. Each step adds one idea. Part 2 is a reference.
 
-Every step was run, and the outputs are copied from the runs.
+Every output shown was copied from a real run.
 
 **To follow along**, make a folder `scratch/` beside `rules/` and run the commands from the top
 of the repository. The example grows in three files: `scratch/delivery.brac` (the rules),
-`scratch/contract.brac` (from step 5) and `scratch/spring.brac` (what happened).
+`scratch/contract.brac` (from step 5) and `scratch/spring.brac` (the events).
 
 ---
 
@@ -57,27 +56,28 @@ corner_shop owes quick_bikes $5.00 for carriage, 2026-03-02, due 2026-03-09
 corner_shop owes quick_bikes $5.00 for carriage, 2026-03-03, due 2026-03-10
 ```
 
-What is here:
+In this example:
 
 - **Files and blocks.** A file is a sequence of blocks. A block starts at the left margin with a
   keyword, and the indented lines under it belong to it. `#` starts a comment.
-- **The first block says what the file is.** `public` holds rules anyone is bound by; `ledger`
-  holds what happened. The word after it (`delivery`, `spring`) is the file's name.
-- **`use`** brings in another file, by its name from the top of the project: `scratch.delivery`
-  is `scratch/delivery.brac`, wherever the line is written. The top is the folder that holds
-  `bracton.toml`, here the repository. The ledger uses the rules it is about.
+- **The first block says what kind of file it is.** `public` holds rules anyone is bound by;
+  `ledger` holds events. The word after it (`delivery`, `spring`) is the file's name.
+- **`use`** brings in another file, named by its path from the project's root with dots for
+  slashes: `scratch.delivery` is `scratch/delivery.brac`, whichever file the line is in. The root
+  is the folder that holds `bracton.toml`, here the repository. A ledger uses the rules that apply
+  to it.
 - **Atoms.** `delivered(corner_shop, quick_bikes, 2026-03-02)` is a predicate and its arguments.
 - **In a rule, a name is a variable**: `S`, `C` and `Day` stand for whatever matches. **A name
   after a colon is a symbol**: a party, a kind, anything named. `:carriage` is the kind of
   obligation. **In a ledger nothing can be a variable**, so a name there is a symbol, and needs
   no colon: `corner_shop`.
-- **Case means nothing**, and a name can be in any script: `家賃(貸主, 借主, 月)` would do as well.
+- **Case is not significant**, and a name can be in any script: `家賃(貸主, 借主, 月)` would do as well.
 - **A `fact`** is something that happens and is recorded. Its declaration says who may attest it.
 - **A `rule`** has a label (`1`), a gloss (the text it encodes, which appears in every proof), a
-  conclusion on one line, and under `when`, each on a line of its own, the premises it rests on. It fires once for every way
-  its premises match: two deliveries, two obligations.
+  conclusion on one line, and, under `when`, its premises, one to a line. It fires once for every
+  way its premises match: two deliveries, two obligations.
 - **An `event`** records a fact: the atom, the date it was recorded, and who attests it.
-- **`owes`** is what the system is for. Its four arguments are debtor, creditor, kind and period;
+- **`owes`** is the conclusion the system exists to reach. Its four arguments are debtor, creditor, kind and period;
   its value is the amount; and a rule that concludes it must say when it is `due`.
 - **`term`** declares a word that rules will define. More on it in step 5.
 
@@ -109,13 +109,13 @@ corner_shop owes quick_bikes $600.00 for carriage, 2026-03-01, due 2026-04-15
 corner_shop owes quick_bikes $700.00 for carriage, 2026-04-01, due 2026-05-15
 ```
 
-- **An atom can have a value**: `parcels(...) = N`. A fact or atom without `=` is yes or no.
+- **An atom can have a value**: `parcels(...) = N`. An atom without `=` is either yes or no.
 - **A premise binds variables.** `parcels(S, C, Month) = N` binds all four.
 - **Values** are symbols, numbers (`120`), amounts (`$5`), dates (`2026-03-01`), percentages,
   strings and `yes`/`no`. **Arithmetic is exact**, and **an amount carries its unit**: `N * $5`
   is dollars; `$5 * $5` is an error. Step 16 has other units.
-- **Functions**: `next_month(Month, 15)` is the 15th of the month after. There are twenty-two; see
-  the reference.
+- **Functions**: `next_month(Month, 15)` is the 15th of the following month. The reference lists
+  them all.
 
 `explain` shows the proof:
 
@@ -131,7 +131,7 @@ Rule labels are qualified by the file's name: rule `1` in `delivery` is `deliver
 
 ## Step 3. Who may say so
 
-Replace the events with these:
+Replace the two `parcels` events with these:
 
 ```bracton
 event parcels(corner_shop, quick_bikes, 2026-03-01) = 120 on 2026-03-31
@@ -153,12 +153,13 @@ corner_shop owes quick_bikes ? for carriage, 2026-04-01: undecided
 ```
 
 - `attested by Shop or Courier` in the declaration says who is **competent**. An event attested
-  by anyone else is ignored, with a warning. It is not an error, so read the warnings.
+  by anyone else is ignored with a warning, not an error, so read the warnings.
 - `via "..."` says how they know. Several attesters are separated by commas. A block can run over
   several lines.
-- The same value for the same atom from several events is one fact with all their attesters.
-- **Different values for the same atom is a dispute.** What rests on it is **undecided**, and the
-  engine says why instead of guessing. More on undecided in step 9.
+- Several events that give an atom the same value make one fact, attested by all of them.
+- **Different values for the same atom are a dispute.** Anything that depends on the atom is
+  **undecided**, and the engine says why instead of guessing. Step 9 says more about undecided
+  results.
 
 Take out the `138` and `slow_vans` events before going on.
 
@@ -201,7 +202,7 @@ corner_shop owes quick_bikes $600.00 for carriage, 2026-03-01, due 2026-04-15
 corner_shop owes quick_bikes $685.00 for carriage, 2026-04-01, due 2026-05-15
 ```
 
-- **Rules can conclude anything**, not only `owes`. `earned` is not declared: a predicate some
+- **Rules can conclude anything**, not only `owes`. `earned` is not declared: a predicate that a
   rule concludes needs no declaration. Rules read each other's conclusions.
 - **A predicate and its arguments are a key, and a key has one value.** The two parts of the
   month's pay have different keys because the last argument differs (`parcels`, `lateness`).
@@ -216,7 +217,7 @@ corner_shop owes quick_bikes $685.00 for carriage, 2026-04-01, due 2026-05-15
 - `T = sum of earned(S, C, Month, _)` adds up the values of every match.
 - **A premise can be a comparison**: `T > 0`. A sum of nothing is `0`, and without this line a
   month with nothing earned would still owe `$0.00`.
-- `cents()` rounds an amount to the cent, halves up.
+- `cents()` rounds an amount to the nearest cent, halves up.
 
 ## Step 5. Contracts and terms
 
@@ -272,13 +273,14 @@ corner_shop owes quick_bikes $510.00 for carriage, 2026-03-01, due 2026-04-15; $
 corner_shop owes quick_bikes $582.25 for carriage, 2026-04-01, due 2026-05-15; $582.25 outstanding
 ```
 
-- **A `term`** declares a word the rules use and leave for a contract, or other rules, to fill
-  in. Rules can read it before anyone has defined it; if nobody does, they do not fire.
+- **A `term`** declares a word the rules use but leave to a contract, or to other rules, to
+  define. A rule that reads a term nobody has defined does not fire.
 - **A `contract`** is a set of rules like a `public` one, naming its parties after `between`.
 - **It binds nobody until everybody has signed.** Every rule in it has the hidden premises
   `signed(shop_bikes, corner_shop)` and `signed(shop_bikes, quick_bikes)`. Take out one
   signature and nothing is owed at all.
-- **It speaks only of its parties**: the first two arguments of whatever it concludes. A clause
+- **It speaks only of its parties**: the first two arguments of anything it concludes must be
+  its parties. A clause
   `rate(:corner_shop, :slow_vans) = $3` is refused before anything runs:
 
   ```
@@ -308,7 +310,7 @@ rule 1-floor "but never less than $4.50"
         R < $4.50
 ```
 
-and a December to the ledger:
+and add December to the ledger:
 
 ```bracton
 event parcels(corner_shop, quick_bikes, 2025-12-01) = 100 on 2025-12-31
@@ -322,9 +324,9 @@ corner_shop owes quick_bikes $540.00 for carriage, 2026-03-01, due 2026-04-15; $
 corner_shop owes quick_bikes $617.25 for carriage, 2026-04-01, due 2026-05-15; $617.25 outstanding
 ```
 
-Where `1-floor` holds for a key, it **replaces** what rule `1` says about that key. Without
-`overrides 1` the two would conflict. It must conclude the same predicate. The proof says what it
-replaced:
+Where `1-floor` holds for a key, it **replaces** rule `1`'s conclusion for that key. Without
+`overrides 1` the two would conflict. A rule can only override rules that conclude the same
+predicate. The proof shows the value it replaced:
 
 ```
     earned(corner_shop, quick_bikes, 2026-03-01, parcels) = $540.00    delivery/1-floor
@@ -334,8 +336,8 @@ replaced:
       prevails over delivery/1, under which $510.00
 ```
 
-Where an exception fails, the proof shows that it was considered, and why it failed:
-`except under delivery/1-floor?  no: not R $5.00 < Least $4.50`.
+Where an exception fails, the proof shows that it was considered and why it failed. Had the
+contract said $5, the proof would show `except under delivery/1-floor?  no: not R $5.00 < $4.50`.
 
 `overrides` takes several labels, separated by spaces. A rule in another file is named with its
 file: `overrides flsa/207(a)(1)`. Priority is transitive: if A overrides B and B overrides C, A
@@ -368,13 +370,13 @@ corner_shop owes quick_bikes $540.00 for carriage, 2026-03-01, due 2026-04-15; $
 corner_shop owes quick_bikes $617.25 for carriage, 2026-04-01, due 2026-05-15; $617.25 outstanding
 ```
 
-- The first line of a table says what a row means. Each `row` gives values for its variables, in
-  order. **Each row is a rule**, labelled with the table's label.
+- The first line of a table is the pattern every row fills in. Each `row` gives values for
+  its variables, in order. **Each row is a rule**, labelled with the table's label.
 - Premises are read top to bottom. `least_rate(year(Month))` can use `Month` because an earlier
   premise bound it; the other way round is refused before anything runs.
 
-December went down to $425. The table has no row for 2025, so `1-floor` simply did not match, and
-nothing said so. The next two steps deal with silence.
+December dropped to $425: the table has no row for 2025, so `1-floor` did not match, and nothing
+said so. The next two steps deal with this kind of silence.
 
 ## Step 8. Absence: `not`
 
@@ -412,8 +414,8 @@ corner_shop owes slow_vans $135.00 for carriage, 2026-03-01, due 2026-04-15
     T $135.00 > 0
 ```
 
-`not` holds when nothing matches. With `where`, it holds when nothing matches for which the
-conditions hold, and variables new in it are its own:
+`not` holds when nothing matches. With `where`, it holds when no match meets the conditions.
+Variables that first appear inside a `not` are local to it:
 
 ```
 not w4(E, W, Earlier) = _ where Earlier < From
@@ -443,10 +445,11 @@ corner_shop owes quick_bikes $617.25 for carriage, 2026-04-01, due 2026-05-15; $
 corner_shop owes slow_vans $135.00 for carriage, 2026-03-01, due 2026-04-15; $135.00 outstanding
 ```
 
-`= unencoded` says there is law here that nobody has written down. It is an open issue, not zero.
-Rule 1 says $425; rule `1-unlisted` says the answer may be something else; so December is
-**undecided**. A conclusion holds, does not hold, or is undecided, and undecided is carried to
-everything that rests on it. It turns on one of:
+`= unencoded` marks law that applies here but that nobody has written down. It is an open issue,
+not zero. Rule 1 says $425; rule `1-unlisted` says the answer may be something else; so December
+is **undecided**. A conclusion holds, does not hold, or is undecided, and anything that depends on
+an undecided conclusion is undecided too. Every undecided result traces back to one of these
+issues:
 
 | Issue | Means |
 |---|---|
@@ -459,11 +462,11 @@ everything that rests on it. It turns on one of:
 
 A table can say this for itself: `table floor "the least a parcel may pay" otherwise unencoded`
 makes a lookup with no row for its key a gap, without a rule like `1-unlisted`. It works only where
-the lookup gives the key, as `least_rate(year(Month))` does.
+the lookup supplies the key, as `least_rate(year(Month))` does.
 
-The issue is dropped where it cannot matter: two rules that give the same value do not conflict,
-and an open question under a rule that fails anyway changes nothing. Whatever is called decided
-comes out the same however the open questions are answered.
+An issue is dropped where it cannot matter: two rules that give the same value do not conflict,
+and an open question under a rule that fails anyway changes nothing. So a result reported as
+decided comes out the same however the open questions are answered.
 
 ## Step 10. Exceptions that remove: `disapplies`
 
@@ -532,12 +535,13 @@ judgment: Were quick_bikes's late deliveries in 2026-04-01 caused by corner_shop
 ```
 
 - A judgment is a question no rule can answer: "reasonable", "bona fide", "in the capacity of".
-  The system is formal up to these words and not through them.
+  The system reasons formally up to these words, not through them.
 - It names the question (with `{Variable}` filled in), who answers it first, who may challenge
-  that answer, and who settles it. Each is a variable from the arguments or a symbol, like
-  `:court`.
+  that answer, and who settles it. Each of these parties is a variable from the arguments or a
+  symbol, like `:court`.
 - A rule reads it only with `judged` (holds if the answer is yes) or `judged not` (if no).
-- Unanswered, it leaves what rests on it undecided, and `ask` says what each answer would give.
+- Until it is answered, anything that depends on it is undecided, and `ask` shows the result each
+  answer would give.
 - The question can go on its own line, starting with `"`. So can a rule's gloss.
 
 ## Step 12. Answers and challenges
@@ -553,7 +557,7 @@ answer excused(corner_shop, quick_bikes, 2026-04-01) is no on 2026-06-20
     by small_claims for court because "the closure was announced, and another route was open"
 ```
 
-`--as-of` counts only what had been recorded by a date. On 10 May the courier has answered and
+`--as-of` counts only records made on or before a date. On 10 May the courier has answered and
 the shop has challenged:
 
 ```console
@@ -575,7 +579,7 @@ Without `--as-of`, the court's answer stands, and April is $617.25.
 - Among first answers, the latest stands. **An answer for the party that settles is final.**
 - Only the party the judgment is `open to` may challenge. **A challenge does not suspend the
   answer**: the obligation stands, marked contested, until it is settled.
-- An answer is for exact arguments. This one says nothing about May.
+- An answer covers only its exact arguments: this one says nothing about May.
 
 ## Step 13. Dates in force
 
@@ -661,10 +665,10 @@ corner_shop owes quick_bikes $617.25 for carriage, 2026-04-01, due 2026-05-15; $
 corner_shop owes slow_vans $135.00 for carriage, 2026-03-01, due 2026-04-15; $135.00 outstanding, overdue on 2026-06-30
 ```
 
-After 2 July, April is discharged too. `rules/settlement.brac` is 51 lines and worth reading. A
-payment, attested by either side, discharges what it pays, if it is in the unit owed. A release, attested by the creditor,
-discharges what it releases if the creditor **may** release it. `outstanding` is what is owed less
-what is discharged.
+After 2 July, April is discharged too. `rules/settlement.brac` is short and worth reading. A
+payment attested by either side discharges its amount, if it is in the unit owed. A release
+attested by the creditor discharges its amount, if the creditor **may** release it. `outstanding`
+is the amount owed less the amount discharged.
 
 `may_release` is an ordinary conclusion, so other rules can take the power away. The Fair Labor
 Standards Act does, for a week's wages that include overtime:
@@ -712,32 +716,32 @@ $ bracton state scratch/spring.brac --about 2026-05-01
 corner_shop owes quick_bikes $450.00 for carriage, 2026-05-01, due 2026-06-15; $25.00 outstanding
 ```
 
-- **A `unit`** has a name, a gloss, `minor`, the decimal places of its least part, and optionally
-  `written`, the sign put before an amount. `$` is the US dollar and is built in.
+- **A `unit`** has a name, a gloss, `minor` (the decimal places of its smallest part) and,
+  optionally, `written` (a sign written before its amounts). `$` is the US dollar and is built in.
   `rules/currencies.brac` declares the currencies of ISO 4217: `€1,470.50`, `800 JPY`. Scrip,
   points and hours are units too.
-- **An amount is a number and a unit**: `425 vouchers`. A name after a number that nobody declared
-  as a unit is refused: without the `unit` line, `no unit is called vouchers`.
+- **An amount is a number and a unit**: `425 vouchers`. A number followed by a name that is not a
+  declared unit is refused: without the `unit` line, the error ends `no unit is called vouchers`.
 - **Units multiply and divide.** `$1 / 1 vouchers` is a rate in dollars per voucher, and 425
   vouchers at that rate is $425.00. Had the clause said `= 1`, the voucher payment would come to
   425 vouchers, which cannot be taken from dollars owed, and May would read `what is left is
   undecided`. Dollars plus vouchers is an error, as dollars times dollars is.
 - **Nothing converts one unit into another except a rule.** A rate of exchange is a fact someone
   attests or a table someone publishes, and the proof says which.
-- **A payment discharges in the unit owed**, or in another the creditor `accepts`, at a rate, if
-  it **may**. Like `may_release`, `may_accept` is an ordinary conclusion that other rules take
-  away: under the Fair Labor Standards Act, scrip does not pay wages (rule `531.34` in
+- **A payment counts only in the unit owed**, or in another unit the creditor `accepts` at a
+  rate, if the creditor **may** accept it. Like `may_release`, `may_accept` is an ordinary
+  conclusion that other rules can take away: under the Fair Labor Standards Act, scrip does not pay wages (rule `531.34` in
   `rules/flsa.brac`).
 
 ## Step 17. Cases
 
-A case is a ledger with the outcome it is known to have. It is how rules are tested against
-worked examples, settled disputes and published tables. Make `scratch/cases/` and put in it:
+A case is a ledger with a known outcome. Cases test rules against worked examples, settled
+disputes and published tables. Make `scratch/cases/` and put in it:
 
 **`scratch/cases/april-excused.brac`**
 
 ```bracton
-case april_excused "April's lateness, excused by the court"
+case april_excused "The court excuses April's lateness"
 
 use scratch.contract
 
@@ -752,13 +756,16 @@ expect owes(corner_shop, quick_bikes, carriage, 2026-04-01) = $630
 expect no earned(corner_shop, quick_bikes, 2026-04-01, lateness)
 ```
 
-**`scratch/cases/april-open.brac`**: the same without the answer, and
+**`scratch/cases/april-open.brac`**: a copy of `april-excused.brac` headed
+`case april_open "Nobody has answered whether April's lateness is excused"`, without the `answer`,
+and with only this `expect`:
 
 ```bracton
 expect asks excused(corner_shop, quick_bikes, 2026-04-01)
 ```
 
-**`scratch/cases/next-year.brac`**: a month in 2028, with
+**`scratch/cases/next-year.brac`**: headed `case next_year "No floor is published for 2028"`, with
+the same `use` line and signatures, and:
 
 ```bracton
 event parcels(corner_shop, quick_bikes, 2028-01-01) = 10 on 2028-01-31 attested by quick_bikes
@@ -768,9 +775,9 @@ expect owes(corner_shop, quick_bikes, carriage, 2028-01-01) = $42.50
 
 ```console
 $ bracton cases scratch/cases
-agrees   april-excused: April's lateness, excused by the court
-agrees   april-open: April's lateness, before anyone has answered
-DIFFERS  next-year: A month in 2028, for which no floor is published
+agrees   april-excused: The court excuses April's lateness
+agrees   april-open: Nobody has answered whether April's lateness is excused
+DIFFERS  next-year: No floor is published for 2028
     owes(corner_shop, quick_bikes, carriage, 2028-01-01): settled at $42.50, but undecided: not encoded: the floor for a year not in the table: earned(corner_shop, quick_bikes, 2028-01-01, parcels)
 2 of 3 settled cases come out as they were settled
 ```
@@ -787,15 +794,15 @@ A warning, or a case that expects nothing, also counts as a difference.
 
 ## Step 18. Two sets of books
 
-Copy `spring.brac` to `shop.brac`, rename the ledger `shop`, and record March as the shop saw it:
+Copy `spring.brac` to `shop.brac`, rename the ledger `shop`, and replace March's `parcels` event
+with the shop's count:
 
 ```bracton
 event parcels(corner_shop, quick_bikes, 2026-03-01) = 118 on 2026-03-31
     attested by corner_shop via "receipts"
 ```
 
-`reconcile` finds the step at which two derivations part, which is either a fact or the reading
-of a rule:
+`reconcile` finds where two derivations diverge, at a fact or at a rule:
 
 ```console
 $ bracton reconcile scratch/spring.brac scratch/shop.brac
@@ -809,8 +816,8 @@ corner_shop owes quick_bikes for carriage, 2026-05-01: $450.00, agreed
 corner_shop owes slow_vans for carriage, 2026-03-01: $135.00, agreed
 ```
 
-`audit` rechecks each proof without the search that found it, and lists what it rests on, by how
-many parties attest each fact:
+`audit` rechecks each proof independently of the search that found it, and lists the facts it
+rests on, marking those that only one side attests:
 
 ```console
 $ bracton audit scratch/spring.brac --about 2026-04-01
@@ -977,23 +984,23 @@ corner_shop owes slow_vans $135.00 for carriage, 2026-03-01, due 2026-04-15; $13
 
 ## Files
 
-| Header | What it is | What it may hold |
+| Header | Contents | May contain |
 |---|---|---|
 | `public NAME "title"` | rules anyone is bound by | `unit`, `fact`, `term`, `judgment`, `rule`, `table` |
 | `contract NAME "title" between a, b` | rules only its parties are bound by, once all have signed | the same |
-| `ledger NAME "title"` | what happened | `event`, `events`, `answer`, `challenge`, `assume` |
-| `case NAME "title"` | a ledger with its known outcome | those, and `expect` |
+| `ledger NAME "title"` | events, answers and challenges | `event`, `events`, `answer`, `challenge`, `assume` |
+| `case NAME "title"` | a ledger with a known outcome | those, and `expect` |
 
-Any file may `use` another. Each file is read once. All the files reached are one program.
+Any file may `use` another. Each file is read once, and all the files reached form one program.
 
 - `use rules.fica` is `rules/fica.brac` under the project's root, from any file in the project.
-  The root is the nearest folder, from the file's own upward, that holds `bracton.toml`. Nothing
-  is searched for: a name is one file. A folder or file whose name is not a name of the language
-  (`wa-wage`, say) cannot be used this way.
-- `use "path"` is a file by its path from the file that says it. It is for a file outside any
+  The root is the nearest folder, from the file's own upward, that holds `bracton.toml`. There is
+  no search path: a name means exactly one file. A file or folder whose name is not a valid
+  Bracton name (`wa-wage`, say) cannot be used this way.
+- `use "path"` takes a path relative to the file that contains it, for a file outside any
   project.
 
-`bracton.toml` says what the project is. All three fields are required, and no others are known:
+`bracton.toml` describes the project. All three fields are required, and no others are allowed:
 
 ```toml
 name = "payroll"                      # a name, as the language writes them
@@ -1001,22 +1008,22 @@ description = "What the firm owes"    # one line, for people
 bracton = "0.1"                       # the version of the language the files are written in
 ```
 
-A project written in a later version of the language than the one reading it is refused.
+A project written for a later version of the language than the interpreter's is refused.
 
 ## Values
 
 | Written | Is | Notes |
 |---|---|---|
-| `E`, `week`, `週` | in a rule, a variable; in a ledger, a case, a table row or `between`, a symbol | any script; case means nothing. There a word of the language, such as `unit`, is a symbol too |
+| `E`, `week`, `週` | in a rule, a variable; in a ledger, a case, a table row or `between`, a symbol | any script; case is not significant. In those places a keyword, such as `unit`, is a symbol too |
 | `:wages`, `:court` | a symbol, anywhere | |
 | `_` | anything | binds nothing |
 | `_week` | a variable that may be written only once | |
 | `46`, `38.5`, `1,240` | a number | exact. A comma groups only before three digits: `46, 8` is two numbers |
-| `$30`, `€1,246.26`, `800 JPY`, `425 vouchers` | an amount in a unit | exact, until a rule rounds it. A sign or a unit must be declared, but for `$` |
+| `$30`, `€1,246.26`, `800 JPY`, `425 vouchers` | an amount in a unit | exact, until a rule rounds it. Every sign and unit but `$` must be declared |
 | `22%` | a number | `0.22` |
 | `2026-11-02` | a date | |
 | `2026-11`, `2026-Q3` | a month, a quarter | in order within a kind; `2026-Q3 + 1` is `2026-Q4` |
-| `2025-07-01..2026-06-30` | a span of days, both ends included | a period, such as a fiscal year; equal or not, not in order |
+| `2025-07-01..2026-06-30` | a span of days, both ends included | a period, such as a fiscal year; periods can be compared for equality but not ordered |
 | `"time clock"` | a string | a quotation mark inside is written twice: `"the term ""wages"" means"` |
 | `yes`, `no` | yes or no | |
 
@@ -1026,12 +1033,12 @@ A project written in a later version of the language than the one reading it is 
 | amount × number, amount ÷ number | an amount in its unit |
 | amount ÷ amount, in one unit | a number |
 | amount ÷ amount, in two units | a rate: `$30 / 1 hour` is `$30.00/hour`, and times `46 hour` is `$1,380.00` |
-| amounts in two units ±, a unit times itself, amount ± number | an error, which makes what rests on it undecided |
+| amounts in two units ±, a unit times itself, amount ± number | an error, which makes anything that depends on it undecided |
 | date ± number | a date that many days away |
 | date − date | a number of days |
-| period ± number, period − period | the period that many on; a number of periods |
+| period ± number, period − period | the period that many periods later or earlier; the number of periods between |
 
-The exception is `0`: a sum of nothing is a plain `0`, and may be added to or compared with an
+One exception: a sum of nothing is a plain `0`, which may be added to or compared with an
 amount in any unit.
 
 | Function | Gives |
@@ -1078,36 +1085,37 @@ types Arg: type, ...
 
 - **`otherwise unencoded`**: a lookup that gives the table's key and finds no row is a gap, not
   silence (step 9 does this by hand).
-- **`_` in a row** is a row for any value of that argument. A row for the value itself wins over it.
-- **`types`** gives an argument name its type in every declaration of the file that leaves it out.
+- **`_` in a row** matches any value of that argument. A row with the exact value takes precedence.
+- **`types`** gives an argument name a type in every declaration in the file that does not give
+  one.
 - **A judgment with a value** is answered with one, as `is $412`, and read as `judged j(X) = V`.
-  Unanswered, what rests on it is undecided.
-- **`over Arg`** lets a term rest on itself at earlier values of that argument: a balance carried
-  from year to year. Each value is worked out in turn, from the earliest, seeing only earlier ones;
-  the rule must give the argument before it reads the term, and reading the same or a later value
-  is an error.
-- **Terms over a time may rest on each other**, when each is declared `over` its time: a balance and
-  what is used of it, each year reading the other's last year. They are worked out together, a
-  time at a time. One may read another at the same time, which is then worked out first; but not
-  round in a circle at the same time. A rule must give its time before it reads any of them.
+  Until it is answered, anything that depends on it is undecided.
+- **`over Arg`** lets a term depend on its own earlier values along that argument: a balance
+  carried from year to year, say. Values are worked out in order from the earliest, each seeing
+  only earlier ones. The rule must bind the argument before it reads the term, and reading the
+  same or a later value is an error.
+- **Terms declared `over` a time may depend on each other**: a balance and the amount used of it,
+  say, each reading the other's value for the year before. They are worked out together, one time
+  at a time. One may read another at the same time, which is then worked out first, but not in a
+  circle. A rule must bind the time before it reads any of them.
 - **A term may be a function of its arguments.** A rule whose premises leave an argument of its
-  conclusion without a value, such as `factor(B, Y) = index(Y - 1) / index(B)` with no premises at
-  all, is worked out for whatever arguments it is read with, when it is read. Whatever reads it
-  gives all of them. This suits a term, like an inflation factor, that no fact lists the arguments
-  of. It needs no keyword: it is so for a declared term, or a conclusion something reads; any
-  other rule that leaves its conclusion without a value is refused.
+  conclusion unbound, such as `factor(B, Y) = index(Y - 1) / index(B)` with no premises at all, is
+  worked out on demand, for whatever arguments it is read with, and every reader must give all of
+  them. This suits a term, like an inflation factor, whose arguments no fact lists. No keyword is
+  needed: this applies to a declared term, or to a conclusion some rule reads. Any other rule that
+  leaves an argument of its conclusion unbound is refused.
 - **No arguments**: `fact year_found() = Year` is one value, read as `year_found() = F`.
-- **`stub`** declares a word the rules rest on whose law is not encoded yet, such as taxable income
-  before section 63 is: `stub taxable_income(Taxpayer, Year) = Amount "taxable income (section 63)"`.
-  No rule may conclude it, and nobody attests it. A ledger or case `assume`s what it comes to, and
-  every proof that rests on the value says it was assumed. Where nothing is assumed there is none,
-  as for a fact nobody attested. When its law is encoded, it becomes a `term` with rules, and the
-  assumptions go. It is not a fact: a fact is what a record shows, a stub is law still to be
-  written.
-- **In a table**, a cell may be a fraction, `1/6`. A `cites` line among the rows cites for every row
-  after it, until the next.
+- **`stub`** declares something the rules depend on whose law is not encoded yet, such as taxable
+  income before section 63 is: `stub taxable_income(Taxpayer, Year) = Amount "taxable income (section 63)"`.
+  No rule may conclude it, and nobody attests it. Instead a ledger or case `assume`s its value, and
+  every proof that uses the value says it was assumed. Where nothing is assumed, it has no value,
+  like a fact nobody attested. Once its law is encoded, it becomes a `term` with rules, and the
+  assumptions are dropped. A stub is not a fact: a fact is what a record shows; a stub is law still
+  to be written.
+- **In a table**, a cell may be a fraction, `1/6`. A `cites` line among the rows applies to every
+  row after it, until the next.
 
-A rules file may say where the text its rules encode is published, and a rule may say for itself:
+A rules file may say where the text it encodes is published, and a rule may give its own address:
 
 ```bracton
 link "(2\d\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/29/{1}#{2|_}"
@@ -1118,12 +1126,12 @@ rule (a)(7) "the optional flat rate of 22 percent"
     ...
 ```
 
-A label is matched against each `link` pattern in turn, the whole label; the first that fits gives
-the address, with `{1}` for the first group, `{1|_}` for it with `(a)(1)` written `a_1`, and
-`{label}` for the label. A rule's own `source` comes first. `explain --links` prints the address
-under each rule, and `serve` makes each label in a proof a link.
+A rule's label is matched, whole, against each `link` pattern in turn. The first match gives the
+address, with `{1}` for the first group, `{1|_}` for the same with `(a)(1)` written `a_1`, and
+`{label}` for the label. A rule's own `source` takes precedence. `explain --links` prints the
+address under each rule, and `serve` turns each label in a proof into a link.
 
-A rule may also say which words of that text it takes:
+A rule may also quote the words it encodes:
 
 ```bracton
 rule 3101(b)(2) "0.9 percent more, on what the employer pays over $200,000"
@@ -1138,18 +1146,18 @@ table exclusions "3121(a)" otherwise unencoded
     row meals           cites 3121(a)(19) "meals or lodging"
 ```
 
-`cites "WORDS"` quotes the place the rule's label names. `cites PLACE "WORDS"` quotes another
-place, written as a label is and sent through the same `link` patterns, and `cites PLACE` names one
-without quoting it. A rule may have any number, before its conclusion. A table may have them before
-the line that says what its rows mean, for all its rows, and a row may end with its own. With
-`--links`, `explain` prints the address of each, which opens the published page at the words in a
-browser that can link to text. The words are not checked against the text: the interpreter does
-not hold it.
+`cites "WORDS"` quotes the provision the rule's label names. `cites PLACE "WORDS"` quotes another
+provision, written as a label is and resolved through the same `link` patterns; `cites PLACE`
+names one without quoting it. A rule may have any number of `cites` lines, before its conclusion.
+A table may have them before its pattern line, for all its rows, and a row may end with its own.
+With `--links`, `explain` prints the address of each, which opens the published page at the quoted
+words in browsers that can link to text. The interpreter does not check the words against the
+text, which it does not have.
 
 A type is `party`, `symbol`, `date`, `number`, `text`, `yes_or_no`, `amount` (in any unit), a unit
 or rate (`USD`, `USD/hour`), or `one of (:single, :joint, :head)`. Without one, an argument may be
-anything. An argument named after `attested by`, `answered by`, `open to` or `settled by` is a
-party. A declaration may run over several lines, its gloss on the last.
+anything. An argument named in `attested by`, `answered by`, `open to` or `settled by` is a
+party. A declaration's first line may be split, with the gloss on a line of its own:
 
 ```bracton
 fact hours(Employer: party, Worker: party, Week: date) = H: number
@@ -1157,9 +1165,9 @@ fact hours(Employer: party, Worker: party, Week: date) = H: number
     attested by Employer or Worker
 ```
 
-A unit's amounts can be written anywhere after it is declared, in its own file or any file that
-uses it. A predicate is a `fact`, a `term`, a `judgment`, or concluded by rules, and has the same number
-of arguments everywhere. No rule may conclude a fact or a judgment.
+Amounts in a unit can be written anywhere after the unit is declared, in its own file or any
+file that uses it. Every predicate is a `fact`, a `term`, a `judgment`, or concluded by rules, and
+takes the same number of arguments everywhere. No rule may conclude a fact or a judgment.
 
 ## Rules
 
@@ -1177,44 +1185,44 @@ rule LABEL ["gloss"]
     [from DATE] [until DATE] at EXPR
 ```
 
-A rule that only `disapplies` has no conclusion, and the variables of its `for` key that its body does
-not give range over what the rules it sets aside conclude. One that concludes `owes` must have
-`due`. A conclusion may have `_` for an argument, and then holds for any value of it.
+A rule that only `disapplies` has no conclusion. Variables in its `for` key that its premises do
+not bind range over the conclusions of the rules it sets aside. A rule that concludes `owes` must
+have `due`. A conclusion may have `_` for an argument, and then holds for any value of it.
 
 | Premise | Holds when |
 |---|---|
 | `p(X, Y) = V` | there is such an atom; unbound variables are bound, once for each match |
-| `p(X, Y)` | the atom holds (its value is yes); for something with values, it has one |
+| `p(X, Y)` | the atom holds (its value is yes); for a predicate with values, it has a value |
 | `p(X, _) = _` | there is such an atom, whatever its value |
 | `not p(X)` | there is none |
 | `not p(X, Z) where Z < D` | there is none for which the conditions hold |
 | `judged j(X)`, `judged not j(X)` | the judgment was answered yes, no |
-| `judged j(X) = V` | the judgment, answered with a value, was answered `V` |
+| `judged j(X) = V` | the judgment was answered with the value `V` |
 | `A < B` (`= != < <= > >=`) | the comparison holds. Ordering is only between numbers, amounts in one unit, or dates |
 | `V = EXPR` | with `V` unbound, binds it |
 | `T = sum of p(X, _)` | binds `T` to the sum of the matching values |
 | `T = sum of p(X, D) where D <= Day` | the same, of those for which the conditions hold |
-| `T = min of p(X, _)`, `max of`, `count of` | the least, the greatest, how many. Of nothing, min and max do not hold; a count is 0 |
-| `V = latest of p(X, D) by D` | the value of the match latest by `D`; of nothing, it does not hold |
+| `T = min of p(X, _)`, `max of`, `count of` | the least, the greatest, how many. With no matches, min and max do not hold, and count is 0 |
+| `V = latest of p(X, D) by D` | the value of the match with the latest `D`; with no matches, it does not hold |
 | `N = count of p(X, Y) = V where V > $0` | the aggregate of the matches whose value meets the conditions |
-| `A > 1983 or B < 3 and C = 2` | the condition holds; `and` binds closer than `or`, parentheses group. If it cannot be told, it is undecided |
+| `A > 1983 or B < 3 and C = 2` | the condition holds; `and` binds closer than `or`, parentheses group. If it cannot be determined, it is undecided |
 | `rate(Y) * Hours > $100` | reads the term's value for those arguments; where it has none, the comparison does not hold |
 
-A condition is comparisons joined by `and` and `or`, grouped by parentheses: on a line of its own,
-after `where` on an aggregate or `not`, anywhere one is wanted. A term's value may be read in any
-expression, as `rate(Y)`, with all its arguments: in a condition, the conclusion's value, or its
-due date, but not inside the arguments of another premise, where it is read as a premise of its
-own. In a condition, a comparison that reads a term with no value is false; in a conclusion's value,
-the rule does not hold. A line that starts `p(...)` and has only `= VALUE` after it is a premise
-that reads `p`, and may give `VALUE` a value; anything more makes it a condition.
+A condition is one or more comparisons joined by `and` and `or`, grouped with parentheses. It
+can stand on a line of its own, or follow `where` on an aggregate or a `not`. A term's value can be
+read in any expression, as `rate(Y)`, with all its arguments: in a condition, a conclusion's value
+or its due date. Inside another premise's arguments it cannot; read it there as a premise of its
+own. In a condition, a comparison that reads a term with no value is false; in a conclusion's
+value, the rule does not fire. A line of the form `p(...) = VALUE` is a premise that reads `p`,
+and binds `VALUE` if it is a new variable; anything more on the line makes it a condition.
 
 Premises are read top to bottom; a variable must be bound before it is used anywhere but as a
 bare argument or value of an atom.
 
 ## Contradictions
 
-Some things the law says cannot all be so: a person is an individual or a trust, not both; nobody
-has an age below nothing. A contradiction is a rule with no conclusion, only the premises that
+Some combinations the law rules out: a person is an individual or a trust, not both; nobody's age
+is below zero. A contradiction is a rule with no conclusion, only the premises that
 cannot all hold:
 
 ```bracton
@@ -1232,8 +1240,8 @@ exclusive LABEL ["gloss"]
     ...
 ```
 
-`exclusive` is short for a contradiction for each pair of the atoms under it: no two of them may
-hold together, joined on the variables they share.
+`exclusive` is shorthand for one contradiction per pair of the atoms under it: no two of them may
+hold together, matched on the variables they share.
 
 ```bracton
 exclusive 7701(a)(1) "a person: an individual, a trust, an estate or a corporation, and not two of them"
@@ -1250,21 +1258,22 @@ contradiction spouses "no more than one spouse at once"
         N > 1
 ```
 
-A contradiction does not say which premise is wrong, so where its premises all hold each of them
-is undecided, with an `inconsistent` issue, and so is everything that rests on any of them. Where
-they may all hold, because one of them turns on an open question, each is undecided on that
-question: whatever is called decided comes out the same however it is answered. Making something
-undecided can bring another contradiction within reach, through a `not`; the engine goes round
-until there are no more. `bracton explain` shows the contradiction's proof under the issue.
+A contradiction does not say which premise is wrong, so where its premises all hold, each of
+them becomes undecided with an `inconsistent` issue, and so does everything that depends on any of
+them. Where they might all hold, because one of them turns on an open question, each is undecided
+on that question, so that a decided result comes out the same however it is answered. Making
+something undecided can, through a `not`, set off another contradiction; the engine repeats until
+nothing more changes. `bracton explain` shows the contradiction's proof under the issue.
 
-Its premises are those of a rule, but for `not`: a contradiction is of what is so, and with `not`
-it would be one of what nobody has said yet. Where the law says which of two things prevails, write
-that as a rule, with `overrides`; a contradiction is for where it says only that they cannot both
-be. Nor is it a prohibition: a return filed that should not have been is a fact with consequences,
-for rules to work out.
+Its premises are those of a rule, except `not`: a contradiction is about facts, and with `not` it
+would be about records nobody has made yet. Where the law says which of two things prevails, write
+that as a rule with `overrides`; a contradiction is for where the law says only that they cannot
+both be so. Nor is it a prohibition: a return filed when it should not have been is a fact with
+consequences, for rules to work out.
 
-The interview does not ask what a contradiction rules out: told that the taxpayer is an individual,
-it does not ask whether it is also a trust.
+The interview the site's tax form runs (`src/interview.rs`) does not ask about anything a
+contradiction rules out: told that the taxpayer is an individual, it does not ask whether the
+taxpayer is also a trust.
 
 ## Ledgers and cases
 
@@ -1280,11 +1289,11 @@ assume STUB(values) [= value] [because "why"]
 events NAME from "file.csv" [on DATE | on COLUMN] attested by who [via "how"], who [via "how"]
 ```
 
-`events` makes an event of each row of a CSV file, for records too many to write one by one: a
-price index month by month, a table the Secretary publishes. The file's first row names a column
-for each argument of the fact, as its declaration names them, and one for its value if it has one,
-in any order. The day of each event is the `on` column, or one day for every row (`on 2016-12-31`),
-or a column already there (`on Published`). With
+`events` turns each row of a CSV file into an event, for records too many to write out one by one:
+a monthly price index, say, or a table the Secretary publishes. The file's first row names a
+column for each argument of the fact, as its declaration names them, and one for its value if it
+has one, in any order. Each event's date comes from a column named `on`, or is one date for every
+row (`on 2016-12-31`), or comes from one of the fact's own columns (`on Published`). With
 
 ```bracton
 fact chained_consumer_price_index(Month, Published: date) = Index: number
@@ -1305,22 +1314,25 @@ Month,Published,Index
 ```
 
 A cell is written as it would be in an event, except that a plain number where the declaration has
-a unit is an amount in it (`2243` for `$2,243`), and text is taken as it is, without quotes. The
-path is from the file that says it. Whatever is wrong is reported at the row of the CSV file.
+a unit is an amount in that unit (`2243` for `$2,243`), and text is taken as it is, without
+quotes. The path is relative to the file that contains it. Errors are reported at the row of the
+CSV file.
 
 ## Commands
 
-| | |
+| Command | Does |
 |---|---|
-| `bracton state FILE` | each obligation and what is left of it |
-| `bracton explain FILE` | each obligation with its proof; `--links` adds where each rule is published |
-| `bracton ask FILE` | the open issues, who answers each, and what each answer would change |
-| `bracton audit FILE` | each proof rechecked, and how its facts are attested |
-| `bracton reconcile OURS THEIRS` | where two ledgers part |
-| `bracton cases FILE_OR_DIR ...` | run the cases |
-| `bracton serve LEDGER` | the same in a browser, with forms that record events and answers in the ledger |
+| `bracton state FILE` | lists each obligation and how much of it is outstanding |
+| `bracton explain FILE` | lists each obligation with its proof; `--links` adds where each rule is published |
+| `bracton ask FILE` | lists the open issues, who answers each, and what each answer would change |
+| `bracton audit FILE` | rechecks each proof and shows how its facts are attested |
+| `bracton reconcile OURS THEIRS` | shows where two ledgers diverge |
+| `bracton cases FILE_OR_DIR ...` | runs the cases; `--jobs N` runs them in parallel |
+| `bracton serve LEDGER` | shows the same in a browser, with forms that record events and answers in the ledger |
+| `bracton lsp` | runs a language server, for editors |
 
-All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kind or period; repeatable).
+`state`, `explain`, `ask`, `audit` and `reconcile` take `--as-of DATE` and `--about WORD` (a party,
+kind or period; repeatable).
 
 ## Refused before anything runs
 
@@ -1335,8 +1347,8 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
 - a variable written only once in a rule: it matches anything and joins nothing, and is usually a
   symbol without its colon. Write `_`, or a name that starts with `_`;
 - a word of the language (`for`, `from`, `when`, `unit` ...) as a name. `:for` is the symbol;
-- a character that changes the order in which text is shown from the order it is read, anywhere;
-  an invisible one outside quotes and comments;
+- a character that reorders how text is displayed (a bidirectional control), anywhere; an
+  invisible character outside quotes and comments;
 - a unit declared twice, a sign that already writes a unit, or an amount in a unit nobody declared;
 - `owes` without a due date or without four arguments;
 - `overrides` or `disapplies` naming no rule, or a rule about another predicate;
@@ -1344,11 +1356,11 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
   two atoms;
 - `cites` with neither a place nor words;
 - rules that override each other in a circle;
-- a circular definition: a predicate that rests, through other rules, on itself, but for terms
-  declared `over` an argument, resting on themselves and each other. Some tax law is circular on
-  purpose, at the same time; it cannot be written here yet;
-- a rule for a term declared `over` an argument that reads it, or a term worked out with it, before
-  it knows the argument;
+- a circular definition: a predicate that depends, through other rules, on itself, except terms
+  declared `over` an argument, as described under Declarations. Some tax law is deliberately
+  circular within a single year; it cannot be written here yet;
+- a rule for a term declared `over` an argument that reads that term, or one worked out with it,
+  before binding the argument;
 - a term worked out for the arguments it is read with, or a term's value in an expression, read
   without all its arguments; a term's value read inside another premise's arguments, the
   conclusion's arguments, or the date a rule is in force at;
@@ -1368,8 +1380,8 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
   `acme`. Read the warnings.
 - **Silence is absence.** A missing fact makes `not` succeed and a sum smaller. Where silence
   should be a gap, say so with `unencoded` (step 9) or `otherwise unencoded` on a table. A rule
-  that lists a table with its key left open, as `wage(Y) = W when rate(Y) = W` does, still goes
-  silent: read the table by its key where it is used.
+  that copies a table with its key left open, as `wage(Y) = W when rate(Y) = W` does, is still
+  silent about missing rows: look the table up by its key where it is used.
 - **A sum of nothing is 0**, so guard obligations with `T > 0` (step 4).
 - **One key, one value.** Parts of a total need distinct keys (step 4).
 - **A conclusion is one line**, with its `due`. Premises are one to a line.
@@ -1384,7 +1396,7 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
 - `examples/ana/`: the example from [who-owes-whom.md](who-owes-whom.md), with two ledgers that
   disagree (`acme.brac`, `ana.brac`), a month of taxes and payments (`november.brac`), and the
   same month in Oregon.
-- `rules/settlement.brac`: payment, release, payment in another unit, and what is outstanding.
+- `rules/settlement.brac`: payment, release, payment in another unit, and outstanding balances.
 - `rules/currencies.brac`: the currencies of ISO 4217, as `unit`s.
 - `examples/points/`: points earned on purchases, spent at a cent each and lapsing after a year,
   oldest first.
@@ -1392,4 +1404,4 @@ All but `cases` and `serve` take `--as-of DATE` and `--about WORD` (a party, kin
   regulations.
 - `rules/fit.brac`: long tables and exact arithmetic.
 - `rules/seattle_pay.brac`: guarding against silence with `unencoded`.
-- `cases/`: nearly 480 cases, many of them written by an agent that had not seen the rules.
+- `cases/`: hundreds of cases, many of them written by an agent that had not seen the rules.
