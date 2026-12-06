@@ -99,6 +99,12 @@ fn page(title: &str, description: &str, favicon_svg: &str, favicon_png: &str, sc
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title>
 <meta name="description" content="{description}">
+<meta property="og:site_name" content="Bracton">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:image" content="https://bractonlang.org/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{svg}" type="image/svg+xml">
 <link rel="icon" href="{png}" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">

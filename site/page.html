@@ -6,6 +6,8 @@
 <meta property="og:url" content="https://bractonlang.org/irs/">
 <meta property="og:title" content="Title 26 with Bracton">
 <meta property="og:description" content="Every page of the Internal Revenue Code along with its formal encoding in the Bracton language.">
+<meta property="og:image" content="https://bractonlang.org/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
@@ -241,6 +243,16 @@
   .ledger-sheet.orient .go { margin: 24px 0 0; }
   .ledger-sheet.orient .go button { font: 600 19px var(--sans); color: #fff; background: var(--pen); padding: 10px 20px; border-radius: 4px; }
   .ledger-sheet.orient .go button:hover { filter: brightness(1.1); }
+  /* the same, in a box, on a screen too narrow to read it on the plane */
+  dialog.orient-box { background: var(--sheet); color: var(--sheet-ink); overflow-y: auto; display: none; padding: 0; }
+  dialog.orient-box[open] { display: block; }
+  dialog.orient-box .close { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 3px; color: var(--sheet-soft); }
+  dialog.orient-box .ledger-sheet { position: static; width: auto; transform: none; box-shadow: none; background: none; cursor: auto;
+                                    padding: 22px 20px 20px; font-size: 16px; }
+  dialog.orient-box .ledger-sheet h2 { font-size: 28px; margin-right: 36px; }
+  dialog.orient-box .ledger-sheet code { font-size: 14px; }
+  dialog.orient-box .ledger-sheet figcaption { font-size: 13px; }
+  dialog.orient-box .ledger-sheet .go button { font-size: 16px; }
   .ledger-sheet summary { cursor: pointer; margin: 14px 0 6px; color: var(--sheet-soft); }
   .ledger-sheet .told button.lead { font: inherit; }
   .ledger-sheet .told button.drop { text-decoration: none; color: var(--sheet-soft); font: 17px/1 var(--sans); padding: 2px 6px; border-radius: 3px; }
@@ -292,6 +304,10 @@
       <span class="long">GitHub</span></a>
   </div>
 </header>
+<dialog class="contribute orient-box" id="orient-box" aria-label="What's this?">
+  <button type="button" class="close" aria-label="Close">&#x2715;</button>
+  <div class="ledger-sheet orient"></div>
+</dialog>
 <dialog class="contribute" id="contribute-box" aria-labelledby="contribute-title">
   <div class="contribute-top">
     <h2 id="contribute-title">Contribute</h2>
@@ -649,17 +665,16 @@ Then send a PR back to the project.</textarea>
   // ---- what this is: a sheet at the head of the column beside the pages, laid until it is thrown away
 
   const ORIENT = 'orientation', ORIENT_KEY = 'bracton-orientation';
-  let oriented = false;                      // the sheet is laid on the plane
-  try { oriented = localStorage.getItem(ORIENT_KEY) !== 'dismissed'; } catch (e) { oriented = true; }
-  /** Lay the sheet on the plane, at the head of the plane beside the pages. */
-  function layOrientation() {
-    if ($(ORIENT)) return;
-    const el = document.createElement('div');
-    el.className = 'ledger-sheet orient'; el.id = ORIENT; el.hidden = true;
-    el.setAttribute('role', 'region'); el.setAttribute('aria-label', "What's this?");
-    el.innerHTML = `
-      <button type="button" class="bin" title="Put this away" aria-label="Put this away">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+  // what is kept of it in this browser: nothing yet (a first visit, which goes to it), 'seen' (it lies
+  // on the plane, not gone to again), or 'dismissed' (closed: not laid until Help)
+  let orientKept = null;
+  try { orientKept = localStorage.getItem(ORIENT_KEY); } catch (e) { /* as on a first visit */ }
+  const keepOrient = v => { try { localStorage.setItem(ORIENT_KEY, v); } catch (e) { /* for this visit only */ } };
+  let oriented = orientKept !== 'dismissed';  // the sheet is laid on the plane
+  const firstLook = orientKept === null;
+  // too narrow to read it on the plane: it opens as a box at a size to read instead
+  const narrow = () => canvas.getBoundingClientRect().width < 700;
+  const ORIENT_BODY = `
       <h2>What's this?</h2>
       <p>This is the full text of the 2024 Internal Revenue Code, interleaved with its formal encoding in the
         <a href="../">Bracton</a> language. Zoom and pan to explore the document.</p>
@@ -671,7 +686,7 @@ Then send a PR back to the project.</textarea>
         starts the whole tax questionnaire.</p>
       <p>Use <a href="#" data-act="examples">Show example ledger</a> in the title banner to load scenarios from the
         <a href="https://github.com/IRS-Public/direct-file/tree/main/direct-file/fact-graph-scala" target="_blank" rel="noopener">IRS Fact Graph</a>.
-        157 out of 161 agree exactly and the remaining 4 are weird.</p>
+        156 of the 161 agree on every figure.</p>
       <p>It's still a little rocky. <b>This page is not tax advice</b>: it is a quirky research project.</p>
       <figure>
         <svg viewBox="0 0 760 214" role="img" aria-label="A rule selected, with a line in from the term that needs it and lines out to what it needs">
@@ -717,22 +732,38 @@ Then send a PR back to the project.</textarea>
       <p>There's still a lot to do! Click <a href="#" data-act="todo">Show TODO</a> above to see what's left to be
         formalized, and see <a href="#" data-act="contribute">Contribute</a> for how you can help.</p>
       <p class="go"><button type="button" data-act="go">Let's go &#8594;</button></p>`;
+  /** What a link or button in it does: go to a term's declaration, marked; show what is left to do;
+      open Contribute or the examples; or the whole title. `done` puts the box away, where it is one. */
+  function orientAct(e, done) {
+    const t = e.target.closest('a[data-go], [data-act]');
+    if (!t) return;
+    e.preventDefault();
+    if (done) done();
+    if (t.dataset.go) { const at = plane.declaredAt(t.dataset.go); if (at) plane.pointTo(at.path, at.line); }
+    else if (t.dataset.act === 'todo') { if ($('todo').getAttribute('aria-pressed') !== 'true') $('todo').click(); plane.fit(); }
+    else if (t.dataset.act === 'contribute') $('contribute').click();
+    else if (t.dataset.act === 'examples') { const ex = $('examples'); ex.focus(); if (ex.showPicker) try { ex.showPicker(); } catch (err) { /* focused, at least */ } }
+    else if (t.dataset.act === 'go') { keepOrient('seen'); went(''); plane.fit(); }
+  }
+  /** Lay the sheet on the plane, at the head of the plane beside the pages. */
+  function layOrientation() {
+    if ($(ORIENT)) return;
+    const el = document.createElement('div');
+    el.className = 'ledger-sheet orient'; el.id = ORIENT; el.hidden = true;
+    el.setAttribute('role', 'region'); el.setAttribute('aria-label', "What's this?");
+    el.innerHTML = `
+      <button type="button" class="bin" title="Close" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+      ${ORIENT_BODY}`;
     canvas.after(el);
     overPlane(el);
     el.addEventListener('click', e => {
-      const t = e.target.closest('a[data-go], [data-act], .bin');
-      if (!t) return;
-      if (t.matches('.bin')) {                                   // thrown away, for good, in this browser
-        try { localStorage.setItem(ORIENT_KEY, 'dismissed'); } catch (err) { /* kept for this visit only */ }
+      if (e.target.closest('.bin')) {                           // closed, for good, in this browser, until Help
+        keepOrient('dismissed');
         plane.removeSheet(ORIENT); el.remove(); oriented = false;
         return;
       }
-      e.preventDefault();
-      if (t.dataset.go) { const at = plane.declaredAt(t.dataset.go); if (at) plane.goToLine(at.path, at.line); }
-      else if (t.dataset.act === 'todo') { if ($('todo').getAttribute('aria-pressed') !== 'true') $('todo').click(); plane.fit(); }
-      else if (t.dataset.act === 'contribute') $('contribute').click();
-      else if (t.dataset.act === 'examples') { const ex = $('examples'); ex.focus(); if (ex.showPicker) try { ex.showPicker(); } catch (err) { /* focused, at least */ } }
-      else if (t.dataset.act === 'go') { went(''); plane.fit(); }
+      orientAct(e);
     });
     // ten pages wide, right beside them: zoomed in to read it, the pages run off to its left
     plane.addSheet(ORIENT, 850 * 10, null, { beside: true, scale: 10 });
@@ -753,12 +784,24 @@ Then send a PR back to the project.</textarea>
     });
   }
   if (oriented) layOrientation();
-  // Help: the sheet, laid again if it was thrown away, and gone to
-  $('help').addEventListener('click', () => {
-    try { localStorage.removeItem(ORIENT_KEY); } catch (e) { /* laid for this visit only */ }
-    layOrientation();
-    toOrientation(120);
+  /** On a narrow screen: the same, in a box at a size to read. */
+  const orientBox = $('orient-box');
+  orientBox.querySelector('.ledger-sheet').innerHTML = ORIENT_BODY;
+  orientBox.addEventListener('click', e => {
+    if (e.target.closest('.close')) return orientBox.close();
+    const r = orientBox.getBoundingClientRect();
+    if (e.target === orientBox && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) return orientBox.close();
+    orientAct(e, () => orientBox.close());
   });
+  /** Show what this is: on the plane, or, where it is too narrow to read there, in the box. */
+  function showOrientation(wait) {
+    keepOrient('seen');
+    if (narrow()) { orientBox.showModal(); orientBox.scrollTop = 0; return; }
+    layOrientation();
+    toOrientation(wait);
+  }
+  // Help: the sheet, laid again if it was closed, and gone to
+  $('help').addEventListener('click', () => showOrientation(120));
 
   // ---- working out any term on the plane: the way from it down the rules to what is still to be asked
 
@@ -1397,7 +1440,7 @@ Then send a PR back to the project.</textarea>
     ['1040-withholdings-without-attachments', 'Single, $29,122 pension'],
     ['single-35k', 'Single, $35,000 wages, with interest and Social Security'],
     ['ticket-4893', 'Head of household, one child, $30,000 wages'],
-    ['mfj-40k-eitc-ctc', 'Married filing jointly, one child, $35,000 wages'],
+    ['mfj-40k-eitc-ctc', 'Married filing jointly, one child, $35,000 wages and $5,600 unemployment'],
     ['apf-single-resident-no-dep-withholding', 'Single, wages and an Alaska Permanent Fund dividend'],
   ];
   {
@@ -1632,9 +1675,9 @@ Then send a PR back to the project.</textarea>
   plane.onready = () => {
     const kept = history.state && history.state.view;    // a reload, or a page come back to: the view as it was left
     if (kept) { plane.setView(kept, true); trailFromAddress(true); }
-    else if (!place() && oriented) {                      // a first visit: from the whole title, into what this is
+    else if (!place() && oriented && firstLook) {         // a first visit: from the whole title, into what this is
       plane.fitNow();
-      toOrientation(500);
+      showOrientation(500);
     } else toPlace(place());
     for (const L of ledgers) if (!L.result && L !== trailing.ledger) askLedger(L);    // the ledgers kept, laid on the plane
   };
