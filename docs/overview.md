@@ -258,7 +258,7 @@ sections 30B, 37 (a cross reference), 42, 45K, and the refined and Indian coal o
 indexes or reference prices the Secretary publishes (sections 43, 45, 45I, 45J, 45Q, 45U, 45V, 45Y, 45Z) are decided
 where those are on record (`elsewhere.brac`).
 
-The site (<https://bmander.github.io/bracton>) opens on this repository's README, and lays the edition
+The site (<https://bractonlang.org>) opens on this repository's README, and lays the edition
 under `irs/`: every page of Title 26 with the Bracton beside it. `site/builder` writes both into
 `site/build`, the README read from its Markdown at each build; a link from before the edition moved
 (`#example/...`, `#trace/...`, a page or a line) is passed on to it. The edition works out any term
