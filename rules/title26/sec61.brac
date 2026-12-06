@@ -22,10 +22,10 @@ public sec61 "Gross income defined: 26 U.S.C. 61 (United States Code, 2024 editi
 # Read into the text, where it does not say so in words:
 #   - "except as otherwise provided in this subtitle": each item is taken less the part the subtitle
 #     excludes from gross income or does not recognize, never below nothing: what sections 101 to
-#     104 exclude, as those sections work it out (sec101.brac, sec102.brac, sec103.brac,
-#     sec104.brac), and what each section not yet encoded excludes (a stub, `excluded_by`, by
-#     section); and what sections 911, 931 and 933 exclude comes off the total, as those sections
-#     are stated (`excluded_911_931_933`). Gross income is not less than nothing;
+#     105 exclude, as those sections work it out (sec101.brac, sec102.brac, sec103.brac,
+#     sec104.brac, sec105.brac), and what each section not yet encoded excludes (a stub,
+#     `excluded_by`, by section); and what sections 911, 931 and 933 exclude comes off the total,
+#     as those sections are stated (`excluded_911_931_933`). Gross income is not less than nothing;
 #   - the gross income derived from a business is its gross receipts, less returns and allowances
 #     and less the cost of goods sold, as Treas. Reg. 1.61-3(a) has it; a business whose cost is more
 #     than its receipts derives no gross income (what it lost is a deduction, not encoded here);
@@ -57,6 +57,7 @@ use rules.title26.sec101               # what section 101 excludes: death benefi
 use rules.title26.sec102               # what section 102 excludes: gifts and inheritances
 use rules.title26.sec103               # what section 103 excludes: interest on State and local bonds
 use rules.title26.sec104               # what section 104 excludes: compensation for injuries or sickness
+use rules.title26.sec105               # what section 105 excludes: amounts received under accident and health plans
 use rules.title26.sec85                # what section 85 includes: unemployment compensation
 use rules.title26.sec86                # what section 86 includes: social security benefits
 
@@ -91,8 +92,8 @@ types Taxpayer: party, Year: number, Amount: USD,
 # ---- what these pages take from sections not yet encoded
 
 stub excluded_by(Taxpayer, Year, Item, Source, Section) = Amount
-    "the part of the item that a section of this subtitle not yet encoded excludes from gross income or does not recognize, the section named as :sec105, :sec121, :sec72, :sec1001c and so on: the rest of part III (sections 105 to 140), section 72's exclusion of part of an annuity, section 1001(c)'s nonrecognition and the like; not sections 101 to 104, which are encoded, and not what sections 911, 931 and 933 exclude, which is stated as excluded_911_931_933"
-    asks "Of the {Item} {Taxpayer} received in {Year} from {Source}, does the tax law exclude any from gross income, or not recognize it, under a section other than 101 to 104 (section 105 to 140 of part III, section 72 for an annuity, section 121 for a home, and the like)? Each section, and how much. Not what sections 911, 931 and 933 exclude for income earned abroad."
+    "the part of the item that a section of this subtitle not yet encoded excludes from gross income or does not recognize, the section named as :sec106, :sec121, :sec72, :sec1001c and so on: the rest of part III (sections 106 to 140), section 72's exclusion of part of an annuity, section 1001(c)'s nonrecognition and the like; not sections 101 to 105, which are encoded, and not what sections 911, 931 and 933 exclude, which is stated as excluded_911_931_933"
+    asks "Of the {Item} {Taxpayer} received in {Year} from {Source}, does the tax law exclude any from gross income, or not recognize it, under a section other than 101 to 105 (section 106 to 140 of part III, section 72 for an annuity, section 121 for a home, and the like)? Each section, and how much. Not what sections 911, 931 and 933 exclude for income earned abroad."
 stub cost_of_goods_sold(Taxpayer, Year, Business) = Amount
     "the cost of goods sold in the business, with its returns and allowances, for the taxable year (Treas. Reg. 1.61-3(a))"
 stub adjusted_basis(Taxpayer, Year, Property) = Amount
@@ -214,7 +215,7 @@ rule except-as-otherwise-unencoded "what a section not yet encoded excludes, as 
     excluded_under(T, Y, K, S, Section) = Amount
     when
         excluded_by(T, Y, K, S, Section) = Amount
-        Section != :sec101 and Section != :sec102 and Section != :sec103 and Section != :sec104
+        Section != :sec101 and Section != :sec102 and Section != :sec103 and Section != :sec104 and Section != :sec105
 
 rule 61(a)(1) "compensation for services"
     cites "Compensation for services, including fees, commissions, fringe benefits, and similar items"
