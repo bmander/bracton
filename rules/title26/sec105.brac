@@ -99,10 +99,14 @@ public sec105 "Amounts received under accident and health plans: 26 U.S.C. 105 (
 # Not encoded: subsection (f) (coordination of subsection (c) with section 213(a), which is not yet
 # encoded, though excluded_105c exposes the amount); former subsection (d) and the 1964, 1976 and
 # 1977 transitional notes on it; pre-1977 Territory sickness funds in former (e)(2); subsection
-# (h)(9) (regulatory authority).
+# (h)(9) (regulatory authority). Employer-provided coverage under accident or health plans is
+# governed by section 106 (sec106.brac), whose subsections (f) (menstrual care products from 2020
+# and former prescribed-drug limit in 2011 through 2019) and (g) (QSEHRA minimum essential coverage
+# requirement from 2017) apply for purposes of subsection (b) here.
 
 use rules.title26.elsewhere            # taxable year's first and last days (section 441)
 use rules.title26.sec61                # the items of income
+use rules.title26.sec106               # section 106(f) and (g), which apply for purposes of section 105
 
 link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII.htm"
 link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
@@ -410,14 +414,33 @@ rule 105(b)-child-under-27 "after March 30, 2010, a child (section 152(f)(1)) wh
         Born <= End
         add_months(Born, 12 * 27) > End
 
-rule 105(b)-gross "the subsection (a) amount paid to reimburse qualifying medical care expenses"
-    cites 105(b) "gross income does not include amounts referred to in subsection (a) if such amounts are paid, directly or indirectly, to the taxpayer to reimburse the taxpayer for expenses incurred by him for the medical care (as defined in section 213(d))"
-    gross_105b(T, Y, K, S) = min(AmountA, Reimb)
+term has_medical_reimbursement_105b(Taxpayer, Year, Source)
+    "the taxpayer received a medical care reimbursement (including menstrual care products under section 106(f)) from the source"
+
+rule 105(b)-has-medical "medical care reimbursement under section 213(d)"
+    cites 105(b) "for the medical care (as defined in section 213(d))"
+    has_medical_reimbursement_105b(T, Y, S)
     when
-        amount_105a(T, Y, K, S) = AmountA
         medical_reimbursement_105b(T, Y, S) = Reimb
         Reimb > $0
+
+rule 105(b)-has-menstrual "menstrual care reimbursement treated as medical care under section 106(f)"
+    cites 106(f) "For purposes of this section and section 105, expenses incurred for menstrual care products (as defined in section 223(d)(2)(D)) shall be treated as incurred for medical care."
+    has_medical_reimbursement_105b(T, Y, S)
+    when
+        menstrual_medical_106f(T, Y, S) = _
+
+rule 105(b)-gross "the subsection (a) amount paid to reimburse qualifying medical care expenses, applying sections 106(f) and 106(g)"
+    cites 105(b) "gross income does not include amounts referred to in subsection (a) if such amounts are paid, directly or indirectly, to the taxpayer to reimburse the taxpayer for expenses incurred by him for the medical care (as defined in section 213(d))"
+    gross_105b(T, Y, K, S) = min(AmountA, max($0, Reimb + Menstrual - NonRxDrug - QsehraNoMec))
+    when
+        amount_105a(T, Y, K, S) = AmountA
+        has_medical_reimbursement_105b(T, Y, S)
         eligible_patient_105b(T, Y, S)
+        Reimb = sum of medical_reimbursement_105b(T, Y, S)
+        Menstrual = sum of menstrual_medical_106f(T, Y, S)
+        NonRxDrug = sum of nonprescribed_drug_disallowed_106f(T, Y, S)
+        QsehraNoMec = sum of qsehra_disallowed_106g(T, Y, S)
 
 rule 105(b) "medical care reimbursements, less prior-year section 213 deductions and subsection (h) excess reimbursements"
     cites "Except in the case of amounts attributable to (and not in excess of) deductions allowed under section 213 (relating to medical, etc., expenses) for any prior taxable year, gross income does not include amounts referred to in subsection (a) if such amounts are paid, directly or indirectly, to the taxpayer to reimburse the taxpayer for expenses incurred by him for the medical care (as defined in section 213(d))"

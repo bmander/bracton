@@ -16,19 +16,20 @@ public sec26 "Limitation based on tax liability; definition of tax liability: 26
 # transferred the credit for a new clean vehicle to the dealer and whose income would have barred it
 # (`recapture_30D`, sec30D.brac), and the increase of section 36B(f)(2) for advance payments of the
 # premium tax credit over the credit, as (f)(2)(B) limits it (`excess_tax_36B`, sec36B.brac). The
-# other increases encoded are left out: section 36(f)'s recapture of the homebuyer credit and
-# section 24(j)(2)'s for excess advance payments of the child tax credit, which (b)(2)(W) and (Z)
-# list; and section 45F(d)'s recapture, which (d)(4)(B) of that section says is not tax imposed by
-# the chapter for determining any credit. The tax of the sections of chapter 1 not encoded is taken
-# as stated (`unencoded_chapter_1_tax`). What those come to is undecided where they are.
+# other increases encoded are left out: section 106(e)(3)(A)(ii)'s 10-percent additional tax on a
+# recaptured qualified HSA distribution, section 36(f)'s recapture of the homebuyer credit and
+# section 24(j)(2)'s for excess advance payments of the child tax credit, which (b)(2)(S), (W) and
+# (Z) list; and section 45F(d)'s recapture, which (d)(4)(B) of that section says is not tax imposed
+# by the chapter for determining any credit. The tax of the sections of chapter 1 not encoded is
+# taken as stated (`unencoded_chapter_1_tax`). What those come to is undecided where they are.
 #
 # Read into the text, where it does not say so in words: the regular tax liability "reduced by" the
 # foreign tax credit is not taken below nothing. Which of the subpart's credits gives way first,
 # where the limit bites, is not said here; the sections that care (23, 24, 25, 25A, 25D) say so in
 # their own words.
-# Not encoded: the taxes (b)(2) leaves out, but for those of 36(f) and 24(j)(2); the tax imposed by
-# section 55(a), the foreign tax credit of section 27 and the tentative minimum tax of
-# section 55(b)(1), which are taken as stated; the notes but for the effective date of (a).
+# Not encoded: the taxes (b)(2) leaves out, but for those of 106(e)(3)(A)(ii), 36(f) and 24(j)(2);
+# the tax imposed by section 55(a), the foreign tax credit of section 27 and the tentative minimum
+# tax of section 55(b)(1), which are taken as stated; the notes but for the effective date of (a).
 
 use rules.title26.elsewhere
 use rules.title26.sec11
@@ -69,6 +70,7 @@ table subpart-a "the sections of subpart A, whose credits section 26 limits"
 rule 26(b)(1) "the regular tax liability: the tax this chapter imposes for the year"
     cites "The term ""regular tax liability"" means the tax imposed by this chapter for the taxable year"
     cites 26(b)(2) "any tax imposed by any of the following provisions shall not be treated as tax imposed by this chapter"
+    cites 26(b)(2)(S) "sections 106(e)(3)(A)(ii), 223(b)(8)(B)(i)(II), and 408(d)(9)(D)(i)(II) (relating to certain failures to maintain high deductible health plan coverage)"
     cites 26(b)(2)(W) "section 36(f) (relating to recapture of homebuyer credit)"
     cites 26(b)(2)(Z) "section 24(j)(2) (relating to excess advance payments)"
     regular_tax_liability(T, Y) = Individual + Corporate + Other
