@@ -2,7 +2,7 @@
 
 <https://bmander.github.io/bracton>
 
-A language for who owes whom what: records and rules go in; what each party owes, with the proof, comes out.
+A formal rule language for obligations.
 
 ```bracton
 rule 1 "a parcel delivered is paid $5 within a week"
@@ -26,4 +26,5 @@ That is step 1 of the [primer](primer.md), less its declarations. To run a fulle
 cargo run --release -- explain examples/ana/ledger.brac
 ```
 
-Rust, stable; nothing else. More: [overview](docs/overview.md), [design](who-owes-whom.md). [MIT](LICENSE).
+[Language overview](docs/overview.md)
+[Project design](who-owes-whom.md)
