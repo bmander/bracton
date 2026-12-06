@@ -1,11 +1,13 @@
 public sec45C "Clinical testing expenses for certain drugs for rare diseases or conditions: 26 U.S.C. 45C (United States Code, 2024 edition, pages 265 to 269)"
 # The orphan drug credit, a business credit of section 38(b), as the 2024 edition prints it: 25
-# percent of the qualified clinical testing expenses of a taxpayer who elects it.
+# percent (formerly 50 percent) of the qualified clinical testing expenses of a taxpayer who elects it.
 #
 # A taxable year is named by the calendar year it begins in, as in section 1.
-# What is decided: a taxable year beginning after 2017, when Pub. L. 115-97, section 13401, set the
-# rate at 25 percent (the note on page 268). Left an open issue: an earlier year, at 50 percent under
-# the text as it stood.
+# What is decided: a taxable year beginning in 1998 through 2017, after Pub. L. 105-34, section
+# 604 removed the termination provision for expenses after May 31, 1997; and a taxable year
+# beginning after 2017, when Pub. L. 115-97, section 13401, set the rate at 25 percent.
+# Left an open issue: a year beginning before 1998, when the former termination provisions may
+# matter. The annual expenses are taken as qualified under the law applicable to that year.
 # Not encoded, and taken as stated: what are qualified clinical testing expenses ((b), through
 # section 41(b), and the limits on foreign testing of (d)(2)); the coordination with section 41 of
 # (c), which is for section 41 to apply; the controlled group rules of (d)(3).
@@ -24,15 +26,27 @@ fact clinical_testing_expenses(Taxpayer, Year) = Amount "qualified clinical test
 fact elects_45C(Taxpayer, Year) "elects to have the section apply for the taxable year"
     attested by Taxpayer
 
-rule 45C-not-settled "a year before 2018: an open issue"
+rule 45C-not-settled "a year before 1998: an open issue"
     business_credit(T, Y, :sec45C) = unencoded
     when
         clinical_testing_expenses(T, Y) = _
         elects_45C(T, Y)
+        Y < 1998
+
+rule former45C(a) "50 percent of the qualified clinical testing expenses, before 2018"
+    source "https://www.govinfo.gov/content/pkg/USCODE-2016-title26/html/USCODE-2016-title26-subtitleA-chap1-subchapA-partIV-subpartD-sec45C.htm"
+    cites PL105-34.604(b) "shall apply to amounts paid or incurred after May 31, 1997"
+    cites PL115-97.13401(a) "substituted “25 percent” for “50 percent”"
+    cites PL115-97.13401(c) "shall apply to taxable years beginning after December 31, 2017"
+    cites 45C(d)(4) "This section shall apply to any taxpayer for any taxable year only if such taxpayer elects"
+    business_credit(T, Y, :sec45C) = Expenses * 50%
+    when
+        clinical_testing_expenses(T, Y) = Expenses
+        elects_45C(T, Y)
+        Y >= 1998
         Y < 2018
 
 rule 45C(a) "25 percent of the qualified clinical testing expenses"
-    overrides 45C-not-settled
     cites "an amount equal to 25 percent of the qualified clinical testing expenses for the taxable year"
     cites 45C(d)(4) "This section shall apply to any taxpayer for any taxable year only if such taxpayer elects"
     cites PL115-97.13401(c) "shall apply to taxable years beginning after December 31, 2017"
