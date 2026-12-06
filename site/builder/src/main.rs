@@ -10,7 +10,8 @@
 //! Needs poppler's pdftoppm, pdftotext and pdftocairo, cwebp, curl, and the wasm32-unknown-unknown
 //! target, for the interpreter the form runs on. What it fetches is kept in site/cache, and the
 //! site is written to site/build: a static folder, as GitHub Pages serves one: the front page, the
-//! README, at its top, and the edition under irs/.
+//! README, at its top, the primer on the language, from primer.md, under primer/, and the edition
+//! under irs/.
 //!
 //! The pictures do not depend on what is encoded: only data.js changes when a rule cites something new.
 //!   a{W}_{N}.webp   pages W pixels wide, in reading order, many to a file, for when they are small
@@ -31,6 +32,7 @@ fn compiled(cell: &'static std::sync::OnceLock<regex::Regex>, pattern: &str) -> 
 
 mod cites;
 mod landing;
+mod markdown;
 mod usc;
 
 use image::{imageops, GrayImage};
@@ -775,12 +777,16 @@ fn main() {
          <style>body{{margin:0}}[hidden]{{display:none!important}}</style>\n{}</body>\n</html>\n",
         page.replacen("</style>\n", "</style>\n</head>\n<body>\n", 1)));
     write(&site.top.join(".nojekyll"), "");
-    // the front page: the README, with the ways on to the edition and to the source
+    // the front page: the README, with the ways on to the edition, the primer and the source
     for name in ["favicon.svg", "favicon.png"] {
         std::fs::copy(site.out.join(name), site.top.join(name)).unwrap_or_else(|e| fail(format!("{}: {}", name, e)));
     }
     let icon = |name: &str| format!("{}?v={}", name, stamp(&site, &[name]));
-    write(&site.top.join("index.html"), landing::page(&read(&site.root.join("README.md")), &icon("favicon.svg"), &icon("favicon.png")));
+    write(&site.top.join("index.html"), landing::front(&read(&site.root.join("README.md")), &icon("favicon.svg"), &icon("favicon.png")));
+    // the primer, from primer.md as it is now, with its contents at the top
+    std::fs::create_dir_all(site.top.join("primer")).unwrap();
+    let up = |name: &str| format!("../{}", icon(name));
+    write(&site.top.join("primer").join("index.html"), landing::primer(&read(&site.root.join("primer.md")), &up("favicon.svg"), &up("favicon.png")));
     if images || !site.out.join(format!("a{}_0.webp", WIDTHS[0])).exists() {
         pictures(&site, &pdf);
     }
