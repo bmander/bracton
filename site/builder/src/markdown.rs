@@ -42,6 +42,10 @@ fn href(to: &str, base: &str) -> String {
     if is_site(to) {
         return top.into();
     }
+    // a page of the site, by its full address: the same page, from here
+    if let Some(rest) = SITES.iter().find_map(|s| to.strip_prefix(&format!("{}/", s))) {
+        return format!("{}{}", base, rest);
+    }
     if to.starts_with("http://") || to.starts_with("https://") || to.starts_with('#') || to.starts_with("mailto:") {
         return to.into();
     }

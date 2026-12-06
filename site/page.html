@@ -1,5 +1,11 @@
-<title>Bracton Interleaved Edition</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<title>Title 26 with Bracton</title>
+<meta name="description" content="Every page of the Internal Revenue Code along with its formal encoding in the Bracton language.">
+<link rel="canonical" href="https://bractonlang.org/irs/">
+<meta property="og:site_name" content="Bracton">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bractonlang.org/irs/">
+<meta property="og:title" content="Title 26 with Bracton">
+<meta property="og:description" content="Every page of the Internal Revenue Code along with its formal encoding in the Bracton language.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
@@ -140,10 +146,14 @@
   .contribute-top h2 { margin: 0; font: 600 17px var(--sans); }
   .contribute-top .close { width: 30px; height: 30px; border-radius: 3px; color: var(--ink-soft); }
   .contribute-top .close:hover { color: var(--ink); background: var(--line); }
-  dialog.contribute textarea { flex: 1 1 auto; height: min(500px, calc(100vh - 210px)); min-height: 200px; resize: vertical; box-sizing: border-box; width: 100%; padding: 12px 14px;
-                               background: var(--desk); color: var(--ink); border: 1px solid var(--line); border-radius: 4px;
-                               font: 13.5px/1.55 var(--mono); white-space: pre-wrap; }
-  dialog.contribute textarea:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+  .contribute-body { overflow-y: auto; font: 15px/1.55 var(--sans); color: var(--ink); }
+  .contribute-body p { margin: 0 0 10px; }
+  .contribute-body ul { margin: 0 0 14px; padding-left: 1.3em; }
+  .contribute-body li { margin: 0 0 6px; }
+  .contribute-body li::marker { color: var(--ink-soft); }
+  .contribute-body a { color: var(--pen); text-underline-offset: 2px; }
+  .contribute-body code { font: 13px var(--mono); padding: 1px 4px; border-radius: 3px; background: var(--desk); border: 1px solid var(--line);
+                          -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .contribute-acts { display: flex; align-items: center; justify-content: flex-end; gap: 12px; font-size: 13px; color: var(--ink-soft); }
   .contribute-acts button { height: 30px; padding: 0 14px; border-radius: 3px; background: var(--pen); color: #fff; font-weight: 600; }
   .controls select { height: 30px; max-width: 190px; padding: 0 6px; background: var(--panel); color: var(--ink); border: 1px solid var(--line);
@@ -217,6 +227,20 @@
   .ledger-sheet .bin { position: absolute; top: 22px; right: 22px; width: 40px; height: 40px; display: grid; place-items: center;
                        border-radius: 4px; color: var(--sheet-soft); }
   .ledger-sheet .bin:hover { color: var(--sheet-ink); background: var(--field); }
+  /* What this is: a sheet at the head of the column beside the pages, read on first coming */
+  .ledger-sheet.orient { cursor: default; padding: 40px 72px 40px 48px; }
+  .ledger-sheet.orient h2 { margin: 0 0 18px; font: 600 38px/1.15 var(--serif); }
+  .ledger-sheet.orient p { margin: 0 0 16px; max-width: 64ch; }
+  .ledger-sheet.orient h3 { margin: 28px 0 8px; }
+  .ledger-sheet.orient code { font: 17px var(--mono); }
+  .ledger-sheet.orient a { color: var(--sheet-kw); text-underline-offset: 2px; }
+  .ledger-sheet.orient b { font-weight: 600; }
+  .ledger-sheet.orient figure { margin: 22px 0 22px; padding: 14px 16px 10px; background: var(--field); border-radius: 4px; }
+  .ledger-sheet.orient figure svg { display: block; width: 100%; height: auto; }
+  .ledger-sheet.orient figcaption { margin-top: 6px; font-size: 15px; color: var(--sheet-soft); }
+  .ledger-sheet.orient .go { margin: 24px 0 0; }
+  .ledger-sheet.orient .go button { font: 600 19px var(--sans); color: #fff; background: var(--pen); padding: 10px 20px; border-radius: 4px; }
+  .ledger-sheet.orient .go button:hover { filter: brightness(1.1); }
   .ledger-sheet summary { cursor: pointer; margin: 14px 0 6px; color: var(--sheet-soft); }
   .ledger-sheet .told button.lead { font: inherit; }
   .ledger-sheet .told button.drop { text-decoration: none; color: var(--sheet-soft); font: 17px/1 var(--sans); padding: 2px 6px; border-radius: 3px; }
@@ -261,7 +285,8 @@
             title="Show an example ledger: one of IRS Direct File's test scenarios, its answers filled in">
       <option value="">Show example ledger</option></select>
     <button id="todo" class="todo" aria-pressed="false"><span class="long">Show TODO</span><span class="short">TODO</span><span class="n" id="todo-n"></span></button>
-    <button id="contribute" type="button" aria-haspopup="dialog" aria-label="Contribute"><span class="long">Contribute</span><span class="short">Help</span></button>
+    <button id="help" type="button" aria-label="Help: what's this?" title="What's this?"><span class="long">Help</span><span class="short">?</span></button>
+    <button id="contribute" type="button" aria-haspopup="dialog" aria-label="Contribute"><span class="long">Contribute</span><span class="short">Join</span></button>
     <a class="source" href="https://github.com/bmander/bracton" target="_blank" rel="noopener" aria-label="Bracton on GitHub" title="Bracton on GitHub">
       <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       <span class="long">GitHub</span></a>
@@ -272,7 +297,24 @@
     <h2 id="contribute-title">Contribute</h2>
     <button type="button" class="close" id="contribute-close" aria-label="Close">&#x2715;</button>
   </div>
-  <textarea id="contribute-text" readonly spellcheck="false" aria-label="How to contribute">Help to encode Title 26 of the U.S. Code into Bracton!
+  <div class="contribute-body" id="contribute-body">
+    <p>Help to encode Title 26 of the U.S. Code into Bracton!</p>
+    <p>Before starting:</p>
+    <ul>
+      <li>Get the code. Fork <a href="https://github.com/bmander/bracton" target="_blank" rel="noopener">github.com/bmander/bracton</a> and clone your fork.</li>
+      <li>Review the <a href="https://github.com/bmander/bracton/blob/main/primer.md" target="_blank" rel="noopener">Bracton language guide</a>.</li>
+    </ul>
+    <p>There are several ways to contribute:</p>
+    <ul>
+      <li>Implement a <code>stub</code> (e.g. <code>stub excluded_by(...)</code>).</li>
+      <li>Implement an unencoded rule (e.g. <code>tax_after_g(C, Y) = unencoded</code>).</li>
+      <li>Implement a fact that is a stand-in for a rule (e.g. <code>fact qualified_dividend_income(...)</code>, marked <code>defined in 1(h)(11)</code>).</li>
+      <li>Add a test case.</li>
+      <li>Propose improvements to the Bracton language itself. Improvements should not be additions; they should be simplifications that make the language more expressive and compact.</li>
+    </ul>
+    <p>Then send a PR back to the project.</p>
+  </div>
+  <textarea id="contribute-text" hidden readonly aria-hidden="true">Help to encode Title 26 of the U.S. Code into Bracton!
 
 Before starting:
 
@@ -326,7 +368,8 @@ Then send a PR back to the project.</textarea>
   // how to contribute: a box in the middle, closed by its ✕, Escape, or a click outside it
   {
     const box = $('contribute-box'), text = $('contribute-text'), said = $('contribute-said');
-    $('contribute').addEventListener('click', () => { said.textContent = ''; box.showModal(); text.scrollTop = 0; text.focus(); });
+    const body = $('contribute-body');
+    $('contribute').addEventListener('click', () => { said.textContent = ''; box.showModal(); body.scrollTop = 0; $('contribute-copy').focus(); });
     $('contribute-close').addEventListener('click', () => box.close());
     box.addEventListener('click', e => {                     // the backdrop, outside the box
       const r = box.getBoundingClientRect();
@@ -334,7 +377,11 @@ Then send a PR back to the project.</textarea>
     });
     $('contribute-copy').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(text.value); said.textContent = 'Copied'; }
-      catch (e) { text.select(); said.textContent = 'Selected: copy it with Ctrl+C or ⌘C'; }
+      catch (e) {                                             // no clipboard here: the text shown, selected
+        const range = document.createRange(); range.selectNodeContents(body);
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        said.textContent = 'Selected: copy it with Ctrl+C or ⌘C';
+      }
     });
   }
   // What is left to do, tinted red on the sheets: the stubs, the rules and tables whose law is
@@ -455,8 +502,9 @@ Then send a PR back to the project.</textarea>
       const el = $(f.id);
       if (!el) continue;
       const k = cam.k, x = (f.x - cam.x) * k, y = (f.y - cam.y) * k, box = canvas.getBoundingClientRect();
-      const near = x < box.width && y < box.height && x + f.w * k > 0 && y + f.h * k > 0, show = near && f.w * k >= 230;
-      if (show) el.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+      // a ledger shows once it can be read; the sheet beside the pages shows at any size, as printed
+      const near = x < box.width && y < box.height && x + f.w * k > 0 && y + f.h * k > 0, show = near && (f.beside || f.w * k >= 230);
+      if (show) el.style.transform = `translate(${x}px, ${y}px) scale(${k * (f.scale || 1)})`;
       if (el.hidden === show) el.hidden = !show;
     }
   };
@@ -597,6 +645,120 @@ Then send a PR back to the project.</textarea>
   // a pinch takes over from the field under a finger
   plane.onPinch = () => { if (document.activeElement && document.activeElement.closest('.ledger-sheet, .ask')) document.activeElement.blur(); };
 
+
+  // ---- what this is: a sheet at the head of the column beside the pages, laid until it is thrown away
+
+  const ORIENT = 'orientation', ORIENT_KEY = 'bracton-orientation';
+  let oriented = false;                      // the sheet is laid on the plane
+  try { oriented = localStorage.getItem(ORIENT_KEY) !== 'dismissed'; } catch (e) { oriented = true; }
+  /** Lay the sheet on the plane, at the head of the plane beside the pages. */
+  function layOrientation() {
+    if ($(ORIENT)) return;
+    const el = document.createElement('div');
+    el.className = 'ledger-sheet orient'; el.id = ORIENT; el.hidden = true;
+    el.setAttribute('role', 'region'); el.setAttribute('aria-label', "What's this?");
+    el.innerHTML = `
+      <button type="button" class="bin" title="Put this away" aria-label="Put this away">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+      <h2>What's this?</h2>
+      <p>This is the full text of the 2024 Internal Revenue Code, interleaved with its formal encoding in the
+        <a href="../">Bracton</a> language. Zoom and pan to explore the document.</p>
+      <p>Where a <code>term</code> is defined, clicking and editing its arguments starts a questionnaire that works it
+        out.</p>
+      <p>For example, going to <a href="#" data-go="age_at_close"><code>age_at_close</code></a> and entering a name and a
+        year will activate the <code>born</code> fact, and optional facts about when the taxpayer's fiscal year ended.</p>
+      <p>At the highest level, entering a name and a year in <a href="#" data-go="tax_imposed"><code>tax_imposed</code></a>
+        starts the whole tax questionnaire.</p>
+      <p>Use <a href="#" data-act="examples">Show example ledger</a> in the title banner to load scenarios from the
+        <a href="https://github.com/IRS-Public/direct-file/tree/main/direct-file/fact-graph-scala" target="_blank" rel="noopener">IRS Fact Graph</a>.
+        157 out of 161 agree exactly and the remaining 4 are weird.</p>
+      <p>It's still a little rocky. <b>This page is not tax advice</b>: it is a quirky research project.</p>
+      <figure>
+        <svg viewBox="0 0 760 214" role="img" aria-label="A rule selected, with a line in from the term that needs it and lines out to what it needs">
+          <g style="font: 13px var(--mono); fill: var(--sheet-ink)">
+            <rect x="34" y="86" width="162" height="36" rx="4" style="fill: var(--sheet); stroke: var(--field-line)"/>
+            <text x="46" y="109"><tspan style="fill: var(--sheet-kw); font-weight: 600">term</tspan> <tspan style="fill: var(--sheet-head); font-weight: 600">age_at_close</tspan></text>
+            <rect x="286" y="72" width="188" height="64" rx="5" style="fill: none; stroke: var(--trail); stroke-width: 2.2"/>
+            <rect x="292" y="78" width="176" height="52" rx="4" style="fill: var(--sheet); stroke: var(--field-line)"/>
+            <text x="304" y="99"><tspan style="fill: var(--sheet-kw); font-weight: 600">rule</tspan> <tspan style="font-weight: 600">age</tspan></text>
+            <text x="320" y="119">born(P) = Born ...</text>
+            <rect x="592" y="30" width="148" height="36" rx="4" style="fill: var(--sheet); stroke: var(--field-line)"/>
+            <text x="604" y="53"><tspan style="fill: var(--sheet-kw); font-weight: 600">fact</tspan> <tspan style="fill: var(--sheet-head); font-weight: 600">born</tspan></text>
+            <rect x="592" y="140" width="148" height="36" rx="4" style="fill: var(--sheet); stroke: var(--field-line)"/>
+            <text x="604" y="163"><tspan style="fill: var(--sheet-kw); font-weight: 600">rule</tspan> 441(d)-end</text>
+          </g>
+          <g style="fill: none; stroke-width: 2; stroke-linecap: round">
+            <path d="M204 104C244 104 242 96 282 96" style="stroke: var(--trail)"/>
+            <path d="M478 96C530 96 528 48 570 48" style="stroke: var(--trail-out)"/>
+            <path d="M478 96C530 96 528 158 572 158" style="stroke: var(--trail-out)"/>
+          </g>
+          <circle cx="22" cy="104" r="10" style="fill: var(--trail)"/>
+          <text x="22" y="108.5" text-anchor="middle" style="font: 600 12px var(--sans); fill: #fff">&#9733;</text>
+          <circle cx="204" cy="104" r="4.5" style="fill: var(--sheet); stroke: var(--trail-out); stroke-width: 1.6"/>
+          <circle cx="282" cy="96" r="4.5" style="fill: var(--sheet); stroke: var(--trail); stroke-width: 1.6"/>
+          <circle cx="478" cy="96" r="4.5" style="fill: var(--trail-out); stroke: var(--trail-out); stroke-width: 1.6"/>
+          <circle cx="580" cy="48" r="10" style="fill: var(--find-now)"/>
+          <text x="580" y="52.5" text-anchor="middle" style="font: 700 12px var(--sans); fill: #fff">?</text>
+          <circle cx="580" cy="158" r="4.5" style="fill: var(--sheet); stroke: var(--trail); stroke-width: 1.6"/>
+          <g style="font: 13px var(--sans); fill: var(--sheet-soft)">
+            <text x="115" y="146" text-anchor="middle">&#9733; the goal</text>
+            <text x="232" y="150" text-anchor="middle" style="fill: var(--trail)">in: what needs it</text>
+            <text x="380" y="160" text-anchor="middle">a block, selected</text>
+            <text x="666" y="88" text-anchor="middle">? a question to answer</text>
+            <text x="528" y="198" text-anchor="middle" style="fill: var(--trail-out)">out: what it needs</text>
+          </g>
+        </svg>
+        <figcaption>Click a block to select it and draw its lines. Click a dot to list the blocks on that side, then
+          click one to go there.</figcaption>
+      </figure>
+      <h3>Why?</h3>
+      <p>The rules to which we are held should not be opaque to us, and we shouldn't have to pay others in order to
+        comply with them. This project is hopefully a step towards clarity.</p>
+      <p>There's still a lot to do! Click <a href="#" data-act="todo">Show TODO</a> above to see what's left to be
+        formalized, and see <a href="#" data-act="contribute">Contribute</a> for how you can help.</p>
+      <p class="go"><button type="button" data-act="go">Let's go &#8594;</button></p>`;
+    canvas.after(el);
+    overPlane(el);
+    el.addEventListener('click', e => {
+      const t = e.target.closest('a[data-go], [data-act], .bin');
+      if (!t) return;
+      if (t.matches('.bin')) {                                   // thrown away, for good, in this browser
+        try { localStorage.setItem(ORIENT_KEY, 'dismissed'); } catch (err) { /* kept for this visit only */ }
+        plane.removeSheet(ORIENT); el.remove(); oriented = false;
+        return;
+      }
+      e.preventDefault();
+      if (t.dataset.go) { const at = plane.declaredAt(t.dataset.go); if (at) plane.goToLine(at.path, at.line); }
+      else if (t.dataset.act === 'todo') { if ($('todo').getAttribute('aria-pressed') !== 'true') $('todo').click(); plane.fit(); }
+      else if (t.dataset.act === 'contribute') $('contribute').click();
+      else if (t.dataset.act === 'examples') { const ex = $('examples'); ex.focus(); if (ex.showPicker) try { ex.showPicker(); } catch (err) { /* focused, at least */ } }
+      else if (t.dataset.act === 'go') { went(''); plane.fit(); }
+    });
+    // ten pages wide, right beside them: zoomed in to read it, the pages run off to its left
+    plane.addSheet(ORIENT, 850 * 10, null, { beside: true, scale: 10 });
+    oriented = true;
+  }
+  /** Go to the sheet, the whole of it, once its type has loaded and it is as tall as it will be. */
+  function toOrientation(wait, where) {
+    const settled = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    Promise.all([settled, new Promise(go => setTimeout(go, wait))]).then(() => {
+      const el = $(ORIENT);
+      if (!el) return;
+      // out of view it is not drawn, and so has no height: drawn, to be measured; it is gone to anyway
+      el.hidden = false;
+      requestAnimationFrame(() => {
+        if (el.offsetHeight) plane.formHeight(ORIENT, el.offsetHeight);
+        plane.toForm(ORIENT, where || true);
+      });
+    });
+  }
+  if (oriented) layOrientation();
+  // Help: the sheet, laid again if it was thrown away, and gone to
+  $('help').addEventListener('click', () => {
+    try { localStorage.removeItem(ORIENT_KEY); } catch (e) { /* laid for this visit only */ }
+    layOrientation();
+    toOrientation(120, 'center');
+  });
 
   // ---- working out any term on the plane: the way from it down the rules to what is still to be asked
 
@@ -874,7 +1036,7 @@ Then send a PR back to the project.</textarea>
       for (const f of found) out.append(big('found', f.shown + (f.amount !== null ? ` = ${f.amount}` : '') + (f.decided ? '' : ' (not decided)')));
     } else if (!r.decided) out.append(big('word', 'Not decided'));
     else out.append(big(r.amount !== null ? 'amount' : 'word', r.amount !== null ? r.amount : r.valued ? 'No amount' : r.holds ? 'Holds' : 'Does not hold'));
-    if (qs.length) out.append(big('blanks', `${qs.length === 1 ? 'One question' : `${qs.length} questions`} still open may be left blank, and ${qs.length === 1 ? 'is' : 'are'} taken so`));
+    if (qs.length) out.append(big('blanks', `${qs.length === 1 ? 'One optional question' : `${qs.length} optional questions`} unanswered, counted as no`));
     return out;
   }
   /** A ledger's answers have changed: kept, drawn, and asked again. */
@@ -1230,7 +1392,23 @@ Then send a PR back to the project.</textarea>
   // ---- example ledgers: IRS Direct File's test scenarios, chosen from the bar, each a ledger for the
   // tax with all its answers, as presets.json has them; its address is #example/ and its name
   const examplesEl = $('examples');
+  // a few to start with, named for who files and on what, before the rest under their filing statuses
+  const FEATURED = [
+    ['1040-withholdings-without-attachments', 'Single, $29,122 pension'],
+    ['single-35k', 'Single, $35,000 wages, with interest and Social Security'],
+    ['ticket-4893', 'Head of household, one child, $30,000 wages'],
+    ['mfj-40k-eitc-ctc', 'Married filing jointly, one child, $35,000 wages'],
+    ['apf-single-resident-no-dep-withholding', 'Single, wages and an Alaska Permanent Fund dividend'],
+  ];
   {
+    const all = (CODE.presets || {}).list || [];
+    const featured = FEATURED.map(([name, label]) => [all.find(p => p.name === name), label]).filter(([p]) => p);
+    if (featured.length) {
+      const group = document.createElement('optgroup');
+      group.label = 'Start here';
+      group.append(...featured.map(([p, label]) => new Option(`${label} (${p.tax})`, p.name)));
+      examplesEl.append(group);
+    }
     const byStatus = new Map();
     for (const p of (CODE.presets || {}).list || []) {
       if (!byStatus.has(p.status)) byStatus.set(p.status, []);
@@ -1453,7 +1631,11 @@ Then send a PR back to the project.</textarea>
 
   plane.onready = () => {
     const kept = history.state && history.state.view;    // a reload, or a page come back to: the view as it was left
-    if (kept) { plane.setView(kept, true); trailFromAddress(true); } else toPlace(place());
+    if (kept) { plane.setView(kept, true); trailFromAddress(true); }
+    else if (!place() && oriented) {                      // a first visit: from the whole title, into what this is
+      plane.fitNow();
+      toOrientation(500);
+    } else toPlace(place());
     for (const L of ledgers) if (!L.result && L !== trailing.ledger) askLedger(L);    // the ledgers kept, laid on the plane
   };
   window.addEventListener('popstate', e => {
