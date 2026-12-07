@@ -1,0 +1,120 @@
+case rcw82a_04 "Chapter 82A.04 RCW: Washington income tax"
+# Hand-worked cases from chapter 82A.04 RCW (2026 edition).
+
+use rules.wa.rcw82a_04
+
+# ---- Natural person resident: bond modifications, wagering deduction, and other-state credit
+
+# $2,000,000 AGI - $200,000 Treasuries + $50,000 non-WA munis = $1,850,000 base income
+# Wagering deduction: min($100,000, 90% * $50,000) = $45,000
+# Taxable income: $1,850,000 - $45,000 - $1,000,000 = $805,000
+# Tax before credits: $805,000 * 9.9% = $79,695
+# Other-state credit: min($15,000, $79,695 * ($370,000 / $1,850,000)) = min($15,000, $15,939) = $15,000
+# Net tax: $79,695 - $15,000 = $64,695
+event wa_taxpayer_kind(alice) = :natural_person on 2029-04-15 attested by alice
+event wa_domiciled(alice, 2028) on 2029-04-15 attested by alice
+event wa_abode_in_state(alice, 2028) on 2029-04-15 attested by alice
+event federal_agi(alice, 2028) = $2,000,000 on 2029-04-15 attested by alice
+event federal_obligations_income(alice, 2028) = $200,000 on 2029-04-15 attested by alice
+event non_wa_muni_interest(alice, 2028) = $50,000 on 2029-04-15 attested by alice
+event wa_wagering_income(alice, 2028) = $100,000 on 2029-04-15 attested by alice
+event wa_wagering_losses(alice, 2028) = $50,000 on 2029-04-15 attested by alice
+event other_state_income_tax_paid(alice, 2028, oregon) = $15,000 on 2029-04-15 attested by alice
+event other_state_fagi_sourced(alice, 2028, oregon) = $370,000 on 2029-04-15 attested by alice
+expect wa_individual_82a(alice)
+expect wa_resident(alice, 2028)
+expect wa_base_income(alice, 2028) = $1,850,000
+expect wa_wagering_deduction(alice, 2028) = $45,000
+expect wa_taxable_income(alice, 2028) = $805,000
+expect wa_income_tax_before_credits(alice, 2028) = $79,695
+expect wa_other_state_credit(alice, 2028, oregon) = $15,000
+expect wa_income_tax(alice, 2028) = $64,695
+
+# ---- Spouses or state registered domestic partners combined as one individual (RCW 82A.04.560(4)(a))
+
+# Combined $1,500,000 AGI with single combined $1,000,000 standard deduction -> $500,000 * 9.9% = $49,500
+event wa_taxpayer_kind(couple) = :spouses_or_domestic_partners on 2029-04-15 attested by couple
+event wa_domiciled(couple, 2028) on 2029-04-15 attested by couple
+event wa_abode_in_state(couple, 2028) on 2029-04-15 attested by couple
+event federal_agi(couple, 2028) = $1,500,000 on 2029-04-15 attested by couple
+expect wa_individual_82a(couple)
+expect wa_resident(couple, 2028)
+expect wa_standard_deduction(couple, 2028) = $1,000,000
+expect wa_income_tax(couple, 2028) = $49,500
+
+# ---- Nonresident under 30-day domicile exception: prorated standard deduction (RCW 82A.04.010(8)(a)(i), .363)
+
+# Domiciled in WA, no WA abode, permanent abode outside WA all year, 20 days in WA -> nonresident
+# $1,000,000 WA-source / $2,000,000 AGI -> prorated std ded $500,000 -> taxable $500,000 -> tax $49,500
+event wa_taxpayer_kind(bob) = :natural_person on 2029-04-15 attested by bob
+event wa_domiciled(bob, 2028) on 2029-04-15 attested by bob
+event wa_abode_outside_state(bob, 2028) on 2029-04-15 attested by bob
+event wa_days_present(bob, 2028) = 20 on 2029-04-15 attested by bob
+event federal_agi(bob, 2028) = $2,000,000 on 2029-04-15 attested by bob
+event wa_nonresident_base_income(bob, 2028) = $1,000,000 on 2029-04-15 attested by bob
+expect wa_individual_82a(bob)
+expect no wa_resident(bob, 2028)
+expect wa_standard_deduction(bob, 2028) = $500,000
+expect wa_income_tax(bob, 2028) = $49,500
+
+# ---- Statutory resident: nondomiciled with WA abode and > 183 days (RCW 82A.04.010(8)(a)(ii))
+
+# ($1,200,000 - $1,000,000) * 9.9% = $19,800
+event wa_taxpayer_kind(carol) = :natural_person on 2029-04-15 attested by carol
+event wa_abode_in_state(carol, 2028) on 2029-04-15 attested by carol
+event wa_days_present(carol, 2028) = 200 on 2029-04-15 attested by carol
+event federal_agi(carol, 2028) = $1,200,000 on 2029-04-15 attested by carol
+expect wa_individual_82a(carol)
+expect wa_resident(carol, 2028)
+expect wa_income_tax(carol, 2028) = $19,800
+
+# ---- Resident grantor with incomplete-gift nongrantor trust income (RCW 82A.04.260)
+
+# $900,000 AGI + $300,000 incomplete-gift nongrantor trust income = $1,200,000 base -> $200,000 taxable -> $19,800
+event wa_taxpayer_kind(grantor) = :natural_person on 2029-04-15 attested by grantor
+event wa_domiciled(grantor, 2028) on 2029-04-15 attested by grantor
+event wa_abode_in_state(grantor, 2028) on 2029-04-15 attested by grantor
+event federal_agi(grantor, 2028) = $900,000 on 2029-04-15 attested by grantor
+event incomplete_nongrantor_trust_income(grantor, 2028) = $300,000 on 2029-04-15 attested by grantor
+expect wa_base_income(grantor, 2028) = $1,200,000
+expect wa_income_tax(grantor, 2028) = $19,800
+
+# ---- Nonindividual entities: not individuals under RCW 82A.04.010(4), owe $0 under RCW 82A.04.030(1)
+
+event wa_taxpayer_kind(acme_corp) = :corporation on 2029-04-15 attested by acme_corp
+expect no wa_individual_82a(acme_corp)
+expect wa_income_tax(acme_corp, 2028) = $0
+
+event wa_taxpayer_kind(family_trust) = :trust on 2029-04-15 attested by family_trust
+expect no wa_individual_82a(family_trust)
+expect wa_income_tax(family_trust, 2028) = $0
+
+event wa_taxpayer_kind(decedent_estate) = :estate on 2029-04-15 attested by decedent_estate
+expect no wa_individual_82a(decedent_estate)
+expect wa_income_tax(decedent_estate, 2028) = $0
+
+event wa_taxpayer_kind(cascade_llc) = :pass_through_entity on 2029-04-15 attested by cascade_llc
+expect no wa_individual_82a(cascade_llc)
+expect no wa_electing_pte(cascade_llc, 2028)
+expect wa_income_tax(cascade_llc, 2028) = $0
+
+# ---- Electing pass-through entity under RCW 82A.04.520: unencoded from 2028, $0 before 2028
+
+event wa_taxpayer_kind(electing_lp) = :pass_through_entity on 2028-06-01 attested by electing_lp
+event wa_pte_electing(electing_lp, 2028) on 2028-06-01 attested by electing_lp
+expect no wa_individual_82a(electing_lp)
+expect wa_electing_pte(electing_lp, 2028)
+expect undecided wa_income_tax(electing_lp, 2028) because "RCW 82A.04.520"
+expect wa_income_tax(electing_lp, 2027) = $0
+
+# ---- Pre-2028 individual and resident below $1M standard deduction (RCW 82A.04.030(1), (2))
+
+event wa_taxpayer_kind(early_earner) = :natural_person on 2028-04-15 attested by early_earner
+event federal_agi(early_earner, 2027) = $5,000,000 on 2028-04-15 attested by early_earner
+expect wa_income_tax(early_earner, 2027) = $0
+
+event wa_taxpayer_kind(below_cap) = :natural_person on 2029-04-15 attested by below_cap
+event wa_domiciled(below_cap, 2028) on 2029-04-15 attested by below_cap
+event wa_abode_in_state(below_cap, 2028) on 2029-04-15 attested by below_cap
+event federal_agi(below_cap, 2028) = $850,000 on 2029-04-15 attested by below_cap
+expect wa_income_tax(below_cap, 2028) = $0
