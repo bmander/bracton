@@ -183,6 +183,77 @@ event prop_ex_excess_levy_per_1000(alice, 2028) = 3.5 on 2027-06-01 attested by 
 }
 
 #[test]
+fn wa_bo_tax_rates_surcharges_and_credits() {
+    let mut m = eval(r#"
+ledger test "WA B&O tax across 2026/2027 rates, service tiers, surcharges, and credits"
+use rules.wa.rcw82_04
+
+# 2026 small retailer in phaseout zone: $200k @ 0.471% = $942, max credit $660 -> credit $378 -> net $564
+event bo_wa_resident_or_domiciled(shop, 2026) on 2026-12-31 attested by shop
+event bo_gross(shop, 2026, retailing) = $200,000 on 2026-12-31 attested by shop
+
+# 2027 retailer: $1M @ 0.5% = $5,000
+event bo_wa_resident_or_domiciled(retail27, 2027) on 2027-12-31 attested by retail27
+event bo_gross(retail27, 2027, retailing) = $1,000,000 on 2027-12-31 attested by retail27
+
+# 2026 select advanced computing business: $2B service -> 1.5% base ($30M) + 7.5% capped at $75M = $105M
+event bo_wa_resident_or_domiciled(bigtech, 2026) on 2026-12-31 attested by bigtech
+event bo_advanced_computing_group(bigtech, 2026) on 2026-12-31 attested by bigtech
+event bo_group_worldwide_gross_revenue(bigtech, 2026) = $50,000,000,000 on 2026-12-31 attested by bigtech
+event bo_gross(bigtech, 2026, service_and_other) = $2,000,000,000 on 2026-12-31 attested by bigtech
+event bo_prior_year_service_gross(bigtech, 2026) = $2,000,000,000 on 2026-12-31 attested by bigtech
+"#);
+    assert_eq!(value(&mut m, "wa_bo_tax", &[s("shop"), int(2026)]), Holds::Value(usd("564")));
+    assert_eq!(value(&mut m, "wa_bo_tax", &[s("retail27"), int(2027)]), Holds::Value(usd("5000")));
+    assert_eq!(value(&mut m, "bo_workforce_surcharge", &[s("bigtech"), int(2026)]), Holds::Value(usd("75000000")));
+    assert_eq!(value(&mut m, "wa_bo_tax", &[s("bigtech"), int(2026)]), Holds::Value(usd("105000000")));
+}
+
+#[test]
+fn wa_retail_sales_tax_and_wftc() {
+    let mut m = eval(r#"
+ledger test "WA retail sales tax, car rental, vessel trade-in, and Working Families' Tax Credit"
+use rules.wa.rcw82_08
+
+# $100k recreational vessel with $40k trade-in -> 6.5% on $60k ($3,900) + 0.5% on $100k ($500) = $4,400
+event rst_sale_date(boat) = 2026-07-01 on 2026-07-01 attested by boat
+event rst_sale_kind(boat) = recreational_vessel on 2026-07-01 attested by boat
+event rst_gross_consideration(boat) = $100,000 on 2026-07-01 attested by boat
+event rst_tradein_value(boat) = $40,000 on 2026-07-01 attested by boat
+
+# 2025 WFTC phaseout: MFJ, 3 children, $66,675 income -> $1,330 - $798 = $532
+event wftc_wa_days(chen, 2025) = 200 on 2026-02-15 attested by chen
+event wftc_filed_federal_return(chen, 2025) on 2026-02-15 attested by chen
+event wftc_eitc_eligible_status(chen, 2025) on 2026-02-15 attested by chen
+event wftc_filing_status(chen, 2025) = married_joint on 2026-02-15 attested by chen
+event wftc_qualifying_children(chen, 2025) = 3 on 2026-02-15 attested by chen
+event wftc_earned_income(chen, 2025) = $66,675 on 2026-02-15 attested by chen
+"#);
+    assert_eq!(value(&mut m, "wa_retail_sales_tax", &[s("boat")]), Holds::Value(usd("4400")));
+    assert_eq!(value(&mut m, "wa_working_families_tax_credit", &[s("chen"), int(2025)]), Holds::Value(usd("532")));
+}
+
+#[test]
+fn wa_public_utility_tax_schedules_and_low_density() {
+    let mut m = eval(r#"
+ledger test "WA public utility tax schedules, 7% surtax, and low-density deduction"
+use rules.wa.rcw82_16
+
+# Water $1M * 4.7% * 1.07 = $50,290
+event put_gross(water_co, 2026, water_distribution) = $1,000,000 on 2026-12-31 attested by water_co
+
+# Rural PUD with low-density deduction ($400k) -> $4.6M * 3.8734% = $178,176.40
+event put_gross(pud, 2026, light_and_power) = $5,000,000 on 2026-12-31 attested by pud
+event put_wholesale_power_cost(pud, 2026) = $2,000,000 on 2026-12-31 attested by pud
+event put_customers_per_mile(pud, 2026) = 4 on 2026-12-31 attested by pud
+event put_avg_retail_electric_rate(pud, 2026) = 12 on 2026-12-31 attested by pud
+event put_state_avg_electric_rate(pud, 2026) = 10 on 2026-12-31 attested by pud
+"#);
+    assert_eq!(value(&mut m, "wa_public_utility_tax", &[s("water_co"), int(2026)]), Holds::Value(usd("50290")));
+    assert_eq!(value(&mut m, "wa_public_utility_tax", &[s("pud"), int(2026)]), Holds::Value(usd("178176.40")));
+}
+
+#[test]
 fn wa_site_presets_all_evaluate_to_expected_tax() {
     let code: Json = serde_json::from_str(&std::fs::read_to_string(root().join("site/state/wa/code.json")).unwrap()).unwrap();
     let presets: Json = serde_json::from_str(&std::fs::read_to_string(root().join("site/state/wa/presets.json")).unwrap()).unwrap();

@@ -1,0 +1,110 @@
+case rcw82_16 "Chapter 82.16 RCW: Washington public utility tax"
+# Hand-worked cases from chapter 82.16 RCW and RCW 82.02.030 (2026 edition).
+
+use rules.wa.rcw82_16
+
+# ---- Core statutory schedules + 7% additional tax (RCW 82.16.020(1)-(2), 82.02.030)
+
+# Water distribution: $1,000,000 * 4.7% * 1.07 = 5.029% = $50,290
+event put_gross(water_co, 2026, water_distribution) = $1,000,000 on 2026-12-31 attested by water_co
+expect wa_public_utility_tax(water_co, 2026) = $50,290
+
+# Light and power: $1,000,000 * 3.62% * 1.07 = 3.8734% = $38,734
+event put_gross(power_co, 2026, light_and_power) = $1,000,000 on 2026-12-31 attested by power_co
+expect wa_public_utility_tax(power_co, 2026) = $38,734
+
+# Gas distribution: $1,000,000 * 3.6% * 1.07 = 3.852% = $38,520
+event put_gross(gas_co, 2026, gas_distribution) = $1,000,000 on 2026-12-31 attested by gas_co
+expect wa_public_utility_tax(gas_co, 2026) = $38,520
+
+# Urban transportation: $500,000 * 0.6% * 1.07 = 0.642% = $3,210
+event put_gross(metro_cab, 2026, urban_transportation) = $500,000 on 2026-12-31 attested by metro_cab
+expect wa_public_utility_tax(metro_cab, 2026) = $3,210
+
+# Motor transportation: $500,000 * 1.8% * 1.07 = 1.926% = $9,630
+event put_gross(freight_co, 2026, motor_transportation) = $500,000 on 2026-12-31 attested by freight_co
+expect wa_public_utility_tax(freight_co, 2026) = $9,630
+
+# Log transportation: $500,000 * 1.28% * 1.07 = 1.3696% = $6,848
+event put_gross(log_truck, 2026, log_transportation) = $500,000 on 2026-12-31 attested by log_truck
+expect wa_public_utility_tax(log_truck, 2026) = $6,848
+
+# Multi-schedule utility (RCW 82.16.030): water $100k ($5,029) + sewerage $100k ($3,852) = $8,881
+event put_gross(city_util, 2026, water_distribution) = $100,000 on 2026-12-31 attested by city_util
+event put_gross(city_util, 2026, sewerage_collection) = $100,000 on 2026-12-31 attested by city_util
+expect wa_public_utility_tax(city_util, 2026) = $8,881
+
+# ---- Small-business minimum threshold cliff (RCW 82.16.040): < $2,000/month exempt
+
+# Annual filer with $23,999 (< $24,000 = $2,000 * 12) -> completely exempt ($0)
+event put_gross(tiny_hauler, 2026, motor_transportation) = $23,999 on 2026-12-31 attested by tiny_hauler
+expect put_below_minimum_threshold(tiny_hauler, 2026)
+expect wa_public_utility_tax(tiny_hauler, 2026) = $0
+
+# Monthly filer with exactly $2,000 -> NOT exempt (cliff): $2,000 * 1.926% = $38.52
+event put_gross(monthly_hauler, 2026, motor_transportation) = $2,000 on 2026-01-31 attested by monthly_hauler
+event put_reporting_months(monthly_hauler, 2026) = 1 on 2026-01-31 attested by monthly_hauler
+expect no put_below_minimum_threshold(monthly_hauler, 2026)
+expect wa_public_utility_tax(monthly_hauler, 2026) = $38.52
+
+# ---- Low-density light and power wholesale power cost deduction (RCW 82.16.053)
+
+# Rural PUD (annual): $5,000,000 gross, $2,000,000 wholesale power cost, 4 customers/mile (< 5.5 -> 50% = $1,000,000)
+# Utility avg rate 12 cents vs state avg 10 cents -> excess factor = 20% -> $2,000,000 * 20% = $400,000
+# Cap = $400,000 * 12 = $4,800,000 -> lesser of ($1M, $400k, $4.8M) = $400,000
+# Taxable = $4,600,000 * 3.8734% = $178,176.40
+event put_gross(rural_pud, 2026, light_and_power) = $5,000,000 on 2026-12-31 attested by rural_pud
+event put_wholesale_power_cost(rural_pud, 2026) = $2,000,000 on 2026-12-31 attested by rural_pud
+event put_customers_per_mile(rural_pud, 2026) = 4 on 2026-12-31 attested by rural_pud
+event put_avg_retail_electric_rate(rural_pud, 2026) = 12 on 2026-12-31 attested by rural_pud
+event put_state_avg_electric_rate(rural_pud, 2026) = 10 on 2026-12-31 attested by rural_pud
+expect put_low_density_pct(rural_pud, 2026) = 50%
+expect put_low_density_deduction(rural_pud, 2026) = $400,000
+expect put_taxable_income(rural_pud, 2026, light_and_power) = $4,600,000
+expect wa_public_utility_tax(rural_pud, 2026) = $178,176.40
+
+# Density tier 2 (8 customers/mile -> 40%) limited by $400,000/month cap on monthly filing
+# Wholesale $1,500,000 -> 40% = $600k, rate excess 50% = $750k, monthly cap = $400,000 -> ded = $400,000
+event put_gross(rural_monthly, 2026, light_and_power) = $2,400,000 on 2026-01-31 attested by rural_monthly
+event put_reporting_months(rural_monthly, 2026) = 1 on 2026-01-31 attested by rural_monthly
+event put_wholesale_power_cost(rural_monthly, 2026) = $1,500,000 on 2026-01-31 attested by rural_monthly
+event put_customers_per_mile(rural_monthly, 2026) = 8 on 2026-01-31 attested by rural_monthly
+event put_avg_retail_electric_rate(rural_monthly, 2026) = 15 on 2026-01-31 attested by rural_monthly
+event put_state_avg_electric_rate(rural_monthly, 2026) = 10 on 2026-01-31 attested by rural_monthly
+expect put_low_density_pct(rural_monthly, 2026) = 40%
+expect put_low_density_deduction(rural_monthly, 2026) = $400,000
+expect put_taxable_income(rural_monthly, 2026, light_and_power) = $2,000,000
+expect wa_public_utility_tax(rural_monthly, 2026) = $77,468
+
+# ---- Exemptions & Deductions (82.16.0421, 82.16.050, 82.16.100)
+
+# Electrolytic processing electricity exempt in 2028, taxable in 2029 (82.16.0421(6)(a))
+event put_gross(elec_28, 2028, light_and_power) = $1,000,000 on 2028-12-31 attested by elec_28
+event put_exempt_schedule(elec_28, 2028, light_and_power) = electrolytic_processing on 2028-12-31 attested by elec_28
+expect wa_public_utility_tax(elec_28, 2028) = $0
+
+event put_gross(elec_29, 2029, light_and_power) = $1,000,000 on 2029-12-31 attested by elec_29
+event put_exempt_schedule(elec_29, 2029, light_and_power) = electrolytic_processing on 2029-12-31 attested by elec_29
+expect wa_public_utility_tax(elec_29, 2029) = $38,734
+
+# Solid waste excluded from PUT (82.16.100) -> $0 PUT
+event put_gross(waste_co, 2026, motor_transportation) = $500,000 on 2026-12-31 attested by waste_co
+event put_exempt_schedule(waste_co, 2026, motor_transportation) = solid_waste on 2026-12-31 attested by waste_co
+expect wa_public_utility_tax(waste_co, 2026) = $0
+
+# ---- Credits: Smelter credit (82.16.0498) & Clean alternative fuel vehicle credit (82.16.0496)
+
+# Light & power with $1M gross and $200k qualifying aluminum smelter sales:
+# Tax = $38,734; smelter credit = $200,000 * 3.8734% = $7,746.80 -> net = $30,987.20
+event put_gross(smelter_util, 2026, light_and_power) = $1,000,000 on 2026-12-31 attested by smelter_util
+event put_smelter_sales_gross(smelter_util, 2026, light_and_power) = $200,000 on 2026-12-31 attested by smelter_util
+expect put_smelter_credit(smelter_util, 2026, light_and_power) = $7,746.80
+expect wa_public_utility_tax(smelter_util, 2026) = $30,987.20
+
+# Motor carrier with $5,000,000 gross ($96,300 tax) buys heavy clean-fuel truck (33,000 lbs, $120,000 incremental cost):
+# Credit = min($100,000, 75% * $120,000 = $90,000) = $90,000 -> net = $6,300
+event put_gross(clean_fleet, 2026, motor_transportation) = $5,000,000 on 2026-12-31 attested by clean_fleet
+event put_clean_vehicle_incremental_cost(clean_fleet, 2026) = $120,000 on 2026-12-31 attested by clean_fleet
+event put_clean_vehicle_gvwr(clean_fleet, 2026) = 33000 on 2026-12-31 attested by clean_fleet
+expect put_clean_vehicle_credit(clean_fleet, 2026) = $90,000
+expect wa_public_utility_tax(clean_fleet, 2026) = $6,300

@@ -1,0 +1,393 @@
+public rcw82_16 "Washington public utility tax: chapter 82.16 RCW and RCW 82.02.030 (Revised Code of Washington, 2026 edition)"
+# Chapter 82.16 RCW (Public Utility Tax) and RCW 82.02.030 (7 percent additional tax), as printed
+# in the 2026 Revised Code of Washington (Title 82, pages 12 and 725 to 785).
+#
+# Parameterization: Year is the calendar year of the reporting period (12 months by default, or
+# stated via put_reporting_months for monthly or quarterly periods).
+#
+# What is decided:
+#   - all public utility tax schedules and base rates (82.16.020(1)(a)-(h)) plus the 7 percent
+#     additional tax under 82.16.020(2) and 82.02.030 (effective combined rates: 3.852% express/
+#     sewerage/telegraph/gas; 3.8734% light and power; 0.642% urban transportation and vessels
+#     under 65 feet; 1.926% motor transportation, railroad, railroad car, tugboat, and other public
+#     service; 5.029% water distribution; 1.3696% log transportation);
+#   - multi-schedule taxation (82.16.030): engaging in two or more schedules is taxed under each;
+#   - small-business minimum exemption threshold (82.16.040): completely exempt if total PUT gross
+#     income is less than $2,000 per month in the reporting period; no deduction at or above that
+#     threshold;
+#   - statutory exemptions (82.16.0421 electrolytic processing through 2028, 82.16.046 SR 16
+#     corridor, 82.16.047 ride sharing, 82.16.100 solid waste taxed under B&O, 82.16.305 joint
+#     municipal utility services authorities, 82.16.310 CNG/LNG transportation fuel and renewable
+#     natural gas, 82.16.320 emergency qualifying grants from 2020, 82.16.325 related farm hauling,
+#     82.16.330 chapter 70A.65 RCW climate allowances/offset credits);
+#   - statutory deductions from gross income (82.16.050(1)-(14));
+#   - low-density light and power wholesale power cost deduction (82.16.053): lesser of 50%/40%/
+#     30%/0% density tier, excess retail electric rate over state average times wholesale power
+#     cost, or $400,000 per month;
+#   - credits for electricity or gas sold to aluminum smelters (82.16.0498) and silicon smelters
+#     (82.16.315), and clean alternative fuel commercial vehicle / conversion / infrastructure
+#     credits (82.16.0496).
+#
+# Not encoded: renewable energy cost-recovery / community solar credits (82.16.110-185), early
+# adoption clean buildings credit (82.16.185), alternative jet fuel credit (82.16.187), direct
+# service industrial customer credit recapture (82.16.0495(5)-(6)), and statewide aggregate caps
+# under 82.16.0496(5).
+
+link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
+link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.16"
+
+types Business: party, Year: number, Amount: USD, Months: number, Rate: number, Weight: number,
+    PutSchedule: one of (
+        :express "express business (RCW 82.16.020(1)(a))",
+        :sewerage_collection "sewerage collection business (RCW 82.16.020(1)(a))",
+        :telegraph "telegraph business (RCW 82.16.020(1)(a))",
+        :light_and_power "light and power business (RCW 82.16.020(1)(b))",
+        :gas_distribution "gas distribution business (RCW 82.16.020(1)(c))",
+        :urban_transportation "urban transportation business (RCW 82.16.020(1)(d))",
+        :vessels_under_65ft "vessels under 65 feet in length, except tugboats (RCW 82.16.020(1)(e))",
+        :motor_transportation "motor transportation business (RCW 82.16.020(1)(f))",
+        :railroad "railroad business (RCW 82.16.020(1)(f))",
+        :railroad_car "railroad car business (RCW 82.16.020(1)(f))",
+        :tugboat "tugboat business (RCW 82.16.020(1)(f))",
+        :other_public_service "other public service business (RCW 82.16.020(1)(f))",
+        :water_distribution "water distribution business (RCW 82.16.020(1)(g))",
+        :log_transportation "log transportation business (RCW 82.16.020(1)(h))"
+    ),
+    PutExemptionKind: one of (
+        :electrolytic_processing "electricity sold to a chlor-alkali or sodium chlorate electrolytic processing business through 2028 (RCW 82.16.0421)",
+        :sr16_corridor "operating State Route 16 corridor transportation facilities (RCW 82.16.046)",
+        :ride_sharing "funds received in the course of ride sharing (RCW 82.16.047)",
+        :solid_waste "solid waste collection, transfer, storage, or disposal — taxed under B&O instead (RCW 82.16.100)",
+        :jmusa "payments or transfers with a joint municipal utility services authority (RCW 82.16.305)",
+        :gas_transportation_or_rng "CNG/LNG transportation fuel or renewable natural gas sold by a gas distribution business (RCW 82.16.310)",
+        :emergency_grant "qualifying national or state emergency grant received on or after Feb 29, 2020 (RCW 82.16.320)",
+        :related_farm_hauling "hauling agricultural products or farm machinery for a related farmer (RCW 82.16.325)",
+        :climate_allowances "allowances, offset credits, or price ceiling units under chapter 70A.65 RCW (RCW 82.16.330)"
+    )
+
+# ---- what the public utility states
+
+fact put_gross(Business, Year, PutSchedule) = Amount
+    "gross income of the public service or transportation business under a chapter 82.16 RCW schedule (RCW 82.16.010(3), 82.16.020)"
+    asks each "In {Year}, what Washington gross operating income did {Business} have under each public utility tax schedule?"
+    attested by Business
+fact put_reporting_months(Business, Year) = Months
+    "number of months in the reporting period (1 for monthly, 3 for quarterly, 12 for annual; defaults to 12) (RCW 82.16.040, 82.16.053(4))"
+    asks "How many months are in {Business}'s reporting period for {Year} (1, 3, or 12)?" or "12"
+    attested by Business
+fact put_exempt_schedule(Business, Year, PutSchedule) = PutExemptionKind
+    "a statutory chapter 82.16 RCW exemption applying to the schedule"
+    asks "Does a statutory public utility tax exemption apply to {Business}'s {PutSchedule} schedule in {Year}?" or "No"
+    attested by Business
+fact put_deduction_050(Business, Year, PutSchedule) = Amount
+    "allowable statutory deductions under RCW 82.16.050(1)-(14) (resale commodities, joint services, cash discounts, bad debts, interstate/export transit, electricity for resale, irrigation water, sewage treatment, public transit)"
+    asks "How much RCW 82.16.050 deduction applies to {Business}'s {PutSchedule} gross income in {Year}?" or "None"
+    attested by Business
+
+fact put_wholesale_power_cost(Business, Year) = Amount
+    "wholesale power cost paid during the reporting period by a light and power business (RCW 82.16.053)"
+    asks "What wholesale power cost did {Business} pay in {Year} for the low-density light and power deduction (RCW 82.16.053)?" or "None"
+    attested by Business
+fact put_customers_per_mile(Business, Year) = Rate
+    "number of retail customers per mile of line for a light and power business (RCW 82.16.053(2))"
+    asks "How many retail customers per mile of line did {Business} have in {Year}?" or "None"
+    attested by Business
+fact put_avg_retail_electric_rate(Business, Year) = Rate
+    "average retail electric power rate (e.g., cents per kWh) of the light and power business (RCW 82.16.053(3))"
+    asks "What was {Business}'s average retail electric power rate in {Year}?" or "None"
+    attested by Business
+fact put_state_avg_electric_rate(Business, Year) = Rate
+    "Department of Revenue state average electric power rate for the year (RCW 82.16.053(3))"
+    asks "What was the Department of Revenue state average electric power rate for {Year}?" or "None"
+    attested by Business
+
+fact put_smelter_sales_gross(Business, Year, PutSchedule) = Amount
+    "gross income from contract sales of electricity or gas to an aluminum smelter (RCW 82.16.0498) or silicon smelter (RCW 82.16.315) with full price pass-through"
+    asks "How much contract gross income from sales to an aluminum or silicon smelter qualifies for credit under {PutSchedule} for {Business} in {Year}?" or "None"
+    attested by Business
+fact put_clean_vehicle_incremental_cost(Business, Year) = Amount
+    "incremental cost of a qualifying clean alternative fuel commercial vehicle purchased above a comparable conventional vehicle (RCW 82.16.0496(1)(a)(i))"
+    asks "What was the incremental cost of a qualifying clean alternative fuel commercial vehicle purchased by {Business} in {Year}?" or "None"
+    attested by Business
+fact put_clean_vehicle_gvwr(Business, Year) = Weight
+    "gross vehicle weight rating in pounds of the clean alternative fuel commercial vehicle (RCW 82.16.0496(1)(a)(i))"
+    asks "What was the gross vehicle weight rating (pounds) of the clean alternative fuel vehicle for {Business} in {Year}?" or "None"
+    attested by Business
+fact put_clean_conversion_cost(Business, Year) = Amount
+    "cost of an EPA-certified clean alternative fuel conversion of a commercial vehicle (RCW 82.16.0496(2))"
+    asks "What qualifying clean alternative fuel commercial vehicle conversion cost did {Business} incur in {Year}?" or "None"
+    attested by Business
+fact put_clean_infra_cost(Business, Year) = Amount
+    "cost of purchasing, constructing, or installing alternative fuel vehicle infrastructure (RCW 82.16.0496(1)(a)(ii))"
+    asks "What qualifying alternative fuel vehicle infrastructure cost did {Business} incur in {Year}?" or "None"
+    attested by Business
+
+# ---- what the chapter works out
+
+term put_base_rate(PutSchedule) = Rate
+    "the statutory public utility tax base rate under RCW 82.16.020(1)"
+term put_period_months(Business, Year) = Months
+    "number of months in the reporting period (12 if annual default)"
+term put_unconditional_exemption(PutExemptionKind)
+    "whether a chapter 82.16 RCW exemption applies without a statutory date boundary"
+term put_schedule_exempt(Business, Year, PutSchedule)
+    "whether a schedule is exempt under chapter 82.16 RCW"
+term put_below_minimum_threshold(Business, Year)
+    "whether total PUT gross income is under the $2,000/month minimum exemption threshold (RCW 82.16.040)"
+term put_low_density_pct(Business, Year) = Rate
+    "wholesale power cost percentage allowed by customer density tier (RCW 82.16.053(2))"
+term put_low_density_deduction(Business, Year) = Amount
+    "low-density light and power wholesale power cost deduction (RCW 82.16.053)"
+term put_taxable_income(Business, Year, PutSchedule) = Amount
+    "taxable gross income under one public utility tax schedule after exemptions and deductions"
+term put_schedule_tax(Business, Year, PutSchedule) = Amount
+    "public utility tax including the 7 percent RCW 82.02.030 additional tax for one schedule"
+term put_smelter_credit(Business, Year, PutSchedule) = Amount
+    "credit for electricity or gas sold to an aluminum or silicon smelter (RCW 82.16.0498, 82.16.315)"
+term put_clean_vehicle_credit(Business, Year) = Amount
+    "credit for clean alternative fuel commercial vehicles, conversions, and infrastructure (RCW 82.16.0496)"
+term wa_public_utility_tax(Business, Year) = Amount
+    "net Washington public utility tax due under chapter 82.16 RCW and RCW 82.02.030"
+
+# ---- statutory schedule base rates (RCW 82.16.020(1))
+
+table 82.16.020(1)-rates "public utility tax base rates before the 7 percent RCW 82.02.030 additional tax"
+    cites 82.16.020(1) "The tax is equal to the gross income of the business, multiplied by the rate set out after the business"
+    put_base_rate(PutSchedule) = Rate
+    row express              3.6%   cites 82.16.020(1)(a) "Express, sewerage collection, and telegraph businesses: Three and six-tenths percent"
+    row sewerage_collection  3.6%   cites 82.16.020(1)(a) "Express, sewerage collection, and telegraph businesses: Three and six-tenths percent"
+    row telegraph            3.6%   cites 82.16.020(1)(a) "Express, sewerage collection, and telegraph businesses: Three and six-tenths percent"
+    row light_and_power      3.62%  cites 82.16.020(1)(b) "Light and power business: Three and sixty-two one-hundredths percent"
+    row gas_distribution     3.6%   cites 82.16.020(1)(c) "Gas distribution business: Three and six-tenths percent"
+    row urban_transportation 0.6%   cites 82.16.020(1)(d) "Urban transportation business: Six-tenths of one percent"
+    row vessels_under_65ft   0.6%   cites 82.16.020(1)(e) "Vessels under sixty-five feet in length, except tugboats, operating upon the waters within the state: Six-tenths of one percent"
+    row motor_transportation 1.8%   cites 82.16.020(1)(f) "Motor transportation, railroad, railroad car, and tugboat businesses, and all public service businesses other than ones mentioned above: One and eight-tenths of one percent"
+    row railroad             1.8%   cites 82.16.020(1)(f) "One and eight-tenths of one percent"
+    row railroad_car         1.8%   cites 82.16.020(1)(f) "One and eight-tenths of one percent"
+    row tugboat              1.8%   cites 82.16.020(1)(f) "One and eight-tenths of one percent"
+    row other_public_service 1.8%   cites 82.16.020(1)(f) "One and eight-tenths of one percent"
+    row water_distribution   4.7%   cites 82.16.020(1)(g) "Water distribution business: Four and seven-tenths percent"
+    row log_transportation   1.28%  cites 82.16.020(1)(h) "Log transportation business: One and twenty-eight one- hundredths percent"
+
+# ---- reporting period months and minimum threshold (RCW 82.16.040)
+
+rule 82.16.040-months "stated reporting period length in months"
+    cites 82.16.040 "for a monthly period or portion thereof"
+    put_period_months(B, Y) = M
+    when
+        put_gross(B, Y, _) = _
+        put_reporting_months(B, Y) = M
+
+rule 82.16.040-months-default "default annual reporting period (12 months)"
+    cites 82.16.040 "for a monthly period or portion thereof"
+    put_period_months(B, Y) = 12
+    when
+        put_gross(B, Y, _) = _
+        not put_reporting_months(B, Y) = _
+
+rule 82.16.040-below "total PUT gross income under $2,000 per month is completely exempt"
+    cites 82.16.040 "whose total gross income is less than two thousand dollars for a monthly period or portion thereof"
+    put_below_minimum_threshold(B, Y)
+    when
+        put_period_months(B, Y) = M
+        Total = sum of put_gross(B, Y, _)
+        Total < $2,000 * M
+
+# ---- statutory exemptions (RCW 82.16.0421 through 82.16.330)
+
+table 82.16-exemptions "unconditional chapter 82.16 RCW statutory exemptions"
+    put_unconditional_exemption(PutExemptionKind)
+    row sr16_corridor             cites 82.16.046 "operating state route number 16 corridor transportation systems and facilities"
+    row ride_sharing              cites 82.16.047 "funds received in the course of ride sharing"
+    row solid_waste               cites 82.16.100 "collection, receipt, transfer, including transportation between any locations, storage, or disposal of solid waste is not subject to this chapter"
+    row jmusa                     cites 82.16.305 "a joint municipal utility services authority created under chapter 39.106 RCW"
+    row gas_transportation_or_rng cites 82.16.310(1) "The provisions of this chapter do not apply to sales by a gas distribution business of"
+    row related_farm_hauling      cites 82.16.325(1) "hauling agricultural products or farm machinery or equipment for a farmer"
+    row climate_allowances        cites 82.16.330(1) "allowances, offset credits, or price ceiling units under chapter 70A.65 RCW"
+
+rule 82.16-exempt-unconditional "schedule exempt under unconditional chapter 82.16 RCW exemption"
+    cites 82.16.046 "The provisions of this chapter do not apply"
+    put_schedule_exempt(B, Y, S)
+    when
+        put_exempt_schedule(B, Y, S) = Kind
+        put_unconditional_exemption(Kind)
+
+rule 82.16.0421(6) "electrolytic processing electricity exemption applies to sales through December 31, 2028"
+    cites 82.16.0421(2) "sales of electricity made by a light and power business to a chlor-alkali electrolytic processing business"
+    cites 82.16.0421(6)(a) "This section does not apply to sales of electricity made after December 31, 2028."
+    put_schedule_exempt(B, Y, :light_and_power)
+    when
+        put_exempt_schedule(B, Y, :light_and_power) = :electrolytic_processing
+        Y <= 2028
+
+rule 82.16.320(1) "qualifying national or state emergency grants received on or after February 29, 2020"
+    cites "value proceeding or accruing from a qualifying grant received on or after February 29, 2020"
+    put_schedule_exempt(B, Y, S)
+    when
+        put_exempt_schedule(B, Y, S) = :emergency_grant
+        Y >= 2020
+
+# ---- low-density light and power deduction (RCW 82.16.053)
+
+rule 82.16.053(2)(a) "fewer than 5.5 customers per mile: 50% of wholesale power cost"
+    cites "Fifty percent of wholesale power cost paid during the reporting period, if the light and power business has fewer than five and one-half customers per mile of line."
+    put_low_density_pct(B, Y) = 50%
+    when
+        put_customers_per_mile(B, Y) = Cpm
+        Cpm < 5.5
+
+rule 82.16.053(2)(b) "5.5 to under 11 customers per mile: 40% of wholesale power cost"
+    cites "Forty percent of wholesale power cost paid during the reporting period, if the light and power business has more than five and one-half but less than eleven customers per mile."
+    put_low_density_pct(B, Y) = 40%
+    when
+        put_customers_per_mile(B, Y) = Cpm
+        Cpm >= 5.5
+        Cpm < 11
+
+rule 82.16.053(2)(c) "11 to under 17 customers per mile: 30% of wholesale power cost"
+    cites "Thirty percent of the wholesale power cost paid during the reporting period, if the light and power business has more than eleven but less than seventeen customers per mile of line."
+    put_low_density_pct(B, Y) = 30%
+    when
+        put_customers_per_mile(B, Y) = Cpm
+        Cpm >= 11
+        Cpm < 17
+
+rule 82.16.053(2)(d) "17 or more customers per mile: 0% low-density deduction"
+    cites "Zero if the light and power business has more than seventeen customers per mile of line."
+    put_low_density_pct(B, Y) = 0%
+    when
+        put_customers_per_mile(B, Y) = Cpm
+        Cpm >= 17
+
+rule 82.16.053(1) "low-density light and power deduction: lesser of density tier, rate-excess factor, or $400,000/month"
+    cites 82.16.053(1) "a light and power business may deduct from gross income the lesser of the amounts determined under subsections (2) through (4) of this section"
+    cites 82.16.053(3) "Wholesale power cost multiplied by the percentage by which the average retail electric power rates for the light and power business exceed the state average electric power rate."
+    cites 82.16.053(4) "Four hundred thousand dollars per month."
+    put_low_density_deduction(B, Y) = min(cents(Cost * Pct), min(cents(Cost * max(0, (UtilRate - StateRate) / StateRate)), $400,000 * M))
+    when
+        put_gross(B, Y, :light_and_power) = _
+        put_period_months(B, Y) = M
+        put_wholesale_power_cost(B, Y) = Cost
+        Cost > $0
+        put_low_density_pct(B, Y) = Pct
+        put_avg_retail_electric_rate(B, Y) = UtilRate
+        put_state_avg_electric_rate(B, Y) = StateRate
+        StateRate > 0
+
+# ---- taxable income and schedule tax (RCW 82.16.020, 82.16.030, 82.16.050, 82.02.030)
+
+rule 82.16.050-taxable-lp "light and power taxable gross income after RCW 82.16.050 and 82.16.053 deductions"
+    cites 82.16.050 "In computing tax there may be deducted from the gross income the following items"
+    cites 82.16.053(1) "a light and power business may deduct from gross income"
+    put_taxable_income(B, Y, :light_and_power) = max($0, Gross - Ded050 - LowDens)
+    when
+        put_gross(B, Y, :light_and_power) = Gross
+        not put_schedule_exempt(B, Y, :light_and_power)
+        not put_below_minimum_threshold(B, Y)
+        Ded050 = sum of put_deduction_050(B, Y, :light_and_power)
+        LowDens = sum of put_low_density_deduction(B, Y)
+
+rule 82.16.050-taxable-other "non-light-and-power taxable gross income after RCW 82.16.050 deductions"
+    cites 82.16.050 "In computing tax there may be deducted from the gross income the following items"
+    put_taxable_income(B, Y, S) = max($0, Gross - Ded050)
+    when
+        put_gross(B, Y, S) = Gross
+        S != :light_and_power
+        not put_schedule_exempt(B, Y, S)
+        not put_below_minimum_threshold(B, Y)
+        Ded050 = sum of put_deduction_050(B, Y, S)
+
+rule 82.16.040-taxable-below-threshold "below $2,000/month threshold: $0 taxable income"
+    cites 82.16.040 "The provisions of this chapter shall not apply to persons engaging in one or more businesses taxable under this chapter whose total gross income is less than two thousand dollars for a monthly period or portion thereof."
+    put_taxable_income(B, Y, S) = $0
+    when
+        put_gross(B, Y, S) = _
+        put_below_minimum_threshold(B, Y)
+
+rule 82.16-taxable-exempt "statutorily exempt schedule has $0 taxable income"
+    cites 82.16.046 "The provisions of this chapter do not apply"
+    put_taxable_income(B, Y, S) = $0
+    when
+        put_gross(B, Y, S) = _
+        put_schedule_exempt(B, Y, S)
+
+rule 82.16.020(2)-schedule-tax "schedule public utility tax: base rate under 82.16.020(1) plus 7% additional tax under 82.02.030"
+    cites 82.16.020(2) "An additional tax is imposed equal to the rate specified in RCW 82.02.030 multiplied by the tax payable under subsection (1) of this section."
+    cites 82.02.030 "The rate of the additional taxes under RCW 54.28.020(2), 54.28.025(2), 66.24.210(2), 82.16.020(2), 82.27.020(5), and 82.29A.030(2) shall be seven percent."
+    cites 82.16.030 "Every person engaging in businesses which are within the purview of two or more of schedules of RCW 82.16.020(1), shall be taxable under each schedule applicable to the businesses engaged in."
+    put_schedule_tax(B, Y, S) = cents(Taxable * BaseRate * 107 / 100)
+    when
+        put_taxable_income(B, Y, S) = Taxable
+        put_base_rate(S) = BaseRate
+
+# ---- credits (RCW 82.16.0498, 82.16.315, 82.16.0496)
+
+rule 82.16.0498(2)-smelter "credit for electricity or gas sold under qualifying contract to an aluminum or silicon smelter"
+    cites 82.16.0498(2) "The credit is equal to the gross income from the sale of the electricity or gas to an aluminum smelter multiplied by the corresponding rate in effect at the time of the sale for the public utility tax under RCW 82.16.020."
+    cites 82.16.315(2) "The credit is equal to the gross income from the sale of the electricity or gas to a silicon smelter multiplied by the corresponding rate in effect at the time of the sale for the public utility tax under RCW 82.16.020."
+    put_smelter_credit(B, Y, S) = cents(Sales * BaseRate * 107 / 100)
+    when
+        put_smelter_sales_gross(B, Y, S) = Sales
+        Sales > $0
+        S = :light_and_power or S = :gas_distribution
+        put_base_rate(S) = BaseRate
+
+rule 82.16.0496(1)(a)(i)-light "clean alternative fuel commercial vehicle credit (<= 14,000 lbs GVWR): lesser of 75% of incremental cost or $25,000"
+    cites 82.16.0496(1)(a)(i) "75% of incremental cost"
+    cites 82.16.0496(1)(a)(i) "$25,000"
+    put_clean_vehicle_credit(B, Y) = min($25,000, cents(Cost * 75%)) + min($25,000, cents(Conv * 50%)) + cents(Infra * 50%)
+    when
+        put_clean_vehicle_incremental_cost(B, Y) = Cost
+        Cost > $0
+        put_clean_vehicle_gvwr(B, Y) = W
+        W <= 14000
+        Conv = sum of put_clean_conversion_cost(B, Y)
+        Infra = sum of put_clean_infra_cost(B, Y)
+
+rule 82.16.0496(1)(a)(i)-medium "clean alternative fuel commercial vehicle credit (14,001 to 26,500 lbs GVWR): lesser of 75% of incremental cost or $50,000"
+    cites 82.16.0496(1)(a)(i) "14,001 to 26,500 pounds"
+    cites 82.16.0496(1)(a)(i) "$50,000"
+    put_clean_vehicle_credit(B, Y) = min($50,000, cents(Cost * 75%)) + min($25,000, cents(Conv * 50%)) + cents(Infra * 50%)
+    when
+        put_clean_vehicle_incremental_cost(B, Y) = Cost
+        Cost > $0
+        put_clean_vehicle_gvwr(B, Y) = W
+        W > 14000
+        W <= 26500
+        Conv = sum of put_clean_conversion_cost(B, Y)
+        Infra = sum of put_clean_infra_cost(B, Y)
+
+rule 82.16.0496(1)(a)(i)-heavy "clean alternative fuel commercial vehicle credit (> 26,500 lbs GVWR): lesser of 75% of incremental cost or $100,000"
+    cites 82.16.0496(1)(a)(i) "Above 26,500 pounds"
+    cites 82.16.0496(1)(a)(i) "$100,000"
+    put_clean_vehicle_credit(B, Y) = min($100,000, cents(Cost * 75%)) + min($25,000, cents(Conv * 50%)) + cents(Infra * 50%)
+    when
+        put_clean_vehicle_incremental_cost(B, Y) = Cost
+        Cost > $0
+        put_clean_vehicle_gvwr(B, Y) = W
+        W > 26500
+        Conv = sum of put_clean_conversion_cost(B, Y)
+        Infra = sum of put_clean_infra_cost(B, Y)
+
+rule 82.16.0496(2)-conv-infra "clean alternative fuel conversion (50% up to $25,000) and infrastructure (50%) credit without vehicle purchase"
+    cites 82.16.0496(1)(a)(ii) "up to 50 percent of the cost to purchase alternative fuel vehicle infrastructure"
+    cites 82.16.0496(2) "lesser of $25,000 or 50 percent of the costs of converting a commercial vehicle"
+    put_clean_vehicle_credit(B, Y) = min($25,000, cents(Conv * 50%)) + cents(Infra * 50%)
+    when
+        put_gross(B, Y, _) = _
+        not put_clean_vehicle_incremental_cost(B, Y) = _
+        Conv = sum of put_clean_conversion_cost(B, Y)
+        Infra = sum of put_clean_infra_cost(B, Y)
+        Conv + Infra > $0
+
+# ---- net Washington public utility tax due
+
+rule 82.16.020-net "net Washington public utility tax across all schedules after nonrefundable credits"
+    cites 82.16.020(1) "There is levied and collected from every person a tax for the act or privilege of engaging within this state in any one or more of the businesses herein mentioned."
+    cites 82.16.0496(7) "No refunds may be granted for credits under this section."
+    wa_public_utility_tax(B, Y) = max($0, TotalTax - SmelterCred - CleanCred)
+    when
+        put_gross(B, Y, _) = _
+        TotalTax = sum of put_schedule_tax(B, Y, _)
+        SmelterCred = sum of put_smelter_credit(B, Y, _)
+        CleanCred = sum of put_clean_vehicle_credit(B, Y)

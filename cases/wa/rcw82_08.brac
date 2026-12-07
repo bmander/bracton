@@ -1,0 +1,147 @@
+case rcw82_08 "Chapter 82.08 RCW: Washington retail sales tax and Working Families' Tax Credit"
+# Hand-worked cases from chapter 82.08 RCW (2026 edition) and WA DOR ETA 3240.2026.
+
+use rules.wa.rcw82_08
+
+# ---- General retail sales tax (RCW 82.08.010(1), 82.08.020(1)): 6.5% state rate
+
+# Furniture purchase: $1,000 + $100 delivery included in gross ($1,100), less $100 seller discount = $1,000 -> 6.5% = $65
+event rst_sale_date(furniture) = 2026-06-15 on 2026-06-15 attested by furniture
+event rst_sale_kind(furniture) = general on 2026-06-15 attested by furniture
+event rst_gross_consideration(furniture) = $1,100 on 2026-06-15 attested by furniture
+event rst_seller_discount(furniture) = $100 on 2026-06-15 attested by furniture
+expect rst_selling_price(furniture) = $1,000
+expect wa_retail_sales_tax(furniture) = $65
+
+# ---- Motor vehicle retail sale with like-kind trade-in (RCW 82.08.010(1), 82.08.020(1), (3))
+
+# $40,000 car with $10,000 trade-in -> selling price $30,000
+# 6.5% base ($1,950) + 0.5% motor vehicle additional ($150) = $2,100
+event rst_sale_date(car_buy) = 2026-06-15 on 2026-06-15 attested by car_buy
+event rst_sale_kind(car_buy) = motor_vehicle on 2026-06-15 attested by car_buy
+event rst_gross_consideration(car_buy) = $40,000 on 2026-06-15 attested by car_buy
+event rst_tradein_value(car_buy) = $10,000 on 2026-06-15 attested by car_buy
+expect rst_selling_price(car_buy) = $30,000
+expect rst_base_state_tax(car_buy) = $1,950
+expect rst_additional_state_tax(car_buy) = $150
+expect wa_retail_sales_tax(car_buy) = $2,100
+
+# Farm tractor (excluded from 0.5% motor vehicle additional tax under 82.08.020(5)(a)): 6.5% only = $1,950
+event rst_sale_date(tractor) = 2026-06-15 on 2026-06-15 attested by tractor
+event rst_sale_kind(tractor) = excluded_motor_vehicle on 2026-06-15 attested by tractor
+event rst_gross_consideration(tractor) = $30,000 on 2026-06-15 attested by tractor
+expect no rst_additional_state_tax(tractor)
+expect wa_retail_sales_tax(tractor) = $1,950
+
+# ---- Recreational vessel with trade-in (RCW 82.08.020(4)): 0.5% applies to selling price PLUS trade-in!
+
+# $100,000 boat with $40,000 like-kind boat trade-in:
+# Selling price = $60,000 -> base 6.5% = $3,900
+# Additional 0.5% on ($60,000 + $40,000 = $100,000) = $500 -> total = $4,400
+event rst_sale_date(boat_buy) = 2026-07-01 on 2026-07-01 attested by boat_buy
+event rst_sale_kind(boat_buy) = recreational_vessel on 2026-07-01 attested by boat_buy
+event rst_gross_consideration(boat_buy) = $100,000 on 2026-07-01 attested by boat_buy
+event rst_tradein_value(boat_buy) = $40,000 on 2026-07-01 attested by boat_buy
+expect rst_selling_price(boat_buy) = $60,000
+expect rst_base_state_tax(boat_buy) = $3,900
+expect rst_additional_state_tax(boat_buy) = $500
+expect wa_retail_sales_tax(boat_buy) = $4,400
+
+# ---- Retail car rental & peer-to-peer car sharing (RCW 82.08.020(2))
+
+# 2026 car rental ($1,000): 6.5% ($65) + 11.9% ($119) = $184
+event rst_sale_date(rental_26) = 2026-08-01 on 2026-08-01 attested by rental_26
+event rst_sale_kind(rental_26) = retail_car_rental on 2026-08-01 attested by rental_26
+event rst_gross_consideration(rental_26) = $1,000 on 2026-08-01 attested by rental_26
+expect rst_additional_state_tax(rental_26) = $119
+expect wa_retail_sales_tax(rental_26) = $184
+
+# 2027 car rental ($1,000): 6.5% ($65) + 9.9% ($99) = $164
+event rst_sale_date(rental_27) = 2027-02-01 on 2027-02-01 attested by rental_27
+event rst_sale_kind(rental_27) = retail_car_rental on 2027-02-01 attested by rental_27
+event rst_gross_consideration(rental_27) = $1,000 on 2027-02-01 attested by rental_27
+expect rst_additional_state_tax(rental_27) = $99
+expect wa_retail_sales_tax(rental_27) = $164
+
+# 2027 peer-to-peer car sharing resale vehicle ($500): 6.5% ($32.50) + 9.9% ($49.50) = $82
+event rst_sale_date(p2p_27) = 2027-03-01 on 2027-03-01 attested by p2p_27
+event rst_sale_kind(p2p_27) = p2p_car_sharing on 2027-03-01 attested by p2p_27
+event rst_gross_consideration(p2p_27) = $500 on 2027-03-01 attested by p2p_27
+expect wa_retail_sales_tax(p2p_27) = $82
+
+# ---- Vending machine food 57% rule (RCW 82.08.0293(4)(a)) and exemptions
+
+# $1,000 vending machine food gross receipts -> 57% selling price = $570 -> 6.5% = $37.05
+event rst_sale_date(vending) = 2026-06-01 on 2026-06-01 attested by vending
+event rst_sale_kind(vending) = vending_machine_food on 2026-06-01 attested by vending
+event rst_gross_consideration(vending) = $1,000 on 2026-06-01 attested by vending
+expect rst_selling_price(vending) = $570
+expect wa_retail_sales_tax(vending) = $37.05
+
+# Groceries exempt (82.08.0293(1)) -> $0
+event rst_sale_date(groceries_buy) = 2026-06-01 on 2026-06-01 attested by groceries_buy
+event rst_sale_kind(groceries_buy) = general on 2026-06-01 attested by groceries_buy
+event rst_gross_consideration(groceries_buy) = $200 on 2026-06-01 attested by groceries_buy
+event rst_exemption(groceries_buy) = groceries on 2026-06-01 attested by groceries_buy
+expect wa_retail_sales_tax(groceries_buy) = $0
+
+# ---- Nonresident state sales tax remittance (RCW 82.08.0273)
+
+# Oregon resident paid $130 WA state sales tax -> eligible (>= $25) -> $130 remittance
+event rst_nonresident_qualifying_jurisdiction(or_shopper, 2026) on 2027-02-01 attested by or_shopper
+event rst_nonresident_state_tax_paid(or_shopper, 2026) = $130 on 2027-02-01 attested by or_shopper
+expect wa_nonresident_sales_tax_remittance(or_shopper, 2026) = $130
+
+# Oregon resident paid $20 WA state sales tax -> below $25 minimum -> $0
+event rst_nonresident_qualifying_jurisdiction(or_small, 2026) on 2027-02-01 attested by or_small
+event rst_nonresident_state_tax_paid(or_small, 2026) = $20 on 2027-02-01 attested by or_small
+expect wa_nonresident_sales_tax_remittance(or_small, 2026) = $0
+
+# ---- Working Families' Tax Credit (RCW 82.08.0206, ETA 3240.2026)
+
+# 2025 full credit: single parent with 2 children, $40,000 income (<= $57,310 - $5,000 = $52,310) -> $995
+event wftc_wa_days(maria, 2025) = 365 on 2026-02-15 attested by maria
+event wftc_filed_federal_return(maria, 2025) on 2026-02-15 attested by maria
+event wftc_eitc_eligible_status(maria, 2025) on 2026-02-15 attested by maria
+event wftc_filing_status(maria, 2025) = single_or_other on 2026-02-15 attested by maria
+event wftc_qualifying_children(maria, 2025) = 2 on 2026-02-15 attested by maria
+event wftc_earned_income(maria, 2025) = $40,000 on 2026-02-15 attested by maria
+expect wa_working_families_tax_credit(maria, 2025) = $995
+
+# 2025 phase-out: married couple with 3 children, $66,675 income ($3,000 over $63,675 reduced threshold)
+# Reduction = whole($3,000 * ($1,330 / $5,000) = $798) -> $1,330 - $798 = $532
+event wftc_wa_days(chen, 2025) = 200 on 2026-02-15 attested by chen
+event wftc_filed_federal_return(chen, 2025) on 2026-02-15 attested by chen
+event wftc_eitc_eligible_status(chen, 2025) on 2026-02-15 attested by chen
+event wftc_filing_status(chen, 2025) = married_joint on 2026-02-15 attested by chen
+event wftc_qualifying_children(chen, 2025) = 3 on 2026-02-15 attested by chen
+event wftc_earned_income(chen, 2025) = $66,675 on 2026-02-15 attested by chen
+expect wa_working_families_tax_credit(chen, 2025) = $532
+
+# 2025 minimum $50 floor: single, 0 children, $19,000 income ($2,396 over $16,604 threshold)
+# Reduction = whole($2,396 * 13.4% = $321.064) = $321 -> $335 - $321 = $14 -> floored at $50
+event wftc_wa_days(sam, 2025) = 183 on 2026-02-15 attested by sam
+event wftc_filed_federal_return(sam, 2025) on 2026-02-15 attested by sam
+event wftc_eitc_eligible_status(sam, 2025) on 2026-02-15 attested by sam
+event wftc_filing_status(sam, 2025) = single_or_other on 2026-02-15 attested by sam
+event wftc_qualifying_children(sam, 2025) = 0 on 2026-02-15 attested by sam
+event wftc_earned_income(sam, 2025) = $19,000 on 2026-02-15 attested by sam
+expect wa_working_families_tax_credit(sam, 2025) = $50
+
+# 2025 over income ceiling: single, 0 children, $19,104 -> $0
+event wftc_wa_days(over_inc, 2025) = 365 on 2026-02-15 attested by over_inc
+event wftc_filed_federal_return(over_inc, 2025) on 2026-02-15 attested by over_inc
+event wftc_eitc_eligible_status(over_inc, 2025) on 2026-02-15 attested by over_inc
+event wftc_filing_status(over_inc, 2025) = single_or_other on 2026-02-15 attested by over_inc
+event wftc_qualifying_children(over_inc, 2025) = 0 on 2026-02-15 attested by over_inc
+event wftc_earned_income(over_inc, 2025) = $19,104 on 2026-02-15 attested by over_inc
+expect wa_working_families_tax_credit(over_inc, 2025) = $0
+
+# 2026 WFTC tables not yet published -> undecided
+event wftc_wa_days(future_26, 2026) = 365 on 2027-02-15 attested by future_26
+event wftc_filed_federal_return(future_26, 2026) on 2027-02-15 attested by future_26
+event wftc_eitc_eligible_status(future_26, 2026) on 2027-02-15 attested by future_26
+event wftc_filing_status(future_26, 2026) = single_or_other on 2027-02-15 attested by future_26
+event wftc_qualifying_children(future_26, 2026) = 1 on 2027-02-15 attested by future_26
+event wftc_earned_income(future_26, 2026) = $30,000 on 2027-02-15 attested by future_26
+expect undecided wa_working_families_tax_credit(future_26, 2026)

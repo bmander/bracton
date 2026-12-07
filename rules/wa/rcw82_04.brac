@@ -1,0 +1,886 @@
+public rcw82_04 "Washington business and occupation (B&O) tax: chapter 82.04 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.04 RCW, the Washington business and occupation (B&O) tax, as printed in the 2026
+# Revised Code of Washington (Title 82, pages 34 to 343), incorporating Laws of 2025 c. 420 / 423
+# and Laws of 2026 c. 238 / 250 / 263.
+#
+# Parameterization: Year is the calendar year of the business activity.
+#
+# What is decided:
+#   - substantial nexus (82.04.067, 82.04.220): Washington resident or domiciliary, entity organized
+#     or commercially domiciled in Washington, physical presence in Washington, or more than
+#     $100,000 of cumulative Washington gross receipts in the current or preceding calendar year;
+#   - core B&O classifications and statutory rates across both the pre-2027 schedule and the
+#     January 1, 2027 rate updates (82.04.230, 82.04.240, 82.04.250, 82.04.255, 82.04.270,
+#     82.04.280, 82.04.285, 82.04.290, 82.04.2907, 82.04.2908):
+#     * extracting, manufacturing, wholesaling, interstate-carrier retailing, and printing/
+#       publishing/public-road/for-hire/warehouse/government contracting: 0.484% through 2026,
+#       0.5% from 2027;
+#     * retailing: 0.471% through 2026, 0.5% from 2027 (0.2904% for FAA Part 145 repair stations
+#       before July 1, 2040);
+#     * real estate brokers and royalties: 1.5%;
+#     * international investment management services and assisted living room/domiciliary care:
+#       0.275%;
+#     * contests of chance: 1.5% through 2026, 1.8% from 2027, plus the problem gambling additional
+#       tax (0.2% through June 30, 2024; 0.26% thereafter) when gross income is $50,000 or more;
+#     * service and other activities (including self-service storage under 82.04.290(5)): 1.5%
+#       (hospitals, 82.04.299 advanced computing taxpayers, or prior-year service income under
+#       $1,000,000 including >80%-controlled affiliates), 1.75% ($1,000,000 to under $5,000,000),
+#       or 2.1% ($5,000,000 or more);
+#     * aerospace product development: 0.9% before July 1, 2040;
+#     * payment card processing activities: 3.1%;
+#   - major statutory exemptions (82.04.310 public utilities under ch. 82.16 RCW, 82.04.320 insurers
+#     paying premium taxes, 82.04.330 farmers' wholesale agricultural sales, 82.04.360 employees,
+#     82.04.390 real estate sales);
+#   - general statutory deductions (82.04.4281 incidental investment income under 5% of worldwide
+#     gross income and exempt nonprofit/collective/retirement/family investment vehicles, 82.04.4282
+#     bona fide fees/dues/contributions/tuition, 82.04.4283 cash discounts excluding value-based
+#     extracting/manufacturing, 82.04.4284 bad debts, 82.04.4285 fuel taxes, 82.04.4286 interstate
+#     or constitutionally prohibited business);
+#   - surcharges and additional taxes:
+#     * specified financial institutions additional tax (82.04.29004): 1.2% (2020-2024) and 1.5%
+#       (from 2026; 2025 mid-year split unencoded) on 82.04.290(2) and (4) income for consolidated
+#       financial institution groups with prior-year consolidated net income of at least $1 billion;
+#     * workforce education investment surcharge (82.04.299): 1.22% (2021-2025) and 7.5% (from
+#       2026; 2020 mid-year start unencoded) on 82.04.290(2) and (4) income for select advanced
+#       computing businesses (affiliated group worldwide gross revenue over $25 billion), capped at
+#       $75 million annually ($25 million if 50% or more of worldwide revenue is insurance premiums),
+#       excluding hospitals, qualifying provider clinics, and premium-taxed insurers;
+#     * high-grossing business surcharge (82.04.288, 2026-2029): 0.5% on non-exempt Washington
+#       taxable income exceeding $250,000,000 in a calendar year;
+#   - credits:
+#     * multiple activities tax credit (82.04.440) for manufacturing/extracting taxes against
+#       retailing/wholesaling, extracting against manufacturing, and out-of-state gross receipts
+#       taxes against Washington extracting/manufacturing;
+#     * small business B&O tax credit (82.04.4451): $55/month ($160/month if >= 50% taxable amount
+#       is in service/real estate broker/contests of chance) through 2028, rising to $125/month
+#       ($375/month) from 2029, with full offset up to the maximum credit and linear phase-out
+#       between one and two times the maximum credit.
+#
+# Not encoded: preferential manufacturing/processing sub-rates in 82.04.260 (food processors,
+# aerospace/commercial airplanes, timber, etc.), timber surcharge (82.04.261), radio/TV broadcasting
+# (82.04.281), multistate receipts-factor apportionment formula (82.04.462), DOR $5-increment
+# rounding tables under 82.04.4451(4), and industry-specific incentive credits (82.04.4452-4499).
+
+link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
+link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.04"
+
+types Business: party, Year: number, Amount: USD, Share: number, Months: number,
+    BoActivity: one of (
+        :extracting "extracting natural resources (RCW 82.04.230)",
+        :manufacturing "manufacturing products (RCW 82.04.240)",
+        :retailing "making sales at retail (RCW 82.04.250(1))",
+        :retailing_interstate_carrier "retail sales exempt under RCW 82.08.0261-0263 (RCW 82.04.250(2))",
+        :retailing_faa_repair "FAA Part 145 repair station exempt retail sales (RCW 82.04.250(3))",
+        :real_estate_broker "real estate brokerage services (RCW 82.04.255)",
+        :wholesaling "making sales at wholesale (RCW 82.04.270)",
+        :printing_publishing_contracting "printing, publishing periodicals, highway or government contracting, extracting/processing for hire, cold/storage warehouse, or insurance managing general agent (RCW 82.04.280(1))",
+        :contests_of_chance "operating contests of chance (RCW 82.04.285)",
+        :intl_investment_mgmt "qualifying international investment management services (RCW 82.04.290(1))",
+        :service_and_other "service and other activities, including self-service storage (RCW 82.04.290(2), (5))",
+        :aerospace_product_dev "performing aerospace product development for others (RCW 82.04.290(3))",
+        :payment_card_processing "payment card processing activities (RCW 82.04.290(4))",
+        :royalties "receiving gross income from royalties (RCW 82.04.2907)",
+        :assisted_living_care "room and domiciliary care at a licensed assisted living facility (RCW 82.04.2908)"
+    ),
+    BoExemptionKind: one of (
+        :public_utility_put "business activity specifically taxed under chapter 82.16 RCW public utility tax (RCW 82.04.310(1))",
+        :insurer_premium_tax "insurance business activity of an insurer paying Washington premium taxes (RCW 82.04.320(1))",
+        :farmer_wholesale_ag "farmer selling agricultural products at wholesale or custom farming (RCW 82.04.330(1))",
+        :employee "employment in the capacity of an employee rather than independent contractor (RCW 82.04.360(1))",
+        :real_estate_sale "gross proceeds derived from the sale of real estate (RCW 82.04.390)"
+    )
+
+# ---- what the business states
+
+fact bo_wa_resident_or_domiciled(Business, Year)
+    "the taxpayer is a Washington resident/domiciliary individual or an entity organized or commercially domiciled in Washington (RCW 82.04.067(1)(a)-(b))"
+    asks "Is {Business} a Washington resident/domiciliary or organized or commercially domiciled in Washington for {Year}?" or "No"
+    attested by Business
+fact bo_physical_presence(Business, Year)
+    "a nonresident or out-of-state business has property, employees, or market-establishing activities in Washington (RCW 82.04.067(1)(c)(ii), (3))"
+    asks "Did {Business} have physical presence (property, employees, or market-establishing activities) in Washington in {Year}?" or "No"
+    attested by Business
+fact bo_prior_year_wa_gross_receipts(Business, Year) = Amount
+    "cumulative Washington gross receipts in the immediately preceding calendar year for substantial nexus (RCW 82.04.067(1)(c)(i))"
+    asks "What were {Business}'s cumulative Washington gross receipts in the year before {Year}?" or "None"
+    attested by Business
+
+fact bo_gross(Business, Year, BoActivity) = Amount
+    "Washington value of products, gross proceeds of sales, or gross income of the business under a B&O classification (RCW 82.04.220)"
+    asks each "In {Year}, what Washington gross business income did {Business} have under each B&O classification?"
+    attested by Business
+fact bo_exempt_activity(Business, Year, BoActivity) = BoExemptionKind
+    "a statutory B&O exemption applying to this activity under RCW 82.04.310, 82.04.320, 82.04.330, 82.04.360, or 82.04.390"
+    asks "Does a statutory B&O exemption apply to {Business}'s {BoActivity} activity in {Year}?" or "No"
+    attested by Business
+
+fact bo_deduction_investment(Business, Year, BoActivity) = Amount
+    "investment income, parent-subsidiary dividends, or intercompany loan interest claimed for deduction under RCW 82.04.4281"
+    asks "How much investment income deduction under RCW 82.04.4281 applies to {Business}'s {BoActivity} in {Year}?" or "None"
+    attested by Business
+fact bo_banking_lending_security(Business, Year)
+    "the taxpayer is a banking, lending, or security business excluded from RCW 82.04.4281(1)(a) and (3)"
+    asks "Is {Business} a banking, lending, or security business in {Year}?" or "No"
+    attested by Business
+fact bo_exempt_investment_entity(Business, Year)
+    "the taxpayer is a nonprofit organization, collective investment vehicle, retirement account, or family investment vehicle under RCW 82.04.4281(3)"
+    asks "Is {Business} a nonprofit, collective investment vehicle, retirement account, or family investment vehicle in {Year}?" or "No"
+    attested by Business
+fact bo_worldwide_investment_share(Business, Year) = Share
+    "ratio of total worldwide gross income derived from investments to total worldwide gross income of the business (RCW 82.04.4281(1)(a))"
+    asks "What percentage of {Business}'s total worldwide gross income came from investments in {Year}?" or "None"
+    attested by Business
+fact bo_deduction_dues_donations(Business, Year, BoActivity) = Amount
+    "bona fide initiation fees, dues, contributions, donations, tuition, or endowment funds deducted under RCW 82.04.4282"
+    asks "How much bona fide dues, contributions, donations, or tuition deduction (RCW 82.04.4282) applies to {Business}'s {BoActivity} in {Year}?" or "None"
+    attested by Business
+fact bo_deduction_cash_discount(Business, Year, BoActivity) = Amount
+    "cash discount actually taken by the purchaser under RCW 82.04.4283 (disallowed for value-based extracting/manufacturing)"
+    asks "How much purchaser cash discount (RCW 82.04.4283) applies to {Business}'s {BoActivity} in {Year}?" or "None"
+    attested by Business
+fact bo_deduction_bad_debt(Business, Year, BoActivity) = Amount
+    "bad debts under 26 U.S.C. Sec. 166 on which B&O tax was previously paid (RCW 82.04.4284)"
+    asks "How much bad debt deduction (RCW 82.04.4284) applies to {Business}'s {BoActivity} in {Year}?" or "None"
+    attested by Business
+fact bo_deduction_fuel_tax(Business, Year, BoActivity) = Amount
+    "state or federal motor vehicle and special fuel taxes included in fuel sale price (RCW 82.04.4285)"
+    asks "How much state or federal fuel tax deduction (RCW 82.04.4285) applies to {Business}'s {BoActivity} in {Year}?" or "None"
+    attested by Business
+fact bo_deduction_interstate(Business, Year, BoActivity) = Amount
+    "amounts derived from business Washington is prohibited from taxing under the state or federal constitution or federal law (RCW 82.04.4286)"
+    asks "How much constitutionally exempt interstate or foreign business deduction (RCW 82.04.4286) applies to {Business}'s {BoActivity} in {Year}?" or "None"
+    attested by Business
+
+fact bo_prior_year_service_gross(Business, Year) = Amount
+    "gross income of the business subject to RCW 82.04.290(2) for the immediately preceding calendar year"
+    asks "What was {Business}'s service and other activities gross income in the calendar year before {Year}?" or "None"
+    attested by Business
+fact bo_prior_year_affiliate_service_gross(Business, Year) = Amount
+    "aggregate gross income subject to RCW 82.04.290(2) for all affiliated persons (>80% control) in the immediately preceding calendar year"
+    asks "If {Business} is affiliated (>80% control) with other entities, what was the affiliated group's aggregate prior-year service gross income for {Year}?" or "None"
+    attested by Business
+fact bo_hospital(Business, Year)
+    "the taxpayer is a hospital defined in RCW 70.41.020 (qualifies for the 1.5% service rate and is exempt from the 82.04.299 surcharge)"
+    asks "Is {Business} a licensed hospital under RCW 70.41.020 in {Year}?" or "No"
+    attested by Business
+
+fact bo_financial_institution(Business, Year)
+    "the taxpayer is a financial institution as defined in RCW 82.04.29004(2)(d)"
+    asks "Is {Business} a financial institution under RCW 82.04.29004 in {Year}?" or "No"
+    attested by Business
+fact bo_consolidated_group_net_income(Business, Year) = Amount
+    "annual net income reported on the consolidated financial institution group's prior-year consolidated financial statement (RCW 82.04.29004(2)(e)(i))"
+    asks "What was the prior-year consolidated annual net income of {Business}'s financial institution group for {Year}?" or "None"
+    attested by Business
+
+fact bo_advanced_computing_group(Business, Year)
+    "the taxpayer is a member of an affiliated group (>50% control) with at least one member engaging in advanced computing (RCW 82.04.299(1)(f)(vii))"
+    asks "Is {Business} a member of an affiliated group with at least one member engaged in advanced computing in {Year}?" or "No"
+    attested by Business
+fact bo_group_worldwide_gross_revenue(Business, Year) = Amount
+    "worldwide gross revenue of the affiliated group during the immediately preceding calendar year (RCW 82.04.299(1)(f)(vii))"
+    asks "What was the affiliated group's worldwide gross revenue in the year before {Year}?" or "None"
+    attested by Business
+fact bo_group_insurance_premium_share(Business, Year) = Share
+    "share of the affiliated group's prior-year worldwide gross revenue from insurance premiums (RCW 82.04.299(1)(b))"
+    asks "What percentage of the affiliated group's prior-year worldwide gross revenue came from insurance premiums for {Year}?" or "None"
+    attested by Business
+fact bo_advanced_computing_excluded(Business, Year)
+    "the taxpayer is excluded from the workforce education investment surcharge as a mobile/wired telecom carrier, financial institution, provider clinic, or premium-taxed insurer (RCW 82.04.299(1)(f)(vii), (2))"
+    asks "Is {Business} excluded from the RCW 82.04.299 surcharge as a telecom carrier, financial institution, provider clinic, or insurer in {Year}?" or "No"
+    attested by Business
+
+fact bo_primarily_farmer(Business, Year)
+    "the taxpayer is engaged in business primarily as a farmer or eligible apiarist under RCW 82.04.213 (exempt from RCW 82.04.288 surcharge)"
+    asks "Is {Business} engaged primarily as a farmer or eligible apiarist in {Year}?" or "No"
+    attested by Business
+fact bo_surcharge_exempt_income(Business, Year) = Amount
+    "additional Washington taxable income exempt from the 0.5% surcharge over $250M under RCW 82.04.288(3)(b)(ii)-(vi) and (4)(a), (d) (own-manufactured sales, exempt groceries/drugs, MATC-credited income, and fuel)"
+    asks "How much of {Business}'s {Year} Washington taxable income (other than manufacturing and 82.04.29004 income) is exempt from the RCW 82.04.288 surcharge?" or "None"
+    attested by Business
+
+fact bo_matc_eligible_credit(Business, Year) = Amount
+    "multiple activities tax credit eligible under RCW 82.04.440(2)-(4) for manufacturing/extracting taxes paid on products also sold in Washington or gross receipts taxes paid to another state"
+    asks "How much multiple activities tax credit (RCW 82.04.440) is {Business} eligible for in {Year}?" or "None"
+    attested by Business
+    defined in 82.04.440(2)
+fact bo_reporting_months(Business, Year) = Months
+    "number of months in the reporting period under RCW 82.32.045 (1 for monthly, 3 for quarterly, 12 for annual; defaults to 12)"
+    asks "How many months are in {Business}'s reporting period for {Year} (1, 3, or 12)?" or "12"
+    attested by Business
+
+# ---- what the chapter works out
+
+term bo_substantial_nexus(Business, Year)
+    "whether the taxpayer has substantial nexus with Washington under RCW 82.04.067"
+term bo_investment_deduction_allowed(Business, Year, BoActivity) = Amount
+    "investment income deduction allowed under RCW 82.04.4281"
+term bo_cash_discount_allowed(Business, Year, BoActivity) = Amount
+    "cash discount deduction allowed under RCW 82.04.4283"
+term bo_taxable_amount(Business, Year, BoActivity) = Amount
+    "taxable measure of business activity after statutory exemptions and deductions"
+term bo_specified_financial_institution(Business, Year)
+    "whether the taxpayer is a specified financial institution subject to RCW 82.04.29004"
+term bo_select_advanced_computing(Business, Year)
+    "whether the taxpayer is a select advanced computing business subject to RCW 82.04.299"
+term bo_service_rate(Business, Year) = Share
+    "the applicable service and other activities B&O rate under RCW 82.04.290(2)(a)"
+term bo_activity_rate(Business, Year, BoActivity) = Share
+    "the statutory B&O tax rate for the activity and year"
+term bo_activity_tax(Business, Year, BoActivity) = Amount
+    "base B&O tax for one activity classification before surcharges and credits"
+term bo_contests_additional_tax(Business, Year) = Amount
+    "problem gambling additional tax on contests of chance under RCW 82.04.285(2)"
+term bo_financial_institution_additional_tax(Business, Year) = Amount
+    "additional B&O tax on specified financial institutions under RCW 82.04.29004"
+term bo_workforce_surcharge(Business, Year) = Amount
+    "workforce education investment surcharge on select advanced computing businesses under RCW 82.04.299"
+term bo_high_grossing_surcharge(Business, Year) = Amount
+    "0.5% surcharge on Washington taxable income over $250,000,000 under RCW 82.04.288 (2026-2029)"
+term bo_tax_before_credits(Business, Year) = Amount
+    "total Washington B&O tax and surcharges before credits"
+term bo_matc_credit(Business, Year) = Amount
+    "multiple activities tax credit allowed under RCW 82.04.440, capped at tax before credits"
+term bo_period_months(Business, Year) = Months
+    "number of months in the reporting period (12 by default) under RCW 82.04.4451(1)"
+term bo_small_business_max_credit(Business, Year) = Amount
+    "maximum small business B&O tax credit for the reporting period under RCW 82.04.4451(1)"
+term bo_small_business_credit(Business, Year) = Amount
+    "small business B&O tax credit allowed under RCW 82.04.4451(2)-(3)"
+term wa_bo_tax(Business, Year) = Amount
+    "net Washington business and occupation (B&O) tax due under chapter 82.04 RCW"
+
+# ---- substantial nexus (RCW 82.04.067)
+
+rule 82.04.067(1)(a)-resident "Washington resident, domiciliary, or Washington-organized/domiciled entity has substantial nexus"
+    cites 82.04.067(1)(a) "An individual and is a resident or domiciliary of this state"
+    cites 82.04.067(1)(b) "A business entity and is organized or commercially domiciled in this state"
+    bo_substantial_nexus(B, Y)
+    when
+        bo_wa_resident_or_domiciled(B, Y)
+
+rule 82.04.067(1)(c)(i)-current "more than $100,000 of cumulative Washington gross receipts in the current year establishes substantial nexus"
+    cites 82.04.067(1)(c)(i) "More than one hundred thousand dollars of cumulative gross receipts from this state"
+    bo_substantial_nexus(B, Y)
+    when
+        bo_gross(B, Y, _) = _
+        Total = sum of bo_gross(B, Y, _)
+        Total > $100,000
+
+rule 82.04.067(1)(c)(i)-prior "more than $100,000 of cumulative Washington gross receipts in the immediately preceding year establishes substantial nexus"
+    cites 82.04.067(1) "in the current or immediately preceding calendar year"
+    cites 82.04.067(1)(c)(i) "More than one hundred thousand dollars of cumulative gross receipts from this state"
+    bo_substantial_nexus(B, Y)
+    when
+        bo_prior_year_wa_gross_receipts(B, Y) = Prior
+        Prior > $100,000
+
+rule 82.04.067(1)(c)(ii)-physical "physical presence in Washington establishes substantial nexus"
+    cites 82.04.067(1)(c)(ii) "physical presence in this state, which need only be demonstrably more than a slightest presence"
+    bo_substantial_nexus(B, Y)
+    when
+        bo_physical_presence(B, Y)
+
+# ---- deductions and taxable measure (RCW 82.04.4281 through 82.04.4286, 82.04.310 through 82.04.390)
+
+rule 82.04.4281(1)(a)-incidental "incidental investment income (under 5% of worldwide gross income) for non-financial businesses"
+    cites 82.04.4281(1)(a) "Investments are incidental to the main purpose of the person's business if the total worldwide gross income derived from such investments is less than five percent of the person's total worldwide gross income of the business annually."
+    bo_investment_deduction_allowed(B, Y, A) = Inv
+    when
+        bo_deduction_investment(B, Y, A) = Inv
+        Inv > $0
+        not bo_banking_lending_security(B, Y)
+        not bo_exempt_investment_entity(B, Y)
+        Share = sum of bo_worldwide_investment_share(B, Y)
+        Share < 5%
+
+rule 82.04.4281(3)-entity "investment income deduction for nonprofits, collective/family investment vehicles, and retirement accounts"
+    cites 82.04.4281(3) "the following persons may deduct from the measure of the tax amounts derived from such person's investments regardless of whether the investments are incidental"
+    bo_investment_deduction_allowed(B, Y, A) = Inv
+    when
+        bo_deduction_investment(B, Y, A) = Inv
+        Inv > $0
+        not bo_banking_lending_security(B, Y)
+        bo_exempt_investment_entity(B, Y)
+
+rule 82.04.4283-allowed "cash discount taken by purchaser (not allowed on value-based extracting or manufacturing)"
+    cites 82.04.4283 "In computing tax there may be deducted from the measure of tax the amount of cash discount actually taken by the purchaser."
+    bo_cash_discount_allowed(B, Y, A) = Disc
+    when
+        bo_deduction_cash_discount(B, Y, A) = Disc
+        Disc > $0
+        A != :extracting
+        A != :manufacturing
+
+rule 82.04.220(1)-taxable "taxable amount for a non-exempt activity after general statutory deductions"
+    cites 82.04.220(1) "The tax is measured by the application of rates against value of products, gross proceeds of sales, or gross income of the business"
+    cites 82.04.4282 "initiation fees, (2) dues, (3) contributions, (4) donations, (5) tuition fees"
+    cites 82.04.4284(1) "bad debts, as that term is used in 26 U.S.C. Sec. 166"
+    cites 82.04.4285 "so much of the sale price of fuel as constitutes the amount of tax imposed"
+    cites 82.04.4286 "amounts derived from business which the state is prohibited from taxing"
+    bo_taxable_amount(B, Y, A) = max($0, Gross - Inv - Dues - Cash - BadDebt - Fuel - Interstate)
+    when
+        bo_gross(B, Y, A) = Gross
+        not bo_exempt_activity(B, Y, A) = _
+        Inv = sum of bo_investment_deduction_allowed(B, Y, A)
+        Dues = sum of bo_deduction_dues_donations(B, Y, A)
+        Cash = sum of bo_cash_discount_allowed(B, Y, A)
+        BadDebt = sum of bo_deduction_bad_debt(B, Y, A)
+        Fuel = sum of bo_deduction_fuel_tax(B, Y, A)
+        Interstate = sum of bo_deduction_interstate(B, Y, A)
+
+rule 82.04.310-exempt "exempt activity has $0 taxable amount under chapter 82.04 RCW"
+    cites 82.04.310(1) "This chapter does not apply to any person in respect to a business activity with respect to which tax liability is specifically imposed under the provisions of chapter 82.16 RCW"
+    cites 82.04.320(1) "This chapter does not apply to insurance business activity performed by an insurer"
+    cites 82.04.330(1) "This chapter does not apply to any farmer in respect to the sale of any agricultural product at wholesale"
+    cites 82.04.360(1) "This chapter does not apply to any person in respect to his or her employment in the capacity of an employee"
+    cites 82.04.390 "This chapter shall not apply to gross proceeds derived from the sale of real estate."
+    bo_taxable_amount(B, Y, A) = $0
+    when
+        bo_gross(B, Y, A) = _
+        bo_exempt_activity(B, Y, A) = _
+
+# ---- specified financial institution & select advanced computing status
+
+rule 82.04.29004(2)(e)(i) "specified financial institution: consolidated group prior-year net income at least $1,000,000,000"
+    cites "annual net income of at least $1,000,000,000"
+    bo_specified_financial_institution(B, Y)
+    when
+        bo_financial_institution(B, Y)
+        bo_consolidated_group_net_income(B, Y) = NetInc
+        NetInc >= $1,000,000,000
+
+rule 82.04.299(1)(f)(vii) "select advanced computing business: affiliated group with advanced computing and > $25B worldwide gross revenue (not excluded)"
+    cites "worldwide gross revenue of more than $25,000,000,000 during the immediately preceding calendar year"
+    cites 82.04.299(2)(a)(i) "Any hospital as defined in RCW 70.41.020"
+    bo_select_advanced_computing(B, Y)
+    when
+        bo_advanced_computing_group(B, Y)
+        bo_group_worldwide_gross_revenue(B, Y) = Rev
+        Rev > $25,000,000,000
+        not bo_hospital(B, Y)
+        not bo_advanced_computing_excluded(B, Y)
+
+# ---- service and other activities tiered rates (RCW 82.04.290(2)(a))
+
+rule 82.04.290(2)(a)(ii)-150 "1.5% service rate: hospitals, 82.04.299 advanced computing taxpayers, or prior-year service income under $1,000,000"
+    cites 82.04.290(2)(a)(ii)(A) "Any person subject to the surcharge imposed under RCW 82.04.299"
+    cites 82.04.290(2)(a)(ii)(B) "was less than $1,000,000"
+    cites 82.04.290(2)(a)(ii)(C) "Hospitals as defined in RCW 70.41.020"
+    bo_service_rate(B, Y) = 1.5%
+    when
+        bo_gross(B, Y, :service_and_other) = _
+        Own = sum of bo_prior_year_service_gross(B, Y)
+        Aff = sum of bo_prior_year_affiliate_service_gross(B, Y)
+        max(Own, Aff) < $1,000,000
+
+rule 82.04.290(2)(a)(ii)-hospital "1.5% service rate for hospitals regardless of prior-year gross income"
+    cites 82.04.290(2)(a)(ii)(C) "Hospitals as defined in RCW 70.41.020"
+    bo_service_rate(B, Y) = 1.5%
+    when
+        bo_gross(B, Y, :service_and_other) = _
+        bo_hospital(B, Y)
+
+rule 82.04.290(2)(a)(ii)-advcomp "1.5% base service rate for taxpayers subject to the RCW 82.04.299 surcharge"
+    cites 82.04.290(2)(a)(ii)(A) "Any person subject to the surcharge imposed under RCW 82.04.299"
+    bo_service_rate(B, Y) = 1.5%
+    when
+        bo_gross(B, Y, :service_and_other) = _
+        bo_select_advanced_computing(B, Y)
+
+rule 82.04.290(2)(a)(i)-175 "1.75% service rate: prior-year service income $1,000,000 to under $5,000,000 (not hospital or 82.04.299)"
+    cites 82.04.290(2)(a)(i) "1.75 percent for any person whose gross income of the business subject to the tax imposed under this subsection (2), for the immediately preceding calendar year, was equal to or greater than $1,000,000 and less than $5,000,000"
+    bo_service_rate(B, Y) = 1.75%
+    when
+        bo_gross(B, Y, :service_and_other) = _
+        not bo_hospital(B, Y)
+        not bo_select_advanced_computing(B, Y)
+        Own = sum of bo_prior_year_service_gross(B, Y)
+        Aff = sum of bo_prior_year_affiliate_service_gross(B, Y)
+        max(Own, Aff) >= $1,000,000
+        max(Own, Aff) < $5,000,000
+
+rule 82.04.290(2)(a)(iii)-210 "2.1% service rate: prior-year service income $5,000,000 or more (not hospital or 82.04.299)"
+    cites 82.04.290(2)(a)(iii) "2.1 percent"
+    bo_service_rate(B, Y) = 2.1%
+    when
+        bo_gross(B, Y, :service_and_other) = _
+        not bo_hospital(B, Y)
+        not bo_select_advanced_computing(B, Y)
+        Own = sum of bo_prior_year_service_gross(B, Y)
+        Aff = sum of bo_prior_year_affiliate_service_gross(B, Y)
+        max(Own, Aff) >= $5,000,000
+
+# ---- statutory classification rates (RCW 82.04.230 through 82.04.2908)
+
+rule 82.04.230-pre2027 "extracting through 2026: 0.484%"
+    cites 82.04.230 "multiplied by the rate of 0.484 percent"
+    bo_activity_rate(B, Y, :extracting) = 0.484%
+    when
+        bo_gross(B, Y, :extracting) = _
+        Y < 2027
+
+rule 82.04.230-2027 "extracting from 2027: 0.5%"
+    cites 82.04.230 "multiplied by the rate of 0.5 percent"
+    bo_activity_rate(B, Y, :extracting) = 0.5%
+    when
+        bo_gross(B, Y, :extracting) = _
+        Y >= 2027
+
+rule 82.04.240-pre2027 "manufacturing through 2026: 0.484%"
+    cites 82.04.240 "multiplied by the rate of 0.484 percent"
+    bo_activity_rate(B, Y, :manufacturing) = 0.484%
+    when
+        bo_gross(B, Y, :manufacturing) = _
+        Y < 2027
+
+rule 82.04.240-2027 "manufacturing from 2027: 0.5%"
+    cites 82.04.240 "multiplied by the rate of 0.5 percent"
+    bo_activity_rate(B, Y, :manufacturing) = 0.5%
+    when
+        bo_gross(B, Y, :manufacturing) = _
+        Y >= 2027
+
+rule 82.04.250(1)-pre2027 "retailing through 2026: 0.471%"
+    cites 82.04.250(1) "multiplied by the rate of 0.471 percent"
+    bo_activity_rate(B, Y, :retailing) = 0.471%
+    when
+        bo_gross(B, Y, :retailing) = _
+        Y < 2027
+
+rule 82.04.250(1)-2027 "retailing from 2027: 0.5%"
+    cites 82.04.250(1) "multiplied by the rate of 0.5 percent"
+    bo_activity_rate(B, Y, :retailing) = 0.5%
+    when
+        bo_gross(B, Y, :retailing) = _
+        Y >= 2027
+
+rule 82.04.250(2)-pre2027 "interstate carrier exempt retail sales through 2026: 0.484%"
+    cites 82.04.250(2) "multiplied by the rate of 0.484 percent"
+    bo_activity_rate(B, Y, :retailing_interstate_carrier) = 0.484%
+    when
+        bo_gross(B, Y, :retailing_interstate_carrier) = _
+        Y < 2027
+
+rule 82.04.250(2)-2027 "interstate carrier exempt retail sales from 2027: 0.5%"
+    cites 82.04.250(2) "multiplied by the rate of 0.5 percent"
+    bo_activity_rate(B, Y, :retailing_interstate_carrier) = 0.5%
+    when
+        bo_gross(B, Y, :retailing_interstate_carrier) = _
+        Y >= 2027
+
+rule 82.04.250(3)(a) "FAA Part 145 repair stations (before July 1, 2040): 0.2904%"
+    cites "Until July 1, 2040"
+    cites "multiplied by the rate of .2904 percent"
+    bo_activity_rate(B, Y, :retailing_faa_repair) = 0.2904%
+    when
+        bo_gross(B, Y, :retailing_faa_repair) = _
+        Y < 2040
+
+rule 82.04.250(3)-expired "FAA Part 145 repair station preferential rate expires July 1, 2040"
+    cites 82.04.250(3)(a) "Until July 1, 2040"
+    bo_activity_rate(B, Y, :retailing_faa_repair) = unencoded
+    when
+        bo_gross(B, Y, :retailing_faa_repair) = _
+        Y >= 2040
+
+rule 82.04.255(1) "real estate brokers: 1.5%"
+    cites "multiplied by the rate of 1.5 percent"
+    bo_activity_rate(B, Y, :real_estate_broker) = 1.5%
+    when
+        bo_gross(B, Y, :real_estate_broker) = _
+
+rule 82.04.270-pre2027 "wholesaling through 2026: 0.484%"
+    cites 82.04.270 "multiplied by the rate of 0.484 percent"
+    bo_activity_rate(B, Y, :wholesaling) = 0.484%
+    when
+        bo_gross(B, Y, :wholesaling) = _
+        Y < 2027
+
+rule 82.04.270-2027 "wholesaling from 2027: 0.5%"
+    cites 82.04.270 "multiplied by the rate of 0.5 percent"
+    bo_activity_rate(B, Y, :wholesaling) = 0.5%
+    when
+        bo_gross(B, Y, :wholesaling) = _
+        Y >= 2027
+
+rule 82.04.280(1)-pre2027 "printing, publishing, public road/government contracting, for-hire, warehouse, insurance MGA through 2026: 0.484%"
+    cites 82.04.280(1) "multiplied by the rate of 0.484 percent"
+    bo_activity_rate(B, Y, :printing_publishing_contracting) = 0.484%
+    when
+        bo_gross(B, Y, :printing_publishing_contracting) = _
+        Y < 2027
+
+rule 82.04.280(1)-2027 "printing, publishing, public road/government contracting, for-hire, warehouse, insurance MGA from 2027: 0.5%"
+    cites 82.04.280(1) "multiplied by the rate of 0.5 percent"
+    bo_activity_rate(B, Y, :printing_publishing_contracting) = 0.5%
+    when
+        bo_gross(B, Y, :printing_publishing_contracting) = _
+        Y >= 2027
+
+rule 82.04.285(1)-pre2027 "contests of chance through 2026: 1.5%"
+    cites 82.04.285(1) "multiplied by the rate of 1.5 percent"
+    bo_activity_rate(B, Y, :contests_of_chance) = 1.5%
+    when
+        bo_gross(B, Y, :contests_of_chance) = _
+        Y < 2027
+
+rule 82.04.285(1)-2027 "contests of chance from 2027: 1.8%"
+    cites 82.04.285(1) "multiplied by the rate of 1.8 percent"
+    bo_activity_rate(B, Y, :contests_of_chance) = 1.8%
+    when
+        bo_gross(B, Y, :contests_of_chance) = _
+        Y >= 2027
+
+rule 82.04.290(1) "qualifying international investment management services: 0.275%"
+    cites "multiplied by a rate of 0.275 percent"
+    bo_activity_rate(B, Y, :intl_investment_mgmt) = 0.275%
+    when
+        bo_gross(B, Y, :intl_investment_mgmt) = _
+
+rule 82.04.290(2)-rate "service and other activities: tiered rate from RCW 82.04.290(2)(a)"
+    cites 82.04.290(2)(a) "any business activity other than or in addition to an activity taxed explicitly under this chapter"
+    cites 82.04.290(5) "renting or leasing individual storage space at self-service storage facilities"
+    bo_activity_rate(B, Y, :service_and_other) = Rate
+    when
+        bo_service_rate(B, Y) = Rate
+
+rule 82.04.290(3)(a) "aerospace product development (before July 1, 2040): 0.9%"
+    cites "Until July 1, 2040"
+    cites "multiplied by a rate of 0.9 percent"
+    bo_activity_rate(B, Y, :aerospace_product_dev) = 0.9%
+    when
+        bo_gross(B, Y, :aerospace_product_dev) = _
+        Y < 2040
+
+rule 82.04.290(3)-expired "aerospace product development preferential rate expires July 1, 2040"
+    cites 82.04.290(3)(a) "Until July 1, 2040"
+    bo_activity_rate(B, Y, :aerospace_product_dev) = unencoded
+    when
+        bo_gross(B, Y, :aerospace_product_dev) = _
+        Y >= 2040
+
+rule 82.04.290(4)(a) "payment card processing activities: 3.1%"
+    cites "multiplied by the rate of 3.1 percent"
+    bo_activity_rate(B, Y, :payment_card_processing) = 3.1%
+    when
+        bo_gross(B, Y, :payment_card_processing) = _
+
+rule 82.04.2907(1) "royalties: 1.5%"
+    cites "multiplied by the rate of 1.5 percent"
+    bo_activity_rate(B, Y, :royalties) = 1.5%
+    when
+        bo_gross(B, Y, :royalties) = _
+
+rule 82.04.2908(1) "assisted living room and domiciliary care: 0.275%"
+    cites "multiplied by the rate of 0.275 percent"
+    bo_activity_rate(B, Y, :assisted_living_care) = 0.275%
+    when
+        bo_gross(B, Y, :assisted_living_care) = _
+
+rule 82.04.220(1)-activity-tax "base B&O tax on each activity classification"
+    cites 82.04.220(1) "The tax is measured by the application of rates against value of products, gross proceeds of sales, or gross income of the business"
+    cites 82.04.440(1) "Every person engaged in activities that are subject to tax under two or more provisions of RCW 82.04.230 through 82.04.298, inclusive, is taxable under each provision applicable to those activities."
+    bo_activity_tax(B, Y, A) = cents(Taxable * Rate)
+    when
+        bo_substantial_nexus(B, Y)
+        bo_taxable_amount(B, Y, A) = Taxable
+        bo_activity_rate(B, Y, A) = Rate
+
+# ---- additional taxes and surcharges (RCW 82.04.285(2), 82.04.29004, 82.04.299, 82.04.288)
+
+rule 82.04.285(2)-pre2024 "problem gambling additional tax through 2023: 0.2% when contests gross income is $50,000 or more"
+    cites 82.04.285(2) "0.2 percent through June 30, 2024, and 0.26 percent thereafter"
+    bo_contests_additional_tax(B, Y) = cents(Taxable * 0.2%)
+    when
+        bo_substantial_nexus(B, Y)
+        bo_taxable_amount(B, Y, :contests_of_chance) = Taxable
+        Taxable >= $50,000
+        Y <= 2023
+
+rule 82.04.285(2)-2024 "problem gambling additional tax for 2024 split mid-year (July 1, 2024) is unencoded for annual periods"
+    cites 82.04.285(2) "0.2 percent through June 30, 2024, and 0.26 percent thereafter"
+    bo_contests_additional_tax(B, Y) = unencoded
+    when
+        bo_substantial_nexus(B, Y)
+        bo_taxable_amount(B, Y, :contests_of_chance) = Taxable
+        Taxable >= $50,000
+        Y = 2024
+
+rule 82.04.285(2)-2025 "problem gambling additional tax from 2025: 0.26% when contests gross income is $50,000 or more"
+    cites 82.04.285(2) "0.2 percent through June 30, 2024, and 0.26 percent thereafter"
+    bo_contests_additional_tax(B, Y) = cents(Taxable * 0.26%)
+    when
+        bo_substantial_nexus(B, Y)
+        bo_taxable_amount(B, Y, :contests_of_chance) = Taxable
+        Taxable >= $50,000
+        Y >= 2025
+
+rule 82.04.29004(1)(a) "specified financial institutions additional tax (2020-2024): 1.2% on RCW 82.04.290(2) and (4) income"
+    cites "From January 1, 2020, through September 30, 2025"
+    cites "multiplied by the rate of 1.2 percent"
+    bo_financial_institution_additional_tax(B, Y) = cents((Svc + Card) * 1.2%)
+    when
+        bo_substantial_nexus(B, Y)
+        bo_specified_financial_institution(B, Y)
+        Y >= 2020
+        Y <= 2024
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Card = sum of bo_taxable_amount(B, Y, :payment_card_processing)
+        Svc + Card > $0
+
+rule 82.04.29004(1)-2025 "specified financial institutions additional tax for 2025 split mid-year (October 1, 2025) is unencoded for annual periods"
+    cites 82.04.29004(1)(b) "Beginning October 1, 2025"
+    bo_financial_institution_additional_tax(B, Y) = unencoded
+    when
+        bo_substantial_nexus(B, Y)
+        bo_specified_financial_institution(B, Y)
+        Y = 2025
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Card = sum of bo_taxable_amount(B, Y, :payment_card_processing)
+        Svc + Card > $0
+
+rule 82.04.29004(1)(b) "specified financial institutions additional tax (from 2026): 1.5% on RCW 82.04.290(2) and (4) income"
+    cites "Beginning October 1, 2025"
+    cites "multiplied by the rate of 1.5 percent"
+    bo_financial_institution_additional_tax(B, Y) = cents((Svc + Card) * 1.5%)
+    when
+        bo_substantial_nexus(B, Y)
+        bo_specified_financial_institution(B, Y)
+        Y >= 2026
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Card = sum of bo_taxable_amount(B, Y, :payment_card_processing)
+        Svc + Card > $0
+
+rule 82.04.299(1)(a)(i)-std "workforce education investment surcharge (2021-2025): 1.22% capped at $75,000,000"
+    cites 82.04.299(1)(a)(i) "multiplied by the rate of 1.22 percent"
+    cites 82.04.299(1)(b) "more than $75,000,000 annually"
+    bo_workforce_surcharge(B, Y) = min($75,000,000, cents((Svc + Card) * 1.22%))
+    when
+        bo_substantial_nexus(B, Y)
+        bo_select_advanced_computing(B, Y)
+        Y >= 2021
+        Y <= 2025
+        InsShare = sum of bo_group_insurance_premium_share(B, Y)
+        InsShare < 50%
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Card = sum of bo_taxable_amount(B, Y, :payment_card_processing)
+        Svc + Card > $0
+
+rule 82.04.299(1)(a)(i)-ins "workforce education investment surcharge (2021-2025, >=50% insurance premiums): 1.22% capped at $25,000,000"
+    cites 82.04.299(1)(a)(i) "multiplied by the rate of 1.22 percent"
+    cites 82.04.299(1)(b) "no more than $25,000,000 annually"
+    bo_workforce_surcharge(B, Y) = min($25,000,000, cents((Svc + Card) * 1.22%))
+    when
+        bo_substantial_nexus(B, Y)
+        bo_select_advanced_computing(B, Y)
+        Y >= 2021
+        Y <= 2025
+        InsShare = sum of bo_group_insurance_premium_share(B, Y)
+        InsShare >= 50%
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Card = sum of bo_taxable_amount(B, Y, :payment_card_processing)
+        Svc + Card > $0
+
+rule 82.04.299(1)(a)(ii)-std "workforce education investment surcharge (from 2026): 7.5% capped at $75,000,000"
+    cites 82.04.299(1)(a)(ii) "Beginning January 1, 2026"
+    cites 82.04.299(1)(a)(ii) "multiplied by the rate of 7.5 percent"
+    cites 82.04.299(1)(b) "more than $75,000,000 annually"
+    bo_workforce_surcharge(B, Y) = min($75,000,000, cents((Svc + Card) * 7.5%))
+    when
+        bo_substantial_nexus(B, Y)
+        bo_select_advanced_computing(B, Y)
+        Y >= 2026
+        InsShare = sum of bo_group_insurance_premium_share(B, Y)
+        InsShare < 50%
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Card = sum of bo_taxable_amount(B, Y, :payment_card_processing)
+        Svc + Card > $0
+
+rule 82.04.299(1)(a)(ii)-ins "workforce education investment surcharge (from 2026, >=50% insurance premiums): 7.5% capped at $25,000,000"
+    cites 82.04.299(1)(a)(ii) "multiplied by the rate of 7.5 percent"
+    cites 82.04.299(1)(b) "no more than $25,000,000 annually"
+    bo_workforce_surcharge(B, Y) = min($25,000,000, cents((Svc + Card) * 7.5%))
+    when
+        bo_substantial_nexus(B, Y)
+        bo_select_advanced_computing(B, Y)
+        Y >= 2026
+        InsShare = sum of bo_group_insurance_premium_share(B, Y)
+        InsShare >= 50%
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Card = sum of bo_taxable_amount(B, Y, :payment_card_processing)
+        Svc + Card > $0
+
+rule 82.04.299(1)(a)-2020 "workforce education investment surcharge for 2020 (April 1 start) is unencoded for annual periods"
+    cites 82.04.299(1)(a) "Beginning with business activities occurring on or after April 1, 2020"
+    bo_workforce_surcharge(B, Y) = unencoded
+    when
+        bo_substantial_nexus(B, Y)
+        bo_select_advanced_computing(B, Y)
+        Y = 2020
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Card = sum of bo_taxable_amount(B, Y, :payment_card_processing)
+        Svc + Card > $0
+
+rule 82.04.288(1)-surcharge "0.5% surcharge on non-exempt Washington taxable income over $250,000,000 (2026-2029)"
+    cites 82.04.288(1) "persons must pay a surcharge on Washington taxable income over $250,000,000 in a calendar year"
+    cites 82.04.288(2) "The rate of the tax is 0.5 percent of the amount of Washington taxable income over $250,000,000."
+    cites 82.04.288(3)(b)(i) "Any Washington taxable income subject to the manufacturing tax rates"
+    cites 82.04.288(4)(c) "does not apply to a person subject to the tax imposed pursuant to RCW 82.04.299"
+    cites 82.04.288(7) "This section expires December 31, 2029."
+    bo_high_grossing_surcharge(B, Y) = cents(max($0, TotalTaxable - Mfg - OtherExempt - $250,000,000) * 0.5%)
+    when
+        bo_substantial_nexus(B, Y)
+        Y >= 2026
+        Y <= 2029
+        not bo_select_advanced_computing(B, Y)
+        not bo_primarily_farmer(B, Y)
+        not bo_specified_financial_institution(B, Y)
+        TotalTaxable = sum of bo_taxable_amount(B, Y, _)
+        Mfg = sum of bo_taxable_amount(B, Y, :manufacturing)
+        OtherExempt = sum of bo_surcharge_exempt_income(B, Y)
+        TotalTaxable - Mfg - OtherExempt > $250,000,000
+
+rule 82.04.288(3)(a)-fin "0.5% surcharge for specified financial institutions excludes 82.04.290(2) and (4) income taxed under 82.04.29004"
+    cites 82.04.288(3)(a) "Any Washington taxable income subject to the tax in RCW 82.04.29004 is exempt from the surcharge imposed in this section."
+    bo_high_grossing_surcharge(B, Y) = cents(max($0, TotalTaxable - Mfg - Svc - Card - OtherExempt - $250,000,000) * 0.5%)
+    when
+        bo_substantial_nexus(B, Y)
+        Y >= 2026
+        Y <= 2029
+        not bo_select_advanced_computing(B, Y)
+        not bo_primarily_farmer(B, Y)
+        bo_specified_financial_institution(B, Y)
+        TotalTaxable = sum of bo_taxable_amount(B, Y, _)
+        Mfg = sum of bo_taxable_amount(B, Y, :manufacturing)
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Card = sum of bo_taxable_amount(B, Y, :payment_card_processing)
+        OtherExempt = sum of bo_surcharge_exempt_income(B, Y)
+        TotalTaxable - Mfg - Svc - Card - OtherExempt > $250,000,000
+
+# ---- total tax before credits
+
+rule 82.04.220-total-before-credits "total B&O tax across all classifications plus applicable additional taxes and surcharges"
+    cites 82.04.220(1) "There is levied and collected from every person that has a substantial nexus with this state"
+    bo_tax_before_credits(B, Y) = Base + Contests + FinAdd + WfSur + HighSur
+    when
+        bo_substantial_nexus(B, Y)
+        bo_gross(B, Y, _) = _
+        Base = sum of bo_activity_tax(B, Y, _)
+        Contests = sum of bo_contests_additional_tax(B, Y)
+        FinAdd = sum of bo_financial_institution_additional_tax(B, Y)
+        WfSur = sum of bo_workforce_surcharge(B, Y)
+        HighSur = sum of bo_high_grossing_surcharge(B, Y)
+
+# ---- multiple activities tax credit (RCW 82.04.440)
+
+rule 82.04.440(2)-credit "multiple activities tax credit capped at B&O tax before credits"
+    cites 82.04.440(2) "The amount of the credit may not exceed the tax liability arising under this chapter with respect to the sale of those products."
+    bo_matc_credit(B, Y) = min(BeforeCredits, Eligible)
+    when
+        bo_tax_before_credits(B, Y) = BeforeCredits
+        bo_matc_eligible_credit(B, Y) = Eligible
+        Eligible > $0
+
+# ---- small business B&O tax credit (RCW 82.04.4451)
+
+rule 82.04.4451(1)-months "stated reporting period length in months"
+    cites 82.04.4451(1) "multiplied by the number of months in the reporting period"
+    bo_period_months(B, Y) = Months
+    when
+        bo_tax_before_credits(B, Y) = _
+        bo_reporting_months(B, Y) = Months
+
+rule 82.04.4451(1)-months-default "default annual reporting period (12 months)"
+    cites 82.04.4451(1) "multiplied by the number of months in the reporting period"
+    bo_period_months(B, Y) = 12
+    when
+        bo_tax_before_credits(B, Y) = _
+        not bo_reporting_months(B, Y) = _
+
+rule 82.04.4451(1)-svc-pre2029 "small business max credit through 2028 (service-dominant >= 50%): $160 per month"
+    cites 82.04.4451(1) "the maximum credit for a reporting period is $160 multiplied by the number of months in the reporting period"
+    bo_small_business_max_credit(B, Y) = $160 * Months
+    when
+        bo_period_months(B, Y) = Months
+        Y <= 2028
+        Total = sum of bo_taxable_amount(B, Y, _)
+        Total > $0
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Reb = sum of bo_taxable_amount(B, Y, :real_estate_broker)
+        Con = sum of bo_taxable_amount(B, Y, :contests_of_chance)
+        (Svc + Reb + Con) * 2 >= Total
+
+rule 82.04.4451(1)-other-pre2029 "small business max credit through 2028 (non-service): $55 per month"
+    cites 82.04.4451(1) "the maximum credit for a taxpayer for a reporting period is $55 multiplied by the number of months in the reporting period"
+    bo_small_business_max_credit(B, Y) = $55 * Months
+    when
+        bo_period_months(B, Y) = Months
+        Y <= 2028
+        Total = sum of bo_taxable_amount(B, Y, _)
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Reb = sum of bo_taxable_amount(B, Y, :real_estate_broker)
+        Con = sum of bo_taxable_amount(B, Y, :contests_of_chance)
+        Total = $0 or (Svc + Reb + Con) * 2 < Total
+
+rule 82.04.4451(1)-svc-2029 "small business max credit from 2029 (service-dominant >= 50%): $375 per month"
+    cites 82.04.4451(1) "the maximum credit for a reporting period is $375 multiplied by the number of months in the reporting period"
+    bo_small_business_max_credit(B, Y) = $375 * Months
+    when
+        bo_period_months(B, Y) = Months
+        Y >= 2029
+        Total = sum of bo_taxable_amount(B, Y, _)
+        Total > $0
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Reb = sum of bo_taxable_amount(B, Y, :real_estate_broker)
+        Con = sum of bo_taxable_amount(B, Y, :contests_of_chance)
+        (Svc + Reb + Con) * 2 >= Total
+
+rule 82.04.4451(1)-other-2029 "small business max credit from 2029 (non-service): $125 per month"
+    cites 82.04.4451(1) "the maximum credit for a taxpayer for a reporting period is $125 multiplied by the number of months in the reporting period"
+    bo_small_business_max_credit(B, Y) = $125 * Months
+    when
+        bo_period_months(B, Y) = Months
+        Y >= 2029
+        Total = sum of bo_taxable_amount(B, Y, _)
+        Svc = sum of bo_taxable_amount(B, Y, :service_and_other)
+        Reb = sum of bo_taxable_amount(B, Y, :real_estate_broker)
+        Con = sum of bo_taxable_amount(B, Y, :contests_of_chance)
+        Total = $0 or (Svc + Reb + Con) * 2 < Total
+
+rule 82.04.4451(2) "tax at or below maximum small business credit: credit equals full tax due"
+    cites "When the amount of tax otherwise due under this chapter is equal to or less than the maximum credit, a credit is allowed equal to the amount of tax otherwise due under this chapter."
+    bo_small_business_credit(B, Y) = TaxDue
+    when
+        bo_tax_before_credits(B, Y) = BeforeCredits
+        Matc = sum of bo_matc_credit(B, Y)
+        TaxDue = max($0, BeforeCredits - Matc)
+        bo_small_business_max_credit(B, Y) = MaxCred
+        TaxDue <= MaxCred
+
+rule 82.04.4451(3) "tax exceeding maximum small business credit: reduced credit equals 2 * max credit minus tax, floored at $0"
+    cites "a reduced credit is allowed equal to twice the maximum credit, minus the tax otherwise due under this chapter, but not less than zero."
+    bo_small_business_credit(B, Y) = max($0, 2 * MaxCred - TaxDue)
+    when
+        bo_tax_before_credits(B, Y) = BeforeCredits
+        Matc = sum of bo_matc_credit(B, Y)
+        TaxDue = max($0, BeforeCredits - Matc)
+        bo_small_business_max_credit(B, Y) = MaxCred
+        TaxDue > MaxCred
+
+# ---- net Washington B&O tax due (RCW 82.04.220, 82.04.440, 82.04.4451)
+
+rule 82.04.220(1)-net "net Washington B&O tax due after multiple activities and small business credits"
+    cites 82.04.220(1) "There is levied and collected from every person that has a substantial nexus with this state"
+    wa_bo_tax(B, Y) = max($0, BeforeCredits - Matc - SmallBiz)
+    when
+        bo_tax_before_credits(B, Y) = BeforeCredits
+        Matc = sum of bo_matc_credit(B, Y)
+        SmallBiz = sum of bo_small_business_credit(B, Y)
+
+rule 82.04.220(1)-no-nexus "no Washington B&O tax when the business lacks substantial nexus"
+    cites 82.04.220(1) "every person that has a substantial nexus with this state, as provided in RCW 82.04.067"
+    wa_bo_tax(B, Y) = $0
+    when
+        bo_gross(B, Y, _) = _
+        not bo_substantial_nexus(B, Y)
