@@ -1,0 +1,159 @@
+case rcw84_36 "RCW 84.36.381–84.36.385: Washington senior, disabled, and veteran property tax exemption"
+# Hand-worked cases from RCW 84.36.381 through 84.36.385 (2026 edition, incorporating Laws of 2026 c. 163).
+
+use rules.wa.rcw84_36
+
+# ---- Tier 1: senior age 61+, standard deduction ($7,500), valuation freeze (2028 collection)
+
+# Alice (born 1959-04-10, single): county median $120,000 -> thresholds $72k / $84k / $96k
+# AGI $45k + Social Security $24k = $69k, less $7,500 std ded (exceeds $3k medical) = $61,500 CDI -> Tier 1
+# Frozen value $500k (< $600k current) -> Tier 1 exempt regular = max($80k, 80%*$500k) = $400k -> taxable $100k
+# Local regular levy $4/$1k -> tax = $400 (state school $2.50/$1k and excess $3.50/$1k fully exempt)
+event prop_ex_owns_residence(alice, 2028) on 2027-06-01 attested by alice
+event prop_ex_months_occupied(alice, 2028) = 12 on 2027-06-01 attested by alice
+event prop_ex_birth_date(alice) = 1959-04-10 on 2027-06-01 attested by alice
+event prop_ex_federal_agi(alice, 2028) = $45,000 on 2027-06-01 attested by alice
+event prop_ex_disposable_addbacks(alice, 2028) = $24,000 on 2027-06-01 attested by alice
+event prop_ex_itemized_medical(alice, 2028) = $3,000 on 2027-06-01 attested by alice
+event prop_ex_county_median_income(alice, 2028) = $120,000 on 2027-06-01 attested by alice
+event prop_ex_current_assessed_value(alice, 2028) = $600,000 on 2027-06-01 attested by alice
+event prop_ex_base_frozen_value(alice, 2028) = $500,000 on 2027-06-01 attested by alice
+event prop_ex_local_regular_levy_per_1000(alice, 2028) = 4 on 2027-06-01 attested by alice
+event prop_ex_state_school_levy_per_1000(alice, 2028) = 2.5 on 2027-06-01 attested by alice
+event prop_ex_excess_levy_per_1000(alice, 2028) = 3.5 on 2027-06-01 attested by alice
+expect wa_residence_income_threshold_1(alice, 2028) = $72,000
+expect wa_residence_income_threshold_2(alice, 2028) = $84,000
+expect wa_residence_income_threshold_3(alice, 2028) = $96,000
+expect wa_combined_disposable_income(alice, 2028) = $61,500
+expect wa_residence_exemption_tier(alice, 2028) = tier_1
+expect wa_residence_frozen_valuation(alice, 2028) = $500,000
+expect wa_residence_exempt_regular_value(alice, 2028) = $400,000
+expect wa_residence_taxable_regular_value(alice, 2028) = $100,000
+expect wa_residence_property_tax(alice, 2028) = $400
+
+# ---- Tier 2: married couple ($15,000 std ded vs itemized medical + rent), $200,000 regular cap
+
+# Bob (born 1966-12-31, exactly 61 on 2027-12-31), married, county median $120,000
+# AGI $80k + $20k addbacks = $100k; itemized = $14k medical + min($6k, $9k rent) = $20k > $15k std ded
+# CDI = $80,000 (between $72k and $84k -> Tier 2)
+# Residence $600k -> 45% = $270k, capped at $200,000 -> taxable $400,000 -> at $4/$1k = $1,600
+event prop_ex_owns_residence(bob, 2028) on 2027-06-01 attested by bob
+event prop_ex_months_occupied(bob, 2028) = 10 on 2027-06-01 attested by bob
+event prop_ex_birth_date(bob) = 1966-12-31 on 2027-06-01 attested by bob
+event prop_ex_has_spouse(bob, 2028) on 2027-06-01 attested by bob
+event prop_ex_federal_agi(bob, 2028) = $80,000 on 2027-06-01 attested by bob
+event prop_ex_disposable_addbacks(bob, 2028) = $20,000 on 2027-06-01 attested by bob
+event prop_ex_itemized_medical(bob, 2028) = $14,000 on 2027-06-01 attested by bob
+event prop_ex_residential_rent_received(bob, 2028) = $9,000 on 2027-06-01 attested by bob
+event prop_ex_county_median_income(bob, 2028) = $120,000 on 2027-06-01 attested by bob
+event prop_ex_current_assessed_value(bob, 2028) = $600,000 on 2027-06-01 attested by bob
+event prop_ex_local_regular_levy_per_1000(bob, 2028) = 4 on 2027-06-01 attested by bob
+event prop_ex_state_school_levy_per_1000(bob, 2028) = 2.5 on 2027-06-01 attested by bob
+event prop_ex_excess_levy_per_1000(bob, 2028) = 3.5 on 2027-06-01 attested by bob
+expect prop_ex_cdi_standard_deduction(bob, 2028) = $15,000
+expect prop_ex_cdi_itemized_deduction(bob, 2028) = $20,000
+expect wa_combined_disposable_income(bob, 2028) = $80,000
+expect wa_residence_exemption_tier(bob, 2028) = tier_2
+expect wa_residence_exempt_regular_value(bob, 2028) = $200,000
+expect wa_residence_taxable_regular_value(bob, 2028) = $400,000
+expect wa_residence_property_tax(bob, 2028) = $1,600
+
+# Tier 2 middle & floor: $300k home -> 45% = $135,000; $120k home -> floor $70,000
+event prop_ex_owns_residence(tier2_mid, 2028) on 2027-06-01 attested by tier2_mid
+event prop_ex_months_occupied(tier2_mid, 2028) = 12 on 2027-06-01 attested by tier2_mid
+event prop_ex_retired_disabled(tier2_mid, 2028) on 2027-06-01 attested by tier2_mid
+event prop_ex_federal_agi(tier2_mid, 2028) = $85,000 on 2027-06-01 attested by tier2_mid
+event prop_ex_county_median_income(tier2_mid, 2028) = $120,000 on 2027-06-01 attested by tier2_mid
+event prop_ex_current_assessed_value(tier2_mid, 2028) = $300,000 on 2027-06-01 attested by tier2_mid
+expect wa_combined_disposable_income(tier2_mid, 2028) = $77,500
+expect wa_residence_exemption_tier(tier2_mid, 2028) = tier_2
+expect wa_residence_exempt_regular_value(tier2_mid, 2028) = $135,000
+
+event prop_ex_owns_residence(tier2_floor, 2028) on 2027-06-01 attested by tier2_floor
+event prop_ex_months_occupied(tier2_floor, 2028) = 12 on 2027-06-01 attested by tier2_floor
+event prop_ex_retired_disabled(tier2_floor, 2028) on 2027-06-01 attested by tier2_floor
+event prop_ex_federal_agi(tier2_floor, 2028) = $85,000 on 2027-06-01 attested by tier2_floor
+event prop_ex_county_median_income(tier2_floor, 2028) = $120,000 on 2027-06-01 attested by tier2_floor
+event prop_ex_current_assessed_value(tier2_floor, 2028) = $120,000 on 2027-06-01 attested by tier2_floor
+expect wa_residence_exemption_tier(tier2_floor, 2028) = tier_2
+expect wa_residence_exempt_regular_value(tier2_floor, 2028) = $70,000
+
+# ---- Tier 3: disabled veteran (40% VA rating), excess + state school levies exempt
+
+event prop_ex_owns_residence(vet, 2028) on 2027-06-01 attested by vet
+event prop_ex_months_occupied(vet, 2028) = 12 on 2027-06-01 attested by vet
+event prop_ex_va_rating(vet, 2028) = 40% on 2027-06-01 attested by vet
+event prop_ex_federal_agi(vet, 2028) = $97,500 on 2027-06-01 attested by vet
+event prop_ex_county_median_income(vet, 2028) = $120,000 on 2027-06-01 attested by vet
+event prop_ex_current_assessed_value(vet, 2028) = $500,000 on 2027-06-01 attested by vet
+event prop_ex_base_frozen_value(vet, 2028) = $400,000 on 2027-06-01 attested by vet
+event prop_ex_subsequent_improvements(vet, 2028) = $25,000 on 2027-06-01 attested by vet
+event prop_ex_local_regular_levy_per_1000(vet, 2028) = 4 on 2027-06-01 attested by vet
+event prop_ex_state_school_levy_per_1000(vet, 2028) = 2.5 on 2027-06-01 attested by vet
+event prop_ex_excess_levy_per_1000(vet, 2028) = 3.5 on 2027-06-01 attested by vet
+expect wa_combined_disposable_income(vet, 2028) = $90,000
+expect wa_residence_exemption_tier(vet, 2028) = tier_3
+expect wa_residence_frozen_valuation(vet, 2028) = $425,000
+expect wa_residence_exempt_regular_value(vet, 2028) = $0
+expect wa_residence_property_tax(vet, 2028) = $1,700
+
+# ---- long-term care confinement & surviving spouse age 57+, plus valuation cap (84.36.381(6)(b))
+
+# Carol (born 1970-12-31, exactly 57 on 2027-12-31), surviving spouse, confined to nursing home (rented_for_care)
+# Base frozen $500k > current $450k -> valuation capped at $450k (84.36.381(6)(b))
+# Annualized retirement income $3,000/mo * 12 = $36,000 -> Tier 1 -> 80% of $450k = $360,000 exempt
+event prop_ex_owns_residence(carol, 2028) on 2027-06-01 attested by carol
+event prop_ex_long_term_care(carol, 2028) = rented_for_care on 2027-06-01 attested by carol
+event prop_ex_surviving_spouse(carol, 2028) on 2027-06-01 attested by carol
+event prop_ex_birth_date(carol) = 1970-12-31 on 2027-06-01 attested by carol
+event prop_ex_avg_monthly_cdi_after_change(carol, 2028) = $3,000 on 2027-06-01 attested by carol
+event prop_ex_county_median_income(carol, 2028) = $100,500 on 2027-06-01 attested by carol
+event prop_ex_current_assessed_value(carol, 2028) = $450,000 on 2027-06-01 attested by carol
+event prop_ex_base_frozen_value(carol, 2028) = $500,000 on 2027-06-01 attested by carol
+# 60% of $100,500 = $60,300 -> rounded UP to nearest $1,000 = $61,000 (RCW 84.36.385(8))
+expect wa_residence_income_threshold_1(carol, 2028) = $61,000
+expect wa_combined_disposable_income(carol, 2028) = $36,000
+expect wa_residence_exemption_tier(carol, 2028) = tier_1
+expect wa_residence_frozen_valuation(carol, 2028) = $450,000
+expect wa_residence_exempt_regular_value(carol, 2028) = $360,000
+
+# ---- ineligibility: too young (born 1967-01-01, age 60 on 2027-12-31) -> pays all levies on full value
+
+event prop_ex_owns_residence(dan, 2028) on 2027-06-01 attested by dan
+event prop_ex_months_occupied(dan, 2028) = 12 on 2027-06-01 attested by dan
+event prop_ex_birth_date(dan) = 1967-01-01 on 2027-06-01 attested by dan
+event prop_ex_federal_agi(dan, 2028) = $40,000 on 2027-06-01 attested by dan
+event prop_ex_county_median_income(dan, 2028) = $120,000 on 2027-06-01 attested by dan
+event prop_ex_current_assessed_value(dan, 2028) = $500,000 on 2027-06-01 attested by dan
+event prop_ex_local_regular_levy_per_1000(dan, 2028) = 4 on 2027-06-01 attested by dan
+event prop_ex_state_school_levy_per_1000(dan, 2028) = 2.5 on 2027-06-01 attested by dan
+event prop_ex_excess_levy_per_1000(dan, 2028) = 3.5 on 2027-06-01 attested by dan
+expect wa_residence_exemption_tier(dan, 2028) = none
+expect wa_residence_exempt_regular_value(dan, 2028) = $0
+expect wa_residence_property_tax(dan, 2028) = $5,000
+
+# ---- ineligibility: CDI over threshold 3, and prior-year threshold floor
+
+# Eva: county median $100,000 -> 80% = $80,000, but prior threshold 3 was $85,000 -> floored at $85,000
+# AGI $95,000 - $7,500 std ded = $87,500 > $85,000 -> :none
+event prop_ex_owns_residence(eva, 2028) on 2027-06-01 attested by eva
+event prop_ex_months_occupied(eva, 2028) = 12 on 2027-06-01 attested by eva
+event prop_ex_birth_date(eva) = 1955-01-01 on 2027-06-01 attested by eva
+event prop_ex_federal_agi(eva, 2028) = $95,000 on 2027-06-01 attested by eva
+event prop_ex_county_median_income(eva, 2028) = $100,000 on 2027-06-01 attested by eva
+event prop_ex_prior_threshold_3(eva, 2028) = $85,000 on 2027-06-01 attested by eva
+event prop_ex_current_assessed_value(eva, 2028) = $500,000 on 2027-06-01 attested by eva
+expect wa_residence_income_threshold_3(eva, 2028) = $85,000
+expect wa_residence_exemption_tier(eva, 2028) = none
+
+# ---- pre-2027 Tier 1/2 regular exemption is unencoded (Laws of 2026 c. 163 applies from 2027)
+
+event prop_ex_owns_residence(pre27, 2026) on 2025-06-01 attested by pre27
+event prop_ex_months_occupied(pre27, 2026) = 12 on 2025-06-01 attested by pre27
+event prop_ex_birth_date(pre27) = 1955-01-01 on 2025-06-01 attested by pre27
+event prop_ex_federal_agi(pre27, 2026) = $40,000 on 2025-06-01 attested by pre27
+event prop_ex_county_median_income(pre27, 2026) = $100,000 on 2025-06-01 attested by pre27
+event prop_ex_current_assessed_value(pre27, 2026) = $400,000 on 2025-06-01 attested by pre27
+expect wa_residence_income_threshold_1(pre27, 2026) = $50,000
+expect wa_residence_exemption_tier(pre27, 2026) = tier_1
+expect undecided wa_residence_exempt_regular_value(pre27, 2026) because "unencoded"

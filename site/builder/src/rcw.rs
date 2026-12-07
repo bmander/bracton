@@ -114,7 +114,22 @@ fn split_caption(rest: &str) -> (String, String) {
                 || before.ends_with("Dept")
                 || before.ends_with("c");
             if !abbrev && (end == bytes.len() || rest[end..].starts_with(char::is_whitespace)) {
-                return (rest[..end].trim().to_string(), rest[end..].trim().to_string());
+                let mut body = rest[end..].trim();
+                // Keep parenthetical effective/expiration notes (e.g. "(Effective until January 1, 2030.)")
+                // as part of the caption so an inline `(1)` immediately after starts subsection (1).
+                while body.starts_with("(Effective")
+                    || body.starts_with("(Expires")
+                    || body.starts_with("(Contingent")
+                {
+                    if let Some(close) = body.find(')') {
+                        let next_end = rest.len() - body.len() + close + 1;
+                        end = next_end;
+                        body = rest[end..].trim();
+                    } else {
+                        break;
+                    }
+                }
+                return (rest[..end].trim().to_string(), body.to_string());
             }
         }
         i += rest[i..].chars().next().map_or(1, char::len_utf8);
@@ -407,5 +422,19 @@ mod tests {
         assert_eq!(s360["page"], 6);
         let c360: Vec<&str> = s360["paras"].as_array().unwrap().iter().map(|p| p["c"].as_str().unwrap()).collect();
         assert_eq!(c360, vec![""]);
+    }
+
+    #[test]
+    fn rcw_effective_date_parenthetical_in_caption() {
+        let lines = vec![
+            (2, 87.84, "RCW 82.45.010 \"Sale\" defined. (Effective until January 1, 2030.)".to_string()),
+            (2, 51.84, "(1) As used in this chapter, \"sale\" has its ordinary meaning.".to_string()),
+            (2, 87.84, "(2)(a) The term also includes controlling interests. [2025 c 159 s 1.]".to_string()),
+        ];
+        let secs = sections_from_lines(&lines);
+        let s010 = &secs["82.45.010"];
+        assert_eq!(s010["title"], "\"Sale\" defined. (Effective until January 1, 2030.)");
+        let cites: Vec<&str> = s010["paras"].as_array().unwrap().iter().map(|p| p["c"].as_str().unwrap()).collect();
+        assert_eq!(cites, vec!["(1)", "(2)(a)"]);
     }
 }
