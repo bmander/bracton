@@ -1,0 +1,468 @@
+public rcw82_08 "Washington retail sales tax and working families' tax credit: chapter 82.08 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.08 RCW, the Washington state retail sales tax and Working Families' Tax Credit, as
+# printed in the 2026 Revised Code of Washington (Title 82, pages 344 to 540), incorporating Laws of
+# 2025 c. 417 / 418 and Laws of 2026 c. 250 / 255.
+#
+# What is decided:
+#   - selling price (82.08.010(1)): total consideration (including delivery and installation
+#     charges and reimbursed third-party coupons) less separately stated like-kind trade-in property,
+#     seller cash/term discounts, and separately stated credit/financing charges and consumer taxes;
+#     plus the 57 percent vending machine food selling-price rule (82.08.0293(4)(a));
+#   - state retail sales tax (82.08.020):
+#     * general 6.5 percent state rate on taxable retail sales (82.08.020(1));
+#     * retail car rental additional tax (82.08.020(2)(a)): 11.9 percent in 2026, 9.9 percent from
+#       January 1, 2027 (pre-2026 unencoded);
+#     * peer-to-peer car sharing additional tax from January 1, 2027 (82.08.020(2)(b)): 9.9 percent
+#       when the shared vehicle was obtained for resale using a reseller permit or exemption
+#       certificate;
+#     * motor vehicle additional 0.5 percent tax (82.08.020(3), (5)), excluding farm tractors/
+#       vehicles (unless used in cannabis production), off-road vehicles, nonhighway vehicles, and
+#       snowmobiles;
+#     * recreational vessel additional 0.5 percent tax (82.08.020(4)), measured on selling price
+#       PLUS separately stated like-kind trade-in property;
+#   - major statutory retail sales tax exemptions: casual and isolated sales by non-B&O/PUT sellers
+#     (82.08.0251), newspapers (82.08.0253), constitutionally prohibited sales (82.08.0254), motor
+#     vehicle and special fuel taxable under chapter 82.38 RCW (82.08.0255), manufacturing/R&D/
+#     testing machinery and equipment (82.08.02565, excluding cannabis), prescription drugs and
+#     family planning drugs/devices (82.08.0281), groceries/food and food ingredients (82.08.0293,
+#     excluding prepared food, soft drinks, bottled water, dietary supplements, alcohol, tobacco,
+#     and cannabis), and SNAP/food-stamp eligible foods (82.08.0297);
+#   - nonresident state sales tax remittance (82.08.0273): state-portion refund for bona fide
+#     residents of qualifying low-sales-tax or reciprocal jurisdictions when the annual remittance
+#     request is at least $25 (excluding cannabis);
+#   - Working Families' Tax Credit (82.08.0206): refundable sales-and-use-tax credit for eligible
+#     low-income Washington residents (at least 183 days in WA or spouse of a WA resident, properly
+#     filed federal return with SSN or ITIN, otherwise EITC-eligible including married filing
+#     separately from 2023) using DOR's published 2022-2025 maximum credit amounts, federal EITC
+#     income ceilings, annual reduction percentages (ETA 3240.2026), and $50 minimum refund;
+#     2026+ inflation-adjusted tables marked unencoded.
+#
+# Not encoded: local retail sales taxes (chapter 82.14 RCW), complementary use tax (chapter 82.12
+# RCW), destination sourcing rules (82.32.730), specialized industry exemptions beyond the core
+# sections listed above, and pre-2026 retail car rental rates prior to Laws of 2025 c. 417.
+
+link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
+link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.08"
+
+types Sale: party, Claimant: party, Day: date, Year: number, Amount: USD, Days: number, Count: number, Rate: number,
+    RstSaleKind: one of (
+        :general "general tangible personal property, digital products, retail services, or extended warranty (RCW 82.08.020(1))",
+        :motor_vehicle "retail sale of a highway motor vehicle subject to the additional 0.5% tax (RCW 82.08.020(3), (5))",
+        :excluded_motor_vehicle "farm tractor/vehicle (non-cannabis), off-road vehicle, nonhighway vehicle, or snowmobile excluded from the 0.5% motor vehicle tax (RCW 82.08.020(5))",
+        :retail_car_rental "retail car rental subject to the additional rental car tax (RCW 82.08.020(2)(a))",
+        :p2p_car_sharing "peer-to-peer car sharing transaction where the owner acquired the vehicle for resale under a reseller permit (RCW 82.08.020(2)(b))",
+        :recreational_vessel "retail sale of a recreational vessel subject to the additional 0.5% tax including trade-in (RCW 82.08.020(4))",
+        :vending_machine_food "food and food ingredients (other than soft drinks, bottled water, or hot prepared food) sold through a vending machine (RCW 82.08.0293(4)(a))"
+    ),
+    RstExemptionKind: one of (
+        :casual_isolated "casual and isolated sale by a person not engaged in B&O or PUT taxable business (RCW 82.08.0251)",
+        :newspaper "printed newspaper or qualifying electronic complement (RCW 82.08.0253)",
+        :constitutional "sale Washington is prohibited from taxing under state or federal constitution or federal law (RCW 82.08.0254)",
+        :motor_vehicle_fuel "motor vehicle or special fuel taxable under chapter 82.38 RCW or exempt transit fuel (RCW 82.08.0255)",
+        :manufacturing_me "machinery and equipment used directly in manufacturing, R&D, or testing (non-cannabis) (RCW 82.08.02565)",
+        :prescription_drug "drugs for human use or family planning drugs/devices dispensed pursuant to a prescription (RCW 82.08.0281)",
+        :groceries "food and food ingredients for human consumption, excluding prepared food, soft drinks, bottled water, dietary supplements, alcohol, tobacco, and cannabis (RCW 82.08.0293(1))",
+        :snap_food "eligible foods purchased with SNAP (food stamp) benefits (RCW 82.08.0297)"
+    ),
+    WftcFiling: one of (
+        :single_or_other "single, head of household, qualifying surviving spouse, or married filing separately",
+        :married_joint "married filing jointly"
+    )
+
+# ---- what the buyer or seller states for retail sales tax
+
+fact rst_sale_date(Sale) = Day
+    "the date of the retail sale (RCW 82.08.020)"
+    asks "What was the date of the retail sale for {Sale}?"
+    attested by Sale
+fact rst_sale_kind(Sale) = RstSaleKind
+    "the category of retail sale under RCW 82.08.020 and 82.08.0293(4)"
+    asks "What kind of retail sale was {Sale}?"
+    attested by Sale
+fact rst_gross_consideration(Sale) = Amount
+    "total consideration paid or contracted to be paid, including delivery and installation charges and reimbursed third-party coupons (RCW 82.08.010(1)(a), (c))"
+    asks "What was the total gross consideration (including delivery/installation) for {Sale}?"
+    attested by Sale
+fact rst_tradein_value(Sale) = Amount
+    "separately stated trade-in property of like kind accepted by the seller (RCW 82.08.010(1)(a)(i))"
+    asks "What was the separately stated value of like-kind trade-in property in {Sale}?" or "None"
+    attested by Sale
+fact rst_seller_discount(Sale) = Amount
+    "cash, term, or unreimbursed seller coupon discount taken by the purchaser (RCW 82.08.010(1)(b))"
+    asks "How much unreimbursed seller discount was taken in {Sale}?" or "None"
+    attested by Sale
+fact rst_separately_stated_exclusions(Sale) = Amount
+    "separately stated credit interest/financing charges and legally imposed direct consumer taxes excluded from selling price (RCW 82.08.010(1)(b))"
+    asks "How much separately stated financing charge or direct consumer tax was included in {Sale}?" or "None"
+    attested by Sale
+fact rst_exemption(Sale) = RstExemptionKind
+    "a statutory retail sales tax exemption applying to the sale under chapter 82.08 RCW"
+    asks "Does a statutory retail sales tax exemption apply to {Sale}?" or "No"
+    attested by Sale
+
+# ---- what a nonresident states for the RCW 82.08.0273 remittance
+
+fact rst_nonresident_qualifying_jurisdiction(Claimant, Year)
+    "the purchaser is a bona fide resident of a U.S. state, territory, possession, or Canadian province/territory with <3% general sales tax or reciprocal WA exemption (RCW 82.08.0273(1)(b))"
+    asks "Was {Claimant} a bona fide resident of a qualifying nonresident jurisdiction (such as Oregon, Montana, Alaska, Delaware, New Hampshire, or Alberta) in {Year}?" or "No"
+    attested by Claimant
+fact rst_nonresident_state_tax_paid(Claimant, Year) = Amount
+    "Washington state portion (6.5%) of retail sales tax paid on qualifying tangible personal property, digital goods, or digital codes (excluding cannabis) purchased for use outside WA (RCW 82.08.0273(1), (7)-(8))"
+    asks "How much Washington state retail sales tax did {Claimant} pay on qualifying out-of-state-use purchases in {Year}?" or "None"
+    attested by Claimant
+
+# ---- what an individual states for the Working Families' Tax Credit (RCW 82.08.0206)
+
+fact wftc_wa_days(Claimant, Year) = Days
+    "calendar days (or portions thereof) physically present and residing in Washington during the tax year (RCW 82.08.0206(2)(g))"
+    asks "How many days did {Claimant} live in Washington during {Year}?" or "None"
+    attested by Claimant
+fact wftc_spouse_wa_resident(Claimant, Year)
+    "the claimant's spouse was a Washington resident (at least 183 days in WA) during the tax year (RCW 82.08.0206(2)(g))"
+    asks "Was {Claimant}'s spouse a Washington resident (183+ days) in {Year}?" or "No"
+    attested by Claimant
+fact wftc_filed_federal_return(Claimant, Year)
+    "the claimant properly filed a federal income tax return for the tax year with a valid SSN or ITIN (RCW 82.08.0206(2)(a)(i)(B), (ii)(A))"
+    asks "Did {Claimant} properly file a {Year} federal income tax return with a valid SSN or ITIN?" or "No"
+    attested by Claimant
+fact wftc_eitc_eligible_status(Claimant, Year)
+    "the claimant meets federal EITC requirements (or would meet them except for ITIN or married-filing-separately status from 2023) and is not in an IRC sec. 32(k) disallowance period (RCW 82.08.0206(2)(a), (4)(a)(v))"
+    asks "Did {Claimant} meet federal EITC eligibility requirements (allowing ITIN, and MFS from 2023) for {Year}?" or "No"
+    attested by Claimant
+    defined in 82.08.0206(2)(a)
+fact wftc_filing_status(Claimant, Year) = WftcFiling
+    "whether the federal return was filed married filing jointly or single/head of household/married filing separately (RCW 82.08.0206(2)(c))"
+    asks "Did {Claimant} file married filing jointly or single/other for {Year}?"
+    attested by Claimant
+fact wftc_qualifying_children(Claimant, Year) = Count
+    "number of qualifying children under IRC sec. 32 (with valid SSN or ITIN) for the tax year (RCW 82.08.0206(2)(f))"
+    asks "How many qualifying children did {Claimant} have for {Year}?"
+    attested by Claimant
+fact wftc_earned_income(Claimant, Year) = Amount
+    "earned income (or federal AGI if greater, for phaseout threshold comparison) for the tax year (RCW 82.08.0206(2)(b), (e))"
+    asks "What was {Claimant}'s qualifying income (greater of earned income or federal AGI) for {Year}?"
+    attested by Claimant
+
+# ---- what the chapter works out
+
+term rst_exempt(Sale)
+    "whether a statutory retail sales tax exemption applies to the sale"
+term rst_selling_price(Sale) = Amount
+    "taxable selling price under RCW 82.08.010(1) and 82.08.0293(4)(a)"
+term rst_base_state_tax(Sale) = Amount
+    "6.5 percent state retail sales tax under RCW 82.08.020(1)"
+term rst_additional_state_tax(Sale) = Amount
+    "additional state retail sales tax on rental cars, peer-to-peer car sharing, motor vehicles, or recreational vessels (RCW 82.08.020(2)-(4))"
+term wa_retail_sales_tax(Sale) = Amount
+    "total Washington state retail sales tax due under RCW 82.08.020"
+term wa_nonresident_sales_tax_remittance(Claimant, Year) = Amount
+    "annual nonresident state retail sales tax remittance allowed under RCW 82.08.0273"
+
+term wftc_child_bucket(Claimant, Year) = Count
+    "qualifying children capped at 3 (0, 1, 2, or 3) for Working Families' Tax Credit schedules (RCW 82.08.0206(3)(a))"
+term wftc_wa_resident(Claimant, Year)
+    "whether the claimant satisfies the 183-day Washington residency test (RCW 82.08.0206(2)(g))"
+term wftc_eligible(Claimant, Year)
+    "whether the claimant is an eligible low-income person under RCW 82.08.0206(2)(a)"
+term wftc_max_credit(Year, Count) = Amount
+    "maximum Working Families' Tax Credit refund amount published by DOR under RCW 82.08.0206(3)(a), (d)"
+term wftc_max_income(Year, WftcFiling, Count) = Amount
+    "maximum qualifying income (federal EITC ceiling) for the tax year, filing status, and qualifying children (RCW 82.08.0206(2)(e))"
+term wftc_phaseout_span(Count) = Amount
+    "income phase-out window below maximum qualifying income ($2,500 for 0 children; $5,000 for 1+ children) (RCW 82.08.0206(3)(b))"
+term wa_working_families_tax_credit(Claimant, Year) = Amount
+    "Washington Working Families' Tax Credit refundable payment under RCW 82.08.0206"
+
+# ---- retail sales tax exemptions
+
+table 82.08-exemptions "major statutory retail sales tax exemptions under chapter 82.08 RCW"
+    rst_exempt_kind(RstExemptionKind)
+    row casual_isolated   cites 82.08.0251 "The tax levied by RCW 82.08.020 shall not apply to casual and isolated sales of property or service"
+    row newspaper         cites 82.08.0253(1)(a) "The distribution and newsstand sale of printed newspapers"
+    row constitutional    cites 82.08.0254 "sales which the state is prohibited from taxing under the Constitution of this state or the Constitution or laws of the United States"
+    row motor_vehicle_fuel cites 82.08.0255(1) "The tax levied by RCW 82.08.020 does not apply to sales of motor vehicle and special fuel"
+    row manufacturing_me  cites 82.08.02565(1)(a) "machinery and equipment used directly in a manufacturing operation or research and development operation"
+    row prescription_drug cites 82.08.0281(1) "The tax levied by RCW 82.08.020 does not apply to sales of drugs for human use dispensed or to be dispensed to patients, pursuant to a prescription."
+    row groceries         cites 82.08.0293(1) "The tax levied by RCW 82.08.020 does not apply to sales of food and food ingredients."
+    row snap_food         cites 82.08.0297(1) "The tax levied by RCW 82.08.020 does not apply to sales of eligible foods that are purchased with benefits under the supplemental nutrition assistance program"
+
+rule 82.08-exempt "sale exempt under chapter 82.08 RCW"
+    cites 82.08.0254 "The tax levied by RCW 82.08.020 shall not apply"
+    rst_exempt(S)
+    when
+        rst_exemption(S) = Kind
+        rst_exempt_kind(Kind)
+
+# ---- selling price (RCW 82.08.010(1), 82.08.0293(4)(a))
+
+rule 82.08.010(1)-selling-price "selling price: gross consideration less like-kind trade-in, seller discounts, and separately stated financing/consumer taxes"
+    cites 82.08.010(1)(a)(i) "total amount of consideration, except separately stated trade-in property of like kind"
+    cites 82.08.010(1)(b) "Discounts, including cash, term, or coupons that are not reimbursed by a third party"
+    rst_selling_price(S) = max($0, Gross - TradeIn - Disc - Excl)
+    when
+        rst_sale_kind(S) = Kind
+        Kind != :vending_machine_food
+        rst_gross_consideration(S) = Gross
+        TradeIn = sum of rst_tradein_value(S)
+        Disc = sum of rst_seller_discount(S)
+        Excl = sum of rst_separately_stated_exclusions(S)
+
+rule 82.08.0293(4)(a)-vending "food and food ingredients sold through a vending machine: selling price is 57% of gross receipts"
+    cites 82.08.0293(4)(a) "the selling price of food and food ingredients sold through a vending machine for purposes of RCW 82.08.020 is fifty-seven percent of the gross receipts"
+    rst_selling_price(S) = cents(Gross * 57%)
+    when
+        rst_sale_kind(S) = :vending_machine_food
+        rst_gross_consideration(S) = Gross
+
+# ---- state retail sales tax (RCW 82.08.020(1)-(5))
+
+rule 82.08.020(1)-base "6.5 percent state retail sales tax on non-exempt retail sales"
+    cites 82.08.020(1) "There is levied and collected a tax equal to six and five-tenths percent of the selling price on each retail sale in this state"
+    rst_base_state_tax(S) = cents(Price * 6.5%)
+    when
+        rst_sale_date(S) = _
+        not rst_exempt(S)
+        rst_selling_price(S) = Price
+
+rule 82.08.020(1)-exempt "exempt retail sale owes $0 base state retail sales tax"
+    cites 82.08.020(1) "on each retail sale in this state"
+    rst_base_state_tax(S) = $0
+    when
+        rst_sale_date(S) = _
+        rst_exempt(S)
+
+rule 82.08.020(2)(a)(i)-car-rental-2026 "2026 retail car rental additional tax: 11.9 percent of selling price"
+    cites 82.08.020(2)(a)(i) "Eleven and nine-tenths percent of the selling price from January 1, 2026, through December 31, 2026"
+    rst_additional_state_tax(S) = cents(Price * 11.9%)
+    when
+        rst_sale_kind(S) = :retail_car_rental
+        not rst_exempt(S)
+        rst_sale_date(S) = D
+        D >= 2026-01-01
+        D <= 2026-12-31
+        rst_selling_price(S) = Price
+
+rule 82.08.020(2)(a)(ii)-car-rental-2027 "from 2027, retail car rental additional tax: 9.9 percent of selling price"
+    cites 82.08.020(2)(a)(ii)(A) "Nine and nine-tenths percent of the selling price beginning January 1, 2027."
+    rst_additional_state_tax(S) = cents(Price * 9.9%)
+    when
+        rst_sale_kind(S) = :retail_car_rental
+        not rst_exempt(S)
+        rst_sale_date(S) = D
+        D >= 2027-01-01
+        rst_selling_price(S) = Price
+
+rule 82.08.020(2)(a)-car-rental-pre2026 "pre-2026 retail car rental additional tax rate (prior to Laws of 2025 c. 417) is unencoded"
+    cites 82.08.020(2)(a) "There is levied and collected an additional tax on each retail car rental"
+    rst_additional_state_tax(S) = unencoded
+    when
+        rst_sale_kind(S) = :retail_car_rental
+        not rst_exempt(S)
+        rst_sale_date(S) = D
+        D < 2026-01-01
+
+rule 82.08.020(2)(b)(i)-p2p "from 2027, peer-to-peer car sharing additional tax (resale vehicles): 9.9 percent of selling price"
+    cites 82.08.020(2)(b)(i) "Beginning January 1, 2027, there is levied and collected an additional tax on peer-to-peer car sharing transactions equal to the selling price multiplied by the rate of tax imposed under (a) of this subsection."
+    rst_additional_state_tax(S) = cents(Price * 9.9%)
+    when
+        rst_sale_kind(S) = :p2p_car_sharing
+        not rst_exempt(S)
+        rst_sale_date(S) = D
+        D >= 2027-01-01
+        rst_selling_price(S) = Price
+
+rule 82.08.020(3)-motor-vehicle "motor vehicle additional tax: 0.5 percent of selling price"
+    cites 82.08.020(3) "There is levied and collected an additional tax of five- tenths of one percent of the selling price on each retail sale of a motor vehicle in this state"
+    cites 82.08.020(5) "does not include"
+    rst_additional_state_tax(S) = cents(Price * 0.5%)
+    when
+        rst_sale_kind(S) = :motor_vehicle
+        not rst_exempt(S)
+        rst_sale_date(S) = _
+        rst_selling_price(S) = Price
+
+rule 82.08.020(4)(a)-vessel "recreational vessel additional tax: 0.5 percent of selling price PLUS like-kind trade-in property"
+    cites 82.08.020(4)(a) "an additional tax of five- tenths of one percent on the selling price, plus trade-in property of like kind, on each retail sale of a recreational vessel in the state"
+    rst_additional_state_tax(S) = cents((Price + TradeIn) * 0.5%)
+    when
+        rst_sale_kind(S) = :recreational_vessel
+        not rst_exempt(S)
+        rst_sale_date(S) = _
+        rst_selling_price(S) = Price
+        TradeIn = sum of rst_tradein_value(S)
+
+rule 82.08.020-total "total Washington state retail sales tax due"
+    cites 82.08.020(1) "There is levied and collected a tax equal to six and five-tenths percent of the selling price"
+    wa_retail_sales_tax(S) = Base + Add
+    when
+        rst_base_state_tax(S) = Base
+        Add = sum of rst_additional_state_tax(S)
+
+# ---- nonresident state sales tax remittance (RCW 82.08.0273)
+
+rule 82.08.0273(4)(c)-allowed "nonresident state sales tax remittance allowed when annual state tax paid is at least $25"
+    cites 82.08.0273(1) "an exemption from the tax levied by RCW 82.08.020 in the form of a remittance from the department is provided for sales to nonresidents"
+    cites 82.08.0273(4)(c) "The total amount of a remittance request must be at least twenty-five dollars."
+    cites 82.08.0273(7) "The exemption provided by this section is only for the state portion of the sales tax."
+    wa_nonresident_sales_tax_remittance(C, Y) = Paid
+    when
+        rst_nonresident_qualifying_jurisdiction(C, Y)
+        rst_nonresident_state_tax_paid(C, Y) = Paid
+        Paid >= $25
+
+rule 82.08.0273(4)(c)-denied "nonresident remittance denied when request is under $25 or purchaser is not from a qualifying jurisdiction"
+    cites 82.08.0273(4)(c) "The department must deny any request for a remittance that is less than twenty-five dollars."
+    wa_nonresident_sales_tax_remittance(C, Y) = $0
+    when
+        rst_nonresident_state_tax_paid(C, Y) = Paid
+        Paid < $25
+
+rule 82.08.0273(1)(b)-ineligible "no nonresident remittance without qualifying nonresident jurisdiction"
+    cites 82.08.0273(1)(b) "a bona fide resident of a province or territory of Canada or a state, territory, or possession of the United States, other than the state of Washington"
+    wa_nonresident_sales_tax_remittance(C, Y) = $0
+    when
+        rst_nonresident_state_tax_paid(C, Y) = _
+        not rst_nonresident_qualifying_jurisdiction(C, Y)
+
+# ---- Working Families' Tax Credit (RCW 82.08.0206)
+
+table 82.08.0206(3)(a)-max-credit "Working Families' Tax Credit maximum refund amounts (2022 statutory base; 2023-2025 DOR CPI-adjusted per ETA 3240.2026)" otherwise unencoded
+    cites 82.08.0206(3)(a) "the working families' tax credit refund amount for the prior calendar year is:"
+    cites 82.08.0206(3)(d) "The refund amounts in this section shall be adjusted for inflation every year beginning January 1, 2024"
+    wftc_max_credit(Year, Count) = Amount
+    row 2022 0 $300    cites 82.08.0206(3)(a)(i) "$300 for eligible persons with no qualifying children"
+    row 2022 1 $600    cites 82.08.0206(3)(a)(ii) "$600 for eligible persons with one qualifying child"
+    row 2022 2 $900    cites 82.08.0206(3)(a)(iii) "$900 for eligible persons with two qualifying children"
+    row 2022 3 $1,200  cites 82.08.0206(3)(a)(iv) "$1,200 for eligible persons with three or more qualifying children"
+    row 2023 0 $315
+    row 2023 1 $625
+    row 2023 2 $940
+    row 2023 3 $1,255
+    row 2024 0 $325
+    row 2024 1 $640
+    row 2024 2 $965
+    row 2024 3 $1,290
+    row 2025 0 $335
+    row 2025 1 $660
+    row 2025 2 $995
+    row 2025 3 $1,330
+
+table 82.08.0206(2)(e)-max-income "maximum qualifying income (federal EITC ceilings published by DOR for 2022-2025)" otherwise unencoded
+    cites 82.08.0206(2)(e) "maximum federally adjusted gross income for the prior federal tax year"
+    wftc_max_income(Year, WftcFiling, Count) = Amount
+    row 2022 single_or_other 0 $16,480
+    row 2022 single_or_other 1 $43,492
+    row 2022 single_or_other 2 $49,399
+    row 2022 single_or_other 3 $53,057
+    row 2022 married_joint   0 $22,610
+    row 2022 married_joint   1 $49,622
+    row 2022 married_joint   2 $55,529
+    row 2022 married_joint   3 $59,187
+    row 2023 single_or_other 0 $17,640
+    row 2023 single_or_other 1 $46,560
+    row 2023 single_or_other 2 $52,918
+    row 2023 single_or_other 3 $56,838
+    row 2023 married_joint   0 $24,210
+    row 2023 married_joint   1 $53,120
+    row 2023 married_joint   2 $59,478
+    row 2023 married_joint   3 $63,398
+    row 2024 single_or_other 0 $18,591
+    row 2024 single_or_other 1 $49,084
+    row 2024 single_or_other 2 $55,768
+    row 2024 single_or_other 3 $59,899
+    row 2024 married_joint   0 $25,511
+    row 2024 married_joint   1 $56,004
+    row 2024 married_joint   2 $62,688
+    row 2024 married_joint   3 $66,819
+    row 2025 single_or_other 0 $19,104
+    row 2025 single_or_other 1 $50,434
+    row 2025 single_or_other 2 $57,310
+    row 2025 single_or_other 3 $61,555
+    row 2025 married_joint   0 $26,214
+    row 2025 married_joint   1 $57,554
+    row 2025 married_joint   2 $64,430
+    row 2025 married_joint   3 $68,675
+
+table 82.08.0206(3)(b)-phaseout-span "income phase-out window below maximum qualifying income"
+    wftc_phaseout_span(Count) = Amount
+    row 0 $2,500  cites 82.08.0206(3)(b)(i) "beginning at $2,500 of income below the federal phase-out income"
+    row 1 $5,000  cites 82.08.0206(3)(b)(ii) "beginning at $5,000 of income below the federal phase-out income"
+    row 2 $5,000  cites 82.08.0206(3)(b)(iii) "beginning at $5,000 of income below the federal phase-out income"
+    row 3 $5,000  cites 82.08.0206(3)(b)(iv) "beginning at $5,000 of income below the federal phase-out income"
+
+rule 82.08.0206(3)(a)-bucket "cap qualifying children count at 3 for WFTC schedules"
+    cites 82.08.0206(3)(a)(iv) "three or more qualifying children"
+    wftc_child_bucket(C, Y) = min(3, max(0, Kids))
+    when
+        wftc_qualifying_children(C, Y) = Kids
+
+rule 82.08.0206(2)(g)-days "physically present and residing in Washington for at least 183 days"
+    cites 82.08.0206(2)(g) "physically present and residing in this state for at least 183 days"
+    wftc_wa_resident(C, Y)
+    when
+        wftc_wa_days(C, Y) = D
+        D >= 183
+
+rule 82.08.0206(2)(g)-spouse "spouse of a Washington resident qualifies as a Washington resident"
+    cites 82.08.0206(2)(g) "is the spouse of a Washington resident"
+    wftc_wa_resident(C, Y)
+    when
+        wftc_spouse_wa_resident(C, Y)
+
+rule 82.08.0206(2)(a)-eligible "eligible low-income person: WA resident, filed federal return, EITC-eligible status, from 2022"
+    cites 82.08.0206(1) "for calendar years beginning on or after January 1, 2022"
+    cites 82.08.0206(2)(a)(i)(B) "Properly files a federal income tax return for the prior federal tax year, and was a Washington resident during the year for which the credit is claimed"
+    wftc_eligible(C, Y)
+    when
+        wftc_wa_resident(C, Y)
+        Y >= 2022
+        wftc_filed_federal_return(C, Y)
+        wftc_eitc_eligible_status(C, Y)
+
+rule 82.08.0206(3)(a)-full "Working Families' Tax Credit: full maximum credit when income is at or below the reduced threshold"
+    cites 82.08.0206(3)(a) "the working families' tax credit refund amount"
+    wa_working_families_tax_credit(C, Y) = MaxCred
+    when
+        wftc_eligible(C, Y)
+        wftc_filing_status(C, Y) = Status
+        wftc_child_bucket(C, Y) = Kids
+        wftc_earned_income(C, Y) = Inc
+        Inc > $0
+        wftc_max_credit(Y, Kids) = MaxCred
+        wftc_max_income(Y, Status, Kids) = MaxInc
+        wftc_phaseout_span(Kids) = Span
+        Inc <= MaxInc - Span
+
+rule 82.08.0206(3)(b)-phaseout "Working Families' Tax Credit: linearly reduced in phase-out range, rounded to nearest dollar, floored at $50"
+    cites 82.08.0206(3)(b) "the refund amounts provided in (a) of this subsection will be reduced, rounded to the nearest dollar"
+    cites 82.08.0206(3)(c) "If the refund for an eligible person as calculated in this section is greater than zero cents, but less than $50, the refund amount is $50."
+    cites 82.08.0206(3)(f) "The percentage rate of remittance reductions in (b) of this subsection must be adjusted every year beginning January 1, 2023"
+    wa_working_families_tax_credit(C, Y) = max($50, MaxCred - whole((Inc - (MaxInc - Span)) * (MaxCred / Span)))
+    when
+        wftc_eligible(C, Y)
+        wftc_filing_status(C, Y) = Status
+        wftc_child_bucket(C, Y) = Kids
+        wftc_earned_income(C, Y) = Inc
+        wftc_max_credit(Y, Kids) = MaxCred
+        wftc_max_income(Y, Status, Kids) = MaxInc
+        wftc_phaseout_span(Kids) = Span
+        Inc > MaxInc - Span
+        Inc < MaxInc
+
+rule 82.08.0206(3)-over-limit "Working Families' Tax Credit: $0 when income is at or above maximum qualifying income or not positive"
+    cites 82.08.0206(2)(e) "maximum federally adjusted gross income for the prior federal tax year"
+    wa_working_families_tax_credit(C, Y) = $0
+    when
+        wftc_eligible(C, Y)
+        wftc_filing_status(C, Y) = Status
+        wftc_child_bucket(C, Y) = Kids
+        wftc_earned_income(C, Y) = Inc
+        wftc_max_income(Y, Status, Kids) = MaxInc
+        Inc <= $0 or Inc >= MaxInc
+
+rule 82.08.0206(2)-ineligible "Working Families' Tax Credit: $0 when eligibility requirements are not met"
+    cites 82.08.0206(2)(a)(i) "Eligible low-income person"
+    wa_working_families_tax_credit(C, Y) = $0
+    when
+        wftc_earned_income(C, Y) = _
+        not wftc_eligible(C, Y)

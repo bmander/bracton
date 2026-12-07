@@ -1,0 +1,179 @@
+case rcw82_04 "Chapter 82.04 RCW: Washington business and occupation (B&O) tax"
+# Hand-worked cases from chapter 82.04 RCW (2026 edition).
+
+use rules.wa.rcw82_04
+
+# ---- Retailing & Wholesaling: 2026 rates vs 2027 HB 2081 0.5% rate + Small Business B&O Credit
+
+# Small WA retailer in 2026: $100,000 gross -> 0.471% = $471 <= $660 max credit ($55*12) -> $0 net tax
+event bo_wa_resident_or_domiciled(shop_small_26, 2026) on 2026-12-31 attested by shop_small_26
+event bo_gross(shop_small_26, 2026, retailing) = $100,000 on 2026-12-31 attested by shop_small_26
+expect bo_tax_before_credits(shop_small_26, 2026) = $471
+expect bo_small_business_max_credit(shop_small_26, 2026) = $660
+expect bo_small_business_credit(shop_small_26, 2026) = $471
+expect wa_bo_tax(shop_small_26, 2026) = $0
+
+# Mid-size WA retailer in 2026 (phase-out zone): $200,000 gross -> 0.471% = $942
+# Small biz credit = 2 * $660 - $942 = $1,320 - $942 = $378 -> net tax = $942 - $378 = $564
+event bo_wa_resident_or_domiciled(shop_mid_26, 2026) on 2026-12-31 attested by shop_mid_26
+event bo_gross(shop_mid_26, 2026, retailing) = $200,000 on 2026-12-31 attested by shop_mid_26
+expect bo_tax_before_credits(shop_mid_26, 2026) = $942
+expect bo_small_business_credit(shop_mid_26, 2026) = $378
+expect wa_bo_tax(shop_mid_26, 2026) = $564
+
+# Large WA retailer: 2026 (0.471%) vs 2027 (0.5%) on $1,000,000 gross
+# 2026: $4,710 (above 2*$660=$1,320 -> $0 credit); 2027: $5,000
+event bo_wa_resident_or_domiciled(retail_26, 2026) on 2026-12-31 attested by retail_26
+event bo_gross(retail_26, 2026, retailing) = $1,000,000 on 2026-12-31 attested by retail_26
+expect wa_bo_tax(retail_26, 2026) = $4,710
+
+event bo_wa_resident_or_domiciled(retail_27, 2027) on 2027-12-31 attested by retail_27
+event bo_gross(retail_27, 2027, retailing) = $1,000,000 on 2027-12-31 attested by retail_27
+expect wa_bo_tax(retail_27, 2027) = $5,000
+
+# Wholesaler: 2026 (0.484% = $4,840) vs 2027 (0.5% = $5,000) on $1,000,000 gross
+event bo_wa_resident_or_domiciled(whole_26, 2026) on 2026-12-31 attested by whole_26
+event bo_gross(whole_26, 2026, wholesaling) = $1,000,000 on 2026-12-31 attested by whole_26
+expect wa_bo_tax(whole_26, 2026) = $4,840
+
+event bo_wa_resident_or_domiciled(whole_27, 2027) on 2027-12-31 attested by whole_27
+event bo_gross(whole_27, 2027, wholesaling) = $1,000,000 on 2027-12-31 attested by whole_27
+expect wa_bo_tax(whole_27, 2027) = $5,000
+
+# ---- 2029 Small Business B&O Credit increase ($125/mo non-service, $375/mo service)
+
+# Non-service business in 2029: $400,000 retailing @ 0.5% = $2,000
+# Max credit = $125 * 12 = $1,500 -> credit = 2*$1,500 - $2,000 = $1,000 -> net = $1,000
+event bo_wa_resident_or_domiciled(shop_29, 2029) on 2029-12-31 attested by shop_29
+event bo_gross(shop_29, 2029, retailing) = $400,000 on 2029-12-31 attested by shop_29
+expect bo_small_business_max_credit(shop_29, 2029) = $1,500
+expect bo_small_business_credit(shop_29, 2029) = $1,000
+expect wa_bo_tax(shop_29, 2029) = $1,000
+
+# Service business in 2029: $300,000 service @ 1.5% = $4,500 <= $4,500 max credit ($375*12) -> $0 net tax
+event bo_wa_resident_or_domiciled(consult_29, 2029) on 2029-12-31 attested by consult_29
+event bo_gross(consult_29, 2029, service_and_other) = $300,000 on 2029-12-31 attested by consult_29
+expect bo_small_business_max_credit(consult_29, 2029) = $4,500
+expect wa_bo_tax(consult_29, 2029) = $0
+
+# ---- Service & Other Activities 3-tier rates (RCW 82.04.290(2)(a)): 1.5%, 1.75%, 2.1%
+
+# Tier 1 (< $1M prior year): $500,000 @ 1.5% = $7,500 (above 2*$1,920=$3,840 -> $0 credit)
+event bo_wa_resident_or_domiciled(svc_t1, 2026) on 2026-12-31 attested by svc_t1
+event bo_gross(svc_t1, 2026, service_and_other) = $500,000 on 2026-12-31 attested by svc_t1
+event bo_prior_year_service_gross(svc_t1, 2026) = $450,000 on 2026-12-31 attested by svc_t1
+expect bo_service_rate(svc_t1, 2026) = 1.5%
+expect wa_bo_tax(svc_t1, 2026) = $7,500
+
+# Tier 2 ($1M <= prior < $5M): $2,000,000 @ 1.75% = $35,000
+event bo_wa_resident_or_domiciled(svc_t2, 2026) on 2026-12-31 attested by svc_t2
+event bo_gross(svc_t2, 2026, service_and_other) = $2,000,000 on 2026-12-31 attested by svc_t2
+event bo_prior_year_service_gross(svc_t2, 2026) = $1,500,000 on 2026-12-31 attested by svc_t2
+expect bo_service_rate(svc_t2, 2026) = 1.75%
+expect wa_bo_tax(svc_t2, 2026) = $35,000
+
+# Tier 3 (>= $5M via >80% affiliate aggregation): own prior $800k, affiliate aggregate $6M -> 2.1%
+event bo_wa_resident_or_domiciled(svc_t3_aff, 2026) on 2026-12-31 attested by svc_t3_aff
+event bo_gross(svc_t3_aff, 2026, service_and_other) = $1,000,000 on 2026-12-31 attested by svc_t3_aff
+event bo_prior_year_service_gross(svc_t3_aff, 2026) = $800,000 on 2026-12-31 attested by svc_t3_aff
+event bo_prior_year_affiliate_service_gross(svc_t3_aff, 2026) = $6,000,000 on 2026-12-31 attested by svc_t3_aff
+expect bo_service_rate(svc_t3_aff, 2026) = 2.1%
+expect wa_bo_tax(svc_t3_aff, 2026) = $21,000
+
+# Hospital stays at 1.5% even with >= $5M prior-year service gross (82.04.290(2)(a)(ii)(C))
+event bo_wa_resident_or_domiciled(hosp, 2026) on 2026-12-31 attested by hosp
+event bo_hospital(hosp, 2026) on 2026-12-31 attested by hosp
+event bo_gross(hosp, 2026, service_and_other) = $10,000,000 on 2026-12-31 attested by hosp
+event bo_prior_year_service_gross(hosp, 2026) = $10,000,000 on 2026-12-31 attested by hosp
+expect bo_service_rate(hosp, 2026) = 1.5%
+expect wa_bo_tax(hosp, 2026) = $150,000
+
+# ---- Substantial nexus (RCW 82.04.067)
+
+# Out-of-state seller with $80,000 WA receipts and no physical presence -> no nexus -> $0
+event bo_gross(remote_small, 2026, retailing) = $80,000 on 2026-12-31 attested by remote_small
+expect no bo_substantial_nexus(remote_small, 2026)
+expect wa_bo_tax(remote_small, 2026) = $0
+
+# Out-of-state seller with $500,000 WA receipts -> economic nexus (> $100,000) -> 0.471% = $2,355
+event bo_gross(remote_big, 2026, retailing) = $500,000 on 2026-12-31 attested by remote_big
+expect bo_substantial_nexus(remote_big, 2026)
+expect wa_bo_tax(remote_big, 2026) = $2,355
+
+# ---- Deductions & Exemptions (82.04.310, 82.04.4281-4286)
+
+# Incidental investment income (3% < 5%) + bad debt + cash discount (disallowed on manufacturing)
+event bo_wa_resident_or_domiciled(ded_co, 2026) on 2026-12-31 attested by ded_co
+event bo_gross(ded_co, 2026, retailing) = $1,000,000 on 2026-12-31 attested by ded_co
+event bo_deduction_investment(ded_co, 2026, retailing) = $20,000 on 2026-12-31 attested by ded_co
+event bo_worldwide_investment_share(ded_co, 2026) = 3% on 2026-12-31 attested by ded_co
+event bo_deduction_cash_discount(ded_co, 2026, retailing) = $10,000 on 2026-12-31 attested by ded_co
+event bo_deduction_bad_debt(ded_co, 2026, retailing) = $5,000 on 2026-12-31 attested by ded_co
+event bo_deduction_interstate(ded_co, 2026, retailing) = $65,000 on 2026-12-31 attested by ded_co
+# Taxable = $1,000,000 - $100,000 = $900,000 @ 0.471% = $4,239
+expect bo_taxable_amount(ded_co, 2026, retailing) = $900,000
+expect wa_bo_tax(ded_co, 2026) = $4,239
+
+# Public utility activity exempt from B&O under 82.04.310(1)
+event bo_wa_resident_or_domiciled(util_exempt, 2026) on 2026-12-31 attested by util_exempt
+event bo_gross(util_exempt, 2026, service_and_other) = $500,000 on 2026-12-31 attested by util_exempt
+event bo_exempt_activity(util_exempt, 2026, service_and_other) = public_utility_put on 2026-12-31 attested by util_exempt
+expect bo_taxable_amount(util_exempt, 2026, service_and_other) = $0
+expect wa_bo_tax(util_exempt, 2026) = $0
+
+# ---- Multiple Activities Tax Credit (RCW 82.04.440)
+
+# Manufacturer + Wholesaler in WA in 2026 on $1,000,000 of same products:
+# Mfg $4,840 + Wholesale $4,840 = $9,680 before credits; MATC = $4,840 -> net = $4,840
+event bo_wa_resident_or_domiciled(mfg_whole, 2026) on 2026-12-31 attested by mfg_whole
+event bo_gross(mfg_whole, 2026, manufacturing) = $1,000,000 on 2026-12-31 attested by mfg_whole
+event bo_gross(mfg_whole, 2026, wholesaling) = $1,000,000 on 2026-12-31 attested by mfg_whole
+event bo_matc_eligible_credit(mfg_whole, 2026) = $4,840 on 2026-12-31 attested by mfg_whole
+expect bo_tax_before_credits(mfg_whole, 2026) = $9,680
+expect bo_matc_credit(mfg_whole, 2026) = $4,840
+expect wa_bo_tax(mfg_whole, 2026) = $4,840
+
+# ---- Surcharges: Specified Financial Institutions (82.04.29004), Advanced Computing (82.04.299), >$250M (82.04.288)
+
+# Specified financial institution in 2026: $10,000,000 service income (prior >= $5M -> 2.1% = $210,000)
+# + 1.5% additional tax ($150,000) = $360,000
+event bo_wa_resident_or_domiciled(megabank, 2026) on 2026-12-31 attested by megabank
+event bo_financial_institution(megabank, 2026) on 2026-12-31 attested by megabank
+event bo_consolidated_group_net_income(megabank, 2026) = $2,000,000,000 on 2026-12-31 attested by megabank
+event bo_gross(megabank, 2026, service_and_other) = $10,000,000 on 2026-12-31 attested by megabank
+event bo_prior_year_service_gross(megabank, 2026) = $10,000,000 on 2026-12-31 attested by megabank
+expect bo_financial_institution_additional_tax(megabank, 2026) = $150,000
+expect wa_bo_tax(megabank, 2026) = $360,000
+
+# Select advanced computing business in 2026: $2,000,000,000 service income
+# Base service rate stays 1.5% under 82.04.290(2)(a)(ii)(A) = $30,000,000
+# Workforce surcharge = min($75,000,000, 7.5% * $2B = $150M) = $75,000,000
+# Exempt from 82.04.288 >$250M surcharge under 82.04.288(4)(c) -> total = $105,000,000
+event bo_wa_resident_or_domiciled(bigtech, 2026) on 2026-12-31 attested by bigtech
+event bo_advanced_computing_group(bigtech, 2026) on 2026-12-31 attested by bigtech
+event bo_group_worldwide_gross_revenue(bigtech, 2026) = $50,000,000,000 on 2026-12-31 attested by bigtech
+event bo_gross(bigtech, 2026, service_and_other) = $2,000,000,000 on 2026-12-31 attested by bigtech
+event bo_prior_year_service_gross(bigtech, 2026) = $2,000,000,000 on 2026-12-31 attested by bigtech
+expect bo_service_rate(bigtech, 2026) = 1.5%
+expect bo_workforce_surcharge(bigtech, 2026) = $75,000,000
+expect no bo_high_grossing_surcharge(bigtech, 2026)
+expect wa_bo_tax(bigtech, 2026) = $105,000,000
+
+# High-grossing retailer in 2027 ($350,000,000 retail + $100,000,000 manufacturing, $50M exempt groceries):
+# Base B&O: $350M*0.5% ($1,750,000) + $100M*0.5% ($500,000) = $2,250,000
+# 82.04.288 surcharge: ($450M - $100M mfg - $50M groceries - $250M) = $50M * 0.5% = $250,000
+# Total = $2,500,000
+event bo_wa_resident_or_domiciled(mega_retail, 2027) on 2027-12-31 attested by mega_retail
+event bo_gross(mega_retail, 2027, retailing) = $350,000,000 on 2027-12-31 attested by mega_retail
+event bo_gross(mega_retail, 2027, manufacturing) = $100,000,000 on 2027-12-31 attested by mega_retail
+event bo_surcharge_exempt_income(mega_retail, 2027) = $50,000,000 on 2027-12-31 attested by mega_retail
+expect bo_high_grossing_surcharge(mega_retail, 2027) = $250,000
+expect wa_bo_tax(mega_retail, 2027) = $2,500,000
+
+# ---- Contests of chance (82.04.285): base 1.5% (2026) / 1.8% (2027) + 0.26% problem gambling >= $50k
+
+event bo_wa_resident_or_domiciled(cardroom, 2027) on 2027-12-31 attested by cardroom
+event bo_gross(cardroom, 2027, contests_of_chance) = $1,000,000 on 2027-12-31 attested by cardroom
+# 1.8% ($18,000) + 0.26% ($2,600) = $20,600
+expect bo_contests_additional_tax(cardroom, 2027) = $2,600
+expect wa_bo_tax(cardroom, 2027) = $20,600

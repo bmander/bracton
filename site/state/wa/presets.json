@@ -224,5 +224,142 @@
       {"pred": "prop_ex_avg_monthly_cdi_after_change", "pattern": ["you", "2028"]},
       {"pred": "prop_ex_base_frozen_value", "pattern": ["you", "2028"]}
     ]
+  },
+  {
+    "name": "wa-bo-service-2m-2026",
+    "label": "WA service firm, $2M gross — 1.75% tier (2026)",
+    "status": "B&O tax (RCW 82.04)",
+    "tax": "$35,000",
+    "goal": {"pred": "wa_bo_tax", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "bo_wa_resident_or_domiciled", "args": ["you", "2026"], "value": null, "stub": false, "shown": "bo_wa_resident_or_domiciled(you, 2026)"},
+      {"pred": "bo_gross", "args": ["you", "2026", "service_and_other"], "value": "$2,000,000", "stub": false, "shown": "bo_gross(you, 2026, service_and_other)"},
+      {"pred": "bo_prior_year_service_gross", "args": ["you", "2026"], "value": "$1,500,000", "stub": false, "shown": "bo_prior_year_service_gross(you, 2026)"}
+    ],
+    "denied": [
+      {"pred": "bo_exempt_activity", "pattern": ["you", "2026", "service_and_other"]},
+      {"pred": "bo_hospital", "pattern": ["you", "2026"]},
+      {"pred": "bo_advanced_computing_group", "pattern": ["you", "2026"]},
+      {"pred": "bo_financial_institution", "pattern": ["you", "2026"]},
+      {"pred": "bo_primarily_farmer", "pattern": ["you", "2026"]},
+      {"pred": "bo_reporting_months", "pattern": ["you", "2026"]}
+    ]
+  },
+  {
+    "name": "wa-bo-retail-1m-2027",
+    "label": "WA retailer, $1M gross under 2027 0.5% rate",
+    "status": "B&O tax (RCW 82.04)",
+    "tax": "$5,000",
+    "goal": {"pred": "wa_bo_tax", "args": ["you", "2027"]},
+    "facts": [
+      {"pred": "bo_wa_resident_or_domiciled", "args": ["you", "2027"], "value": null, "stub": false, "shown": "bo_wa_resident_or_domiciled(you, 2027)"},
+      {"pred": "bo_gross", "args": ["you", "2027", "retailing"], "value": "$1,000,000", "stub": false, "shown": "bo_gross(you, 2027, retailing)"}
+    ],
+    "denied": [
+      {"pred": "bo_exempt_activity", "pattern": ["you", "2027", "retailing"]},
+      {"pred": "bo_advanced_computing_group", "pattern": ["you", "2027"]},
+      {"pred": "bo_financial_institution", "pattern": ["you", "2027"]},
+      {"pred": "bo_primarily_farmer", "pattern": ["you", "2027"]},
+      {"pred": "bo_reporting_months", "pattern": ["you", "2027"]}
+    ]
+  },
+  {
+    "name": "wa-bo-small-shop-2026",
+    "label": "Small WA retailer, $200k gross with Small Business B&O Credit (2026)",
+    "status": "B&O tax (RCW 82.04)",
+    "tax": "$564",
+    "goal": {"pred": "wa_bo_tax", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "bo_wa_resident_or_domiciled", "args": ["you", "2026"], "value": null, "stub": false, "shown": "bo_wa_resident_or_domiciled(you, 2026)"},
+      {"pred": "bo_gross", "args": ["you", "2026", "retailing"], "value": "$200,000", "stub": false, "shown": "bo_gross(you, 2026, retailing)"}
+    ],
+    "denied": [
+      {"pred": "bo_exempt_activity", "pattern": ["you", "2026", "retailing"]},
+      {"pred": "bo_advanced_computing_group", "pattern": ["you", "2026"]},
+      {"pred": "bo_financial_institution", "pattern": ["you", "2026"]},
+      {"pred": "bo_primarily_farmer", "pattern": ["you", "2026"]},
+      {"pred": "bo_reporting_months", "pattern": ["you", "2026"]}
+    ]
+  },
+  {
+    "name": "wa-rst-car-tradein-2026",
+    "label": "$40,000 motor vehicle with $10,000 trade-in (6.5% + 0.5%, 2026)",
+    "status": "retail sales tax (RCW 82.08)",
+    "tax": "$2,100",
+    "goal": {"pred": "wa_retail_sales_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "rst_sale_date", "args": ["you"], "value": "2026-06-15", "stub": false, "shown": "rst_sale_date(you)"},
+      {"pred": "rst_sale_kind", "args": ["you"], "value": "motor_vehicle", "stub": false, "shown": "rst_sale_kind(you)"},
+      {"pred": "rst_gross_consideration", "args": ["you"], "value": "$40,000", "stub": false, "shown": "rst_gross_consideration(you)"},
+      {"pred": "rst_tradein_value", "args": ["you"], "value": "$10,000", "stub": false, "shown": "rst_tradein_value(you)"}
+    ],
+    "denied": [
+      {"pred": "rst_exemption", "pattern": ["you"]}
+    ]
+  },
+  {
+    "name": "wa-rst-rental-car-2026",
+    "label": "$1,000 retail car rental (6.5% + 11.9% rental tax, 2026)",
+    "status": "retail sales tax (RCW 82.08)",
+    "tax": "$184",
+    "goal": {"pred": "wa_retail_sales_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "rst_sale_date", "args": ["you"], "value": "2026-08-01", "stub": false, "shown": "rst_sale_date(you)"},
+      {"pred": "rst_sale_kind", "args": ["you"], "value": "retail_car_rental", "stub": false, "shown": "rst_sale_kind(you)"},
+      {"pred": "rst_gross_consideration", "args": ["you"], "value": "$1,000", "stub": false, "shown": "rst_gross_consideration(you)"}
+    ],
+    "denied": [
+      {"pred": "rst_exemption", "pattern": ["you"]}
+    ]
+  },
+  {
+    "name": "wa-wftc-two-kids-2025",
+    "label": "Working Families' Tax Credit: single parent, 2 children, $40k income (2025)",
+    "status": "Working Families' Tax Credit (RCW 82.08.0206)",
+    "tax": "$995",
+    "goal": {"pred": "wa_working_families_tax_credit", "args": ["you", "2025"]},
+    "facts": [
+      {"pred": "wftc_wa_days", "args": ["you", "2025"], "value": "365", "stub": false, "shown": "wftc_wa_days(you, 2025)"},
+      {"pred": "wftc_filed_federal_return", "args": ["you", "2025"], "value": null, "stub": false, "shown": "wftc_filed_federal_return(you, 2025)"},
+      {"pred": "wftc_eitc_eligible_status", "args": ["you", "2025"], "value": null, "stub": false, "shown": "wftc_eitc_eligible_status(you, 2025)"},
+      {"pred": "wftc_filing_status", "args": ["you", "2025"], "value": "single_or_other", "stub": false, "shown": "wftc_filing_status(you, 2025)"},
+      {"pred": "wftc_qualifying_children", "args": ["you", "2025"], "value": "2", "stub": false, "shown": "wftc_qualifying_children(you, 2025)"},
+      {"pred": "wftc_earned_income", "args": ["you", "2025"], "value": "$40,000", "stub": false, "shown": "wftc_earned_income(you, 2025)"}
+    ],
+    "denied": []
+  },
+  {
+    "name": "wa-put-light-power-rural-2026",
+    "label": "Rural light & power utility, $5M gross with low-density deduction (2026)",
+    "status": "public utility tax (RCW 82.16)",
+    "tax": "$178,176.40",
+    "goal": {"pred": "wa_public_utility_tax", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "put_gross", "args": ["you", "2026", "light_and_power"], "value": "$5,000,000", "stub": false, "shown": "put_gross(you, 2026, light_and_power)"},
+      {"pred": "put_wholesale_power_cost", "args": ["you", "2026"], "value": "$2,000,000", "stub": false, "shown": "put_wholesale_power_cost(you, 2026)"},
+      {"pred": "put_customers_per_mile", "args": ["you", "2026"], "value": "4", "stub": false, "shown": "put_customers_per_mile(you, 2026)"},
+      {"pred": "put_avg_retail_electric_rate", "args": ["you", "2026"], "value": "12", "stub": false, "shown": "put_avg_retail_electric_rate(you, 2026)"},
+      {"pred": "put_state_avg_electric_rate", "args": ["you", "2026"], "value": "10", "stub": false, "shown": "put_state_avg_electric_rate(you, 2026)"}
+    ],
+    "denied": [
+      {"pred": "put_reporting_months", "pattern": ["you", "2026"]},
+      {"pred": "put_exempt_schedule", "pattern": ["you", "2026", "light_and_power"]},
+      {"pred": "put_clean_vehicle_incremental_cost", "pattern": ["you", "2026"]}
+    ]
+  },
+  {
+    "name": "wa-put-water-1m-2026",
+    "label": "Water distribution utility, $1M gross (4.7% + 7% surtax = 5.029%, 2026)",
+    "status": "public utility tax (RCW 82.16)",
+    "tax": "$50,290",
+    "goal": {"pred": "wa_public_utility_tax", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "put_gross", "args": ["you", "2026", "water_distribution"], "value": "$1,000,000", "stub": false, "shown": "put_gross(you, 2026, water_distribution)"}
+    ],
+    "denied": [
+      {"pred": "put_reporting_months", "pattern": ["you", "2026"]},
+      {"pred": "put_exempt_schedule", "pattern": ["you", "2026", "water_distribution"]},
+      {"pred": "put_clean_vehicle_incremental_cost", "pattern": ["you", "2026"]}
+    ]
   }
 ]
