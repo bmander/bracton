@@ -1,0 +1,121 @@
+case rcw82_29a "Chapter 82.29A RCW: Washington leasehold excise tax"
+# Hand-worked cases from chapter 82.29A RCW and RCW 82.02.030 (2026 edition).
+
+use rules.wa.rcw82_29a
+
+# ---- Standard commercial port lease with city (4%) and county (6%) local taxes (RCW 82.29A.030, .040)
+
+# $100,000 cash rent -> 12.84% combined = $12,840
+# City 4% ($4,000), county 6% - 4% city credit = 2% ($2,000), state 12.84% - 6% = 6.84% ($6,840)
+event let_cash_rent(port_shop, 2026) = $100,000 on 2026-12-31 attested by port_shop
+event let_county_rate(port_shop, 2026) = 6% on 2026-12-31 attested by port_shop
+event let_city_rate(port_shop, 2026) = 4% on 2026-12-31 attested by port_shop
+expect let_taxable_rent(port_shop, 2026) = $100,000
+expect let_city_tax_share(port_shop, 2026) = $4,000
+expect let_county_tax_share(port_shop, 2026) = $2,000
+expect let_state_tax_share(port_shop, 2026) = $6,840
+expect wa_leasehold_excise_tax(port_shop, 2026) = $12,840
+
+# ---- Prorated lessee improvements vesting in lessor (RCW 82.29A.020(2)(c), (e))
+
+# $50,000 cash rent + $100,000 improvement with 20-yr useful life and 10-yr remaining lease term
+# Prorated over min(20, 10) = 10 years -> $10,000/yr -> taxable rent $60,000 -> 12.84% = $7,704
+event let_cash_rent(hangar, 2026) = $50,000 on 2026-12-31 attested by hangar
+event let_improvements_cost(hangar, 2026) = $100,000 on 2026-12-31 attested by hangar
+event let_improvement_useful_life_years(hangar, 2026) = 20 on 2026-12-31 attested by hangar
+event let_remaining_lease_term_years(hangar, 2026) = 10 on 2026-12-31 attested by hangar
+expect let_annual_improvement_rent(hangar, 2026) = $10,000
+expect let_taxable_rent(hangar, 2026) = $60,000
+expect wa_leasehold_excise_tax(hangar, 2026) = $7,704
+
+# ---- Hanford reservation sublease cash-rent-only rule (RCW 82.29A.020(2)(b))
+
+# $40,000 cash rent (other fees/improvements excluded) -> 12.84% = $5,136
+event let_hanford_sublease(hanford_site, 2026) on 2026-12-31 attested by hanford_site
+event let_cash_rent(hanford_site, 2026) = $40,000 on 2026-12-31 attested by hanford_site
+event let_protection_expenditures(hanford_site, 2026) = $15,000 on 2026-12-31 attested by hanford_site
+expect let_taxable_rent(hanford_site, 2026) = $40,000
+expect wa_leasehold_excise_tax(hanford_site, 2026) = $5,136
+
+# ---- Product lease 33% credit (RCW 82.29A.120(1)(a)(ii))
+
+# $10,000 agricultural product lease -> gross 12.84% = $1,284, 33% credit = $423.72 -> net = $860.28
+event let_cash_rent(farm_lease, 2026) = $10,000 on 2026-12-31 attested by farm_lease
+event let_product_lease(farm_lease, 2026) on 2026-12-31 attested by farm_lease
+expect let_gross_tax(farm_lease, 2026) = $1,284
+expect let_product_lease_credit(farm_lease, 2026) = $423.72
+expect wa_leasehold_excise_tax(farm_lease, 2026) = $860.28
+
+# ---- Senior/disabled property tax exemption credit (RCW 82.29A.120(1)(a)(i))
+
+# $20,000 residential public lease with 60% RCW 84.36.381 reduction:
+# gross = $2,568, credit = $1,540.80 -> net = $1,027.20
+event let_cash_rent(senior_lease, 2026) = $20,000 on 2026-12-31 attested by senior_lease
+event let_senior_exemption_reduction_pct(senior_lease, 2026) = 60% on 2026-12-31 attested by senior_lease
+expect let_senior_credit(senior_lease, 2026) = $1,540.80
+expect wa_leasehold_excise_tax(senior_lease, 2026) = $1,027.20
+
+# ---- State university > $10M parcel excess-over-property-tax credit (RCW 82.29A.120(1)(b))
+
+# $2,000,000 rent on $20,000,000 state university parcel with $9/$1,000 consolidated levy:
+# gross = $256,800; equivalent property tax = $180,000 -> credit = $76,800 -> net = $180,000
+event let_cash_rent(uw_tower, 2026) = $2,000,000 on 2026-12-31 attested by uw_tower
+event let_state_university_parcel(uw_tower, 2026) on 2026-12-31 attested by uw_tower
+event let_parcel_market_value(uw_tower, 2026) = $20,000,000 on 2026-12-31 attested by uw_tower
+event let_consolidated_levy_per_1000(uw_tower, 2026) = 9 on 2026-12-31 attested by uw_tower
+expect let_university_property_tax_credit(uw_tower, 2026) = $76,800
+expect wa_leasehold_excise_tax(uw_tower, 2026) = $180,000
+
+# Same state university lease in 2032 (credit expired Jan 1, 2032): no credit -> $256,800
+event let_cash_rent(uw_tower, 2032) = $2,000,000 on 2032-12-31 attested by uw_tower
+event let_state_university_parcel(uw_tower, 2032) on 2032-12-31 attested by uw_tower
+event let_parcel_market_value(uw_tower, 2032) = $20,000,000 on 2032-12-31 attested by uw_tower
+event let_consolidated_levy_per_1000(uw_tower, 2032) = 9 on 2032-12-31 attested by uw_tower
+expect no let_university_property_tax_credit(uw_tower, 2032)
+expect wa_leasehold_excise_tax(uw_tower, 2032) = $256,800
+
+# ---- Exemptions: de minimis, < 30 days, Indian trust 90% test, affordable housing, date-bounded
+
+# De minimis rent < $250/year (82.29A.130(8)): $240 -> $0
+event let_cash_rent(tiny_permit, 2026) = $240 on 2026-12-31 attested by tiny_permit
+expect wa_leasehold_excise_tax(tiny_permit, 2026) = $0
+
+# Short-term possession < 30 days (82.29A.130(9)): 20 days -> $0
+event let_cash_rent(short_event, 2026) = $5,000 on 2026-12-31 attested by short_event
+event let_continuous_days(short_event, 2026) = 20 on 2026-12-31 attested by short_event
+expect wa_leasehold_excise_tax(short_event, 2026) = $0
+
+# Indian trust land (82.29A.130(7)): rent $95k >= 90% of $100k FMV -> exempt; $80k < 90% -> taxable
+event let_cash_rent(tribal_ok, 2026) = $95,000 on 2026-12-31 attested by tribal_ok
+event let_indian_trust_land(tribal_ok, 2026) on 2026-12-31 attested by tribal_ok
+event let_fair_market_rental(tribal_ok, 2026) = $100,000 on 2026-12-31 attested by tribal_ok
+expect wa_leasehold_excise_tax(tribal_ok, 2026) = $0
+
+event let_cash_rent(tribal_low, 2026) = $80,000 on 2026-12-31 attested by tribal_low
+event let_indian_trust_land(tribal_low, 2026) on 2026-12-31 attested by tribal_low
+event let_fair_market_rental(tribal_low, 2026) = $100,000 on 2026-12-31 attested by tribal_low
+expect wa_leasehold_excise_tax(tribal_low, 2026) = $10,272
+
+# Public lands affordable housing (82.29A.139): 25-year term -> exempt; 15-year term -> taxable
+event let_cash_rent(ah_25yr, 2026) = $50,000 on 2026-12-31 attested by ah_25yr
+event let_public_lands_affordable_housing(ah_25yr, 2026) on 2026-12-31 attested by ah_25yr
+event let_lease_term_years(ah_25yr, 2026) = 25 on 2026-12-31 attested by ah_25yr
+expect wa_leasehold_excise_tax(ah_25yr, 2026) = $0
+
+event let_cash_rent(ah_15yr, 2026) = $50,000 on 2026-12-31 attested by ah_15yr
+event let_public_lands_affordable_housing(ah_15yr, 2026) on 2026-12-31 attested by ah_15yr
+event let_lease_term_years(ah_15yr, 2026) = 15 on 2026-12-31 attested by ah_15yr
+expect wa_leasehold_excise_tax(ah_15yr, 2026) = $6,420
+
+# Large private arena exemption (82.29A.130(23)): exempt 2032, undecided 2033, taxable 2034
+event let_cash_rent(arena, 2032) = $1,000,000 on 2032-12-31 attested by arena
+event let_exemption(arena, 2032) = large_private_arena on 2032-12-31 attested by arena
+expect wa_leasehold_excise_tax(arena, 2032) = $0
+
+event let_cash_rent(arena, 2033) = $1,000,000 on 2033-12-31 attested by arena
+event let_exemption(arena, 2033) = large_private_arena on 2033-12-31 attested by arena
+expect undecided wa_leasehold_excise_tax(arena, 2033)
+
+event let_cash_rent(arena, 2034) = $1,000,000 on 2034-12-31 attested by arena
+event let_exemption(arena, 2034) = large_private_arena on 2034-12-31 attested by arena
+expect wa_leasehold_excise_tax(arena, 2034) = $128,400

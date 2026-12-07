@@ -1,0 +1,180 @@
+case rcw82_12 "Chapter 82.12 RCW: Washington complementary use tax"
+# Hand-worked cases from chapter 82.12 RCW (2026 edition).
+
+use rules.wa.rcw82_12
+
+# ---- General out-of-state purchase with import tariff and seller discount (RCW 82.12.010(7)(a), 82.12.020)
+
+# $2,000 purchase + $100 import tariff - $200 seller discount = $1,900 -> 6.5% = $123.50
+event use_date(import_goods) = 2026-06-15 on 2026-06-15 attested by import_goods
+event use_item_kind(import_goods) = general on 2026-06-15 attested by import_goods
+event use_purchase_price(import_goods) = $2,000 on 2026-06-15 attested by import_goods
+event use_import_tariff(import_goods) = $100 on 2026-06-15 attested by import_goods
+event use_seller_discount(import_goods) = $200 on 2026-06-15 attested by import_goods
+expect use_taxable_value(import_goods) = $1,900
+expect wa_use_tax(import_goods) = $123.50
+
+# ---- Credit for retail sales tax paid to another state (RCW 82.12.035)
+
+# $10,000 equipment bought in Idaho (6% = $600 paid) -> WA 6.5% ($650) - $600 credit = $50
+event use_date(idaho_equip) = 2026-05-01 on 2026-05-01 attested by idaho_equip
+event use_item_kind(idaho_equip) = general on 2026-05-01 attested by idaho_equip
+event use_purchase_price(idaho_equip) = $10,000 on 2026-05-01 attested by idaho_equip
+event use_other_jurisdiction_tax_paid(idaho_equip) = $600 on 2026-05-01 attested by idaho_equip
+expect use_other_jurisdiction_credit(idaho_equip) = $600
+expect wa_use_tax(idaho_equip) = $50
+
+# $10,000 equipment bought in California (8.5% = $850 paid) -> credit capped at $650 -> net $0
+event use_date(ca_equip) = 2026-05-01 on 2026-05-01 attested by ca_equip
+event use_item_kind(ca_equip) = general on 2026-05-01 attested by ca_equip
+event use_purchase_price(ca_equip) = $10,000 on 2026-05-01 attested by ca_equip
+event use_other_jurisdiction_tax_paid(ca_equip) = $850 on 2026-05-01 attested by ca_equip
+expect use_other_jurisdiction_credit(ca_equip) = $650
+expect wa_use_tax(ca_equip) = $0
+
+# ---- Motor vehicles and 8% luxury vehicle use tax (RCW 82.12.020, 82.12.818)
+
+# Standard car under $100k: $45,000 - $10,000 trade-in = $35,000 -> 6.5% ($2,275) + 0.5% ($175) = $2,450
+event use_date(car_std) = 2026-04-10 on 2026-04-10 attested by car_std
+event use_item_kind(car_std) = motor_vehicle on 2026-04-10 attested by car_std
+event use_purchase_price(car_std) = $45,000 on 2026-04-10 attested by car_std
+event use_tradein_value(car_std) = $10,000 on 2026-04-10 attested by car_std
+expect use_base_state_tax(car_std) = $2,275
+expect use_additional_state_tax(car_std) = $175
+expect no use_luxury_vehicle_tax(car_std)
+expect wa_use_tax(car_std) = $2,450
+
+# FY 2026 luxury car with trade-in (Apr 2026, $100k deduction):
+# $140k price - $30k trade-in = $110k taxable value
+# Base 6.5% ($7,150) + additional 0.5% ($550) + luxury 8% on ($110k + $30k - $100k = $40k -> $3,200) = $10,900
+event use_date(lux_fy26) = 2026-04-15 on 2026-04-15 attested by lux_fy26
+event use_item_kind(lux_fy26) = motor_vehicle on 2026-04-15 attested by lux_fy26
+event use_purchase_price(lux_fy26) = $140,000 on 2026-04-15 attested by lux_fy26
+event use_tradein_value(lux_fy26) = $30,000 on 2026-04-15 attested by lux_fy26
+expect use_luxury_vehicle_tax(lux_fy26) = $3,200
+expect wa_use_tax(lux_fy26) = $10,900
+
+# FY 2027 luxury car (Aug 2026 -> $102,000 deduction):
+# $150k -> 6.5% ($9,750) + 0.5% ($750) + 8% on $48k ($3,840) = $14,340
+event use_date(lux_fy27) = 2026-08-15 on 2026-08-15 attested by lux_fy27
+event use_item_kind(lux_fy27) = motor_vehicle on 2026-08-15 attested by lux_fy27
+event use_purchase_price(lux_fy27) = $150,000 on 2026-08-15 attested by lux_fy27
+expect use_fiscal_year(lux_fy27) = 2027
+expect use_luxury_vehicle_tax(lux_fy27) = $3,840
+expect wa_use_tax(lux_fy27) = $14,340
+
+# Motor home during temporary luxury exemption (July 1 - Dec 31, 2026, RCW 82.12.818(3)(c)):
+# Also ineligible for 90-day moving exemption (RCW 82.12.0251(3)) -> 6.5% ($9,750) + 0.5% ($750) = $10,500
+event use_date(rv_fall26) = 2026-10-01 on 2026-10-01 attested by rv_fall26
+event use_item_kind(rv_fall26) = motor_home on 2026-10-01 attested by rv_fall26
+event use_purchase_price(rv_fall26) = $150,000 on 2026-10-01 attested by rv_fall26
+event use_prior_out_of_state_days(rv_fall26) = 120 on 2026-10-01 attested by rv_fall26
+expect no use_luxury_vehicle_tax(rv_fall26)
+expect wa_use_tax(rv_fall26) = $10,500
+
+# Same motor home in Feb 2027 (FY 2027 deduction $102,000, luxury exemption expired): $14,340
+event use_date(rv_feb27) = 2027-02-01 on 2027-02-01 attested by rv_feb27
+event use_item_kind(rv_feb27) = motor_home on 2027-02-01 attested by rv_feb27
+event use_purchase_price(rv_feb27) = $150,000 on 2027-02-01 attested by rv_feb27
+expect use_luxury_vehicle_tax(rv_feb27) = $3,840
+expect wa_use_tax(rv_feb27) = $14,340
+
+# Commercial vehicle > $100k ($180k): exempt from 8% luxury tax (82.12.818(3)(a)), owes 7% = $12,600
+event use_date(semi_truck) = 2026-08-01 on 2026-08-01 attested by semi_truck
+event use_item_kind(semi_truck) = commercial_motor_vehicle on 2026-08-01 attested by semi_truck
+event use_purchase_price(semi_truck) = $180,000 on 2026-08-01 attested by semi_truck
+expect no use_luxury_vehicle_tax(semi_truck)
+expect wa_use_tax(semi_truck) = $12,600
+
+# ---- Moving-to-WA 90-day prior-use exemption (RCW 82.12.0251(3))
+
+# Private car owned & used 120 days in Oregon before moving to WA -> exempt ($0)
+event use_date(mover_ok) = 2026-06-01 on 2026-06-01 attested by mover_ok
+event use_item_kind(mover_ok) = motor_vehicle on 2026-06-01 attested by mover_ok
+event use_purchase_price(mover_ok) = $30,000 on 2026-06-01 attested by mover_ok
+event use_prior_out_of_state_days(mover_ok) = 120 on 2026-06-01 attested by mover_ok
+expect wa_use_tax(mover_ok) = $0
+
+# Private car owned & used only 60 days before moving -> taxable: $30,000 * 7% = $2,100
+event use_date(mover_short) = 2026-06-01 on 2026-06-01 attested by mover_short
+event use_item_kind(mover_short) = motor_vehicle on 2026-06-01 attested by mover_short
+event use_purchase_price(mover_short) = $30,000 on 2026-06-01 attested by mover_short
+event use_prior_out_of_state_days(mover_short) = 60 on 2026-06-01 attested by mover_short
+expect wa_use_tax(mover_short) = $2,100
+
+# ---- Recreational vessel with trade-in (RCW 82.12.020(4)(a), 82.08.020(4)(a))
+
+# $100k boat with $40k trade-in -> 6.5% on $60k ($3,900) + 0.5% on $100k ($500) = $4,400
+event use_date(boat_use) = 2026-07-15 on 2026-07-15 attested by boat_use
+event use_item_kind(boat_use) = recreational_vessel on 2026-07-15 attested by boat_use
+event use_purchase_price(boat_use) = $100,000 on 2026-07-15 attested by boat_use
+event use_tradein_value(boat_use) = $40,000 on 2026-07-15 attested by boat_use
+expect wa_use_tax(boat_use) = $4,400
+
+# ---- Special valuation rules (RCW 82.12.010(7)(c), (7)(g), 82.12.0208(7)(a))
+
+# Temporary business crane in WA 90 days (<= 180): reasonable rental $8,000 -> 6.5% = $520
+event use_date(crane_90) = 2026-05-01 on 2026-05-01 attested by crane_90
+event use_item_kind(crane_90) = general on 2026-05-01 attested by crane_90
+event use_purchase_price(crane_90) = $100,000 on 2026-05-01 attested by crane_90
+event use_reasonable_rental_value(crane_90) = $8,000 on 2026-05-01 attested by crane_90
+event use_temporary_business_days(crane_90) = 90 on 2026-05-01 attested by crane_90
+expect wa_use_tax(crane_90) = $520
+
+# Same crane in WA 200 days (> 180): full purchase price $100,000 -> 6.5% = $6,500
+event use_date(crane_200) = 2026-05-01 on 2026-05-01 attested by crane_200
+event use_item_kind(crane_200) = general on 2026-05-01 attested by crane_200
+event use_purchase_price(crane_200) = $100,000 on 2026-05-01 attested by crane_200
+event use_reasonable_rental_value(crane_200) = $18,000 on 2026-05-01 attested by crane_200
+event use_temporary_business_days(crane_200) = 200 on 2026-05-01 attested by crane_200
+expect wa_use_tax(crane_200) = $6,500
+
+# Self-manufactured asphalt for public road construction: $200,000 * 105% = $210,000 -> 6.5% = $13,650
+event use_date(asphalt_job) = 2026-06-01 on 2026-06-01 attested by asphalt_job
+event use_item_kind(asphalt_job) = general on 2026-06-01 attested by asphalt_job
+event use_public_road_asphalt_cost(asphalt_job) = $200,000 on 2026-06-01 attested by asphalt_job
+expect use_taxable_value(asphalt_job) = $210,000
+expect wa_use_tax(asphalt_job) = $13,650
+
+# Concurrent multi-state software: $100,000 license, 25 of 100 users in WA -> $25,000 -> 6.5% = $1,625
+event use_date(saas_multi) = 2026-06-01 on 2026-06-01 attested by saas_multi
+event use_item_kind(saas_multi) = general on 2026-06-01 attested by saas_multi
+event use_purchase_price(saas_multi) = $100,000 on 2026-06-01 attested by saas_multi
+event use_wa_concurrent_users(saas_multi) = 25 on 2026-06-01 attested by saas_multi
+event use_total_concurrent_users(saas_multi) = 100 on 2026-06-01 attested by saas_multi
+expect use_taxable_value(saas_multi) = $25,000
+expect wa_use_tax(saas_multi) = $1,625
+
+# ---- Refinery fuel gas (RCW 82.12.0203) and brokered natural gas (RCW 82.12.022)
+
+# Refinery fuel gas 2026: $1,000,000 * 3.852% = $38,520
+event use_date(refinery_26) = 2026-06-01 on 2026-06-01 attested by refinery_26
+event use_item_kind(refinery_26) = refinery_fuel_gas on 2026-06-01 attested by refinery_26
+event use_comparable_retail_value(refinery_26) = $1,000,000 on 2026-06-01 attested by refinery_26
+expect wa_use_tax(refinery_26) = $38,520
+
+# Refinery fuel gas 2029 (post-automatic expiration): undecided
+event use_date(refinery_29) = 2029-06-01 on 2029-06-01 attested by refinery_29
+event use_item_kind(refinery_29) = refinery_fuel_gas on 2029-06-01 attested by refinery_29
+event use_comparable_retail_value(refinery_29) = $1,000,000 on 2029-06-01 attested by refinery_29
+expect undecided wa_use_tax(refinery_29)
+
+# Brokered natural gas 2026: $500,000 * 3.852% ($19,260) - $5,000 out-of-state gas tax = $14,260
+event use_date(gas_mill) = 2026-06-01 on 2026-06-01 attested by gas_mill
+event use_item_kind(gas_mill) = brokered_natural_gas on 2026-06-01 attested by gas_mill
+event use_purchase_price(gas_mill) = $500,000 on 2026-06-01 attested by gas_mill
+event use_other_jurisdiction_tax_paid(gas_mill) = $5,000 on 2026-06-01 attested by gas_mill
+expect wa_use_tax(gas_mill) = $14,260
+
+# Aluminum smelter brokered natural gas: exempt in 2026 ($0), taxable in 2027 ($19,260)
+event use_date(alum_26) = 2026-12-15 on 2026-12-15 attested by alum_26
+event use_item_kind(alum_26) = brokered_natural_gas on 2026-12-15 attested by alum_26
+event use_purchase_price(alum_26) = $500,000 on 2026-12-15 attested by alum_26
+event use_exemption(alum_26) = brokered_gas_aluminum_smelter on 2026-12-15 attested by alum_26
+expect wa_use_tax(alum_26) = $0
+
+event use_date(alum_27) = 2027-01-15 on 2027-01-15 attested by alum_27
+event use_item_kind(alum_27) = brokered_natural_gas on 2027-01-15 attested by alum_27
+event use_purchase_price(alum_27) = $500,000 on 2027-01-15 attested by alum_27
+event use_exemption(alum_27) = brokered_gas_aluminum_smelter on 2027-01-15 attested by alum_27
+expect wa_use_tax(alum_27) = $19,260
