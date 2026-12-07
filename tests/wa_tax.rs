@@ -254,6 +254,92 @@ event put_state_avg_electric_rate(pud, 2026) = 10 on 2026-12-31 attested by pud
 }
 
 #[test]
+fn wa_use_tax_luxury_vehicles_credits_and_gas() {
+    let mut m = eval(r#"
+ledger test "WA use tax: luxury motor vehicle, motor home temporary exemption, out-of-state credit, and brokered gas"
+use rules.wa.rcw82_12
+
+# FY 2026 luxury car with trade-in: $140k - $30k = $110k -> 6.5% ($7,150) + 0.5% ($550) + 8% on $40k ($3,200) = $10,900
+event use_date(lux) = 2026-04-15 on 2026-04-15 attested by lux
+event use_item_kind(lux) = motor_vehicle on 2026-04-15 attested by lux
+event use_purchase_price(lux) = $140,000 on 2026-04-15 attested by lux
+event use_tradein_value(lux) = $30,000 on 2026-04-15 attested by lux
+
+# Motor home Oct 2026: exempt from 8% luxury tax (82.12.818(3)(c)) -> 7% * $150k = $10,500
+event use_date(rv) = 2026-10-01 on 2026-10-01 attested by rv
+event use_item_kind(rv) = motor_home on 2026-10-01 attested by rv
+event use_purchase_price(rv) = $150,000 on 2026-10-01 attested by rv
+
+# Idaho equipment with 6% credit: $10k * 6.5% ($650) - $600 = $50
+event use_date(equip) = 2026-05-01 on 2026-05-01 attested by equip
+event use_item_kind(equip) = general on 2026-05-01 attested by equip
+event use_purchase_price(equip) = $10,000 on 2026-05-01 attested by equip
+event use_other_jurisdiction_tax_paid(equip) = $600 on 2026-05-01 attested by equip
+
+# Brokered natural gas: $500k * 3.852% ($19,260) - $5,000 other-state tax = $14,260
+event use_date(gas) = 2026-06-01 on 2026-06-01 attested by gas
+event use_item_kind(gas) = brokered_natural_gas on 2026-06-01 attested by gas
+event use_purchase_price(gas) = $500,000 on 2026-06-01 attested by gas
+event use_other_jurisdiction_tax_paid(gas) = $5,000 on 2026-06-01 attested by gas
+"#);
+    assert_eq!(value(&mut m, "use_luxury_vehicle_tax", &[s("lux")]), Holds::Value(usd("3200")));
+    assert_eq!(value(&mut m, "wa_use_tax", &[s("lux")]), Holds::Value(usd("10900")));
+    assert_eq!(value(&mut m, "wa_use_tax", &[s("rv")]), Holds::Value(usd("10500")));
+    assert_eq!(value(&mut m, "wa_use_tax", &[s("equip")]), Holds::Value(usd("50")));
+    assert_eq!(value(&mut m, "wa_use_tax", &[s("gas")]), Holds::Value(usd("14260")));
+}
+
+#[test]
+fn wa_leasehold_excise_tax_splits_credits_and_exemptions() {
+    let mut m = eval(r#"
+ledger test "WA leasehold excise tax: 12.84% rate, city/county credit split, product lease, and state university credit"
+use rules.wa.rcw82_29a
+
+# Port lease $100k with 6% county and 4% city -> city $4k, county $2k, state $6,840, total $12,840
+event let_cash_rent(port, 2026) = $100,000 on 2026-12-31 attested by port
+event let_county_rate(port, 2026) = 6% on 2026-12-31 attested by port
+event let_city_rate(port, 2026) = 4% on 2026-12-31 attested by port
+
+# Product lease $10k -> gross $1,284 - 33% credit ($423.72) = $860.28
+event let_cash_rent(farm, 2026) = $10,000 on 2026-12-31 attested by farm
+event let_product_lease(farm, 2026) on 2026-12-31 attested by farm
+
+# State university parcel $20M, $2M rent, $9/$1k levy -> gross $256,800 capped to $180,000
+event let_cash_rent(univ, 2026) = $2,000,000 on 2026-12-31 attested by univ
+event let_state_university_parcel(univ, 2026) on 2026-12-31 attested by univ
+event let_parcel_market_value(univ, 2026) = $20,000,000 on 2026-12-31 attested by univ
+event let_consolidated_levy_per_1000(univ, 2026) = 9 on 2026-12-31 attested by univ
+"#);
+    assert_eq!(value(&mut m, "let_city_tax_share", &[s("port"), int(2026)]), Holds::Value(usd("4000")));
+    assert_eq!(value(&mut m, "let_county_tax_share", &[s("port"), int(2026)]), Holds::Value(usd("2000")));
+    assert_eq!(value(&mut m, "let_state_tax_share", &[s("port"), int(2026)]), Holds::Value(usd("6840")));
+    assert_eq!(value(&mut m, "wa_leasehold_excise_tax", &[s("port"), int(2026)]), Holds::Value(usd("12840")));
+    assert_eq!(value(&mut m, "wa_leasehold_excise_tax", &[s("farm"), int(2026)]), Holds::Value(usd("860.28")));
+    assert_eq!(value(&mut m, "wa_leasehold_excise_tax", &[s("univ"), int(2026)]), Holds::Value(usd("180000")));
+}
+
+#[test]
+fn wa_local_reet_buyer_seller_split_and_combined() {
+    let mut m = eval(r#"
+ledger test "WA local REET (ch. 82.46) integrated with state REET (ch. 82.45)"
+use rules.wa.rcw82_46
+
+# $1M San Juan County sale: REET 1 (0.25%) + REET 2 (0.25%) + 1% conservation (buyer) + 0.5% housing (50/50)
+event reet_sale_date(sj) = 2026-07-01 on 2026-07-01 attested by sj
+event reet_consideration(sj) = $1,000,000 on 2026-07-01 attested by sj
+event local_reet1_rate(sj) = 0.25% on 2026-07-01 attested by sj
+event local_reet2_rate(sj) = 0.25% on 2026-07-01 attested by sj
+event local_reet_conservation_rate(sj) = 1% on 2026-07-01 attested by sj
+event local_reet_affordable_housing_imposed(sj) on 2026-07-01 attested by sj
+event local_reet_conservation_max_by_2003(sj) on 2026-07-01 attested by sj
+"#);
+    assert_eq!(value(&mut m, "wa_local_reet_seller", &[s("sj")]), Holds::Value(usd("7500")));
+    assert_eq!(value(&mut m, "wa_local_reet_buyer", &[s("sj")]), Holds::Value(usd("12500")));
+    assert_eq!(value(&mut m, "wa_local_real_estate_excise_tax", &[s("sj")]), Holds::Value(usd("20000")));
+    assert_eq!(value(&mut m, "wa_combined_real_estate_excise_tax", &[s("sj")]), Holds::Value(usd("31855")));
+}
+
+#[test]
 fn wa_site_presets_all_evaluate_to_expected_tax() {
     let code: Json = serde_json::from_str(&std::fs::read_to_string(root().join("site/state/wa/code.json")).unwrap()).unwrap();
     let presets: Json = serde_json::from_str(&std::fs::read_to_string(root().join("site/state/wa/presets.json")).unwrap()).unwrap();

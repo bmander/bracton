@@ -361,5 +361,132 @@
       {"pred": "put_exempt_schedule", "pattern": ["you", "2026", "water_distribution"]},
       {"pred": "put_clean_vehicle_incremental_cost", "pattern": ["you", "2026"]}
     ]
+  },
+  {
+    "name": "wa-use-luxury-car-fy26",
+    "label": "$140,000 out-of-state car with $30k trade-in — 6.5% + 0.5% + 8% luxury tax (FY 2026)",
+    "status": "use tax (RCW 82.12)",
+    "tax": "$10,900",
+    "goal": {"pred": "wa_use_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "use_date", "args": ["you"], "value": "2026-04-15", "stub": false, "shown": "use_date(you)"},
+      {"pred": "use_item_kind", "args": ["you"], "value": "motor_vehicle", "stub": false, "shown": "use_item_kind(you)"},
+      {"pred": "use_purchase_price", "args": ["you"], "value": "$140,000", "stub": false, "shown": "use_purchase_price(you)"},
+      {"pred": "use_tradein_value", "args": ["you"], "value": "$30,000", "stub": false, "shown": "use_tradein_value(you)"}
+    ],
+    "denied": [
+      {"pred": "use_exemption", "pattern": ["you"]},
+      {"pred": "use_prior_out_of_state_days", "pattern": ["you"]},
+      {"pred": "use_comparable_retail_value", "pattern": ["you"]},
+      {"pred": "use_reasonable_rental_value", "pattern": ["you"]},
+      {"pred": "use_public_road_asphalt_cost", "pattern": ["you"]},
+      {"pred": "use_wa_concurrent_users", "pattern": ["you"]}
+    ]
+  },
+  {
+    "name": "wa-use-idaho-credit-2026",
+    "label": "$10,000 equipment bought in Idaho (6% paid) — RCW 82.12.035 credit (2026)",
+    "status": "use tax (RCW 82.12)",
+    "tax": "$50",
+    "goal": {"pred": "wa_use_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "use_date", "args": ["you"], "value": "2026-05-01", "stub": false, "shown": "use_date(you)"},
+      {"pred": "use_item_kind", "args": ["you"], "value": "general", "stub": false, "shown": "use_item_kind(you)"},
+      {"pred": "use_purchase_price", "args": ["you"], "value": "$10,000", "stub": false, "shown": "use_purchase_price(you)"},
+      {"pred": "use_other_jurisdiction_tax_paid", "args": ["you"], "value": "$600", "stub": false, "shown": "use_other_jurisdiction_tax_paid(you)"}
+    ],
+    "denied": [
+      {"pred": "use_exemption", "pattern": ["you"]},
+      {"pred": "use_prior_out_of_state_days", "pattern": ["you"]},
+      {"pred": "use_comparable_retail_value", "pattern": ["you"]},
+      {"pred": "use_reasonable_rental_value", "pattern": ["you"]},
+      {"pred": "use_public_road_asphalt_cost", "pattern": ["you"]},
+      {"pred": "use_wa_concurrent_users", "pattern": ["you"]}
+    ]
+  },
+  {
+    "name": "wa-let-port-lease-2026",
+    "label": "Commercial port lease, $100,000 annual rent — 12.84% combined (2026)",
+    "status": "leasehold excise tax (RCW 82.29A)",
+    "tax": "$12,840",
+    "goal": {"pred": "wa_leasehold_excise_tax", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "let_cash_rent", "args": ["you", "2026"], "value": "$100,000", "stub": false, "shown": "let_cash_rent(you, 2026)"}
+    ],
+    "denied": [
+      {"pred": "let_hanford_sublease", "pattern": ["you", "2026"]},
+      {"pred": "let_dor_established_rent", "pattern": ["you", "2026"]},
+      {"pred": "let_exemption", "pattern": ["you", "2026"]},
+      {"pred": "let_continuous_days", "pattern": ["you", "2026"]},
+      {"pred": "let_indian_trust_land", "pattern": ["you", "2026"]},
+      {"pred": "let_public_lands_affordable_housing", "pattern": ["you", "2026"]},
+      {"pred": "let_product_lease", "pattern": ["you", "2026"]},
+      {"pred": "let_state_university_parcel", "pattern": ["you", "2026"]}
+    ]
+  },
+  {
+    "name": "wa-let-product-lease-2026",
+    "label": "Agricultural product lease, $10,000 rent with 33% credit (2026)",
+    "status": "leasehold excise tax (RCW 82.29A)",
+    "tax": "$860.28",
+    "goal": {"pred": "wa_leasehold_excise_tax", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "let_cash_rent", "args": ["you", "2026"], "value": "$10,000", "stub": false, "shown": "let_cash_rent(you, 2026)"},
+      {"pred": "let_product_lease", "args": ["you", "2026"], "value": null, "stub": false, "shown": "let_product_lease(you, 2026)"}
+    ],
+    "denied": [
+      {"pred": "let_hanford_sublease", "pattern": ["you", "2026"]},
+      {"pred": "let_dor_established_rent", "pattern": ["you", "2026"]},
+      {"pred": "let_exemption", "pattern": ["you", "2026"]},
+      {"pred": "let_continuous_days", "pattern": ["you", "2026"]},
+      {"pred": "let_indian_trust_land", "pattern": ["you", "2026"]},
+      {"pred": "let_public_lands_affordable_housing", "pattern": ["you", "2026"]},
+      {"pred": "let_state_university_parcel", "pattern": ["you", "2026"]}
+    ]
+  },
+  {
+    "name": "wa-local-reet-sanjuan-1m-2026",
+    "label": "$1,000,000 San Juan County sale — REET 1/2 + 1% conservation + 0.5% housing (2026)",
+    "status": "local REET (RCW 82.46)",
+    "tax": "$20,000",
+    "goal": {"pred": "wa_local_real_estate_excise_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "reet_sale_date", "args": ["you"], "value": "2026-07-01", "stub": false, "shown": "reet_sale_date(you)"},
+      {"pred": "reet_consideration", "args": ["you"], "value": "$1,000,000", "stub": false, "shown": "reet_consideration(you)"},
+      {"pred": "local_reet1_rate", "args": ["you"], "value": "0.0025", "stub": false, "shown": "local_reet1_rate(you)"},
+      {"pred": "local_reet2_rate", "args": ["you"], "value": "0.0025", "stub": false, "shown": "local_reet2_rate(you)"},
+      {"pred": "local_reet_conservation_rate", "args": ["you"], "value": "0.01", "stub": false, "shown": "local_reet_conservation_rate(you)"},
+      {"pred": "local_reet_affordable_housing_imposed", "args": ["you"], "value": null, "stub": false, "shown": "local_reet_affordable_housing_imposed(you)"},
+      {"pred": "local_reet_conservation_max_by_2003", "args": ["you"], "value": null, "stub": false, "shown": "local_reet_conservation_max_by_2003(you)"}
+    ],
+    "denied": [
+      {"pred": "reet_controlling_interest_transfer", "pattern": ["you"]},
+      {"pred": "reet_exclusion", "pattern": ["you"]},
+      {"pred": "reet_true_fair_value", "pattern": ["you"]},
+      {"pred": "local_reet2_noncompliance_notice", "pattern": ["you"]},
+      {"pred": "local_reet_county_conservation_acquisition", "pattern": ["you"]},
+      {"pred": "local_reet_affordable_housing_buyer_share", "pattern": ["you"]}
+    ]
+  },
+  {
+    "name": "wa-combined-reet-seattle-600k-2026",
+    "label": "$600,000 Seattle home sale — state ($6,735) + local 0.50% ($3,000) REET (2026)",
+    "status": "combined REET (RCW 82.45 + 82.46)",
+    "tax": "$9,735",
+    "goal": {"pred": "wa_combined_real_estate_excise_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "reet_sale_date", "args": ["you"], "value": "2026-06-15", "stub": false, "shown": "reet_sale_date(you)"},
+      {"pred": "reet_consideration", "args": ["you"], "value": "$600,000", "stub": false, "shown": "reet_consideration(you)"},
+      {"pred": "local_reet1_rate", "args": ["you"], "value": "0.0025", "stub": false, "shown": "local_reet1_rate(you)"},
+      {"pred": "local_reet2_rate", "args": ["you"], "value": "0.0025", "stub": false, "shown": "local_reet2_rate(you)"}
+    ],
+    "denied": [
+      {"pred": "reet_controlling_interest_transfer", "pattern": ["you"]},
+      {"pred": "reet_exclusion", "pattern": ["you"]},
+      {"pred": "reet_true_fair_value", "pattern": ["you"]},
+      {"pred": "reet_agricultural_or_timberland", "pattern": ["you"]},
+      {"pred": "local_reet2_noncompliance_notice", "pattern": ["you"]},
+      {"pred": "local_reet_affordable_housing_imposed", "pattern": ["you"]}
+    ]
   }
 ]

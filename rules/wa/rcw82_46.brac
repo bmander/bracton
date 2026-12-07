@@ -1,0 +1,230 @@
+public rcw82_46 "Washington local real estate excise tax: chapter 82.46 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.46 RCW, local county and city real estate excise taxes (REET 1, REET 2, in-lieu
+# local REET, conservation area REET, and affordable housing REET), as printed in the 2026 Revised
+# Code of Washington (Title 82, pages 1169 to 1179).
+#
+# Per RCW 82.46.090, chapter 82.46 RCW incorporates the definitions, taxable occurrences, selling
+# price, and exclusions of chapter 82.45 RCW (rules.wa.rcw82_45).
+#
+# What is decided:
+#   - REET 1 (82.46.010(2)): county (unincorporated) or city excise tax up to 0.25 percent of the
+#     selling price, obligation of the seller (82.46.050);
+#   - in-lieu additional REET (82.46.010(3)): up to 0.5 percent of the selling price imposed in
+#     lieu of the RCW 82.14.030(2) second-half local sales tax, obligation of the seller;
+#   - REET 2 (82.46.035(2), (8)): additional county or city excise tax up to 0.25 percent of the
+#     selling price for GMA-planning jurisdictions, temporarily rescinded during a governor's
+#     notice of noncompliance under RCW 36.70A.340, obligation of the seller;
+#   - conservation area REET (82.46.070(1)): voter-approved county tax up to 1.0 percent of the
+#     selling price, obligation of the purchaser (82.46.070(1)(a)), exempt when the county
+#     acquires a conservation area (82.46.070(1)(b));
+#   - affordable housing REET (82.46.075(1), (3), (5)): voter-approved 0.5 percent county tax
+#     (only for counties that imposed the maximum 82.46.070 tax by January 1, 2003), allocated
+#     between purchaser and seller with at least one-half as the purchaser's obligation;
+#   - county treasurer collection fee (82.46.030(1)): 1 percent of local REET proceeds retained
+#     for the county current expense fund;
+#   - combined state (chapter 82.45 RCW) plus local (chapter 82.46 RCW) real estate excise tax.
+#
+# Not encoded: capital-project spending ceilings for maintenance/operations (82.46.015, 82.46.037),
+# homelessness/affordable housing revenue caps (82.46.035(6)), referendum procedures (82.46.021),
+# and 60-day county treasurer notice requirements (82.46.080).
+
+use rules.wa.rcw82_45
+
+link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
+link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.46"
+
+types Sale: party, Amount: USD, Rate: number
+
+# ---- what the seller or buyer states about local REET ordinances in effect
+
+fact local_reet1_rate(Sale) = Rate
+    "local REET 1 rate imposed by the county (unincorporated) or city under RCW 82.46.010(2) (maximum 0.25%)"
+    asks "What local REET 1 rate (up to 0.25%) applies where the property in {Sale} is located?" or "0.25%"
+    attested by Sale
+fact local_reet_in_lieu_rate(Sale) = Rate
+    "local REET rate imposed in lieu of the RCW 82.14.030(2) optional sales tax under RCW 82.46.010(3) (maximum 0.5%)"
+    asks "Does a local in-lieu REET rate under RCW 82.46.010(3) (up to 0.5%) apply to {Sale}?" or "None"
+    attested by Sale
+fact local_reet_imposes_82_14_030_2(Sale)
+    "the county or city imposes the optional second-half local sales tax under RCW 82.14.030(2), making it ineligible for RCW 82.46.010(3) in-lieu REET"
+    asks "Does the county or city for {Sale} impose the RCW 82.14.030(2) local sales tax?" or "No"
+    attested by Sale
+fact local_reet2_rate(Sale) = Rate
+    "local REET 2 rate imposed by a GMA-planning county or city under RCW 82.46.035(2) (maximum 0.25%)"
+    asks "What local REET 2 rate (up to 0.25%) applies where the property in {Sale} is located?" or "None"
+    attested by Sale
+fact local_reet2_noncompliance_notice(Sale)
+    "a governor's notice of GMA noncompliance under RCW 36.70A.340 is in effect, temporarily rescinding REET 2 authority (RCW 82.46.035(8))"
+    asks "Is the jurisdiction for {Sale} under an active governor's notice of GMA noncompliance rescinding REET 2?" or "No"
+    attested by Sale
+fact local_reet_conservation_rate(Sale) = Rate
+    "voter-approved county conservation area REET rate under RCW 82.46.070(1) (maximum 1.0%, paid by purchaser)"
+    asks "What county conservation area REET rate (up to 1.0%, paid by buyer) applies to {Sale}?" or "None"
+    attested by Sale
+fact local_reet_county_conservation_acquisition(Sale)
+    "the sale is an acquisition of conservation areas by the county, exempt from RCW 82.46.070 conservation area REET (RCW 82.46.070(1)(b))"
+    asks "Is {Sale} an acquisition of conservation areas by the county?" or "No"
+    attested by Sale
+fact local_reet_affordable_housing_imposed(Sale)
+    "the county imposes the voter-approved 0.5% affordable housing REET under RCW 82.46.075(1)"
+    asks "Does the county for {Sale} impose the 0.5% affordable housing REET under RCW 82.46.075?" or "No"
+    attested by Sale
+fact local_reet_conservation_max_by_2003(Sale)
+    "the county imposed the maximum 1.0% conservation area REET by January 1, 2003, as required for RCW 82.46.075(5)"
+    asks "Did the county for {Sale} impose the maximum 1.0% conservation REET by January 1, 2003?" or "No"
+    attested by Sale
+fact local_reet_affordable_housing_buyer_share(Sale) = Rate
+    "portion of the 0.5% affordable housing REET assigned to the purchaser by county ordinance (must be at least 50% per RCW 82.46.075(3))"
+    asks "What share (at least 50%) of the RCW 82.46.075 affordable housing REET is assigned to the purchaser in {Sale}?" or "50%"
+    attested by Sale
+
+# ---- what the chapter works out
+
+term local_reet1_tax(Sale) = Amount
+    "REET 1 local tax under RCW 82.46.010(2) (seller's obligation)"
+term local_reet_in_lieu_tax(Sale) = Amount
+    "in-lieu additional local REET under RCW 82.46.010(3) (seller's obligation)"
+term local_reet2_tax(Sale) = Amount
+    "REET 2 local tax under RCW 82.46.035(2) (seller's obligation)"
+term local_reet_conservation_tax(Sale) = Amount
+    "county conservation area REET under RCW 82.46.070(1) (purchaser's obligation)"
+term local_reet_affordable_housing_tax(Sale) = Amount
+    "county affordable housing REET (0.5%) under RCW 82.46.075"
+term local_reet_affordable_housing_buyer_tax(Sale) = Amount
+    "purchaser's share (at least 50%) of affordable housing REET under RCW 82.46.075(3)"
+term local_reet_affordable_housing_seller_tax(Sale) = Amount
+    "seller's share of affordable housing REET under RCW 82.46.075(3)"
+term wa_local_reet_seller(Sale) = Amount
+    "total local real estate excise tax owed by the seller under chapter 82.46 RCW"
+term wa_local_reet_buyer(Sale) = Amount
+    "total local real estate excise tax owed by the purchaser under chapter 82.46 RCW"
+term wa_local_real_estate_excise_tax(Sale) = Amount
+    "total local real estate excise tax (seller + purchaser) under chapter 82.46 RCW"
+term local_reet_treasurer_fee(Sale) = Amount
+    "1 percent county treasurer collection fee placed in county current expense fund (RCW 82.46.030(1))"
+term wa_combined_real_estate_excise_tax(Sale) = Amount
+    "combined Washington state (ch. 82.45 RCW) and local (ch. 82.46 RCW) real estate excise tax"
+
+# ---- REET 1, in-lieu REET, and REET 2 (seller's obligations)
+
+rule 82.46.010(2)-reet1 "REET 1: county or city excise tax up to 0.25% of selling price"
+    cites 82.46.010(2) "at a rate not exceeding 0.25 percent of the selling price."
+    cites 82.46.010(4) "must be collected from persons who are taxable by the state under chapter 82.45 RCW"
+    cites 82.46.090(1) "The taxes imposed under this chapter shall be imposed in the same manner and on the same occurrences, and are subject to the same conditions, as the taxes under chapter 82.45 RCW."
+    local_reet1_tax(S) = cents(Price * min(0.25%, max(0%, R)))
+    when
+        reet_taxable_sale(S)
+        reet_selling_price(S) = Price
+        local_reet1_rate(S) = R
+        R > 0%
+
+rule 82.46.010(3)-in-lieu "in-lieu local REET up to 0.5% when jurisdiction does not impose RCW 82.14.030(2) sales tax"
+    cites 82.46.010(3) "In lieu of imposing the tax authorized in RCW 82.14.030(2), the legislative authority of any county or any city may impose an additional excise tax on each sale of real property"
+    cites 82.46.010(3) "at a rate not exceeding 0.5 percent of the selling price."
+    local_reet_in_lieu_tax(S) = cents(Price * min(0.5%, max(0%, R)))
+    when
+        reet_taxable_sale(S)
+        reet_selling_price(S) = Price
+        not local_reet_imposes_82_14_030_2(S)
+        local_reet_in_lieu_rate(S) = R
+        R > 0%
+
+rule 82.46.035(2)-reet2 "REET 2: additional GMA county/city excise tax up to 0.25%, unless rescinded for noncompliance"
+    cites 82.46.035(2) "may impose an additional excise tax on each sale of real property"
+    cites 82.46.035(2) "at a rate not exceeding 0.25 percent of the selling price."
+    cites 82.46.035(8) "the county or city's authority to impose the additional excise tax under this section is temporarily rescinded"
+    local_reet2_tax(S) = cents(Price * min(0.25%, max(0%, R)))
+    when
+        reet_taxable_sale(S)
+        reet_selling_price(S) = Price
+        not local_reet2_noncompliance_notice(S)
+        local_reet2_rate(S) = R
+        R > 0%
+
+# ---- conservation area REET (buyer's obligation) and affordable housing REET (shared)
+
+rule 82.46.070(1)-conservation "county conservation area REET up to 1.0% of selling price (buyer's obligation, exempt for county acquisitions)"
+    cites 82.46.070(1) "at a rate not to exceed one percent of the selling price."
+    cites 82.46.070(1)(a) "The tax shall be the obligation of the purchaser"
+    cites 82.46.070(1)(b) "The tax does not apply to the acquisition of conservation areas by the county."
+    local_reet_conservation_tax(S) = cents(Price * min(1%, max(0%, R)))
+    when
+        reet_taxable_sale(S)
+        reet_selling_price(S) = Price
+        not local_reet_county_conservation_acquisition(S)
+        local_reet_conservation_rate(S) = R
+        R > 0%
+
+rule 82.46.075(1)-affordable-housing "county affordable housing REET: 0.5% of selling price (requires max 82.46.070 tax by Jan 1, 2003)"
+    cites 82.46.075(1) "at the rate of one-half of one percent of the selling price."
+    cites 82.46.075(5) "No tax may be imposed under this section unless the county imposes a tax under RCW 82.46.070 at the maximum rate and the tax was imposed by January 1, 2003."
+    local_reet_affordable_housing_tax(S) = cents(Price * 0.5%)
+    when
+        reet_taxable_sale(S)
+        reet_selling_price(S) = Price
+        local_reet_affordable_housing_imposed(S)
+        local_reet_conservation_max_by_2003(S)
+        local_reet_conservation_rate(S) = ConsR
+        ConsR >= 1%
+
+rule 82.46.075(3)-ah-buyer-stated "purchaser's share of affordable housing REET (at least 50% of the 0.5% tax)"
+    cites 82.46.075(3) "with at least one-half of the obligation being that of the purchaser."
+    local_reet_affordable_housing_buyer_tax(S) = cents(Tax * min(100%, max(50%, Share)))
+    when
+        local_reet_affordable_housing_tax(S) = Tax
+        local_reet_affordable_housing_buyer_share(S) = Share
+
+rule 82.46.075(3)-ah-buyer-default "default 50% purchaser share of affordable housing REET when county split is not stated"
+    cites 82.46.075(3) "with at least one-half of the obligation being that of the purchaser."
+    local_reet_affordable_housing_buyer_tax(S) = cents(Tax * 50%)
+    when
+        local_reet_affordable_housing_tax(S) = Tax
+        not local_reet_affordable_housing_buyer_share(S) = _
+
+rule 82.46.075(3)-ah-seller "seller's remainder share of affordable housing REET"
+    cites 82.46.075(3) "the tax shall be the obligation of both the purchaser and the seller"
+    local_reet_affordable_housing_seller_tax(S) = max($0, Tax - BuyerTax)
+    when
+        local_reet_affordable_housing_tax(S) = Tax
+        local_reet_affordable_housing_buyer_tax(S) = BuyerTax
+
+# ---- seller, buyer, total local REET, treasurer fee, and combined state + local REET
+
+rule 82.46.050-seller-total "total local REET owed by the seller"
+    cites 82.46.050 "The taxes levied under this chapter are the obligation of the seller"
+    wa_local_reet_seller(S) = R1 + InLieu + R2 + AhSeller
+    when
+        reet_sale_date(S) = _
+        R1 = sum of local_reet1_tax(S)
+        InLieu = sum of local_reet_in_lieu_tax(S)
+        R2 = sum of local_reet2_tax(S)
+        AhSeller = sum of local_reet_affordable_housing_seller_tax(S)
+
+rule 82.46.070-buyer-total "total local REET owed by the purchaser"
+    cites 82.46.070(1)(a) "The tax shall be the obligation of the purchaser"
+    wa_local_reet_buyer(S) = Cons + AhBuyer
+    when
+        reet_sale_date(S) = _
+        Cons = sum of local_reet_conservation_tax(S)
+        AhBuyer = sum of local_reet_affordable_housing_buyer_tax(S)
+
+rule 82.46-total-local "total local real estate excise tax (seller + purchaser)"
+    cites 82.46.060 "Any taxes imposed under this chapter or RCW 82.46.070 shall be paid to and collected by the treasurer of the county"
+    wa_local_real_estate_excise_tax(S) = Seller + Buyer
+    when
+        wa_local_reet_seller(S) = Seller
+        wa_local_reet_buyer(S) = Buyer
+
+rule 82.46.030(1)-treasurer-fee "county treasurer retains 1 percent of local REET proceeds for collection costs"
+    cites 82.46.030(1) "The county treasurer shall place one percent of the proceeds of the taxes imposed under this chapter in the county current expense fund to defray costs of collection."
+    local_reet_treasurer_fee(S) = cents(Local * 1%)
+    when
+        wa_local_real_estate_excise_tax(S) = Local
+        Local > $0
+
+rule 82.46-combined "combined Washington state (ch. 82.45 RCW) and local (ch. 82.46 RCW) real estate excise tax"
+    cites 82.46.090(1) "The taxes imposed under this chapter shall be imposed in the same manner and on the same occurrences, and are subject to the same conditions, as the taxes under chapter 82.45 RCW."
+    wa_combined_real_estate_excise_tax(S) = StateTax + LocalTax
+    when
+        wa_real_estate_excise_tax(S) = StateTax
+        wa_local_real_estate_excise_tax(S) = LocalTax

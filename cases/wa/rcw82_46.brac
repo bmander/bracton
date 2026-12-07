@@ -1,0 +1,108 @@
+case rcw82_46 "Chapter 82.46 RCW: Washington local real estate excise taxes"
+# Hand-worked cases from chapter 82.46 RCW (2026 edition), integrated with chapter 82.45 RCW.
+
+use rules.wa.rcw82_46
+
+# ---- Standard GMA city sale (e.g., Seattle: REET 1 0.25% + REET 2 0.25% = 0.50% seller)
+
+# $600,000 home sale in 2026:
+# State REET (ch. 82.45): $525k*1.1% ($5,775) + $75k*1.28% ($960) = $6,735
+# Local REET (ch. 82.46): 0.25% ($1,500) + 0.25% ($1,500) = $3,000 seller, $0 buyer
+# Treasurer 1% collection fee = $30; combined state + local REET = $9,735
+event reet_sale_date(seattle_home) = 2026-06-15 on 2026-06-15 attested by seattle_home
+event reet_consideration(seattle_home) = $600,000 on 2026-06-15 attested by seattle_home
+event local_reet1_rate(seattle_home) = 0.25% on 2026-06-15 attested by seattle_home
+event local_reet2_rate(seattle_home) = 0.25% on 2026-06-15 attested by seattle_home
+expect local_reet1_tax(seattle_home) = $1,500
+expect local_reet2_tax(seattle_home) = $1,500
+expect wa_local_reet_seller(seattle_home) = $3,000
+expect wa_local_reet_buyer(seattle_home) = $0
+expect wa_local_real_estate_excise_tax(seattle_home) = $3,000
+expect local_reet_treasurer_fee(seattle_home) = $30
+expect wa_combined_real_estate_excise_tax(seattle_home) = $9,735
+
+# ---- San Juan County style sale: REET 1 + REET 2 + 1.0% conservation (buyer) + 0.5% affordable housing (50/50 split)
+
+# $1,000,000 sale in 2026:
+# State REET: $525k*1.1% ($5,775) + $475k*1.28% ($6,080) = $11,855
+# Local REET:
+#   REET 1 (0.25%): $2,500 (seller)
+#   REET 2 (0.25%): $2,500 (seller)
+#   Conservation area (1.0%): $10,000 (buyer)
+#   Affordable housing (0.5% = $5,000): $2,500 buyer (50%) + $2,500 seller (50%)
+# Total seller local = $7,500; total buyer local = $12,500; total local = $20,000; combined = $31,855
+event reet_sale_date(sanjuan) = 2026-07-01 on 2026-07-01 attested by sanjuan
+event reet_consideration(sanjuan) = $1,000,000 on 2026-07-01 attested by sanjuan
+event local_reet1_rate(sanjuan) = 0.25% on 2026-07-01 attested by sanjuan
+event local_reet2_rate(sanjuan) = 0.25% on 2026-07-01 attested by sanjuan
+event local_reet_conservation_rate(sanjuan) = 1% on 2026-07-01 attested by sanjuan
+event local_reet_affordable_housing_imposed(sanjuan) on 2026-07-01 attested by sanjuan
+event local_reet_conservation_max_by_2003(sanjuan) on 2026-07-01 attested by sanjuan
+expect local_reet_conservation_tax(sanjuan) = $10,000
+expect local_reet_affordable_housing_buyer_tax(sanjuan) = $2,500
+expect local_reet_affordable_housing_seller_tax(sanjuan) = $2,500
+expect wa_local_reet_seller(sanjuan) = $7,500
+expect wa_local_reet_buyer(sanjuan) = $12,500
+expect wa_local_real_estate_excise_tax(sanjuan) = $20,000
+expect wa_combined_real_estate_excise_tax(sanjuan) = $31,855
+
+# ---- Affordable housing buyer share floor (RCW 82.46.075(3)): buyer must pay at least 50%
+
+# County ordinance specifying 80% buyer / 20% seller on $1,000,000 -> buyer $4,000, seller $1,000
+event reet_sale_date(ah_80pct) = 2026-07-01 on 2026-07-01 attested by ah_80pct
+event reet_consideration(ah_80pct) = $1,000,000 on 2026-07-01 attested by ah_80pct
+event local_reet_conservation_rate(ah_80pct) = 1% on 2026-07-01 attested by ah_80pct
+event local_reet_affordable_housing_imposed(ah_80pct) on 2026-07-01 attested by ah_80pct
+event local_reet_conservation_max_by_2003(ah_80pct) on 2026-07-01 attested by ah_80pct
+event local_reet_affordable_housing_buyer_share(ah_80pct) = 80% on 2026-07-01 attested by ah_80pct
+expect local_reet_affordable_housing_buyer_tax(ah_80pct) = $4,000
+expect local_reet_affordable_housing_seller_tax(ah_80pct) = $1,000
+
+# ---- GMA noncompliance rescinds REET 2 (RCW 82.46.035(8))
+
+event reet_sale_date(noncomp) = 2026-08-01 on 2026-08-01 attested by noncomp
+event reet_consideration(noncomp) = $500,000 on 2026-08-01 attested by noncomp
+event local_reet1_rate(noncomp) = 0.25% on 2026-08-01 attested by noncomp
+event local_reet2_rate(noncomp) = 0.25% on 2026-08-01 attested by noncomp
+event local_reet2_noncompliance_notice(noncomp) on 2026-08-01 attested by noncomp
+expect local_reet1_tax(noncomp) = $1,250
+expect no local_reet2_tax(noncomp)
+expect wa_local_real_estate_excise_tax(noncomp) = $1,250
+
+# ---- County acquisition of conservation area exempt from RCW 82.46.070 (RCW 82.46.070(1)(b))
+
+event reet_sale_date(county_cons) = 2026-08-01 on 2026-08-01 attested by county_cons
+event reet_consideration(county_cons) = $500,000 on 2026-08-01 attested by county_cons
+event local_reet1_rate(county_cons) = 0.25% on 2026-08-01 attested by county_cons
+event local_reet_conservation_rate(county_cons) = 1% on 2026-08-01 attested by county_cons
+event local_reet_county_conservation_acquisition(county_cons) on 2026-08-01 attested by county_cons
+expect no local_reet_conservation_tax(county_cons)
+expect wa_local_reet_buyer(county_cons) = $0
+expect wa_local_reet_seller(county_cons) = $1,250
+
+# ---- In-lieu REET (RCW 82.46.010(3)): 0.5% allowed only if not imposing RCW 82.14.030(2) sales tax
+
+event reet_sale_date(in_lieu_ok) = 2026-06-01 on 2026-06-01 attested by in_lieu_ok
+event reet_consideration(in_lieu_ok) = $400,000 on 2026-06-01 attested by in_lieu_ok
+event local_reet1_rate(in_lieu_ok) = 0.25% on 2026-06-01 attested by in_lieu_ok
+event local_reet_in_lieu_rate(in_lieu_ok) = 0.5% on 2026-06-01 attested by in_lieu_ok
+expect local_reet_in_lieu_tax(in_lieu_ok) = $2,000
+expect wa_local_real_estate_excise_tax(in_lieu_ok) = $3,000
+
+event reet_sale_date(in_lieu_blocked) = 2026-06-01 on 2026-06-01 attested by in_lieu_blocked
+event reet_consideration(in_lieu_blocked) = $400,000 on 2026-06-01 attested by in_lieu_blocked
+event local_reet1_rate(in_lieu_blocked) = 0.25% on 2026-06-01 attested by in_lieu_blocked
+event local_reet_in_lieu_rate(in_lieu_blocked) = 0.5% on 2026-06-01 attested by in_lieu_blocked
+event local_reet_imposes_82_14_030_2(in_lieu_blocked) on 2026-06-01 attested by in_lieu_blocked
+expect no local_reet_in_lieu_tax(in_lieu_blocked)
+expect wa_local_real_estate_excise_tax(in_lieu_blocked) = $1,000
+
+# ---- Gift excluded under ch. 82.45 is also exempt under ch. 82.46 (RCW 82.46.090(1))
+
+event reet_sale_date(gift_local) = 2026-05-01 on 2026-05-01 attested by gift_local
+event reet_consideration(gift_local) = $800,000 on 2026-05-01 attested by gift_local
+event reet_exclusion(gift_local) = gift_or_inheritance on 2026-05-01 attested by gift_local
+event local_reet1_rate(gift_local) = 0.25% on 2026-05-01 attested by gift_local
+event local_reet2_rate(gift_local) = 0.25% on 2026-05-01 attested by gift_local
+expect wa_local_real_estate_excise_tax(gift_local) = $0
+expect wa_combined_real_estate_excise_tax(gift_local) = $0

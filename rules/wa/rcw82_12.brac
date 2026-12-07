@@ -1,0 +1,479 @@
+public rcw82_12 "Washington use tax: chapter 82.12 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.12 RCW, the Washington state complementary use tax, as printed in the 2026 Revised
+# Code of Washington (Title 82, pages 541 to 633), incorporating Laws of 2025 c. 417 / 418 and
+# Laws of 2026 c. 250 / 255.
+#
+# What is decided:
+#   - taxable value of the article, digital product, extended warranty, or service used
+#     (82.12.010(7)-(10)):
+#     * purchase price plus import tariffs or duties less like-kind trade-in, seller discounts,
+#       and separately stated financing/consumer-tax exclusions (82.12.010(3), (7)(a));
+#     * comparable retail selling price at place of use when acquired by gift, lease, extraction,
+#       manufacture, or non-arm's-length sale (82.12.010(7)(a), (8)-(10));
+#     * reasonable rental value for bailment or temporary in-state business use of 180 days or
+#       less in any 365 consecutive days (82.12.010(7)(b)-(c));
+#     * direct and indirect costs plus a 5 percent public road construction market adjustment for
+#       self-manufactured asphalt or aggregates used in public road construction (82.12.010(7)(g));
+#     * multi-state concurrent business use apportionment by WA users / total users for digital
+#       goods, digital automated services, prewritten software, and specified services
+#       (82.12.0208(7)(a));
+#   - state use tax rates (82.12.020(4), referencing RCW 82.08.020):
+#     * general 6.5 percent state use tax (82.12.020(4)(a), 82.08.020(1));
+#     * motor vehicle additional 0.5 percent tax (82.08.020(3), (5)), excluding farm tractors/
+#       vehicles (unless used in cannabis production), off-road, nonhighway, and snowmobiles;
+#     * recreational vessel additional 0.5 percent tax measured on value PLUS separately stated
+#       like-kind trade-in property (82.08.020(4)(a));
+#     * luxury motor vehicle additional 8 percent tax from January 1, 2026 (82.12.818) on vehicle
+#       value (including trade-in) exceeding the fiscal-year deduction ($100,000 for FY 2026,
+#       increasing 2 percent each July 1 rounded to the nearest whole dollar; FY 2036+ unencoded),
+#       excluding commercial motor vehicles (82.12.818(3)(a)), non-motor-home vehicles over
+#       10,000 lbs GVWR (82.12.818(3)(b)), and motor homes from July 1 through December 31, 2026
+#       (82.12.818(3)(c));
+#   - specialized fuel and gas use taxes:
+#     * refinery fuel gas use tax (82.12.0203): 0.963% (2018), 1.926% (2019), 2.889% (2020), and
+#       3.852% (2021-2028; 2029+ unencoded under automatic expiration note) in lieu of 82.12.020;
+#     * brokered natural or manufactured gas use tax (82.12.022, 82.12.023): 3.852% (the gas
+#       distribution PUT rate under 82.16.020(1)(c) plus 7% under 82.02.030) on pipeline-delivered
+#       gas not taxed under PUT, excluding transportation fuel, silicon smelters, and aluminum
+#       smelters before January 1, 2027, with credit for out-of-state gas gross receipts/use taxes;
+#   - major statutory use tax exemptions: prior WA sales/use tax paid (82.12.020(2), (3)(b)(i)),
+#     temporary nonresident use (82.12.0251(1)), nonresident-registered vehicle (82.12.0251(2)),
+#     new-resident / stationed-military 90-day prior-use exemption for household goods, personal
+#     effects, and private motor vehicles excluding motor homes (82.12.0251(3)), free or business-
+#     use digital goods (82.12.0208(5)-(6)), property taxable under PUT (82.12.0253), constitutional
+#     exemption (82.12.0255), motor vehicle/special fuel (82.12.0256), manufacturing/R&D/testing
+#     M&E (82.12.02565), prescription drugs and family planning (82.12.0275), groceries
+#     (82.12.0293), SNAP food (82.12.0297), and newspapers (82.12.0345);
+#   - credit for retail sales or use tax legally paid to another state, territory, DC, or foreign
+#     jurisdiction (82.12.035).
+#
+# Not encoded: local use taxes (chapter 82.14 RCW), direct-service industrial customer natural gas
+# deferral schedules (82.12.024), bad debt credits (82.12.037), bundled transaction allocation
+# (82.12.195), and specialized industry exemptions beyond the core sections listed above.
+
+link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
+link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.12"
+
+types Use: party, Day: date, Year: number, Amount: USD, Days: number, Count: number, Rate: number,
+    UseItemKind: one of (
+        :general "general tangible personal property, prewritten software, digital product, extended warranty, or taxable retail service (RCW 82.12.020(1))",
+        :motor_vehicle "private passenger or light highway motor vehicle (<= 10,000 lbs GVWR) subject to 0.5% additional tax and 8% luxury tax above threshold (RCW 82.12.020, 82.12.818)",
+        :motor_home "motor home (RCW 46.04.305): subject to 0.5% additional tax, ineligible for 90-day moving exemption, and subject to 8% luxury tax except July 1-Dec 31, 2026 (RCW 82.12.0251(3), 82.12.818(3))",
+        :commercial_motor_vehicle "commercial motor vehicle (RCW 46.25.010): subject to 0.5% additional tax, exempt from 8% luxury tax (RCW 82.12.818(3)(a))",
+        :heavy_motor_vehicle "non-motor-home motor vehicle over 10,000 lbs GVWR: subject to 0.5% additional tax, exempt from 8% luxury tax (RCW 82.12.818(3)(b))",
+        :excluded_motor_vehicle "farm tractor/vehicle (non-cannabis), off-road vehicle, nonhighway vehicle, or snowmobile excluded from 0.5% motor vehicle tax and 8% luxury tax (RCW 82.08.020(5), 82.08.817(6)(b))",
+        :recreational_vessel "recreational vessel subject to 6.5% base tax and 0.5% additional tax on value plus trade-in (RCW 82.12.020(4)(a), 82.08.020(4)(a))",
+        :refinery_fuel_gas "refinery fuel gas taxed in lieu of RCW 82.12.020 at 3.852% (2021-2028) on DOR 3-year Henry Hub average value (RCW 82.12.0203)",
+        :brokered_natural_gas "natural or manufactured gas delivered through a pipeline and not taxed under PUT, taxed at 3.852% (RCW 82.12.022, 82.12.023)"
+    ),
+    UseExemptionKind: one of (
+        :prior_wa_tax_paid "WA retail sales or use tax already paid by present user, bailor, or donor (RCW 82.12.020(2), (3)(b)(i))",
+        :nonresident_temporary "brought into WA by a nonresident for temporary personal enjoyment, not nontransitory business (RCW 82.12.0251(1))",
+        :nonresident_vehicle "motor vehicle or trailer registered/licensed in nonresident's home state and not required to be registered in WA (RCW 82.12.0251(2))",
+        :free_digital_product "digital product or digital code obtained by end user free of charge (RCW 82.12.0208(5))",
+        :business_digital_good "digital good or related service used by a business solely for business purposes (RCW 82.12.0208(6))",
+        :put_taxable_property "tangible personal property whose sale is specifically taxable under chapter 82.16 RCW (RCW 82.12.0253)",
+        :constitutional "property, warranty, digital product, or service Washington is prohibited from taxing under state/federal Constitution or federal law (RCW 82.12.0255)",
+        :motor_vehicle_fuel "motor vehicle or special fuel taxable under chapter 82.38 RCW (without refund) or exempt transit/ferry fuel (RCW 82.12.0256)",
+        :manufacturing_me "machinery and equipment used directly in manufacturing, R&D, or testing (non-cannabis) (RCW 82.12.02565)",
+        :prescription_drug "drugs or family planning devices for human use dispensed pursuant to a prescription (RCW 82.12.0275)",
+        :groceries "food and food ingredients for human consumption, excluding prepared food, soft drinks, bottled water, and dietary supplements (RCW 82.12.0293)",
+        :snap_food "eligible foods purchased with SNAP (food stamp) benefits (RCW 82.12.0297)",
+        :newspaper "printed newspaper or qualifying electronic complement (RCW 82.12.0345)",
+        :brokered_gas_non_pipeline "natural or manufactured gas delivered other than through a pipeline (RCW 82.12.022(3))",
+        :brokered_gas_put_paid "natural or manufactured gas on which the seller paid public utility tax under RCW 82.16.020 (RCW 82.12.022(4))",
+        :brokered_gas_transport_fuel "natural gas, CNG, or LNG used as transportation fuel under RCW 82.16.310 (RCW 82.12.022(6))",
+        :brokered_gas_silicon_smelter "natural or manufactured gas used by a silicon smelter (RCW 82.12.022(7))",
+        :brokered_gas_aluminum_smelter "natural or manufactured gas used by an aluminum smelter before January 1, 2027 (RCW 82.12.022(5)(a))"
+    )
+
+# ---- what the consumer or business states
+
+fact use_date(Use) = Day
+    "the date of first taxable use within Washington (RCW 82.12.010(6), 82.12.020)"
+    asks "On what date was the item first used in Washington for {Use}?"
+    attested by Use
+fact use_item_kind(Use) = UseItemKind
+    "the category of tangible personal property, digital product, motor vehicle, vessel, or gas used (RCW 82.12.020, 82.12.0203, 82.12.022, 82.12.818)"
+    asks "What kind of item or gas was used for {Use}?"
+    attested by Use
+fact use_purchase_price(Use) = Amount
+    "gross purchase price paid or contracted to be paid (before trade-in, discounts, and import tariffs) (RCW 82.12.010(3), (7)(a))"
+    asks "What was the purchase price (gross consideration) for {Use}?" or "None"
+    attested by Use
+fact use_import_tariff(Use) = Amount
+    "tariff or duty paid with respect to importation of the article used (RCW 82.12.010(7)(a))"
+    asks "How much import tariff or duty was paid for {Use}?" or "None"
+    attested by Use
+fact use_tradein_value(Use) = Amount
+    "separately stated value of like-kind trade-in property accepted by the seller (RCW 82.12.010(3), 82.08.010(1)(a)(i))"
+    asks "What was the separately stated value of like-kind trade-in property for {Use}?" or "None"
+    attested by Use
+fact use_seller_discount(Use) = Amount
+    "cash, term, or unreimbursed seller coupon discount excluded from purchase price (RCW 82.12.010(3), 82.08.010(1)(b))"
+    asks "How much unreimbursed seller discount applied to {Use}?" or "None"
+    attested by Use
+fact use_comparable_retail_value(Use) = Amount
+    "comparable retail selling price at place of use for gifts, self-manufactured items, leases, or non-arm's-length transfers, or DOR 3-year Henry Hub spot value for refinery fuel gas (RCW 82.12.010(7)(a), (8)-(10), 82.12.0203(1))"
+    asks "If acquired by gift, self-manufacture, or non-arm's-length sale (or refinery fuel gas), what is the comparable retail value for {Use}?" or "None"
+    attested by Use
+fact use_reasonable_rental_value(Use) = Amount
+    "reasonable rental value for bailed articles or articles owned by an out-of-state business brought into WA for <= 180 days in 365 consecutive days (RCW 82.12.010(7)(b)-(c))"
+    asks "If bailed or temporarily used in WA for 180 days or less by an out-of-state business, what is the reasonable rental value for {Use}?" or "None"
+    attested by Use
+fact use_temporary_business_days(Use) = Days
+    "number of days in any 365 consecutive days an article owned by an out-of-state business is brought into WA for temporary business use (RCW 82.12.010(7)(c))"
+    asks "How many days in a 365-day period was the out-of-state business article used in WA for {Use}?" or "None"
+    attested by Use
+fact use_public_road_asphalt_cost(Use) = Amount
+    "direct and indirect costs of self-manufactured or extracted asphalt or aggregates used in public road construction under RCW 82.04.280(1)(b) (RCW 82.12.010(7)(g))"
+    asks "If self-manufactured asphalt or aggregates for public road construction, what were the direct and indirect costs for {Use}?" or "None"
+    attested by Use
+
+fact use_wa_concurrent_users(Use) = Count
+    "number of authorized users in Washington for digital products, software, or services concurrently available inside and outside WA (RCW 82.12.0208(7)(a))"
+    asks "For concurrent multi-state business digital/software use, how many users were in Washington for {Use}?" or "None"
+    attested by Use
+fact use_total_concurrent_users(Use) = Count
+    "total authorized users everywhere for digital products, software, or services concurrently available inside and outside WA (RCW 82.12.0208(7)(a))"
+    asks "For concurrent multi-state business digital/software use, how many total users were there everywhere for {Use}?" or "None"
+    attested by Use
+
+fact use_prior_out_of_state_days(Use) = Days
+    "days the household goods, personal effects, or private motor vehicle were acquired and used in another state while a bona fide resident thereof before entering WA (RCW 82.12.0251(3))"
+    asks "If moving to WA (or military stationed in WA), how many days before entering WA was the household/personal item or private motor vehicle acquired and used in the prior state for {Use}?" or "None"
+    attested by Use
+fact use_exemption(Use) = UseExemptionKind
+    "a statutory use tax exemption applying under chapter 82.12 RCW"
+    asks "Does a statutory use tax exemption apply to {Use}?" or "No"
+    attested by Use
+fact use_other_jurisdiction_tax_paid(Use) = Amount
+    "legally imposed retail sales, use, or (for brokered gas) similar gross receipts/use tax paid to another U.S. state, territory, DC, or foreign jurisdiction (RCW 82.12.035, 82.12.022(8))"
+    asks "How much legally imposed retail sales, use, or comparable tax was paid to another jurisdiction for {Use}?" or "None"
+    attested by Use
+
+# ---- what the chapter works out
+
+term use_unconditional_exemption(UseExemptionKind)
+    "whether a chapter 82.12 RCW exemption applies unconditionally"
+term use_exempt(Use)
+    "whether the use is exempt from tax under chapter 82.12 RCW"
+term use_raw_value(Use) = Amount
+    "unapportioned value of the article, digital product, warranty, or service used (RCW 82.12.010(7)-(10))"
+term use_taxable_value(Use) = Amount
+    "taxable value of the article used after any multi-state concurrent-user apportionment (RCW 82.12.010(7), 82.12.0208(7))"
+term use_fiscal_year(Use) = Year
+    "Washington state fiscal year (July 1 through June 30) in which the use occurs (RCW 82.12.818(2)(c))"
+term use_luxury_vehicle_deduction(Year) = Amount
+    "annual luxury motor vehicle deduction threshold ($100,000 for FY 2026, increased 2% each July 1 rounded to nearest dollar) (RCW 82.12.818(2)(c))"
+term use_base_state_tax(Use) = Amount
+    "general 6.5% state use tax under RCW 82.12.020(4)(a) and 82.08.020(1)"
+term use_additional_state_tax(Use) = Amount
+    "additional 0.5% motor vehicle or recreational vessel use tax under RCW 82.12.020(4)(a) and 82.08.020(3)-(5)"
+term use_luxury_vehicle_tax(Use) = Amount
+    "additional 8% luxury motor vehicle use tax under RCW 82.12.818"
+term use_refinery_fuel_gas_rate(Year) = Rate
+    "statutory in-lieu use tax rate for refinery fuel gas under RCW 82.12.0203(2)"
+term use_tax_before_credit(Use) = Amount
+    "Washington state use tax before the RCW 82.12.035 or 82.12.022(8) out-of-state tax credit"
+term use_other_jurisdiction_credit(Use) = Amount
+    "credit for retail sales, use, or comparable gas tax paid to another jurisdiction (RCW 82.12.035, 82.12.022(8))"
+term wa_use_tax(Use) = Amount
+    "net Washington state use tax due under chapter 82.12 RCW"
+
+# ---- exemptions (RCW 82.12.020(2), 82.12.0208, 82.12.022, 82.12.0251-0345)
+
+table 82.12-exemptions "major statutory use tax exemptions under chapter 82.12 RCW"
+    use_unconditional_exemption(UseExemptionKind)
+    row prior_wa_tax_paid            cites 82.12.020(3)(b)(i) "has already been subjected to the tax under chapter 82.08 RCW or this chapter and the tax has been paid by the present user or by his or her bailor or donor"
+    row nonresident_temporary        cites 82.12.0251(1) "brought into the state of Washington by a nonresident thereof for his or her use or enjoyment while temporarily within the state of Washington"
+    row nonresident_vehicle          cites 82.12.0251(2) "By a nonresident of Washington of a motor vehicle or trailer which is registered or licensed under the laws of the state of his or her residence"
+    row free_digital_product         cites 82.12.0208(5) "The provisions of this chapter do not apply in respect to the use of digital products or digital codes obtained by the end user free of charge."
+    row business_digital_good        cites 82.12.0208(6) "The provisions of this chapter do not apply to the use by a business of digital goods, and services rendered in respect to digital goods, where the digital goods and services rendered in respect to digital goods are used solely for business purposes."
+    row put_taxable_property         cites 82.12.0253 "The provisions of this chapter shall not apply in respect to the use of any article of tangible personal property the sale of which is specifically taxable under chapter 82.16 RCW."
+    row constitutional               cites 82.12.0255 "which the state is prohibited from taxing under the Constitution of the state or under the Constitution or laws of the United States"
+    row motor_vehicle_fuel           cites 82.12.0256(2)(d) "The fuel is taxable under chapter 82.38 RCW."
+    row manufacturing_me             cites 82.12.02565(1) "machinery and equipment used directly in a manufacturing operation or research and development operation"
+    row prescription_drug            cites 82.12.0275(1) "The provisions of this chapter shall not apply in respect to the use of drugs dispensed or to be dispensed to patients, pursuant to a prescription, if the drugs are for human use."
+    row groceries                    cites 82.12.0293(1) "The provisions of this chapter do not apply in respect to the use of food and food ingredients for human consumption."
+    row snap_food                    cites 82.12.0297(1) "The provisions of this chapter do not apply with respect to the use of eligible foods that are purchased with benefits under the supplemental nutrition assistance program"
+    row newspaper                    cites 82.12.0345(1) "Printed newspapers as defined in RCW 82.08.0253"
+    row brokered_gas_non_pipeline    cites 82.12.022(3) "The tax levied in this section does not apply to the use of natural or manufactured gas delivered to the consumer by other means than through a pipeline."
+    row brokered_gas_put_paid        cites 82.12.022(4) "if the person who sold the gas to the consumer has paid a tax under RCW 82.16.020"
+    row brokered_gas_transport_fuel  cites 82.12.022(6) "if the consumer uses the gas for transportation fuel as defined in RCW 82.16.310"
+    row brokered_gas_silicon_smelter cites 82.12.022(7) "The tax levied in this section does not apply to the use of natural or manufactured gas by a silicon smelter as that term is defined in RCW 82.16.315."
+
+rule 82.12-exempt-unconditional "use exempt under unconditional chapter 82.12 RCW exemption"
+    cites 82.12.0255 "The provisions of this chapter do not apply in respect to the use"
+    use_exempt(U)
+    when
+        use_exemption(U) = Kind
+        use_unconditional_exemption(Kind)
+
+rule 82.12.022(5)(a)-aluminum "brokered natural gas used by an aluminum smelter is exempt before January 1, 2027"
+    cites 82.12.022(5)(a) "The tax levied in this section does not apply to the use of natural or manufactured gas by an aluminum smelter as that term is defined in RCW 82.04.217 before January 1, 2027."
+    use_exempt(U)
+    when
+        use_item_kind(U) = :brokered_natural_gas
+        use_exemption(U) = :brokered_gas_aluminum_smelter
+        use_date(U) = D
+        D < 2027-01-01
+
+rule 82.12.0251(3)-moving-90-days "household goods, personal effects, and private motor vehicles (excluding motor homes) acquired and used >90 days in prior state before entering WA"
+    cites 82.12.0251(3) "if such articles and services were acquired and used by such person in another state while a bona fide resident thereof and such acquisition and use occurred more than ninety days prior to the time he or she entered Washington. For purposes of this subsection, private motor vehicles do not include motor homes"
+    use_exempt(U)
+    when
+        use_item_kind(U) = Kind
+        Kind = :general or Kind = :motor_vehicle
+        use_prior_out_of_state_days(U) = PriorDays
+        PriorDays > 90
+
+# ---- valuation of article used (RCW 82.12.010(7)-(10), 82.12.0208(7))
+
+rule 82.12.010(7)(a)-purchase "value of article used: purchase price plus import tariff less like-kind trade-in and seller discounts"
+    cites 82.12.010(7)(a) "The term also includes, in addition to the purchase price, the amount of any tariff or duty paid with respect to the importation of the article used."
+    cites 82.12.010(3) "means the same as sales price as defined in RCW 82.08.010."
+    use_raw_value(U) = max($0, Price + Tariff - TradeIn - Disc)
+    when
+        use_purchase_price(U) = Price
+        not use_comparable_retail_value(U) = _
+        not use_reasonable_rental_value(U) = _
+        not use_public_road_asphalt_cost(U) = _
+        Tariff = sum of use_import_tariff(U)
+        TradeIn = sum of use_tradein_value(U)
+        Disc = sum of use_seller_discount(U)
+
+rule 82.12.010(7)(a)-comparable "value of article used: comparable retail selling price at place of use (gifts, self-manufacture, leases, or refinery fuel gas)"
+    cites 82.12.010(7)(a) "the value of the article used is determined as nearly as possible according to the retail selling price at place of use of similar products of like quality and character"
+    cites 82.12.0203(1)(a) "the three-year average spot price of natural gas as calculated by the department"
+    use_raw_value(U) = Val
+    when
+        use_comparable_retail_value(U) = Val
+        not use_reasonable_rental_value(U) = _
+        not use_public_road_asphalt_cost(U) = _
+
+rule 82.12.010(7)(b)-bailment "value of bailed article or temporary out-of-state business use (<= 180 days in 365 days): reasonable rental value"
+    cites 82.12.010(7)(b) "the value of the use of the articles so used must be in an amount representing a reasonable rental for the use of the articles so bailed"
+    cites 82.12.010(7)(c) "brought into the state for no more than 180 days in any period of 365 consecutive days"
+    use_raw_value(U) = Rental
+    when
+        use_reasonable_rental_value(U) = Rental
+        not use_temporary_business_days(U) = _
+
+rule 82.12.010(7)(c)-temp-within-180 "temporary out-of-state business article in WA <= 180 days in 365 days: reasonable rental value"
+    cites 82.12.010(7)(c) "the value of the article used must be an amount representing a reasonable rental for the use of the articles"
+    use_raw_value(U) = Rental
+    when
+        use_reasonable_rental_value(U) = Rental
+        use_temporary_business_days(U) = D
+        D <= 180
+
+rule 82.12.010(7)(c)-temp-over-180 "out-of-state business article in WA > 180 days in 365 days: full purchase price instead of reasonable rental value"
+    cites 82.12.010(7)(c) "brought into the state for no more than 180 days in any period of 365 consecutive days"
+    use_raw_value(U) = max($0, Price + Tariff - TradeIn - Disc)
+    when
+        use_reasonable_rental_value(U) = _
+        use_temporary_business_days(U) = D
+        D > 180
+        use_purchase_price(U) = Price
+        Tariff = sum of use_import_tariff(U)
+        TradeIn = sum of use_tradein_value(U)
+        Disc = sum of use_seller_discount(U)
+
+rule 82.12.010(7)(g)-asphalt "self-manufactured asphalt or aggregates for public road construction: direct and indirect costs plus 5% market adjustment"
+    cites 82.12.010(7)(g) "equal to the sum of all direct and indirect costs attributable to the asphalt or aggregates used, plus a public road construction market adjustment of five percent of those costs."
+    use_raw_value(U) = cents(Cost * 105%)
+    when
+        use_public_road_asphalt_cost(U) = Cost
+
+rule 82.12.0208(7)(a)-apportioned "concurrent multi-state business digital/software use apportioned by WA users / total users"
+    cites 82.12.0208(7)(a) "is entitled to apportion the amount of tax due this state based on users in this state compared to users everywhere."
+    use_taxable_value(U) = cents(Raw * WaUsers / TotUsers)
+    when
+        use_raw_value(U) = Raw
+        use_wa_concurrent_users(U) = WaUsers
+        use_total_concurrent_users(U) = TotUsers
+        TotUsers > 0
+        WaUsers <= TotUsers
+
+rule 82.12.010(7)-unapportioned "taxable value equals full unapportioned value when not concurrently apportioned"
+    cites 82.12.020(4)(a) "equal to the value of the article used"
+    use_taxable_value(U) = Raw
+    when
+        use_raw_value(U) = Raw
+        not use_wa_concurrent_users(U) = _
+
+# ---- fiscal year and luxury motor vehicle deduction schedule (RCW 82.12.818(2)(c))
+
+rule 82.12.818(2)(c)-fy-h2 "July 1 through December 31 falls in the next fiscal year"
+    cites 82.12.818(2)(c) "annually adjusted on July 1st of each year"
+    use_fiscal_year(U) = year(D) + 1
+    when
+        use_date(U) = D
+        month(D) >= 7
+
+rule 82.12.818(2)(c)-fy-h1 "January 1 through June 30 falls in the calendar year's fiscal year"
+    cites 82.12.818(2)(c) "The deduction amount is $100,000 for fiscal year 2026."
+    use_fiscal_year(U) = year(D)
+    when
+        use_date(U) = D
+        month(D) <= 6
+
+table 82.12.818(2)(c)-deduction "luxury motor vehicle deduction threshold ($100,000 FY 2026, +2% each July 1 rounded to nearest dollar)" otherwise unencoded
+    cites 82.12.818(2)(c) "The deduction amount is $100,000 for fiscal year 2026. The deduction amount must be annually adjusted on July 1st of each year by increasing the amount by two percent and rounding the result to the nearest whole dollar."
+    use_luxury_vehicle_deduction(Year) = Amount
+    row 2026 $100,000
+    row 2027 $102,000
+    row 2028 $104,040
+    row 2029 $106,121
+    row 2030 $108,243
+    row 2031 $110,408
+    row 2032 $112,616
+    row 2033 $114,868
+    row 2034 $117,165
+    row 2035 $119,508
+
+# ---- general use tax rates (RCW 82.12.020(4)(a), 82.08.020)
+
+rule 82.12.020(4)(a)-base "6.5 percent state use tax on non-exempt general, motor vehicle, and vessel use"
+    cites 82.12.020(4)(a) "multiplied by the applicable rates in effect for the retail sales tax under RCW 82.08.020."
+    cites 82.08.020(1) "There is levied and collected a tax equal to six and five-tenths percent of the selling price"
+    use_base_state_tax(U) = cents(Val * 6.5%)
+    when
+        use_date(U) = _
+        use_item_kind(U) = Kind
+        Kind != :refinery_fuel_gas
+        Kind != :brokered_natural_gas
+        not use_exempt(U)
+        use_taxable_value(U) = Val
+
+rule 82.12.020(4)(a)-motor-vehicle "additional 0.5 percent state use tax on highway motor vehicles, motor homes, commercial and heavy vehicles"
+    cites 82.12.020(4)(a) "multiplied by the applicable rates in effect for the retail sales tax under RCW 82.08.020."
+    cites 82.08.020(3) "an additional tax of five- tenths of one percent of the selling price on each retail sale of a motor vehicle in this state"
+    cites 82.08.020(5) "does not include"
+    use_additional_state_tax(U) = cents(Val * 0.5%)
+    when
+        use_date(U) = _
+        use_item_kind(U) = Kind
+        Kind = :motor_vehicle or Kind = :motor_home or Kind = :commercial_motor_vehicle or Kind = :heavy_motor_vehicle
+        not use_exempt(U)
+        use_taxable_value(U) = Val
+
+rule 82.12.020(4)(a)-vessel "additional 0.5 percent state use tax on recreational vessels measured on value PLUS like-kind trade-in"
+    cites 82.12.020(4)(a) "multiplied by the applicable rates in effect for the retail sales tax under RCW 82.08.020."
+    cites 82.08.020(4)(a) "an additional tax of five- tenths of one percent on the selling price, plus trade-in property of like kind, on each retail sale of a recreational vessel in the state"
+    use_additional_state_tax(U) = cents((Val + TradeIn) * 0.5%)
+    when
+        use_date(U) = _
+        use_item_kind(U) = :recreational_vessel
+        not use_exempt(U)
+        use_taxable_value(U) = Val
+        TradeIn = sum of use_tradein_value(U)
+
+# ---- luxury motor vehicle additional 8% use tax (RCW 82.12.818)
+
+rule 82.12.818(2)(a)-passenger "8 percent luxury motor vehicle use tax on value (including like-kind trade-in) exceeding fiscal-year deduction, from January 1, 2026"
+    cites 82.12.818(1) "there is levied and collected from every person in this state a tax for the privilege of using within this state as a consumer any motor vehicle if the value of the motor vehicle exceeds $100,000."
+    cites 82.12.818(2)(a) "equal to the value of the motor vehicle that exceeds the deduction amount specified in (c) of this subsection, multiplied by eight percent."
+    cites 82.08.817(6)(c) "means the fair market value of the motor vehicle plus the value of trade-in property of like kind."
+    use_luxury_vehicle_tax(U) = cents((Val + TradeIn - Ded) * 8%)
+    when
+        use_date(U) = D
+        D >= 2026-01-01
+        use_item_kind(U) = :motor_vehicle
+        not use_exempt(U)
+        use_taxable_value(U) = Val
+        TradeIn = sum of use_tradein_value(U)
+        Val + TradeIn > $100,000
+        use_fiscal_year(U) = Fy
+        use_luxury_vehicle_deduction(Fy) = Ded
+        Val + TradeIn > Ded
+
+rule 82.12.818(3)(c)-motor-home "8 percent luxury use tax on motor homes, except during the July 1 through December 31, 2026 temporary exemption"
+    cites 82.12.818(3)(b) "other than motor homes, as defined in RCW 46.04.305"
+    cites 82.12.818(3)(c) "From July 1, 2026, through December 31, 2026, a motor home, as defined in RCW 46.04.305."
+    use_luxury_vehicle_tax(U) = cents((Val + TradeIn - Ded) * 8%)
+    when
+        use_date(U) = D
+        D >= 2026-01-01
+        D < 2026-07-01 or D >= 2027-01-01
+        use_item_kind(U) = :motor_home
+        not use_exempt(U)
+        use_taxable_value(U) = Val
+        TradeIn = sum of use_tradein_value(U)
+        Val + TradeIn > $100,000
+        use_fiscal_year(U) = Fy
+        use_luxury_vehicle_deduction(Fy) = Ded
+        Val + TradeIn > Ded
+
+# ---- refinery fuel gas (RCW 82.12.0203) and brokered natural gas (RCW 82.12.022)
+
+table 82.12.0203(2)-rates "in-lieu refinery fuel gas use tax rates (expires January 1, 2029 per RCW 82.32.805(1)(a))" otherwise unencoded
+    cites 82.12.0203(2) "In lieu of the use tax rate provided in RCW 82.12.020, refinery fuel gas is subject to a rate of:"
+    use_refinery_fuel_gas_rate(Year) = Rate
+    row 2018 0.963%  cites 82.12.0203(2)(a) "0.963 percent from January 1, 2018, through December 31, 2018"
+    row 2019 1.926%  cites 82.12.0203(2)(b) "1.926 percent from January 1, 2019, through December 31, 2019"
+    row 2020 2.889%  cites 82.12.0203(2)(c) "2.889 percent from January 1, 2020, through December 31, 2020"
+    row 2021 3.852%  cites 82.12.0203(2)(d) "3.852 percent from January 1, 2021, and thereafter."
+    row 2022 3.852%
+    row 2023 3.852%
+    row 2024 3.852%
+    row 2025 3.852%
+    row 2026 3.852%
+    row 2027 3.852%
+    row 2028 3.852%
+
+rule 82.12.0203(2)-tax "refinery fuel gas use tax before credits"
+    cites 82.12.0203(2) "refinery fuel gas is subject to a rate of"
+    use_tax_before_credit(U) = cents(Val * R)
+    when
+        use_item_kind(U) = :refinery_fuel_gas
+        not use_exempt(U)
+        use_date(U) = D
+        use_taxable_value(U) = Val
+        use_refinery_fuel_gas_rate(year(D)) = R
+
+rule 82.12.022(2)-brokered-gas "brokered natural or manufactured gas use tax: gas distribution PUT rate (3.6% + 7% surtax = 3.852%)"
+    cites 82.12.022(2) "multiplied by the rate in effect for the public utility tax on gas distribution businesses under RCW 82.16.020."
+    cites 82.12.023 "The tax levied by RCW 82.12.020 shall not apply in respect to the use of natural or manufactured gas that is taxable under RCW 82.12.022."
+    cites 82.16.020(1)(c) "Gas distribution business: Three and six-tenths percent"
+    cites 82.02.030 "shall be seven percent."
+    use_tax_before_credit(U) = cents(Val * 3.6% * 107 / 100)
+    when
+        use_item_kind(U) = :brokered_natural_gas
+        not use_exempt(U)
+        use_date(U) = _
+        use_taxable_value(U) = Val
+
+rule 82.12.020-before-credit "total use tax before out-of-state credit for non-exempt general, vehicle, and vessel use"
+    cites 82.12.020(1) "There is levied and collected from every person in this state a tax or excise for the privilege of using within this state as a consumer"
+    use_tax_before_credit(U) = Base + Add + Lux
+    when
+        use_base_state_tax(U) = Base
+        Add = sum of use_additional_state_tax(U)
+        Lux = sum of use_luxury_vehicle_tax(U)
+
+rule 82.12-exempt-zero "exempt use owes $0 tax before credit"
+    cites 82.12.020(2)(b) "the provisions of this chapter do not apply"
+    use_tax_before_credit(U) = $0
+    when
+        use_date(U) = _
+        use_exempt(U)
+
+# ---- credit for sales/use taxes paid to other jurisdictions (RCW 82.12.035, 82.12.022(8))
+
+rule 82.12.035-credit "credit for legally imposed retail sales or use tax paid to another jurisdiction, capped at WA use tax"
+    cites 82.12.035 "A credit is allowed against the taxes imposed by this chapter"
+    cites 82.12.022(8) "There is a credit against the tax levied under this section"
+    use_other_jurisdiction_credit(U) = min(Tax, Paid)
+    when
+        use_tax_before_credit(U) = Tax
+        use_other_jurisdiction_tax_paid(U) = Paid
+        Paid > $0
+
+rule 82.12-net "net Washington state use tax due after credit for taxes paid to other jurisdictions"
+    cites 82.12.035 "A credit is allowed against the taxes imposed by this chapter"
+    wa_use_tax(U) = max($0, Tax - Cred)
+    when
+        use_tax_before_credit(U) = Tax
+        Cred = sum of use_other_jurisdiction_credit(U)
