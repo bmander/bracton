@@ -6,7 +6,7 @@
     "tax": "$49,500",
     "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
     "facts": [
-      {"pred": "wa_individual_82a", "args": ["you"], "value": null, "stub": false, "shown": "wa_individual_82a(you)"},
+      {"pred": "wa_taxpayer_kind", "args": ["you"], "value": "natural_person", "stub": false, "shown": "wa_taxpayer_kind(you)"},
       {"pred": "wa_domiciled", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_domiciled(you, 2028)"},
       {"pred": "wa_abode_in_state", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_abode_in_state(you, 2028)"},
       {"pred": "federal_agi", "args": ["you", "2028"], "value": "$1,500,000", "stub": false, "shown": "federal_agi(you, 2028)"}
@@ -20,7 +20,7 @@
     "tax": "$0",
     "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
     "facts": [
-      {"pred": "wa_individual_82a", "args": ["you"], "value": null, "stub": false, "shown": "wa_individual_82a(you)"},
+      {"pred": "wa_taxpayer_kind", "args": ["you"], "value": "natural_person", "stub": false, "shown": "wa_taxpayer_kind(you)"},
       {"pred": "wa_domiciled", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_domiciled(you, 2028)"},
       {"pred": "wa_abode_in_state", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_abode_in_state(you, 2028)"},
       {"pred": "federal_agi", "args": ["you", "2028"], "value": "$850,000", "stub": false, "shown": "federal_agi(you, 2028)"}
@@ -34,7 +34,7 @@
     "tax": "$84,150",
     "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
     "facts": [
-      {"pred": "wa_individual_82a", "args": ["you"], "value": null, "stub": false, "shown": "wa_individual_82a(you)"},
+      {"pred": "wa_taxpayer_kind", "args": ["you"], "value": "natural_person", "stub": false, "shown": "wa_taxpayer_kind(you)"},
       {"pred": "wa_domiciled", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_domiciled(you, 2028)"},
       {"pred": "wa_abode_in_state", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_abode_in_state(you, 2028)"},
       {"pred": "federal_agi", "args": ["you", "2028"], "value": "$2,000,000", "stub": false, "shown": "federal_agi(you, 2028)"},
@@ -50,7 +50,7 @@
     "tax": "$49,500",
     "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
     "facts": [
-      {"pred": "wa_individual_82a", "args": ["you"], "value": null, "stub": false, "shown": "wa_individual_82a(you)"},
+      {"pred": "wa_taxpayer_kind", "args": ["you"], "value": "natural_person", "stub": false, "shown": "wa_taxpayer_kind(you)"},
       {"pred": "wa_nonresident_base_income", "args": ["you", "2028"], "value": "$1,000,000", "stub": false, "shown": "wa_nonresident_base_income(you, 2028)"},
       {"pred": "federal_agi", "args": ["you", "2028"], "value": "$2,000,000", "stub": false, "shown": "federal_agi(you, 2028)"}
     ],
@@ -58,6 +58,17 @@
       {"pred": "wa_domiciled", "pattern": ["you", "2028"]},
       {"pred": "wa_abode_in_state", "pattern": ["you", "2028"]}
     ]
+  },
+  {
+    "name": "wa-income-corporation-not-individual",
+    "label": "C corporation — only individuals are subject to tax (2028)",
+    "status": "income tax (RCW 82A.04)",
+    "tax": "$0",
+    "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
+    "facts": [
+      {"pred": "wa_taxpayer_kind", "args": ["you"], "value": "corporation", "stub": false, "shown": "wa_taxpayer_kind(you)"}
+    ],
+    "denied": []
   },
   {
     "name": "wa-cap-gains-500k-2026",

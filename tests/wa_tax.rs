@@ -17,13 +17,17 @@ fn eval(ledger: &str) -> Model {
     Model::new(program, None, Suppose::new())
 }
 
+fn holds(m: &mut Model, pred: &str, args: &[bracton::values::Value]) -> bool {
+    m.cell(pred, args).map(|c| !c.holding.is_empty()).unwrap_or(false)
+}
+
 #[test]
 fn wa_income_tax_resident_and_modifications() {
     let mut m = eval(r#"
 ledger test "WA income tax resident with bond modifications and credits"
 use rules.wa.rcw82a_04
 
-event wa_individual_82a(alice) on 2029-04-15 attested by alice
+event wa_taxpayer_kind(alice) = :natural_person on 2029-04-15 attested by alice
 event wa_domiciled(alice, 2028) on 2029-04-15 attested by alice
 event wa_abode_in_state(alice, 2028) on 2029-04-15 attested by alice
 event federal_agi(alice, 2028) = $2,000,000 on 2029-04-15 attested by alice
@@ -34,6 +38,7 @@ event wa_wagering_losses(alice, 2028) = $50,000 on 2029-04-15 attested by alice
 event other_state_income_tax_paid(alice, 2028, oregon) = $15,000 on 2029-04-15 attested by alice
 event other_state_fagi_sourced(alice, 2028, oregon) = $370,000 on 2029-04-15 attested by alice
 "#);
+    assert!(holds(&mut m, "wa_individual_82a", &[s("alice")]));
     // Base income: $2,000,000 - $200,000 + $50,000 = $1,850,000
     assert_eq!(value(&mut m, "wa_base_income", &[s("alice"), int(2028)]), Holds::Value(usd("1850000")));
     // Wagering deduction: min($100,000, 90% * $50,000) = $45,000
@@ -55,7 +60,7 @@ ledger test "Nonresident proration and 30-day / 183-day residency rules"
 use rules.wa.rcw82a_04
 
 # bob: domiciled in WA, no WA abode, permanent abode outside WA, only 20 days in WA -> NOT resident
-event wa_individual_82a(bob) on 2029-04-15 attested by bob
+event wa_taxpayer_kind(bob) = :natural_person on 2029-04-15 attested by bob
 event wa_domiciled(bob, 2028) on 2029-04-15 attested by bob
 event wa_abode_outside_state(bob, 2028) on 2029-04-15 attested by bob
 event wa_days_present(bob, 2028) = 20 on 2029-04-15 attested by bob
@@ -63,7 +68,7 @@ event federal_agi(bob, 2028) = $2,000,000 on 2029-04-15 attested by bob
 event wa_nonresident_base_income(bob, 2028) = $1,000,000 on 2029-04-15 attested by bob
 
 # carol: not domiciled in WA, has WA abode, present 200 days -> resident under (8)(a)(ii)
-event wa_individual_82a(carol) on 2029-04-15 attested by carol
+event wa_taxpayer_kind(carol) = :natural_person on 2029-04-15 attested by carol
 event wa_abode_in_state(carol, 2028) on 2029-04-15 attested by carol
 event wa_days_present(carol, 2028) = 200 on 2029-04-15 attested by carol
 event federal_agi(carol, 2028) = $1,200,000 on 2029-04-15 attested by carol
@@ -75,6 +80,100 @@ event federal_agi(carol, 2028) = $1,200,000 on 2029-04-15 attested by carol
 
     // Carol is resident: ($1,200,000 - $1,000,000) * 9.9% = $19,800
     assert_eq!(value(&mut m, "wa_income_tax", &[s("carol"), int(2028)]), Holds::Value(usd("19800")));
+}
+
+#[test]
+fn wa_income_tax_individual_status_and_entities() {
+    let mut m = eval(r#"
+ledger test "WA income tax individual status rules (RCW 82A.04.010(4), 82A.04.030(1), 82A.04.520, 82A.04.560(4)(a))"
+use rules.wa.rcw82a_04
+
+# Spouses / state registered domestic partners combined as one individual: single $1M standard deduction
+event wa_taxpayer_kind(couple) = :spouses_or_domestic_partners on 2029-04-15 attested by couple
+event wa_domiciled(couple, 2028) on 2029-04-15 attested by couple
+event wa_abode_in_state(couple, 2028) on 2029-04-15 attested by couple
+event federal_agi(couple, 2028) = $1,500,000 on 2029-04-15 attested by couple
+
+# Nonindividual entities: not individuals under RCW 82A.04.010(4), owe $0 under RCW 82A.04.030(1)
+event wa_taxpayer_kind(corp) = :corporation on 2029-04-15 attested by corp
+event wa_taxpayer_kind(nongrantor_trust) = :trust on 2029-04-15 attested by nongrantor_trust
+event wa_taxpayer_kind(dec_estate) = :estate on 2029-04-15 attested by dec_estate
+event wa_taxpayer_kind(pte_nonelect) = :pass_through_entity on 2029-04-15 attested by pte_nonelect
+
+# Pass-through entity electing RCW 82A.04.520 tax for 2028 -> unencoded (2027 still $0)
+event wa_taxpayer_kind(pte_elect) = :pass_through_entity on 2029-04-15 attested by pte_elect
+event wa_pte_electing(pte_elect, 2028) on 2028-06-01 attested by pte_elect
+"#);
+    assert!(holds(&mut m, "wa_individual_82a", &[s("couple")]));
+    assert_eq!(value(&mut m, "wa_standard_deduction", &[s("couple"), int(2028)]), Holds::Value(usd("1000000")));
+    assert_eq!(value(&mut m, "wa_income_tax", &[s("couple"), int(2028)]), Holds::Value(usd("49500")));
+
+    for entity in ["corp", "nongrantor_trust", "dec_estate", "pte_nonelect"] {
+        assert!(!holds(&mut m, "wa_individual_82a", &[s(entity)]), "{} should not be an individual", entity);
+        assert_eq!(value(&mut m, "wa_income_tax", &[s(entity), int(2028)]), Holds::Value(usd("0")), "{} should owe $0", entity);
+    }
+
+    assert!(!holds(&mut m, "wa_individual_82a", &[s("pte_elect")]));
+    assert!(holds(&mut m, "wa_electing_pte", &[s("pte_elect"), int(2028)]));
+    assert_eq!(value(&mut m, "wa_income_tax", &[s("pte_elect"), int(2028)]), Holds::Undecided);
+    assert_eq!(value(&mut m, "wa_income_tax", &[s("pte_elect"), int(2027)]), Holds::Value(usd("0")));
+
+    // Interactive interview: starting with no facts asks wa_taxpayer_kind first;
+    // answering corporation resolves directly to $0 without asking individual facts.
+    let code: Json = serde_json::from_str(&std::fs::read_to_string(root().join("site/state/wa/code.json")).unwrap()).unwrap();
+    let entry = code["entry"].clone();
+    let rules_dirs = code["rulesDirs"].clone();
+
+    let initial_req = json!({
+        "year": 2028,
+        "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
+        "facts": [],
+        "denied": [],
+        "entry": entry,
+        "rules_dirs": rules_dirs,
+    });
+    let initial: Json = serde_json::from_str(&form::ask(&root(), &initial_req.to_string()).unwrap()).unwrap();
+    assert!(initial.get("decided").is_none(), "expected undecided initially: {}", initial);
+    assert_eq!(initial["questions"][0]["pred"], json!("wa_taxpayer_kind"), "expected wa_taxpayer_kind first: {}", initial);
+
+    let corp_req = json!({
+        "year": 2028,
+        "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
+        "facts": [{"pred": "wa_taxpayer_kind", "args": ["you"], "value": "corporation", "stub": false, "shown": "wa_taxpayer_kind(you)"}],
+        "denied": [],
+        "entry": entry,
+        "rules_dirs": rules_dirs,
+    });
+    let corp_res: Json = serde_json::from_str(&form::ask(&root(), &corp_req.to_string()).unwrap()).unwrap();
+    assert_eq!(corp_res["decided"], json!(true), "corporation should decide immediately: {}", corp_res);
+    assert_eq!(corp_res["amount"], json!("$0.00"));
+    assert_eq!(corp_res["questions"], json!([]), "corporation should have no follow-up questions: {}", corp_res);
+
+    let pte_req = json!({
+        "year": 2028,
+        "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
+        "facts": [{"pred": "wa_taxpayer_kind", "args": ["you"], "value": "pass_through_entity", "stub": false, "shown": "wa_taxpayer_kind(you)"}],
+        "denied": [],
+        "entry": entry,
+        "rules_dirs": rules_dirs,
+    });
+    let pte_res: Json = serde_json::from_str(&form::ask(&root(), &pte_req.to_string()).unwrap()).unwrap();
+    assert_eq!(pte_res["decided"], json!(true), "pass-through entity defaults to $0 absent election: {}", pte_res);
+    assert_eq!(pte_res["amount"], json!("$0.00"));
+    assert_eq!(pte_res["questions"][0]["pred"], json!("wa_pte_electing"), "expected wa_pte_electing follow-up: {}", pte_res);
+
+    let pte_no_req = json!({
+        "year": 2028,
+        "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
+        "facts": [{"pred": "wa_taxpayer_kind", "args": ["you"], "value": "pass_through_entity", "stub": false, "shown": "wa_taxpayer_kind(you)"}],
+        "denied": [{"pred": "wa_pte_electing", "pattern": ["you", "2028"]}],
+        "entry": entry,
+        "rules_dirs": rules_dirs,
+    });
+    let pte_no_res: Json = serde_json::from_str(&form::ask(&root(), &pte_no_req.to_string()).unwrap()).unwrap();
+    assert_eq!(pte_no_res["decided"], json!(true), "non-electing pass-through entity should decide to $0: {}", pte_no_res);
+    assert_eq!(pte_no_res["amount"], json!("$0.00"));
+    assert_eq!(pte_no_res["questions"], json!([]), "denied wa_pte_electing should clear follow-up questions: {}", pte_no_res);
 }
 
 #[test]
