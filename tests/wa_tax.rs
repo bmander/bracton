@@ -593,3 +593,67 @@ fn wa_site_presets_all_evaluate_to_expected_tax() {
         assert_eq!(norm_amt(actual), norm_amt(expected), "preset {} mismatch: full reply {}", name, res);
     }
 }
+
+/// The proof of what holds for pred(args), checked, as its lines.
+fn checked_proof(m: &mut Model, pred: &str, args: &[bracton::values::Value]) -> Vec<String> {
+    let c = m.cell(pred, args).unwrap_or_else(|| panic!("no cell {}{:?}", pred, args));
+    let w = m.winner(&c).unwrap_or_else(|| panic!("no winner for {}{:?}", pred, args));
+    bracton::proof::verify(m, w).unwrap_or_else(|e| panic!("{}{:?}: {}", pred, args, e));
+    bracton::proof::render(m, bracton::proof::Of::Inst(w)).iter().map(|l| l.trim().to_string()).collect()
+}
+
+#[test]
+fn wa_proofs_through_tables_of_ranges_marginal_rates_and_values_otherwise() {
+    let mut m = eval(r#"
+ledger test "estate, REET and use tax proofs that read tables of ranges, apply rates a slice at a time, and take values otherwise"
+use rules.wa.rcw83_100
+use rules.wa.rcw82_46
+use rules.wa.rcw82_12
+
+event estate_death_date(est) = 2025-09-01 on 2026-06-01 attested by est
+event federal_taxable_estate(est) = $5,500,000 on 2026-06-01 attested by est
+
+event reet_sale_date(sale) = 2026-07-01 on 2026-07-01 attested by sale
+event reet_consideration(sale) = $1,000,000 on 2026-07-01 attested by sale
+event local_reet_conservation_rate(sale) = 1% on 2026-07-01 attested by sale
+event local_reet_affordable_housing_imposed(sale) on 2026-07-01 attested by sale
+event local_reet_conservation_max_by_2003(sale) on 2026-07-01 attested by sale
+
+event use_date(car) = 2026-08-15 on 2026-08-15 attested by car
+event use_item_kind(car) = motor_vehicle on 2026-08-15 attested by car
+event use_purchase_price(car) = $150,000 on 2026-08-15 attested by car
+"#);
+    // $5,500,000 - $3,000,000 = $2,500,000 under table (ii): $100,000 + $150,000 + 17% of $500,000
+    assert_eq!(value(&mut m, "wa_estate_tax", &[s("est")]), Holds::Value(usd("335000")));
+    let lines = checked_proof(&mut m, "wa_estate_schedule_tax", &[s("est")]);
+    let parts: Vec<&str> = lines.iter().map(|l| l.as_str()).filter(|l| l.starts_with('$') && l.contains(" above ")).collect();
+    assert_eq!(parts, vec!["$1,000,000.00 above $0.00 at 0.1 = $100,000.00",
+                           "$1,000,000.00 above $1,000,000.00 at 0.15 = $150,000.00",
+                           "$500,000.00 above $2,000,000.00 at 0.17 = $85,000.00"], "{:#?}", lines);
+    assert!(lines.iter().any(|l| l.starts_with("wa_estate_exclusion_amount(2025-07-01..2025-12-31) = $3,000,000.00")), "{:#?}", lines);
+    assert!(lines.iter().any(|l| l.starts_with("wa_estate_qtip_deduction(est) = $0.00")
+                                 && l.ends_with("[nothing stated: the value otherwise]")), "{:#?}", lines);
+
+    // $525,000 at 1.1% ($5,775) and $475,000 at 1.28% ($6,080)
+    assert_eq!(value(&mut m, "reet_tax_before_credits", &[s("sale")]), Holds::Value(usd("11855")));
+    let lines = checked_proof(&mut m, "reet_tax_before_credits", &[s("sale")]);
+    let parts: Vec<&str> = lines.iter().map(|l| l.as_str()).filter(|l| l.starts_with('$') && l.contains(" above ")).collect();
+    assert_eq!(parts, vec!["$525,000.00 above $0.00 at 0.011 = $5,775.00",
+                           "$475,000.00 above $525,000.00 at 0.0128 = $6,080.00"], "{:#?}", lines);
+
+    // the purchaser's share of the affordable housing tax, not stated, is one-half; REET 1, not
+    // imposed, comes to nothing
+    assert_eq!(value(&mut m, "wa_local_reet_buyer", &[s("sale")]), Holds::Value(usd("12500")));
+    let lines = checked_proof(&mut m, "wa_local_reet_buyer", &[s("sale")]);
+    assert!(lines.iter().any(|l| l.starts_with("local_reet_affordable_housing_buyer_share(sale) = 0.5")
+                                 && l.ends_with("[nothing stated: the value otherwise]")), "{:#?}", lines);
+    assert_eq!(value(&mut m, "wa_local_reet_seller", &[s("sale")]), Holds::Value(usd("2500")));
+    let lines = checked_proof(&mut m, "wa_local_reet_seller", &[s("sale")]);
+    assert!(lines.iter().any(|l| l.starts_with("local_reet1_tax(sale) = $0.00")
+                                 && l.ends_with("[nothing concluded: the value otherwise]")), "{:#?}", lines);
+
+    // August 2026 is in fiscal year 2027: 8% of $150,000 - $102,000
+    assert_eq!(value(&mut m, "use_luxury_vehicle_tax", &[s("car")]), Holds::Value(usd("3840")));
+    let lines = checked_proof(&mut m, "use_luxury_vehicle_tax", &[s("car")]);
+    assert!(lines.iter().any(|l| l.starts_with("use_luxury_vehicle_deduction(2026-07-01..2027-06-30) = $102,000.00")), "{:#?}", lines);
+}
