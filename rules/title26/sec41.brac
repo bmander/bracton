@@ -53,12 +53,15 @@ fact research_wages_41(Taxpayer, Year, Component) = Amount
     "wages paid or incurred in the taxable year to employees for services engaging in, or directly supervising or supporting, research on a business component, in carrying on a trade or business (in-house research expenses, subsection (b)(2)(A)(i))"
     attested by Taxpayer
     defined in 41(b)(2)(B)
+    otherwise $0
 fact research_supplies_41(Taxpayer, Year, Component) = Amount "amounts paid or incurred for supplies used in the research on the business component ((b)(2)(A)(ii))"
     attested by Taxpayer
     defined in 41(b)(2)(C)
+    otherwise $0
 fact research_computers_41(Taxpayer, Year, Component) = Amount
     "amounts paid or incurred to another person for the right to use computers in the research on the business component ((b)(2)(A)(iii))"
     attested by Taxpayer
+    otherwise $0
 fact contract_research_41(Taxpayer, Year, Component, Kind) = Amount
     "amounts paid or incurred to persons other than employees for the research on the business component during the taxable year: to a qualified research consortium on behalf of the taxpayer and unrelated taxpayers (:consortium), for energy research to an eligible small business, university or Federal laboratory (:energy), or otherwise (:ordinary)"
     attested by Taxpayer
@@ -183,9 +186,9 @@ rule 41(b)(1)-component "the research expenses for a business component whose re
     qualified_expenses_41(T, Y, C) = Wages + Supplies + Computers + Contract
     when
         qualified_research_41(T, Y, C)
-        Wages = sum of research_wages_41(T, Y, C)
-        Supplies = sum of research_supplies_41(T, Y, C)
-        Computers = sum of research_computers_41(T, Y, C)
+        research_wages_41(T, Y, C) = Wages
+        research_supplies_41(T, Y, C) = Supplies
+        research_computers_41(T, Y, C) = Computers
         Contract = sum of contract_expenses_41(T, Y, C, _)
 
 rule 41(b)(1) "qualified research expenses: in-house research expenses and contract research expenses"

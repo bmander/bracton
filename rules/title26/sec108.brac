@@ -206,10 +206,12 @@ fact nol_current_108b(Taxpayer, Year) = Amount
     "any net operating loss for the taxable year of the discharge (section 108(b)(2)(A) and (b)(4)(B))"
     attested by Taxpayer
     defined in 172
+    otherwise $0
 fact nol_carryover_108b(Taxpayer, Year) = Amount
     "any net operating loss carryover to the taxable year of the discharge (section 108(b)(2)(A) and (b)(4)(B))"
     attested by Taxpayer
     defined in 172
+    otherwise $0
 fact disallowed_1366d1_loss_108d7B(Taxpayer, Year) = Amount
     "for an S corporation, any loss or deduction disallowed for the taxable year of the discharge under section 1366(d)(1), treated as a net operating loss for the year under section 108(b)(2)(A) (section 108(d)(7)(B))"
     attested by Taxpayer
@@ -218,37 +220,46 @@ fact gbc_carryover_108b(Taxpayer, Year) = Amount
     "any carryover to or from the taxable year of the discharge for purposes of determining the general business credit under section 38 (section 108(b)(2)(B))"
     attested by Taxpayer
     defined in 38, 39
+    otherwise $0
 fact mtc_available_108b(Taxpayer, Year) = Amount
     "the minimum tax credit available under section 53(b) as of the beginning of the taxable year immediately following the taxable year of the discharge (section 108(b)(2)(C))"
     attested by Taxpayer
     defined in 53(b)
+    otherwise $0
 fact capital_loss_current_108b(Taxpayer, Year) = Amount
     "any net capital loss for the taxable year of the discharge (section 108(b)(2)(D) and (b)(4)(B))"
     attested by Taxpayer
     defined in 1212
+    otherwise $0
 fact capital_loss_carryover_108b(Taxpayer, Year) = Amount
     "any capital loss carryover to the taxable year of the discharge under section 1212 (section 108(b)(2)(D) and (b)(4)(B))"
     attested by Taxpayer
     defined in 1212
+    otherwise $0
 fact property_basis_limit_108b2E(Taxpayer, Year) = Amount
     "the basis of the taxpayer's property available for reduction under section 108(b)(2)(E) and section 1017 (reflecting section 1017(b)(2)'s post-discharge liability floor and section 1017(c)(1)'s exempt-property exclusion)"
     attested by Taxpayer
     defined in 1017
+    otherwise $0
 fact pal_carryover_108b(Taxpayer, Year) = Amount
     "any passive activity loss carryover of the taxpayer under section 469(b) from the taxable year of the discharge (section 108(b)(2)(F))"
     attested by Taxpayer
     defined in 469(b)
+    otherwise $0
 fact pac_carryover_108b(Taxpayer, Year) = Amount
     "any passive activity credit carryover of the taxpayer under section 469(b) from the taxable year of the discharge (section 108(b)(2)(F))"
     attested by Taxpayer
     defined in 469(b)
+    otherwise $0
 fact ftc_carryover_108b(Taxpayer, Year) = Amount
     "any foreign tax credit carryover to or from the taxable year of the discharge for purposes of section 27 (section 108(b)(2)(G))"
     attested by Taxpayer
     defined in 27, 904
+    otherwise $0
 fact elects_depreciable_basis_first_108b5(Taxpayer, Year) = Amount
     "the portion of the section 108(b)(1) reduction that the taxpayer elects on the return to apply first against the basis of depreciable property under section 1017 (section 108(b)(5)(A) and (d)(9))"
     attested by Taxpayer
+    otherwise $0
 fact depreciable_property_basis_108b5(Taxpayer, Year) = Amount
     "the aggregate adjusted bases of depreciable property (within the meaning of section 1017) held by the taxpayer as of the beginning of the taxable year following the taxable year of the discharge (section 108(b)(5)(B) and (d)(5))"
     attested by Taxpayer
@@ -280,6 +291,7 @@ fact qrpbi_property_fmv_108c(Taxpayer, Year, Source) = Amount
 fact other_qrpbi_principal_108c(Taxpayer, Year, Source) = Amount
     "the outstanding principal amount of any other qualified real property business indebtedness secured by the same real property immediately before the discharge (section 108(c)(2)(A)(ii))"
     attested by Taxpayer
+    otherwise $0
 fact depreciable_real_property_basis_108c(Taxpayer, Year) = Amount
     "the aggregate adjusted bases of depreciable real property held by the taxpayer immediately before the discharge, other than depreciable real property acquired in contemplation of the discharge, before reductions under subsections (b) and (g) (section 108(c)(2)(B))"
     attested by Taxpayer
@@ -304,9 +316,11 @@ fact debt_face_amount_108e(Taxpayer, Year, Source) = Amount
 fact unamortized_premium_108e3(Taxpayer, Year, Source) = Amount
     "unamortized premium with respect to the indebtedness discharged (section 108(e)(3))"
     attested by Taxpayer
+    otherwise $0
 fact unamortized_discount_108e3(Taxpayer, Year, Source) = Amount
     "unamortized discount with respect to the indebtedness discharged (section 108(e)(3))"
     attested by Taxpayer
+    otherwise $0
 fact shareholder_debt_basis_108e6(Taxpayer, Year, Source) = Amount
     "where a debtor corporation acquires its indebtedness from a shareholder as a contribution to capital, the shareholder's adjusted basis in the indebtedness (for an S corporation, without regard to section 1367(b)(2) adjustments) (section 108(e)(6) and (d)(7)(C))"
     attested by Taxpayer
@@ -325,12 +339,15 @@ fact creditor_stock_166_loss_108e7(Taxpayer, Year, Source) = Amount
 fact creditor_ordinary_loss_108e7(Taxpayer, Year, Source) = Amount
     "where a creditor acquires stock of a debtor corporation in satisfaction of indebtedness, any ordinary loss allowed to the creditor on the exchange (section 108(e)(7)(A)(ii)(II))"
     attested by Taxpayer
+    otherwise $0
 fact creditor_income_on_exchange_108e7(Taxpayer, Year, Source) = Amount
     "any amount included in the creditor's gross income on the exchange of debt for stock (section 108(e)(7)(A))"
     attested by Taxpayer
+    otherwise $0
 fact creditor_cash_basis_adj_108e7B(Taxpayer, Year, Source) = Amount
     "for a cash-basis creditor, the amount not included in gross income that would have been included if the indebtedness had been satisfied in full (section 108(e)(7)(B))"
     attested by Taxpayer
+    otherwise $0
 
 # ---- (f): student loans
 
@@ -376,6 +393,7 @@ fact qualified_property_basis_108g(Taxpayer, Year) = Amount
     "the aggregate adjusted bases of qualified property (property used or held for use in a trade or business or for the production of income) held as of the beginning of the taxable year following the discharge year, before any reduction under subsection (b) for insolvency (section 108(g)(3)(A)(ii), (C), and (D))"
     attested by Taxpayer
     defined in 1017
+    otherwise $0
 
 # ---- (h): qualified principal residence indebtedness
 
@@ -435,7 +453,7 @@ term indebtedness_of_taxpayer_108(Taxpayer, Year, Source)
     "indebtedness of the taxpayer under section 108(d)(1): either liable or holding property subject to it"
 term insolvency_108d3(Taxpayer, Year, Source) = Amount
     "the amount by which the taxpayer is insolvent immediately before the discharge: excess of liabilities over fair market value of assets (section 108(d)(3))"
-term not_realized_108e2(Taxpayer, Year, Source) = Amount
+term not_realized_108e2(Taxpayer, Year, Source) = Amount otherwise $0
     "amount of discharged indebtedness not realized as income because payment would have given rise to a deduction (section 108(e)(2))"
 term realized_cod_108(Taxpayer, Year, Source) = Amount
     "income from discharge of indebtedness after excluding amounts not realized under section 108(e)(2)"
@@ -497,11 +515,11 @@ term qpri_timely_108a1E(Taxpayer, Year, Source)
     "the discharge satisfies the date or written-arrangement timing requirement of section 108(a)(1)(E)"
 term excluded_108a1A(Taxpayer, Year, Source) = Amount
     "COD excluded in a title 11 bankruptcy case (section 108(a)(1)(A))"
-term excluded_108a1E(Taxpayer, Year, Source) = Amount
+term excluded_108a1E(Taxpayer, Year, Source) = Amount otherwise $0
     "COD excluded as qualified principal residence indebtedness (section 108(a)(1)(E) and (h))"
 term residence_basis_reduction_108h1(Taxpayer, Year) = Amount
     "reduction to basis of principal residence under section 108(h)(1)"
-term excluded_108a1B(Taxpayer, Year, Source) = Amount
+term excluded_108a1B(Taxpayer, Year, Source) = Amount otherwise $0
     "COD excluded on account of insolvency (section 108(a)(1)(B) and (a)(3))"
 term farming_receipts_test_108g2B(Taxpayer, Year)
     "50 percent or more of aggregate gross receipts for the 3 preceding taxable years is attributable to farming (section 108(g)(2)(B))"
@@ -511,7 +529,7 @@ term farm_timely_108g(Taxpayer, Year, Source)
     "the discharge occurred after April 9, 1986 (Pub. L. 99-514, section 405(c))"
 term credit_reduction_rate_108b3B(Year) = Rate: number
     "cents per dollar excluded for credit carryover reductions under section 108(b)(3)(B): 1/3 from 1987, 1/2 in 1982–1986"
-term scorp_1366_nol_108d7B(Taxpayer, Year) = Amount
+term scorp_1366_nol_108d7B(Taxpayer, Year) = Amount otherwise $0
     "for an S corporation, section 1366(d)(1) disallowed loss treated as a current-year NOL under section 108(d)(7)(B)"
 term b_insolv_b5_red(Taxpayer, Year) = Amount
     "depreciable basis reduced under (b)(5) by insolvency exclusions"
@@ -555,7 +573,7 @@ term excluded_108a1C(Taxpayer, Year, Source) = Amount
     "COD excluded as qualified farm indebtedness (section 108(a)(1)(C) and (g))"
 term total_for_108b(Taxpayer, Year) = Amount
     "total amount excluded under section 108(a)(1)(A), (B), and (C) subject to tax attribute reduction under subsection (b)"
-term reduced_b5_108b(Taxpayer, Year) = Amount
+term reduced_b5_108b(Taxpayer, Year) = Amount otherwise $0
     "depreciable property basis reduced first by election under section 108(b)(5)"
 term reduced_nol_current_108b(Taxpayer, Year) = Amount
     "current-year NOL (including S corporation section 1366(d)(1) disallowed loss) reduced under section 108(b)(2)(A)"
@@ -675,7 +693,7 @@ rule realized-cod "discharged indebtedness remaining after section 108(e)(2) los
         income_item(T, Y, :discharge_of_indebtedness, S) = Item
         Item > $0
         indebtedness_of_taxpayer_108(T, Y, S)
-        LostDed = sum of not_realized_108e2(T, Y, S)
+        not_realized_108e2(T, Y, S) = LostDed
         Item > LostDed
 
 rule 108(e)(5) "purchase-money debt reduction for a solvent debtor not in a title 11 case is treated as a purchase price adjustment"
@@ -701,8 +719,8 @@ rule 108(e)(3) "indebtedness amount adjusted for unamortized premium and unamort
     adjusted_debt_108e3(T, Y, S) = max($0, Face + Prem - Disc)
     when
         debt_face_amount_108e(T, Y, S) = Face
-        Prem = sum of unamortized_premium_108e3(T, Y, S)
-        Disc = sum of unamortized_discount_108e3(T, Y, S)
+        unamortized_premium_108e3(T, Y, S) = Prem
+        unamortized_discount_108e3(T, Y, S) = Disc
 
 rule 108(e)(6) "debtor corporation acquiring its debt from a shareholder as a contribution to capital: treated as satisfied for the shareholder's adjusted basis"
     cites 108(e)(6) "if a debtor corporation acquires its indebtedness from a shareholder as a contribution to capital—"
@@ -778,9 +796,9 @@ rule 108(e)(7) "creditor's section 1245 depreciation recapture base on stock acq
     recapture_base_108e7(T, Y, S) = max($0, BadDebt + OrdLoss + CashAdj - IncOnExch)
     when
         creditor_stock_166_loss_108e7(T, Y, S) = BadDebt
-        OrdLoss = sum of creditor_ordinary_loss_108e7(T, Y, S)
-        CashAdj = sum of creditor_cash_basis_adj_108e7B(T, Y, S)
-        IncOnExch = sum of creditor_income_on_exchange_108e7(T, Y, S)
+        creditor_ordinary_loss_108e7(T, Y, S) = OrdLoss
+        creditor_cash_basis_adj_108e7B(T, Y, S) = CashAdj
+        creditor_income_on_exchange_108e7(T, Y, S) = IncOnExch
 
 rule 108(e)(7)-ord-only "creditor's section 1245 recapture base where only ordinary loss on the exchange was allowed"
     cites 108(e)(7)(A)(ii)(II) "as an ordinary loss on the exchange,"
@@ -789,8 +807,8 @@ rule 108(e)(7)-ord-only "creditor's section 1245 recapture base where only ordin
     when
         creditor_ordinary_loss_108e7(T, Y, S) = OrdLoss
         not creditor_stock_166_loss_108e7(T, Y, S) = _
-        CashAdj = sum of creditor_cash_basis_adj_108e7B(T, Y, S)
-        IncOnExch = sum of creditor_income_on_exchange_108e7(T, Y, S)
+        creditor_cash_basis_adj_108e7B(T, Y, S) = CashAdj
+        creditor_income_on_exchange_108e7(T, Y, S) = IncOnExch
 
 # ---- (f): student loans and health care loan repayment programs
 
@@ -803,7 +821,7 @@ rule 108(f)(2)-classic "student loan made by the U.S., a State or political subd
     student_loan_qualifies_108f2(T, Y, S)
     when
         student_loan_lender_108f2(T, Y, S) = Lender
-        Lender = :us or Lender = :state_or_local or Lender = :public_benefit_hospital or Lender = :edu_org_gov_funded
+        Lender = one of (:us, :state_or_local, :public_benefit_hospital, :edu_org_gov_funded)
         Y >= 1983
 
 rule 108(f)(2)-unmet "student loan or refinancing loan under an unmet-needs public service program (discharges after Aug. 5, 1997)"
@@ -813,7 +831,7 @@ rule 108(f)(2)-unmet "student loan or refinancing loan under an unmet-needs publ
     student_loan_qualifies_108f2(T, Y, S)
     when
         student_loan_lender_108f2(T, Y, S) = Lender
-        Lender = :edu_org_unmet_needs or Lender = :refinancing_unmet_needs
+        Lender = one of (:edu_org_unmet_needs, :refinancing_unmet_needs)
         first_day(T, Y) = Start
         Start > 1997-08-05
 
@@ -823,7 +841,7 @@ rule 108(f)(2)-unmet-dated "unmet-needs student loan or refinancing loan dischar
     student_loan_qualifies_108f2(T, Y, S)
     when
         student_loan_lender_108f2(T, Y, S) = Lender
-        Lender = :edu_org_unmet_needs or Lender = :refinancing_unmet_needs
+        Lender = one of (:edu_org_unmet_needs, :refinancing_unmet_needs)
         discharge_date_108(T, Y, S) = Day
         Day > 1997-08-05
 
@@ -843,7 +861,7 @@ rule 108(f)(2)-unmet-span "taxable year spanning August 5, 1997 for unmet-needs 
         is_individual_108(T, Y)
         realized_cod_108(T, Y, S) = _
         student_loan_lender_108f2(T, Y, S) = Lender
-        Lender = :edu_org_unmet_needs or Lender = :refinancing_unmet_needs
+        Lender = one of (:edu_org_unmet_needs, :refinancing_unmet_needs)
         worked_in_profession_108f1(T, Y, S)
         not discharge_date_108(T, Y, S) = _
         first_day(T, Y) = Start
@@ -856,7 +874,7 @@ rule 108(f)(3) "exception: paragraph (1) does not apply to a paragraph (2)(D) lo
     disapplies 108(f)(1) for excluded_108f1(T, Y, S)
     when
         student_loan_lender_108f2(T, Y, S) = Lender
-        Lender = :edu_org_gov_funded or Lender = :edu_org_unmet_needs
+        Lender = one of (:edu_org_gov_funded, :edu_org_unmet_needs)
         services_for_lender_108f(T, Y, S)
 
 rule 108(f)(1)-non-a "student loan discharge excluded under section 108(f)(1)"
@@ -872,10 +890,10 @@ rule 108(f)(4)-nhsc "payments under the NHSC (section 338B(g)) or State section 
     when
         is_individual_108(T, Y)
         income_item(T, Y, K, S) = Item
-        K = :discharge_of_indebtedness or K = :other or K = :compensation
+        K = one of (:discharge_of_indebtedness, :other, :compensation)
         Item > $0
         health_loan_repayment_108f4(T, Y, S) = Prog
-        Prog = :nhsc_338Bg or Prog = :state_338I
+        Prog = one of (:nhsc_338Bg, :state_338I)
         Y >= 2004
 
 rule 108(f)(4)-state "payments under any other State loan repayment or forgiveness program for underserved health care areas (from 2009)"
@@ -885,7 +903,7 @@ rule 108(f)(4)-state "payments under any other State loan repayment or forgivene
     when
         is_individual_108(T, Y)
         income_item(T, Y, K, S) = Item
-        K = :discharge_of_indebtedness or K = :other or K = :compensation
+        K = one of (:discharge_of_indebtedness, :other, :compensation)
         Item > $0
         health_loan_repayment_108f4(T, Y, S) = :other_state_underserved
         Y >= 2009
@@ -902,7 +920,7 @@ rule 108(f)(4)-qualifying-other "NHSC or State loan repayment stated as other in
     qualifying_108(T, Y, K, S, :non_a) = Amt
     when
         excluded_108f4(T, Y, K, S) = Amt
-        K = :other or K = :compensation
+        K = one of (:other, :compensation)
 
 rule 108(f)(5) "postsecondary or private education loan discharged after December 31, 2020 and before January 1, 2026"
     cites "Gross income does not include any amount which (but for this subsection) would be includible in gross income by reason of the discharge (in whole or in part) after December 31, 2020, and before January 1, 2026, of—"
@@ -945,7 +963,7 @@ rule 108(f)(5)-services "exception: paragraph (5) does not apply to a subparagra
     disapplies 108(f)(5) for excluded_108f5(T, Y, S)
     when
         postsecondary_loan_108f5(T, Y, S) = Kind
-        Kind = :private_education_loan or Kind = :edu_org_funded or Kind = :edu_org_unmet_needs
+        Kind = one of (:private_education_loan, :edu_org_funded, :edu_org_unmet_needs)
         services_for_lender_108f(T, Y, S)
 
 rule 108(f)(5)-services-dated "exception for services performed for a (5)(C) organization or private education lender (dated)"
@@ -953,7 +971,7 @@ rule 108(f)(5)-services-dated "exception for services performed for a (5)(C) org
     disapplies 108(f)(5)-dated for excluded_108f5(T, Y, S)
     when
         postsecondary_loan_108f5(T, Y, S) = Kind
-        Kind = :private_education_loan or Kind = :edu_org_funded or Kind = :edu_org_unmet_needs
+        Kind = one of (:private_education_loan, :edu_org_funded, :edu_org_unmet_needs)
         services_for_lender_108f(T, Y, S)
 
 rule 108(f)(5)-non-a "student loan discharge excluded under section 108(f)(5)"
@@ -1521,7 +1539,7 @@ rule 108(a)(1)(B) "discharge when insolvent, limited to the amount of insolvency
         cod_for_108a(T, Y, S) = Cod
         not title_11_discharge_108(T, Y, S)
         insolvency_108d3(T, Y, S) = Insolv
-        ExclE = sum of excluded_108a1E(T, Y, S)
+        excluded_108a1E(T, Y, S) = ExclE
         Cod > ExclE
 
 rule 108(a)(1)(B)-qualifying "insolvency exclusion wired into qualifying_108"
@@ -1562,7 +1580,7 @@ rule b-post-insolvency-b5 "depreciable property basis reduced under (b)(5) by in
     when
         incurred_in_farming_108g(T, Y, _)
         ExclB = sum of excluded_108a1B(T, Y, _)
-        ElectedB5 = sum of elects_depreciable_basis_first_108b5(T, Y)
+        elects_depreciable_basis_first_108b5(T, Y) = ElectedB5
         DepBasis = sum of depreciable_property_basis_108b5(T, Y)
 
 rule b-post-insolvency-nol "remaining NOL after subsection (b) reduction for insolvency exclusions"
@@ -1571,9 +1589,9 @@ rule b-post-insolvency-nol "remaining NOL after subsection (b) reduction for ins
     when
         b_insolv_b5_red(T, Y) = B5Red
         ExclB = sum of excluded_108a1B(T, Y, _)
-        NolCur = sum of nol_current_108b(T, Y)
-        NolCarry = sum of nol_carryover_108b(T, Y)
-        S1366 = sum of scorp_1366_nol_108d7B(T, Y)
+        nol_current_108b(T, Y) = NolCur
+        nol_carryover_108b(T, Y) = NolCarry
+        scorp_1366_nol_108d7B(T, Y) = S1366
         AvailNol = NolCur + NolCarry + S1366
 
 rule b-post-insolvency-rem-a "unabsorbed insolvency exclusion after NOL reduction"
@@ -1581,9 +1599,9 @@ rule b-post-insolvency-rem-a "unabsorbed insolvency exclusion after NOL reductio
     when
         b_insolv_b5_red(T, Y) = B5Red
         ExclB = sum of excluded_108a1B(T, Y, _)
-        NolCur = sum of nol_current_108b(T, Y)
-        NolCarry = sum of nol_carryover_108b(T, Y)
-        S1366 = sum of scorp_1366_nol_108d7B(T, Y)
+        nol_current_108b(T, Y) = NolCur
+        nol_carryover_108b(T, Y) = NolCarry
+        scorp_1366_nol_108d7B(T, Y) = S1366
         AvailNol = NolCur + NolCarry + S1366
 
 rule b-post-insolvency-gbc "remaining general business credit carryover after insolvency reduction"
@@ -1592,14 +1610,14 @@ rule b-post-insolvency-gbc "remaining general business credit carryover after in
     when
         b_insolv_rem_a(T, Y) = RemA
         credit_reduction_rate_108b3B(Y) = Rate
-        AvailGbc = sum of gbc_carryover_108b(T, Y)
+        gbc_carryover_108b(T, Y) = AvailGbc
 
 rule b-post-insolvency-rem-b "unabsorbed insolvency exclusion after GBC reduction"
     b_insolv_rem_b(T, Y) = max($0, RemA - AvailGbc / Rate)
     when
         b_insolv_rem_a(T, Y) = RemA
         credit_reduction_rate_108b3B(Y) = Rate
-        AvailGbc = sum of gbc_carryover_108b(T, Y)
+        gbc_carryover_108b(T, Y) = AvailGbc
 
 rule b-post-insolvency-mtc "remaining minimum tax credit after insolvency reduction (from 1994)"
     cites 108(g)(3)(D) "determined after any reduction under subsection (b) by reason of amounts excluded from gross income under subsection (a)(1)(B)."
@@ -1608,7 +1626,7 @@ rule b-post-insolvency-mtc "remaining minimum tax credit after insolvency reduct
         b_insolv_rem_b(T, Y) = RemB
         Y >= 1994
         credit_reduction_rate_108b3B(Y) = Rate
-        AvailMtc = sum of mtc_available_108b(T, Y)
+        mtc_available_108b(T, Y) = AvailMtc
 
 rule b-post-insolvency-rem-c "unabsorbed insolvency exclusion after MTC reduction (from 1994)"
     b_insolv_rem_c(T, Y) = max($0, RemB - AvailMtc / Rate)
@@ -1616,7 +1634,7 @@ rule b-post-insolvency-rem-c "unabsorbed insolvency exclusion after MTC reductio
         b_insolv_rem_b(T, Y) = RemB
         Y >= 1994
         credit_reduction_rate_108b3B(Y) = Rate
-        AvailMtc = sum of mtc_available_108b(T, Y)
+        mtc_available_108b(T, Y) = AvailMtc
 
 rule b-post-insolvency-mtc-pre1994 "before 1994, minimum tax credit was not in subsection (b)(2)"
     cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
@@ -1636,16 +1654,16 @@ rule b-post-insolvency-cap "remaining capital loss after insolvency reduction"
     b_after_insolvency_cap(T, Y) = max($0, AvailCap - RemC)
     when
         b_insolv_rem_c(T, Y) = RemC
-        CapCur = sum of capital_loss_current_108b(T, Y)
-        CapCarry = sum of capital_loss_carryover_108b(T, Y)
+        capital_loss_current_108b(T, Y) = CapCur
+        capital_loss_carryover_108b(T, Y) = CapCarry
         AvailCap = CapCur + CapCarry
 
 rule b-post-insolvency-rem-d "unabsorbed insolvency exclusion after capital loss reduction"
     b_insolv_rem_d(T, Y) = max($0, RemC - AvailCap)
     when
         b_insolv_rem_c(T, Y) = RemC
-        CapCur = sum of capital_loss_current_108b(T, Y)
-        CapCarry = sum of capital_loss_carryover_108b(T, Y)
+        capital_loss_current_108b(T, Y) = CapCur
+        capital_loss_carryover_108b(T, Y) = CapCarry
         AvailCap = CapCur + CapCarry
 
 rule b-post-insolvency-basis-red "total property basis reduced under (b)(5) and (b)(2)(E) by insolvency exclusions"
@@ -1654,14 +1672,14 @@ rule b-post-insolvency-basis-red "total property basis reduced under (b)(5) and 
     when
         b_insolv_b5_red(T, Y) = B5Red
         b_insolv_rem_d(T, Y) = RemD
-        BasisLim = sum of property_basis_limit_108b2E(T, Y)
+        property_basis_limit_108b2E(T, Y) = BasisLim
 
 rule b-post-insolvency-rem-e "unabsorbed insolvency exclusion after property basis reduction"
     b_insolv_rem_e(T, Y) = max($0, RemD - max($0, BasisLim - B5Red))
     when
         b_insolv_b5_red(T, Y) = B5Red
         b_insolv_rem_d(T, Y) = RemD
-        BasisLim = sum of property_basis_limit_108b2E(T, Y)
+        property_basis_limit_108b2E(T, Y) = BasisLim
 
 rule b-post-insolvency-pal "remaining passive activity loss carryover after insolvency reduction (from 1994)"
     cites 108(g)(3)(D) "determined after any reduction under subsection (b) by reason of amounts excluded from gross income under subsection (a)(1)(B)."
@@ -1669,14 +1687,14 @@ rule b-post-insolvency-pal "remaining passive activity loss carryover after inso
     when
         b_insolv_rem_e(T, Y) = RemE
         Y >= 1994
-        AvailPal = sum of pal_carryover_108b(T, Y)
+        pal_carryover_108b(T, Y) = AvailPal
 
 rule b-post-insolvency-rem-f1 "unabsorbed insolvency exclusion after PAL reduction (from 1994)"
     b_insolv_rem_f1(T, Y) = max($0, RemE - AvailPal)
     when
         b_insolv_rem_e(T, Y) = RemE
         Y >= 1994
-        AvailPal = sum of pal_carryover_108b(T, Y)
+        pal_carryover_108b(T, Y) = AvailPal
 
 rule b-post-insolvency-pal-pre1994 "before 1994, passive activity loss was not in subsection (b)(2)"
     cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
@@ -1698,7 +1716,7 @@ rule b-post-insolvency-pac "remaining passive activity credit carryover after in
         b_insolv_rem_f1(T, Y) = RemF1
         Y >= 1994
         credit_reduction_rate_108b3B(Y) = Rate
-        AvailPac = sum of pac_carryover_108b(T, Y)
+        pac_carryover_108b(T, Y) = AvailPac
 
 rule b-post-insolvency-rem-f "unabsorbed insolvency exclusion after PAC reduction (from 1994)"
     b_insolv_rem_f(T, Y) = max($0, RemF1 - AvailPac / Rate)
@@ -1706,7 +1724,7 @@ rule b-post-insolvency-rem-f "unabsorbed insolvency exclusion after PAC reductio
         b_insolv_rem_f1(T, Y) = RemF1
         Y >= 1994
         credit_reduction_rate_108b3B(Y) = Rate
-        AvailPac = sum of pac_carryover_108b(T, Y)
+        pac_carryover_108b(T, Y) = AvailPac
 
 rule b-post-insolvency-pac-pre1994 "before 1994, passive activity credit was not in subsection (b)(2)"
     cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
@@ -1727,7 +1745,7 @@ rule b-post-insolvency-ftc "remaining foreign tax credit carryover after insolve
     when
         b_insolv_rem_f(T, Y) = RemF
         credit_reduction_rate_108b3B(Y) = Rate
-        AvailFtc = sum of ftc_carryover_108b(T, Y)
+        ftc_carryover_108b(T, Y) = AvailFtc
 
 # ---- (a)(1)(C) and (g): qualified farm indebtedness
 
@@ -1787,7 +1805,7 @@ rule 108(g)(3)(A) "qualified farm indebtedness exclusion limit: post-insolvency 
     when
         adjusted_tax_attributes_108g3B(T, Y) = AdjAttrs
         b_after_insolvency_basis_red(T, Y) = BasisRed
-        QualProp = sum of qualified_property_basis_108g(T, Y)
+        qualified_property_basis_108g(T, Y) = QualProp
 
 rule 108(a)(1)(C)-candidate "qualified farm debt discharge remaining after title 11, QPRI, and insolvency exclusions (by a qualified person)"
     cites 108(a)(1)(C) "the indebtedness discharged is qualified farm indebtedness,"
@@ -1801,8 +1819,8 @@ rule 108(a)(1)(C)-candidate "qualified farm debt discharge remaining after title
         qualified_farm_indebtedness_108g(T, Y, S)
         discharged_by_qualified_person_108g(T, Y, S)
         farm_timely_108g(T, Y, S)
-        ExclE = sum of excluded_108a1E(T, Y, S)
-        ExclB = sum of excluded_108a1B(T, Y, S)
+        excluded_108a1E(T, Y, S) = ExclE
+        excluded_108a1B(T, Y, S) = ExclB
         Cod > ExclE + ExclB
 
 rule 108(a)(1)(C)-within "qualified farm indebtedness exclusion within the section 108(g)(3) limit"
@@ -1890,10 +1908,10 @@ rule 108(b)(2)(A)-current "step 1a: current-year NOL (including S corporation se
     when
         total_for_108b(T, Y) = TotalB
         Y >= 1982
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         Rem0 = TotalB - B5Red
-        CurNol = sum of nol_current_108b(T, Y)
-        S1366 = sum of scorp_1366_nol_108d7B(T, Y)
+        nol_current_108b(T, Y) = CurNol
+        scorp_1366_nol_108d7B(T, Y) = S1366
 
 rule 108(b)(2)(A)-carryover "step 1b: NOL carryovers reduced next, dollar for dollar"
     cites 108(b)(2)(A) "and any net operating loss carryover to such taxable year."
@@ -1902,10 +1920,10 @@ rule 108(b)(2)(A)-carryover "step 1b: NOL carryovers reduced next, dollar for do
     when
         total_for_108b(T, Y) = TotalB
         Y >= 1982
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         Rem0 = TotalB - B5Red
         reduced_nol_current_108b(T, Y) = CurRed
-        CarryNol = sum of nol_carryover_108b(T, Y)
+        nol_carryover_108b(T, Y) = CarryNol
 
 rule 108(b)(2)(A)-total "step 1 total NOL reduction"
     cites 108(b)(2)(A) "Any net operating loss for the taxable year of the discharge, and any net operating loss carryover to such taxable year."
@@ -1922,10 +1940,10 @@ rule 108(b)(2)(B) "step 2: general business credit carryovers reduced at 33-1/3 
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         RemA = max($0, TotalB - B5Red - NolRed)
-        AvailGbc = sum of gbc_carryover_108b(T, Y)
+        gbc_carryover_108b(T, Y) = AvailGbc
 
 rule 108(b)(2)(C) "step 3: minimum tax credit (section 53(b)) reduced at 33-1/3 cents per dollar excluded (from 1994)"
     cites "The amount of the minimum tax credit available under section 53(b) as of the beginning of the taxable year immediately following the taxable year of the discharge."
@@ -1935,11 +1953,11 @@ rule 108(b)(2)(C) "step 3: minimum tax credit (section 53(b)) reduced at 33-1/3 
         total_for_108b(T, Y) = TotalB
         Y >= 1994
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         RemB = max($0, TotalB - B5Red - NolRed - GbcRed / Rate)
-        AvailMtc = sum of mtc_available_108b(T, Y)
+        mtc_available_108b(T, Y) = AvailMtc
 
 rule 108(b)(2)(C)-pre1994 "before 1994, minimum tax credit was not reduced under subsection (b)(2)"
     cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
@@ -1956,12 +1974,12 @@ rule 108(b)(2)(D)-current "step 4a: current-year net capital loss reduced first,
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
         RemC = max($0, TotalB - B5Red - NolRed - (GbcRed + MtcRed) / Rate)
-        CurCap = sum of capital_loss_current_108b(T, Y)
+        capital_loss_current_108b(T, Y) = CurCap
 
 rule 108(b)(2)(D)-carryover "step 4b: capital loss carryovers reduced next, dollar for dollar"
     cites 108(b)(2)(D) "and any capital loss carryover to such taxable year under section 1212."
@@ -1969,13 +1987,13 @@ rule 108(b)(2)(D)-carryover "step 4b: capital loss carryovers reduced next, doll
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
         RemC = max($0, TotalB - B5Red - NolRed - (GbcRed + MtcRed) / Rate)
         reduced_cap_current_108b(T, Y) = CurCapRed
-        CarryCap = sum of capital_loss_carryover_108b(T, Y)
+        capital_loss_carryover_108b(T, Y) = CarryCap
 
 rule 108(b)(2)(D)-total "step 4 total capital loss reduction"
     cites 108(b)(2)(D) "Any net capital loss for the taxable year of the discharge, and any capital loss carryover to such taxable year under section 1212."
@@ -1990,13 +2008,13 @@ rule 108(b)(2)(E)(i) "step 5: basis of the taxpayer's property reduced dollar fo
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
         reduced_cap_108b(T, Y) = CapRed
         RemD = max($0, TotalB - B5Red - NolRed - (GbcRed + MtcRed) / Rate - CapRed)
-        BasisLim = sum of property_basis_limit_108b2E(T, Y)
+        property_basis_limit_108b2E(T, Y) = BasisLim
 
 rule 108(b)(2)(F)-loss "step 6a: passive activity loss carryovers reduced dollar for dollar (from 1994)"
     cites 108(b)(2)(F) "Any passive activity loss or credit carryover of the taxpayer under section 469(b) from the taxable year of the discharge."
@@ -2006,14 +2024,14 @@ rule 108(b)(2)(F)-loss "step 6a: passive activity loss carryovers reduced dollar
         total_for_108b(T, Y) = TotalB
         Y >= 1994
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
         reduced_cap_108b(T, Y) = CapRed
         reduced_basis_108b(T, Y) = BasisRed
         RemE = max($0, TotalB - B5Red - NolRed - (GbcRed + MtcRed) / Rate - CapRed - BasisRed)
-        AvailPal = sum of pal_carryover_108b(T, Y)
+        pal_carryover_108b(T, Y) = AvailPal
 
 rule 108(b)(2)(F)-loss-pre1994 "before 1994, passive activity loss was not reduced under subsection (b)(2)"
     cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
@@ -2031,7 +2049,7 @@ rule 108(b)(2)(F)-credit "step 6b: passive activity credit carryovers reduced at
         total_for_108b(T, Y) = TotalB
         Y >= 1994
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
@@ -2039,7 +2057,7 @@ rule 108(b)(2)(F)-credit "step 6b: passive activity credit carryovers reduced at
         reduced_basis_108b(T, Y) = BasisRed
         reduced_pal_108b(T, Y) = PalRed
         RemF1 = max($0, TotalB - B5Red - NolRed - (GbcRed + MtcRed) / Rate - CapRed - BasisRed - PalRed)
-        AvailPac = sum of pac_carryover_108b(T, Y)
+        pac_carryover_108b(T, Y) = AvailPac
 
 rule 108(b)(2)(F)-credit-pre1994 "before 1994, passive activity credit was not reduced under subsection (b)(2)"
     cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
@@ -2056,7 +2074,7 @@ rule 108(b)(2)(G) "step 7: foreign tax credit carryovers reduced at 33-1/3 cents
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
@@ -2065,7 +2083,7 @@ rule 108(b)(2)(G) "step 7: foreign tax credit carryovers reduced at 33-1/3 cents
         reduced_pal_108b(T, Y) = PalRed
         reduced_pac_108b(T, Y) = PacRed
         RemF = max($0, TotalB - B5Red - NolRed - (GbcRed + MtcRed + PacRed) / Rate - CapRed - BasisRed - PalRed)
-        AvailFtc = sum of ftc_carryover_108b(T, Y)
+        ftc_carryover_108b(T, Y) = AvailFtc
 
 rule 108(b)-unabsorbed "excluded COD remaining after reducing all tax attributes in subsection (b)(2) to zero"
     cites 108(b)(1) "The amount excluded from gross income under subparagraph (A), (B), or (C) of subsection (a)(1) shall be applied to reduce the tax attributes of the taxpayer as provided in paragraph (2)."
@@ -2073,7 +2091,7 @@ rule 108(b)-unabsorbed "excluded COD remaining after reducing all tax attributes
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
@@ -2144,7 +2162,7 @@ rule 108(c)(2)(A) "per-debt QRPBI limit: excess of outstanding principal over fa
         qrpbi_principal_108c(T, Y, S) = Principal
         not refinanced_qrpbi_limit_108c(T, Y, S) = _
         qrpbi_property_fmv_108c(T, Y, S) = Fmv
-        OtherQrpbi = sum of other_qrpbi_principal_108c(T, Y, S)
+        other_qrpbi_principal_108c(T, Y, S) = OtherQrpbi
 
 rule 108(c)(2)(A)-refi "per-debt QRPBI limit for refinanced debt: principal capped at amount of prior debt refinanced"
     cites 108(c)(3) "but only to the extent it does not exceed the amount of the indebtedness being refinanced."
@@ -2155,7 +2173,7 @@ rule 108(c)(2)(A)-refi "per-debt QRPBI limit for refinanced debt: principal capp
         qrpbi_principal_108c(T, Y, S) = Principal
         refinanced_qrpbi_limit_108c(T, Y, S) = RefiLim
         qrpbi_property_fmv_108c(T, Y, S) = Fmv
-        OtherQrpbi = sum of other_qrpbi_principal_108c(T, Y, S)
+        other_qrpbi_principal_108c(T, Y, S) = OtherQrpbi
 
 rule 108(c)(2)(B) "overall QRPBI limit: aggregate adjusted bases of depreciable real property after subsections (b) and (g) basis reductions"
     cites "The amount excluded under subparagraph (D) of subsection (a)(1) shall not exceed the aggregate adjusted bases of depreciable real property (determined after any reductions under subsections (b) and (g)) held by the taxpayer immediately before the discharge (other than depreciable real property acquired in contemplation of such discharge)."
@@ -2163,7 +2181,7 @@ rule 108(c)(2)(B) "overall QRPBI limit: aggregate adjusted bases of depreciable 
     when
         depreciable_real_property_basis_108c(T, Y) = DepRealBasis
         DepRealBasis >= $0
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         BasisRed = sum of reduced_basis_108b(T, Y)
 
 rule 108(a)(1)(D)-candidate "QRPBI discharge eligible for a non-C-corporation taxpayer after title 11, QPRI, insolvency, and (c)(2)(A) limit"
@@ -2178,8 +2196,8 @@ rule 108(a)(1)(D)-candidate "QRPBI discharge eligible for a non-C-corporation ta
         qrpbi_timely_108c(T, Y, S)
         qrpbi_excess_over_fmv_108c2A(T, Y, S) = ExcessFmv
         ExcessFmv > $0
-        ExclE = sum of excluded_108a1E(T, Y, S)
-        ExclB = sum of excluded_108a1B(T, Y, S)
+        excluded_108a1E(T, Y, S) = ExclE
+        excluded_108a1B(T, Y, S) = ExclB
         Cod > ExclE + ExclB
 
 rule 108(a)(1)(D)-within "QRPBI exclusion within the section 108(c)(2)(B) overall basis limit"
@@ -2236,6 +2254,6 @@ rule 108-excluded "what section 108 excludes from gross income, capped at the it
     excluded_under(T, Y, K, S, :sec108) = min(Item, Total)
     when
         income_item(T, Y, K, S) = Item
-        K = :discharge_of_indebtedness or K = :other or K = :compensation
+        K = one of (:discharge_of_indebtedness, :other, :compensation)
         qualifying_108(T, Y, K, S, _) = _
         Total = sum of qualifying_108(T, Y, K, S, _)

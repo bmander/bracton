@@ -175,7 +175,7 @@ rule 45X(c)(2)(C) "a commercial inverter: 208, 480, 600 or 800 volt three-phase,
         lot_product_45X(T, L) = :inverter
         inverter_phases_45X(T, L) = 3
         inverter_output_45X(T, L) = Volts
-        Volts = 208 or Volts = 480 or Volts = 600 or Volts = 800
+        Volts = one of (208, 480, 600, 800)
         inverter_capacity_45X(T, L) >= 20000 and inverter_capacity_45X(T, L) <= 125000
 
 rule 45X(c)(2)(G) "a utility inverter: at least 600 volt three-phase, over 125 and up to 1,000 kilowatts"
@@ -200,7 +200,7 @@ rule 45X(c)(2)(F) "a residential inverter: 120 or 240 volt single-phase, up to 2
         lot_product_45X(T, L) = :inverter
         inverter_phases_45X(T, L) = 1
         inverter_output_45X(T, L) = Volts
-        Volts = 120 or Volts = 240
+        Volts = one of (120, 240)
         inverter_capacity_45X(T, L) <= 20000
 
 rule 45X(c)(2)(E) "a microinverter: for one module, 120 or 240 volt single-phase or 208 or 480 volt three-phase, up to 650 watts"
@@ -214,7 +214,7 @@ rule 45X(c)(2)(E) "a microinverter: for one module, 120 or 240 volt single-phase
         lot_product_45X(T, L) = :inverter
         inverter_phases_45X(T, L) = Phases
         inverter_output_45X(T, L) = Volts
-        Phases = 1 and (Volts = 120 or Volts = 240) or Phases = 3 and (Volts = 208 or Volts = 480)
+        Phases = 1 and Volts = one of (120, 240) or Phases = 3 and Volts = one of (208, 480)
         inverter_capacity_45X(T, L) <= 650
 
 rule 45X(c)(2)(D) "a distributed wind inverter: for certified distributed wind energy systems, up to 150 kilowatts"

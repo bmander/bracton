@@ -148,7 +148,7 @@ term included_by_part_ii(Taxpayer, Year, Section) = Amount
     "what a section of part II (sections 71 to 91) includes in gross income by a computation of its own, that no item states, as :sec85, :sec86 and so on"
 term included_61(Taxpayer, Year, Item) = Amount "what gross income includes of the items of a kind, as a paragraph of (a) names them"
 term item_included(Taxpayer, Year, Item, Source) = Amount "an item, less what the subtitle excludes of it"
-term excluded_part(Taxpayer, Year, Item, Source) = Amount
+term excluded_part(Taxpayer, Year, Item, Source) = Amount otherwise $0
     "the part of the item that this subtitle excludes from gross income or does not recognize, other than what sections 911, 931 and 933 exclude"
 term excluded_under(Taxpayer, Year, Item, Source, Section) = Amount
     "the part of the item that the section named excludes from gross income or does not recognize, as :sec101, :sec103 and so on"
@@ -179,7 +179,7 @@ rule otherwise "the items, with what part II includes but for sections 85 and 86
     when
         income_year_61(T, Y)
         Included = sum of included_61(T, Y, _)
-        PartII = sum of included_by(T, Y, S) where S != :sec85 and S != :sec86
+        PartII = sum of included_by(T, Y, S) where S != one of (:sec85, :sec86)
         Recap106e = sum of recapture_income_106e(T, Y, _)
         Defer108i = sum of deferred_inclusion_108i(T, Y, _)
 
@@ -227,7 +227,7 @@ rule except-as-otherwise "each item less what the subtitle excludes of it"
     item_included(T, Y, K, S) = max($0, Amount - Excluded)
     when
         income_item(T, Y, K, S) = Amount
-        Excluded = sum of excluded_part(T, Y, K, S)
+        excluded_part(T, Y, K, S) = Excluded
 
 rule except-as-otherwise-provided "what the sections of the subtitle exclude of the item, or do not recognize, together"
     cites 61(a) "Except as otherwise provided in this subtitle"
@@ -241,7 +241,7 @@ rule except-as-otherwise-unencoded "what a section not yet encoded excludes, as 
     excluded_under(T, Y, K, S, Section) = Amount
     when
         excluded_by(T, Y, K, S, Section) = Amount
-        Section != :sec101 and Section != :sec102 and Section != :sec103 and Section != :sec104 and Section != :sec105 and Section != :sec106 and Section != :sec107 and Section != :sec108 and Section != :sec109 and Section != :sec110 and Section != :sec111
+        Section != one of (:sec101, :sec102, :sec103, :sec104, :sec105, :sec106, :sec107, :sec108, :sec109, :sec110, :sec111)
 
 rule 61(a)(1) "compensation for services"
     cites "Compensation for services, including fees, commissions, fringe benefits, and similar items"
@@ -263,7 +263,7 @@ rule 61(a)(2)-receipts "a business's gross receipts, less the cost of goods sold
     when
         gross_receipts(T, Y, B) = Receipts
         Cost = sum of cost_of_goods_sold(T, Y, B)
-        Excluded = sum of excluded_part(T, Y, :business, B)
+        excluded_part(T, Y, :business, B) = Excluded
 
 rule 61(a)(3) "gains derived from dealings in property"
     cites "Gains derived from dealings in property"
@@ -278,7 +278,7 @@ rule 61(a)(3)-gain "what was realized over the adjusted basis, less what the sub
     when
         amount_realized(T, Y, P) = Realized
         Basis = sum of adjusted_basis(T, Y, P)
-        Excluded = sum of excluded_part(T, Y, :dealings, P)
+        excluded_part(T, Y, :dealings, P) = Excluded
 
 rule 61(a)(4) "interest"
     cites "Interest"
@@ -369,7 +369,7 @@ rule 61(b) "what a section of part II not yet encoded includes, as stated"
     included_by_part_ii(T, Y, Section) = Amount
     when
         included_by(T, Y, Section) = Amount
-        Section != :sec85 and Section != :sec86
+        Section != one of (:sec85, :sec86)
 
 # ---- former (8): alimony, under the instruments the 2017 repeal does not reach
 

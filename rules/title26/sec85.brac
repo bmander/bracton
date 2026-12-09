@@ -66,7 +66,7 @@ fact received_by_85(Taxpayer, Year, Source) = Person
 
 # ---- what the section works out
 
-term unemployment_85(Taxpayer, Year) = Amount
+term unemployment_85(Taxpayer, Year) = Amount otherwise $0
     "the unemployment compensation the individual, or the two spouses on a joint return, received during the taxable year"
 term unemployment_of_85(Taxpayer, Person, Year) = Amount
     "the unemployment compensation the person received during the taxable year: the individual whose return it is, or on a joint return each spouse"
@@ -116,7 +116,7 @@ rule each-spouse "on a joint return, what each spouse received"
     when
         joint_return(T, Y)
         unemployment_compensation_85(T, Y, S) = Amount
-        Y = 2009 or Y = 2020
+        Y = one of (2009, 2020)
         received_by_85(T, Y, S) = P
         spouse_on_return(T, P, Y)
 

@@ -120,6 +120,7 @@ fact prior_medical_deduction_104(Taxpayer, Year, Source) = Amount
     asks "Is any of what {Taxpayer} received in {Year} from {Source} attributable to medical expenses deducted under section 213 in a prior year? How much?" or "None"
     attested by Taxpayer
     defined in 213
+    otherwise $0
 
 # ---- (a)(2) and (c): damages
 
@@ -208,6 +209,7 @@ fact payable_otherwise_104a6(Taxpayer, Year, Source) = Amount
     "of the amount received under the State program during the taxable year, the part that would have been payable if death of the public safety officer had occurred other than as the direct and proximate result of a personal injury sustained in the line of duty (section 104(a)(6))"
     asks "Of what {Taxpayer} received in {Year} from {Source} under the State program, how much would have been payable even if the death had not been the direct and proximate result of an injury in the line of duty?" or "None"
     attested by Taxpayer
+    otherwise $0
 
 # ---- what the section works out
 
@@ -229,10 +231,10 @@ rule 104(a) "what subsection (a) excludes, less amounts attributable to prior-ye
     excluded_under(T, Y, K, S, :sec104) = min(Item, max($0, Qualifying - Prior213))
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :pensions or K = :annuities or K = :decedent
+        K = one of (:other, :pensions, :annuities, :decedent)
         qualifying_104(T, Y, K, S, _) = _
         Qualifying = sum of qualifying_104(T, Y, K, S, _)
-        Prior213 = sum of prior_medical_deduction_104(T, Y, S)
+        prior_medical_deduction_104(T, Y, S) = Prior213
 
 # ---- (a)(1): workmen's compensation
 
@@ -241,7 +243,7 @@ rule 104(a)(1) "amounts received under workmen's compensation acts for personal 
     qualifying_104(T, Y, K, S, :a1) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :pensions
+        K = one of (:other, :pensions)
         injury_or_sickness_104(T, Y, S) = :workmens_comp
 
 # ---- (a)(2), emotional distress, and (c): damages
@@ -252,7 +254,7 @@ rule 104(a)(2) "compensatory damages on account of personal physical injuries or
     qualifying_104(T, Y, K, S, :a2) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :annuities
+        K = one of (:other, :annuities)
         injury_or_sickness_104(T, Y, S) = :damages
         damages_kind_104a2(T, Y, S) = :physical
         Y >= 1997
@@ -263,7 +265,7 @@ rule 104(a)-emotional-distress "damages for emotional distress: not physical inj
     qualifying_104(T, Y, K, S, :a2) = min(Item, Medical)
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :annuities
+        K = one of (:other, :annuities)
         injury_or_sickness_104(T, Y, S) = :damages
         damages_kind_104a2(T, Y, S) = :emotional_distress
         emotional_distress_medical_104a2(T, Y, S) = Medical
@@ -277,7 +279,7 @@ rule 104(c) "punitive damages in a wrongful death action where applicable State 
     qualifying_104(T, Y, K, S, :a2) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :annuities
+        K = one of (:other, :annuities)
         injury_or_sickness_104(T, Y, S) = :damages
         damages_kind_104a2(T, Y, S) = :punitive
         wrongful_death_104c(T, S)
@@ -298,7 +300,7 @@ rule PL104-188-before-1997 "damages in a taxable year beginning before 1997: pri
     qualifying_104(T, Y, K, S, :a2) = unencoded
     when
         income_item(T, Y, K, S) = _
-        K = :other or K = :annuities
+        K = one of (:other, :annuities)
         injury_or_sickness_104(T, Y, S) = :damages
         Y < 1997
 
@@ -307,7 +309,7 @@ rule PL104-188-grandfathered "damages under an agreement, decree or award in eff
     qualifying_104(T, Y, K, S, :a2) = unencoded
     when
         income_item(T, Y, K, S) = _
-        K = :other or K = :annuities
+        K = one of (:other, :annuities)
         injury_or_sickness_104(T, Y, S) = :damages
         grandfathered_1995_104a2(T, S)
         Y >= 1997
@@ -339,7 +341,7 @@ rule 104(a)(3) "amounts received through accident or health insurance (or, from 
     qualifying_104(T, Y, K, S, :a3) = max($0, Item - Employer)
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :pensions or K = :annuities
+        K = one of (:other, :pensions, :annuities)
         injury_or_sickness_104(T, Y, S) = :accident_or_health
         Employer = sum of employer_portion_104a3(T, Y, S, _)
 
@@ -358,7 +360,7 @@ rule 104(a)(4) "a pension, annuity or similar allowance for personal injuries or
     qualifying_104(T, Y, K, S, :a4) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :pensions or K = :annuities or K = :other
+        K = one of (:pensions, :annuities, :other)
         injury_or_sickness_104(T, Y, S) = :service_disability
         service_104a4(T, S) = Service
         Service != :foreign_service
@@ -369,7 +371,7 @@ rule 104(a)(4)-foreign-service "a disability annuity under section 808 of the Fo
     qualifying_104(T, Y, K, S, :a4) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :pensions or K = :annuities or K = :other
+        K = one of (:pensions, :annuities, :other)
         injury_or_sickness_104(T, Y, S) = :service_disability
         service_104a4(T, S) = :foreign_service
         last_day(T, Y) = End
@@ -384,7 +386,7 @@ rule 104(b)(3)(A) "a combat-related injury incurred in armed conflict, extrahaza
     combat_related_injury_104b(T, S)
     when
         combat_related_104b(T, S) = Cause
-        Cause = :armed_conflict or Cause = :extrahazardous or Cause = :simulating_war
+        Cause = one of (:armed_conflict, :extrahazardous, :simulating_war)
 
 rule 104(b)(3)(B) "a combat-related injury caused by an instrumentality of war"
     cites 104(b)(3) "the term ""combat-related injury"" means personal injury or sickness"
@@ -445,7 +447,7 @@ rule 104(b)(4) "from 1976, for one neither grandfathered nor combat-injured who 
     qualifying_104(T, Y, K, S, :a4) = min(Item, VA)
     when
         income_item(T, Y, K, S) = Item
-        K = :pensions or K = :annuities or K = :other
+        K = one of (:pensions, :annuities, :other)
         injury_or_sickness_104(T, Y, S) = :service_disability
         service_104a4(T, S) = _
         Y >= 1976
@@ -462,7 +464,7 @@ rule 104(a)(5) "disability income from a terroristic or military action, for tax
     qualifying_104(T, Y, K, S, :a5) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :pensions or K = :annuities or K = :other
+        K = one of (:pensions, :annuities, :other)
         injury_or_sickness_104(T, Y, S) = :terroristic_action
         terroristic_or_military_104a5(T, S)
         last_day(T, Y) = End
@@ -475,7 +477,7 @@ rule former-104(a)(5) "from 1977 until taxable years ending before September 11,
     qualifying_104(T, Y, K, S, :a5) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :pensions or K = :annuities or K = :other
+        K = one of (:pensions, :annuities, :other)
         injury_or_sickness_104(T, Y, S) = :terroristic_action
         us_employee_terrorist_attack_104a5(T, S)
         Y >= 1977
@@ -491,7 +493,7 @@ rule 104(a)(6)(A) "public safety officer death benefits under section 1201 of th
     qualifying_104(T, Y, K, S, :a6) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :decedent
+        K = one of (:other, :decedent)
         injury_or_sickness_104(T, Y, S) = :public_safety_death
         public_safety_program_104a6(T, S) = :federal_psob
         last_day(T, Y) = End
@@ -505,9 +507,9 @@ rule 104(a)(6)(B) "State monetary compensation for surviving dependents of a pub
     qualifying_104(T, Y, K, S, :a6) = max($0, Item - Otherwise)
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :decedent
+        K = one of (:other, :decedent)
         injury_or_sickness_104(T, Y, S) = :public_safety_death
         public_safety_program_104a6(T, S) = :state_program
-        Otherwise = sum of payable_otherwise_104a6(T, Y, S)
+        payable_otherwise_104a6(T, Y, S) = Otherwise
         last_day(T, Y) = End
         End >= 2015-05-22

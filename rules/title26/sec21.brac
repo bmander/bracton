@@ -117,10 +117,12 @@ fact excludable_129(Taxpayer, Year) = Amount
     "the aggregate amount excludable from gross income under section 129 for the taxable year"
     attested by Taxpayer
     defined in 129
+    otherwise $0
 
 fact earned_income_21(Taxpayer, Who, Year) = Amount
     "earned income for the taxable year, the term section 21(d) uses: the individual's (:self) or the spouse's (:spouse); on a joint return, each spouse's"
     attested by Taxpayer
+    otherwise $0
 fact spouse_full_time_student_21(Taxpayer, Year, Month)
     "during the month (1 to 12) of the taxable year the spouse is a full-time student at an educational organization described in section 170(b)(1)(A)(ii)"
     attested by Taxpayer
@@ -130,6 +132,7 @@ fact spouse_incapable_in_month_21(Taxpayer, Year, Month)
 fact spouse_earned_in_month_21(Taxpayer, Year, Month) = Amount
     "the spouse's earned income for the month, part of what is stated for the year"
     attested by Taxpayer
+    otherwise $0
 fact spouse_not_member_last_6_months(Taxpayer, Household, Year)
     "during the last 6 months of the taxable year the individual's spouse is not a member of the household"
     attested by Taxpayer
@@ -426,7 +429,7 @@ rule 21(c)-129 "reduced by what section 129 excludes from gross income for the y
     reduced_dollar_limit_21(T, Y) = max($0, Limit - Excluded)
     when
         dollar_limit_21(T, Y) = Limit
-        Excluded = sum of excludable_129(T, Y)
+        excludable_129(T, Y) = Excluded
 
 # ---- (d): the earned income limit, and (e)(3) and (e)(4), who is married
 
@@ -460,7 +463,7 @@ rule 21(d)(1)(A) "not married at the close of the year: the individual's earned 
     when
         qualifying_count_21(T, Y) = _
         not married_21(T, Y)
-        Own = sum of earned_income_21(T, :self, Y)
+        earned_income_21(T, :self, Y) = Own
 
 rule 21(d)(1)(B) "married at the close of the year: the lesser of the individual's earned income and the spouse's"
     cites "in the case of an individual who is married at the close of such year, the lesser of such individual's earned income or the earned income of his spouse for such year"
@@ -468,7 +471,7 @@ rule 21(d)(1)(B) "married at the close of the year: the lesser of the individual
     when
         qualifying_count_21(T, Y) = _
         married_21(T, Y)
-        Own = sum of earned_income_21(T, :self, Y)
+        earned_income_21(T, :self, Y) = Own
         spouse_earned_income_21(T, Y) = Spouse
 
 rule 21(e)(7) "a student: a full-time student during each of 5 calendar months of the year"
@@ -517,7 +520,7 @@ rule 21(d)(2) "in each such month the spouse is deemed to have earned not less t
     when
         deemed_month_21(T, Y, M)
         deemed_monthly_21(T, Y) = Floor
-        Earned = sum of spouse_earned_in_month_21(T, Y, M)
+        spouse_earned_in_month_21(T, Y, M) = Earned
 
 rule 21(d)(1)(B)-spouse "the spouse's earned income: as stated, and what (d)(2) deems"
     cites 21(d)(1)(B) "the earned income of his spouse for such year"
@@ -526,7 +529,7 @@ rule 21(d)(1)(B)-spouse "the spouse's earned income: as stated, and what (d)(2) 
     when
         married_21(T, Y)
         qualifying_count_21(T, Y) = _
-        Stated = sum of earned_income_21(T, :spouse, Y)
+        earned_income_21(T, :spouse, Y) = Stated
         Deemed = sum of deemed_more_21(T, Y, _)
 
 # ---- (a)(2): the applicable percentage
@@ -538,7 +541,7 @@ rule 21(a)(2) "35 percent, less a point for each $2,000, or part of it, by which
         qualifying_count_21(T, Y) = _
         adjusted_gross_income(T, Y) = Income
         Excess = max($0, Income - $15,000)
-        Points = -floor(-Excess, $2,000) / $2,000
+        Points = ceiling(Excess, $2,000) / $2,000
 
 rule 21(g)(4)(B) "for 2021, the phaseout percentage: 20 percent, less a point for each $2,000, or part of it, by which adjusted gross income exceeds $400,000, but not below zero"
     cites "The term ""phaseout percentage"" means 20 percent reduced (but not below zero) by 1 percentage point for each $2,000 (or fraction thereof) by which the taxpayer's adjusted gross income for the taxable year exceeds $400,000"
@@ -547,7 +550,7 @@ rule 21(g)(4)(B) "for 2021, the phaseout percentage: 20 percent, less a point fo
         qualifying_count_21(T, 2021) = _
         adjusted_gross_income(T, 2021) = Income
         Excess = max($0, Income - $400,000)
-        Points = -floor(-Excess, $2,000) / $2,000
+        Points = ceiling(Excess, $2,000) / $2,000
 
 rule 21(g)(3) "for 2021, 50 percent, less a point for each $2,000, or part of it, by which adjusted gross income exceeds $125,000, but not below the phaseout percentage"
     overrides 21(a)(2)
@@ -560,7 +563,7 @@ rule 21(g)(3) "for 2021, 50 percent, less a point for each $2,000, or part of it
         phaseout_percentage_21(T, 2021) = Least
         adjusted_gross_income(T, 2021) = Income
         Excess = max($0, Income - $125,000)
-        Points = -floor(-Excess, $2,000) / $2,000
+        Points = ceiling(Excess, $2,000) / $2,000
 
 # ---- (a)(1): the credit
 

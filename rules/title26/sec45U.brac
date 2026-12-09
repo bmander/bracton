@@ -40,6 +40,7 @@ fact nuclear_receipts_45U(Taxpayer, Year, Facility) = Amount
 fact zero_emission_payments_45U(Taxpayer, Year, Facility) = Amount
     "the amount received during the taxable year for the facility from a zero-emission credit program, after the reductions the program requires"
     attested by Taxpayer
+    otherwise $0
 fact zero_emission_program_reduced_45U(Taxpayer, Year, Facility)
     "the full amount of the credit under subsection (a), figured without (b)(2)(B), is used to reduce payments from the zero-emission credit program"
     attested by Taxpayer
@@ -65,7 +66,7 @@ rule 45U(b)(2)(B) "receipts include zero-emission credit program payments"
     when
         nuclear_receipts_45U(T, Y, F) = Receipts
         not zero_emission_program_reduced_45U(T, Y, F)
-        Payments = sum of zero_emission_payments_45U(T, Y, F)
+        zero_emission_payments_45U(T, Y, F) = Payments
 
 rule 45U(b)(2)(B)(iii) "unless the full credit reduces the program's payments"
     cites 45U(b)(2)(B)(iii) "shall be excluded from the amount determined under subparagraph (A)(ii)(I) if the full amount of the credit calculated pursuant to subsection (a)"

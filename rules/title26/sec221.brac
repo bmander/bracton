@@ -106,16 +106,19 @@ fact interest_deductible_elsewhere_221(Taxpayer, Year, Loan) = Amount
     asks "Of the interest {Taxpayer} paid on {Loan} in {Year}, how much is deducted elsewhere, as business interest or home mortgage interest?" or "Nothing"
     attested by Taxpayer
     defined in 162, 163
+    otherwise $0
 fact employer_paid_127_221(Taxpayer, Year, Loan) = Amount
     "of the interest paid on the loan during the taxable year, the part the taxpayer's employer paid that section 127 excludes from gross income, as a payment of principal or interest on a qualified education loan under an educational assistance program (section 127(c)(1)(B), payments made after March 27, 2020)"
     asks "Of the interest on {Loan} in {Year}, how much did {Taxpayer's} employer pay under an educational assistance program, left out of wages?" or "Nothing"
     attested by Taxpayer
     defined in 127(c)(1)(B)
+    otherwise $0
 fact distributions_529c9_221(Taxpayer, Year) = Amount
     "so much of the distributions from a qualified tuition program treated as qualified higher education expenses under section 529(c)(9), for loans of the taxpayer, as would be includible in gross income under section 529(c)(3)(A) for the taxable year but for that treatment (distributions made after 2018)"
     asks "In {Year}, how much of what {Taxpayer} took from a 529 plan to repay student loans would have been taxable, had it not gone to the loans?" or "Nothing"
     attested by Taxpayer
     defined in 529(c)(9), 529(c)(3)(A)
+    otherwise $0
 fact dependent_of_another_221(Taxpayer, Year)
     "a deduction under section 151 with respect to the individual is allowed to another taxpayer for the taxable year beginning in the calendar year in which the individual's taxable year begins: the individual is claimed as another's dependent"
     asks "Can another taxpayer claim {Taxpayer} as a dependent for {Year}?" or "No"
@@ -148,8 +151,8 @@ rule 221(a) "the interest paid during the year on a qualified education loan"
         Y >= 1998
         education_loan_interest_221(T, Y, L) = Paid
         qualified_education_loan_221(T, L)
-        Elsewhere = sum of interest_deductible_elsewhere_221(T, Y, L)
-        Employer = sum of employer_paid_127_221(T, Y, L)
+        interest_deductible_elsewhere_221(T, Y, L) = Elsewhere
+        employer_paid_127_221(T, Y, L) = Employer
 
 rule 221(d)(1)-related "not a loan owed to a related person"
     disapplies 221(a) for interest_221(T, Y, L)
@@ -172,7 +175,7 @@ rule 221(e)(1) "on all such loans, less the distributions under section 529(c)(9
     when
         interest_221(T, Y, _) = _
         Interest = sum of interest_221(T, Y, _)
-        Distributions = sum of distributions_529c9_221(T, Y)
+        distributions_529c9_221(T, Y) = Distributions
 
 # ---- (b)(1): no more than $2,500
 
@@ -257,7 +260,7 @@ rule 221(b)(2)(C) "modified adjusted gross income: adjusted gross income without
     when
         capped_221(T, Y) = _
         included_otherwise_61(T, Y) = Otherwise
-        Unemployment = sum of unemployment_85(T, Y)
+        unemployment_85(T, Y) = Unemployment
         Excluded2009 = sum of excluded_2009_85(T, _, Y)
         SocialSecurity = sum of included_86(T, Y)
         Listed = sum of deduction_62(T, Y, P) where P != :a18
