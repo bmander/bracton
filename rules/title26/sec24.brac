@@ -639,7 +639,7 @@ rule 24(d)(1)(B)(i) "15 percent of the earned income, with what section 112 excl
     raise_24d(T, Y, :earned) = max($0, Earned + Combat - Floor) * 15%
     when
         credit_figured_24(T, Y, :whole) = _
-        Earned = sum of earned_income_32(T, Y)
+        earned_income_32(T, Y) = Earned
         combat_pay_112(T, Y) = Combat
         earned_income_floor_24(Y) = Floor
 
@@ -656,7 +656,7 @@ rule 24(d)(2) "social security taxes: those of sections 3101 and 3201(a), with w
         paid_under_3121l(T, Y) = Agreement
         taxes_1401(T, Y) = SelfEmployed
         taxes_3211a(T, Y) = Railroad
-        Refund = sum of special_refund_6413c(T, Y)
+        special_refund_6413c(T, Y) = Refund
 
 rule 24(d)(1)(B)(ii) "with 3 or more qualifying children, the social security taxes over the credit of section 32"
     cites "in the case of a taxpayer with 3 or more qualifying children, the excess (if any) of"

@@ -453,7 +453,7 @@ term indebtedness_of_taxpayer_108(Taxpayer, Year, Source)
     "indebtedness of the taxpayer under section 108(d)(1): either liable or holding property subject to it"
 term insolvency_108d3(Taxpayer, Year, Source) = Amount
     "the amount by which the taxpayer is insolvent immediately before the discharge: excess of liabilities over fair market value of assets (section 108(d)(3))"
-term not_realized_108e2(Taxpayer, Year, Source) = Amount
+term not_realized_108e2(Taxpayer, Year, Source) = Amount otherwise $0
     "amount of discharged indebtedness not realized as income because payment would have given rise to a deduction (section 108(e)(2))"
 term realized_cod_108(Taxpayer, Year, Source) = Amount
     "income from discharge of indebtedness after excluding amounts not realized under section 108(e)(2)"
@@ -515,11 +515,11 @@ term qpri_timely_108a1E(Taxpayer, Year, Source)
     "the discharge satisfies the date or written-arrangement timing requirement of section 108(a)(1)(E)"
 term excluded_108a1A(Taxpayer, Year, Source) = Amount
     "COD excluded in a title 11 bankruptcy case (section 108(a)(1)(A))"
-term excluded_108a1E(Taxpayer, Year, Source) = Amount
+term excluded_108a1E(Taxpayer, Year, Source) = Amount otherwise $0
     "COD excluded as qualified principal residence indebtedness (section 108(a)(1)(E) and (h))"
 term residence_basis_reduction_108h1(Taxpayer, Year) = Amount
     "reduction to basis of principal residence under section 108(h)(1)"
-term excluded_108a1B(Taxpayer, Year, Source) = Amount
+term excluded_108a1B(Taxpayer, Year, Source) = Amount otherwise $0
     "COD excluded on account of insolvency (section 108(a)(1)(B) and (a)(3))"
 term farming_receipts_test_108g2B(Taxpayer, Year)
     "50 percent or more of aggregate gross receipts for the 3 preceding taxable years is attributable to farming (section 108(g)(2)(B))"
@@ -529,7 +529,7 @@ term farm_timely_108g(Taxpayer, Year, Source)
     "the discharge occurred after April 9, 1986 (Pub. L. 99-514, section 405(c))"
 term credit_reduction_rate_108b3B(Year) = Rate: number
     "cents per dollar excluded for credit carryover reductions under section 108(b)(3)(B): 1/3 from 1987, 1/2 in 1982–1986"
-term scorp_1366_nol_108d7B(Taxpayer, Year) = Amount
+term scorp_1366_nol_108d7B(Taxpayer, Year) = Amount otherwise $0
     "for an S corporation, section 1366(d)(1) disallowed loss treated as a current-year NOL under section 108(d)(7)(B)"
 term b_insolv_b5_red(Taxpayer, Year) = Amount
     "depreciable basis reduced under (b)(5) by insolvency exclusions"
@@ -573,7 +573,7 @@ term excluded_108a1C(Taxpayer, Year, Source) = Amount
     "COD excluded as qualified farm indebtedness (section 108(a)(1)(C) and (g))"
 term total_for_108b(Taxpayer, Year) = Amount
     "total amount excluded under section 108(a)(1)(A), (B), and (C) subject to tax attribute reduction under subsection (b)"
-term reduced_b5_108b(Taxpayer, Year) = Amount
+term reduced_b5_108b(Taxpayer, Year) = Amount otherwise $0
     "depreciable property basis reduced first by election under section 108(b)(5)"
 term reduced_nol_current_108b(Taxpayer, Year) = Amount
     "current-year NOL (including S corporation section 1366(d)(1) disallowed loss) reduced under section 108(b)(2)(A)"
@@ -693,7 +693,7 @@ rule realized-cod "discharged indebtedness remaining after section 108(e)(2) los
         income_item(T, Y, :discharge_of_indebtedness, S) = Item
         Item > $0
         indebtedness_of_taxpayer_108(T, Y, S)
-        LostDed = sum of not_realized_108e2(T, Y, S)
+        not_realized_108e2(T, Y, S) = LostDed
         Item > LostDed
 
 rule 108(e)(5) "purchase-money debt reduction for a solvent debtor not in a title 11 case is treated as a purchase price adjustment"
@@ -1539,7 +1539,7 @@ rule 108(a)(1)(B) "discharge when insolvent, limited to the amount of insolvency
         cod_for_108a(T, Y, S) = Cod
         not title_11_discharge_108(T, Y, S)
         insolvency_108d3(T, Y, S) = Insolv
-        ExclE = sum of excluded_108a1E(T, Y, S)
+        excluded_108a1E(T, Y, S) = ExclE
         Cod > ExclE
 
 rule 108(a)(1)(B)-qualifying "insolvency exclusion wired into qualifying_108"
@@ -1591,7 +1591,7 @@ rule b-post-insolvency-nol "remaining NOL after subsection (b) reduction for ins
         ExclB = sum of excluded_108a1B(T, Y, _)
         nol_current_108b(T, Y) = NolCur
         nol_carryover_108b(T, Y) = NolCarry
-        S1366 = sum of scorp_1366_nol_108d7B(T, Y)
+        scorp_1366_nol_108d7B(T, Y) = S1366
         AvailNol = NolCur + NolCarry + S1366
 
 rule b-post-insolvency-rem-a "unabsorbed insolvency exclusion after NOL reduction"
@@ -1601,7 +1601,7 @@ rule b-post-insolvency-rem-a "unabsorbed insolvency exclusion after NOL reductio
         ExclB = sum of excluded_108a1B(T, Y, _)
         nol_current_108b(T, Y) = NolCur
         nol_carryover_108b(T, Y) = NolCarry
-        S1366 = sum of scorp_1366_nol_108d7B(T, Y)
+        scorp_1366_nol_108d7B(T, Y) = S1366
         AvailNol = NolCur + NolCarry + S1366
 
 rule b-post-insolvency-gbc "remaining general business credit carryover after insolvency reduction"
@@ -1819,8 +1819,8 @@ rule 108(a)(1)(C)-candidate "qualified farm debt discharge remaining after title
         qualified_farm_indebtedness_108g(T, Y, S)
         discharged_by_qualified_person_108g(T, Y, S)
         farm_timely_108g(T, Y, S)
-        ExclE = sum of excluded_108a1E(T, Y, S)
-        ExclB = sum of excluded_108a1B(T, Y, S)
+        excluded_108a1E(T, Y, S) = ExclE
+        excluded_108a1B(T, Y, S) = ExclB
         Cod > ExclE + ExclB
 
 rule 108(a)(1)(C)-within "qualified farm indebtedness exclusion within the section 108(g)(3) limit"
@@ -1908,10 +1908,10 @@ rule 108(b)(2)(A)-current "step 1a: current-year NOL (including S corporation se
     when
         total_for_108b(T, Y) = TotalB
         Y >= 1982
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         Rem0 = TotalB - B5Red
         nol_current_108b(T, Y) = CurNol
-        S1366 = sum of scorp_1366_nol_108d7B(T, Y)
+        scorp_1366_nol_108d7B(T, Y) = S1366
 
 rule 108(b)(2)(A)-carryover "step 1b: NOL carryovers reduced next, dollar for dollar"
     cites 108(b)(2)(A) "and any net operating loss carryover to such taxable year."
@@ -1920,7 +1920,7 @@ rule 108(b)(2)(A)-carryover "step 1b: NOL carryovers reduced next, dollar for do
     when
         total_for_108b(T, Y) = TotalB
         Y >= 1982
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         Rem0 = TotalB - B5Red
         reduced_nol_current_108b(T, Y) = CurRed
         nol_carryover_108b(T, Y) = CarryNol
@@ -1940,7 +1940,7 @@ rule 108(b)(2)(B) "step 2: general business credit carryovers reduced at 33-1/3 
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         RemA = max($0, TotalB - B5Red - NolRed)
         gbc_carryover_108b(T, Y) = AvailGbc
@@ -1953,7 +1953,7 @@ rule 108(b)(2)(C) "step 3: minimum tax credit (section 53(b)) reduced at 33-1/3 
         total_for_108b(T, Y) = TotalB
         Y >= 1994
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         RemB = max($0, TotalB - B5Red - NolRed - GbcRed / Rate)
@@ -1974,7 +1974,7 @@ rule 108(b)(2)(D)-current "step 4a: current-year net capital loss reduced first,
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
@@ -1987,7 +1987,7 @@ rule 108(b)(2)(D)-carryover "step 4b: capital loss carryovers reduced next, doll
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
@@ -2008,7 +2008,7 @@ rule 108(b)(2)(E)(i) "step 5: basis of the taxpayer's property reduced dollar fo
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
@@ -2024,7 +2024,7 @@ rule 108(b)(2)(F)-loss "step 6a: passive activity loss carryovers reduced dollar
         total_for_108b(T, Y) = TotalB
         Y >= 1994
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
@@ -2049,7 +2049,7 @@ rule 108(b)(2)(F)-credit "step 6b: passive activity credit carryovers reduced at
         total_for_108b(T, Y) = TotalB
         Y >= 1994
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
@@ -2074,7 +2074,7 @@ rule 108(b)(2)(G) "step 7: foreign tax credit carryovers reduced at 33-1/3 cents
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
@@ -2091,7 +2091,7 @@ rule 108(b)-unabsorbed "excluded COD remaining after reducing all tax attributes
     when
         total_for_108b(T, Y) = TotalB
         credit_reduction_rate_108b3B(Y) = Rate
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         reduced_nol_108b(T, Y) = NolRed
         reduced_gbc_108b(T, Y) = GbcRed
         reduced_mtc_108b(T, Y) = MtcRed
@@ -2181,7 +2181,7 @@ rule 108(c)(2)(B) "overall QRPBI limit: aggregate adjusted bases of depreciable 
     when
         depreciable_real_property_basis_108c(T, Y) = DepRealBasis
         DepRealBasis >= $0
-        B5Red = sum of reduced_b5_108b(T, Y)
+        reduced_b5_108b(T, Y) = B5Red
         BasisRed = sum of reduced_basis_108b(T, Y)
 
 rule 108(a)(1)(D)-candidate "QRPBI discharge eligible for a non-C-corporation taxpayer after title 11, QPRI, insolvency, and (c)(2)(A) limit"
@@ -2196,8 +2196,8 @@ rule 108(a)(1)(D)-candidate "QRPBI discharge eligible for a non-C-corporation ta
         qrpbi_timely_108c(T, Y, S)
         qrpbi_excess_over_fmv_108c2A(T, Y, S) = ExcessFmv
         ExcessFmv > $0
-        ExclE = sum of excluded_108a1E(T, Y, S)
-        ExclB = sum of excluded_108a1B(T, Y, S)
+        excluded_108a1E(T, Y, S) = ExclE
+        excluded_108a1B(T, Y, S) = ExclB
         Cod > ExclE + ExclB
 
 rule 108(a)(1)(D)-within "QRPBI exclusion within the section 108(c)(2)(B) overall basis limit"

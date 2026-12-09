@@ -114,7 +114,7 @@ term lawful_permanent_resident(Person, Year) "a lawful permanent resident of the
 term exempt_individual(Person, Year, Kind) over Year "on the days present as the kind, an exempt individual (section 7701(b)(5))"
 term exempt_ii_iii(Person, Year) over Year "an exempt individual as a teacher or trainee, or as a student, for some day of the calendar year"
 term days_not_counted(Person, Year, Kind) = Days "days present the substantial presence test does not count, of a kind"
-term counted_days(Person, Year) = Days "the days the individual is treated as present in the United States in the calendar year"
+term counted_days(Person, Year) = Days otherwise 0 "the days the individual is treated as present in the United States in the calendar year"
 term substantial_presence(Person, Year) "meets the substantial presence test for the calendar year (section 7701(b)(3))"
 term excepted_3b(Person, Year) "is not treated as meeting the substantial presence test for the calendar year, under section 7701(b)(3)(B)"
 term testing_period(Person, Year, Start) = First: date "the first day of a testing period in the calendar year that meets section 7701(b)(4)(A)(iv)"
@@ -254,8 +254,8 @@ rule 7701(b)(3)(A) "31 days present in the year, and 183 counting a third of tho
     when
         counted_days(P, Y) = Current
         Current >= 31
-        First = sum of counted_days(P, Y - 1)
-        Second = sum of counted_days(P, Y - 2)
+        counted_days(P, Y - 1) = First
+        counted_days(P, Y - 2) = Second
         Current + First / 3 + Second / 6 >= 183
         not excepted_3b(P, Y)
 

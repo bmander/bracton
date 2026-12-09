@@ -241,7 +241,7 @@ term is_fsa_or_similar_106c(Taxpayer, Year, Source)
     "the qualified long-term care coverage from the source is provided through a flexible spending arrangement (section 106(c)(2)) or a similar arrangement (section 106(c)(1))"
 term pre_1997_ltc_contract_106c(Taxpayer, Source)
     "the long-term care contract was issued on or before December 31, 1996, before subsection (c) took effect"
-term ltc_included_106c(Taxpayer, Year, Source) = Amount
+term ltc_included_106c(Taxpayer, Year, Source) = Amount otherwise $0
     "employer-provided coverage for qualified long-term care services included in gross income under subsection (c)(1)"
 term eligible_msa_contribution_106b(Taxpayer, Year, Kind: symbol, Source) = Amount
     "an employer contribution to an Archer MSA of an eligible individual from 1997, before the section 220(b)(1) annual limitation"
@@ -267,11 +267,11 @@ term additional_tax_106e(Taxpayer, Year, Source) = Amount
     "the 10-percent additional chapter 1 tax on a recaptured qualified HSA distribution under subsection (e)(3)(A)(ii)"
 term total_additional_tax_106e(Taxpayer, Year) = Amount
     "total 10-percent additional chapter 1 tax under section 106(e)(3)(A)(ii) for the taxable year"
-term menstrual_medical_106f(Taxpayer, Year, Source) = Amount
+term menstrual_medical_106f(Taxpayer, Year, Source) = Amount otherwise $0
     "reimbursement for menstrual care products treated as incurred for medical care under section 106(f) for expenses incurred after December 31, 2019"
-term nonprescribed_drug_disallowed_106f(Taxpayer, Year, Source) = Amount
+term nonprescribed_drug_disallowed_106f(Taxpayer, Year, Source) = Amount otherwise $0
     "reimbursement for non-prescribed medicines or drugs other than insulin disallowed under former section 106(f) for expenses incurred in taxable years beginning after 2010 and before 2020"
-term qsehra_disallowed_106g(Taxpayer, Year, Source) = Amount
+term qsehra_disallowed_106g(Taxpayer, Year, Source) = Amount otherwise $0
     "QSEHRA payment or reimbursement for medical care provided in a month without minimum essential coverage, disallowed from 2017 under section 106(g)"
 term qualifying_106(Taxpayer, Year, Kind: symbol, Source, Basis) = Amount
     "the part of the item excluded from gross income under a subsection of section 106"
@@ -285,9 +285,9 @@ rule 106(a) "gross income of an employee does not include employer-provided cove
         income_item(T, Y, K, S) = Item
         K = one of (:compensation, :other, :pensions)
         employer_coverage_106(T, Y, S) = :accident_or_health
-        LtcIncluded = sum of ltc_included_106c(T, Y, S)
-        NonRxDrug = sum of nonprescribed_drug_disallowed_106f(T, Y, S)
-        QsehraNoMec = sum of qsehra_disallowed_106g(T, Y, S)
+        ltc_included_106c(T, Y, S) = LtcIncluded
+        nonprescribed_drug_disallowed_106f(T, Y, S) = NonRxDrug
+        qsehra_disallowed_106g(T, Y, S) = QsehraNoMec
 
 rule PL99-272-former-106b "former subsection (b) for highly compensated employees under a group health plan failing COBRA continuation coverage (1986 to 1988): repealed law (not encoded)"
     overrides 106(a)

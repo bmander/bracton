@@ -217,7 +217,7 @@ term ubia_199A(Taxpayer, Year, Business) = Amount
     "the unadjusted basis immediately after acquisition of all qualified property of the qualified trade or business"
 term wage_limit_199A(Taxpayer, Year, Business) = Amount "the greater of (b)(2)(B)(i) and (ii)"
 term amount_b2_199A(Taxpayer, Year, Business) = Amount "the amount (b)(2) determines, as (b)(3) modifies it"
-term coop_reduction_199A(Taxpayer, Year, Business) = Amount "what (b)(7) reduces it by, for a patron's trade or business"
+term coop_reduction_199A(Taxpayer, Year, Business) = Amount otherwise $0 "what (b)(7) reduces it by, for a patron's trade or business"
 term deductible_amount_199A(Taxpayer, Year, Business) = Amount
     "the amount determined under (b)(2) with respect to the qualified trade or business, as (b)(3) and (b)(7) have it"
 term qualified_reit_dividends_199A(Taxpayer, Year) = Amount "the qualified REIT dividends (section 199A(e)(3))"
@@ -225,7 +225,7 @@ term qualified_ptp_income_199A(Taxpayer, Year, Business) = Amount
     "the qualified publicly traded partnership income from the partnership (section 199A(e)(4))"
 term combined_qbi_amount_199A(Taxpayer, Year) = Amount "the combined qualified business income amount (section 199A(b)(1))"
 term deduction_199A_a(Taxpayer, Year) = Amount "the deduction subsection (a) allows"
-term patron_deduction_199A(Taxpayer, Year) = Amount "the deduction (g)(2) allows a patron of a specified agricultural or horticultural cooperative"
+term patron_deduction_199A(Taxpayer, Year) = Amount otherwise $0 "the deduction (g)(2) allows a patron of a specified agricultural or horticultural cooperative"
 term deduction_199A(Taxpayer, Year) = Amount
     "the deductions section 199A provides for the taxable year: that of subsection (a), and a patron's under (g)(2)"
 
@@ -596,7 +596,7 @@ rule 199A(b)(2)-reduced "the amount for the trade or business, so reduced"
     deductible_amount_199A(T, Y, B) = Amount - Reduction
     when
         amount_b2_199A(T, Y, B) = Amount
-        Reduction = sum of coop_reduction_199A(T, Y, B)
+        coop_reduction_199A(T, Y, B) = Reduction
 
 rule 199A(c)(2)-amount "a loss carried, a qualified trade or business of its own: 20 percent of it, which is less than any limit of (b)(2)(B)"
     cites 199A(c)(2) "shall be treated as a loss from a qualified trade or business in the succeeding taxable year"
@@ -684,4 +684,4 @@ rule 199A "the deductions the section provides: that of (a), and a patron's unde
     deduction_199A(T, Y) = Allowed + Patron
     when
         deduction_199A_a(T, Y) = Allowed
-        Patron = sum of patron_deduction_199A(T, Y)
+        patron_deduction_199A(T, Y) = Patron

@@ -192,7 +192,7 @@ term deduction_62a17(Taxpayer, Year) = Amount
     "the deduction paragraph (17) lists, section 221's: kept apart from the others, as section 221 figures it on adjusted gross income with the others and without it"
 term agi_without_62a2B(Taxpayer, Year) = Amount
     "adjusted gross income, determined without regard to subsection (a)(2)(B) (section 62(b)(1)(C))"
-term performing_artist_deduction(Taxpayer, Year) = Amount
+term performing_artist_deduction(Taxpayer, Year) = Amount otherwise $0
     "the deductions subsection (a)(2)(B) lists: the expenses of each qualified performing artist on the return"
 term performing_artist_expenses(Taxpayer, Person, Year) = Amount "the person's expenses (a)(2)(B) allows, as a qualified performing artist"
 term qualified_performing_artist(Taxpayer, Person, Year) "a qualified performing artist for the taxable year (section 62(b))"
@@ -242,7 +242,7 @@ rule 62(a) "adjusted gross income: gross income minus the deductions (a) lists"
         gross_income(T, Y) = Gross
         Listed = sum of deduction_62(T, Y, _)
         Loans = sum of deduction_62a17(T, Y)
-        Artists = sum of performing_artist_deduction(T, Y)
+        performing_artist_deduction(T, Y) = Artists
 
 rule before-1987 "before 1987 the list was otherwise, and the notes do not print all it was"
     overrides 62(a)
@@ -456,7 +456,7 @@ rule before-2016 "from 2002 to 2015: only what is used in the classroom"
     when
         eligible_educator(T, P, Y)
         Y <= 2015
-        Expenses = sum of educator_expenses(T, P, Y, :classroom)
+        educator_expenses(T, P, Y, :classroom) = Expenses
 
 rule 62(a)(2)(D)-limit "$250, before 2016"
     cites 62(a)(2)(D) "not in excess of $250"
