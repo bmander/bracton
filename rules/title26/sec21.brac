@@ -541,7 +541,7 @@ rule 21(a)(2) "35 percent, less a point for each $2,000, or part of it, by which
         qualifying_count_21(T, Y) = _
         adjusted_gross_income(T, Y) = Income
         Excess = max($0, Income - $15,000)
-        Points = -floor(-Excess, $2,000) / $2,000
+        Points = ceiling(Excess, $2,000) / $2,000
 
 rule 21(g)(4)(B) "for 2021, the phaseout percentage: 20 percent, less a point for each $2,000, or part of it, by which adjusted gross income exceeds $400,000, but not below zero"
     cites "The term ""phaseout percentage"" means 20 percent reduced (but not below zero) by 1 percentage point for each $2,000 (or fraction thereof) by which the taxpayer's adjusted gross income for the taxable year exceeds $400,000"
@@ -550,7 +550,7 @@ rule 21(g)(4)(B) "for 2021, the phaseout percentage: 20 percent, less a point fo
         qualifying_count_21(T, 2021) = _
         adjusted_gross_income(T, 2021) = Income
         Excess = max($0, Income - $400,000)
-        Points = -floor(-Excess, $2,000) / $2,000
+        Points = ceiling(Excess, $2,000) / $2,000
 
 rule 21(g)(3) "for 2021, 50 percent, less a point for each $2,000, or part of it, by which adjusted gross income exceeds $125,000, but not below the phaseout percentage"
     overrides 21(a)(2)
@@ -563,7 +563,7 @@ rule 21(g)(3) "for 2021, 50 percent, less a point for each $2,000, or part of it
         phaseout_percentage_21(T, 2021) = Least
         adjusted_gross_income(T, 2021) = Income
         Excess = max($0, Income - $125,000)
-        Points = -floor(-Excess, $2,000) / $2,000
+        Points = ceiling(Excess, $2,000) / $2,000
 
 # ---- (a)(1): the credit
 

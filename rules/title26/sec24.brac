@@ -376,7 +376,7 @@ rule 24(b)(1) "$50 for each $1,000, or fraction of $1,000, by which modified adj
     when
         modified_agi_24(T, Y) = Income
         threshold_24b(T, Y) = Threshold
-        Thousands = max(0, 0 - floor(Threshold - Income, $1,000) / $1,000)
+        Thousands = max(0, ceiling(Income - Threshold, $1,000) / $1,000)
 
 # ---- (i)(4): in 2021, the larger credit reduced first
 
@@ -450,7 +450,7 @@ rule 24(i)(4)(A) "in 2021, $50 for each $1,000, or fraction, over the applicable
         Y = 2021
         status_24(T, Y) = Status
         applicable_threshold_24i4(Status) = Threshold
-        Thousands = max(0, 0 - floor(Threshold - Income, $1,000) / $1,000)
+        Thousands = max(0, ceiling(Income - Threshold, $1,000) / $1,000)
         credit_increase_24i4(T, Y) = Increase
         phaseout_range_24i4(T, Y) = Range
 
