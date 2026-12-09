@@ -203,6 +203,58 @@ event cg_bo_tax_paid(eva, 2026) = $4,350 on 2027-04-15 attested by eva
 }
 
 #[test]
+fn wa_capital_gains_qualified_family_owned_small_business() {
+    let mut m = eval(r#"
+ledger test "WA capital gains: the qualified family-owned small business deduction (RCW 82.87.070)"
+use rules.wa.rcw82_87
+
+# gus: 35% family-owned, 75% by two families, held 6 years, sold to a qualified heir (no material
+# participation needed), revenue $10,600,000 within the 2024 adjusted $10,800,000, 95% transferred
+event wa_individual_82_87(gus) on 2025-04-15 attested by gus
+event federal_net_ltcg(gus, 2024) = $1,500,000 on 2025-04-15 attested by gus
+event cg_business_sale_gain(gus, 2024, mill) = $900,000 on 2025-04-15 attested by gus
+event cg_business_share_sold(gus, 2024, mill) = 95% on 2025-04-15 attested by gus
+event cg_business_family_share(gus, 2024, mill) = 35% on 2025-04-15 attested by gus
+event cg_business_two_families_share(gus, 2024, mill) = 75% on 2025-04-15 attested by gus
+event cg_business_years_held(gus, 2024, mill) = 6 on 2025-04-15 attested by gus
+event cg_business_sold_to_family(gus, 2024, mill) on 2025-04-15 attested by gus
+event cg_business_gross_revenue(gus, 2024, mill) = $10,600,000 on 2025-04-15 attested by gus
+
+# ivy: only 80% of her interest sold, which is not substantially all
+event wa_individual_82_87(ivy) on 2027-04-15 attested by ivy
+event federal_net_ltcg(ivy, 2026) = $600,000 on 2027-04-15 attested by ivy
+event cg_business_sale_gain(ivy, 2026, shop) = $400,000 on 2027-04-15 attested by ivy
+event cg_business_share_sold(ivy, 2026, shop) = 80% on 2027-04-15 attested by ivy
+event cg_business_family_share(ivy, 2026, shop) = 100% on 2027-04-15 attested by ivy
+event cg_business_years_held(ivy, 2026, shop) = 20 on 2027-04-15 attested by ivy
+event cg_business_years_participated(ivy, 2026, shop) = 10 on 2027-04-15 attested by ivy
+event cg_business_gross_revenue(ivy, 2026, shop) = $2,000,000 on 2027-04-15 attested by ivy
+
+# hal: revenue over $10,000,000 in 2025, for which no adjusted amount is encoded
+event wa_individual_82_87(hal) on 2026-04-15 attested by hal
+event federal_net_ltcg(hal, 2025) = $1,000,000 on 2026-04-15 attested by hal
+event cg_business_sale_gain(hal, 2025, foundry) = $500,000 on 2026-04-15 attested by hal
+event cg_business_share_sold(hal, 2025, foundry) = 100% on 2026-04-15 attested by hal
+event cg_business_family_share(hal, 2025, foundry) = 100% on 2026-04-15 attested by hal
+event cg_business_years_held(hal, 2025, foundry) = 10 on 2026-04-15 attested by hal
+event cg_business_years_participated(hal, 2025, foundry) = 10 on 2026-04-15 attested by hal
+event cg_business_gross_revenue(hal, 2025, foundry) = $10,600,000 on 2026-04-15 attested by hal
+"#);
+    // gus: $1,500,000 - $270,000 - $900,000 = $330,000 * 7% = $23,100
+    assert!(holds(&mut m, "cg_qualified_family_owned_small_business", &[s("gus"), int(2024), s("mill")]));
+    assert_eq!(value(&mut m, "cg_qfosb_deduction", &[s("gus"), int(2024), s("mill")]), Holds::Value(usd("900000")));
+    assert_eq!(value(&mut m, "wa_capital_gains_tax", &[s("gus"), int(2024)]), Holds::Value(usd("23100")));
+
+    // ivy: qualified, but the sale was not of substantially all: $600,000 - $290,000 = $310,000 * 7%
+    assert!(holds(&mut m, "cg_qualified_family_owned_small_business", &[s("ivy"), int(2026), s("shop")]));
+    assert_eq!(value(&mut m, "cg_qfosb_deduction", &[s("ivy"), int(2026), s("shop")]), Holds::Nothing);
+    assert_eq!(value(&mut m, "wa_capital_gains_tax", &[s("ivy"), int(2026)]), Holds::Value(usd("21700")));
+
+    // hal: waits on the 2025 worldwide gross revenue amount
+    assert_eq!(value(&mut m, "wa_capital_gains_tax", &[s("hal"), int(2025)]), Holds::Undecided);
+}
+
+#[test]
 fn wa_estate_tax_rate_schedules_and_apportionment() {
     let mut m = eval(r#"
 ledger test "WA estate tax across 2025/2026 schedules and out-of-state apportionment"
