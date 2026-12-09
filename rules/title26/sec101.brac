@@ -534,7 +534,7 @@ rule 101(h)(1) "the survivor annuity of a public safety officer killed in the li
     excluded_under(T, Y, K, S, :sec101) = min(Item, Annuity)
     when
         income_item(T, Y, K, S) = Item
-        K = :annuities or K = :pensions
+        K = one of (:annuities, :pensions)
         safety_officer_annuity_101h(T, Y, S) = Annuity
         officer_died_101h(T, S) = Died
         Died > 1996-12-31 and Y >= 1997 or Y >= 2002
@@ -555,7 +555,7 @@ rule 101(i)(1) "what an employer pays by reason of the death of a specified terr
     excluded_under(T, Y, K, S, :sec101) = min(Item, max($0, Benefit - Otherwise))
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :decedent
+        K = one of (:other, :decedent)
         employer_death_benefit_101i(T, Y, S) = Benefit
         victim_101i(T, S) = :terrorist_victim
         Otherwise = sum of payable_otherwise_101i(T, Y, S)
@@ -567,7 +567,7 @@ rule 101(i)(4) "and of an astronaut whose death in the line of duty was after 20
     excluded_under(T, Y, K, S, :sec101) = min(Item, max($0, Benefit - Otherwise))
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :decedent
+        K = one of (:other, :decedent)
         employer_death_benefit_101i(T, Y, S) = Benefit
         victim_101i(T, S) = :astronaut
         employee_died_101i(T, S) = Died

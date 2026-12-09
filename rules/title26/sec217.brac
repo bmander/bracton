@@ -293,7 +293,7 @@ rule 217(d)(1)(A) "excused by death or disability"
     when
         person_217(T, P, Y)
         time_test_excuse_217(T, M, P, E)
-        E = :death or E = :disability
+        E = one of (:death, :disability)
 
 rule 217(d)(1)(B) "excused by involuntary separation (other than for willful misconduct) or transfer for the employer's benefit"
     cites 217(d)(1) "The condition of subsection (c)(2) shall not apply if the taxpayer is unable to satisfy such condition by reason of"
@@ -302,7 +302,7 @@ rule 217(d)(1)(B) "excused by involuntary separation (other than for willful mis
     when
         person_217(T, P, Y)
         time_test_excuse_217(T, M, P, E)
-        E = :involuntary_separation or E = :employer_transfer
+        E = one of (:involuntary_separation, :employer_transfer)
 
 rule time-met "the time test is met or excused"
     meets_time_217(T, M, Y)

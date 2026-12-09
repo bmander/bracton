@@ -200,7 +200,7 @@ rule exempt-ii-iii "a year in which one was an exempt individual as a teacher or
     exempt_ii_iii(P, Y)
     when
         days_present_as(P, Y, Kind) = _
-        Kind = :teacher_or_trainee or Kind = :student
+        Kind = one of (:teacher_or_trainee, :student)
         exempt_individual(P, Y, Kind)
 
 # ---- (3)(D) and (7): the days counted

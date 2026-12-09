@@ -116,7 +116,7 @@ rule each-spouse "on a joint return, what each spouse received"
     when
         joint_return(T, Y)
         unemployment_compensation_85(T, Y, S) = Amount
-        Y = 2009 or Y = 2020
+        Y = one of (2009, 2020)
         received_by_85(T, Y, S) = P
         spouse_on_return(T, P, Y)
 

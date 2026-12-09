@@ -131,7 +131,7 @@ rule 107(1) "rental value of a home furnished to a minister of the gospel as par
     excluded_under(T, Y, K, S, :sec107) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :compensation or K = :pensions
+        K = one of (:compensation, :pensions)
         Item > $0
         minister_of_the_gospel_107(T, Y, S)
         housing_107(T, Y, S) = :furnished_home
@@ -152,7 +152,7 @@ rule 107(2) "rental allowance paid to a minister of the gospel, up to what is us
     excluded_under(T, Y, K, S, :sec107) = min(Item, min(Used, Limit))
     when
         income_item(T, Y, K, S) = Item
-        K = :compensation or K = :pensions
+        K = one of (:compensation, :pensions)
         Item > $0
         minister_of_the_gospel_107(T, Y, S)
         housing_107(T, Y, S) = :rental_allowance
@@ -168,7 +168,7 @@ rule 107(2)-pre2002 "rental allowance paid to a minister of the gospel for a pre
     excluded_under(T, Y, K, S, :sec107) = min(Item, Used)
     when
         income_item(T, Y, K, S) = Item
-        K = :compensation or K = :pensions
+        K = one of (:compensation, :pensions)
         Item > $0
         minister_of_the_gospel_107(T, Y, S)
         housing_107(T, Y, S) = :rental_allowance

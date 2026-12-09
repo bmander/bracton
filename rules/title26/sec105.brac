@@ -361,7 +361,7 @@ rule 105(a) "amounts received by an employee attributable to tax-free employer c
     amount_105a(T, Y, K, S) = min(Item, Contrib + Paid)
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :compensation or K = :pensions or K = :annuities
+        K = one of (:other, :compensation, :pensions, :annuities)
         treated_as_insurance_105(T, Y, S)
         Contrib = sum of employer_attributable_105a(T, Y, S)
         Paid = sum of employer_paid_105a(T, Y, S)
@@ -391,7 +391,7 @@ rule 105(b)-family "medical care of the taxpayer, spouse, or dependent"
     eligible_patient_105b(T, Y, S)
     when
         medical_care_for_105b(T, Y, S) = Who
-        Who = :taxpayer or Who = :spouse or Who = :dependent
+        Who = one of (:taxpayer, :spouse, :dependent)
 
 rule 105(b)-child-152e "from 1985, a child to whom section 152(e) applies is treated as a dependent of both parents"
     cites 105(b) "Any child to whom section 152(e) applies shall be treated as a dependent of both parents for purposes of this subsection."
@@ -485,7 +485,7 @@ rule 105(j)(2)-public "a medical trust established in connection with a public r
         plan_reimburses_other_beneficiary_105j(T, Y, S)
         gov_trust_founder_105j(T, S) = :public_retirement
         gov_trust_auth_105j(T, S) = Auth
-        Auth = :state_legislature or Auth = :irs_115
+        Auth = one of (:state_legislature, :irs_115)
 
 rule 105(j)(2)-2015 "for payments after December 18, 2015: also a medical trust established by or on behalf of a State or political subdivision, or with a section 501(c)(9) IRS ruling"
     cites 105(j)(2) "established by or on behalf of a State or political subdivision thereof"
@@ -725,7 +725,7 @@ rule 105(i)-on-the-job "from 1984, Railroad Unemployment Insurance Act sick pay 
     qualifying_105(T, Y, K, S, :i) = min(Item, OnJob)
     when
         income_item(T, Y, K, S) = Item
-        K = :other or K = :compensation or K = :pensions
+        K = one of (:other, :compensation, :pensions)
         ruia_sick_pay_105i(T, Y, S)
         first_day(T, Y) = Start
         Start > 1983-12-31
@@ -737,7 +737,7 @@ rule PL98-76-1983-span "a taxable year spanning December 31, 1983 for Railroad U
     qualifying_105(T, Y, K, S, :i) = unencoded
     when
         income_item(T, Y, K, S) = _
-        K = :other or K = :compensation or K = :pensions
+        K = one of (:other, :compensation, :pensions)
         ruia_sick_pay_105i(T, Y, S)
         first_day(T, Y) = Start
         last_day(T, Y) = End
@@ -760,6 +760,6 @@ rule 105(i)-excluded "what section 105(i) excludes from gross income for on-the-
     excluded_under(T, Y, K, S, :sec105) = OnJob
     when
         income_item(T, Y, K, S) = _
-        K = :other or K = :compensation or K = :pensions
+        K = one of (:other, :compensation, :pensions)
         ruia_sick_pay_105i(T, Y, S)
         qualifying_105(T, Y, K, S, :i) = OnJob

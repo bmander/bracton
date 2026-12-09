@@ -803,7 +803,7 @@ rule 108(f)(2)-classic "student loan made by the U.S., a State or political subd
     student_loan_qualifies_108f2(T, Y, S)
     when
         student_loan_lender_108f2(T, Y, S) = Lender
-        Lender = :us or Lender = :state_or_local or Lender = :public_benefit_hospital or Lender = :edu_org_gov_funded
+        Lender = one of (:us, :state_or_local, :public_benefit_hospital, :edu_org_gov_funded)
         Y >= 1983
 
 rule 108(f)(2)-unmet "student loan or refinancing loan under an unmet-needs public service program (discharges after Aug. 5, 1997)"
@@ -813,7 +813,7 @@ rule 108(f)(2)-unmet "student loan or refinancing loan under an unmet-needs publ
     student_loan_qualifies_108f2(T, Y, S)
     when
         student_loan_lender_108f2(T, Y, S) = Lender
-        Lender = :edu_org_unmet_needs or Lender = :refinancing_unmet_needs
+        Lender = one of (:edu_org_unmet_needs, :refinancing_unmet_needs)
         first_day(T, Y) = Start
         Start > 1997-08-05
 
@@ -823,7 +823,7 @@ rule 108(f)(2)-unmet-dated "unmet-needs student loan or refinancing loan dischar
     student_loan_qualifies_108f2(T, Y, S)
     when
         student_loan_lender_108f2(T, Y, S) = Lender
-        Lender = :edu_org_unmet_needs or Lender = :refinancing_unmet_needs
+        Lender = one of (:edu_org_unmet_needs, :refinancing_unmet_needs)
         discharge_date_108(T, Y, S) = Day
         Day > 1997-08-05
 
@@ -843,7 +843,7 @@ rule 108(f)(2)-unmet-span "taxable year spanning August 5, 1997 for unmet-needs 
         is_individual_108(T, Y)
         realized_cod_108(T, Y, S) = _
         student_loan_lender_108f2(T, Y, S) = Lender
-        Lender = :edu_org_unmet_needs or Lender = :refinancing_unmet_needs
+        Lender = one of (:edu_org_unmet_needs, :refinancing_unmet_needs)
         worked_in_profession_108f1(T, Y, S)
         not discharge_date_108(T, Y, S) = _
         first_day(T, Y) = Start
@@ -856,7 +856,7 @@ rule 108(f)(3) "exception: paragraph (1) does not apply to a paragraph (2)(D) lo
     disapplies 108(f)(1) for excluded_108f1(T, Y, S)
     when
         student_loan_lender_108f2(T, Y, S) = Lender
-        Lender = :edu_org_gov_funded or Lender = :edu_org_unmet_needs
+        Lender = one of (:edu_org_gov_funded, :edu_org_unmet_needs)
         services_for_lender_108f(T, Y, S)
 
 rule 108(f)(1)-non-a "student loan discharge excluded under section 108(f)(1)"
@@ -872,10 +872,10 @@ rule 108(f)(4)-nhsc "payments under the NHSC (section 338B(g)) or State section 
     when
         is_individual_108(T, Y)
         income_item(T, Y, K, S) = Item
-        K = :discharge_of_indebtedness or K = :other or K = :compensation
+        K = one of (:discharge_of_indebtedness, :other, :compensation)
         Item > $0
         health_loan_repayment_108f4(T, Y, S) = Prog
-        Prog = :nhsc_338Bg or Prog = :state_338I
+        Prog = one of (:nhsc_338Bg, :state_338I)
         Y >= 2004
 
 rule 108(f)(4)-state "payments under any other State loan repayment or forgiveness program for underserved health care areas (from 2009)"
@@ -885,7 +885,7 @@ rule 108(f)(4)-state "payments under any other State loan repayment or forgivene
     when
         is_individual_108(T, Y)
         income_item(T, Y, K, S) = Item
-        K = :discharge_of_indebtedness or K = :other or K = :compensation
+        K = one of (:discharge_of_indebtedness, :other, :compensation)
         Item > $0
         health_loan_repayment_108f4(T, Y, S) = :other_state_underserved
         Y >= 2009
@@ -902,7 +902,7 @@ rule 108(f)(4)-qualifying-other "NHSC or State loan repayment stated as other in
     qualifying_108(T, Y, K, S, :non_a) = Amt
     when
         excluded_108f4(T, Y, K, S) = Amt
-        K = :other or K = :compensation
+        K = one of (:other, :compensation)
 
 rule 108(f)(5) "postsecondary or private education loan discharged after December 31, 2020 and before January 1, 2026"
     cites "Gross income does not include any amount which (but for this subsection) would be includible in gross income by reason of the discharge (in whole or in part) after December 31, 2020, and before January 1, 2026, of—"
@@ -945,7 +945,7 @@ rule 108(f)(5)-services "exception: paragraph (5) does not apply to a subparagra
     disapplies 108(f)(5) for excluded_108f5(T, Y, S)
     when
         postsecondary_loan_108f5(T, Y, S) = Kind
-        Kind = :private_education_loan or Kind = :edu_org_funded or Kind = :edu_org_unmet_needs
+        Kind = one of (:private_education_loan, :edu_org_funded, :edu_org_unmet_needs)
         services_for_lender_108f(T, Y, S)
 
 rule 108(f)(5)-services-dated "exception for services performed for a (5)(C) organization or private education lender (dated)"
@@ -953,7 +953,7 @@ rule 108(f)(5)-services-dated "exception for services performed for a (5)(C) org
     disapplies 108(f)(5)-dated for excluded_108f5(T, Y, S)
     when
         postsecondary_loan_108f5(T, Y, S) = Kind
-        Kind = :private_education_loan or Kind = :edu_org_funded or Kind = :edu_org_unmet_needs
+        Kind = one of (:private_education_loan, :edu_org_funded, :edu_org_unmet_needs)
         services_for_lender_108f(T, Y, S)
 
 rule 108(f)(5)-non-a "student loan discharge excluded under section 108(f)(5)"
@@ -2236,6 +2236,6 @@ rule 108-excluded "what section 108 excludes from gross income, capped at the it
     excluded_under(T, Y, K, S, :sec108) = min(Item, Total)
     when
         income_item(T, Y, K, S) = Item
-        K = :discharge_of_indebtedness or K = :other or K = :compensation
+        K = one of (:discharge_of_indebtedness, :other, :compensation)
         qualifying_108(T, Y, K, S, _) = _
         Total = sum of qualifying_108(T, Y, K, S, _)

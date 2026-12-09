@@ -179,7 +179,7 @@ rule otherwise "the items, with what part II includes but for sections 85 and 86
     when
         income_year_61(T, Y)
         Included = sum of included_61(T, Y, _)
-        PartII = sum of included_by(T, Y, S) where S != :sec85 and S != :sec86
+        PartII = sum of included_by(T, Y, S) where S != one of (:sec85, :sec86)
         Recap106e = sum of recapture_income_106e(T, Y, _)
         Defer108i = sum of deferred_inclusion_108i(T, Y, _)
 
@@ -241,7 +241,7 @@ rule except-as-otherwise-unencoded "what a section not yet encoded excludes, as 
     excluded_under(T, Y, K, S, Section) = Amount
     when
         excluded_by(T, Y, K, S, Section) = Amount
-        Section != :sec101 and Section != :sec102 and Section != :sec103 and Section != :sec104 and Section != :sec105 and Section != :sec106 and Section != :sec107 and Section != :sec108 and Section != :sec109 and Section != :sec110 and Section != :sec111
+        Section != one of (:sec101, :sec102, :sec103, :sec104, :sec105, :sec106, :sec107, :sec108, :sec109, :sec110, :sec111)
 
 rule 61(a)(1) "compensation for services"
     cites "Compensation for services, including fees, commissions, fringe benefits, and similar items"
@@ -369,7 +369,7 @@ rule 61(b) "what a section of part II not yet encoded includes, as stated"
     included_by_part_ii(T, Y, Section) = Amount
     when
         included_by(T, Y, Section) = Amount
-        Section != :sec85 and Section != :sec86
+        Section != one of (:sec85, :sec86)
 
 # ---- former (8): alimony, under the instruments the 2017 repeal does not reach
 

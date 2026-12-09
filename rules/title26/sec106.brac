@@ -283,7 +283,7 @@ rule 106(a) "gross income of an employee does not include employer-provided cove
     qualifying_106(T, Y, K, S, :a) = max($0, Item - LtcIncluded - NonRxDrug - QsehraNoMec)
     when
         income_item(T, Y, K, S) = Item
-        K = :compensation or K = :other or K = :pensions
+        K = one of (:compensation, :other, :pensions)
         employer_coverage_106(T, Y, S) = :accident_or_health
         LtcIncluded = sum of ltc_included_106c(T, Y, S)
         NonRxDrug = sum of nonprescribed_drug_disallowed_106f(T, Y, S)
@@ -296,7 +296,7 @@ rule PL99-272-former-106b "former subsection (b) for highly compensated employee
     qualifying_106(T, Y, K, S, :a) = unencoded
     when
         income_item(T, Y, K, S) = _
-        K = :compensation or K = :other or K = :pensions
+        K = one of (:compensation, :other, :pensions)
         employer_coverage_106(T, Y, S) = :accident_or_health
         cobra_failure_former_106b(T, Y, S)
         last_day(T, Y) = End
@@ -367,7 +367,7 @@ rule 106(b)(1)-eligible "from 1997, employer contributions to an Archer MSA of a
     eligible_msa_contribution_106b(T, Y, K, S) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :compensation or K = :other or K = :pensions
+        K = one of (:compensation, :other, :pensions)
         employer_coverage_106(T, Y, S) = :archer_msa
         Y >= 1997
         msa_eligible_individual_106b(T, Y, S)
@@ -398,7 +398,7 @@ rule 106(b)(4)-item "each employer contribution to an Archer MSA of the employee
     msa_contribution_106b4(T, Y, K, S) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :compensation or K = :other or K = :pensions
+        K = one of (:compensation, :other, :pensions)
         employer_coverage_106(T, Y, S) = :archer_msa
         Y >= 1997
 
@@ -418,7 +418,7 @@ rule 106(d)(1)-eligible "from 2004, employer contributions to a health savings a
     eligible_hsa_contribution_106d(T, Y, K, S) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :compensation or K = :other or K = :pensions
+        K = one of (:compensation, :other, :pensions)
         employer_coverage_106(T, Y, S) = :hsa
         Y >= 2004
         hsa_eligible_individual_106d(T, Y, S)
@@ -449,7 +449,7 @@ rule 106(d)(2)-item "each employer contribution to a health savings account of t
     hsa_contribution_106d2(T, Y, K, S) = Item
     when
         income_item(T, Y, K, S) = Item
-        K = :compensation or K = :other or K = :pensions
+        K = one of (:compensation, :other, :pensions)
         employer_coverage_106(T, Y, S) = :hsa
         Y >= 2004
 
@@ -472,7 +472,7 @@ rule 106(e)(2) "qualified HSA distribution from a health FSA or HRA contributed 
     qualified_hsa_distribution_106e(T, Y, K, S) = min(Item, min(BalSep21, BalDist))
     when
         income_item(T, Y, K, S) = Item
-        K = :compensation or K = :other or K = :pensions
+        K = one of (:compensation, :other, :pensions)
         employer_coverage_106(T, Y, S) = :qualified_hsa_distribution
         hsa_eligible_individual_106d(T, Y, S)
         hsa_dist_contributed_on_106e(T, S) = ContribDay
@@ -627,6 +627,6 @@ rule 106-excluded "what section 106 excludes from gross income, capped at the it
     excluded_under(T, Y, K, S, :sec106) = min(Item, Total)
     when
         income_item(T, Y, K, S) = Item
-        K = :compensation or K = :other or K = :pensions
+        K = one of (:compensation, :other, :pensions)
         qualifying_106(T, Y, K, S, _) = _
         Total = sum of qualifying_106(T, Y, K, S, _)
