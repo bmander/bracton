@@ -31,15 +31,18 @@ expect wa_capital_gains_tax(eva, 2026) = $130,000
 # proprietorship sold whole (RCW 82.87.070), and the credit for tax paid elsewhere (RCW 82.87.100(2))
 
 # Adjusted: $800,000 + $50,000 non-WA loss + $20,000 section 1256 - $100,000 non-WA gain
-#   - $150,000 exempt gain = $620,000
+#   - $150,000 exempt real estate gain = $620,000
 # Washington capital gains: $620,000 - $278,000 standard - $100,000 family business = $242,000
 # Tax: $242,000 * 7% = $16,940; credit min($3,000, $2,500) = $2,500; net $14,440
 event wa_individual_82_87(fay) on 2026-04-15 attested by fay
 event federal_net_ltcg(fay, 2025) = $800,000 on 2026-04-15 attested by fay
-event cg_loss_not_wa(fay, 2025) = $50,000 on 2026-04-15 attested by fay
+event cg_sale_asset_kind(fay, 2025, out_of_state_art) = tangible on 2026-04-15 attested by fay
+event cg_sale_gain(fay, 2025, out_of_state_art) = -$50,000 on 2026-04-15 attested by fay
 event cg_sec1256_adjustment(fay, 2025) = $20,000 on 2026-04-15 attested by fay
-event cg_gain_not_wa(fay, 2025) = $100,000 on 2026-04-15 attested by fay
-event cg_exempt_gain(fay, 2025) = $150,000 on 2026-04-15 attested by fay
+event cg_sale_asset_kind(fay, 2025, idaho_boat) = tangible on 2026-04-15 attested by fay
+event cg_sale_gain(fay, 2025, idaho_boat) = $100,000 on 2026-04-15 attested by fay
+event cg_sale_asset_kind(fay, 2025, wa_house) = real_estate on 2026-04-15 attested by fay
+event cg_sale_gain(fay, 2025, wa_house) = $150,000 on 2026-04-15 attested by fay
 event cg_business_sale_gain(fay, 2025, bakery) = $100,000 on 2026-04-15 attested by fay
 event cg_business_share_sold(fay, 2025, bakery) = 100% on 2026-04-15 attested by fay
 event cg_business_sole_proprietorship(fay, 2025, bakery) on 2026-04-15 attested by fay
@@ -48,6 +51,9 @@ event cg_business_years_participated(fay, 2025, bakery) = 8 on 2026-04-15 attest
 event cg_business_gross_revenue(fay, 2025, bakery) = $4,000,000 on 2026-04-15 attested by fay
 event cg_other_jurisdiction_tax_paid(fay, 2025) = $3,000 on 2026-04-15 attested by fay
 event cg_other_jurisdiction_wa_tax(fay, 2025) = $2,500 on 2026-04-15 attested by fay
+expect cg_loss_not_wa(fay, 2025, out_of_state_art) = $50,000
+expect cg_gain_not_wa(fay, 2025, idaho_boat) = $100,000
+expect cg_exempt_gain(fay, 2025, wa_house) = $150,000
 expect adjusted_capital_gain(fay, 2025) = $620,000
 expect cg_qualifying_interest(fay, 2025, bakery)
 expect cg_qualified_family_owned_small_business(fay, 2025, bakery)
@@ -202,3 +208,182 @@ expect no wa_capital_gains_tax(acme, 2025)
 event wa_individual_82_87(ola) on 2028-04-15 attested by ola
 event federal_net_ltcg(ola, 2027) = $1,000,000 on 2028-04-15 attested by ola
 expect undecided wa_capital_gains_tax(ola, 2027) because "standard deduction"
+
+# ---- Privately held entity real estate exemption (RCW 82.87.050(2))
+
+# sam (WAC 458-20-301 Example 19): WA-domiciled, sells 50% of LLC for $600k LTCG;
+# entity owns real estate with FMV $1,000,000, basis $600,000 -> exempt = ($1M - $600k) * 50% = $200,000
+# Adjusted = $600,000 - $200,000 = $400,000; WA CG = $400,000 - $290,000 = $110,000 * 7% = $7,700
+event wa_individual_82_87(sam) on 2027-04-15 attested by sam
+event federal_net_ltcg(sam, 2026) = $600,000 on 2027-04-15 attested by sam
+event cg_sale_asset_kind(sam, 2026, llc_sale) = private_entity_real_estate on 2027-04-15 attested by sam
+event cg_sale_gain(sam, 2026, llc_sale) = $600,000 on 2027-04-15 attested by sam
+event cg_sale_domiciled_wa_at_sale(sam, 2026, llc_sale) on 2027-04-15 attested by sam
+event cg_entity_real_estate_fmv(sam, 2026, llc_sale) = $1,000,000 on 2027-04-15 attested by sam
+event cg_entity_real_estate_basis(sam, 2026, llc_sale) = $600,000 on 2027-04-15 attested by sam
+event cg_entity_share_sold(sam, 2026, llc_sale) = 50% on 2027-04-15 attested by sam
+expect cg_sale_allocated_to_wa(sam, 2026, llc_sale)
+expect cg_exempt_gain(sam, 2026, llc_sale) = $200,000
+expect no cg_gain_not_wa(sam, 2026, llc_sale)
+expect adjusted_capital_gain(sam, 2026) = $400,000
+expect wa_capital_gains_tax(sam, 2026) = $7,700
+
+# tina: IRC section 751 subtraction (82.87.050(2)(b)(ii)) and gain cap (82.87.050(2)(d))
+# llc_751: ($1M - $600k) * 50% - $50k sec 751 = $150,000 exempt out of $300,000 gain
+# llc_cap: ($1M - $400k) * 50% = $300,000 raw, capped at $100,000 gain
+# Adjusted = $400,000 - $150,000 - $100,000 = $150,000 -> under $290,000 std ded -> $0
+event wa_individual_82_87(tina) on 2027-04-15 attested by tina
+event federal_net_ltcg(tina, 2026) = $400,000 on 2027-04-15 attested by tina
+event cg_sale_asset_kind(tina, 2026, llc_751) = private_entity_real_estate on 2027-04-15 attested by tina
+event cg_sale_gain(tina, 2026, llc_751) = $300,000 on 2027-04-15 attested by tina
+event cg_sale_domiciled_wa_at_sale(tina, 2026, llc_751) on 2027-04-15 attested by tina
+event cg_entity_real_estate_fmv(tina, 2026, llc_751) = $1,000,000 on 2027-04-15 attested by tina
+event cg_entity_real_estate_basis(tina, 2026, llc_751) = $600,000 on 2027-04-15 attested by tina
+event cg_entity_share_sold(tina, 2026, llc_751) = 50% on 2027-04-15 attested by tina
+event cg_entity_sec751_amount(tina, 2026, llc_751) = $50,000 on 2027-04-15 attested by tina
+event cg_sale_asset_kind(tina, 2026, llc_cap) = private_entity_real_estate on 2027-04-15 attested by tina
+event cg_sale_gain(tina, 2026, llc_cap) = $100,000 on 2027-04-15 attested by tina
+event cg_sale_domiciled_wa_at_sale(tina, 2026, llc_cap) on 2027-04-15 attested by tina
+event cg_entity_real_estate_fmv(tina, 2026, llc_cap) = $1,000,000 on 2027-04-15 attested by tina
+event cg_entity_real_estate_basis(tina, 2026, llc_cap) = $400,000 on 2027-04-15 attested by tina
+event cg_entity_share_sold(tina, 2026, llc_cap) = 50% on 2027-04-15 attested by tina
+expect cg_exempt_gain(tina, 2026, llc_751) = $150,000
+expect cg_exempt_gain(tina, 2026, llc_cap) = $100,000
+expect adjusted_capital_gain(tina, 2026) = $150,000
+expect wa_capital_gains_tax(tina, 2026) = $0
+
+# uma: entity real estate loss addback (82.87.050(2) + 82.87.020(1)(a))
+# Federal LTCG = $400,000 (includes -$100,000 loss on 50% LLC where RE FMV $400k, basis $520k)
+# Exempt loss = min($100,000, ($520k - $400k) * 50%) = $60,000 added back
+# Adjusted = $400,000 + $60,000 = $460,000; WA CG = $170,000 * 7% = $11,900
+event wa_individual_82_87(uma) on 2027-04-15 attested by uma
+event federal_net_ltcg(uma, 2026) = $400,000 on 2027-04-15 attested by uma
+event cg_sale_asset_kind(uma, 2026, llc_loss) = private_entity_real_estate on 2027-04-15 attested by uma
+event cg_sale_gain(uma, 2026, llc_loss) = -$100,000 on 2027-04-15 attested by uma
+event cg_sale_domiciled_wa_at_sale(uma, 2026, llc_loss) on 2027-04-15 attested by uma
+event cg_entity_real_estate_fmv(uma, 2026, llc_loss) = $400,000 on 2027-04-15 attested by uma
+event cg_entity_real_estate_basis(uma, 2026, llc_loss) = $520,000 on 2027-04-15 attested by uma
+event cg_entity_share_sold(uma, 2026, llc_loss) = 50% on 2027-04-15 attested by uma
+expect cg_exempt_loss(uma, 2026, llc_loss) = $60,000
+expect adjusted_capital_gain(uma, 2026) = $460,000
+expect wa_capital_gains_tax(uma, 2026) = $11,900
+
+# ---- Exempt real estate loss addback (RCW 82.87.020(1)(a))
+
+# vic: $350,000 federal LTCG includes -$100,000 real estate loss -> +$100,000 addback = $450,000
+# WA CG = $450,000 - $290,000 = $160,000 * 7% = $11,200
+event wa_individual_82_87(vic) on 2027-04-15 attested by vic
+event federal_net_ltcg(vic, 2026) = $350,000 on 2027-04-15 attested by vic
+event cg_sale_asset_kind(vic, 2026, rental_loss) = real_estate on 2027-04-15 attested by vic
+event cg_sale_gain(vic, 2026, rental_loss) = -$100,000 on 2027-04-15 attested by vic
+expect cg_exempt_loss(vic, 2026, rental_loss) = $100,000
+expect adjusted_capital_gain(vic, 2026) = $450,000
+expect wa_capital_gains_tax(vic, 2026) = $11,200
+
+# ---- Livestock >50% farming/ranching gross income test (RCW 82.87.050(5))
+
+# walt: >50% farming gross income ($300,001 / $600,000) -> exempt
+event wa_individual_82_87(walt) on 2027-04-15 attested by walt
+event federal_net_ltcg(walt, 2026) = $500,000 on 2027-04-15 attested by walt
+event cg_farming_gross_income(walt, 2026) = $300,001 on 2027-04-15 attested by walt
+event cg_total_gross_income(walt, 2026) = $600,000 on 2027-04-15 attested by walt
+event cg_sale_asset_kind(walt, 2026, herd) = livestock on 2027-04-15 attested by walt
+event cg_sale_gain(walt, 2026, herd) = $500,000 on 2027-04-15 attested by walt
+event cg_sale_located_in_wa(walt, 2026, herd) on 2027-04-15 attested by walt
+expect cg_sale_fully_exempt(walt, 2026, herd)
+expect cg_exempt_gain(walt, 2026, herd) = $500,000
+expect wa_capital_gains_tax(walt, 2026) = $0
+
+# xena: exactly 50% farming gross income ($300,000 / $600,000) -> not >50%, so taxable in WA
+# $500,000 - $290,000 = $210,000 * 7% = $14,700
+event wa_individual_82_87(xena) on 2027-04-15 attested by xena
+event federal_net_ltcg(xena, 2026) = $500,000 on 2027-04-15 attested by xena
+event cg_farming_gross_income(xena, 2026) = $300,000 on 2027-04-15 attested by xena
+event cg_total_gross_income(xena, 2026) = $600,000 on 2027-04-15 attested by xena
+event cg_sale_asset_kind(xena, 2026, herd) = livestock on 2027-04-15 attested by xena
+event cg_sale_gain(xena, 2026, herd) = $500,000 on 2027-04-15 attested by xena
+event cg_sale_located_in_wa(xena, 2026, herd) on 2027-04-15 attested by xena
+expect no cg_sale_fully_exempt(xena, 2026, herd)
+expect cg_sale_allocated_to_wa(xena, 2026, herd)
+expect wa_capital_gains_tax(xena, 2026) = $14,700
+
+# ---- Tangible personal property two-year lookback allocation (RCW 82.87.100(1)(a)(i)-(iii))
+
+# yuri: painting sold outside WA, was in WA during prior year, WA resident, not taxed elsewhere -> WA
+event wa_individual_82_87(yuri) on 2027-04-15 attested by yuri
+event federal_net_ltcg(yuri, 2026) = $500,000 on 2027-04-15 attested by yuri
+event cg_sale_asset_kind(yuri, 2026, painting) = tangible on 2027-04-15 attested by yuri
+event cg_sale_gain(yuri, 2026, painting) = $500,000 on 2027-04-15 attested by yuri
+event cg_sale_located_in_wa_prior_or_current_year(yuri, 2026, painting) on 2027-04-15 attested by yuri
+event cg_sale_resident_at_sale(yuri, 2026, painting) on 2027-04-15 attested by yuri
+expect cg_sale_allocated_to_wa(yuri, 2026, painting)
+expect no cg_gain_not_wa(yuri, 2026, painting)
+expect wa_capital_gains_tax(yuri, 2026) = $14,700
+
+# zara: same facts, except subject to tax by another taxing jurisdiction -> NOT allocated to WA
+event wa_individual_82_87(zara) on 2027-04-15 attested by zara
+event federal_net_ltcg(zara, 2026) = $500,000 on 2027-04-15 attested by zara
+event cg_sale_asset_kind(zara, 2026, painting) = tangible on 2027-04-15 attested by zara
+event cg_sale_gain(zara, 2026, painting) = $500,000 on 2027-04-15 attested by zara
+event cg_sale_located_in_wa_prior_or_current_year(zara, 2026, painting) on 2027-04-15 attested by zara
+event cg_sale_resident_at_sale(zara, 2026, painting) on 2027-04-15 attested by zara
+event cg_sale_taxed_by_other_jurisdiction(zara, 2026, painting) on 2027-04-15 attested by zara
+expect no cg_sale_allocated_to_wa(zara, 2026, painting)
+expect cg_gain_not_wa(zara, 2026, painting) = $500,000
+expect adjusted_capital_gain(zara, 2026) = $0
+expect wa_capital_gains_tax(zara, 2026) = $0
+
+# ---- Non-WA domiciled entity sale with partial real estate exemption: no double counting
+
+# noah: not domiciled in WA, sells LLC for $500k ($200k RE exemption + $300k non-WA remainder = $500k)
+# plus $400k WA-located tangible gain -> federal LTCG $900k -> adjusted $400k -> WA CG $110k -> $7,700
+event wa_individual_82_87(noah) on 2027-04-15 attested by noah
+event federal_net_ltcg(noah, 2026) = $900,000 on 2027-04-15 attested by noah
+event cg_sale_asset_kind(noah, 2026, llc_out) = private_entity_real_estate on 2027-04-15 attested by noah
+event cg_sale_gain(noah, 2026, llc_out) = $500,000 on 2027-04-15 attested by noah
+event cg_entity_real_estate_fmv(noah, 2026, llc_out) = $1,000,000 on 2027-04-15 attested by noah
+event cg_entity_real_estate_basis(noah, 2026, llc_out) = $600,000 on 2027-04-15 attested by noah
+event cg_entity_share_sold(noah, 2026, llc_out) = 50% on 2027-04-15 attested by noah
+event cg_sale_asset_kind(noah, 2026, wa_yacht) = tangible on 2027-04-15 attested by noah
+event cg_sale_gain(noah, 2026, wa_yacht) = $400,000 on 2027-04-15 attested by noah
+event cg_sale_located_in_wa(noah, 2026, wa_yacht) on 2027-04-15 attested by noah
+expect cg_exempt_gain(noah, 2026, llc_out) = $200,000
+expect cg_gain_not_wa(noah, 2026, llc_out) = $300,000
+expect adjusted_capital_gain(noah, 2026) = $400,000
+expect wa_capital_gains_tax(noah, 2026) = $7,700
+
+# ---- Other unconditional exemptions (RCW 82.87.050(3), (7), (9))
+
+# cleo: $900k federal LTCG less $200k timber, $150k retirement account, $150k auto dealership goodwill
+# Adjusted = $400,000; WA CG = $110,000 * 7% = $7,700
+event wa_individual_82_87(cleo) on 2027-04-15 attested by cleo
+event federal_net_ltcg(cleo, 2026) = $900,000 on 2027-04-15 attested by cleo
+event cg_sale_asset_kind(cleo, 2026, woods) = timber on 2027-04-15 attested by cleo
+event cg_sale_gain(cleo, 2026, woods) = $200,000 on 2027-04-15 attested by cleo
+event cg_sale_asset_kind(cleo, 2026, ira) = retirement_account on 2027-04-15 attested by cleo
+event cg_sale_gain(cleo, 2026, ira) = $150,000 on 2027-04-15 attested by cleo
+event cg_sale_asset_kind(cleo, 2026, dealer) = auto_dealership_goodwill on 2027-04-15 attested by cleo
+event cg_sale_gain(cleo, 2026, dealer) = $150,000 on 2027-04-15 attested by cleo
+expect adjusted_capital_gain(cleo, 2026) = $400,000
+expect wa_capital_gains_tax(cleo, 2026) = $7,700
+
+# ---- Intangible personal property domicile allocation (RCW 82.87.100(1)(b))
+
+# ori: domiciled outside WA at stock sale -> not allocated to WA -> $0 tax
+event wa_individual_82_87(ori) on 2027-04-15 attested by ori
+event federal_net_ltcg(ori, 2026) = $500,000 on 2027-04-15 attested by ori
+event cg_sale_asset_kind(ori, 2026, stock_sale) = intangible on 2027-04-15 attested by ori
+event cg_sale_gain(ori, 2026, stock_sale) = $500,000 on 2027-04-15 attested by ori
+expect no cg_sale_allocated_to_wa(ori, 2026, stock_sale)
+expect cg_gain_not_wa(ori, 2026, stock_sale) = $500,000
+expect wa_capital_gains_tax(ori, 2026) = $0
+
+# pia: domiciled in WA at stock sale -> allocated to WA -> ($500k - $290k) * 7% = $14,700
+event wa_individual_82_87(pia) on 2027-04-15 attested by pia
+event federal_net_ltcg(pia, 2026) = $500,000 on 2027-04-15 attested by pia
+event cg_sale_asset_kind(pia, 2026, stock_sale) = intangible on 2027-04-15 attested by pia
+event cg_sale_gain(pia, 2026, stock_sale) = $500,000 on 2027-04-15 attested by pia
+event cg_sale_domiciled_wa_at_sale(pia, 2026, stock_sale) on 2027-04-15 attested by pia
+expect cg_sale_allocated_to_wa(pia, 2026, stock_sale)
+expect no cg_gain_not_wa(pia, 2026, stock_sale)
+expect wa_capital_gains_tax(pia, 2026) = $14,700

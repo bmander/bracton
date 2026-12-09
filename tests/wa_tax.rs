@@ -312,8 +312,9 @@ event wa_estate_decedent_us_person(est_ranch) on 2025-12-01 attested by est_ranc
 # A family business worth more than the $3,000,000 applicable deduction amount (late 2025)
 event estate_death_date(est_sep) = 2025-09-01 on 2026-06-01 attested by est_sep
 event federal_taxable_estate(est_sep) = $7,000,000 on 2026-06-01 attested by est_sep
-event wa_estate_qtip_additions(est_sep) = $250,000 on 2026-06-01 attested by est_sep
-event wa_estate_qtip_deduction(est_sep) = $500,000 on 2026-06-01 attested by est_sep
+event wa_estate_separate_qtip_election(est_sep) on 2026-06-01 attested by est_sep
+event wa_estate_fed_qtip_deduction(est_sep) = $250,000 on 2026-06-01 attested by est_sep
+event wa_estate_wa_qtip_property(est_sep) = $500,000 on 2026-06-01 attested by est_sep
 event wa_estate_qfobi_value(est_sep) = $4,000,000 on 2026-06-01 attested by est_sep
 event wa_estate_qfobi_years(est_sep) = 8 on 2026-06-01 attested by est_sep
 event wa_estate_qfobi_to_qualified_heir(est_sep) on 2026-06-01 attested by est_sep
@@ -344,11 +345,102 @@ event wa_estate_decedent_us_person(est_foundry) on 2027-03-01 attested by est_fo
     assert_eq!(value(&mut m, "wa_estate_tax", &[s("est_ranch")]), Holds::Value(usd("20700")));
 
     // est_sep: $7,250,000 - $3,000,000 - $500,000 - $3,000,000 = $750,000 * 10%
+    assert_eq!(value(&mut m, "wa_estate_qtip_additions", &[s("est_sep"), s("federal_qtip")]), Holds::Value(usd("250000")));
+    assert_eq!(value(&mut m, "wa_estate_qtip_deduction", &[s("est_sep"), s("wa_qtip")]), Holds::Value(usd("500000")));
     assert_eq!(value(&mut m, "wa_estate_qfobi_deduction", &[s("est_sep")]), Holds::Value(usd("3000000")));
     assert_eq!(value(&mut m, "wa_estate_tax", &[s("est_sep")]), Holds::Value(usd("75000")));
 
     assert_eq!(value(&mut m, "wa_estate_qfobi_deduction", &[s("est_bakery")]), Holds::Value(usd("2500000")));
     assert_eq!(value(&mut m, "wa_estate_tax", &[s("est_foundry")]), Holds::Undecided);
+}
+
+#[test]
+fn wa_estate_tax_qtip_and_domestic_partner_adjustments() {
+    let mut m = eval(r#"
+ledger test "WA estate tax: separate WA QTIP, surviving spouse 2044 adjustment, domestic partner, and 642(g) (RCW 83.100.047)"
+use rules.wa.rcw83_100
+
+# Surviving spouse with prior separate WA QTIP election (83.100.047(3)(b))
+event estate_death_date(est_surv) = 2026-09-01 on 2027-03-01 attested by est_surv
+event federal_taxable_estate(est_surv) = $5,000,000 on 2027-03-01 attested by est_surv
+event wa_estate_surviving_spouse_prior_wa_qtip_election(est_surv) on 2027-03-01 attested by est_surv
+event wa_estate_fed_2044_inclusion(est_surv) = $1,000,000 on 2027-03-01 attested by est_surv
+event wa_estate_prior_wa_qtip_property(est_surv) = $2,500,000 on 2027-03-01 attested by est_surv
+
+# State registered domestic partner deduction (83.100.047(1)(b))
+event estate_death_date(est_dp) = 2026-09-01 on 2027-03-01 attested by est_dp
+event federal_taxable_estate(est_dp) = $6,000,000 on 2027-03-01 attested by est_dp
+event wa_estate_domestic_partner_property(est_dp) = $2,000,000 on 2027-03-01 attested by est_dp
+
+# IRC section 642(g) disallowed double deduction addback (83.100.047(2))
+event estate_death_date(est_642g) = 2026-09-01 on 2027-03-01 attested by est_642g
+event federal_taxable_estate(est_642g) = $4,000,000 on 2027-03-01 attested by est_642g
+event wa_estate_642g_deductions_claimed(est_642g) = $200,000 on 2027-03-01 attested by est_642g
+"#);
+    assert_eq!(value(&mut m, "wa_taxable_estate", &[s("est_surv")]), Holds::Value(usd("3500000")));
+    assert_eq!(value(&mut m, "wa_estate_tax", &[s("est_surv")]), Holds::Value(usd("470000")));
+
+    assert_eq!(value(&mut m, "wa_estate_qtip_deduction", &[s("est_dp"), s("domestic_partner")]), Holds::Value(usd("2000000")));
+    assert_eq!(value(&mut m, "wa_estate_tax", &[s("est_dp")]), Holds::Value(usd("100000")));
+
+    assert_eq!(value(&mut m, "wa_estate_qtip_additions", &[s("est_642g"), s("irc_642g")]), Holds::Value(usd("200000")));
+    assert_eq!(value(&mut m, "wa_estate_tax", &[s("est_642g")]), Holds::Value(usd("128000")));
+}
+
+#[test]
+fn wa_capital_gains_exemptions_and_allocation() {
+    let mut m = eval(r#"
+ledger test "WA capital gains: RCW 82.87.050 exemptions, RCW 82.87.100(1) allocation, and RCW 82.87.020(1)(a) exempt loss addback"
+use rules.wa.rcw82_87
+
+# Entity real estate exemption with IRC section 751 reduction, and exempt real estate loss addback
+event wa_individual_82_87(sam) on 2027-04-15 attested by sam
+event federal_net_ltcg(sam, 2026) = $600,000 on 2027-04-15 attested by sam
+event cg_sale_asset_kind(sam, 2026, llc) = :private_entity_real_estate on 2027-04-15 attested by sam
+event cg_sale_gain(sam, 2026, llc) = $700,000 on 2027-04-15 attested by sam
+event cg_sale_domiciled_wa_at_sale(sam, 2026, llc) on 2027-04-15 attested by sam
+event cg_entity_real_estate_fmv(sam, 2026, llc) = $1,000,000 on 2027-04-15 attested by sam
+event cg_entity_real_estate_basis(sam, 2026, llc) = $600,000 on 2027-04-15 attested by sam
+event cg_entity_share_sold(sam, 2026, llc) = 50% on 2027-04-15 attested by sam
+event cg_entity_sec751_amount(sam, 2026, llc) = $50,000 on 2027-04-15 attested by sam
+event cg_sale_asset_kind(sam, 2026, lot) = :real_estate on 2027-04-15 attested by sam
+event cg_sale_gain(sam, 2026, lot) = -$100,000 on 2027-04-15 attested by sam
+
+# Non-WA domiciled entity sale with partial real estate exemption: verify no double-counting
+event wa_individual_82_87(noah) on 2027-04-15 attested by noah
+event federal_net_ltcg(noah, 2026) = $900,000 on 2027-04-15 attested by noah
+event cg_sale_asset_kind(noah, 2026, llc_out) = :private_entity_real_estate on 2027-04-15 attested by noah
+event cg_sale_gain(noah, 2026, llc_out) = $500,000 on 2027-04-15 attested by noah
+event cg_entity_real_estate_fmv(noah, 2026, llc_out) = $1,000,000 on 2027-04-15 attested by noah
+event cg_entity_real_estate_basis(noah, 2026, llc_out) = $600,000 on 2027-04-15 attested by noah
+event cg_entity_share_sold(noah, 2026, llc_out) = 50% on 2027-04-15 attested by noah
+event cg_sale_asset_kind(noah, 2026, wa_yacht) = :tangible on 2027-04-15 attested by noah
+event cg_sale_gain(noah, 2026, wa_yacht) = $400,000 on 2027-04-15 attested by noah
+event cg_sale_located_in_wa(noah, 2026, wa_yacht) on 2027-04-15 attested by noah
+
+# Tangible two-year lookback: WA resident sold out-of-state painting previously in WA, not taxed elsewhere
+event wa_individual_82_87(yuri) on 2027-04-15 attested by yuri
+event federal_net_ltcg(yuri, 2026) = $500,000 on 2027-04-15 attested by yuri
+event cg_sale_asset_kind(yuri, 2026, painting) = :tangible on 2027-04-15 attested by yuri
+event cg_sale_gain(yuri, 2026, painting) = $500,000 on 2027-04-15 attested by yuri
+event cg_sale_located_in_wa_prior_or_current_year(yuri, 2026, painting) on 2027-04-15 attested by yuri
+event cg_sale_resident_at_sale(yuri, 2026, painting) on 2027-04-15 attested by yuri
+"#);
+    // sam: $600k + $100k exempt loss - $150k entity RE exemption = $550k; ($550k - $290k) * 7% = $18,200
+    assert_eq!(value(&mut m, "cg_exempt_gain", &[s("sam"), int(2026), s("llc")]), Holds::Value(usd("150000")));
+    assert_eq!(value(&mut m, "cg_exempt_loss", &[s("sam"), int(2026), s("lot")]), Holds::Value(usd("100000")));
+    assert_eq!(value(&mut m, "adjusted_capital_gain", &[s("sam"), int(2026)]), Holds::Value(usd("550000")));
+    assert_eq!(value(&mut m, "wa_capital_gains_tax", &[s("sam"), int(2026)]), Holds::Value(usd("18200")));
+
+    // noah: $200k exempt + $300k non-WA = $500k total removed -> $400k adjusted -> ($400k - $290k) * 7% = $7,700
+    assert_eq!(value(&mut m, "cg_exempt_gain", &[s("noah"), int(2026), s("llc_out")]), Holds::Value(usd("200000")));
+    assert_eq!(value(&mut m, "cg_gain_not_wa", &[s("noah"), int(2026), s("llc_out")]), Holds::Value(usd("300000")));
+    assert_eq!(value(&mut m, "adjusted_capital_gain", &[s("noah"), int(2026)]), Holds::Value(usd("400000")));
+    assert_eq!(value(&mut m, "wa_capital_gains_tax", &[s("noah"), int(2026)]), Holds::Value(usd("7700")));
+
+    // yuri: allocated to WA under 82.87.100(1)(a)(i)-(iii) -> ($500k - $290k) * 7% = $14,700
+    assert!(holds(&mut m, "cg_sale_allocated_to_wa", &[s("yuri"), int(2026), s("painting")]));
+    assert_eq!(value(&mut m, "wa_capital_gains_tax", &[s("yuri"), int(2026)]), Holds::Value(usd("14700")));
 }
 
 #[test]
@@ -378,6 +470,62 @@ event reet_payment_date(ctrl) = 2026-09-15 on 2026-09-15 attested by ctrl
     assert_eq!(value(&mut m, "wa_real_estate_excise_tax", &[s("ctrl")]), Holds::Value(usd("11855")));
     // Paid > 2 months and <= 3 months late -> 10% penalty = $1,185.50
     assert_eq!(value(&mut m, "reet_delinquency_penalty", &[s("ctrl")]), Holds::Value(usd("1185.50")));
+}
+
+#[test]
+fn wa_reet_agricultural_and_timberland_classification() {
+    let mut m = eval(r#"
+ledger test "WA REET agricultural land and timberland classifications (RCW 82.45.060(5))"
+use rules.wa.rcw82_45
+
+event reet_sale_date(farm) = 2026-08-01 on 2026-08-01 attested by farm
+event reet_consideration(farm) = $4,000,000 on 2026-08-01 attested by farm
+event reet_property_classification(farm) = :farm_and_agricultural_conservation on 2026-08-01 attested by farm
+
+event reet_sale_date(gov_ok) = 2026-08-01 on 2026-08-01 attested by gov_ok
+event reet_consideration(gov_ok) = $4,000,000 on 2026-08-01 attested by gov_ok
+event reet_property_classification(gov_ok) = :gov_managed_timberland on 2026-08-01 attested by gov_ok
+event reet_gov_entity_complies_timber(gov_ok) on 2026-08-01 attested by gov_ok
+
+event reet_sale_date(gov_no) = 2026-08-01 on 2026-08-01 attested by gov_no
+event reet_consideration(gov_no) = $4,000,000 on 2026-08-01 attested by gov_no
+event reet_property_classification(gov_no) = :gov_managed_timberland on 2026-08-01 attested by gov_no
+"#);
+    assert!(holds(&mut m, "reet_agricultural_land", &[s("farm")]));
+    assert_eq!(value(&mut m, "wa_real_estate_excise_tax", &[s("farm")]), Holds::Value(usd("51200")));
+
+    assert!(holds(&mut m, "reet_timberland", &[s("gov_ok")]));
+    assert_eq!(value(&mut m, "wa_real_estate_excise_tax", &[s("gov_ok")]), Holds::Value(usd("51200")));
+
+    assert!(!holds(&mut m, "reet_timberland", &[s("gov_no")]));
+    assert_eq!(value(&mut m, "wa_real_estate_excise_tax", &[s("gov_no")]), Holds::Value(usd("89075")));
+
+    // Interactive interview: selecting gov_managed_timberland asks reet_gov_entity_complies_timber;
+    // answering Yes decides flat 1.28% ($51,200).
+    let code: Json = serde_json::from_str(&std::fs::read_to_string(root().join("site/state/wa/code.json")).unwrap()).unwrap();
+    let entry = code["entry"].clone();
+    let rules_dirs = code["rulesDirs"].clone();
+
+    let gov_req = json!({
+        "year": 2026,
+        "goal": {"pred": "wa_real_estate_excise_tax", "args": ["you"]},
+        "facts": [
+            {"pred": "reet_sale_date", "args": ["you"], "value": "2026-08-01", "stub": false, "shown": "reet_sale_date(you)"},
+            {"pred": "reet_consideration", "args": ["you"], "value": "$4,000,000", "stub": false, "shown": "reet_consideration(you)"},
+            {"pred": "reet_property_classification", "args": ["you"], "value": "gov_managed_timberland", "stub": false, "shown": "reet_property_classification(you)"},
+            {"pred": "reet_gov_entity_complies_timber", "args": ["you"], "value": null, "stub": false, "shown": "reet_gov_entity_complies_timber(you)"}
+        ],
+        "denied": [
+            {"pred": "reet_controlling_interest_transfer", "pattern": ["you"]},
+            {"pred": "reet_exclusion", "pattern": ["you"]},
+            {"pred": "reet_true_fair_value", "pattern": ["you"]}
+        ],
+        "entry": entry,
+        "rules_dirs": rules_dirs,
+    });
+    let gov_res: Json = serde_json::from_str(&form::ask(&root(), &gov_req.to_string()).unwrap()).unwrap();
+    assert_eq!(gov_res["decided"], json!(true), "compliant gov timberland should decide: {}", gov_res);
+    assert_eq!(gov_res["amount"], json!("$51,200.00"));
 }
 
 #[test]
