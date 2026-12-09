@@ -75,6 +75,7 @@ fact put_reporting_months(Business, Year) = Months
     "number of months in the reporting period (1 for monthly, 3 for quarterly, 12 for annual; defaults to 12) (RCW 82.16.040, 82.16.053(4))"
     asks "How many months are in {Business}'s reporting period for {Year} (1, 3, or 12)?" or "12"
     attested by Business
+    otherwise 12
 fact put_exempt_schedule(Business, Year, PutSchedule) = PutExemptionKind
     "a statutory chapter 82.16 RCW exemption applying to the schedule"
     asks "Does a statutory public utility tax exemption apply to {Business}'s {PutSchedule} schedule in {Year}?" or "No"
@@ -83,6 +84,7 @@ fact put_deduction_050(Business, Year, PutSchedule) = Amount
     "allowable statutory deductions under RCW 82.16.050(1)-(14) (resale commodities, joint services, cash discounts, bad debts, interstate/export transit, electricity for resale, irrigation water, sewage treatment, public transit)"
     asks "How much RCW 82.16.050 deduction applies to {Business}'s {PutSchedule} gross income in {Year}?" or "None"
     attested by Business
+    otherwise $0
 
 fact put_wholesale_power_cost(Business, Year) = Amount
     "wholesale power cost paid during the reporting period by a light and power business (RCW 82.16.053)"
@@ -117,26 +119,30 @@ fact put_clean_conversion_cost(Business, Year) = Amount
     "cost of an EPA-certified clean alternative fuel conversion of a commercial vehicle (RCW 82.16.0496(2))"
     asks "What qualifying clean alternative fuel commercial vehicle conversion cost did {Business} incur in {Year}?" or "None"
     attested by Business
+    otherwise $0
 fact put_clean_infra_cost(Business, Year) = Amount
     "cost of purchasing, constructing, or installing alternative fuel vehicle infrastructure (RCW 82.16.0496(1)(a)(ii))"
     asks "What qualifying alternative fuel vehicle infrastructure cost did {Business} incur in {Year}?" or "None"
     attested by Business
+    otherwise $0
 
 # ---- what the chapter works out
 
 term put_base_rate(PutSchedule) = Rate
     "the statutory public utility tax base rate under RCW 82.16.020(1)"
-term put_period_months(Business, Year) = Months
-    "number of months in the reporting period (12 if annual default)"
 term put_unconditional_exemption(PutExemptionKind)
     "whether a chapter 82.16 RCW exemption applies without a statutory date boundary"
 term put_schedule_exempt(Business, Year, PutSchedule)
     "whether a schedule is exempt under chapter 82.16 RCW"
 term put_below_minimum_threshold(Business, Year)
     "whether total PUT gross income is under the $2,000/month minimum exemption threshold (RCW 82.16.040)"
+term put_density_tier_pct(CustomersPerMile: number) = Rate
+    "share of wholesale power cost for each customer density tier (RCW 82.16.053(2))"
 term put_low_density_pct(Business, Year) = Rate
     "wholesale power cost percentage allowed by customer density tier (RCW 82.16.053(2))"
-term put_low_density_deduction(Business, Year) = Amount
+term put_clean_vehicle_max_credit(Weight) = Amount
+    "maximum clean alternative fuel commercial vehicle credit per vehicle, by gross vehicle weight rating (RCW 82.16.0496(1)(a)(i))"
+term put_low_density_deduction(Business, Year) = Amount otherwise $0
     "low-density light and power wholesale power cost deduction (RCW 82.16.053)"
 term put_taxable_income(Business, Year, PutSchedule) = Amount
     "taxable gross income under one public utility tax schedule after exemptions and deductions"
@@ -144,7 +150,7 @@ term put_schedule_tax(Business, Year, PutSchedule) = Amount
     "public utility tax including the 7 percent RCW 82.02.030 additional tax for one schedule"
 term put_smelter_credit(Business, Year, PutSchedule) = Amount
     "credit for electricity or gas sold to an aluminum or silicon smelter (RCW 82.16.0498, 82.16.315)"
-term put_clean_vehicle_credit(Business, Year) = Amount
+term put_clean_vehicle_credit(Business, Year) = Amount otherwise $0
     "credit for clean alternative fuel commercial vehicles, conversions, and infrastructure (RCW 82.16.0496)"
 term wa_public_utility_tax(Business, Year) = Amount
     "net Washington public utility tax due under chapter 82.16 RCW and RCW 82.02.030"
@@ -171,25 +177,12 @@ table 82.16.020(1)-rates "public utility tax base rates before the 7 percent RCW
 
 # ---- reporting period months and minimum threshold (RCW 82.16.040)
 
-rule 82.16.040-months "stated reporting period length in months"
-    cites 82.16.040 "for a monthly period or portion thereof"
-    put_period_months(B, Y) = M
-    when
-        put_gross(B, Y, _) = _
-        put_reporting_months(B, Y) = M
-
-rule 82.16.040-months-default "default annual reporting period (12 months)"
-    cites 82.16.040 "for a monthly period or portion thereof"
-    put_period_months(B, Y) = 12
-    when
-        put_gross(B, Y, _) = _
-        not put_reporting_months(B, Y) = _
-
 rule 82.16.040-below "total PUT gross income under $2,000 per month is completely exempt"
     cites 82.16.040 "whose total gross income is less than two thousand dollars for a monthly period or portion thereof"
     put_below_minimum_threshold(B, Y)
     when
-        put_period_months(B, Y) = M
+        put_gross(B, Y, _) = _
+        put_reporting_months(B, Y) = M
         Total = sum of put_gross(B, Y, _)
         Total < $2,000 * M
 
@@ -229,35 +222,18 @@ rule 82.16.320(1) "qualifying national or state emergency grants received on or 
 
 # ---- low-density light and power deduction (RCW 82.16.053)
 
-rule 82.16.053(2)(a) "fewer than 5.5 customers per mile: 50% of wholesale power cost"
-    cites "Fifty percent of wholesale power cost paid during the reporting period, if the light and power business has fewer than five and one-half customers per mile of line."
-    put_low_density_pct(B, Y) = 50%
-    when
-        put_customers_per_mile(B, Y) = Cpm
-        Cpm < 5.5
+table 82.16.053(2)-tiers "share of wholesale power cost deducted, by customers per mile of line"
+    put_density_tier_pct(from CustomersPerMile) = Rate
+    row 0    50%  cites 82.16.053(2)(a) "Fifty percent of wholesale power cost paid during the reporting period, if the light and power business has fewer than five and one-half customers per mile of line."
+    row 5.5  40%  cites 82.16.053(2)(b) "Forty percent of wholesale power cost paid during the reporting period, if the light and power business has more than five and one-half but less than eleven customers per mile."
+    row 11   30%  cites 82.16.053(2)(c) "Thirty percent of the wholesale power cost paid during the reporting period, if the light and power business has more than eleven but less than seventeen customers per mile of line."
+    row 17   0%   cites 82.16.053(2)(d) "Zero if the light and power business has more than seventeen customers per mile of line."
 
-rule 82.16.053(2)(b) "5.5 to under 11 customers per mile: 40% of wholesale power cost"
-    cites "Forty percent of wholesale power cost paid during the reporting period, if the light and power business has more than five and one-half but less than eleven customers per mile."
-    put_low_density_pct(B, Y) = 40%
+rule 82.16.053(2) "the density tier's share of wholesale power cost, for the business's customers per mile of line"
+    put_low_density_pct(B, Y) = Pct
     when
         put_customers_per_mile(B, Y) = Cpm
-        Cpm >= 5.5
-        Cpm < 11
-
-rule 82.16.053(2)(c) "11 to under 17 customers per mile: 30% of wholesale power cost"
-    cites "Thirty percent of the wholesale power cost paid during the reporting period, if the light and power business has more than eleven but less than seventeen customers per mile of line."
-    put_low_density_pct(B, Y) = 30%
-    when
-        put_customers_per_mile(B, Y) = Cpm
-        Cpm >= 11
-        Cpm < 17
-
-rule 82.16.053(2)(d) "17 or more customers per mile: 0% low-density deduction"
-    cites "Zero if the light and power business has more than seventeen customers per mile of line."
-    put_low_density_pct(B, Y) = 0%
-    when
-        put_customers_per_mile(B, Y) = Cpm
-        Cpm >= 17
+        put_density_tier_pct(Cpm) = Pct
 
 rule 82.16.053(1) "low-density light and power deduction: lesser of density tier, rate-excess factor, or $400,000/month"
     cites 82.16.053(1) "a light and power business may deduct from gross income the lesser of the amounts determined under subsections (2) through (4) of this section"
@@ -266,7 +242,7 @@ rule 82.16.053(1) "low-density light and power deduction: lesser of density tier
     put_low_density_deduction(B, Y) = min(cents(Cost * Pct), min(cents(Cost * max(0, (UtilRate - StateRate) / StateRate)), $400,000 * M))
     when
         put_gross(B, Y, :light_and_power) = _
-        put_period_months(B, Y) = M
+        put_reporting_months(B, Y) = M
         put_wholesale_power_cost(B, Y) = Cost
         Cost > $0
         put_low_density_pct(B, Y) = Pct
@@ -284,8 +260,8 @@ rule 82.16.050-taxable-lp "light and power taxable gross income after RCW 82.16.
         put_gross(B, Y, :light_and_power) = Gross
         not put_schedule_exempt(B, Y, :light_and_power)
         not put_below_minimum_threshold(B, Y)
-        Ded050 = sum of put_deduction_050(B, Y, :light_and_power)
-        LowDens = sum of put_low_density_deduction(B, Y)
+        put_deduction_050(B, Y, :light_and_power) = Ded050
+        put_low_density_deduction(B, Y) = LowDens
 
 rule 82.16.050-taxable-other "non-light-and-power taxable gross income after RCW 82.16.050 deductions"
     cites 82.16.050 "In computing tax there may be deducted from the gross income the following items"
@@ -295,7 +271,7 @@ rule 82.16.050-taxable-other "non-light-and-power taxable gross income after RCW
         S != :light_and_power
         not put_schedule_exempt(B, Y, S)
         not put_below_minimum_threshold(B, Y)
-        Ded050 = sum of put_deduction_050(B, Y, S)
+        put_deduction_050(B, Y, S) = Ded050
 
 rule 82.16.040-taxable-below-threshold "below $2,000/month threshold: $0 taxable income"
     cites 82.16.040 "The provisions of this chapter shall not apply to persons engaging in one or more businesses taxable under this chapter whose total gross income is less than two thousand dollars for a monthly period or portion thereof."
@@ -329,45 +305,25 @@ rule 82.16.0498(2)-smelter "credit for electricity or gas sold under qualifying 
     when
         put_smelter_sales_gross(B, Y, S) = Sales
         Sales > $0
-        S = :light_and_power or S = :gas_distribution
+        S = one of (:light_and_power, :gas_distribution)
         put_base_rate(S) = BaseRate
 
-rule 82.16.0496(1)(a)(i)-light "clean alternative fuel commercial vehicle credit (<= 14,000 lbs GVWR): lesser of 75% of incremental cost or $25,000"
+table 82.16.0496(1)(a)(i)-max "maximum credit amount per vehicle, by gross vehicle weight rating in pounds"
+    put_clean_vehicle_max_credit(above Weight) = Amount
+    row ..14000  $25,000   cites 82.16.0496(1)(a)(i) "$25,000"
+    row 14000    $50,000   cites 82.16.0496(1)(a)(i) "14,001 to 26,500 pounds"  cites 82.16.0496(1)(a)(i) "$50,000"
+    row 26500    $100,000  cites 82.16.0496(1)(a)(i) "Above 26,500 pounds"  cites 82.16.0496(1)(a)(i) "$100,000"
+
+rule 82.16.0496(1)(a)(i) "clean alternative fuel commercial vehicle credit: lesser of 75% of incremental cost or the maximum for the vehicle's weight, plus conversion and infrastructure credits"
     cites 82.16.0496(1)(a)(i) "75% of incremental cost"
-    cites 82.16.0496(1)(a)(i) "$25,000"
-    put_clean_vehicle_credit(B, Y) = min($25,000, cents(Cost * 75%)) + min($25,000, cents(Conv * 50%)) + cents(Infra * 50%)
+    put_clean_vehicle_credit(B, Y) = min(Max, cents(Cost * 75%)) + min($25,000, cents(Conv * 50%)) + cents(Infra * 50%)
     when
         put_clean_vehicle_incremental_cost(B, Y) = Cost
         Cost > $0
         put_clean_vehicle_gvwr(B, Y) = W
-        W <= 14000
-        Conv = sum of put_clean_conversion_cost(B, Y)
-        Infra = sum of put_clean_infra_cost(B, Y)
-
-rule 82.16.0496(1)(a)(i)-medium "clean alternative fuel commercial vehicle credit (14,001 to 26,500 lbs GVWR): lesser of 75% of incremental cost or $50,000"
-    cites 82.16.0496(1)(a)(i) "14,001 to 26,500 pounds"
-    cites 82.16.0496(1)(a)(i) "$50,000"
-    put_clean_vehicle_credit(B, Y) = min($50,000, cents(Cost * 75%)) + min($25,000, cents(Conv * 50%)) + cents(Infra * 50%)
-    when
-        put_clean_vehicle_incremental_cost(B, Y) = Cost
-        Cost > $0
-        put_clean_vehicle_gvwr(B, Y) = W
-        W > 14000
-        W <= 26500
-        Conv = sum of put_clean_conversion_cost(B, Y)
-        Infra = sum of put_clean_infra_cost(B, Y)
-
-rule 82.16.0496(1)(a)(i)-heavy "clean alternative fuel commercial vehicle credit (> 26,500 lbs GVWR): lesser of 75% of incremental cost or $100,000"
-    cites 82.16.0496(1)(a)(i) "Above 26,500 pounds"
-    cites 82.16.0496(1)(a)(i) "$100,000"
-    put_clean_vehicle_credit(B, Y) = min($100,000, cents(Cost * 75%)) + min($25,000, cents(Conv * 50%)) + cents(Infra * 50%)
-    when
-        put_clean_vehicle_incremental_cost(B, Y) = Cost
-        Cost > $0
-        put_clean_vehicle_gvwr(B, Y) = W
-        W > 26500
-        Conv = sum of put_clean_conversion_cost(B, Y)
-        Infra = sum of put_clean_infra_cost(B, Y)
+        put_clean_vehicle_max_credit(W) = Max
+        put_clean_conversion_cost(B, Y) = Conv
+        put_clean_infra_cost(B, Y) = Infra
 
 rule 82.16.0496(2)-conv-infra "clean alternative fuel conversion (50% up to $25,000) and infrastructure (50%) credit without vehicle purchase"
     cites 82.16.0496(1)(a)(ii) "up to 50 percent of the cost to purchase alternative fuel vehicle infrastructure"
@@ -376,8 +332,8 @@ rule 82.16.0496(2)-conv-infra "clean alternative fuel conversion (50% up to $25,
     when
         put_gross(B, Y, _) = _
         not put_clean_vehicle_incremental_cost(B, Y) = _
-        Conv = sum of put_clean_conversion_cost(B, Y)
-        Infra = sum of put_clean_infra_cost(B, Y)
+        put_clean_conversion_cost(B, Y) = Conv
+        put_clean_infra_cost(B, Y) = Infra
         Conv + Infra > $0
 
 # ---- net Washington public utility tax due
@@ -390,4 +346,4 @@ rule 82.16.020-net "net Washington public utility tax across all schedules after
         put_gross(B, Y, _) = _
         TotalTax = sum of put_schedule_tax(B, Y, _)
         SmelterCred = sum of put_smelter_credit(B, Y, _)
-        CleanCred = sum of put_clean_vehicle_credit(B, Y)
+        put_clean_vehicle_credit(B, Y) = CleanCred

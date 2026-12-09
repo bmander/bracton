@@ -87,14 +87,17 @@ fact rst_tradein_value(Sale) = Amount
     "separately stated trade-in property of like kind accepted by the seller (RCW 82.08.010(1)(a)(i))"
     asks "What was the separately stated value of like-kind trade-in property in {Sale}?" or "None"
     attested by Sale
+    otherwise $0
 fact rst_seller_discount(Sale) = Amount
     "cash, term, or unreimbursed seller coupon discount taken by the purchaser (RCW 82.08.010(1)(b))"
     asks "How much unreimbursed seller discount was taken in {Sale}?" or "None"
     attested by Sale
+    otherwise $0
 fact rst_separately_stated_exclusions(Sale) = Amount
     "separately stated credit interest/financing charges and legally imposed direct consumer taxes excluded from selling price (RCW 82.08.010(1)(b))"
     asks "How much separately stated financing charge or direct consumer tax was included in {Sale}?" or "None"
     attested by Sale
+    otherwise $0
 fact rst_exemption(Sale) = RstExemptionKind
     "a statutory retail sales tax exemption applying to the sale under chapter 82.08 RCW"
     asks "Does a statutory retail sales tax exemption apply to {Sale}?" or "No"
@@ -151,7 +154,7 @@ term rst_selling_price(Sale) = Amount
     "taxable selling price under RCW 82.08.010(1) and 82.08.0293(4)(a)"
 term rst_base_state_tax(Sale) = Amount
     "6.5 percent state retail sales tax under RCW 82.08.020(1)"
-term rst_additional_state_tax(Sale) = Amount
+term rst_additional_state_tax(Sale) = Amount otherwise $0
     "additional state retail sales tax on rental cars, peer-to-peer car sharing, motor vehicles, or recreational vessels (RCW 82.08.020(2)-(4))"
 term wa_retail_sales_tax(Sale) = Amount
     "total Washington state retail sales tax due under RCW 82.08.020"
@@ -203,9 +206,9 @@ rule 82.08.010(1)-selling-price "selling price: gross consideration less like-ki
         rst_sale_kind(S) = Kind
         Kind != :vending_machine_food
         rst_gross_consideration(S) = Gross
-        TradeIn = sum of rst_tradein_value(S)
-        Disc = sum of rst_seller_discount(S)
-        Excl = sum of rst_separately_stated_exclusions(S)
+        rst_tradein_value(S) = TradeIn
+        rst_seller_discount(S) = Disc
+        rst_separately_stated_exclusions(S) = Excl
 
 rule 82.08.0293(4)(a)-vending "food and food ingredients sold through a vending machine: selling price is 57% of gross receipts"
     cites 82.08.0293(4)(a) "the selling price of food and food ingredients sold through a vending machine for purposes of RCW 82.08.020 is fifty-seven percent of the gross receipts"
@@ -231,44 +234,31 @@ rule 82.08.020(1)-exempt "exempt retail sale owes $0 base state retail sales tax
         rst_sale_date(S) = _
         rst_exempt(S)
 
-rule 82.08.020(2)(a)(i)-car-rental-2026 "2026 retail car rental additional tax: 11.9 percent of selling price"
-    cites 82.08.020(2)(a)(i) "Eleven and nine-tenths percent of the selling price from January 1, 2026, through December 31, 2026"
-    rst_additional_state_tax(S) = cents(Price * 11.9%)
-    when
-        rst_sale_kind(S) = :retail_car_rental
-        not rst_exempt(S)
-        rst_sale_date(S) = D
-        D >= 2026-01-01
-        D <= 2026-12-31
-        rst_selling_price(S) = Price
+table 82.08.020(2)(a)-rates "retail car rental additional tax rate, by date of sale"
+    rst_car_rental_rate(from Day) = Rate
+    row ..2025-12-31             unencoded  cites 82.08.020(2)(a) "There is levied and collected an additional tax on each retail car rental"
+    row 2026-01-01..2026-12-31   11.9%      cites 82.08.020(2)(a)(i) "Eleven and nine-tenths percent of the selling price from January 1, 2026, through December 31, 2026"
+    row 2027-01-01               9.9%       cites 82.08.020(2)(a)(ii)(A) "Nine and nine-tenths percent of the selling price beginning January 1, 2027."
 
-rule 82.08.020(2)(a)(ii)-car-rental-2027 "from 2027, retail car rental additional tax: 9.9 percent of selling price"
-    cites 82.08.020(2)(a)(ii)(A) "Nine and nine-tenths percent of the selling price beginning January 1, 2027."
-    rst_additional_state_tax(S) = cents(Price * 9.9%)
-    when
-        rst_sale_kind(S) = :retail_car_rental
-        not rst_exempt(S)
-        rst_sale_date(S) = D
-        D >= 2027-01-01
-        rst_selling_price(S) = Price
-
-rule 82.08.020(2)(a)-car-rental-pre2026 "pre-2026 retail car rental additional tax rate (prior to Laws of 2025 c. 417) is unencoded"
+rule 82.08.020(2)(a)-car-rental "retail car rental additional tax: the rate in force on the date of sale (pre-2026 rate unencoded)"
     cites 82.08.020(2)(a) "There is levied and collected an additional tax on each retail car rental"
-    rst_additional_state_tax(S) = unencoded
+    rst_additional_state_tax(S) = cents(Price * Rate)
     when
         rst_sale_kind(S) = :retail_car_rental
         not rst_exempt(S)
         rst_sale_date(S) = D
-        D < 2026-01-01
+        rst_car_rental_rate(D) = Rate
+        rst_selling_price(S) = Price
 
-rule 82.08.020(2)(b)(i)-p2p "from 2027, peer-to-peer car sharing additional tax (resale vehicles): 9.9 percent of selling price"
+rule 82.08.020(2)(b)(i)-p2p "from 2027, peer-to-peer car sharing additional tax (resale vehicles): the retail car rental rate"
     cites 82.08.020(2)(b)(i) "Beginning January 1, 2027, there is levied and collected an additional tax on peer-to-peer car sharing transactions equal to the selling price multiplied by the rate of tax imposed under (a) of this subsection."
-    rst_additional_state_tax(S) = cents(Price * 9.9%)
+    rst_additional_state_tax(S) = cents(Price * Rate)
     when
         rst_sale_kind(S) = :p2p_car_sharing
         not rst_exempt(S)
         rst_sale_date(S) = D
         D >= 2027-01-01
+        rst_car_rental_rate(D) = Rate
         rst_selling_price(S) = Price
 
 rule 82.08.020(3)-motor-vehicle "motor vehicle additional tax: 0.5 percent of selling price"
@@ -289,14 +279,14 @@ rule 82.08.020(4)(a)-vessel "recreational vessel additional tax: 0.5 percent of 
         not rst_exempt(S)
         rst_sale_date(S) = _
         rst_selling_price(S) = Price
-        TradeIn = sum of rst_tradein_value(S)
+        rst_tradein_value(S) = TradeIn
 
 rule 82.08.020-total "total Washington state retail sales tax due"
     cites 82.08.020(1) "There is levied and collected a tax equal to six and five-tenths percent of the selling price"
     wa_retail_sales_tax(S) = Base + Add
     when
         rst_base_state_tax(S) = Base
-        Add = sum of rst_additional_state_tax(S)
+        rst_additional_state_tax(S) = Add
 
 # ---- nonresident state sales tax remittance (RCW 82.08.0273)
 
