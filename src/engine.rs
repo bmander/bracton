@@ -84,7 +84,10 @@ pub enum Ground {
     Test(String),
     /// A table with no row for the key, where its law is not encoded.
     Missing { pred: Rc<str>, args: Args },
-    Total { pred: Rc<str>, insts: Vec<InstId>, value: Option<Value>, kind: &'static str },
+    /// Nothing stated or concluded for the key: the value its declaration takes otherwise.
+    Otherwise { pred: Rc<str>, args: Args, value: Value },
+    /// An aggregate; for a marginal one, each part of the amount and the tax on it, in words.
+    Total { pred: Rc<str>, insts: Vec<InstId>, value: Option<Value>, kind: &'static str, parts: Vec<String> },
 }
 
 /// One rule (or one attested event) speaking about one key.
@@ -352,6 +355,57 @@ pub fn aggregate(kind: &str, values: &[Value], keys: &[Value], of: &str) -> ERes
     Ok(found.pop().unwrap())
 }
 
+/// Each rate applied to the part of the amount above its threshold and not above the next: the
+/// total, and each part in words. Nothing at or below the lowest threshold.
+pub fn marginal(rates: &[Value], thresholds: &[Value], at: &Value) -> EResult<(Value, Vec<String>)> {
+    if at.is_unknown() || rates.iter().chain(thresholds).any(|v| v.is_unknown()) {
+        return Ok((Value::Unknown, vec![]));
+    }
+    if thresholds.iter().any(|t| t.is_any()) {
+        return Err(EvalErr::Problem("a row that starts nowhere has no threshold to take a part above".into()));
+    }
+    let mut order: Vec<usize> = (0..rates.len()).collect();
+    let mut trouble = None;
+    order.sort_by(|a, b| match compare("<", &thresholds[*a], &thresholds[*b]) {
+        Ok(Tri::True) => std::cmp::Ordering::Less,
+        Ok(Tri::False) => std::cmp::Ordering::Greater,
+        Ok(Tri::Unknown) => std::cmp::Ordering::Equal,
+        Err(e) => {
+            trouble = Some(e);
+            std::cmp::Ordering::Equal
+        }
+    });
+    if let Some(e) = trouble {
+        return Err(e.into());
+    }
+    let mut total = arith("*", at, &Value::int(0))?;
+    let mut parts = vec![];
+    for (k, &i) in order.iter().enumerate() {
+        let low = &thresholds[i];
+        if let Some(&j) = order.get(k + 1) {
+            if compare("=", &thresholds[j], low)? == Tri::True {
+                if !equal(&rates[i], &rates[j]) {
+                    return Err(EvalErr::Problem(format!("two rates above {}: {} and {}", show(low),
+                        show(&rates[i]), show(&rates[j]))));
+                }
+                continue;
+            }
+        }
+        if compare(">", at, low)? != Tri::True {
+            break;
+        }
+        let top = match order.get(k + 1) {
+            Some(&j) => call("min", &[at.clone(), thresholds[j].clone()])?,
+            None => at.clone(),
+        };
+        let part = arith("-", &top, low)?;
+        let tax = arith("*", &part, &rates[i])?;
+        parts.push(format!("{} above {} at {} = {}", show(&part), show(low), show(&rates[i]), show(&tax)));
+        total = arith("+", &total, &tax)?;
+    }
+    Ok((total, parts))
+}
+
 type Callback<'a> = dyn FnMut(&mut Model, Step, Option<String>) -> EResult<bool> + 'a;
 
 #[derive(Clone)]
@@ -390,6 +444,8 @@ pub struct Model {
     pub contested: IndexMap<Key, Vec<usize>>,
     forced: HashMap<Key, Issues>,
     pub violations: Vec<Violation>,
+    /// a table of ranges read for a period its rows do not settle: the reading that says so
+    straddles: HashMap<Key, InstId>,
 }
 
 fn key_of(pred: &str, args: &[Value]) -> Key {
@@ -403,7 +459,7 @@ impl Model {
             program, as_of, suppose, asked: BTreeSet::new(), tables: IndexMap::new(), insts: vec![],
             indexes: HashMap::new(), now: HashMap::new(), time: None, given: HashMap::new(),
             answers: IndexMap::new(), settled: HashSet::new(), contested: IndexMap::new(),
-            forced: HashMap::new(), violations: vec![],
+            forced: HashMap::new(), violations: vec![], straddles: HashMap::new(),
         };
         m.accept_answers();
         m.accept_challenges();
@@ -431,6 +487,7 @@ impl Model {
             m.warnings = before.clone();
             m.asked = BTreeSet::new();
             m.tables = IndexMap::new();
+            m.straddles = HashMap::new();
             m.indexes = HashMap::new();
             m.now = HashMap::new();
             m.time = None;
@@ -1068,6 +1125,9 @@ impl Model {
             };
             if hits.is_empty() {
                 let mut step = step;
+                if let Some(default) = self.by_default(atom, &step)? {
+                    return self.match_body(body, i + 1, default, f);
+                }
                 if let Some(missing) = self.missing_row(atom, &mut step)? {
                     return self.match_body(body, i + 1, missing, f);
                 }
@@ -1299,6 +1359,13 @@ impl Model {
                 }
             }
         }
+        if let Some(ranges) = program.ranges.get(&atom.pred) {
+            let p = &atom.args[ranges.col];
+            if !p.is_wild() && !matches!(p, Expr::Var(n) if !env.contains(n)) {
+                let v = self.eval_in(p, env)?;
+                return self.range_lookup(atom, env, v);
+            }
+        }
         if self.given.contains_key(&atom.pred) {
             let mut args = vec![];
             let mut known = true;
@@ -1399,6 +1466,233 @@ impl Model {
             .map(|(_, _, inst, env)| (inst, env)).collect())
     }
 
+    /// A table with a column of ranges, read for a value in that column: the rows whose ranges hold
+    /// it. Read for a period of days: a row that holds all of it, or rows that between them hold
+    /// all of it and give one value; or else a reading, undecided, that says where it changes.
+    fn range_lookup(&mut self, atom: &Atom, env: &Env, v: Value) -> EResult<Vec<(InstId, Env)>> {
+        let program = self.program.clone();
+        let ranges = &program.ranges[&atom.pred];
+        let col = ranges.col;
+        let mut wild = atom.clone();
+        wild.args[col] = Expr::Wild;
+        let hits = self.lookup(&wild, env)?;
+        if hits.is_empty() {
+            return Ok(hits);
+        }
+        if v.is_unknown() {
+            // which row is open, as what it is read for is
+            let first = hits[0].clone();
+            return Ok(vec![self.straddle(atom, env, &v, &first, None)]);
+        }
+        let span = match &v {
+            Value::Period(p) => Some((p.start()?, p.end()?)),
+            Value::Span(a, b) => Some((*a, *b)),
+            _ => None,
+        };
+        let mut fits: Vec<(InstId, Env)> = vec![];
+        let mut parts: Vec<(InstId, Env, Option<Date>, Option<Date>)> = vec![];
+        for (inst, e) in hits {
+            let row = self.insts[inst].rule.and_then(|r| ranges.rows.get(&r));
+            match (row, span) {
+                (None, _) => {
+                    let a = &self.insts[inst].args[col];
+                    if a.is_any() || truthy(compare("=", a, &v))? {
+                        fits.push((inst, e));
+                    }
+                }
+                (Some(b), None) => {
+                    if ranges.within(b, &v)? {
+                        fits.push((inst, e));
+                    }
+                }
+                (Some(b), Some((s, end))) => {
+                    let Some((first, last)) = ranges.days(b) else {
+                        return Err(EvalErr::Problem(format!("{} ranges over {}, not days: it cannot be read for {}",
+                            atom.pred, ranges.written(b), show(&v))));
+                    };
+                    if first.map(|f| f <= s).unwrap_or(true) && last.map(|l| end <= l).unwrap_or(true) {
+                        fits.push((inst, e));
+                    } else if first.map(|f| f <= end).unwrap_or(true) && last.map(|l| s <= l).unwrap_or(true) {
+                        parts.push((inst, e, first, last));
+                    }
+                }
+            }
+        }
+        let fits = self.prefer_exact(atom, env, col, fits);
+        if !fits.is_empty() || parts.is_empty() {
+            return Ok(fits);
+        }
+        let (s, end) = span.unwrap();
+        parts.sort_by_key(|p| p.2);
+        let mut covered = parts[0].2.map(|f| f <= s).unwrap_or(true);
+        let mut reach = parts[0].3;
+        for p in &parts[1..] {
+            match reach {
+                Some(r) if r.plus_days(1).map(|n| p.2.map(|f| f <= n).unwrap_or(true)).unwrap_or(false) => {}
+                Some(_) => covered = false,
+                None => {}
+            }
+            reach = match (reach, p.3) {
+                (Some(a), Some(b)) => Some(a.max(b)),
+                _ => None,
+            };
+        }
+        if let Some(r) = reach {
+            covered = covered && end <= r;
+        }
+        let mut values: Vec<Value> = vec![];
+        for p in &parts {
+            let x = self.insts[p.0].value.clone().unwrap_or(Value::Bool(true));
+            if !values.iter().any(|y| equal(y, &x)) {
+                values.push(x);
+            }
+        }
+        if covered && values.len() == 1 && parts.iter().all(|p| self.insts[p.0].final_ == Some(IN)) {
+            return Ok(vec![(parts[0].0, parts[0].1.clone())]);
+        }
+        let mut changes: Vec<Date> = vec![];
+        for p in &parts {
+            if let Some(f) = p.2.filter(|f| s < *f) {
+                changes.push(f);
+            }
+            if let Some(l) = p.3 {
+                if l < end {
+                    changes.push(l.plus_days(1).map_err(EvalErr::Problem)?);
+                }
+            }
+        }
+        changes.sort();
+        changes.dedup();
+        let on = changes.iter().map(|d| d.to_string()).collect::<Vec<_>>().join(" and ");
+        let why = if values.len() > 1 {
+            format!("it changes on {}: {}", on,
+                values.iter().map(show).collect::<Vec<_>>().join(", then "))
+        } else {
+            format!("its rows do not cover all of {}", show(&v))
+        };
+        let read: Vec<InstId> = parts.iter().map(|p| p.0).collect();
+        let first = (parts[0].0, parts[0].1.clone());
+        Ok(vec![self.straddle(atom, env, &v, &first, Some((why, read)))])
+    }
+
+    /// The undecided reading of a table of ranges for a value its rows do not settle.
+    fn straddle(&mut self, atom: &Atom, env: &Env, v: &Value, first: &(InstId, Env),
+                why: Option<(String, Vec<InstId>)>) -> (InstId, Env) {
+        let col = self.program.ranges[&atom.pred].col;
+        let mut args: Vec<Value> = self.insts[first.0].args.to_vec();
+        args[col] = v.clone();
+        let mut bound = first.1.clone();
+        if let Expr::Var(n) = &atom.value {
+            if !env.contains(n) {
+                bound.insert(n, Value::Unknown);
+            }
+        }
+        let key = key_of(&atom.pred, &args);
+        if let Some(&inst) = self.straddles.get(&key) {
+            return (inst, bound);
+        }
+        let mut issues = Issues::new();
+        let (reason, premises) = match why {
+            Some((why, read)) => {
+                for &i in &read {
+                    issues.extend(self.insts[i].issues.iter().cloned());
+                }
+                issues.insert(Issue::new("gap", &atom.pred, &args,
+                    format!("not encoded: how {} is read: {}", show_key(&atom.pred, &args, None), why)));
+                (why, read.into_iter().map(Ground::Read).collect())
+            }
+            None => (String::new(), vec![]),
+        };
+        let inst = self.new_instance(Instance {
+            pred: atom.pred.clone(), args: args.into(), value: Some(Value::Unknown), rule: None, status: UNDECIDED,
+            premises, issues, reason, env: Env::default(), due: None, event: None, defeated_by: None,
+            final_: Some(UNDECIDED),
+        });
+        self.straddles.insert(key, inst);
+        (inst, bound)
+    }
+
+    /// Rows for any value of an argument give way to rows for the value read.
+    fn prefer_exact(&mut self, atom: &Atom, env: &Env, col: usize, hits: Vec<(InstId, Env)>) -> Vec<(InstId, Env)> {
+        let mut keyed: Vec<(bool, Vec<Value>, InstId, Env)> = vec![];
+        for (inst, e) in hits {
+            let mut wild = false;
+            let mut key = vec![];
+            let row = self.insts[inst].args.clone();
+            for (i, (p, a)) in atom.args.iter().zip(row.iter()).enumerate() {
+                if i == col {
+                    continue;
+                }
+                if a.is_any() {
+                    wild = true;
+                    let open = p.is_wild() || matches!(p, Expr::Var(n) if !env.contains(n));
+                    key.push(if open { Value::Any } else { self.eval_in(p, &e).unwrap_or(Value::Any) });
+                } else {
+                    key.push(a.clone());
+                }
+            }
+            keyed.push((wild, key, inst, e));
+        }
+        let exact: HashSet<Vec<Value>> = keyed.iter().filter(|k| !k.0).map(|k| k.1.clone()).collect();
+        keyed.into_iter().filter(|(wild, key, _, _)| !(*wild && exact.contains(key)))
+            .map(|(_, _, inst, e)| (inst, e)).collect()
+    }
+
+    /// The value a fact or term takes otherwise, for these arguments, if its declaration gives one.
+    pub fn otherwise_of(&mut self, pred: &str, args: &[Value]) -> EResult<Option<Value>> {
+        let program = self.program.clone();
+        let Some(decl) = program.facts.get(pred).or_else(|| program.terms.get(pred)) else { return Ok(None) };
+        let Some(e) = &decl.otherwise else { return Ok(None) };
+        let mut env = Env::default();
+        for (p, a) in decl.atom.args.iter().zip(args) {
+            env.insert(p.var_name().unwrap(), a.clone());
+        }
+        Ok(Some(self.eval(e, &mut Step::new(env))?))
+    }
+
+    /// Whether anything holds for these arguments, whatever its value.
+    pub fn holds_any(&mut self, pred: &Rc<str>, args: &[Value]) -> EResult<bool> {
+        let any = Atom { pred: pred.clone(), args: args.iter().cloned().map(Expr::Lit).collect(), value: Expr::Wild };
+        Ok(!self.lookup(&any, &Env::default())?.is_empty())
+    }
+
+    /// Where nothing holds for an atom whose arguments are all given, and its declaration takes a
+    /// value otherwise: the step with that value read.
+    pub fn by_default(&mut self, atom: &Atom, step: &Step) -> EResult<Option<Step>> {
+        let program = self.program.clone();
+        let has = program.facts.get(&atom.pred).or_else(|| program.terms.get(&atom.pred))
+            .map(|d| d.otherwise.is_some()).unwrap_or(false);
+        if !has || atom.args.iter().any(|a| a.is_wild()) {
+            return Ok(None);
+        }
+        let mut nxt = step.clone();
+        let mut args = vec![];
+        for a in &atom.args {
+            match self.eval(a, &mut nxt) {
+                Ok(v) => args.push(v),
+                Err(EvalErr::Key(_)) | Err(EvalErr::Nothing(_)) => return Ok(None),
+                Err(e) => return Err(e),
+            }
+        }
+        if args.iter().any(|a| a.is_any()) {
+            return Ok(None);
+        }
+        let value = if args.iter().any(|a| a.is_unknown()) {
+            Value::Unknown // what it is for is open, and so is what is said of it
+        } else {
+            if self.holds_any(&atom.pred, &args)? {
+                return Ok(None);
+            }
+            let v = self.otherwise_of(&atom.pred, &args)?.unwrap();
+            nxt.premises.push(Ground::Otherwise { pred: atom.pred.clone(), args: args.into(), value: v.clone() });
+            v
+        };
+        if !self.unify(&atom.value, &value, &mut nxt.env)? {
+            return Ok(None);
+        }
+        Ok(Some(nxt))
+    }
+
     /// Where a table whose law is not encoded beyond its rows has none for the key: a gap.
     fn missing_row(&mut self, atom: &Atom, step: &mut Step) -> EResult<Option<Step>> {
         let Some(gloss) = self.program.gap_tables.get(&atom.pred).cloned() else { return Ok(None) };
@@ -1413,7 +1707,14 @@ impl Model {
                 Err(e) => return Err(e),
             }
         }
-        if args.iter().any(|a| a.is_unknown()) || self.cell_try(&atom.pred, &args)?.is_some() {
+        if args.iter().any(|a| a.is_unknown()) {
+            return Ok(None);
+        }
+        if self.program.ranges.contains_key(&atom.pred) {
+            if self.holds_any(&atom.pred, &args)? {
+                return Ok(None);
+            }
+        } else if self.cell_try(&atom.pred, &args)?.is_some() {
             return Ok(None);
         }
         let mut nxt = step.clone();
@@ -1485,6 +1786,10 @@ impl Model {
             }
             return Ok(Value::Unknown);
         }
+        if let Some(v) = self.otherwise_of(pred, &values)? {
+            step.premises.push(Ground::Otherwise { pred: pred.clone(), args: values.into(), value: v.clone() });
+            return Ok(v);
+        }
         if let Some(gloss) = self.program.gap_tables.get(pred).cloned() {
             step.issues.insert(gap(pred, &values, &gloss));
             step.premises.push(Ground::Missing { pred: pred.clone(), args: values.into() });
@@ -1541,6 +1846,10 @@ impl Model {
     }
 
     fn sum(&mut self, e: &Agg, step: &mut Step) -> EResult<Value> {
+        let at = match &e.at {
+            Some(x) => Some(self.eval(x, step)?),
+            None => None,
+        };
         let mut insts = vec![];
         let mut unsure = false;
         let mut keys = vec![];
@@ -1555,17 +1864,25 @@ impl Model {
                 let more: Vec<Rc<Issue>> = self.insts[inst].issues.iter().cloned().collect();
                 step.issues.extend(more);
             }
-            if e.kind == "latest" {
+            if e.by.is_some() {
                 keys.push(self.eval(e.by.as_ref().unwrap(), &mut Step::new(env))?);
             }
         }
+        let mut parts = vec![];
         let total = if unsure {
             Ok(Value::Unknown)
         } else {
             let values: Vec<Value> = insts.iter().map(|i| self.insts[*i].value.clone().unwrap()).collect();
-            aggregate(e.kind, &values, &keys, &e.atom.pred)
+            match &at {
+                Some(at) => marginal(&values, &keys, at).map(|(v, p)| {
+                    parts = p;
+                    v
+                }),
+                None => aggregate(e.kind, &values, &keys, &e.atom.pred),
+            }
         };
-        step.premises.push(Ground::Total { pred: e.atom.pred.clone(), insts, value: total.as_ref().ok().cloned(), kind: e.kind });
+        step.premises.push(Ground::Total { pred: e.atom.pred.clone(), insts, value: total.as_ref().ok().cloned(),
+            kind: e.kind, parts });
         total
     }
 
@@ -1752,7 +2069,7 @@ impl Model {
         if let Some(r) = i.rule {
             return format!("by {}", self.program.rules[r].label);
         }
-        let e = i.event.as_ref().unwrap();
+        let Some(e) = i.event.as_ref() else { return "as the table's rows are read".into() };
         if e.attested.is_empty() {
             return "as assumed".into();
         }

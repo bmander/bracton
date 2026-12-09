@@ -207,7 +207,9 @@ impl<'m> Interview<'m> {
         };
         let so = matches!(self.model.lookup(&atom, &Env::default()), Ok(hits)
             if hits.iter().any(|(i, _)| matches!(self.model.insts[*i].final_, Some(IN) | Some(UNDECIDED))));
-        let could = so || if self.program.facts.contains_key(pred) || self.is_stub(pred) {
+        let otherwise = decl_of(&self.program, pred).map(|d| d.otherwise.is_some()).unwrap_or(false)
+            && pattern.iter().all(|v| v.is_some());
+        let could = so || otherwise || if self.program.facts.contains_key(pred) || self.is_stub(pred) {
             self.open(pred, pattern, without)
         } else {
             let program = self.program.clone();
@@ -465,8 +467,16 @@ impl<'m> Interview<'m> {
             Premise::Atom(lit) => {
                 let summed = self.summed(rule, lit);
                 let asked = self.needs(lit, &env, visiting, counted, summed)?;
-                if self.ask(asked, found, rule, i, &env) {
+                // left blank, a fact with a value otherwise takes it: the walk goes on with that
+                let default = match self.model.lookup(lit, &env) {
+                    Ok(h) if h.is_empty() => self.model.by_default(lit, &Step::new(env.clone())).ok().flatten(),
+                    _ => None,
+                };
+                if self.ask(asked, found, rule, i, &env) && default.is_none() {
                     return Ok(());
+                }
+                if let Some(step) = default {
+                    return self.walk(rule, i + 1, step.env, found, visiting, counted);
                 }
                 let hits = match self.model.lookup(lit, &env) {
                     Ok(h) => h,

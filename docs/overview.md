@@ -98,8 +98,12 @@ written only once is refused, names that mix scripts or look like other names ar
 characters that reorder displayed text are refused.
 
 A table may say where its law stops (`otherwise unencoded`: no row is a gap, not silence), and
-have rows for any value of an argument (`row 2026 _ 2.25`). Premises take `sum`, `min`, `max`,
-`count` and `latest … by` of what matches. A judgment may be answered with an amount, not only yes
+have rows for any value of an argument (`row 2026 _ 2.25`). A column may hold ranges (`rate(from
+Day) = R`, `row ..2024-06-30 0.2%`), and a column of dates may be read for a month, a quarter or a
+year: where the rate changes within it, that is a gap that names the day. A fact or term may say
+what it is when nothing says otherwise (`otherwise 12`). Premises take `sum`, `min`, `max`,
+`count` and `latest … by` of what matches, and `marginal of rate(Over) by Over at X` applies each
+rate to its slice of `X`, as tax brackets do. A judgment may be answered with an amount, not only yes
 or no: "the fair value of board and lodging". A term declared `over` an argument may rest on itself
 at earlier values of it, as a balance does from year to year. Months and quarters are values
 (`2026-11`, `2026-Q3`), with functions for the dates they start and end.

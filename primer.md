@@ -1049,6 +1049,7 @@ amount in any unit.
 | `unit_of(m)` | the unit's name, as a symbol: `:USD`, `:vouchers` |
 | `nearest(x, n)` | a number or an amount rounded to the nearest multiple of `n`, halves up |
 | `floor(x, n)` | the same rounded down: `floor($1,234, $50)` is `$1,200.00` |
+| `ceiling(x, n)` | the same rounded up: `ceiling($48,600.50, $1,000)` is `$49,000.00` |
 | `year(d)` | the year, as a number |
 | `day(y, m, d)` | the date |
 | `next_month(d, n)` | day `n` of the month after `d` |
@@ -1071,18 +1072,41 @@ So "the last day of the month after the quarter" is `month_end(add_months(quarte
 unit NAME ["gloss"] [minor PLACES] [written SIGN]
 fact NAME(Arg[: type], ...) [= Var[: type]] ["gloss"]
     attested by Party or Party
-term NAME(Arg[: type], ...) [= Var[: type]] [over Arg] ["gloss"]
+    [otherwise EXPR]
+term NAME(Arg[: type], ...) [= Var[: type]] [over Arg] [otherwise EXPR] ["gloss"]
 stub NAME(Arg[: type], ...) [= Var[: type]] "gloss"
 judgment NAME(Arg[: type], ...) [= Var[: type]] "question with {Args}"
     answered by Party
     open to Party
     settled by Party
 table LABEL ["gloss"] [otherwise unencoded]
-    NAME(Args) [= Var]
+    NAME(Args, [from | above] Arg, Args) [= Var]
     row VALUE ...
 types Arg: type, ...
 ```
 
+- **`otherwise EXPR`** on a fact or a term with a value: where a premise or an expression reads it
+  with every argument given, and nothing is stated or concluded for those arguments, it has this
+  value. `fact reporting_months(B, Y) = M ... otherwise 12` replaces a rule for when it is stated
+  and another, with `not`, for when it is not. The value may be worked out from the declaration's
+  arguments (`otherwise $100 * Y`) but reads nothing else. It is not stated: `not p(...)` still
+  holds, an aggregate does not count it, and a premise with an argument left open does not find
+  it. The proof says `[nothing stated: the value otherwise]`. An interview still asks for the fact,
+  but a person may leave it blank.
+- **A column of ranges**: `rate(Kind, from Gross) = R` makes `Gross` a column of ranges, one to a
+  table. A cell `A` holds from `A` up to the next row's start (among rows with the same other
+  values), or on without end if there is none; `A..B` from `A` to `B`, and `B` too; `..B` for all
+  up to `B`. With `above Gross`, a row holds for values above its start, not at it, and up to and
+  including the next row's start: `over $10,000 but not over $20,000`. Rows whose ranges overlap
+  are refused. A value no row's range holds has no row: silence, or under `otherwise unencoded` a
+  gap. A row's value may be `unencoded`, for a range whose law is not encoded. The proof names the
+  row as written: `rate(a, $1,000.00..$4,999.99) = 0.02`. With the column's argument left open,
+  a premise finds every row and binds where each starts.
+- **A column of dates read for a period**: a table ranged over dates may be read for a month, a
+  quarter or a span, `rate(calendar_year(Y))`. A row whose range holds all of the period gives its
+  value, and so do rows that between them hold all of it and give one value. Where the value
+  changes during the period, or the rows leave part of it uncovered, the reading is undecided, with
+  a gap that says on which day it changes.
 - **`otherwise unencoded`**: a lookup that gives the table's key and finds no row is a gap, not
   silence (step 9 does this by hand).
 - **`_` in a row** matches any value of that argument. A row with the exact value takes precedence.
@@ -1204,7 +1228,9 @@ have `due`. A conclusion may have `_` for an argument, and then holds for any va
 | `T = sum of p(X, D) where D <= Day` | the same, of those for which the conditions hold |
 | `T = min of p(X, _)`, `max of`, `count of` | the least, the greatest, how many. With no matches, min and max do not hold, and count is 0 |
 | `V = latest of p(X, D) by D` | the value of the match with the latest `D`; with no matches, it does not hold |
+| `T = marginal of rate(S, Over) by Over at X` | each rate applied to the part of `X` above its threshold `Over` and not above the next: the sum of those parts. At or below the lowest threshold, 0. The proof lists each part |
 | `N = count of p(X, Y) = V where V > $0` | the aggregate of the matches whose value meets the conditions |
+| `K = one of (:a, :b)`, `K != one of (:a, :b)` | `K` is one of them, none of them: `K = :a or K = :b` |
 | `A > 1983 or B < 3 and C = 2` | the condition holds; `and` binds closer than `or`, parentheses group. If it cannot be determined, it is undecided |
 | `rate(Y) * Hours > $100` | reads the term's value for those arguments; where it has none, the comparison does not hold |
 
