@@ -157,3 +157,29 @@ event prop_ex_current_assessed_value(pre27, 2026) = $400,000 on 2025-06-01 attes
 expect wa_residence_income_threshold_1(pre27, 2026) = $50,000
 expect wa_residence_exemption_tier(pre27, 2026) = tier_1
 expect undecided wa_residence_exempt_regular_value(pre27, 2026) because "unencoded"
+
+# ---- the county income thresholds in each period of collection years (RCW 84.36.383(8)-(10), 84.36.385(8))
+
+# Before 2020: fixed amounts
+event prop_ex_current_assessed_value(thr_2019, 2019) = $300,000 on 2018-06-01 attested by thr_2019
+expect wa_residence_income_threshold_1(thr_2019, 2019) = $30,000
+expect wa_residence_income_threshold_2(thr_2019, 2019) = $35,000
+expect wa_residence_income_threshold_3(thr_2019, 2019) = $40,000
+
+# 2020 through 2023: 45%, 55%, 65% of $100,500 = $45,225, $55,275, $65,325, each rounded up
+event prop_ex_county_median_income(thr_2023, 2023) = $100,500 on 2022-06-01 attested by thr_2023
+expect wa_residence_income_threshold_1(thr_2023, 2023) = $46,000
+expect wa_residence_income_threshold_2(thr_2023, 2023) = $56,000
+expect wa_residence_income_threshold_3(thr_2023, 2023) = $66,000
+
+# 2024 through 2026: 50%, 60%, 70% of $100,500 = $50,250, $60,300, $70,350, each rounded up
+event prop_ex_county_median_income(thr_2024, 2024) = $100,500 on 2023-06-01 attested by thr_2024
+expect wa_residence_income_threshold_1(thr_2024, 2024) = $51,000
+expect wa_residence_income_threshold_2(thr_2024, 2024) = $61,000
+expect wa_residence_income_threshold_3(thr_2024, 2024) = $71,000
+
+# From 2027: 60%, 70%, 80% of $110,000 = $66,000, $77,000, $88,000, already whole thousands
+event prop_ex_county_median_income(thr_2027, 2027) = $110,000 on 2026-06-01 attested by thr_2027
+expect wa_residence_income_threshold_1(thr_2027, 2027) = $66,000
+expect wa_residence_income_threshold_2(thr_2027, 2027) = $77,000
+expect wa_residence_income_threshold_3(thr_2027, 2027) = $88,000
