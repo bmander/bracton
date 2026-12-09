@@ -128,6 +128,7 @@ fact interest_101c(Taxpayer, Year, Contract) = Amount
     "of what the taxpayer received during the taxable year by reason of the death, the interest paid on an amount held under an agreement to pay interest on it"
     asks "Of what {Taxpayer} received in {Year} under {Contract} because the insured died, how much was interest on proceeds the insurer held?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact prorated_101d(Taxpayer, Year, Contract) = Amount
     "where the insurer holds the amount payable by reason of the death under an agreement in the contract to pay it on a date or dates later than the death, the part of the amount held (its value to the taxpayer as of the date of death, discounted at the insurer's rate and by the Secretary's mortality tables) that its proration over the periods of payment, as the regulations make it, attributes to the payments received during the taxable year"
     asks "Is the insurer paying what {Contract} pays on the death in installments? If so, how much of {Year}'s payments does the proration of the amount it held at the death come to (the excludable part the insurer reports)?" or "No"
@@ -143,6 +144,7 @@ fact consideration_101(Taxpayer, Contract) = Amount
 fact paid_after_transfer_101(Taxpayer, Contract) = Amount
     "the premiums and other amounts the taxpayer paid after the transfer, including interest paid or accrued on indebtedness with respect to the contract that section 264(a)(4) does not allow as a deduction"
     attested by Taxpayer
+    otherwise $0
 fact carryover_basis_101(Taxpayer, Contract)
     "the contract, or the interest in it, has a basis for determining gain or loss in the taxpayer's hands determined in whole or in part by its basis in the hands of the one who transferred it, as a gift's is"
     attested by Taxpayer
@@ -181,6 +183,7 @@ fact chronically_ill_101g(Taxpayer, Year, Contract)
 fact long_term_care_costs_101g(Taxpayer, Year, Contract) = Amount
     "the costs the taxpayer incurred, not compensated for by insurance or otherwise, for qualified long-term care services (section 7702B(c)) provided for the insured for the periods the payments received during the taxable year are for"
     attested by Taxpayer
+    otherwise $0
 fact meets_101g3(Taxpayer, Contract)
     "the terms of the contract satisfy the requirements of section 7702B(b)(1)(B), applying the rule of 7702B(b)(2)(B), and the requirements (g)(3)(B) makes applicable"
     attested by Taxpayer
@@ -242,6 +245,7 @@ fact employee_died_101i(Taxpayer, Source) = Day "the day of the employee's death
 fact payable_otherwise_101i(Taxpayer, Year, Source) = Amount
     "of the employer's death benefit, the part that would have been payable after death had the individual died other than as a specified terrorist victim, other than incidental death benefits paid from a plan described in section 401(a) and exempt from tax under section 501(a)"
     attested by Taxpayer
+    otherwise $0
 
 # ---- (j): employer-owned life insurance contracts
 
@@ -253,6 +257,7 @@ fact employer_owned_101j(Taxpayer, Contract) = Day
 fact policyholder_paid_101j(Taxpayer, Contract) = Amount
     "the premiums and other amounts the applicable policyholder paid for the contract"
     attested by Taxpayer
+    otherwise $0
 fact notice_and_consent_101j(Taxpayer, Contract)
     "before the contract was issued, the employee was notified in writing that the policyholder intended to insure the employee's life and of the maximum face amount, consented in writing to being insured and to the coverage continuing after employment ended, and was informed in writing that the policyholder would be a beneficiary"
     attested by Taxpayer
@@ -286,7 +291,7 @@ rule 101(a)(1) "what is received under a life insurance contract by reason of th
     proceeds_101(T, Y, C, :death) = max($0, Benefit - Interest)
     when
         death_benefit_101(T, Y, C) = Benefit
-        Interest = sum of interest_101c(T, Y, C)
+        interest_101c(T, Y, C) = Interest
 
 rule 101(d)(1) "what an insurer holds to pay later: the amount its proration attributes to the year"
     overrides 101(a)(1)
@@ -336,7 +341,7 @@ rule 101(g)(1)(B) "received on the life of an insured who is chronically ill: fo
         living_benefit_101g(T, Y, C) = Amount
         chronically_ill_in_101(T, Y, C)
         meets_101g3(T, C)
-        Costs = sum of long_term_care_costs_101g(T, Y, C)
+        long_term_care_costs_101g(T, Y, C) = Costs
         Y >= 1997
 
 rule 101(g)(3)(C) "a per diem payment: limited by section 7702B(d) (not encoded)"
@@ -419,7 +424,7 @@ rule 101(g)(2)(A)-chronic "and for a chronically ill insured, what is paid for t
         viatical_provider_101g(T, C, :chronic)
         meets_101g3(T, C)
         not business_interest_101g5(T, C)
-        Costs = sum of long_term_care_costs_101g(T, Y, C)
+        long_term_care_costs_101g(T, Y, C) = Costs
         Y >= 1997
 
 # ---- (a)(2) and (a)(3): a transfer for value
@@ -431,7 +436,7 @@ rule 101(a)(2) "after a transfer for value, no more than the consideration and t
     when
         transfer_for_value_101(T, C) = _
         consideration_101(T, C) = Consideration
-        Paid = sum of paid_after_transfer_101(T, C)
+        paid_after_transfer_101(T, C) = Paid
         not second_sentence_101(T, C)
 
 rule 101(a)(2)(A) "not where the basis carried over from the transferor"
@@ -470,7 +475,7 @@ rule 101(j)(1) "an employer-owned contract issued after August 17, 2006: no more
     when
         employer_owned_101j(T, C) = Issued
         Issued > 2006-08-17
-        Paid = sum of policyholder_paid_101j(T, C)
+        policyholder_paid_101j(T, C) = Paid
 
 rule 101(j)(2)(A) "unless notice and consent were given, and the insured was an employee in the last 12 months, a director, or highly compensated"
     cites 101(j)(2) "In the case of an employer-owned life insurance contract with respect to which the notice and consent requirements of paragraph (4) are met, paragraph (1) shall not apply to any of the following"
@@ -490,7 +495,7 @@ rule 101(j)(2)(B) "and what is paid on to the insured's heirs, where notice and 
         Issued > 2006-08-17
         notice_and_consent_101j(T, C)
         paid_to_heirs_101j(T, C) = Heirs
-        Paid = sum of policyholder_paid_101j(T, C)
+        policyholder_paid_101j(T, C) = Paid
 
 # ---- what is excluded, within the limits
 
@@ -558,7 +563,7 @@ rule 101(i)(1) "what an employer pays by reason of the death of a specified terr
         K = one of (:other, :decedent)
         employer_death_benefit_101i(T, Y, S) = Benefit
         victim_101i(T, S) = :terrorist_victim
-        Otherwise = sum of payable_otherwise_101i(T, Y, S)
+        payable_otherwise_101i(T, Y, S) = Otherwise
 
 rule 101(i)(4) "and of an astronaut whose death in the line of duty was after 2002"
     cites "The provisions of this subsection shall apply to any astronaut whose death occurs in the line of duty."
@@ -572,4 +577,4 @@ rule 101(i)(4) "and of an astronaut whose death in the line of duty was after 20
         victim_101i(T, S) = :astronaut
         employee_died_101i(T, S) = Died
         Died > 2002-12-31
-        Otherwise = sum of payable_otherwise_101i(T, Y, S)
+        payable_otherwise_101i(T, Y, S) = Otherwise

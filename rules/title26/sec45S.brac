@@ -41,6 +41,7 @@ fact part_time_hours_45S(Employer, Worker, Year) = Hours
 fact part_time_leave_45S(Employer, Worker, Year) = Hours
     "the hours of annual paid family and medical leave the written policy provides the part-time employee, not counting leave a State or local government pays for or State or local law requires"
     attested by Employer
+    otherwise 0
 fact leave_pay_rate_45S(Employer, Year) = Percent
     "the rate of payment the written policy requires under the program, as a percentage of the wages normally paid to the employee for services performed for the employer"
     attested by Employer
@@ -74,7 +75,7 @@ rule 45S(c)(1)(A)(ii) "a part-time employee is given less than the full-time wee
     when
         leave_policy_weeks_45S(E, Y) = Weeks
         part_time_hours_45S(E, W, Y) = Hours
-        Leave = sum of part_time_leave_45S(E, W, Y)
+        part_time_leave_45S(E, W, Y) = Leave
         Leave < Weeks * Hours
 
 rule 45S(c)(1) "an eligible employer: a written policy of at least 2 weeks of annual paid leave for an employee not part-time, and as much in proportion for one who is, at a rate of no less than 50 percent of normal wages"

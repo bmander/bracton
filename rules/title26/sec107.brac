@@ -82,6 +82,7 @@ fact utilities_cost_107(Taxpayer, Year, Source) = Amount
     "the cost of utilities for the home for the taxable year (section 107(2))"
     asks "What was the cost of utilities for the home in {Year}?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact return_filed_107(Taxpayer, Year) = Day
     "the day the taxpayer filed the return for the pre-2002 taxable year (Pub. L. 107-181, section 2(b)(2))"
     attested by Taxpayer
@@ -144,7 +145,7 @@ rule 107(2)-limit "fair rental value of the home, including furnishings and appu
     when
         fair_rental_value_107(T, Y, S) = Frv
         Frv >= $0
-        Utilities = sum of utilities_cost_107(T, Y, S)
+        utilities_cost_107(T, Y, S) = Utilities
 
 rule 107(2) "rental allowance paid to a minister of the gospel, up to what is used for a home and the fair rental value plus utilities"
     cites 107 "In the case of a minister of the gospel, gross income does not include"

@@ -94,20 +94,25 @@ fact eligibility_shown_24g2(Taxpayer, Year)
 fact combat_pay_112(Taxpayer, Year) = Amount "the amount excluded from gross income for the taxable year by reason of section 112"
     attested by Taxpayer
     defined in 112
+    otherwise $0
 fact taxes_3101_3201a(Taxpayer, Year) = Amount
     "the taxes imposed by sections 3101 and 3201(a) on amounts the taxpayer received during the calendar year in which the taxable year begins"
     attested by Taxpayer
     defined in 3101, 3201(a)
+    otherwise $0
 fact taxes_1401(Taxpayer, Year) = Amount "the taxes imposed by section 1401 on the taxpayer's self-employment income for the taxable year"
     attested by Taxpayer
     defined in 1401
+    otherwise $0
 fact taxes_3211a(Taxpayer, Year) = Amount
     "the taxes imposed by section 3211(a) on amounts the taxpayer received during the calendar year in which the taxable year begins"
     attested by Taxpayer
     defined in 3211(a)
+    otherwise $0
 fact paid_under_3121l(Taxpayer, Year) = Amount
     "amounts paid under an agreement under section 3121(l), equivalent to the taxes of sections 3101 and 3201(a), for the calendar year in which the taxable year begins"
     attested by Taxpayer
+    otherwise $0
 fact bona_fide_resident_937(Taxpayer, Year, Possession)
     "a bona fide resident of the possession, within the meaning of section 937(a), for the taxable year"
     attested by Taxpayer
@@ -123,6 +128,7 @@ fact samoa_distribution_eligible(Taxpayer, Year) "the individual is eligible for
 fact advance_payments_7527A(Taxpayer, Year) = Amount
     "the aggregate amount of the payments made to the taxpayer under section 7527A during the taxable year"
     attested by Taxpayer or :secretary
+    otherwise $0
 fact children_in_advance_7527A(Taxpayer, Year) = N
     "the number of qualified children taken into account in determining the annual advance amount under section 7527A, for months beginning in the taxable year"
     attested by Taxpayer or :secretary
@@ -559,7 +565,7 @@ rule 24(a)-2016-2025 "for a taxable year beginning in 2016 through 2025: the cre
         credit_before_advance_24(T, Y) = Credit
         Y >= 2016
         Y <= 2025
-        Advance = sum of advance_payments_7527A(T, Y)
+        advance_payments_7527A(T, Y) = Advance
 
 # ---- (d): the refundable part
 
@@ -634,7 +640,7 @@ rule 24(d)(1)(B)(i) "15 percent of the earned income, with what section 112 excl
     when
         credit_figured_24(T, Y, :whole) = _
         Earned = sum of earned_income_32(T, Y)
-        Combat = sum of combat_pay_112(T, Y)
+        combat_pay_112(T, Y) = Combat
         earned_income_floor_24(Y) = Floor
 
 rule 24(d)(2) "social security taxes: those of sections 3101 and 3201(a), with what is paid under section 3121(l); half those of sections 1401 and 3211(a); less what is specially refunded"
@@ -646,10 +652,10 @@ rule 24(d)(2) "social security taxes: those of sections 3101 and 3201(a), with w
     social_security_taxes_24(T, Y) = max($0, Employee + Agreement + SelfEmployed * 50% + Railroad * 50% - Refund)
     when
         credit_figured_24(T, Y, :whole) = _
-        Employee = sum of taxes_3101_3201a(T, Y)
-        Agreement = sum of paid_under_3121l(T, Y)
-        SelfEmployed = sum of taxes_1401(T, Y)
-        Railroad = sum of taxes_3211a(T, Y)
+        taxes_3101_3201a(T, Y) = Employee
+        paid_under_3121l(T, Y) = Agreement
+        taxes_1401(T, Y) = SelfEmployed
+        taxes_3211a(T, Y) = Railroad
         Refund = sum of special_refund_6413c(T, Y)
 
 rule 24(d)(1)(B)(ii) "with 3 or more qualifying children, the social security taxes over the credit of section 32"
@@ -718,7 +724,7 @@ rule 24(d)(1) "the lesser of (A) and (B), allowed under subpart C and not under 
         Y >= 2016
         Y <= 2025
         amount_24d1B(T, Y) = Raised
-        Advance = sum of advance_payments_7527A(T, Y)
+        advance_payments_7527A(T, Y) = Advance
 
 rule 24(d)(3) "not for a taxpayer who elects to exclude foreign earned income under section 911"
     cites "Paragraph (1) shall not apply to any taxpayer for any taxable year if such taxpayer elects to exclude any amount from gross income under section 911 for such taxable year"
@@ -759,7 +765,7 @@ rule 24(i)(1)(B) "for such a taxpayer, (d) does not apply: the credit as it woul
         credit_before_advance_24(T, Y) = Whole
         credit_figured_24(T, Y, :without_h4) = Figured
         Without = min(Whole, Figured)
-        Advance = sum of advance_payments_7527A(T, Y)
+        advance_payments_7527A(T, Y) = Advance
 
 rule 24(d)-not-settled "the refundable part, for a taxable year before 2016: an open issue"
     cites 24(d)(1) "The aggregate credits allowed to a taxpayer under subpart C shall be increased by the lesser of"

@@ -80,12 +80,15 @@ fact adoption_expenses_23(Taxpayer, Child, Year) = Amount
 fact adoption_reimbursed_23(Taxpayer, Child, Year) = Amount
     "of those expenses, what is reimbursed under an employer program or otherwise"
     attested by Taxpayer
+    otherwise $0
 fact adoption_allowed_elsewhere_23(Taxpayer, Child, Year) = Amount
     "of those expenses, what a deduction or credit is allowed for under any other provision of chapter 1"
     attested by Taxpayer
+    otherwise $0
 fact adoption_grant_funded_23(Taxpayer, Child, Year) = Amount
     "of those expenses, what is paid with funds received under any Federal, State, or local program"
     attested by Taxpayer
+    otherwise $0
 fact spouses_child_23(Taxpayer, Child) "the child is the child of the taxpayer's spouse"
     attested by Taxpayer
 fact adoptee_under_18_23(Taxpayer, Child, Year) "the child had not attained age 18 when the year's expenses were paid or incurred"
@@ -116,6 +119,7 @@ fact other_credits_23c(Taxpayer, Year) = Amount
     "the sum of the credits allowable under subpart A for the taxable year, other than sections 23 and 25D"
     attested by Taxpayer
     defined in 23(c)(1)
+    otherwise $0
 
 term adoption_expenses_taken_23(Taxpayer, Child, Year) = Amount over Year
     "the qualified adoption expenses taken into account under subsection (a) for the taxable year, for the adoption of the child"
@@ -157,7 +161,7 @@ rule 23(d)(1) "qualified adoption expenses: adoption expenses for an eligible ch
     when
         adoption_expenses_23(T, C, Y) = Paid
         eligible_child_23(T, C, Y)
-        Reimbursed = sum of adoption_reimbursed_23(T, C, Y)
+        adoption_reimbursed_23(T, C, Y) = Reimbursed
 
 rule 23(d)(1)(C) "nor any for adopting a child of one's spouse"
     cites "which are not expenses in connection with the adoption by an individual of a child who is the child of such individual's spouse"
@@ -171,8 +175,8 @@ rule 23(b)(3) "no credit for an expense a deduction or credit is allowed for els
     creditable_expenses_23(T, C, Y) = max($0, Qualified - Elsewhere - Grants)
     when
         qualified_adoption_expenses_23(T, C, Y) = Qualified
-        Elsewhere = sum of adoption_allowed_elsewhere_23(T, C, Y)
-        Grants = sum of adoption_grant_funded_23(T, C, Y)
+        adoption_allowed_elsewhere_23(T, C, Y) = Elsewhere
+        adoption_grant_funded_23(T, C, Y) = Grants
 
 # ---- (a)(2) and (e): the year for which each year's expenses are allowed
 
@@ -342,7 +346,7 @@ rule 23(c)(1)-room "the room the tax leaves for this credit: the limitation of s
     adoption_room_23(T, Y) = max($0, Limit - Others)
     when
         limit_26(T, Y) = Limit
-        Others = sum of other_credits_23c(T, Y)
+        other_credits_23c(T, Y) = Others
 
 rule 23(c)(1) "what of the year's own credit the room does not take, after the credits carried into the year, is carried to the next"
     cites "If the credit allowable under subsection (a) for any taxable year exceeds"

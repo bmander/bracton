@@ -140,6 +140,7 @@ fact moving_reimbursement_excluded_217(Taxpayer, Move, Year) = Amount
     asks "In {Year}, how much reimbursement or allowance excluded from gross income did {Taxpayer} receive for {Move}?" or "Nothing"
     attested by Taxpayer
     defined in 217(g)(2), 132(g)
+    otherwise $0
 fact distance_to_new_work_217(Taxpayer, Move) = Miles
     "distance, in miles, by the shortest of the more commonly traveled routes, from the former residence to the new principal place of work (for a retiree or survivor under subsection (i), to the new residence in the United States) (section 217(c)(1))"
     asks "By the shortest commonly traveled route, how many miles is the new principal place of work from the former residence for {Move}?"
@@ -432,7 +433,7 @@ rule 217(a)-move "deductible moving expenses for the move, less any tax-free rei
         eligible_move_217(T, M, Y)
         Own = sum of own_expense_217(T, M, Y, _)
         Others = sum of other_expense_217(T, M, _, Y, _)
-        Reimbursed = sum of moving_reimbursement_excluded_217(T, M, Y)
+        moving_reimbursement_excluded_217(T, M, Y) = Reimbursed
 
 # ---- the deduction, and recapture under (d)(3)
 

@@ -24,9 +24,11 @@ types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Nth: number,
 fact child_care_expenditures(Taxpayer, Year) = Amount "qualified child care expenditures paid or incurred in the taxable year"
     attested by Taxpayer
     defined in 45F(c)(1)
+    otherwise $0
 fact referral_expenditures(Taxpayer, Year) = Amount "qualified child care resource and referral expenditures paid or incurred in the taxable year"
     attested by Taxpayer
     defined in 45F(c)(3)
+    otherwise $0
 fact facility_placed_45F(Taxpayer, Facility) = Year "the taxable year in which the qualified child care facility was placed in service"
     attested by Taxpayer
 fact recapture_event_45F(Taxpayer, Facility) = Year "the taxable year at whose close there is a recapture event for the facility"
@@ -44,8 +46,8 @@ rule 45F(a) "25 percent of qualified child care expenditures and 10 percent of r
     business_credit(T, Y, :sec45F) = min(Care * 25% + Referral * 10%, $150,000)
     when
         child_care_spending_45F(T, Y)
-        Care = sum of child_care_expenditures(T, Y)
-        Referral = sum of referral_expenditures(T, Y)
+        child_care_expenditures(T, Y) = Care
+        referral_expenditures(T, Y) = Referral
 
 rule care "a year of child care expenditures"
     child_care_spending_45F(T, Y)

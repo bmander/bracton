@@ -80,16 +80,19 @@ fact resident_by_election_6013(Taxpayer, Year)
 fact wages_includible(Taxpayer, Year) = Amount
     "wages, salaries, tips and other employee compensation includible in gross income for the taxable year"
     attested by Taxpayer
+    otherwise $0
 fact self_employment_earnings(Taxpayer, Year) = Amount
     "net earnings from self-employment for the taxable year (section 1402(a)), determined with regard to the deduction section 164(f) allows"
     attested by Taxpayer
     defined in 1402(a)
+    otherwise $0
 fact not_earned_32(Taxpayer, Year, Kind) = Amount
     "of those, an amount (c)(2)(B) leaves out: a pension or annuity, income section 871(a) applies to, pay for services while an inmate, or subsidized pay for work activities"
     attested by Taxpayer
 fact combat_pay_elected(Taxpayer, Year) = Amount "amounts section 112 excludes, which the taxpayer elects to treat as earned income"
     attested by Taxpayer
     defined in 112
+    otherwise $0
 fact with_qualifying_child_over_half(Taxpayer, Year) "resides with a qualifying child of the individual for more than one-half of the taxable year"
     attested by Taxpayer
 fact apart_last_six_months(Taxpayer, Year)
@@ -102,6 +105,7 @@ fact disqualified_item(Taxpayer, Year, Kind) = Amount
     "an amount (i)(2) counts toward disqualified income, or sets against it"
     attested by Taxpayer
     defined in 1222(9), 469
+    otherwise $0
 fact fraud_determination_32(Taxpayer, Year) "a final determination that the claim of credit under this section for the year was due to fraud"
     attested by :secretary or :court
 fact reckless_determination_32(Taxpayer, Year)
@@ -282,8 +286,8 @@ rule 32(c)(2) "earned income: wages includible in gross income and net earnings 
     earned_income_32(T, Y) = Wages + Self - Left
     when
         adjusted_gross_income(T, Y) = _
-        Wages = sum of wages_includible(T, Y)
-        Self = sum of self_employment_earnings(T, Y)
+        wages_includible(T, Y) = Wages
+        self_employment_earnings(T, Y) = Self
         Left = sum of not_earned_32(T, Y, _)
 
 rule 32(c)(2)(B)(vi) "the earned income the credit uses: with the pay section 112 excludes, which the taxpayer elects to treat as earned income"
@@ -291,7 +295,7 @@ rule 32(c)(2)(B)(vi) "the earned income the credit uses: with the pay section 11
     earned_income_used(T, Y) = Earned + Combat
     when
         earned_income_32(T, Y) = Earned
-        Combat = sum of combat_pay_elected(T, Y)
+        combat_pay_elected(T, Y) = Combat
 
 # ---- (c)(1): who is an eligible individual
 
@@ -478,13 +482,13 @@ rule 32(i)(2) "disqualified income: interest, dividends, tax-exempt interest, ne
     disqualified_income(T, Y) = Interest + Exempt + max($0, Rents - RentCosts) + Gains + max($0, Passive - PassiveLosses)
     when
         disqualified_item(T, Y, _) = _
-        Interest = sum of disqualified_item(T, Y, :interest_dividends)
-        Exempt = sum of disqualified_item(T, Y, :exempt_interest)
-        Rents = sum of disqualified_item(T, Y, :rents_royalties)
-        RentCosts = sum of disqualified_item(T, Y, :rent_deductions)
-        Gains = sum of disqualified_item(T, Y, :capital_gain_net_income)
-        Passive = sum of disqualified_item(T, Y, :passive_income)
-        PassiveLosses = sum of disqualified_item(T, Y, :passive_losses)
+        disqualified_item(T, Y, :interest_dividends) = Interest
+        disqualified_item(T, Y, :exempt_interest) = Exempt
+        disqualified_item(T, Y, :rents_royalties) = Rents
+        disqualified_item(T, Y, :rent_deductions) = RentCosts
+        disqualified_item(T, Y, :capital_gain_net_income) = Gains
+        disqualified_item(T, Y, :passive_income) = Passive
+        disqualified_item(T, Y, :passive_losses) = PassiveLosses
 
 rule 32(i)(1)-2021 "$10,000, in 2021"
     cites 32(i)(1) "exceeds $10,000"

@@ -31,9 +31,11 @@ types Recipient: party, Payer: party, Year: number, Amount: USD, Period: date
 fact withheld_by_others(Recipient, Year) = Amount
     "tax withheld under chapter 24 during the calendar year by payers whose withholding is not worked out in the ledger"
     attested by Recipient
+    otherwise $0
 fact backup_withheld(Recipient, Year) = Amount
     "tax withheld under section 3406 from income received in the taxable year"
     attested by Recipient
+    otherwise $0
 
 rule 31(a)(2) "an amount withheld counts in the calendar year of the pay date"
     cites "The amount so withheld during any calendar year shall be allowed as a credit for the taxable year beginning in such calendar year"
@@ -52,9 +54,9 @@ rule 31(a)(1) "what is withheld under chapter 24 is a credit to the recipient of
     when
         withheld_in_year(R, Y)
         Worked = sum of withheld_during(R, Y, _, _)
-        Others = sum of withheld_by_others(R, Y)
+        withheld_by_others(R, Y) = Others
         Special = sum of special_refund_6413c(R, Y)
-        Backup = sum of backup_withheld(R, Y)
+        backup_withheld(R, Y) = Backup
 
 rule worked-out "a year in which something was withheld under the rules of chapter 24"
     withheld_in_year(R, Y)

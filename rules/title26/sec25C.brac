@@ -77,6 +77,7 @@ fact subsidized_financing_25C(Taxpayer, Year, Item) = Amount
     "what of the amount paid for the item was made from subsidized energy financing, as section 48(a)(4)(C) defines it"
     attested by Taxpayer
     defined in 48(a)(4)(C)
+    otherwise $0
 fact multiple_dwelling_units_25C(Taxpayer, Year, Item)
     "the expenditure for the item was made with respect to two or more dwelling units"
     attested by Taxpayer
@@ -354,7 +355,7 @@ rule 25C(a)(1)-counted "what was paid for a qualified energy efficiency improvem
         qualified_improvement_25C(T, Item)
         placed_in_service_25C(T, Item) = Day
         Day > 2022-12-31
-        Subsidized = sum of subsidized_financing_25C(T, Y, Item)
+        subsidized_financing_25C(T, Y, Item) = Subsidized
 
 rule 25C(a)(2)-counted "residential energy property expenditures paid during the year, less what subsidized energy financing paid"
     cites 25C(a)(2) "the amount of the residential energy property expenditures paid or incurred by the taxpayer during such taxable year"
@@ -367,7 +368,7 @@ rule 25C(a)(2)-counted "residential energy property expenditures paid during the
         residential_energy_property_25C(T, Item)
         placed_in_service_25C(T, Item) = Day
         Day > 2022-12-31
-        Subsidized = sum of subsidized_financing_25C(T, Y, Item)
+        subsidized_financing_25C(T, Y, Item) = Subsidized
 
 rule 25C(i)(1) "not property placed in service in 2008"
     cites 25C(i) "This section shall not apply with respect to any property placed in service"

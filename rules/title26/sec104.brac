@@ -120,6 +120,7 @@ fact prior_medical_deduction_104(Taxpayer, Year, Source) = Amount
     asks "Is any of what {Taxpayer} received in {Year} from {Source} attributable to medical expenses deducted under section 213 in a prior year? How much?" or "None"
     attested by Taxpayer
     defined in 213
+    otherwise $0
 
 # ---- (a)(2) and (c): damages
 
@@ -208,6 +209,7 @@ fact payable_otherwise_104a6(Taxpayer, Year, Source) = Amount
     "of the amount received under the State program during the taxable year, the part that would have been payable if death of the public safety officer had occurred other than as the direct and proximate result of a personal injury sustained in the line of duty (section 104(a)(6))"
     asks "Of what {Taxpayer} received in {Year} from {Source} under the State program, how much would have been payable even if the death had not been the direct and proximate result of an injury in the line of duty?" or "None"
     attested by Taxpayer
+    otherwise $0
 
 # ---- what the section works out
 
@@ -232,7 +234,7 @@ rule 104(a) "what subsection (a) excludes, less amounts attributable to prior-ye
         K = one of (:other, :pensions, :annuities, :decedent)
         qualifying_104(T, Y, K, S, _) = _
         Qualifying = sum of qualifying_104(T, Y, K, S, _)
-        Prior213 = sum of prior_medical_deduction_104(T, Y, S)
+        prior_medical_deduction_104(T, Y, S) = Prior213
 
 # ---- (a)(1): workmen's compensation
 
@@ -508,6 +510,6 @@ rule 104(a)(6)(B) "State monetary compensation for surviving dependents of a pub
         K = one of (:other, :decedent)
         injury_or_sickness_104(T, Y, S) = :public_safety_death
         public_safety_program_104a6(T, S) = :state_program
-        Otherwise = sum of payable_otherwise_104a6(T, Y, S)
+        payable_otherwise_104a6(T, Y, S) = Otherwise
         last_day(T, Y) = End
         End >= 2015-05-22

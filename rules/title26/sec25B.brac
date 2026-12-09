@@ -71,6 +71,7 @@ fact agi_increase_without_911_931_933(Taxpayer, Year) = Amount
     "how much more the adjusted gross income for the taxable year would be, figured without regard to sections 911, 931 and 933"
     attested by Taxpayer
     defined in 911, 931, 933
+    otherwise $0
 fact retirement_contribution_25B(Taxpayer, Person, Year, Contribution) = Amount
     "what the person put in for the taxable year: qualified retirement contributions as section 219(e) defines them (:sec219e); elective deferrals as section 402(g)(3) defines them (:sec402g3); elective deferrals of compensation under an eligible deferred compensation plan (section 457(b)) of an eligible employer described in section 457(e)(1)(A) (:sec457b); voluntary employee contributions to a qualified retirement plan as section 4974(c) defines one (:sec4974c)"
     attested by Taxpayer
@@ -130,7 +131,7 @@ rule 25B(e) "adjusted gross income, determined without regard to sections 911, 9
     agi_25B(T, Y) = Income + More
     when
         adjusted_gross_income(T, Y) = Income
-        More = sum of agi_increase_without_911_931_933(T, Y)
+        agi_increase_without_911_931_933(T, Y) = More
 
 table 25B(b)(1) "the dollar amounts of paragraph (1), from the lowest"
     joint_amount_25B(N) = Amount
