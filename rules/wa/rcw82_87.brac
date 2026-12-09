@@ -3,9 +3,21 @@ public rcw82_87 "Washington capital gains tax: chapter 82.87 RCW (Revised Code o
 # as printed in the 2026 Revised Code of Washington (Title 82, pages 1309 to 1326).
 #
 # What is decided:
-#   - adjusted capital gain (82.87.020(1)): federal net long-term capital gain plus non-Washington
-#     losses and pre-2022 or exempt loss carryforwards and section 1256 long-term adjustments, less
-#     gains not allocated to Washington and gains from exempt sales or exchanges;
+#   - adjusted capital gain (82.87.020(1)): federal net long-term capital gain plus exempt losses
+#     (82.87.020(1)(a)), non-Washington losses (82.87.020(1)(b)), pre-2022 or exempt loss
+#     carryforwards, and section 1256 long-term adjustments, less gains not allocated to Washington
+#     (82.87.020(1)(g)) and gains from exempt sales or exchanges (82.87.020(1)(h));
+#   - statutory exemptions (82.87.050): real estate (1), privately held entity interest to the
+#     extent directly attributable to directly owned real estate less IRC section 751 ordinary
+#     income and capped at the individual's gain or loss (2), qualifying retirement accounts (3),
+#     condemnation transfers (4), cattle, horses, or breeding livestock where more than 50 percent
+#     of gross income is from farming or ranching in Washington (5), IRC section 167(a)(1) or 179
+#     depreciable property (6), timber, timberland, and timber REIT distributions (7), commercial
+#     fishing privileges (8), and licensed auto dealership goodwill (9);
+#   - allocation to Washington (82.87.100(1)): tangible personal property located in Washington at
+#     sale, or located in Washington during the current or preceding year if the taxpayer was a
+#     Washington resident and not taxed by another jurisdiction (1)(a), and intangible personal
+#     property if the taxpayer was domiciled in Washington at sale (1)(b);
 #   - deductions (82.87.060): annual inflation-adjusted standard deduction (82.87.060(1), 82.87.150,
 #     using the Department of Revenue's published amounts for 2022 through 2026), constitutionally
 #     prohibited amounts (82.87.060(2)), qualified family-owned small business deduction
@@ -20,15 +32,27 @@ public rcw82_87 "Washington capital gains tax: chapter 82.87 RCW (Revised Code o
 #   - nonrefundable credits: tax paid to another taxing jurisdiction (82.87.100(2)(a)) and B&O tax
 #     paid on the same sale or exchange from 2025 (82.87.160(1)).
 #
-# Not encoded: transaction-level allocation rules (82.87.100(1)), entity real-estate exemption
-# valuation (82.87.050(2)), the QFOSB worldwide gross revenue amount for 2025 and later
-# (82.87.070(2)(d)(iii), 82.87.150), CPI computation itself (82.87.150), and filing/late-payment
-# penalties (82.87.110).
+# Not encoded: the QFOSB worldwide gross revenue amount for 2025 and later (82.87.070(2)(d)(iii),
+# 82.87.150), CPI computation itself (82.87.150), grantor trust / pass-through attribution rules
+# (82.87.040(4)), and filing/late-payment penalties (82.87.110).
 
 link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
 link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.87"
 
-types Taxpayer: party, Year: number, Amount: USD
+types Taxpayer: party, Year: number, Amount: USD,
+    CgAssetKind: one of (
+        :intangible "intangible personal property such as stocks or bonds (RCW 82.87.100(1)(b))",
+        :tangible "tangible personal property (RCW 82.87.100(1)(a))",
+        :real_estate "real estate transferred by deed, contract, or other lawful instrument (RCW 82.87.050(1))",
+        :private_entity_real_estate "interest in a privately held entity owning real estate directly (RCW 82.87.050(2))",
+        :retirement_account "assets held under a qualifying retirement savings account (RCW 82.87.050(3))",
+        :condemnation "assets transferred pursuant to or under imminent threat of condemnation (RCW 82.87.050(4))",
+        :livestock "cattle, horses, or breeding livestock (RCW 82.87.050(5))",
+        :depreciable_property "property depreciable under IRC Sec. 167(a)(1) or expensable under Sec. 179 (RCW 82.87.050(6))",
+        :timber "timber, timberland, or timber REIT dividends and distributions (RCW 82.87.050(7))",
+        :commercial_fishing "commercial fishing privileges (RCW 82.87.050(8))",
+        :auto_dealership_goodwill "goodwill from the sale of a licensed auto dealership (RCW 82.87.050(9))"
+    )
 
 # ---- what the taxpayer states
 
@@ -40,11 +64,58 @@ fact federal_net_ltcg(Taxpayer, Year) = Amount
     "federal net long-term capital gain as determined under RCW 82.87.020(3)"
     asks "What was {Taxpayer}'s federal net long-term capital gain for {Year}?" or "None"
     attested by Taxpayer
-fact cg_loss_not_wa(Taxpayer, Year) = Amount
-    "long-term capital loss from a sale or exchange not allocated to Washington included in federal net long-term capital gain (RCW 82.87.020(1)(b))"
-    asks "How much long-term capital loss not allocated to Washington was included in {Taxpayer}'s {Year} federal net long-term capital gain?" or "None"
+fact cg_sale_asset_kind(Taxpayer, Year, Sale) = CgAssetKind
+    "the kind of capital asset sold or exchanged (RCW 82.87.050, 82.87.100(1))"
+    asks "What kind of capital asset was sold or exchanged in {Sale} by {Taxpayer} in {Year}?"
     attested by Taxpayer
-    defined in 82.87.100(1)
+fact cg_sale_gain(Taxpayer, Year, Sale) = Amount
+    "long-term capital gain (positive) or loss (negative) from the sale or exchange included in federal net long-term capital gain (RCW 82.87.020(1))"
+    asks "What was {Taxpayer}'s long-term capital gain (or loss, as a negative amount) from {Sale} in {Year}?" or "None"
+    attested by Taxpayer
+fact cg_sale_located_in_wa(Taxpayer, Year, Sale)
+    "the tangible personal property was located in Washington at the time of the sale or exchange (RCW 82.87.100(1)(a))"
+    asks "Was the tangible personal property in {Sale} located in Washington at the time of the sale or exchange in {Year}?" or "No"
+    attested by Taxpayer
+fact cg_sale_located_in_wa_prior_or_current_year(Taxpayer, Year, Sale)
+    "the tangible personal property was located in Washington at any time during the taxable year of the sale or exchange or the immediately preceding taxable year (RCW 82.87.100(1)(a)(i))"
+    asks "Was the tangible personal property in {Sale} located in Washington at any time during {Year} or the immediately preceding year?" or "No"
+    attested by Taxpayer
+fact cg_sale_resident_at_sale(Taxpayer, Year, Sale)
+    "the taxpayer was a Washington resident at the time the sale or exchange occurred (RCW 82.87.100(1)(a)(ii))"
+    asks "Was {Taxpayer} a Washington resident at the time of {Sale} in {Year}?" or "No"
+    attested by Taxpayer
+fact cg_sale_taxed_by_other_jurisdiction(Taxpayer, Year, Sale)
+    "the taxpayer was subject to the payment of an income or excise tax legally imposed on the long-term capital gains or losses by another taxing jurisdiction (RCW 82.87.100(1)(a)(iii))"
+    asks "Was {Taxpayer} subject to an income or excise tax legally imposed on {Sale} by another taxing jurisdiction in {Year}?" or "No"
+    attested by Taxpayer
+fact cg_sale_domiciled_wa_at_sale(Taxpayer, Year, Sale)
+    "the taxpayer was domiciled in Washington at the time the sale or exchange of intangible personal property occurred (RCW 82.87.100(1)(b))"
+    asks "Was {Taxpayer} domiciled in Washington at the time of {Sale} in {Year}?" or "No"
+    attested by Taxpayer
+fact cg_entity_real_estate_fmv(Taxpayer, Year, Sale) = Amount
+    "fair market value of real estate owned directly by the privately held entity at the time of the sale or exchange (RCW 82.87.050(2)(b)(i), (iii))"
+    asks "What was the fair market value of real estate owned directly by the entity in {Sale} at the time of the {Year} sale?"
+    attested by Taxpayer
+fact cg_entity_real_estate_basis(Taxpayer, Year, Sale) = Amount
+    "basis of real estate owned directly by the privately held entity at the time of the sale or exchange (RCW 82.87.050(2)(b)(i), (iii))"
+    asks "What was the entity's basis in the real estate owned directly in {Sale} at the time of the {Year} sale?"
+    attested by Taxpayer
+fact cg_entity_share_sold(Taxpayer, Year, Sale) = Share: number
+    "percentage of the ownership interest in the privately held entity sold or exchanged by the individual (RCW 82.87.050(2)(b)(i))"
+    asks "What percentage of the ownership interest in the entity did {Taxpayer} sell or exchange in {Sale} in {Year}?"
+    attested by Taxpayer
+fact cg_entity_sec751_amount(Taxpayer, Year, Sale) = Amount
+    "amount attributable to real estate owned directly by the entity that is treated as realized from property other than a capital asset under 26 U.S.C. Sec. 751 (RCW 82.87.050(2)(b)(ii))"
+    asks "How much of the real estate gain in {Sale} was treated as ordinary income under IRC section 751 in {Year}?" or "None"
+    attested by Taxpayer
+fact cg_farming_gross_income(Taxpayer, Year) = Amount
+    "taxpayer's gross income from farming or ranching in Washington for the taxable year (RCW 82.87.050(5))"
+    asks "What was {Taxpayer}'s gross income from farming or ranching in Washington in {Year}?" or "None"
+    attested by Taxpayer
+fact cg_total_gross_income(Taxpayer, Year) = Amount
+    "taxpayer's total gross income for the taxable year (RCW 82.87.050(5))"
+    asks "What was {Taxpayer}'s total gross income in {Year}?" or "None"
+    attested by Taxpayer
 fact cg_loss_carryover_addback(Taxpayer, Year) = Amount
     "long-term capital loss carryover from non-Washington, exempt, or pre-2022 sales included in federal net long-term capital gain (RCW 82.87.020(1)(c)-(e))"
     asks "How much non-Washington, exempt, or pre-2022 long-term capital loss carryover was included in {Taxpayer}'s {Year} federal net long-term capital gain?" or "None"
@@ -53,16 +124,6 @@ fact cg_sec1256_adjustment(Taxpayer, Year) = Amount
     "net long-term capital gain or loss from section 1256 contracts held over one year not included in federal net long-term capital gain (RCW 82.87.020(1)(f))"
     asks "What was {Taxpayer}'s section 1256 long-term capital gain or loss adjustment for {Year}?" or "None"
     attested by Taxpayer
-fact cg_gain_not_wa(Taxpayer, Year) = Amount
-    "long-term capital gain from a sale or exchange not allocated to Washington included in federal net long-term capital gain (RCW 82.87.020(1)(g))"
-    asks "How much long-term capital gain not allocated to Washington was included in {Taxpayer}'s {Year} federal net long-term capital gain?" or "None"
-    attested by Taxpayer
-    defined in 82.87.100(1)
-fact cg_exempt_gain(Taxpayer, Year) = Amount
-    "long-term capital gain from a sale or exchange exempt under RCW 82.87.050 (such as real estate or retirement accounts)"
-    asks "How much exempt long-term capital gain (e.g., real estate, retirement accounts, timber) was included for {Taxpayer} in {Year}?" or "None"
-    attested by Taxpayer
-    defined in 82.87.050
 fact cg_prohibited_by_constitution(Taxpayer, Year) = Amount
     "amounts that Washington is prohibited from taxing under the state or federal constitution (RCW 82.87.060(2))"
     asks "How much of {Taxpayer}'s {Year} capital gain is Washington constitutionally prohibited from taxing?" or "None"
@@ -132,6 +193,24 @@ term cg_charitable_threshold(Year) = Amount
     "the inflation-adjusted minimum qualifying charitable donation amount (RCW 82.87.080(1), 82.87.150)"
 term cg_charitable_max(Year) = Amount
     "the inflation-adjusted maximum charitable donation deduction (RCW 82.87.080(2), 82.87.150)"
+term cg_unconditional_exempt_kind(CgAssetKind)
+    "whether an asset kind is unconditionally exempt from Washington capital gains tax (RCW 82.87.050)"
+term cg_tangible_kind(CgAssetKind)
+    "whether an asset kind is tangible personal property for allocation under RCW 82.87.100(1)(a)"
+term cg_intangible_kind(CgAssetKind)
+    "whether an asset kind is intangible personal property for allocation under RCW 82.87.100(1)(b)"
+term cg_sale_fully_exempt(Taxpayer, Year, Sale)
+    "the sale or exchange is fully exempt from Washington capital gains tax under RCW 82.87.050"
+term cg_exempt_gain(Taxpayer, Year, Sale) = Amount
+    "long-term capital gain from the sale or exchange exempt under RCW 82.87.050 (RCW 82.87.020(1)(h))"
+term cg_exempt_loss(Taxpayer, Year, Sale) = Amount
+    "long-term capital loss from the sale or exchange exempt under RCW 82.87.050 (RCW 82.87.020(1)(a))"
+term cg_sale_allocated_to_wa(Taxpayer, Year, Sale)
+    "the sale or exchange is allocated to Washington under RCW 82.87.100(1)"
+term cg_gain_not_wa(Taxpayer, Year, Sale) = Amount
+    "non-exempt long-term capital gain from the sale or exchange not allocated to Washington (RCW 82.87.020(1)(g))"
+term cg_loss_not_wa(Taxpayer, Year, Sale) = Amount
+    "non-exempt long-term capital loss from the sale or exchange not allocated to Washington (RCW 82.87.020(1)(b))"
 term adjusted_capital_gain(Taxpayer, Year) = Amount
     "adjusted capital gain under RCW 82.87.020(1)"
 term cg_qfosb_revenue_limit(Year) = Amount
@@ -187,21 +266,167 @@ table 82.87.080(2)-amounts "maximum charitable donation deduction, as adjusted u
     row 2025 $111,000
     row 2026 $116,000
 
+# ---- exemptions (RCW 82.87.050)
+
+table 82.87.050-exempt-kinds "capital asset sales unconditionally exempt from Washington capital gains tax"
+    cites 82.87.050 "This chapter does not apply to the sale or exchange of:"
+    cg_unconditional_exempt_kind(CgAssetKind)
+    row real_estate              cites 82.87.050(1) "All real estate transferred by deed, real estate contract, judgment, or other lawful instruments that transfer title to real property"
+    row retirement_account       cites 82.87.050(3) "Assets held under a retirement savings account under Title 26 U.S.C. Sec. 401(k)"
+    row condemnation             cites 82.87.050(4) "Assets pursuant to, or under imminent threat of, condemnation proceedings"
+    row depreciable_property     cites 82.87.050(6) "Property depreciable under Title 26 U.S.C. Sec. 167(a)(1) of the internal revenue code, or that qualifies for expensing under Title 26 U.S.C. Sec. 179"
+    row timber                   cites 82.87.050(7) "Timber, timberland, or the receipt of Washington capital gains as dividends and distributions from real estate investment trusts derived from gains from the sale or exchange of timber and timberland."
+    row commercial_fishing       cites 82.87.050(8)(a) "Commercial fishing privileges."
+    row auto_dealership_goodwill cites 82.87.050(9) "Goodwill received from the sale of an auto dealership licensed under chapter 46.70 RCW whose activities are subject to chapter 46.96 RCW."
+
+rule 82.87.050-full "sale of an unconditionally exempt asset kind"
+    cites 82.87.050 "This chapter does not apply to the sale or exchange of:"
+    cg_sale_fully_exempt(T, Y, S)
+    when
+        cg_sale_asset_kind(T, Y, S) = Kind
+        cg_unconditional_exempt_kind(Kind)
+
+rule 82.87.050(5) "cattle, horses, or breeding livestock when more than 50 percent of gross income is from farming or ranching in Washington"
+    cites "Cattle, horses, or breeding livestock if for the taxable year of the sale or exchange, more than 50 percent of the taxpayer's gross income"
+    cg_sale_fully_exempt(T, Y, S)
+    when
+        cg_sale_asset_kind(T, Y, S) = :livestock
+        cg_total_gross_income(T, Y) = Total
+        Total > $0
+        cg_farming_gross_income(T, Y) = Farm
+        Farm > Total * 50%
+
+rule 82.87.020(1)(h)-full "long-term capital gain from a fully exempt sale or exchange"
+    cites 82.87.020(1)(h) "Less any amount of long-term capital gain from a sale or exchange that is exempt from the tax imposed in this chapter"
+    cg_exempt_gain(T, Y, S) = Gain
+    when
+        cg_sale_fully_exempt(T, Y, S)
+        cg_sale_gain(T, Y, S) = Gain
+        Gain > $0
+
+rule 82.87.020(1)(a)-full "long-term capital loss from a fully exempt sale or exchange"
+    cites 82.87.020(1)(a) "Plus any amount of long-term capital loss from a sale or exchange that is exempt from the tax imposed in this chapter, to the extent such loss was included in calculating federal net long-term capital gain"
+    cg_exempt_loss(T, Y, S) = $0 - Gain
+    when
+        cg_sale_fully_exempt(T, Y, S)
+        cg_sale_gain(T, Y, S) = Gain
+        Gain < $0
+
+rule 82.87.050(2)-gain "gain on sale of privately held entity interest directly attributable to real estate owned directly by the entity"
+    cites 82.87.050(2)(a) "An interest in a privately held entity only to the extent that any long-term capital gain or loss from such sale or exchange is directly attributable to the real estate owned directly by such entity."
+    cites 82.87.050(2)(b)(i) "equal to the fair market value of the real estate owned directly by the entity less its basis, at the time that the sale or exchange of the individual's interest occurs, multiplied by the percentage of the ownership interest in the entity which is sold or exchanged by the individual."
+    cites 82.87.050(2)(b)(ii) "considered as an amount realized from the sale or exchange of property other than a capital asset under Title 26 U.S.C. Sec. 751 of the internal revenue code, such amount must not be considered in the calculation"
+    cites 82.87.050(2)(d) "may not exceed the individual's long-term capital gain or loss from the sale or exchange of an interest in an entity"
+    cg_exempt_gain(T, Y, S) = min(Gain, cents((Fmv - Basis) * Share) - Sec751)
+    when
+        cg_sale_asset_kind(T, Y, S) = :private_entity_real_estate
+        cg_sale_gain(T, Y, S) = Gain
+        Gain > $0
+        cg_entity_real_estate_fmv(T, Y, S) = Fmv
+        cg_entity_real_estate_basis(T, Y, S) = Basis
+        cg_entity_share_sold(T, Y, S) = Share
+        Sec751 = sum of cg_entity_sec751_amount(T, Y, S)
+        cents((Fmv - Basis) * Share) > Sec751
+
+rule 82.87.050(2)-loss "loss on sale of privately held entity interest directly attributable to real estate owned directly by the entity"
+    cites 82.87.050(2)(a) "An interest in a privately held entity only to the extent that any long-term capital gain or loss from such sale or exchange is directly attributable to the real estate owned directly by such entity."
+    cites 82.87.050(2)(b)(i) "equal to the fair market value of the real estate owned directly by the entity less its basis, at the time that the sale or exchange of the individual's interest occurs, multiplied by the percentage of the ownership interest in the entity which is sold or exchanged by the individual."
+    cites 82.87.050(2)(d) "may not exceed the individual's long-term capital gain or loss from the sale or exchange of an interest in an entity"
+    cg_exempt_loss(T, Y, S) = min($0 - Gain, cents((Basis - Fmv) * Share))
+    when
+        cg_sale_asset_kind(T, Y, S) = :private_entity_real_estate
+        cg_sale_gain(T, Y, S) = Gain
+        Gain < $0
+        cg_entity_real_estate_fmv(T, Y, S) = Fmv
+        cg_entity_real_estate_basis(T, Y, S) = Basis
+        cg_entity_share_sold(T, Y, S) = Share
+        cents((Basis - Fmv) * Share) > $0
+
+# ---- allocation of capital gains and losses to Washington (RCW 82.87.100(1))
+
+table 82.87.100(1)(a)-kinds "asset kinds allocated under the tangible personal property rules"
+    cites 82.87.100(1)(a) "Long-term capital gains or losses from the sale or exchange of tangible personal property are allocated to this state"
+    cg_tangible_kind(CgAssetKind)
+    row tangible
+    row livestock
+
+table 82.87.100(1)(b)-kinds "asset kinds allocated under the intangible personal property rules"
+    cites 82.87.100(1)(b) "Long-term capital gains or losses derived from intangible personal property are allocated to this state"
+    cg_intangible_kind(CgAssetKind)
+    row intangible
+    row private_entity_real_estate
+
+rule 82.87.100(1)(a)-in-wa "tangible personal property located in Washington at the time of sale"
+    cites 82.87.100(1)(a) "Long-term capital gains or losses from the sale or exchange of tangible personal property are allocated to this state if the property was located in this state at the time of the sale or exchange."
+    cg_sale_allocated_to_wa(T, Y, S)
+    when
+        cg_sale_asset_kind(T, Y, S) = Kind
+        cg_tangible_kind(Kind)
+        cg_sale_located_in_wa(T, Y, S)
+
+rule 82.87.100(1)(a)-prior "tangible personal property located in Washington during the current or preceding year, sold by a resident and not taxed elsewhere"
+    cites 82.87.100(1)(a) "even though the property was not located in this state at the time of the sale or exchange if:"
+    cites 82.87.100(1)(a)(i) "The property was located in this state at any time during the taxable year in which the sale or exchange occurred or the immediately preceding taxable year"
+    cites 82.87.100(1)(a)(ii) "The taxpayer was a resident at the time the sale or exchange occurred"
+    cites 82.87.100(1)(a)(iii) "The taxpayer is not subject to the payment of an income or excise tax legally imposed on the long-term capital gains or losses by another taxing jurisdiction"
+    cg_sale_allocated_to_wa(T, Y, S)
+    when
+        cg_sale_asset_kind(T, Y, S) = Kind
+        cg_tangible_kind(Kind)
+        not cg_sale_located_in_wa(T, Y, S)
+        cg_sale_located_in_wa_prior_or_current_year(T, Y, S)
+        cg_sale_resident_at_sale(T, Y, S)
+        not cg_sale_taxed_by_other_jurisdiction(T, Y, S)
+
+rule 82.87.100(1)(b) "intangible personal property allocated to Washington if domiciled in Washington at the time of sale"
+    cites "Long-term capital gains or losses derived from intangible personal property are allocated to this state if the taxpayer was domiciled in this state at the time the sale or exchange occurred."
+    cg_sale_allocated_to_wa(T, Y, S)
+    when
+        cg_sale_asset_kind(T, Y, S) = Kind
+        cg_intangible_kind(Kind)
+        cg_sale_domiciled_wa_at_sale(T, Y, S)
+
+rule 82.87.020(1)(g) "non-exempt long-term capital gain not allocated to Washington is subtracted"
+    cites "Less any amount of long-term capital gain from a sale or exchange that is not allocated to Washington under RCW 82.87.100"
+    cg_gain_not_wa(T, Y, S) = Gain - Exempt
+    when
+        cg_sale_asset_kind(T, Y, S) = _
+        cg_sale_gain(T, Y, S) = Gain
+        Gain > $0
+        not cg_sale_fully_exempt(T, Y, S)
+        not cg_sale_allocated_to_wa(T, Y, S)
+        Exempt = sum of cg_exempt_gain(T, Y, S)
+        Gain > Exempt
+
+rule 82.87.020(1)(b) "non-exempt long-term capital loss not allocated to Washington is added back"
+    cites "Plus any amount of long-term capital loss from a sale or exchange that is not allocated to Washington under RCW 82.87.100"
+    cg_loss_not_wa(T, Y, S) = $0 - Gain - Exempt
+    when
+        cg_sale_asset_kind(T, Y, S) = _
+        cg_sale_gain(T, Y, S) = Gain
+        Gain < $0
+        not cg_sale_fully_exempt(T, Y, S)
+        not cg_sale_allocated_to_wa(T, Y, S)
+        Exempt = sum of cg_exempt_loss(T, Y, S)
+        $0 - Gain > Exempt
+
 # ---- adjusted capital gain (RCW 82.87.020(1))
 
 rule 82.87.020(1) "federal net long-term capital gain adjusted for Washington allocation, exemptions, carryovers, and section 1256"
+    cites 82.87.020(1)(a) "Plus any amount of long-term capital loss from a sale or exchange that is exempt from the tax imposed in this chapter, to the extent such loss was included in calculating federal net long-term capital gain"
     cites 82.87.020(1)(b) "to the extent such loss was included in calculating federal net long-term capital gain"
     cites 82.87.020(1)(g) "Less any amount of long-term capital gain from a sale or exchange that is not allocated to Washington"
     cites 82.87.020(1)(h) "Less any amount of long-term capital gain from a sale or exchange that is exempt"
-    adjusted_capital_gain(T, Y) = Fed + LossNotWa + CarryAdd + Sec1256 - GainNotWa - Exempt
+    adjusted_capital_gain(T, Y) = Fed + ExemptLoss + LossNotWa + CarryAdd + Sec1256 - GainNotWa - Exempt
     when
         wa_individual_82_87(T)
         Fed = sum of federal_net_ltcg(T, Y)
-        LossNotWa = sum of cg_loss_not_wa(T, Y)
+        ExemptLoss = sum of cg_exempt_loss(T, Y, _)
+        LossNotWa = sum of cg_loss_not_wa(T, Y, _)
         CarryAdd = sum of cg_loss_carryover_addback(T, Y)
         Sec1256 = sum of cg_sec1256_adjustment(T, Y)
-        GainNotWa = sum of cg_gain_not_wa(T, Y)
-        Exempt = sum of cg_exempt_gain(T, Y)
+        GainNotWa = sum of cg_gain_not_wa(T, Y, _)
+        Exempt = sum of cg_exempt_gain(T, Y, _)
 
 # ---- qualified family-owned small business deduction (RCW 82.87.070)
 
