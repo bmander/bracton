@@ -1543,7 +1543,10 @@ impl Model {
         let mut values: Vec<Value> = vec![];
         for p in &parts {
             let x = self.insts[p.0].value.clone().unwrap_or(Value::Bool(true));
-            if !values.iter().any(|y| equal(y, &x)) {
+            // a row whose value is not encoded is not the same as one whose value is
+            let same = |y: &Value| if x.is_unknown() || y.is_unknown() { x.is_unknown() && y.is_unknown() }
+                                   else { equal(y, &x) };
+            if !values.iter().any(same) {
                 values.push(x);
             }
         }
@@ -1564,11 +1567,33 @@ impl Model {
         changes.sort();
         changes.dedup();
         let on = changes.iter().map(|d| d.to_string()).collect::<Vec<_>>().join(" and ");
-        let why = if values.len() > 1 {
-            format!("it changes on {}: {}", on,
-                values.iter().map(show).collect::<Vec<_>>().join(", then "))
+        let shown = |x: &Value| if x.is_unknown() { "not encoded".to_string() } else { show(x) };
+        let why = if !covered {
+            // where no row holds: before the first, between two, after the last
+            let mut holes = vec![];
+            if let Some(f) = parts[0].2.filter(|f| s < *f) {
+                holes.push(format!("none before {}", f));
+            }
+            let mut reach = parts[0].3;
+            for p in &parts[1..] {
+                if let (Some(r), Some(f)) = (reach, p.2) {
+                    if r.plus_days(1).map(|n| n < f).unwrap_or(false) {
+                        holes.push(format!("none from {} to {}", r.plus_days(1).unwrap(), f.plus_days(-1).unwrap()));
+                    }
+                }
+                reach = match (reach, p.3) {
+                    (Some(a), Some(b)) => Some(a.max(b)),
+                    _ => None,
+                };
+            }
+            if let Some(r) = reach.filter(|r| *r < end) {
+                holes.push(format!("none after {}", r));
+            }
+            format!("its rows cover only part of {}: {}", show(&v), holes.join(", "))
+        } else if values.len() > 1 {
+            format!("it changes on {}: {}", on, values.iter().map(shown).collect::<Vec<_>>().join(", then "))
         } else {
-            format!("its rows do not cover all of {}", show(&v))
+            format!("its rows for {} are not all decided", show(&v))
         };
         let read: Vec<InstId> = parts.iter().map(|p| p.0).collect();
         let first = (parts[0].0, parts[0].1.clone());
