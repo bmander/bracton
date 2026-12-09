@@ -9,7 +9,11 @@ public rcw82_87 "Washington capital gains tax: chapter 82.87 RCW (Revised Code o
 #   - deductions (82.87.060): annual inflation-adjusted standard deduction (82.87.060(1), 82.87.150,
 #     using the Department of Revenue's published amounts for 2022 through 2026), constitutionally
 #     prohibited amounts (82.87.060(2)), qualified family-owned small business deduction
-#     (82.87.060(3), 82.87.070), and charitable donation deduction (82.87.060(4), 82.87.080);
+#     (82.87.060(3), 82.87.070: substantially all sold, a qualifying interest held five years,
+#     material participation in five of ten years unless sold to a qualified heir, and worldwide
+#     gross revenue within the amount adjusted under 82.87.150, published for 2022 through 2024;
+#     revenue of $10,000,000 or less qualifies in any year, since the amount is never adjusted
+#     down), and charitable donation deduction (82.87.060(4), 82.87.080);
 #   - tax imposed (82.87.040): 7 percent of Washington capital gains from 2022 (82.87.040(1)(a)),
 #     plus an additional 2.90 percent on Washington capital gains exceeding $1,000,000 from 2025
 #     (82.87.040(1)(b)); $0 when Washington capital gains are less than or equal to $0 (82.87.040(3));
@@ -17,8 +21,9 @@ public rcw82_87 "Washington capital gains tax: chapter 82.87 RCW (Revised Code o
 #     paid on the same sale or exchange from 2025 (82.87.160(1)).
 #
 # Not encoded: transaction-level allocation rules (82.87.100(1)), entity real-estate exemption
-# valuation (82.87.050(2)), QFOSB ownership/holding-period qualification tests (82.87.070(2)),
-# CPI computation itself (82.87.150), and filing/late-payment penalties (82.87.110).
+# valuation (82.87.050(2)), the QFOSB worldwide gross revenue amount for 2025 and later
+# (82.87.070(2)(d)(iii), 82.87.150), CPI computation itself (82.87.150), and filing/late-payment
+# penalties (82.87.110).
 
 link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
 link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.87"
@@ -62,11 +67,46 @@ fact cg_prohibited_by_constitution(Taxpayer, Year) = Amount
     "amounts that Washington is prohibited from taxing under the state or federal constitution (RCW 82.87.060(2))"
     asks "How much of {Taxpayer}'s {Year} capital gain is Washington constitutionally prohibited from taxing?" or "None"
     attested by Taxpayer
-fact cg_qfosb_gain(Taxpayer, Year) = Amount
-    "adjusted capital gain from the sale or transfer of a qualified family-owned small business (RCW 82.87.070)"
-    asks "How much of {Taxpayer}'s {Year} adjusted capital gain came from selling a qualified family-owned small business?" or "None"
+fact cg_business_sale_gain(Taxpayer, Year, Business) = Amount
+    "adjusted capital gain derived in the taxable year from the sale of the assets of, or the transfer of the taxpayer's interest in, a business (RCW 82.87.070(1))"
+    asks "How much of {Taxpayer}'s {Year} adjusted capital gain came from selling the assets of, or {Taxpayer}'s interest in, {Business}?" or "None"
     attested by Taxpayer
-    defined in 82.87.070(2)
+fact cg_business_share_sold(Taxpayer, Year, Business) = Share: number
+    "the share of the fair market value of the business's assets sold, or of the taxpayer's interest in it transferred (RCW 82.87.070(1), (2)(g))"
+    asks "What share of the fair market value of {Business}'s assets, or of {Taxpayer}'s interest in it, was sold or transferred in {Year}?"
+    attested by Taxpayer
+fact cg_business_sole_proprietorship(Taxpayer, Year, Business)
+    "the taxpayer's interest in the business, before the sale or transfer, was as proprietor of a sole proprietorship (RCW 82.87.070(2)(f)(i))"
+    asks "Before the sale or transfer in {Year}, was {Business} a sole proprietorship that {Taxpayer} owned?" or "No"
+    attested by Taxpayer
+fact cg_business_family_share(Taxpayer, Year, Business) = Share: number
+    "the least share of the business owned, directly or indirectly, by the taxpayer and members of the taxpayer's family, or both, while the taxpayer held the interest (RCW 82.87.070(2)(f)(ii))"
+    asks "While {Taxpayer} held an interest in {Business}, what was the least share of it that {Taxpayer} and members of {Taxpayer}'s family owned, directly or indirectly?" or "None"
+    attested by Taxpayer
+fact cg_business_two_families_share(Taxpayer, Year, Business) = Share: number
+    "the least share of the business owned, directly or indirectly, by members of two families, the taxpayer's among them, while the taxpayer held the interest (RCW 82.87.070(2)(f)(ii)(B)(I))"
+    asks "While {Taxpayer} held an interest in {Business}, what was the least share of it that members of two families, {Taxpayer}'s among them, owned, directly or indirectly?" or "None"
+    attested by Taxpayer
+fact cg_business_three_families_share(Taxpayer, Year, Business) = Share: number
+    "the least share of the business owned, directly or indirectly, by members of three families, the taxpayer's among them, while the taxpayer held the interest (RCW 82.87.070(2)(f)(ii)(B)(II))"
+    asks "While {Taxpayer} held an interest in {Business}, what was the least share of it that members of three families, {Taxpayer}'s among them, owned, directly or indirectly?" or "None"
+    attested by Taxpayer
+fact cg_business_years_held(Taxpayer, Year, Business) = Years: number
+    "the years immediately preceding the sale or transfer for which the taxpayer held the interest, not reset by a change only of entity type or by a nonmaterial change (RCW 82.87.070(2)(d)(i))"
+    asks "For how many years immediately before the sale or transfer in {Year} had {Taxpayer} held an interest in {Business}?"
+    attested by Taxpayer
+fact cg_business_years_participated(Taxpayer, Year, Business) = Years: number
+    "of the 10 years immediately preceding the sale or transfer, those in which the taxpayer or members of the taxpayer's family, or both, materially participated in operating the business: on a basis that is regular, continuous, and substantial (RCW 82.87.070(2)(c), (2)(d)(ii))"
+    asks "In how many of the 10 years before the sale or transfer in {Year} did {Taxpayer} or members of {Taxpayer}'s family work in {Business} on a regular, continuous, and substantial basis?" or "None"
+    attested by Taxpayer
+fact cg_business_sold_to_family(Taxpayer, Year, Business)
+    "the sale or transfer was to a member of the taxpayer's family, a qualified heir (RCW 82.87.070(2)(d)(ii), (2)(e))"
+    asks "Was {Business} sold or transferred in {Year} to a member of {Taxpayer}'s family?" or "No"
+    attested by Taxpayer
+fact cg_business_gross_revenue(Taxpayer, Year, Business) = Amount
+    "the business's worldwide gross revenue in the 12-month period immediately preceding the sale or transfer (RCW 82.87.070(2)(d)(iii))"
+    asks "What was {Business}'s worldwide gross revenue in the 12 months before the sale or transfer in {Year}?"
+    attested by Taxpayer
 fact cg_charitable_donations(Taxpayer, Year) = Amount
     "donations to qualified Washington nonprofit organizations during the taxable year (RCW 82.87.080)"
     asks "How much did {Taxpayer} donate to qualified Washington charitable organizations in {Year}?" or "None"
@@ -94,6 +134,16 @@ term cg_charitable_max(Year) = Amount
     "the inflation-adjusted maximum charitable donation deduction (RCW 82.87.080(2), 82.87.150)"
 term adjusted_capital_gain(Taxpayer, Year) = Amount
     "adjusted capital gain under RCW 82.87.020(1)"
+term cg_qfosb_revenue_limit(Year) = Amount
+    "the inflation-adjusted worldwide gross revenue amount for a qualified family-owned small business (RCW 82.87.070(2)(d)(iii), 82.87.150)"
+term cg_qualifying_interest(Taxpayer, Year, Business)
+    "the taxpayer held a qualifying interest in the business (RCW 82.87.070(2)(f))"
+term cg_qfosb_revenue_within_limit(Taxpayer, Year, Business)
+    "the business's worldwide gross revenue was within the adjusted amount (RCW 82.87.070(2)(d)(iii))"
+term cg_qualified_family_owned_small_business(Taxpayer, Year, Business)
+    "the business is a qualified family-owned small business of the taxpayer's (RCW 82.87.070(2)(d))"
+term cg_qfosb_deduction(Taxpayer, Year, Business) = Amount
+    "the qualified family-owned small business deduction for the sale or transfer of the business (RCW 82.87.070(1))"
 term cg_charitable_deduction(Taxpayer, Year) = Amount
     "charitable donation deduction allowed under RCW 82.87.080"
 term washington_capital_gains(Taxpayer, Year) = Amount
@@ -153,6 +203,100 @@ rule 82.87.020(1) "federal net long-term capital gain adjusted for Washington al
         GainNotWa = sum of cg_gain_not_wa(T, Y)
         Exempt = sum of cg_exempt_gain(T, Y)
 
+# ---- qualified family-owned small business deduction (RCW 82.87.070)
+
+table 82.87.070(2)(d)(iii)-amounts "worldwide gross revenue amount, as adjusted under RCW 82.87.150" otherwise unencoded
+    cites 82.87.070(2)(d)(iii) "That had worldwide gross revenue of $10,000,000 or less in the 12-month period immediately preceding the sale or transfer"
+    cites 82.87.150(2)(a)(iii) "The worldwide gross revenue amount under RCW 82.87.070"
+    cg_qfosb_revenue_limit(Year) = Amount
+    row 2022 $10,000,000
+    row 2023 $10,480,000
+    row 2024 $10,800,000
+
+rule 82.87.070(2)(f)(i) "an interest as proprietor of a sole proprietorship"
+    cites "An interest as a proprietor in a business carried on as a sole proprietorship"
+    cg_qualifying_interest(T, Y, B)
+    when
+        cg_business_sole_proprietorship(T, Y, B)
+
+rule 82.87.070(2)(f)(ii)(A) "at least 50 percent owned by the taxpayer and family"
+    cites "Fifty percent of the business is owned, directly or indirectly, by any combination of the taxpayer or members of the taxpayer's family, or both"
+    cg_qualifying_interest(T, Y, B)
+    when
+        cg_business_family_share(T, Y, B) = Family
+        Family >= 50%
+
+rule 82.87.070(2)(f)(ii)(B)(I) "at least 30 percent owned by the taxpayer and family, and at least 70 percent by two families"
+    cites 82.87.070(2)(f)(ii)(B) "Thirty percent of the business is owned, directly or indirectly, by any combination of the taxpayer or members of the taxpayer's family, or both"
+    cites "Seventy percent of the business is owned, directly or indirectly, by members of two families"
+    cg_qualifying_interest(T, Y, B)
+    when
+        cg_business_family_share(T, Y, B) = Family
+        Family >= 30%
+        cg_business_two_families_share(T, Y, B) = Two
+        Two >= 70%
+
+rule 82.87.070(2)(f)(ii)(B)(II) "at least 30 percent owned by the taxpayer and family, and at least 90 percent by three families"
+    cites 82.87.070(2)(f)(ii)(B) "Thirty percent of the business is owned, directly or indirectly, by any combination of the taxpayer or members of the taxpayer's family, or both"
+    cites "Ninety percent of the business is owned, directly or indirectly, by members of three families"
+    cg_qualifying_interest(T, Y, B)
+    when
+        cg_business_family_share(T, Y, B) = Family
+        Family >= 30%
+        cg_business_three_families_share(T, Y, B) = Three
+        Three >= 90%
+
+rule 82.87.070(2)(d)(iii) "worldwide gross revenue of $10,000,000 or less qualifies in every year, since the amount is never adjusted down"
+    cites "That had worldwide gross revenue of $10,000,000 or less in the 12-month period immediately preceding the sale or transfer"
+    cites 82.87.150(1) "If an adjustment under this subsection (1) would reduce the applicable amounts, the department must not adjust the applicable amounts for use in the following year."
+    cg_qfosb_revenue_within_limit(T, Y, B)
+    when
+        cg_business_gross_revenue(T, Y, B) = Revenue
+        Revenue <= $10,000,000
+
+rule 82.87.070(2)(d)(iii)-adjusted "worldwide gross revenue over $10,000,000 qualifies if within the amount as adjusted for the year"
+    cites 82.87.070(2)(d)(iii) "The worldwide gross revenue amount under this subsection (2)(d)(iii) shall be adjusted annually as provided in RCW 82.87.150."
+    cg_qfosb_revenue_within_limit(T, Y, B)
+    when
+        cg_business_gross_revenue(T, Y, B) = Revenue
+        Revenue > $10,000,000
+        cg_qfosb_revenue_limit(Y) = Limit
+        Revenue <= Limit
+
+rule 82.87.070(2)(d) "a qualifying interest held five years, material participation in five of ten, and revenue within the limit"
+    cites 82.87.070(2)(d)(i) "In which the taxpayer held a qualifying interest for at least five years immediately preceding the sale or transfer"
+    cites 82.87.070(2)(d)(ii) "materially participated in operating the business for at least five of the 10 years immediately preceding the sale or transfer"
+    cg_qualified_family_owned_small_business(T, Y, B)
+    when
+        cg_qualifying_interest(T, Y, B)
+        cg_business_years_held(T, Y, B) = Held
+        Held >= 5
+        cg_business_years_participated(T, Y, B) = Participated
+        Participated >= 5
+        cg_qfosb_revenue_within_limit(T, Y, B)
+
+rule 82.87.070(2)(d)(ii)-heir "material participation is not required where the sale or transfer was to a qualified heir"
+    cites 82.87.070(2)(d)(ii) "unless such sale or transfer was to a qualified heir"
+    cites 82.87.070(2)(e) """Qualified heir"" means a member of the taxpayer's family."
+    cg_qualified_family_owned_small_business(T, Y, B)
+    when
+        cg_qualifying_interest(T, Y, B)
+        cg_business_years_held(T, Y, B) = Held
+        Held >= 5
+        cg_business_sold_to_family(T, Y, B)
+        cg_qfosb_revenue_within_limit(T, Y, B)
+
+rule 82.87.070(1) "the adjusted capital gain from selling substantially all of a qualified family-owned small business is deducted"
+    cites "a taxpayer may deduct from his or her Washington capital gains the amount of adjusted capital gain derived in the taxable year from the sale of substantially all of the fair market value of the assets of, or the transfer of substantially all of the taxpayer's interest in, a qualified family-owned small business"
+    cites 82.87.070(2)(g) """Substantially all"" means at least 90 percent."
+    cg_qfosb_deduction(T, Y, B) = Gain
+    when
+        cg_business_sale_gain(T, Y, B) = Gain
+        Gain > $0
+        cg_business_share_sold(T, Y, B) = Share
+        Share >= 90%
+        cg_qualified_family_owned_small_business(T, Y, B)
+
 # ---- charitable donation deduction (RCW 82.87.080)
 
 rule 82.87.080(1) "charitable donations in excess of the minimum threshold, capped at the annual maximum"
@@ -179,7 +323,7 @@ rule 82.87.060 "adjusted capital gain less standard, constitutional, family busi
         Adj > $0
         cg_standard_deduction(Y) = Std
         Const = sum of cg_prohibited_by_constitution(T, Y)
-        Qfosb = sum of cg_qfosb_gain(T, Y)
+        Qfosb = sum of cg_qfosb_deduction(T, Y, _)
         Char = sum of cg_charitable_deduction(T, Y)
 
 rule 82.87.060-zero "when adjusted capital gain is not positive, Washington capital gains are zero"
