@@ -281,6 +281,77 @@ event estate_gross_value(est_oct) = $12,000,000 on 2026-12-01 attested by est_oc
 }
 
 #[test]
+fn wa_estate_tax_farm_and_family_business_deductions() {
+    let mut m = eval(r#"
+ledger test "WA estate tax: the farm deduction (RCW 83.100.046) and the family-owned business deduction (RCW 83.100.048)"
+use rules.wa.rcw83_100
+
+# A farm estate, part of it out of state
+event estate_death_date(est_farm) = 2026-08-01 on 2026-12-01 attested by est_farm
+event federal_taxable_estate(est_farm) = $10,000,000 on 2026-12-01 attested by est_farm
+event wa_estate_farm_real_property(est_farm) = $5,000,000 on 2026-12-01 attested by est_farm
+event wa_estate_farm_real_property_years(est_farm) = 8 on 2026-12-01 attested by est_farm
+event wa_estate_farm_personal_property(est_farm) = $1,000,000 on 2026-12-01 attested by est_farm
+event wa_estate_farm_qualified_use_property(est_farm) = $6,000,000 on 2026-12-01 attested by est_farm
+event wa_estate_adjusted_gross_value(est_farm) = $10,500,000 on 2026-12-01 attested by est_farm
+event wa_estate_decedent_us_person(est_farm) on 2026-12-01 attested by est_farm
+event estate_has_out_of_state_property(est_farm) on 2026-12-01 attested by est_farm
+event estate_wa_property_value(est_farm) = $8,000,000 on 2026-12-01 attested by est_farm
+event estate_gross_value(est_farm) = $10,500,000 on 2026-12-01 attested by est_farm
+
+# Farm real property under a quarter of the estate, deducted under (1)(c)
+event estate_death_date(est_ranch) = 2025-03-01 on 2025-12-01 attested by est_ranch
+event federal_taxable_estate(est_ranch) = $5,000,000 on 2025-12-01 attested by est_ranch
+event wa_estate_farm_real_property(est_ranch) = $1,000,000 on 2025-12-01 attested by est_ranch
+event wa_estate_farm_real_property_years(est_ranch) = 6 on 2025-12-01 attested by est_ranch
+event wa_estate_farm_personal_property(est_ranch) = $1,600,000 on 2025-12-01 attested by est_ranch
+event wa_estate_farm_qualified_use_property(est_ranch) = $2,600,000 on 2025-12-01 attested by est_ranch
+event wa_estate_adjusted_gross_value(est_ranch) = $5,000,000 on 2025-12-01 attested by est_ranch
+event wa_estate_decedent_us_person(est_ranch) on 2025-12-01 attested by est_ranch
+
+# A family business worth more than the $3,000,000 applicable deduction amount (late 2025)
+event estate_death_date(est_sep) = 2025-09-01 on 2026-06-01 attested by est_sep
+event federal_taxable_estate(est_sep) = $7,000,000 on 2026-06-01 attested by est_sep
+event wa_estate_qtip_additions(est_sep) = $250,000 on 2026-06-01 attested by est_sep
+event wa_estate_qtip_deduction(est_sep) = $500,000 on 2026-06-01 attested by est_sep
+event wa_estate_qfobi_value(est_sep) = $4,000,000 on 2026-06-01 attested by est_sep
+event wa_estate_qfobi_years(est_sep) = 8 on 2026-06-01 attested by est_sep
+event wa_estate_qfobi_to_qualified_heir(est_sep) on 2026-06-01 attested by est_sep
+event wa_estate_decedent_us_person(est_sep) on 2026-06-01 attested by est_sep
+
+# From 2026: deducted whole at $3,000,000 or less; above that, waiting on the CPI adjustment
+event estate_death_date(est_bakery) = 2026-09-01 on 2027-03-01 attested by est_bakery
+event federal_taxable_estate(est_bakery) = $4,800,000 on 2027-03-01 attested by est_bakery
+event wa_estate_qfobi_value(est_bakery) = $2,500,000 on 2027-03-01 attested by est_bakery
+event wa_estate_qfobi_years(est_bakery) = 8 on 2027-03-01 attested by est_bakery
+event wa_estate_qfobi_to_qualified_heir(est_bakery) on 2027-03-01 attested by est_bakery
+event wa_estate_decedent_us_person(est_bakery) on 2027-03-01 attested by est_bakery
+event estate_death_date(est_foundry) = 2026-09-01 on 2027-03-01 attested by est_foundry
+event federal_taxable_estate(est_foundry) = $7,000,000 on 2027-03-01 attested by est_foundry
+event wa_estate_qfobi_value(est_foundry) = $4,000,000 on 2027-03-01 attested by est_foundry
+event wa_estate_qfobi_years(est_foundry) = 8 on 2027-03-01 attested by est_foundry
+event wa_estate_qfobi_to_qualified_heir(est_foundry) on 2027-03-01 attested by est_foundry
+event wa_estate_decedent_us_person(est_foundry) on 2027-03-01 attested by est_foundry
+"#);
+    // est_farm: $10,000,000 - $3,000,000 - $6,000,000 = $1,000,000 -> $100,000, times 2/4.5
+    assert_eq!(value(&mut m, "wa_estate_farm_deduction", &[s("est_farm"), s("real_property")]), Holds::Value(usd("5000000")));
+    assert_eq!(value(&mut m, "wa_estate_farm_deduction", &[s("est_farm"), s("personal_property")]), Holds::Value(usd("1000000")));
+    assert_eq!(value(&mut m, "wa_estate_tax", &[s("est_farm")]), Holds::Value(usd("44444.44")));
+
+    // est_ranch: fails only the quarter test, so (1)(c) deducts the real property
+    assert!(!holds(&mut m, "wa_estate_farm_quarter_test", &[s("est_ranch")]));
+    assert_eq!(value(&mut m, "wa_estate_farm_deduction", &[s("est_ranch"), s("real_property")]), Holds::Value(usd("1000000")));
+    assert_eq!(value(&mut m, "wa_estate_tax", &[s("est_ranch")]), Holds::Value(usd("20700")));
+
+    // est_sep: $7,250,000 - $3,000,000 - $500,000 - $3,000,000 = $750,000 * 10%
+    assert_eq!(value(&mut m, "wa_estate_qfobi_deduction", &[s("est_sep")]), Holds::Value(usd("3000000")));
+    assert_eq!(value(&mut m, "wa_estate_tax", &[s("est_sep")]), Holds::Value(usd("75000")));
+
+    assert_eq!(value(&mut m, "wa_estate_qfobi_deduction", &[s("est_bakery")]), Holds::Value(usd("2500000")));
+    assert_eq!(value(&mut m, "wa_estate_tax", &[s("est_foundry")]), Holds::Undecided);
+}
+
+#[test]
 fn wa_reet_graduated_controlling_interest_and_penalties() {
     let mut m = eval(r#"
 ledger test "WA REET graduated tiers, 2027 adjustment, controlling interest, and trade-in credit"

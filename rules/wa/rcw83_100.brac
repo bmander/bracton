@@ -9,6 +9,16 @@ public rcw83_100 "Washington estate tax: chapter 83.100 RCW (Revised Code of Was
 #   - Washington taxable estate (83.100.020(15)): federal taxable estate plus RCW 83.100.047
 #     additions, less applicable exclusion amount, farm deduction (83.100.046), QTIP/marital
 #     deduction (83.100.047), and qualified family-owned business deduction (83.100.048);
+#   - farm deduction (83.100.046(1)): qualified real property passing to qualified heirs where half
+#     the adjusted gross estate is property in qualified use and the property was owned, farmed and
+#     run by the family five of the eight years before death (the quarter test of (10)(h)(i)(B)
+#     is encoded, but (1)(c) deducts real property failing only it), and tangible personal property
+#     used for farming where the half test is met;
+#   - qualified family-owned business deduction (83.100.048(1)): interests over half the Washington
+#     taxable estate before the exclusion, owned and run by the family five of the eight years before
+#     death, passing to qualified heirs, and worth no more than $6,000,000, up to the applicable
+#     deduction amount ($2,500,000 from 2014, $3,000,000 from July 2025; from 2026 adjusted by CPI,
+#     unencoded, but never below $3,000,000);
 #   - progressive rate schedules by date of death (83.100.040(2)(a)):
 #     (i) before July 1, 2025 (10% to 20%),
 #     (ii) July 1, 2025 through June 30, 2026 (10% to 35%),
@@ -17,8 +27,11 @@ public rcw83_100 "Washington estate tax: chapter 83.100 RCW (Revised Code of Was
 #     (Washington property - farm deduction) / (gross estate - farm deduction).
 #
 # Not encoded: 2027+ Seattle CPI adjustment to the exclusion amount (83.100.020(1)(a)(xi)),
-# qualification tests for the farm deduction (83.100.046), separate QTIP election rules
-# (83.100.047), and qualified family-owned business interest deduction tests (83.100.048).
+# the CPI-adjusted family-owned business deduction amount from 2026 (83.100.048(6)(a)(iii)), what
+# counts as a qualified family-owned business interest or a qualified heir under sections 2057(e)
+# and (i) of the internal revenue code, the farm deduction's community property and indirect
+# ownership rules (83.100.046(3), (6)), separate QTIP election rules (83.100.047), and the
+# additional tax on a qualified heir's later disposition (83.100.048(3)).
 
 link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
 link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=83.100"
@@ -40,21 +53,47 @@ fact wa_estate_qtip_additions(Estate) = Amount
     asks "What amounts must be added to {Estate}'s Washington taxable estate under RCW 83.100.047?" or "None"
     attested by Estate
     defined in 83.100.047
-fact wa_estate_farm_deduction(Estate) = Amount
-    "farm property deduction allowed under RCW 83.100.046"
-    asks "What farm property deduction under RCW 83.100.046 applies to {Estate}?" or "None"
+fact wa_estate_decedent_us_person(Estate)
+    "the decedent was at the time of death a citizen or resident of the United States (RCW 83.100.046(1), 83.100.048(1)(c))"
+    asks "Was the decedent of {Estate} a citizen or resident of the United States at death?" or "No"
     attested by Estate
-    defined in 83.100.046
+fact wa_estate_farm_real_property(Estate) = Amount
+    "the value, as used to determine the value of the gross estate and less amounts deductible for it under 26 U.S.C. Sec. 2053(a)(4), of real property, trees growing on qualified woodland included, that passed from the decedent to a qualified heir and was being used as a farm for farming purposes by the decedent or a member of the decedent's family on the date of death (RCW 83.100.046(1)(a), (4), (8), (10)(h)(i))"
+    asks "What was the value, less mortgages deductible against it, of farm real property in {Estate} that passed to a member of the decedent's family and was being farmed by the decedent or the family at death?" or "None"
+    attested by Estate
+fact wa_estate_farm_real_property_years(Estate) = Years: number
+    "of the eight years ending on the date of death, the years in aggregate in which the farm real property was owned and used for farming by the decedent or a member of the decedent's family, and the decedent or a member of the family materially participated in operating the farm; counting a surviving spouse's active management, ownership of replaced property, and, where the decedent was receiving old age benefits or was disabled, ending on the date the longer of those periods began (RCW 83.100.046(5), (7), (9), (10)(h)(i)(C))"
+    asks "In how many of the eight years before the death did the decedent of {Estate} or the decedent's family both own and farm that real property, taking part in running the farm?"
+    attested by Estate
+fact wa_estate_farm_personal_property(Estate) = Amount
+    "the value, less amounts deductible for it under 26 U.S.C. Sec. 2053(a)(4), of tangible personal property used primarily for farming purposes on a farm by the decedent, a member of the decedent's family, or a qualified nonfamilial heir on the date of death (RCW 83.100.046(1)(b), (10)(i))"
+    asks "What was the value, less debts secured by it, of farm equipment, livestock, and other tangible personal property in {Estate} used primarily for farming at the death?" or "None"
+    attested by Estate
+fact wa_estate_farm_qualified_use_property(Estate) = Amount
+    "the adjusted value of real or personal property that on the date of death was being used for a qualified use by the decedent or a member of the decedent's family and that passed from the decedent to a qualified heir (RCW 83.100.046(10)(h)(i)(A))"
+    asks "What was the total value, less debts secured by it, of real and personal property in {Estate} being farmed by the decedent or family at death and passing to members of the decedent's family?" or "None"
+    attested by Estate
+fact wa_estate_adjusted_gross_value(Estate) = Amount
+    "the value of the gross estate, determined without regard to special valuation under 26 U.S.C. Sec. 2032A, less amounts deductible under 26 U.S.C. Sec. 2053(a)(4) (RCW 83.100.046(10)(h)(ii)(A))"
+    asks "What was the value of the gross estate of {Estate}, without special use valuation, less mortgages and other debts deductible against its property?"
+    attested by Estate
 fact wa_estate_qtip_deduction(Estate) = Amount
     "marital or domestic partner deduction allowed under RCW 83.100.047"
     asks "What marital or domestic partner deduction under RCW 83.100.047 applies to {Estate}?" or "None"
     attested by Estate
     defined in 83.100.047
-fact wa_estate_qfobi_deduction(Estate) = Amount
-    "qualified family-owned business interest deduction allowed under RCW 83.100.048"
-    asks "What qualified family-owned business deduction under RCW 83.100.048 applies to {Estate}?" or "None"
+fact wa_estate_qfobi_value(Estate) = Amount
+    "the value of the decedent's qualified family-owned business interests (section 2057(e) of the internal revenue code), as included in the federal taxable estate, other than amounts deductible under RCW 83.100.046 (RCW 83.100.048(1), (2))"
+    asks "What was the value of the decedent's qualified family-owned business interests in {Estate}, not counting farm property deducted under RCW 83.100.046?" or "None"
     attested by Estate
-    defined in 83.100.048
+fact wa_estate_qfobi_years(Estate) = Years: number
+    "of the eight years ending on the date of death, the years in aggregate in which the interests were owned by the decedent or a member of the decedent's family and the decedent or a member of the family materially participated in operating the business (RCW 83.100.048(1)(b))"
+    asks "In how many of the eight years before the death did the decedent of {Estate} or the decedent's family both own the business and take part in running it?"
+    attested by Estate
+fact wa_estate_qfobi_to_qualified_heir(Estate)
+    "the interests were acquired by, or passed to, a qualified heir (section 2057(i) of the internal revenue code) from the decedent, within the meaning of RCW 83.100.046(2) (RCW 83.100.048(1)(c))"
+    asks "Did the family business interests of {Estate} pass to qualified heirs?" or "No"
+    attested by Estate
 fact estate_has_out_of_state_property(Estate)
     "any property in the decedent's estate is located outside of Washington (RCW 83.100.040(2)(b))"
     asks "Did {Estate} include any property located outside Washington?" or "No"
@@ -72,6 +111,20 @@ fact estate_gross_value(Estate) = Amount
 
 term wa_estate_exclusion(Estate) = Amount
     "the applicable exclusion amount in effect as of the date of death (RCW 83.100.020(1)(a))"
+term wa_estate_farm_deduction(Estate, Kind) = Amount
+    "the deduction for property used for farming, of real or of personal property (RCW 83.100.046(1))"
+term wa_estate_farm_half_test(Estate)
+    "fifty percent or more of the adjusted value of the gross estate is property in qualified use passing to qualified heirs (RCW 83.100.046(10)(h)(i)(A))"
+term wa_estate_farm_quarter_test(Estate)
+    "twenty-five percent or more of the adjusted value of the gross estate is real property passing to qualified heirs that meets the eight-year test (RCW 83.100.046(10)(h)(i)(B))"
+term wa_estate_qfobi_amount(Estate) = Amount
+    "the applicable deduction amount for qualified family-owned business interests (RCW 83.100.048(6)(a))"
+term wa_estate_before_exclusion(Estate) = Amount
+    "the Washington taxable estate determined without regard to the deduction for the applicable exclusion amount, or to the family-owned business deduction (RCW 83.100.048(1)(a))"
+term wa_estate_qfobi_qualifies(Estate)
+    "the requirements of RCW 83.100.048(1)(a) through (d) are met"
+term wa_estate_qfobi_deduction(Estate) = Amount
+    "the deduction for qualified family-owned business interests (RCW 83.100.048)"
 term wa_taxable_estate(Estate) = Amount
     "the Washington taxable estate (RCW 83.100.020(15))"
 term wa_estate_schedule_tax(Estate) = Amount
@@ -167,6 +220,137 @@ rule 83.100.020(1)(a)(xi) "from 2027, exclusion is adjusted annually by Seattle-
         estate_death_date(E) = D
         D >= 2027-01-01
 
+# ---- deduction for property used for farming (RCW 83.100.046)
+
+rule 83.100.046(10)(h)(i)(A) "half the adjusted gross estate is property in qualified use passing to qualified heirs"
+    cites "Fifty percent or more of the adjusted value of the gross estate consists of the adjusted value of real or personal property"
+    wa_estate_farm_half_test(E)
+    when
+        wa_estate_farm_qualified_use_property(E) = Used
+        wa_estate_adjusted_gross_value(E) = Gross
+        Gross > $0
+        Used >= Gross * 50%
+
+rule 83.100.046(10)(h)(i)(B) "a quarter of the adjusted gross estate is farm real property meeting the eight-year test"
+    cites "Twenty-five percent or more of the adjusted value of the gross estate consists of the adjusted value of real property"
+    wa_estate_farm_quarter_test(E)
+    when
+        wa_estate_farm_real_property(E) = Real
+        wa_estate_farm_real_property_years(E) = Years
+        Years >= 5
+        wa_estate_adjusted_gross_value(E) = Gross
+        Gross > $0
+        Real >= Gross * 25%
+
+rule 83.100.046(1)(a) "qualified real property: the half, quarter and eight-year tests met"
+    cites "The value of qualified real property reduced by any amounts allowable as a deduction in respect of the qualified real property"
+    cites 83.100.046(10)(h)(i)(C) "During the eight-year period ending on the date of the decedent's death there have been periods aggregating five years or more"
+    wa_estate_farm_deduction(E, :real_property) = Real
+    when
+        wa_estate_farm_real_property(E) = Real
+        Real > $0
+        wa_estate_farm_real_property_years(E) = Years
+        Years >= 5
+        wa_estate_farm_half_test(E)
+        wa_estate_farm_quarter_test(E)
+        wa_estate_decedent_us_person(E)
+
+rule 83.100.046(1)(c) "real property that fails only the quarter test is deducted all the same"
+    cites "The value of real property that is not deductible under (a) of this subsection solely by reason of subsection (10)(h)(i)(B) of this section"
+    wa_estate_farm_deduction(E, :real_property) = Real
+    when
+        wa_estate_farm_real_property(E) = Real
+        Real > $0
+        wa_estate_farm_real_property_years(E) = Years
+        Years >= 5
+        wa_estate_farm_half_test(E)
+        not wa_estate_farm_quarter_test(E)
+        wa_estate_decedent_us_person(E)
+
+rule 83.100.046(1)(b) "tangible personal property used for farming, where the half test is met"
+    cites "The value of any tangible personal property used by the decedent, a member of the decedent's family, or any qualified nonfamilial heir for a qualified use on the date of the decedent's death"
+    cites "if all of the requirements of subsection (10)(h)(i)(A) of this section are met"
+    wa_estate_farm_deduction(E, :personal_property) = Personal
+    when
+        wa_estate_farm_personal_property(E) = Personal
+        Personal > $0
+        wa_estate_farm_half_test(E)
+        wa_estate_decedent_us_person(E)
+
+# ---- deduction for qualified family-owned business interests (RCW 83.100.048)
+
+rule 83.100.048(6)(a)(i) "$2,500,000 from 2014 until July 1, 2025"
+    cites "$2,500,000 for estates of decedents dying on or after January 1, 2014, but before July 1, 2025"
+    wa_estate_qfobi_amount(E) = $2,500,000
+    when
+        estate_death_date(E) = D
+        D >= 2014-01-01
+        D < 2025-07-01
+
+rule 83.100.048(6)(a)(ii) "$3,000,000 from July 1, 2025, through 2025"
+    cites "$3,000,000 for estates of decedents dying on or after July 1, 2025, but before January 1, 2026"
+    wa_estate_qfobi_amount(E) = $3,000,000
+    when
+        estate_death_date(E) = D
+        D >= 2025-07-01
+        D < 2026-01-01
+
+rule 83.100.048(6)(a)(iii) "from 2026, the amount is adjusted by the consumer price index"
+    cites "For estates of decedents dying in calendar year 2026 and each calendar year thereafter, the amount in (a)(ii) of this subsection must be adjusted annually"
+    wa_estate_qfobi_amount(E) = unencoded
+    when
+        estate_death_date(E) = D
+        D >= 2026-01-01
+
+# Read without the family-owned business deduction itself, which would otherwise depend on itself.
+rule 83.100.048(1)(a)-base "the Washington taxable estate without the exclusion"
+    cites 83.100.048(1)(a) "the decedent's Washington taxable estate determined without regard to the deduction for the applicable exclusion amount"
+    wa_estate_before_exclusion(E) = Fed + Add - Farm - Qtip
+    when
+        federal_taxable_estate(E) = Fed
+        Add = sum of wa_estate_qtip_additions(E)
+        Farm = sum of wa_estate_farm_deduction(E, _)
+        Qtip = sum of wa_estate_qtip_deduction(E)
+
+rule 83.100.048(1) "the interests are over half the estate, owned and run five of eight years, pass to qualified heirs, and are worth no more than $6,000,000"
+    cites 83.100.048(1)(a) "The value of the decedent's qualified family-owned business interests exceed 50 percent of the decedent's Washington taxable estate"
+    cites 83.100.048(1)(b) "During the eight-year period ending on the date of the decedent's death, there have been periods aggregating five years or more"
+    cites 83.100.048(1)(c) "The qualified family-owned business interests are acquired by any qualified heir from, or passed to any qualified heir from, the decedent"
+    cites 83.100.048(1)(d) "The value of the decedent's qualified family-owned business interests is not more than $6,000,000."
+    cites 83.100.048(7) "This section applies to the estates of decedents dying on or after January 1, 2014."
+    wa_estate_qfobi_qualifies(E)
+    when
+        wa_estate_qfobi_value(E) = Value
+        Value > $0
+        Value <= $6,000,000
+        estate_death_date(E) = D
+        D >= 2014-01-01
+        wa_estate_before_exclusion(E) = Base
+        Value > Base * 50%
+        wa_estate_qfobi_years(E) = Years
+        Years >= 5
+        wa_estate_qfobi_to_qualified_heir(E)
+        wa_estate_decedent_us_person(E)
+
+rule 83.100.048(1)-deduction "the value of the interests, up to the applicable deduction amount"
+    cites 83.100.048(1) "a deduction is allowed for the value of the decedent's qualified family-owned business interests, not to exceed the applicable deduction amount"
+    wa_estate_qfobi_deduction(E) = min(Value, Amount)
+    when
+        wa_estate_qfobi_qualifies(E)
+        wa_estate_qfobi_value(E) = Value
+        wa_estate_qfobi_amount(E) = Amount
+
+rule 83.100.048(6)(a)(iii)-floor "from 2026, interests worth $3,000,000 or less are deducted whole, since the amount is never adjusted down"
+    overrides 83.100.048(1)-deduction
+    cites 83.100.048(6)(a)(iii) "No adjustment is made for a calendar year if the adjustment would result in the same or a lesser applicable deduction amount than the applicable deduction amount for the immediately preceding calendar year."
+    wa_estate_qfobi_deduction(E) = Value
+    when
+        wa_estate_qfobi_qualifies(E)
+        wa_estate_qfobi_value(E) = Value
+        Value <= $3,000,000
+        estate_death_date(E) = D
+        D >= 2026-01-01
+
 # ---- Washington taxable estate (RCW 83.100.020(15))
 
 rule 83.100.020(15) "federal taxable estate plus 83.100.047 additions less exclusion and deductions"
@@ -176,7 +360,7 @@ rule 83.100.020(15) "federal taxable estate plus 83.100.047 additions less exclu
         federal_taxable_estate(E) = Fed
         wa_estate_exclusion(E) = Excl
         Add = sum of wa_estate_qtip_additions(E)
-        Farm = sum of wa_estate_farm_deduction(E)
+        Farm = sum of wa_estate_farm_deduction(E, _)
         Qtip = sum of wa_estate_qtip_deduction(E)
         Qfobi = sum of wa_estate_qfobi_deduction(E)
 
@@ -377,5 +561,5 @@ rule 83.100.040(2)(b) "estate with out-of-state property: apportioned by Washing
         estate_has_out_of_state_property(E)
         estate_wa_property_value(E) = WaVal
         estate_gross_value(E) = Gross
-        Farm = sum of wa_estate_farm_deduction(E)
+        Farm = sum of wa_estate_farm_deduction(E, _)
         Gross > Farm
