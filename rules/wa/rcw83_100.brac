@@ -5,7 +5,8 @@ public rcw83_100 "Washington estate tax: chapter 83.100 RCW (Revised Code of Was
 # What is decided:
 #   - applicable exclusion amount by date of death (83.100.020(1)(a)(i) through (x)): $1,500,000
 #     before 2006 through $3,000,000 (July 2025), $3,076,000 (Jan–June 2026), and $3,000,000 on or
-#     after July 1, 2026 (2027+ annual CPI adjustment under (xi) marked unencoded);
+#     after July 1, 2026 (2027+ annual CPI adjustment under (xi) marked unencoded; the statute as
+#     printed gives no amount for deaths from January 1 through June 30, 2018, a gap);
 #   - Washington taxable estate (83.100.020(15)): federal taxable estate plus RCW 83.100.047
 #     additions, less applicable exclusion amount, farm deduction (83.100.046), QTIP/marital
 #     deduction (83.100.047), and qualified family-owned business deduction (83.100.048);
@@ -52,6 +53,7 @@ fact wa_estate_qtip_additions(Estate) = Amount
     "amounts required to be added to the Washington taxable estate under RCW 83.100.047"
     asks "What amounts must be added to {Estate}'s Washington taxable estate under RCW 83.100.047?" or "None"
     attested by Estate
+    otherwise $0
     defined in 83.100.047
 fact wa_estate_decedent_us_person(Estate)
     "the decedent was at the time of death a citizen or resident of the United States (RCW 83.100.046(1), 83.100.048(1)(c))"
@@ -81,6 +83,7 @@ fact wa_estate_qtip_deduction(Estate) = Amount
     "marital or domestic partner deduction allowed under RCW 83.100.047"
     asks "What marital or domestic partner deduction under RCW 83.100.047 applies to {Estate}?" or "None"
     attested by Estate
+    otherwise $0
     defined in 83.100.047
 fact wa_estate_qfobi_value(Estate) = Amount
     "the value of the decedent's qualified family-owned business interests (section 2057(e) of the internal revenue code), as included in the federal taxable estate, other than amounts deductible under RCW 83.100.046 (RCW 83.100.048(1), (2))"
@@ -123,7 +126,7 @@ term wa_estate_before_exclusion(Estate) = Amount
     "the Washington taxable estate determined without regard to the deduction for the applicable exclusion amount, or to the family-owned business deduction (RCW 83.100.048(1)(a))"
 term wa_estate_qfobi_qualifies(Estate)
     "the requirements of RCW 83.100.048(1)(a) through (d) are met"
-term wa_estate_qfobi_deduction(Estate) = Amount
+term wa_estate_qfobi_deduction(Estate) = Amount otherwise $0
     "the deduction for qualified family-owned business interests (RCW 83.100.048)"
 term wa_taxable_estate(Estate) = Amount
     "the Washington taxable estate (RCW 83.100.020(15))"
@@ -134,86 +137,30 @@ term wa_estate_tax(Estate) = Amount
 
 # ---- applicable exclusion amount (RCW 83.100.020(1)(a))
 
-rule 83.100.020(1)(a)(i) "before January 1, 2006: $1,500,000"
-    cites "$1,500,000 for decedents dying before January 1, 2006"
-    wa_estate_exclusion(E) = $1,500,000
-    when
-        estate_death_date(E) = D
-        D < 2006-01-01
+# The statute as printed gives no amount for deaths from January 1 through June 30, 2018: (vi)
+# ends before January 1, 2018, and (vii) begins on July 1, 2018. Such a death is a gap.
+table 83.100.020(1)(a)-amounts "the applicable exclusion amount, by date of death" otherwise unencoded
+    wa_estate_exclusion_amount(from Day) = Amount
+    row ..2005-12-31               $1,500,000  cites 83.100.020(1)(a)(i) "$1,500,000 for decedents dying before January 1, 2006"
+    row 2006-01-01..2013-12-31     $2,000,000  cites 83.100.020(1)(a)(ii) "$2,000,000 for estates of decedents dying on or after January 1, 2006, and before January 1, 2014"
+    row 2014-01-01..2014-12-31     $2,012,000  cites 83.100.020(1)(a)(iii) "$2,012,000 for estates of decedents dying on or after January 1, 2014, and before January 1, 2015"
+    row 2015-01-01..2015-12-31     $2,054,000  cites 83.100.020(1)(a)(iv) "$2,054,000 for estates of decedents dying on or after January 1, 2015, and before January 1, 2016"
+    row 2016-01-01..2016-12-31     $2,079,000  cites 83.100.020(1)(a)(v) "$2,079,000 for estates of decedents dying on or after January 1, 2016, but before January 1, 2017"
+    row 2017-01-01..2017-12-31     $2,129,000  cites 83.100.020(1)(a)(vi) "$2,129,000 for estates of decedents dying on or after January 1, 2017, but before January 1, 2018"
+    row 2018-07-01..2025-06-30     $2,193,000  cites 83.100.020(1)(a)(vii) "$2,193,000 for estates of decedents dying on or after July 1, 2018, but before July 1, 2025"
+    row 2025-07-01..2025-12-31     $3,000,000  cites 83.100.020(1)(a)(viii) "$3,000,000 for estates of decedents dying on or after July 1, 2025, but before January 1, 2026"
+    row 2026-01-01..2026-06-30     $3,076,000  cites 83.100.020(1)(a)(ix) "$3,076,000 for estates of decedents dying on or after January 1, 2026, but before July 1, 2026"
+    row 2026-07-01                 $3,000,000  cites 83.100.020(1)(a)(x) "$3,000,000 for estates of decedents dying on or after July 1, 2026"
 
-rule 83.100.020(1)(a)(ii) "2006 through 2013: $2,000,000"
-    cites "$2,000,000 for estates of decedents dying on or after January 1, 2006, and before January 1, 2014"
-    wa_estate_exclusion(E) = $2,000,000
+rule 83.100.020(1)(a) "the applicable exclusion amount in effect on the date of death"
+    cites "The applicable exclusion amount for the decedent's estate is the applicable exclusion amount in effect as of the date of the decedent's death."
+    wa_estate_exclusion(E) = Amount
     when
         estate_death_date(E) = D
-        D >= 2006-01-01
-        D < 2014-01-01
-
-rule 83.100.020(1)(a)(iii) "2014: $2,012,000"
-    cites "$2,012,000 for estates of decedents dying on or after January 1, 2014, and before January 1, 2015"
-    wa_estate_exclusion(E) = $2,012,000
-    when
-        estate_death_date(E) = D
-        D >= 2014-01-01
-        D < 2015-01-01
-
-rule 83.100.020(1)(a)(iv) "2015: $2,054,000"
-    cites "$2,054,000 for estates of decedents dying on or after January 1, 2015, and before January 1, 2016"
-    wa_estate_exclusion(E) = $2,054,000
-    when
-        estate_death_date(E) = D
-        D >= 2015-01-01
-        D < 2016-01-01
-
-rule 83.100.020(1)(a)(v) "2016: $2,079,000"
-    cites "$2,079,000 for estates of decedents dying on or after January 1, 2016, but before January 1, 2017"
-    wa_estate_exclusion(E) = $2,079,000
-    when
-        estate_death_date(E) = D
-        D >= 2016-01-01
-        D < 2017-01-01
-
-rule 83.100.020(1)(a)(vi) "2017: $2,129,000"
-    cites "$2,129,000 for estates of decedents dying on or after January 1, 2017, but before January 1, 2018"
-    wa_estate_exclusion(E) = $2,129,000
-    when
-        estate_death_date(E) = D
-        D >= 2017-01-01
-        D < 2018-01-01
-
-rule 83.100.020(1)(a)(vii) "July 1, 2018 through June 30, 2025: $2,193,000"
-    cites "$2,193,000 for estates of decedents dying on or after July 1, 2018, but before July 1, 2025"
-    wa_estate_exclusion(E) = $2,193,000
-    when
-        estate_death_date(E) = D
-        D >= 2018-07-01
-        D < 2025-07-01
-
-rule 83.100.020(1)(a)(viii) "July 1, 2025 through December 31, 2025: $3,000,000"
-    cites "$3,000,000 for estates of decedents dying on or after July 1, 2025, but before January 1, 2026"
-    wa_estate_exclusion(E) = $3,000,000
-    when
-        estate_death_date(E) = D
-        D >= 2025-07-01
-        D < 2026-01-01
-
-rule 83.100.020(1)(a)(ix) "January 1, 2026 through June 30, 2026: $3,076,000"
-    cites "$3,076,000 for estates of decedents dying on or after January 1, 2026, but before July 1, 2026"
-    wa_estate_exclusion(E) = $3,076,000
-    when
-        estate_death_date(E) = D
-        D >= 2026-01-01
-        D < 2026-07-01
-
-rule 83.100.020(1)(a)(x) "July 1, 2026 through December 31, 2026: $3,000,000"
-    cites "$3,000,000 for estates of decedents dying on or after July 1, 2026"
-    wa_estate_exclusion(E) = $3,000,000
-    when
-        estate_death_date(E) = D
-        D >= 2026-07-01
-        D < 2027-01-01
+        wa_estate_exclusion_amount(D) = Amount
 
 rule 83.100.020(1)(a)(xi) "from 2027, exclusion is adjusted annually by Seattle-Tacoma-Bremerton CPI"
+    overrides 83.100.020(1)(a)
     cites "For estates of decedents dying in calendar year 2027 and each calendar year thereafter"
     wa_estate_exclusion(E) = unencoded
     when
@@ -308,9 +255,9 @@ rule 83.100.048(1)(a)-base "the Washington taxable estate without the exclusion"
     wa_estate_before_exclusion(E) = Fed + Add - Farm - Qtip
     when
         federal_taxable_estate(E) = Fed
-        Add = sum of wa_estate_qtip_additions(E)
+        wa_estate_qtip_additions(E) = Add
         Farm = sum of wa_estate_farm_deduction(E, _)
-        Qtip = sum of wa_estate_qtip_deduction(E)
+        wa_estate_qtip_deduction(E) = Qtip
 
 rule 83.100.048(1) "the interests are over half the estate, owned and run five of eight years, pass to qualified heirs, and are worth no more than $6,000,000"
     cites 83.100.048(1)(a) "The value of the decedent's qualified family-owned business interests exceed 50 percent of the decedent's Washington taxable estate"
@@ -359,190 +306,58 @@ rule 83.100.020(15) "federal taxable estate plus 83.100.047 additions less exclu
     when
         federal_taxable_estate(E) = Fed
         wa_estate_exclusion(E) = Excl
-        Add = sum of wa_estate_qtip_additions(E)
+        wa_estate_qtip_additions(E) = Add
         Farm = sum of wa_estate_farm_deduction(E, _)
-        Qtip = sum of wa_estate_qtip_deduction(E)
-        Qfobi = sum of wa_estate_qfobi_deduction(E)
+        wa_estate_qtip_deduction(E) = Qtip
+        wa_estate_qfobi_deduction(E) = Qfobi
 
-# ---- progressive rate schedules (RCW 83.100.040(2)(a))
+# ---- progressive rate tables (RCW 83.100.040(2)(a))
 
-rule 83.100.040(2)(a)-zero "no tax when Washington taxable estate is zero"
+table 83.100.040(2)(a)-tables "which table of rates applies, by date of death"
+    wa_estate_rate_table(from Day) = Table
+    row ..2025-06-30               i    cites 83.100.040(2)(a)(i) "For estates of decedents dying before July 1, 2025"
+    row 2025-07-01..2026-06-30     ii   cites 83.100.040(2)(a)(ii) "For estates of decedents dying on or after July 1, 2025, but before July 1, 2026"
+    row 2026-07-01                 iii  cites 83.100.040(2)(a)(iii) "For estates of decedents dying on or after July 1, 2026"
+
+# Each rate applies to the part of the Washington taxable estate over the amount at which its row
+# starts. A row quotes the initial tax amount and the rate of its line of the printed table; the
+# initial tax amount is what the rates of the rows before it come to at the row's start.
+table 83.100.040(2)(a)-rates "the rate on the part of the Washington taxable estate over each amount, in each table"
+    wa_estate_rate(Table, from Over) = Rate
+    row i    $0           10%    cites 83.100.040(2)(a)(i) "$0 10.00%"
+    row i    $1,000,000   14%    cites 83.100.040(2)(a)(i) "$100,000 14.00%"
+    row i    $2,000,000   15%    cites 83.100.040(2)(a)(i) "$240,000 15.00%"
+    row i    $3,000,000   16%    cites 83.100.040(2)(a)(i) "$390,000 16.00%"
+    row i    $4,000,000   18%    cites 83.100.040(2)(a)(i) "$550,000 18.00%"
+    row i    $6,000,000   19%    cites 83.100.040(2)(a)(i) "$910,000 19.00%"
+    row i    $7,000,000   19.5%  cites 83.100.040(2)(a)(i) "$1,100,000 19.50%"
+    row i    $9,000,000   20%    cites 83.100.040(2)(a)(i) "$1,490,000 20.00%"
+    row ii   $0           10%    cites 83.100.040(2)(a)(ii) "$0 10.00%"
+    row ii   $1,000,000   15%    cites 83.100.040(2)(a)(ii) "$100,000 15.00%"
+    row ii   $2,000,000   17%    cites 83.100.040(2)(a)(ii) "$250,000 17.00%"
+    row ii   $3,000,000   19%    cites 83.100.040(2)(a)(ii) "$420,000 19.00%"
+    row ii   $4,000,000   23%    cites 83.100.040(2)(a)(ii) "$610,000 23.00%"
+    row ii   $6,000,000   26%    cites 83.100.040(2)(a)(ii) "$1,070,000 26.00%"
+    row ii   $7,000,000   30%    cites 83.100.040(2)(a)(ii) "$1,330,000 30.00%"
+    row ii   $9,000,000   35%    cites 83.100.040(2)(a)(ii) "$1,930,000 35.00%"
+    row iii  $0           10%    cites 83.100.040(2)(a)(iii) "$0 10.00%"
+    row iii  $1,000,000   14%    cites 83.100.040(2)(a)(iii) "$100,000 14.00%"
+    row iii  $2,000,000   15%    cites 83.100.040(2)(a)(iii) "$240,000 15.00%"
+    row iii  $3,000,000   16%    cites 83.100.040(2)(a)(iii) "$390,000 16.00%"
+    row iii  $4,000,000   18%    cites 83.100.040(2)(a)(iii) "$550,000 18.00%"
+    row iii  $6,000,000   19%    cites 83.100.040(2)(a)(iii) "$910,000 19.00%"
+    row iii  $7,000,000   19.5%  cites 83.100.040(2)(a)(iii) "$1,100,000 19.50%"
+    row iii  $9,000,000   20%    cites 83.100.040(2)(a)(iii) "$1,490,000 20.00%"
+
+rule 83.100.040(2)(a) "the tax from the table for the date of death, each rate on its part of the Washington taxable estate"
     cites 83.100.040(1) "A tax in an amount computed as provided in this section is imposed on every transfer of property located in Washington."
-    wa_estate_schedule_tax(E) = $0
-    when
-        wa_taxable_estate(E) = Taxable
-        Taxable <= $0
-
-# Schedule for decedents dying before July 1, 2025 (83.100.040(2)(a)(i)) and on or after July 1, 2026 (83.100.040(2)(a)(iii)): 10% to 20%
-
-rule 83.100.040(2)(a)(iii)-1 "10% on Washington taxable estate under $1,000,000"
-    cites 83.100.040(2)(a)(i) "For estates of decedents dying before July 1, 2025"
-    cites 83.100.040(2)(a)(iii) "For estates of decedents dying on or after July 1, 2026"
-    wa_estate_schedule_tax(E) = cents(T * 10%)
+    cites 83.100.040(2)(a)(i) "the amount of tax is the amount provided in the following table"
+    wa_estate_schedule_tax(E) = cents(Tax)
     when
         estate_death_date(E) = D
-        D < 2025-07-01 or D >= 2026-07-01
+        wa_estate_rate_table(D) = Table
         wa_taxable_estate(E) = T
-        T > $0
-        T < $1,000,000
-
-rule 83.100.040(2)(a)(iii)-2 "$100,000 plus 14% of excess over $1,000,000"
-    cites 83.100.040(2)(a)(iii) "$100,000 14.00%"
-    wa_estate_schedule_tax(E) = $100,000 + cents((T - $1,000,000) * 14%)
-    when
-        estate_death_date(E) = D
-        D < 2025-07-01 or D >= 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $1,000,000
-        T < $2,000,000
-
-rule 83.100.040(2)(a)(iii)-3 "$240,000 plus 15% of excess over $2,000,000"
-    cites 83.100.040(2)(a)(iii) "$240,000 15.00%"
-    wa_estate_schedule_tax(E) = $240,000 + cents((T - $2,000,000) * 15%)
-    when
-        estate_death_date(E) = D
-        D < 2025-07-01 or D >= 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $2,000,000
-        T < $3,000,000
-
-rule 83.100.040(2)(a)(iii)-4 "$390,000 plus 16% of excess over $3,000,000"
-    cites 83.100.040(2)(a)(iii) "$390,000 16.00%"
-    wa_estate_schedule_tax(E) = $390,000 + cents((T - $3,000,000) * 16%)
-    when
-        estate_death_date(E) = D
-        D < 2025-07-01 or D >= 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $3,000,000
-        T < $4,000,000
-
-rule 83.100.040(2)(a)(iii)-5 "$550,000 plus 18% of excess over $4,000,000"
-    cites 83.100.040(2)(a)(iii) "$550,000 18.00%"
-    wa_estate_schedule_tax(E) = $550,000 + cents((T - $4,000,000) * 18%)
-    when
-        estate_death_date(E) = D
-        D < 2025-07-01 or D >= 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $4,000,000
-        T < $6,000,000
-
-rule 83.100.040(2)(a)(iii)-6 "$910,000 plus 19% of excess over $6,000,000"
-    cites 83.100.040(2)(a)(iii) "$910,000 19.00%"
-    wa_estate_schedule_tax(E) = $910,000 + cents((T - $6,000,000) * 19%)
-    when
-        estate_death_date(E) = D
-        D < 2025-07-01 or D >= 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $6,000,000
-        T < $7,000,000
-
-rule 83.100.040(2)(a)(iii)-7 "$1,100,000 plus 19.50% of excess over $7,000,000"
-    cites 83.100.040(2)(a)(iii) "$1,100,000 19.50%"
-    wa_estate_schedule_tax(E) = $1,100,000 + cents((T - $7,000,000) * 19.5%)
-    when
-        estate_death_date(E) = D
-        D < 2025-07-01 or D >= 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $7,000,000
-        T < $9,000,000
-
-rule 83.100.040(2)(a)(iii)-8 "$1,490,000 plus 20% of excess over $9,000,000"
-    cites 83.100.040(2)(a)(iii) "$1,490,000 20.00%"
-    wa_estate_schedule_tax(E) = $1,490,000 + cents((T - $9,000,000) * 20%)
-    when
-        estate_death_date(E) = D
-        D < 2025-07-01 or D >= 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $9,000,000
-
-# Schedule for decedents dying on or after July 1, 2025, and before July 1, 2026 (83.100.040(2)(a)(ii)): 10% to 35%
-
-rule 83.100.040(2)(a)(ii)-1 "July 2025–June 2026: 10% under $1,000,000"
-    cites 83.100.040(2)(a)(ii) "For estates of decedents dying on or after July 1, 2025, but before July 1, 2026"
-    wa_estate_schedule_tax(E) = cents(T * 10%)
-    when
-        estate_death_date(E) = D
-        D >= 2025-07-01
-        D < 2026-07-01
-        wa_taxable_estate(E) = T
-        T > $0
-        T < $1,000,000
-
-rule 83.100.040(2)(a)(ii)-2 "July 2025–June 2026: $100,000 plus 15% over $1,000,000"
-    cites 83.100.040(2)(a)(ii) "$100,000 15.00%"
-    wa_estate_schedule_tax(E) = $100,000 + cents((T - $1,000,000) * 15%)
-    when
-        estate_death_date(E) = D
-        D >= 2025-07-01
-        D < 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $1,000,000
-        T < $2,000,000
-
-rule 83.100.040(2)(a)(ii)-3 "July 2025–June 2026: $250,000 plus 17% over $2,000,000"
-    cites 83.100.040(2)(a)(ii) "$250,000 17.00%"
-    wa_estate_schedule_tax(E) = $250,000 + cents((T - $2,000,000) * 17%)
-    when
-        estate_death_date(E) = D
-        D >= 2025-07-01
-        D < 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $2,000,000
-        T < $3,000,000
-
-rule 83.100.040(2)(a)(ii)-4 "July 2025–June 2026: $420,000 plus 19% over $3,000,000"
-    cites 83.100.040(2)(a)(ii) "$420,000 19.00%"
-    wa_estate_schedule_tax(E) = $420,000 + cents((T - $3,000,000) * 19%)
-    when
-        estate_death_date(E) = D
-        D >= 2025-07-01
-        D < 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $3,000,000
-        T < $4,000,000
-
-rule 83.100.040(2)(a)(ii)-5 "July 2025–June 2026: $610,000 plus 23% over $4,000,000"
-    cites 83.100.040(2)(a)(ii) "$610,000 23.00%"
-    wa_estate_schedule_tax(E) = $610,000 + cents((T - $4,000,000) * 23%)
-    when
-        estate_death_date(E) = D
-        D >= 2025-07-01
-        D < 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $4,000,000
-        T < $6,000,000
-
-rule 83.100.040(2)(a)(ii)-6 "July 2025–June 2026: $1,070,000 plus 26% over $6,000,000"
-    cites 83.100.040(2)(a)(ii) "$1,070,000 26.00%"
-    wa_estate_schedule_tax(E) = $1,070,000 + cents((T - $6,000,000) * 26%)
-    when
-        estate_death_date(E) = D
-        D >= 2025-07-01
-        D < 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $6,000,000
-        T < $7,000,000
-
-rule 83.100.040(2)(a)(ii)-7 "July 2025–June 2026: $1,330,000 plus 30% over $7,000,000"
-    cites 83.100.040(2)(a)(ii) "$1,330,000 30.00%"
-    wa_estate_schedule_tax(E) = $1,330,000 + cents((T - $7,000,000) * 30%)
-    when
-        estate_death_date(E) = D
-        D >= 2025-07-01
-        D < 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $7,000,000
-        T < $9,000,000
-
-rule 83.100.040(2)(a)(ii)-8 "July 2025–June 2026: $1,930,000 plus 35% over $9,000,000"
-    cites 83.100.040(2)(a)(ii) "$1,930,000 35.00%"
-    wa_estate_schedule_tax(E) = $1,930,000 + cents((T - $9,000,000) * 35%)
-    when
-        estate_death_date(E) = D
-        D >= 2025-07-01
-        D < 2026-07-01
-        wa_taxable_estate(E) = T
-        T >= $9,000,000
+        Tax = marginal of wa_estate_rate(Table, Over) by Over at T
 
 # ---- apportionment for out-of-state property (RCW 83.100.040(2)(b))
 

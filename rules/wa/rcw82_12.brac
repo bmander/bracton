@@ -105,14 +105,17 @@ fact use_import_tariff(Use) = Amount
     "tariff or duty paid with respect to importation of the article used (RCW 82.12.010(7)(a))"
     asks "How much import tariff or duty was paid for {Use}?" or "None"
     attested by Use
+    otherwise $0
 fact use_tradein_value(Use) = Amount
     "separately stated value of like-kind trade-in property accepted by the seller (RCW 82.12.010(3), 82.08.010(1)(a)(i))"
     asks "What was the separately stated value of like-kind trade-in property for {Use}?" or "None"
     attested by Use
+    otherwise $0
 fact use_seller_discount(Use) = Amount
     "cash, term, or unreimbursed seller coupon discount excluded from purchase price (RCW 82.12.010(3), 82.08.010(1)(b))"
     asks "How much unreimbursed seller discount applied to {Use}?" or "None"
     attested by Use
+    otherwise $0
 fact use_comparable_retail_value(Use) = Amount
     "comparable retail selling price at place of use for gifts, self-manufactured items, leases, or non-arm's-length transfers, or DOR 3-year Henry Hub spot value for refinery fuel gas (RCW 82.12.010(7)(a), (8)-(10), 82.12.0203(1))"
     asks "If acquired by gift, self-manufacture, or non-arm's-length sale (or refinery fuel gas), what is the comparable retail value for {Use}?" or "None"
@@ -162,21 +165,19 @@ term use_raw_value(Use) = Amount
     "unapportioned value of the article, digital product, warranty, or service used (RCW 82.12.010(7)-(10))"
 term use_taxable_value(Use) = Amount
     "taxable value of the article used after any multi-state concurrent-user apportionment (RCW 82.12.010(7), 82.12.0208(7))"
-term use_fiscal_year(Use) = Year
-    "Washington state fiscal year (July 1 through June 30) in which the use occurs (RCW 82.12.818(2)(c))"
-term use_luxury_vehicle_deduction(Year) = Amount
-    "annual luxury motor vehicle deduction threshold ($100,000 for FY 2026, increased 2% each July 1 rounded to nearest dollar) (RCW 82.12.818(2)(c))"
+term use_luxury_vehicle_deduction(Day) = Amount
+    "luxury motor vehicle deduction threshold for the fiscal year that includes the day ($100,000 for FY 2026, increased 2% each July 1 rounded to nearest dollar) (RCW 82.12.818(2)(c))"
 term use_base_state_tax(Use) = Amount
     "general 6.5% state use tax under RCW 82.12.020(4)(a) and 82.08.020(1)"
-term use_additional_state_tax(Use) = Amount
+term use_additional_state_tax(Use) = Amount otherwise $0
     "additional 0.5% motor vehicle or recreational vessel use tax under RCW 82.12.020(4)(a) and 82.08.020(3)-(5)"
-term use_luxury_vehicle_tax(Use) = Amount
+term use_luxury_vehicle_tax(Use) = Amount otherwise $0
     "additional 8% luxury motor vehicle use tax under RCW 82.12.818"
 term use_refinery_fuel_gas_rate(Year) = Rate
     "statutory in-lieu use tax rate for refinery fuel gas under RCW 82.12.0203(2)"
 term use_tax_before_credit(Use) = Amount
     "Washington state use tax before the RCW 82.12.035 or 82.12.022(8) out-of-state tax credit"
-term use_other_jurisdiction_credit(Use) = Amount
+term use_other_jurisdiction_credit(Use) = Amount otherwise $0
     "credit for retail sales, use, or comparable gas tax paid to another jurisdiction (RCW 82.12.035, 82.12.022(8))"
 term wa_use_tax(Use) = Amount
     "net Washington state use tax due under chapter 82.12 RCW"
@@ -224,7 +225,7 @@ rule 82.12.0251(3)-moving-90-days "household goods, personal effects, and privat
     use_exempt(U)
     when
         use_item_kind(U) = Kind
-        Kind = :general or Kind = :motor_vehicle
+        Kind = one of (:general, :motor_vehicle)
         use_prior_out_of_state_days(U) = PriorDays
         PriorDays > 90
 
@@ -239,9 +240,9 @@ rule 82.12.010(7)(a)-purchase "value of article used: purchase price plus import
         not use_comparable_retail_value(U) = _
         not use_reasonable_rental_value(U) = _
         not use_public_road_asphalt_cost(U) = _
-        Tariff = sum of use_import_tariff(U)
-        TradeIn = sum of use_tradein_value(U)
-        Disc = sum of use_seller_discount(U)
+        use_import_tariff(U) = Tariff
+        use_tradein_value(U) = TradeIn
+        use_seller_discount(U) = Disc
 
 rule 82.12.010(7)(a)-comparable "value of article used: comparable retail selling price at place of use (gifts, self-manufacture, leases, or refinery fuel gas)"
     cites 82.12.010(7)(a) "the value of the article used is determined as nearly as possible according to the retail selling price at place of use of similar products of like quality and character"
@@ -276,9 +277,9 @@ rule 82.12.010(7)(c)-temp-over-180 "out-of-state business article in WA > 180 da
         use_temporary_business_days(U) = D
         D > 180
         use_purchase_price(U) = Price
-        Tariff = sum of use_import_tariff(U)
-        TradeIn = sum of use_tradein_value(U)
-        Disc = sum of use_seller_discount(U)
+        use_import_tariff(U) = Tariff
+        use_tradein_value(U) = TradeIn
+        use_seller_discount(U) = Disc
 
 rule 82.12.010(7)(g)-asphalt "self-manufactured asphalt or aggregates for public road construction: direct and indirect costs plus 5% market adjustment"
     cites 82.12.010(7)(g) "equal to the sum of all direct and indirect costs attributable to the asphalt or aggregates used, plus a public road construction market adjustment of five percent of those costs."
@@ -303,35 +304,22 @@ rule 82.12.010(7)-unapportioned "taxable value equals full unapportioned value w
         use_raw_value(U) = Raw
         not use_wa_concurrent_users(U) = _
 
-# ---- fiscal year and luxury motor vehicle deduction schedule (RCW 82.12.818(2)(c))
+# ---- luxury motor vehicle deduction schedule (RCW 82.12.818(2)(c))
 
-rule 82.12.818(2)(c)-fy-h2 "July 1 through December 31 falls in the next fiscal year"
-    cites 82.12.818(2)(c) "annually adjusted on July 1st of each year"
-    use_fiscal_year(U) = year(D) + 1
-    when
-        use_date(U) = D
-        month(D) >= 7
-
-rule 82.12.818(2)(c)-fy-h1 "January 1 through June 30 falls in the calendar year's fiscal year"
-    cites 82.12.818(2)(c) "The deduction amount is $100,000 for fiscal year 2026."
-    use_fiscal_year(U) = year(D)
-    when
-        use_date(U) = D
-        month(D) <= 6
-
+# A row for each state fiscal year, July 1 through June 30.
 table 82.12.818(2)(c)-deduction "luxury motor vehicle deduction threshold ($100,000 FY 2026, +2% each July 1 rounded to nearest dollar)" otherwise unencoded
     cites 82.12.818(2)(c) "The deduction amount is $100,000 for fiscal year 2026. The deduction amount must be annually adjusted on July 1st of each year by increasing the amount by two percent and rounding the result to the nearest whole dollar."
-    use_luxury_vehicle_deduction(Year) = Amount
-    row 2026 $100,000
-    row 2027 $102,000
-    row 2028 $104,040
-    row 2029 $106,121
-    row 2030 $108,243
-    row 2031 $110,408
-    row 2032 $112,616
-    row 2033 $114,868
-    row 2034 $117,165
-    row 2035 $119,508
+    use_luxury_vehicle_deduction(from Day) = Amount
+    row 2025-07-01..2026-06-30 $100,000
+    row 2026-07-01..2027-06-30 $102,000
+    row 2027-07-01..2028-06-30 $104,040
+    row 2028-07-01..2029-06-30 $106,121
+    row 2029-07-01..2030-06-30 $108,243
+    row 2030-07-01..2031-06-30 $110,408
+    row 2031-07-01..2032-06-30 $112,616
+    row 2032-07-01..2033-06-30 $114,868
+    row 2033-07-01..2034-06-30 $117,165
+    row 2034-07-01..2035-06-30 $119,508
 
 # ---- general use tax rates (RCW 82.12.020(4)(a), 82.08.020)
 
@@ -355,7 +343,7 @@ rule 82.12.020(4)(a)-motor-vehicle "additional 0.5 percent state use tax on high
     when
         use_date(U) = _
         use_item_kind(U) = Kind
-        Kind = :motor_vehicle or Kind = :motor_home or Kind = :commercial_motor_vehicle or Kind = :heavy_motor_vehicle
+        Kind = one of (:motor_vehicle, :motor_home, :commercial_motor_vehicle, :heavy_motor_vehicle)
         not use_exempt(U)
         use_taxable_value(U) = Val
 
@@ -368,7 +356,7 @@ rule 82.12.020(4)(a)-vessel "additional 0.5 percent state use tax on recreationa
         use_item_kind(U) = :recreational_vessel
         not use_exempt(U)
         use_taxable_value(U) = Val
-        TradeIn = sum of use_tradein_value(U)
+        use_tradein_value(U) = TradeIn
 
 # ---- luxury motor vehicle additional 8% use tax (RCW 82.12.818)
 
@@ -383,10 +371,9 @@ rule 82.12.818(2)(a)-passenger "8 percent luxury motor vehicle use tax on value 
         use_item_kind(U) = :motor_vehicle
         not use_exempt(U)
         use_taxable_value(U) = Val
-        TradeIn = sum of use_tradein_value(U)
+        use_tradein_value(U) = TradeIn
         Val + TradeIn > $100,000
-        use_fiscal_year(U) = Fy
-        use_luxury_vehicle_deduction(Fy) = Ded
+        use_luxury_vehicle_deduction(D) = Ded
         Val + TradeIn > Ded
 
 rule 82.12.818(3)(c)-motor-home "8 percent luxury use tax on motor homes, except during the July 1 through December 31, 2026 temporary exemption"
@@ -400,28 +387,20 @@ rule 82.12.818(3)(c)-motor-home "8 percent luxury use tax on motor homes, except
         use_item_kind(U) = :motor_home
         not use_exempt(U)
         use_taxable_value(U) = Val
-        TradeIn = sum of use_tradein_value(U)
+        use_tradein_value(U) = TradeIn
         Val + TradeIn > $100,000
-        use_fiscal_year(U) = Fy
-        use_luxury_vehicle_deduction(Fy) = Ded
+        use_luxury_vehicle_deduction(D) = Ded
         Val + TradeIn > Ded
 
 # ---- refinery fuel gas (RCW 82.12.0203) and brokered natural gas (RCW 82.12.022)
 
 table 82.12.0203(2)-rates "in-lieu refinery fuel gas use tax rates (expires January 1, 2029 per RCW 82.32.805(1)(a))" otherwise unencoded
     cites 82.12.0203(2) "In lieu of the use tax rate provided in RCW 82.12.020, refinery fuel gas is subject to a rate of:"
-    use_refinery_fuel_gas_rate(Year) = Rate
+    use_refinery_fuel_gas_rate(from Year) = Rate
     row 2018 0.963%  cites 82.12.0203(2)(a) "0.963 percent from January 1, 2018, through December 31, 2018"
     row 2019 1.926%  cites 82.12.0203(2)(b) "1.926 percent from January 1, 2019, through December 31, 2019"
     row 2020 2.889%  cites 82.12.0203(2)(c) "2.889 percent from January 1, 2020, through December 31, 2020"
-    row 2021 3.852%  cites 82.12.0203(2)(d) "3.852 percent from January 1, 2021, and thereafter."
-    row 2022 3.852%
-    row 2023 3.852%
-    row 2024 3.852%
-    row 2025 3.852%
-    row 2026 3.852%
-    row 2027 3.852%
-    row 2028 3.852%
+    row 2021..2028 3.852%  cites 82.12.0203(2)(d) "3.852 percent from January 1, 2021, and thereafter."
 
 rule 82.12.0203(2)-tax "refinery fuel gas use tax before credits"
     cites 82.12.0203(2) "refinery fuel gas is subject to a rate of"
@@ -450,8 +429,8 @@ rule 82.12.020-before-credit "total use tax before out-of-state credit for non-e
     use_tax_before_credit(U) = Base + Add + Lux
     when
         use_base_state_tax(U) = Base
-        Add = sum of use_additional_state_tax(U)
-        Lux = sum of use_luxury_vehicle_tax(U)
+        use_additional_state_tax(U) = Add
+        use_luxury_vehicle_tax(U) = Lux
 
 rule 82.12-exempt-zero "exempt use owes $0 tax before credit"
     cites 82.12.020(2)(b) "the provisions of this chapter do not apply"
@@ -476,4 +455,4 @@ rule 82.12-net "net Washington state use tax due after credit for taxes paid to 
     wa_use_tax(U) = max($0, Tax - Cred)
     when
         use_tax_before_credit(U) = Tax
-        Cred = sum of use_other_jurisdiction_credit(U)
+        use_other_jurisdiction_credit(U) = Cred
