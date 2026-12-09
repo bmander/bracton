@@ -786,6 +786,26 @@ mod tables_after_2025 {
     }
 
     #[test]
+    fn no_tax_on_a_table_with_a_bracket_unknown() {
+        deep(|| {
+            // without the CPI for 1993, the 36- and 39.6-percent brackets have no start: the rates of
+            // the others alone are not the tax
+            let cpi: Vec<Ev> = [(1992, "140"), (2002, "180"), (2012, "228"), (2016, "240")].iter()
+                .flat_map(|(year, value)| index("consumer_price_index", *year, value)).collect();
+            let chained = events![index("chained_consumer_price_index", 2016, "138"), index("chained_consumer_price_index", 2025, "150")];
+            let estate = events![ev("fox", "estate(fox)"), ev("fox", "income_item(fox, 2026, interest, savings) = $12,000"),
+                                 ev("fox", "deductions_allowed(fox, 2026) = $2,000")];
+            let mut m = run_model(&events![cpi, chained, estate]);
+            assert_eq!(value(&mut m, "bracket_min", &[int(2026), s("e"), int(4)]), NOTHING);
+            assert!(matches!(value(&mut m, "bracket_min", &[int(2026), s("e"), int(2)]), Holds::Value(_)));
+            assert_eq!(of(&mut m, "taxable_income", "fox", 2026), d("10000"));
+            assert_eq!(of_more(&mut m, "tax_at_rates", "fox", 2026, &[s("taxable_income")]), NOTHING);
+            let mut m = set_up();
+            assert_eq!(of_more(&mut m, "tax_at_rates", "fox", 2026, &[s("taxable_income")]), d("2332.50"));
+        })
+    }
+
+    #[test]
     fn the_brackets() {
         deep(|| {
             let mut m = set_up();

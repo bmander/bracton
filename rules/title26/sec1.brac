@@ -610,13 +610,17 @@ rule bracket-over "each bracket's rate, by the amount it starts over"
 # at the foot of the bracket plus its percentage of the excess. That is each bracket's percentage of
 # the part of the amount in it, and is worked out so; the amounts of tax at the foot of each
 # bracket (`bracket_base`) are not read. Every one of them printed in (a) to (e) and (j)(2) is the
-# tax on the brackets below it at their rates. It is worked out for a year whose table is.
+# tax on the brackets below it at their rates. It is worked out for a year whose table is, every
+# bracket of it: where a year's records leave a bracket's start unknown, the rates of the others
+# alone would not be the tax.
 rule tax-at-rates "each bracket's percentage of the part of the amount over where it starts and not over where the next does"
     tax_at_rates(T, Y, Which) = Tax
     when
         figured_on(T, Y, Which) = X
         table_for(T, Y) = Tab
         bracket_min(Y, Tab, 1) = _
+        Starts = count of bracket_min(Y, Tab, _)
+        Starts = count of bracket_rate(Y, Tab, _)
         Tax = marginal of rate_over(Y, Tab, Over) by Over at X
 
 # ---- (h): the maximum capital gains rate
