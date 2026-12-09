@@ -130,10 +130,12 @@ fact gain_from_may_6(Taxpayer, Year) = Amount
     "net capital gain, taking into account only gain or loss properly taken into account for the portion of the taxable year on or after May 6, 2003, without collectibles gain or loss, gain described in section 1(h)(6)(A)(i), and section 1202 gain"
     attested by Taxpayer
     defined in PL108-27.301(c)
+    otherwise $0
 fact five_year_gain_before(Taxpayer, Year) = Amount
     "qualified 5-year gain (former section 1(h)(9)) properly taken into account for the portion of the taxable year before May 6, 2003"
     attested by Taxpayer
     defined in 1(h)(9)
+    otherwise $0
 
 rule PL108-27.301(c)-year "a taxable year which includes May 6, 2003: one that begins on or before it and ends on or after it"
     cites PL108-27.301(c) "in the case of a taxable year which includes May 6, 2003"
@@ -149,24 +151,24 @@ rule PL108-27.301(c)(5) "qualified dividend income counts as gain taken into acc
     later_gain(T, Y) = Gain + Dividends
     when
         includes_may_6_2003(T, Y)
-        Gain = sum of gain_from_may_6(T, Y)
-        Dividends = sum of qualified_dividend_income(T, Y)
+        gain_from_may_6(T, Y) = Gain
+        qualified_dividend_income(T, Y) = Dividends
 
 rule PL108-27.301(c)(1)(A) "of what subparagraph (B) taxes, the later gain is taxed at 5 percent"
     cites PL108-27.301(c) "in the case of a taxable year which includes May 6, 2003"
     cites PL108-27.301(c) "5 percent of the lesser of"
-    in_2003_at_5(T, Y) = min(Later + $0, Under)
+    in_2003_at_5(T, Y) = min(Later, Under)
     when
         later_gain(T, Y) = Later
         taxed_under_b(T, Y) = Under
 
 rule PL108-27.301(c)(1)(B) "then the 5-year gain of before May 6, at 8 percent"
     cites PL108-27.301(c) "8 percent of the lesser of"
-    in_2003_at_8(T, Y) = min(Five + $0, max($0, Under - At5))
+    in_2003_at_8(T, Y) = min(Five, max($0, Under - At5))
     when
         in_2003_at_5(T, Y) = At5
         taxed_under_b(T, Y) = Under
-        Five = sum of five_year_gain_before(T, Y)
+        five_year_gain_before(T, Y) = Five
 
 rule PL108-27.301(c)(1)(C) "and the rest at 10 percent"
     cites PL108-27.301(c) "10 percent of the excess (if any) of"
