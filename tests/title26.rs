@@ -181,6 +181,14 @@ mod capital_gains {
             assert_eq!(of(&mut m, "at_15_percent", "ana", 1993), d("40000"));
             assert_eq!(of_more(&mut m, "tax_at_rates", "ana", 1993, &[s("taxable_income")]), d("26522"));
             assert_eq!(of(&mut m, "tax_before_g", "ana", 1993), d("20122"));
+            // what is not stated is nothing, and the proof says so
+            let args = [s("ana"), int(1993)];
+            let c = m.cell("tax_before_g", &args).unwrap();
+            let w = m.winner(&c).unwrap();
+            bracton::proof::verify(&mut m, w).unwrap();
+            let lines = bracton::proof::render(&mut m, bracton::proof::Of::Inst(w));
+            assert!(lines.iter().any(|l| l.trim() == "qualified_dividend_income(ana, 1993) = $0.00    [nothing stated: the value otherwise]"),
+                    "{:#?}", lines);
         })
     }
 
@@ -359,6 +367,85 @@ mod what_is_settled {
             let mut m = run_model(&events![single("ana", "20,000", 1993), ev("ana", "spouse_at_close(ana, 1993)"),
                                            ev("ana", "joint_return(ana, 1993)"), ev("ana", "estate(ana)")]);
             assert_eq!(of(&mut m, "table_for", "ana", 1993), UNDECIDED);
+        })
+    }
+}
+
+/// The tables printed in (a) to (e) and in (j)(2) give an amount of tax at the foot of each bracket;
+/// the tax is worked out as each rate on its part of the amount, and comes to the same there.
+mod printed_tables {
+    use super::*;
+    use bracton::proof::{render, verify, Of};
+
+    /// One whose taxable income for the year is the amount, figured on the table.
+    fn on_table(who: &str, table: &str, amount: &str, year: i32) -> Vec<Ev> {
+        match table {
+            "a" if year == 2018 => {
+                let agi = grouped(&(amount.replace(',', "").parse::<i64>().unwrap() + 24000).to_string());
+                events![ev(who, &format!("spouse_at_close({who}, {year})")), ev(who, &format!("joint_return({who}, {year})")),
+                        ev(who, &format!("income_item({who}, {year}, compensation, wages) = ${agi}"))]
+            }
+            "a" => events![ev(who, &format!("spouse_at_close({who}, {year})")), ev(who, &format!("joint_return({who}, {year})")),
+                           income(who, amount, year)],
+            "c" => single(who, amount, year),
+            "d" => events![ev(who, &format!("spouse_at_close({who}, {year})")), income(who, amount, year)],
+            _ => events![ev(who, &format!("estate({who})")),
+                         ev(who, &format!("income_item({who}, {year}, interest, savings) = ${amount}")),
+                         ev(who, &format!("deductions_allowed({who}, {year}) = $0"))],
+        }
+    }
+
+    fn feet(year: i32) -> Vec<(String, i64, String)> {
+        let mut m = run_model(&[]);
+        let mut out = vec![];
+        for table in ["a", "c", "d", "e"] {
+            for n in 1.. {
+                match value(&mut m, "bracket_min", &[int(year as i64), s(table), int(n)]) {
+                    Holds::Value(v) => out.push((table.to_string(), n,
+                        v.to_string().trim_start_matches('$').trim_end_matches(".00").to_string())),
+                    _ => break,
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn the_tax_at_the_foot_of_each_bracket() {
+        deep(|| {
+            for year in [1993, 2018] {
+                let feet = feet(year);
+                assert_eq!(feet.len(), if year == 1993 { 20 } else { 25 });
+                let who = |table: &str, n: i64| format!("{table}{n}");
+                let all: Vec<Ev> = feet.iter().flat_map(|(table, n, foot)| on_table(&who(table, *n), table, foot, year)).collect();
+                let mut m = run_model(&all);
+                for (table, n, foot) in &feet {
+                    let who = who(table, *n);
+                    assert_eq!(of(&mut m, "taxable_income", &who, year as i64), d(&foot.replace(',', "")), "{}", who);
+                    let base = value(&mut m, "bracket_base", &[int(year as i64), s(table), int(*n)]);
+                    assert!(matches!(base, Holds::Value(_)), "{} {}", who, year);
+                    assert_eq!(of_more(&mut m, "tax_at_rates", &who, year as i64, &[s("taxable_income")]), base,
+                               "{} {}", who, year);
+                }
+            }
+        })
+    }
+
+    #[test]
+    fn each_rate_on_its_part() {
+        deep(|| {
+            // $20,165, plus 31% of the excess over $89,150
+            let mut m = run_model(&parks(1993));
+            let args = [s("the_parks"), int(1993), s("taxable_income")];
+            assert_eq!(value(&mut m, "tax_at_rates", &args), d("23528.50"));
+            let c = m.cell("tax_at_rates", &args).unwrap();
+            let w = m.winner(&c).unwrap();
+            verify(&mut m, w).unwrap();
+            let parts: Vec<String> = render(&mut m, Of::Inst(w)).iter().map(|l| l.trim().to_string())
+                .filter(|l| l.contains(" above ")).collect();
+            assert_eq!(parts, ["$36,900.00 above $0.00 at 0.15 = $5,535.00",
+                               "$52,250.00 above $36,900.00 at 0.28 = $14,630.00",
+                               "$10,850.00 above $89,150.00 at 0.31 = $3,363.50"]);
         })
     }
 }
