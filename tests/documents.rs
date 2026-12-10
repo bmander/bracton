@@ -346,8 +346,8 @@ fn check_sets_each_cite_beside_the_text_kept() {
             "       1 cite a subdivision the section does not have",
             "       1 quote words found in the section, not at the subdivision cited",
             "       1 quote words not in the section's text as kept (a table or a note, perhaps)",
-            "       3 cite a section whose text is not kept in documents/",
-            "       3 cite what no text is kept of: another edition, another document, a whole document",
+            "       3 quote a section whose text is not kept in documents/",
+            "       3 cite what no text is kept of, quoting nothing of it, or another edition or document",
         ], "{}", out);
     })
 }

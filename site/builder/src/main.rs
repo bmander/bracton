@@ -461,8 +461,10 @@ struct Passage {
     wash: Vec<Json>,
 }
 
+/// A cite's link: to a passage printed, or, for law the site does not print, to where it is published.
 struct Link {
-    passage: usize, // which, of the passages in order
+    passage: Option<usize>, // which, of the passages in order
+    url: Option<String>,
     line: usize,
     phrase: Option<Vec<Json>>,
 }
@@ -496,6 +498,14 @@ fn sections(site: &Site, pdf: &Path) -> BTreeMap<String, Json> {
     text
 }
 
+/// The paragraph a cite of a place in a section is shown by: the one at that place, or, for a
+/// whole section or a subdivision with only a heading of its own, the first under it.
+fn passage_at(paras: &[Json], path: &str) -> Option<usize> {
+    let body = |x: &Json| x["h"] == 0;
+    paras.iter().position(|x| x["c"] == path && body(x))
+        .or_else(|| paras.iter().position(|x| x["c"].as_str().map(|c| c.starts_with(path)).unwrap_or(false) && body(x)))
+}
+
 fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
     let files: Vec<cites::File> = parallel(&site.rules.keys().collect::<Vec<_>>(), |f| cites::cited(&site.root, &site.root.join(f)))
         .into_iter().map(|f| f.unwrap_or_else(|e| fail(e))).collect();
@@ -515,9 +525,14 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
             _ => f.noted.clone(),
         }
     };
+    // A cite names law the site does not print where it is of another document or edition, or
+    // where it quotes nothing of a section whose text was not fetched: it points there.
+    let pointer = |c: &cites::Cite| -> bool {
+        c.outside || (c.words.is_empty() && !place_re.captures(&c.place).map(|m| text.contains_key(&m[1])).unwrap_or(false))
+    };
     // the pages of each section cited, read all at once
     let cited: IndexSet<String> = files.iter()
-        .flat_map(|f| f.blocks.iter().flat_map(|b| &b.cites).filter_map(|c| section(f, &c.place)))
+        .flat_map(|f| f.blocks.iter().flat_map(|b| &b.cites).filter(|c| !pointer(c)).filter_map(|c| section(f, &c.place)))
         .filter(|number| text.contains_key(number)).collect();
     let cited: Vec<String> = cited.into_iter().collect();
     let read_printed = parallel(&cited, |number| {
@@ -534,6 +549,11 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
             let mut links = vec![];
             for cite in &block.cites {
                 let (place, words) = (cite.place.as_str(), cite.words.as_str());
+                if pointer(cite) {
+                    let url = Some(cite.url.clone()).filter(|u| !u.is_empty());
+                    links.push(Link { passage: None, url, line: cite.line, phrase: None });
+                    continue;
+                }
                 let at_where = format!("{}:{}: cites {}", f.path, block.line + cite.line, place);
                 let m = place_re.captures(place);
                 let in_text = m.as_ref().map(|m| text.contains_key(&m[1])).unwrap_or(false);
@@ -553,7 +573,7 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
                     let wash = p.rects(hit);
                     let (passage, _) = found.insert_full(key, Passage { sec: number.clone(), cite: place.to_string(), runs: vec![hit],
                                                                          head: 0, wash: wash.clone() });
-                    links.push(Link { passage, line: cite.line, phrase: Some(wash) });
+                    links.push(Link { passage: Some(passage), url: None, line: cite.line, phrase: Some(wash) });
                     continue;
                 }
                 let path = m.as_ref().unwrap()[2].to_string();
@@ -562,7 +582,7 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
                     Some(i) => i,
                     None => {
                         let paras = sec["paras"].as_array().unwrap();
-                        let Some(at) = paras.iter().position(|x| x["c"] == path.as_str() && x["h"] == 0) else {
+                        let Some(at) = passage_at(paras, &path) else {
                             fail(format!("{}: section {} has no {}", at_where, number, path))
                         };
                         let title: String = sec["title"].as_str().unwrap().chars().take(30).collect();
@@ -580,7 +600,7 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
                         found.insert_full(key, Passage { sec: number.clone(), cite: path, runs, head: head.1, wash }).0
                     }
                 };
-                let mut link = Link { passage, line: cite.line, phrase: None };
+                let mut link = Link { passage: Some(passage), url: None, line: cite.line, phrase: None };
                 if !words.is_empty() {
                     let passage = &found[passage];
                     let n = norm(words);
@@ -616,7 +636,7 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
     }
     for (_, links) in &mut out {
         for l in links.iter_mut().flatten() {
-            l.passage = rank[l.passage];
+            l.passage = l.passage.map(|p| rank[p]);
         }
     }
     let passages = order.iter().map(|&k| {
@@ -632,7 +652,12 @@ fn files_json(files: &[Linked]) -> Json {
         let blocks: Vec<Json> = f.blocks.iter().zip(links).map(|(b, ls)| {
             let links: Vec<Json> = ls.iter().map(|l| {
                 let mut m = Map::new();
-                m.insert("p".into(), json!(l.passage));
+                if let Some(p) = l.passage {
+                    m.insert("p".into(), json!(p));
+                }
+                if let Some(url) = &l.url {
+                    m.insert("url".into(), json!(url));
+                }
                 m.insert("line".into(), json!(l.line));
                 if let Some(phrase) = &l.phrase {
                     m.insert("phrase".into(), json!(phrase));
@@ -1087,6 +1112,7 @@ fn main() {
                 missing.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")));
         }
         let mut total_cites = 0usize;
+        let mut total_outside = 0usize;
         let mut total_passages = 0usize;
         for site in &mut editions {
             site.rules.retain(|f, _| wanted.contains(f));
@@ -1097,9 +1123,10 @@ fn main() {
             let (files, passages) = located(site, &pdf);
             let cites: usize = files.iter().flat_map(|(_, ls)| ls).map(|l| l.len()).sum();
             total_cites += cites;
+            total_outside += files.iter().flat_map(|(_, ls)| ls).flatten().filter(|l| l.passage.is_none()).count();
             total_passages += passages.len();
         }
-        println!("{} cites, {} passages, all found as printed", total_cites, total_passages);
+        println!("{} cites ({} of law printed elsewhere), {} passages, all found as printed", total_cites, total_outside, total_passages);
         return;
     }
 
@@ -1147,4 +1174,21 @@ fn main() {
     std::fs::create_dir_all(top.join("primer")).unwrap();
     let up = |name: &str| format!("../{}", icon(name));
     write(&top.join("primer").join("index.html"), landing::primer(&read(&root.join("primer.md")), &up("favicon.svg"), &up("favicon.png"), &states));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cite_is_shown_by_its_paragraph_or_the_first_under_it() {
+        let paras: Vec<Json> = [("(a)", 1), ("(a)", 0), ("(a)(1)", 0), ("(b)", 1), ("(b)(1)", 1), ("(b)(1)(A)", 0), ("(10)", 0)]
+            .iter().map(|(c, h)| json!({"c": c, "h": h, "t": ""})).collect();
+        assert_eq!(passage_at(&paras, "(a)"), Some(1)); // its own body, not its heading
+        assert_eq!(passage_at(&paras, "(a)(1)"), Some(2));
+        assert_eq!(passage_at(&paras, ""), Some(1)); // the whole section: its first body
+        assert_eq!(passage_at(&paras, "(b)"), Some(5)); // only headings of its own
+        assert_eq!(passage_at(&paras, "(1)"), None); // (10) is not under (1)
+        assert_eq!(passage_at(&paras, "(c)"), None);
+    }
 }

@@ -78,7 +78,9 @@
     b.lines = b.code.split('\n');
     b.passages = [];
     for (const link of b.links) {
-      link.passage = passages[link.p];
+      // a link to law the site does not print has no passage, only where the law is published
+      link.passage = link.p === undefined ? null : passages[link.p];
+      if (!link.passage) continue;
       if (!b.passages.includes(link.passage)) b.passages.push(link.passage);
       if (!link.passage.blocks.includes(b.id)) link.passage.blocks.push(b.id);
       // the words a cite quotes, on whatever page they are printed: a passage that runs over a
@@ -524,6 +526,7 @@
     /** The sheet and the block on it where a cite is written: the one pointed at, or the one beside the words. */
     function writtenAt(link) {
       if (lit.lead && lit.lead.lead.link === link) return lit.lead;
+      if (!link.passage) return null;
       for (const sheet of sheets.get(link.passage.slot) || [])
         for (const item of sheet.blocks) if (item.block.links.includes(link)) return { sheet, item };
       return null;
@@ -531,7 +534,7 @@
     const leadOf = (item, link) => item.block.leads[link.line].find(l => l.link === link) || { from: 0 };
     /** The ends of a cite's thread on the plane: the words on the page, and the line on the sheet. */
     function ends(link) {
-      const at = writtenAt(link);
+      const at = link.passage && writtenAt(link);
       if (!at) return null;
       const r = (link.phrase || link.passage.wash)[0], spot = placeOf(at.item, link.line, leadOf(at.item, link).from);
       return { words: { x: xs[r[0]] + r[1] + r[3] + 3, y: ys[r[0]] + r[2] + r[4] / 2 },
@@ -791,7 +794,7 @@
       ctx.fillStyle = colors.mark; ctx.fill(marked);
       // a cite that quotes no words lights the paragraph it names, while it is pointed at
       const strong = new Path2D();
-      for (const link of lit.links) if (!link.phrase)
+      for (const link of lit.links) if (!link.phrase && link.passage)
         for (const r of link.passage.wash) strong.rect(sx(xs[r[0]] + r[1]), sy(ys[r[0]] + r[2]), r[3] * k, r[4] * k);
       ctx.fillStyle = colors['wash-strong']; ctx.fill(strong);
       if (found.on.size) searched(seen, k, w, cx, cy, reading);
@@ -1919,6 +1922,10 @@
         if (!u.lead.defines && elsewhere.length === 1) return visitBlock(elsewhere[0].block, elsewhere[0].line);
         if (plane.onnames) plane.onnames(namesOf(name, u), mx, my);
         else if (defined.length) visitBlock(defined.find(b => b !== here) || defined[0]);
+        return;
+      }
+      if (u.lead && !u.lead.link.passage) {     // a cite of law not printed here, to where it is published
+        if (u.lead.link.url) window.open(u.lead.link.url, '_blank', 'noopener');
         return;
       }
       if (u.lead) {                             // a cite, to the words it quotes

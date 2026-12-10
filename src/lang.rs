@@ -632,21 +632,16 @@ impl Program {
     }
 
     /// Each cite of the main file checked against the text the project keeps of the place it
-    /// names: a table's cites, each row's, once. A fact defined in a section whose text is not
-    /// kept is not checked: that is law not encoded yet, and not read for the site either.
+    /// names: a table's cites, each row's, once.
     pub fn check_cites(&self) -> Vec<(&Cite, cite::Found, String)> {
         let main = self.sources.len() - 1;
         let Some(root) = self.sources[main].root.as_ref() else { return vec![] };
-        let defining: HashSet<*const Cite> = self.facts.values().flat_map(|d| &d.defined_at).map(|c| c as *const Cite).collect();
         let cites = self.all_cites().filter(|c| c.ruleset == main);
         let mut seen = HashSet::new();
         let mut out = vec![];
         for c in cites {
             if seen.insert((c.where_.line, &c.document, &c.place, &c.words)) {
-                let (mut found, mut text) = cite::check(self.cite_place(c).as_ref(), root, &c.words);
-                if found == cite::Found::NoSection && defining.contains(&(c as *const Cite)) {
-                    (found, text) = (cite::Found::Unchecked, String::new());
-                }
+                let (found, text) = cite::check(self.cite_place(c).as_ref(), root, &c.words);
                 out.push((c, found, text));
             }
         }

@@ -532,7 +532,7 @@ pub enum Found {
     Elsewhere,
     /// the words are not in the section's text as kept: perhaps in a table or a note it does not keep
     NotInText,
-    /// the project keeps no text of that section
+    /// the project keeps no text of the section whose words a cite quotes
     NoSection,
     /// nothing to check against: a document or edition whose text is not kept, a public law as
     /// the notes set it out, a document as a whole
@@ -546,8 +546,8 @@ impl Found {
             Found::NoSubdivision => "cite a subdivision the section does not have",
             Found::Elsewhere => "quote words found in the section, not at the subdivision cited",
             Found::NotInText => "quote words not in the section's text as kept (a table or a note, perhaps)",
-            Found::NoSection => "cite a section whose text is not kept in documents/",
-            Found::Unchecked => "cite what no text is kept of: another edition, another document, a whole document",
+            Found::NoSection => "quote a section whose text is not kept in documents/",
+            Found::Unchecked => "cite what no text is kept of, quoting nothing of it, or another edition or document",
         }
     }
 }
@@ -593,6 +593,10 @@ pub fn check(place: Option<&Place>, root: &Path, words: &str) -> (Found, String)
     let Some(kept) = indexed(root, &p.code, &edition.name, &address.section) else { return unchecked };
     let shown = format!("{}@{} {}", p.code, edition.name, address.section);
     let Some(section) = kept else {
+        // a place named without words points at law; only words quoted from it need its text
+        if norm(words).is_empty() {
+            return unchecked;
+        }
         return (Found::NoSection, format!("{} is not kept in {}", shown, DIRECTORY));
     };
     let at = under(&section, &address.path);
