@@ -602,6 +602,24 @@ impl Program {
         self.label_place(c.ruleset, &c.place)
     }
 
+    /// Each cite of the main file checked against the text the project keeps of the place it
+    /// names: a table's cites, each row's, once.
+    pub fn check_cites(&self) -> Vec<(&Cite, cite::Found, String)> {
+        let main = self.sources.len() - 1;
+        let Some(root) = self.sources[main].root.as_ref() else { return vec![] };
+        let cites = self.rules.iter().flat_map(|r| &r.cites).chain(self.contradictions.iter().flat_map(|c| &c.cites))
+            .filter(|c| c.ruleset == main);
+        let mut seen = HashSet::new();
+        let mut out = vec![];
+        for c in cites {
+            if seen.insert((c.where_.line, &c.document, &c.place, &c.words)) {
+                let (found, text) = cite::check(self.cite_place(c).as_ref(), root, &c.words);
+                out.push((c, found, text));
+            }
+        }
+        out
+    }
+
     /// Where the place one of a file's labels names is published, or "" where nothing says.
     pub fn published(&self, ruleset: usize, label: &str) -> String {
         self.label_place(ruleset, label).map(|p| p.url()).unwrap_or_default()

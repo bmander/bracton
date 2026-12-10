@@ -210,3 +210,40 @@ fn every_document_in_the_project_is_read() {
         assert!(work.noted || work.edition("").is_some(), "{} has no default edition", code);
     }
 }
+
+/// Section 207 of the 2024 edition, as documents/ keeps its text.
+const S207: &str = r#"{"section": "207", "title": "Maximum hours", "paras": [
+ {"c": "(a)", "i": 0, "h": 1, "t": "(a) Employees engaged in interstate commerce"},
+ {"c": "(a)(1)", "i": 1, "h": 0, "t": "(1) a rate not less than one and one-half times the regular rate"},
+ {"c": "(b)", "i": 0, "h": 0, "t": "(b) Something bona fide executive, weekly."}]}"#;
+
+#[test]
+fn check_sets_each_cite_beside_the_text_kept() {
+    deep(|| {
+        let files = Files::new();
+        project(&files);
+        files.write("documents/USC29/2024/207.json", S207);
+        let rules = RULES.replace("    cites USC29 213(a)(1) \"bona fide executive\"\n",
+                                  "    cites USC29 207(b) \"one and one-half\"\n    cites USC29 207(c)\n    cites USC29 207(a) \"double time\"\n    cites USC29 213(a)(1) \"bona fide executive\"\n");
+        let path = files.write("law.brac", &rules);
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let argv: Vec<String> = vec!["check".into(), path.to_str().unwrap().into()];
+        let code = bracton::cli::main(&argv, &mut out, &mut err);
+        let out = String::from_utf8(out).unwrap();
+        assert_eq!(code, 1, "{}", out);
+        let lines: Vec<&str> = out.lines().collect();
+        assert_eq!(lines, [
+            "law.brac:10: USC29@2024 207 has no (c)",
+            "law.brac:9: USC29@2024 207 says 'one and one-half', but not at (b)",
+            "law.brac:11: USC29@2024 207 does not say 'double time' in the text kept of it",
+            "law.brac:12: USC29@2024 213 is not kept in documents",
+            "10 cites in 1 files:",
+            "       1 found where they cite",
+            "       1 cite a subdivision the section does not have",
+            "       1 quote words found in the section, not at the subdivision cited",
+            "       1 quote words not in the section's text as kept (a table or a note, perhaps)",
+            "       1 cite a section whose text is not kept in documents/",
+            "       5 cite what no text is kept of: a public law, another edition, a whole document",
+        ], "{}", out);
+    })
+}

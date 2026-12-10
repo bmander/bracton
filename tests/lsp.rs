@@ -354,3 +354,41 @@ fn changes_with_more_behind_them_are_checked_once() {
         assert_eq!(said_now[0]["params"]["diagnostics"][0]["message"].as_str().unwrap().matches("Dy").count(), 1);
     })
 }
+
+/// Section 2 of the law, as documents/ keeps its text.
+const SECTION: &str = r#"{"section": "2", "title": "Sundays", "paras": [
+ {"c": "(a)", "i": 0, "h": 0, "t": "(a) Nothing is paid for work on a Sunday."},
+ {"c": "(a)(1)", "i": 1, "h": 0, "t": "(1) Easter is a Sunday."},
+ {"c": "(b)", "i": 0, "h": 0, "t": "(b) A holiday is not a Sunday."}]}"#;
+
+#[test]
+fn what_the_text_kept_does_not_bear_out_is_a_warning() {
+    deep(|| {
+        let mut e = Editor::new();
+        e._files.write("documents/LAW/now/2.json", SECTION);
+        let law = e.law.clone();
+        let cites = "    cites 2(a) \"work on a Sunday\"\n    cites 2(b) \"work on a Sunday\"\n    cites 2(c)\n    cites 2(b) \"a fortnight\"\n    cites 3\n";
+        let text = LAW.replace("    overrides 1\n", &format!("    overrides 1\n{}", cites));
+        let said_now = e.open(&law, Some(&text));
+        let found: Vec<(i64, i64, String)> = said_now["law.brac"].as_array().unwrap().iter()
+            .map(|d| (d["severity"].as_i64().unwrap(), d["range"]["start"]["line"].as_i64().unwrap(),
+                      d["message"].as_str().unwrap().to_string())).collect();
+        assert_eq!(found, [(WARNING, 15, "LAW@now 2 says 'work on a Sunday', but not at (b)".to_string()),
+                           (WARNING, 16, "LAW@now 2 has no (c)".to_string()),
+                           (WARNING, 18, "LAW@now 3 is not kept in documents".to_string())]);
+    })
+}
+
+#[test]
+fn hovering_on_a_cite_shows_the_text_it_cites() {
+    deep(|| {
+        let mut e = Editor::new();
+        e._files.write("documents/LAW/now/2.json", SECTION);
+        let law = e.law.clone();
+        let text = LAW.replace("    overrides 1\n", "    overrides 1\n    cites 2(a) \"work on a Sunday\"\n");
+        e.open(&law, Some(&text));
+        let found = e.ask("textDocument/hover", &law, json!({"position": at(&text, "2(a) \"", 1)}));
+        let value = found["contents"]["value"].as_str().unwrap();
+        assert_eq!(value, "[**LAW 2(a)**](https://example.org/law#2)\n\n(a) Nothing is paid for work on a Sunday.\n\n(1) Easter is a Sunday.");
+    })
+}

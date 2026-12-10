@@ -1049,6 +1049,14 @@ member's: `documents/PL.toml` with `family = '\d+-\d+'` makes `PL114-113` a docu
 `noted = true`, a member is published as set out in the notes of the section the citing file is
 about, and needs no editions of its own.
 
+What a section says may be kept beside its document, one file to a section and edition:
+`documents/USC26/2024/62.json` is section 62 of the 2024 edition, its paragraphs each with the
+subdivision it is in (`"c": "(a)(2)(B)"`), its depth, whether it is a heading, and its text. These
+are written from the printed code, not by hand (`cargo run --release -p site-build -- --index`;
+with `--check`, compared instead), and only for the sections the rules cite. With them,
+`bracton check` sets each cite beside the text, an editor shows it on hover, and a cite of a
+subdivision the section does not have, or of words found elsewhere in it, is a warning.
+
 ## Values
 
 | Written | Is | Notes |
@@ -1415,6 +1423,7 @@ CSV file.
 | `bracton audit FILE` | rechecks each proof and shows how its facts are attested |
 | `bracton reconcile OURS THEIRS` | shows where two ledgers diverge |
 | `bracton cases FILE_OR_DIR ...` | runs the cases; `--jobs N` runs them in parallel |
+| `bracton check FILE_OR_DIR ...` | sets each cite beside the text `documents/` keeps of the place it names; fails where a cite names a subdivision or a section that text does not have |
 | `bracton serve LEDGER` | shows the same in a browser, with forms that record events and answers in the ledger |
 | `bracton lsp` | runs a language server, for editors |
 

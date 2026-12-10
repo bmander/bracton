@@ -157,7 +157,7 @@ code, rules and Director's Rules). Each rules file says which documents its labe
 and the place it is about: `document RCW 82.04`, or `document SMC 14.22` and `document SHRR`. So
 `207(a)(1)` goes to the U.S. Code at Cornell's LII, `778.113(b)` to the eCFR, `14.22.035.A` to the
 Seattle ordinance as passed (the Municipal Code itself is published only where sections have no
-stable address), `PL114-113.205(c)` to the notes of the section the file is about at govinfo. A
+stable address), `PL114-113 205(c)` to the notes of the section the file is about at govinfo. A
 rule whose label says too little has a `source` of its own. Every rule in `rules/` is linked, but
 for `settlement`, which is common sense. `explain --links` prints them, and `cargo run --release -p
 tools --bin urls -- rules` prints every rule's and cite's address, to compare before and after a
@@ -168,6 +168,15 @@ A rule can go further and quote the words it encodes: `cites "6.2 percent of the
 debts"` for words in another document, `cites USC26@2014 45P(b)(3)(A)` in another edition. A
 table's row can end with `cites 3121(a)(2)(B)`. The address of a cite opens the published page at
 those words. So far `rules/fica.brac`, `rules/fit.brac`, `rules/title26/` and `rules/wa/` cite.
+
+`documents/USC26/2024/` and `documents/RCW/2026/` keep the text of each section the rules cite,
+a paragraph at a time, each with the subdivision it is in: written from the printed code by
+`cargo run --release -p site-build -- --index`, and compared with it by `--index --check`.
+`bracton check rules` sets every cite beside that text: of 3,990, 3,460 are found where they cite,
+7 elsewhere in the section, 146 not in the text kept (most quote tables and notes it does not keep
+yet), and 377 cite what no text is kept of (public laws, other editions, WAC, Seattle). It fails
+only on a subdivision or a section the text does not have; none does. In an editor, a cite shows
+the text on hover.
 
 ## Title 26, from the start
 
@@ -391,7 +400,7 @@ only, and every request must carry a token the page was given.
 | `src/lsp.rs` | The language server, for editors |
 | `src/where_.rs` | A place in a file, and a message about it |
 | `src/project.rs`, `src/fs.rs` | `bracton.toml`, and the files that names after `use` mean |
-| `src/cite.rs` | the documents in `documents/`, how each writes its places, and where each edition publishes them |
+| `src/cite.rs` | the documents in `documents/`, how each writes its places, and where each edition publishes them, and each cite set beside the text kept of its place |
 | `src/interview.rs`, `src/form.rs` | Working a term out by asking, and the answers as a ledger |
 | `site/engine/`, `site/builder/` | The interpreter for the browser, and the build of the site |
 | `editors/` | The VS Code extension and the TextMate grammar |

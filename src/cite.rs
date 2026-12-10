@@ -459,6 +459,113 @@ pub fn fill(link: &str, system: System, address: Option<&Address>) -> String {
     out.strip_suffix('#').unwrap_or(&out).to_string()
 }
 
+/// Text as it is compared: lower case letters and digits only, so that spacing, punctuation and
+/// how a line breaks do not count.
+pub fn norm(text: &str) -> String {
+    text.to_lowercase().chars().filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit()).collect()
+}
+
+/// A section of an edition as the project keeps its text, in documents/CODE/EDITION/SECTION.json;
+/// None where it keeps none of that edition, Some(None) where it keeps the edition but not that
+/// section.
+pub fn indexed(root: &Path, code: &str, edition: &str, section: &str) -> Option<Option<serde_json::Value>> {
+    let dir = root.join(DIRECTORY).join(code).join(edition);
+    if !fs::exists(&dir) {
+        return None;
+    }
+    let text = fs::read_to_string(&dir.join(format!("{}.json", section))).ok();
+    Some(text.and_then(|t| serde_json::from_str(&t).ok()))
+}
+
+/// The paragraphs of a section at a subdivision or under it, a heading's and flush text's among
+/// them: each paragraph says the subdivision it is in.
+pub fn under<'a>(section: &'a serde_json::Value, path: &[String]) -> Vec<&'a serde_json::Value> {
+    let paras = section["paras"].as_array().map(|p| p.as_slice()).unwrap_or(&[]);
+    paras.iter().filter(|p| {
+        let (at, _) = parenthesized(p["c"].as_str().unwrap_or(""));
+        at.len() >= path.len() && at[..path.len()] == *path
+    }).collect()
+}
+
+/// The text the project keeps of a place, as markdown: a paragraph to a line, headings strong.
+/// None where it keeps none, or the place is not one it keeps text of.
+pub fn provision(place: &Place, root: &Path) -> Option<String> {
+    let (Some(edition), Some(address), false) = (place.edition, &place.address, place.work.noted) else { return None };
+    let section = indexed(root, &place.code, &edition.name, &address.section)??;
+    let at = under(&section, &address.path);
+    if at.is_empty() {
+        return None;
+    }
+    let mut out = vec![];
+    if address.path.is_empty() {
+        if let Some(title) = section["title"].as_str() {
+            out.push(title.to_string());
+        }
+    }
+    for p in at {
+        let text = p["t"].as_str().unwrap_or("");
+        out.push(if p["h"].as_u64() == Some(1) { format!("**{}**", text) } else { text.to_string() });
+    }
+    Some(out.join("\n\n"))
+}
+
+/// What checking a cite against the text found.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Found {
+    /// the words are at the place, or the place is there and no words are quoted
+    Bears,
+    /// the section has no such subdivision
+    NoSubdivision,
+    /// the words are in the section, not at the subdivision
+    Elsewhere,
+    /// the words are not in the section's text as kept: perhaps in a table or a note it does not keep
+    NotInText,
+    /// the project keeps no text of that section
+    NoSection,
+    /// nothing to check against: a document or edition whose text is not kept, a public law as
+    /// the notes set it out, a document as a whole
+    Unchecked,
+}
+
+impl Found {
+    pub fn describe(&self) -> &'static str {
+        match self {
+            Found::Bears => "found where they cite",
+            Found::NoSubdivision => "cite a subdivision the section does not have",
+            Found::Elsewhere => "quote words found in the section, not at the subdivision cited",
+            Found::NotInText => "quote words not in the section's text as kept (a table or a note, perhaps)",
+            Found::NoSection => "cite a section whose text is not kept in documents/",
+            Found::Unchecked => "cite what no text is kept of: a public law, another edition, a whole document",
+        }
+    }
+}
+
+/// A cite checked against the text the project keeps of the place it names.
+pub fn check(place: Option<&Place>, root: &Path, words: &str) -> (Found, String) {
+    let unchecked = (Found::Unchecked, String::new());
+    let Some(p) = place else { return unchecked };
+    let (Some(edition), Some(address), false) = (p.edition, &p.address, p.work.noted) else { return unchecked };
+    let Some(kept) = indexed(root, &p.code, &edition.name, &address.section) else { return unchecked };
+    let shown = format!("{}@{} {}", p.code, edition.name, address.section);
+    let Some(section) = kept else {
+        return (Found::NoSection, format!("{} is not kept in {}", shown, DIRECTORY));
+    };
+    let at = under(&section, &address.path);
+    if at.is_empty() {
+        return (Found::NoSubdivision, format!("{} has no {}", shown, p.work.system.write_path(&address.path)));
+    }
+    let n = norm(words);
+    if n.is_empty() || at.iter().map(|q| norm(q["t"].as_str().unwrap_or(""))).collect::<String>().contains(&n) {
+        return (Found::Bears, String::new());
+    }
+    let whole: String = under(&section, &[]).iter().map(|q| norm(q["t"].as_str().unwrap_or(""))).collect();
+    if whole.contains(&n) {
+        return (Found::Elsewhere, format!("{} says {}, but not at {}", shown, text::repr(words),
+            p.work.system.write_path(&address.path)));
+    }
+    (Found::NotInText, format!("{} does not say {} in the text kept of it", shown, text::repr(words)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

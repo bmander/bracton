@@ -25,7 +25,7 @@ use crate::engine::{Model, Suppose};
 use crate::lang::{self, Cited, Decl, Expr, Program, Rule};
 use crate::proof::unmet;
 use crate::where_::Where;
-use crate::{fs, names, project, text};
+use crate::{cite, fs, names, project, text};
 use indexmap::{IndexMap, IndexSet};
 use regex::Regex;
 use serde_json::{json, Map, Value as Json};
@@ -501,6 +501,7 @@ impl Server {
         }
         let mut said: Vec<(Option<Where>, String)> =
             program.warnings.iter().map(|w| (w.place.clone(), w.text.clone())).collect();
+        said.extend(unborne(&program, &path));
         let kind = program.main().kind.clone();
         if kind == "ledger" || kind == "case" {
             let p = program.clone();
@@ -604,6 +605,23 @@ impl Server {
     }
 
     fn hover(&self, params: &Json) -> Answer {
+        if let Some(doc) = self.doc_of(params)? {
+            let program = doc.program.as_ref().unwrap();
+            if let Some((c, start, end)) = self.cite_under(doc, program, params)? {
+                let Some(place) = program.cite_place(c) else { return Ok(Json::Null) };
+                let mut parts = vec![format!("**{}**", place.written())];
+                let url = place.url();
+                if !url.is_empty() {
+                    parts[0] = format!("[{}]({})", parts[0], url);
+                }
+                if let Some(text) = program.main().root.as_ref().and_then(|root| cite::provision(&place, root)) {
+                    parts.push(text);
+                }
+                let line_no = int_at(params, &["position", "line"])?;
+                return Ok(json!({"contents": {"kind": "markdown", "value": parts.join("\n\n")},
+                                 "range": span(line_no.max(0) as usize, &doc.line(line_no), start, end)}));
+            }
+        }
         let Some(u) = self.under(params)? else { return Ok(Json::Null) };
         let doc = &self.docs[&u.uri];
         let program = doc.program.as_ref().unwrap();
@@ -691,24 +709,41 @@ impl Server {
         }).collect()))
     }
 
+    /// Each line's cites in this file, in the order written, those with no address too, to pair
+    /// with what follows each `cites` on it; a table's cites are each row's, and are counted once.
+    fn cites_of<'a>(&self, doc: &Document, program: &'a lang::Program) -> HashMap<usize, IndexMap<(String, String, String), &'a lang::Cite>> {
+        let mut cites: HashMap<usize, IndexMap<(String, String, String), &lang::Cite>> = HashMap::new();
+        let all = program.rules.iter().flat_map(|r| &r.cites).chain(program.contradictions.iter().flat_map(|c| &c.cites));
+        for c in all {
+            if c.where_.path.as_deref().map(|p| p.as_path()) == Some(doc.path.as_path()) {
+                let key = (c.document.clone(), c.place.clone(), c.words.clone());
+                cites.entry(c.where_.line.saturating_sub(1)).or_default().entry(key).or_insert(c);
+            }
+        }
+        cites
+    }
+
+    /// The cite a request's position is on, and its span.
+    fn cite_under<'a>(&self, doc: &Document, program: &'a lang::Program, params: &Json) -> Result<Option<(&'a lang::Cite, usize, usize)>, String> {
+        let line_no = int_at(params, &["position", "line"])?;
+        let line = doc.line(line_no);
+        let at = from_utf16(&line, int_at(params, &["position", "character"])?);
+        let cites = self.cites_of(doc, program);
+        let Some(found) = cites.get(&(line_no.max(0) as usize)) else { return Ok(None) };
+        Ok(cited(&line).into_iter().zip(found.values()).find(|((start, end), _)| *start <= at && at <= *end)
+            .map(|((start, end), c)| (*c, start, end)))
+    }
+
     /// Each rule's label, as a link to where the law it encodes is published; each `use`, to its file.
     fn links(&self, params: &Json) -> Answer {
         let Some(doc) = self.doc_of(params)? else { return Ok(json!([])) };
         let program = doc.program.as_ref().unwrap();
         let mut out = vec![];
-        // each line's cites in the order written, those with no address too, to pair with what
-        // follows each `cites` on it; a table's cites are each row's, and are counted once
-        let mut cites: HashMap<usize, IndexMap<(String, String, String), String>> = HashMap::new();
-        let all = program.rules.iter().flat_map(|r| &r.cites).chain(program.contradictions.iter().flat_map(|c| &c.cites));
-        for c in all {
-            if c.where_.path.as_deref().map(|p| p.as_path()) == Some(doc.path.as_path()) {
-                let key = (c.document.clone(), c.place.clone(), c.words.clone());
-                cites.entry(c.where_.line.saturating_sub(1)).or_default().entry(key).or_insert_with(|| c.url(program));
-            }
-        }
+        let cites = self.cites_of(doc, program);
         for (n, line) in doc.lines().into_iter().enumerate() {
             if let Some(found) = cites.get(&n) {
-                for ((start, end), target) in cited(line).into_iter().zip(found.values()) {
+                for ((start, end), c) in cited(line).into_iter().zip(found.values()) {
+                    let target = c.url(program);
                     if !target.is_empty() {
                         out.push(json!({"range": span(n, line, start, end), "target": target}));
                     }
@@ -871,4 +906,14 @@ pub fn run() -> i32 {
             write_message(&mut out, &reply);
         }
     }
+}
+
+/// What the text the project keeps does not bear out of the cites of a file: a subdivision or a
+/// section it does not have, or words it has elsewhere in the section. Words it does not have at
+/// all are left to `bracton check`: most are in tables and notes the text does not keep.
+fn unborne(program: &Program, path: &Path) -> Vec<(Option<Where>, String)> {
+    program.check_cites().into_iter()
+        .filter(|(c, f, _)| c.where_.path.as_deref().map(|p| p.as_path()) == Some(path)
+            && matches!(f, cite::Found::NoSubdivision | cite::Found::NoSection | cite::Found::Elsewhere))
+        .map(|(c, _, text)| (Some(c.where_.clone()), text)).collect()
 }
