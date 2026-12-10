@@ -383,6 +383,18 @@ impl Printed {
         None
     }
 
+    /// Where a note names a provision of a public law, PL103-66.13201(d), by as much of it as the
+    /// note gives: for a cite of it that quotes nothing.
+    fn named(&self, place: &str) -> Option<Run> {
+        let law = re!(r"^PL(\d+)-(\d+)\.(\d+)((?:\([^)]+\))*)$").captures(place)?;
+        let parts: Vec<&str> = re!(r"\(([^)]+)\)").captures_iter(&law[4]).map(|c| c.get(1).unwrap().as_str()).collect();
+        (0..=parts.len()).rev().find_map(|keep| {
+            let pattern = format!("publ{}{}(?:[a-z0-9]{{0,60}}?[a-z])?{}{}(?![0-9])", &law[1], &law[2], &law[3], parts[..keep].concat());
+            let re = fancy_regex::Regex::new(&pattern).unwrap();
+            re.find(&self.text).ok().flatten().map(|m| (m.start(), m.end()))
+        })
+    }
+
     /// Where a paragraph is printed, as runs of letters: one run, or several where a footnote, a
     /// column or a page comes between its parts. None if less than nine tenths of it is found.
     fn aligned(&self, text: &str, start: usize) -> Option<Vec<Run>> {
@@ -527,8 +539,10 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
     };
     // A cite names law the site does not print where it is of another document or edition, or
     // where it quotes nothing of a section whose text was not fetched: it points there.
+    // A provision of a public law is found where the notes name it, words or none.
     let pointer = |c: &cites::Cite| -> bool {
-        c.outside || (c.words.is_empty() && !place_re.captures(&c.place).map(|m| text.contains_key(&m[1])).unwrap_or(false))
+        let law = c.place.starts_with("PL") && c.place.contains('.');
+        c.outside || (c.words.is_empty() && !law && !place_re.captures(&c.place).map(|m| text.contains_key(&m[1])).unwrap_or(false))
     };
     // the pages of each section cited, read all at once
     let cited: IndexSet<String> = files.iter()
@@ -565,7 +579,12 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
                 let p = &printed[&number];
                 if !in_text {
                     // a provision set out as a note under the section
-                    let hit = if words.is_empty() { None } else { p.noted(place, words) };
+                    let hit = if words.is_empty() { p.named(place) } else { p.noted(place, words) };
+                    if hit.is_none() && words.is_empty() {
+                        // named nowhere in the notes printed: where it is published
+                        links.push(Link { passage: None, url: Some(cite.url.clone()).filter(|u| !u.is_empty()), line: cite.line, phrase: None });
+                        continue;
+                    }
                     let Some(hit) = hit else {
                         fail(format!("{}: the notes under section {} do not say \"{}\"", at_where, number, words))
                     };
