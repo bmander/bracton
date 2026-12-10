@@ -470,14 +470,14 @@ rule supplemental-on
         S = sum of supplemental(E, W, P, _)
 
 rule (a)(2) "over $1,000,000 of supplemental wages in the year, 37 percent, whatever the certificate says"
-    source "https://www.ecfr.gov/current/title-26/section-31.3402(g)-1#p-31.3402(g)-1(a)(2)"
+    source CFR26 31.3402(g)-1(a)(2)
     mandatory_part(E, W, P) = max($0, Before + S - $1,000,000) - max($0, Before - $1,000,000)
     when
         supplemental_before(E, W, P) = Before
         S = sum of supplemental(E, W, P, _)
 
 rule (a)(7) "the optional flat rate of 22 percent: elected, and tax withheld from regular wages"
-    source "https://www.ecfr.gov/current/title-26/section-31.3402(g)-1#p-31.3402(g)-1(a)(7)"
+    source CFR26 31.3402(g)-1(a)(7)
     flat_on(E, W, P, Item) = A
     when
         supplemental(E, W, P, Item) = A

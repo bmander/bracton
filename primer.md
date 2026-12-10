@@ -1205,7 +1205,7 @@ rule 207(e)(2) "gifts are not regular pay"
     ...
 
 rule (a)(7) "the optional flat rate of 22 percent"
-    source "https://www.ecfr.gov/current/title-26/section-31.3402(g)-1#p-31.3402(g)-1(a)(7)"
+    source CFR26 31.3402(g)-1(a)(7)
     ...
 ```
 
@@ -1218,7 +1218,9 @@ that document. Any other label, `alone`, is about the place the first `document`
 subdivisions alone, `(b)(2)`, is about them in that place. Without a place, it is the whole of the
 first document with none (a `plain` publication), if any.
 
-A rule's own `source` takes precedence. `explain --links` prints the address under each rule, and
+A rule's own `source` takes precedence: a document and a place in it, `source USC26@2018
+45E(b)(1)` for a rule that encodes an earlier edition, or, for what no document in `documents/`
+holds, an address in quotes. `explain --links` prints the address under each rule, and
 `serve` turns each label in a proof into a link. A file outside a project has no documents, and its
 rules no addresses.
 
@@ -1279,7 +1281,7 @@ rule LABEL ["gloss"]
     [overrides LABEL ...]
     [disapplies LABEL for NAME(Args)]
     [waivable]
-    [source "ADDRESS"]
+    [source "ADDRESS" | source DOCUMENT[@EDITION] PLACE]
     [cites [PLACE] ["WORDS"]]
     NAME(Args) [= EXPR | = unencoded] [due EXPR]
     when
@@ -1332,7 +1334,7 @@ cannot all hold:
 
 ```bracton
 contradiction LABEL ["gloss"]
-    [source "ADDRESS"]
+    [source "ADDRESS" | source DOCUMENT[@EDITION] PLACE]
     [cites [PLACE] ["WORDS"]]
     when
         PREMISE

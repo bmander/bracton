@@ -332,7 +332,9 @@ pub struct Rule {
     pub waivable: bool,
     pub ruleset: usize,
     pub where_: Where,
-    pub source: String,   // where the text it encodes is published, if its documents do not say
+    /// where the text it encodes is published, if its label does not say: an address, or a
+    /// document and a place in it, `USC26@2018 45E(b)(1)`
+    pub source: String,
     pub cites: Vec<Cite>, // the words it takes from that text
 }
 
@@ -345,8 +347,11 @@ pub trait Cited {
 
     /// The published text this encodes: its own source, or where its label's place is published.
     fn url(&self, program: &Program) -> String {
-        if !self.source().is_empty() {
+        if is_http(self.source()) {
             return self.source().to_string();
+        }
+        if let Some(c) = source_cite(self.source(), self.ruleset(), &Where::words("its source")) {
+            return c.url(program);
         }
         let own = self.label().split_once('/').map(|x| x.1).unwrap_or("");
         program.published(self.ruleset(), own)
@@ -1495,7 +1500,11 @@ fn parse_document(block: &[Line], index: usize, program: &mut Program) -> LResul
 /// That each document a file's cites name is one its project has, in an edition it has, and that
 /// the place is written as the document writes its places.
 fn check_cites(program: &mut Program, index: usize) -> LResult<()> {
-    let cites: Vec<Cite> = program.all_cites().filter(|c| c.ruleset == index && !c.document.is_empty()).cloned().collect();
+    let sources = program.rules.iter().map(|r| (&r.source, &r.where_, r.ruleset))
+        .chain(program.contradictions.iter().map(|c| (&c.source, &c.where_, c.ruleset)))
+        .filter(|(_, _, r)| *r == index).filter_map(|(s, w, _)| source_cite(s, index, w));
+    let cites: Vec<Cite> = program.all_cites().filter(|c| c.ruleset == index && !c.document.is_empty()).cloned()
+        .chain(sources.collect::<Vec<_>>()).collect();
     if cites.is_empty() {
         return Ok(());
     }
@@ -2102,14 +2111,34 @@ fn parse_labelled(block: &[Line], kind: &str) -> LResult<(String, String)> {
 }
 
 /// `source "ADDRESS"`: where the text is published, if its documents do not say.
+/// source "URL", or source DOCUMENT[@EDITION] PLACE: where the text a rule encodes is published,
+/// where its label does not say.
 fn parse_source(line: &Line) -> LResult<String> {
-    let mut t = Tokens::new(rest(&line.text), &line.where_, false)?;
+    let text = rest(&line.text);
+    if !text.starts_with('"') {
+        let words = text::split(text);
+        return match &words[..] {
+            [d, p] if cite::looks_like_code(d) => Ok(format!("{} {}", names::normal(d), names::normal(p))),
+            _ => Err(LangError::at(&line.where_, "a source is an http or https address in quotes, or a \
+                document and a place in it: source USC26@2018 45E(b)(1)")),
+        };
+    }
+    let mut t = Tokens::new(text, &line.where_, false)?;
     let address = parse_string(&mut t)?;
     t.end()?;
     if !is_http(&address) {
         return Err(LangError::at(&line.where_, "a source is an http or https address"));
     }
     Ok(address)
+}
+
+/// A source that names a document and a place in it, as a cite of them without words.
+pub fn source_cite(source: &str, ruleset: usize, where_: &Where) -> Option<Cite> {
+    if source.is_empty() || is_http(source) {
+        return None;
+    }
+    let (document, place) = source.split_once(' ')?;
+    Some(Cite { document: document.to_string(), place: place.to_string(), words: String::new(), ruleset, where_: where_.clone() })
 }
 
 fn parse_rule(block: &[Line], index: usize, program: &mut Program) -> LResult<()> {

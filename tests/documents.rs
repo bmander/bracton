@@ -188,6 +188,24 @@ fn declarations_cite_and_are_defined_in_places() {
 }
 
 #[test]
+fn a_source_names_a_place_in_a_document() {
+    let files = Files::new();
+    project(&files);
+    let rules = RULES.replace("rule alone\n", "rule alone\n    source USC29@2018 207(e)\n")
+        .replace("rule (e)(2)\n", "rule (e)(2)\n    source CFR29 778.113(b)\n");
+    let program = load(&files, &rules).unwrap_or_else(|e| panic!("{}", e));
+    assert_eq!(url(&program, "alone"), "https://www.govinfo.gov/link/uscode/29/207?type=usc&year=2018&link-type=html");
+    assert_eq!(url(&program, "(e)(2)"), "https://www.ecfr.gov/current/title-29/section-778.113#p-778.113(b)");
+    let refused = |rules: &str, saying: &str| match load(&files, rules) {
+        Ok(_) => panic!("not refused, expected {:?}:\n{}", saying, rules),
+        Err(e) => matches(&e, saying),
+    };
+    refused(&RULES.replace("rule alone\n", "rule alone\n    source USC26 62\n"), "cites USC26: there is no such document");
+    refused(&RULES.replace("rule alone\n", "rule alone\n    source USC29 207 213\n"), "a source is an http or https address in quotes, or a document");
+    refused(&RULES.replace("rule alone\n", "rule alone\n    source \"ftp://law\"\n"), "a source is an http or https address");
+}
+
+#[test]
 fn documents_refused() {
     let files = Files::new();
     project(&files);

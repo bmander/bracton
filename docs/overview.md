@@ -158,8 +158,9 @@ and the place it is about: `document RCW 82.04`, or `document SMC 14.22` and `do
 `207(a)(1)` goes to the U.S. Code at Cornell's LII, `778.113(b)` to the eCFR, `14.22.035.A` to the
 Seattle ordinance as passed (the Municipal Code itself is published only where sections have no
 stable address), `PL114-113 205(c)` to the notes of the section the file is about at govinfo. A
-rule whose label says too little has a `source` of its own. Every rule in `rules/` is linked, but
-for `settlement`, which is common sense. `explain --links` prints them, and `cargo run --release -p
+rule whose label says too little has a `source` of its own, a place in a document such as `source
+USC26@2018 45E(b)(1)` or `source RCW@2023 84.36.381(5)(a)` for law as it stood. Every rule in
+`rules/` is linked, but for `settlement`, which is common sense. `explain --links` prints them, and `cargo run --release -p
 tools --bin urls -- rules` prints every rule's and cite's address, to compare before and after a
 change to the documents.
 
