@@ -19,9 +19,8 @@ public sec45O "Agricultural chemicals security credit: 26 U.S.C. 45O (United Sta
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45O"
+document USC26 45O
+document PL 38                # the public laws it cites, as the notes under section 38 set them out
 
 types Taxpayer: party, Item: symbol, Facility: symbol, Year: number, Amount: USD, Day: date
 
@@ -42,7 +41,7 @@ term facility_credit_45O(Taxpayer, Year, Facility) = Amount over Year
 
 rule in-years "an expenditure paid or incurred after June 18, 2008 and before 2013"
     cites 45O(i) "This section shall not apply to any amount paid or incurred after December 31, 2012"
-    cites PL110-246.15343(e) "shall apply to amounts paid or incurred after the date of the enactment of this Act [June 18, 2008]"
+    cites PL110-246 15343(e) "shall apply to amounts paid or incurred after the date of the enactment of this Act [June 18, 2008]"
     item_45O(T, Y, F, I) = Amount
     when
         eligible_agricultural_business(T)

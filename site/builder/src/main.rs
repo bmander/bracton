@@ -32,6 +32,7 @@ fn compiled(cell: &'static std::sync::OnceLock<regex::Regex>, pattern: &str) -> 
 }
 
 mod cites;
+mod index;
 mod landing;
 mod markdown;
 mod rcw;
@@ -75,11 +76,11 @@ struct Site {
     title: Json,
     pages: usize,
     source: String, // "usc" or "rcw"
+    document: String, // the document and edition it prints, as a cite names it: USC26@2024
     head: f64,
     foot: f64,
     two_column: bool,
     rules: IndexMap<String, Vec<String>>,
-    notes: IndexMap<String, String>,
 }
 
 fn read(path: &Path) -> String {
@@ -112,22 +113,19 @@ fn round1(x: f64) -> f64 {
     format!("{:.1}", x).parse().unwrap()
 }
 
-fn load_encoded(path: &Path) -> (IndexMap<String, Vec<String>>, IndexMap<String, String>) {
+fn load_encoded(path: &Path) -> IndexMap<String, Vec<String>> {
     let encoded: Json = serde_json::from_str(&read(path)).unwrap();
-    let rules = encoded["rules"].as_object().unwrap().iter()
+    encoded["rules"].as_object().unwrap().iter()
         .map(|(k, v)| (k.clone(), v.as_array().unwrap().iter().map(|c| c.as_str().unwrap().to_string()).collect()))
-        .collect();
-    let notes = encoded.get("notes").and_then(|v| v.as_object())
-        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())).collect())
-        .unwrap_or_default();
-    (rules, notes)
+        .collect()
 }
 
 impl Site {
     fn irs(here: &Path, root: &Path) -> Site {
         let title: Json = serde_json::from_str(&read(&here.join("title26.json"))).unwrap();
-        let (rules, notes) = load_encoded(&here.join("encoded.json"));
+        let rules = load_encoded(&here.join("encoded.json"));
         let pages = title["pages"].as_u64().unwrap() as usize;
+        let document = title["document"].as_str().unwrap_or_else(|| fail("title26.json: no document")).to_string();
         Site {
             id: "irs".into(),
             here: here.to_path_buf(),
@@ -139,19 +137,20 @@ impl Site {
             title,
             pages,
             source: "usc".into(),
+            document,
             head: HEAD,
             foot: POINTS.1,
             two_column: true,
             rules,
-            notes,
         }
     }
 
     fn state(here: &Path, root: &Path, code: &str, dir: &Path) -> Site {
         let title: Json = serde_json::from_str(&read(&dir.join("code.json"))).unwrap();
-        let (rules, notes) = load_encoded(&dir.join("encoded.json"));
+        let rules = load_encoded(&dir.join("encoded.json"));
         let pages = title["pages"].as_u64().unwrap() as usize;
         let source = title.get("source").and_then(|v| v.as_str()).unwrap_or("rcw").to_string();
+        let document = title["document"].as_str().unwrap_or_else(|| fail(format!("{}: no document", code))).to_string();
         let head = title.get("head").and_then(|v| v.as_f64()).unwrap_or(0.0);
         let foot = title.get("foot").and_then(|v| v.as_f64()).unwrap_or(POINTS.1);
         let two_column = title.get("twoColumn").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -167,11 +166,11 @@ impl Site {
             title,
             pages,
             source,
+            document,
             head,
             foot,
             two_column,
             rules,
-            notes,
         }
     }
 
@@ -210,7 +209,7 @@ impl Site {
     }
 
     /// A file from the publisher, kept from one build to the next.
-    fn fetched(&self, name: &str, url: &str) -> PathBuf {
+    pub(crate) fn fetched(&self, name: &str, url: &str) -> PathBuf {
         std::fs::create_dir_all(&self.cache).unwrap();
         let path = self.cache.join(name);
         if path.exists() {
@@ -473,9 +472,8 @@ type Linked = (cites::File, Vec<Vec<Link>>);
 
 /// The files' blocks, and the passages they cite with where each is printed. Stops at a cite the
 /// printed text does not bear out.
-fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
-    let files: Vec<cites::File> = parallel(&site.rules.keys().collect::<Vec<_>>(), |f| cites::cited(&site.root, &site.root.join(f)))
-        .into_iter().map(|f| f.unwrap_or_else(|e| fail(e))).collect();
+/// The text of each section of the chapters the encoded files are in, by its number.
+fn sections(site: &Site, pdf: &Path) -> BTreeMap<String, Json> {
     // each chapter read once, in the order of the last time a file names it, so that a section
     // in two is as the last read has it
     let mut chapters: IndexSet<&String> = IndexSet::new();
@@ -495,6 +493,13 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
             text.extend(sections);
         }
     }
+    text
+}
+
+fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
+    let files: Vec<cites::File> = parallel(&site.rules.keys().collect::<Vec<_>>(), |f| cites::cited(&site.root, &site.root.join(f)))
+        .into_iter().map(|f| f.unwrap_or_else(|e| fail(e))).collect();
+    let text = sections(site, pdf);
     let mut starts: Vec<usize> = text.values().map(|s| s["page"].as_u64().unwrap() as usize).collect();
     starts.sort();
     let place_re = if site.source == "rcw" {
@@ -502,16 +507,17 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
     } else {
         re!(r"^(\d+[A-Z]*)((?:\([^)]+\))*)$")
     };
-    // the section a cite is under: its own, or, for a provision set out as a note, the file's
-    let section = |path: &str, place: &str| -> Option<String> {
+    // the section a cite is under: its own, or, for a provision set out as a note, the one whose
+    // notes the file's public laws are in
+    let section = |f: &cites::File, place: &str| -> Option<String> {
         match place_re.captures(place) {
             Some(m) if text.contains_key(&m[1]) => Some(m[1].to_string()),
-            _ => site.notes.get(path).cloned(),
+            _ => f.noted.clone(),
         }
     };
     // the pages of each section cited, read all at once
     let cited: IndexSet<String> = files.iter()
-        .flat_map(|f| f.blocks.iter().flat_map(|b| &b.cites).filter_map(|c| section(&f.path, &c.place)))
+        .flat_map(|f| f.blocks.iter().flat_map(|b| &b.cites).filter_map(|c| section(f, &c.place)))
         .filter(|number| text.contains_key(number)).collect();
     let cited: Vec<String> = cited.into_iter().collect();
     let read_printed = parallel(&cited, |number| {
@@ -532,7 +538,7 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
                 let m = place_re.captures(place);
                 let in_text = m.as_ref().map(|m| text.contains_key(&m[1])).unwrap_or(false);
                 let number = if in_text { m.as_ref().unwrap()[1].to_string() } else {
-                    site.notes.get(&f.path).cloned()
+                    f.noted.clone()
                         .unwrap_or_else(|| fail(format!("{}: not a subsection of a section whose text was fetched", at_where)))
                 };
                 let sec = &text[&number];
@@ -851,7 +857,8 @@ fn compile_wasm(root: &Path) -> PathBuf {
 
 /// What the browser works the ledgers out on: the interpreter, compiled to WebAssembly, and the files
 /// it reads: the rules they ask of, what was published that they rest on, and the project file that
-/// roots them: each file's text by its path, as JSON, which any host serves.
+/// roots them with the documents they cite: each file's text by its path, as JSON, which any host
+/// serves.
 fn engine(site: &Site, wasm: &Path) {
     let root = &site.root;
     let mut files: Vec<PathBuf> = vec![];
@@ -862,6 +869,10 @@ fn engine(site: &Site, wasm: &Path) {
         }
     }
     files.push(root.join("bracton.toml"));
+    let documents = root.join(bracton::cite::DIRECTORY);
+    if documents.exists() {
+        files.extend(sorted_in(&documents, "toml"));
+    }
     if site.id == "irs" {
         let published = root.join("cases").join("title26");
         files.extend(sorted_in(&published.join("price_indexes"), "csv"));
@@ -1038,6 +1049,27 @@ fn main() {
     let root = editions[0].root.clone();
     let here = editions[0].here.clone();
     let top = editions[0].top.clone();
+
+    if argv.iter().any(|a| a == "--index") {
+        // the text of each section the rules cite, written to documents/, or, with --check,
+        // compared with what is written there
+        let check = argv.iter().any(|a| a == "--check");
+        let cited = index::cited(&root);
+        let mut stale = 0;
+        for site in &editions {
+            let pdf = if site.source == "rcw" { site.pdf_path() } else { PathBuf::new() };
+            let mut text = sections(site, &pdf);
+            if site.source != "rcw" {
+                index::fetch_rest(site, &mut text, &cited);
+            }
+            stale += index::write(site, &text, &cited, check);
+        }
+        if check && stale > 0 {
+            fail(format!("{} sections of documents/ are not as the text has them: \
+                cargo run --release -p site-build -- --index", stale));
+        }
+        return;
+    }
 
     if let Some(i) = argv.iter().position(|a| a == "--check") {
         // each cite of those files against the printed text, and nothing built

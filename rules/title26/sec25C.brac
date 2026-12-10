@@ -48,9 +48,7 @@ public sec25C "Energy efficient home improvement credit: 26 U.S.C. 25C (United S
 use rules.title26.elsewhere
 use rules.title26.sec1
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/25C"
+document USC26 25C
 
 types Taxpayer: party, Year: number, Amount: USD, Section: symbol, Item: symbol, Audit: symbol,
     Other: symbol, Day: date, Rate: number, N: number, Kind: symbol, Group: symbol, Para: symbol,
@@ -76,7 +74,8 @@ fact placed_in_service_25C(Taxpayer, Item) = Day
 fact subsidized_financing_25C(Taxpayer, Year, Item) = Amount
     "what of the amount paid for the item was made from subsidized energy financing, as section 48(a)(4)(C) defines it"
     attested by Taxpayer
-    defined in 48(a)(4)(C)
+    # 25C(f)(3) points at 48(a)(4)(C), which the Inflation Reduction Act struck: as it last stood
+    defined in USC26@2014 48(a)(4)(C)
     otherwise $0
 fact multiple_dwelling_units_25C(Taxpayer, Year, Item)
     "the expenditure for the item was made with respect to two or more dwelling units"
@@ -332,7 +331,7 @@ rule 25C(d)(1) "residential energy property: qualified energy property at the ta
 # ---- what each item puts into the sum of (a)
 
 rule 25C-before-2023 "property placed in service before 2023: the text then in force, an open issue"
-    cites PL117-169.13301(i)(1) "shall apply to property placed in service after December 31, 2022"
+    cites PL117-169 13301(i)(1) "shall apply to property placed in service after December 31, 2022"
     counted_25C(T, Y, Item) = unencoded
     when
         paid_25C(T, Y, Item) = _
@@ -348,7 +347,7 @@ rule 25C-unplaced "an item whose day of placing in service is not stated: which 
 rule 25C(a)(1)-counted "what was paid for a qualified energy efficiency improvement installed during the year, less what subsidized energy financing paid"
     cites 25C(a)(1) "the amount paid or incurred by the taxpayer for qualified energy efficiency improvements installed during such taxable year"
     cites 25C(f)(3) "there shall not be taken into account expenditures which are made from subsidized energy financing"
-    cites PL117-169.13301(i)(1) "shall apply to property placed in service after December 31, 2022"
+    cites PL117-169 13301(i)(1) "shall apply to property placed in service after December 31, 2022"
     counted_25C(T, Y, Item) = Paid - Subsidized
     when
         envelope_component_paid_25C(T, Y, Item, _) = Paid
@@ -361,7 +360,7 @@ rule 25C(a)(2)-counted "residential energy property expenditures paid during the
     cites 25C(a)(2) "the amount of the residential energy property expenditures paid or incurred by the taxpayer during such taxable year"
     cites 25C(d)(1) "Such term includes expenditures for labor costs properly allocable to the onsite preparation, assembly, or original installation of the property"
     cites 25C(f)(3) "there shall not be taken into account expenditures which are made from subsidized energy financing"
-    cites PL117-169.13301(i)(1) "shall apply to property placed in service after December 31, 2022"
+    cites PL117-169 13301(i)(1) "shall apply to property placed in service after December 31, 2022"
     counted_25C(T, Y, Item) = Paid - Subsidized
     when
         energy_property_paid_25C(T, Y, Item, _) = Paid
@@ -382,7 +381,7 @@ rule 25C(i)(1) "not property placed in service in 2008"
 rule 25C(i)(2) "nor property placed in service after 2032"
     cites 25C(i) "This section shall not apply with respect to any property placed in service"
     cites 25C(i)(2) "after December 31, 2032"
-    cites PL117-169.13301(i)(2) "shall apply to property placed in service after December 31, 2021"
+    cites PL117-169 13301(i)(2) "shall apply to property placed in service after December 31, 2021"
     disapplies 25C(a)(1)-counted for counted_25C(T, Y, Item)
     disapplies 25C(a)(2)-counted for counted_25C(T, Y, Item)
     when
@@ -414,7 +413,7 @@ rule 25C(h)(1)-number "the item is produced by a qualified manufacturer, and its
 
 rule 25C(h)(1) "no credit for specified property placed in service after 2024 without its product identification number"
     cites "No credit shall be allowed under subsection (a) with respect to any item of specified property placed in service after December 31, 2024, unless"
-    cites PL117-169.13301(i)(3) "shall apply to property placed in service after December 31, 2024"
+    cites PL117-169 13301(i)(3) "shall apply to property placed in service after December 31, 2024"
     disapplies 25C(a)(1)-counted for counted_25C(T, Y, Item)
     disapplies 25C(a)(2)-counted for counted_25C(T, Y, Item)
     when
@@ -464,7 +463,7 @@ rule 25C(e) "a home energy audit: an inspection and written report on the princi
 rule 25C(a)(3) "30 percent of what was paid during the year for home energy audits"
     cites "the amount paid or incurred by the taxpayer during the taxable year for home energy audits"
     cites 25C(a) "an amount equal to 30 percent of the sum of"
-    cites PL117-169.13301(i)(1) "shall apply to property placed in service after December 31, 2022"
+    cites PL117-169 13301(i)(1) "shall apply to property placed in service after December 31, 2022"
     item_credit_25C(T, Y, :audits, Audit) = Paid * 30%
     when
         home_energy_audit_paid_25C(T, Y, Audit) = Paid

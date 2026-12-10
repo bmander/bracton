@@ -56,9 +56,7 @@ use rules.title26.sec62
 use rules.title26.sec1
 use rules.title26.sec2
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/25B"
+document USC26 25B
 
 types Taxpayer: party, Person: party, Year: number, Amount: USD, Day: date, N: number,
     Contribution: one of (:sec219e, :sec402g3, :sec457b, :sec4974c),
@@ -144,7 +142,7 @@ rule 25B(b)(3) "after 2017, each increased by itself times the cost-of-living ad
     cites 25B(b)(3)(A) "such dollar amount, multiplied by"
     cites 25B(b)(3)(B) "the cost-of-living adjustment determined under section 1(f)(3) for the calendar year in which the taxable year begins, determined by substituting ""calendar year 2005"" for ""calendar year 2016"" in subparagraph (A)(ii) thereof"
     cites "Any increase determined under the preceding sentence shall be rounded to the nearest multiple of $500"
-    cites PL115-97.11002 "applicable to taxable years beginning after Dec. 31, 2017"
+    cites PL115-97 11002 "applicable to taxable years beginning after Dec. 31, 2017"
     adjusted_amount_25B(Y, N) = Amount + nearest(Amount * Adjustment, $500)
     when
         cost_of_living_adjustment(Y, 2005) = Adjustment
@@ -223,7 +221,7 @@ table 25B(d)(1)-kinds "the retirement contributions paragraph (1) names, by kind
 
 rule 25B(d)(1)(A)-(C) "for a taxable year beginning before 2027, the retirement contributions it names"
     cites 25B(d)(1) "means, with respect to any taxable year, the sum of"
-    cites PL117-328.103 "applicable to taxable years beginning after Dec. 31, 2026, subsection (d)(1) of this section is amended by striking ""the sum of—"" and all that follows through ""the amount of contributions made before January 1, 2026"""
+    cites PL117-328 103 "applicable to taxable years beginning after Dec. 31, 2026, subsection (d)(1) of this section is amended by striking ""the sum of—"" and all that follows through ""the amount of contributions made before January 1, 2026"""
     contribution_part_25B(T, P, Y, K) = Amount
     when
         retirement_contribution_25B(T, P, Y, K) = Amount
@@ -232,7 +230,7 @@ rule 25B(d)(1)(A)-(C) "for a taxable year beginning before 2027, the retirement 
 
 rule 25B(d)(1)(D) "and, after 2017, contributions made before 2026 to the individual's own ABLE account; after 2026, those alone"
     cites "the amount of contributions made before January 1, 2026, by such individual to the ABLE account (within the meaning of section 529A) of which such individual is the designated beneficiary"
-    cites PL115-97.11024 "shall apply to taxable years beginning after the date of the enactment of this Act"
+    cites PL115-97 11024 "shall apply to taxable years beginning after the date of the enactment of this Act"
     contribution_part_25B(T, P, Y, :able) = Total
     when
         able_contribution_25B(T, P, Y, _) = _

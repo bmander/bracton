@@ -24,9 +24,7 @@ public sec45Z "Clean fuel production credit: 26 U.S.C. 45Z (United States Code, 
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45Z"
+document USC26 45Z
 
 types Taxpayer: party, Fuel: symbol, Facility: symbol, Year: number, Amount: USD, Gallons: number,
     Rate: number, Kind: one of (:other, :aviation), Level: one of (:base, :alternative)
@@ -105,7 +103,7 @@ rule 45Z(a)(1) "the applicable amount times the emissions factor, to the cent, f
     cites 45Z(a)(1)(B) "the emissions factor for such fuel (as determined under subsection (b))"
     cites 45Z(a)(5) "If any amount determined under paragraph (1) is not a multiple of 1 cent, such amount shall be rounded to the nearest cent"
     cites 45Z(g) "This section shall not apply to transportation fuel sold after December 31, 2027"
-    cites PL117-169.13704(c) "shall apply to transportation fuel produced after December 31, 2024"
+    cites PL117-169 13704(c) "shall apply to transportation fuel produced after December 31, 2024"
     fuel_credit_45Z(T, Y, U) = Gallons * nearest(Amount * Factor, $0.01)
     when
         clean_fuel_sold_45Z(T, Y, U) = Gallons

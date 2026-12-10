@@ -44,8 +44,7 @@ public rcw82_08 "Washington retail sales tax and working families' tax credit: c
 # RCW), destination sourcing rules (82.32.730), specialized industry exemptions beyond the core
 # sections listed above, and pre-2026 retail car rental rates prior to Laws of 2025 c. 417.
 
-link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
-link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.08"
+document RCW 82.08
 
 types Sale: party, Claimant: party, Day: date, Year: number, Amount: USD, Days: number, Count: number, Rate: number,
     RstSaleKind: one of (
@@ -457,6 +456,7 @@ rule 82.08.0206(2)(g)-spouse "spouse of a Washington resident qualifies as a Was
 
 table 82.08.0206(2)(a)-max-investment-income "federal EITC disqualified investment income limit (IRC sec. 32(i), 2022-2025)" otherwise unencoded
     cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    cites USC26 32
     wftc_max_investment_income(Year) = Amount
     row 2022 $10,300
     row 2023 $11,000
@@ -478,6 +478,7 @@ rule 82.08.0206(2)(c)-single-schedule "single, head of household, qualifying sur
 
 rule 82.08.0206(2)(a)(i)-filing "single, head of household, qualifying surviving spouse, and married filing jointly satisfy filing status"
     cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    cites USC26 32
     wftc_filing_status_allowed(C, Y)
     when
         wftc_filing_status(C, Y) = Status
@@ -485,6 +486,7 @@ rule 82.08.0206(2)(a)(i)-filing "single, head of household, qualifying surviving
 
 rule 82.08.0206(2)(a)(ii)(B)-mfs-2023 "married filing separately qualifies from tax year 2023 without the federal separated-spouse restriction (Laws of 2024 c. 3)"
     cites 82.08.0206(2)(a)(ii)(B) "The individual filed their federal income tax return for the prior federal tax year under the married filing separately status. For purposes of the refund provided in this section, the special rule for separated spouse under Title 26 U.S.C. Sec. 32(d)(2)(B) of the internal revenue code does not apply."
+    cites USC26 32(d)(2)(B)
     wftc_filing_status_allowed(C, Y)
     when
         wftc_filing_status(C, Y) = :married_separate
@@ -492,6 +494,7 @@ rule 82.08.0206(2)(a)(ii)(B)-mfs-2023 "married filing separately qualifies from 
 
 rule 82.08.0206(2)(a)(i)-mfs-2022 "in 2022, married filing separately qualifies only if meeting federal IRC sec. 32(d)(2)(B) separated-spouse rule"
     cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    cites USC26 32
     wftc_filing_status_allowed(C, Y)
     when
         wftc_filing_status(C, Y) = :married_separate
@@ -500,6 +503,7 @@ rule 82.08.0206(2)(a)(i)-mfs-2022 "in 2022, married filing separately qualifies 
 
 rule 82.08.0206(2)(f)-with-child "claimant with one or more qualifying children (with valid SSN or ITIN) satisfies IRC sec. 32(c)(1)(A)(i)"
     cites 82.08.0206(2)(f) """Qualifying child"" means a qualifying child as defined by Title 26 U.S.C. Sec. 32 of the internal revenue code, except the child may have a valid individual taxpayer identification number in lieu of a social security number."
+    cites USC26 32
     wftc_person_qualified(C, Y)
     when
         wftc_qualifying_children(C, Y) = Kids
@@ -507,6 +511,7 @@ rule 82.08.0206(2)(f)-with-child "claimant with one or more qualifying children 
 
 rule 82.08.0206(2)(a)-age-self "childless claimant at least age 25 and under age 65 at close of tax year satisfies IRC sec. 32(c)(1)(A)(ii)"
     cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    cites USC26 32
     wftc_person_qualified(C, Y)
     when
         wftc_qualifying_children(C, Y) = 0
@@ -516,6 +521,7 @@ rule 82.08.0206(2)(a)-age-self "childless claimant at least age 25 and under age
 
 rule 82.08.0206(2)(a)-age-spouse "childless married-filing-jointly couple where spouse is at least age 25 and under age 65 satisfies IRC sec. 32(c)(1)(A)(ii)"
     cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    cites USC26 32
     wftc_person_qualified(C, Y)
     when
         wftc_qualifying_children(C, Y) = 0
@@ -526,6 +532,7 @@ rule 82.08.0206(2)(a)-age-spouse "childless married-filing-jointly couple where 
 
 rule 82.08.0206(2)(a)-inv-zero "no investment income always satisfies the IRC sec. 32(i) limit"
     cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    cites USC26 32
     wftc_investment_income_ok(C, Y)
     when
         wftc_earned_income(C, Y) = _
@@ -534,6 +541,7 @@ rule 82.08.0206(2)(a)-inv-zero "no investment income always satisfies the IRC se
 
 rule 82.08.0206(2)(a)-inv-limit "positive investment income at or below the annual IRC sec. 32(i) limit"
     cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    cites USC26 32
     wftc_investment_income_ok(C, Y)
     when
         wftc_earned_income(C, Y) = _
@@ -550,24 +558,30 @@ rule 82.08.0206(4)(a)(v)-deceased "cannot claim WFTC on behalf of a deceased ind
 
 rule 82.08.0206(4)(a)(v)-32k "ineligible during an IRC sec. 32(k)(1) or (2) federal EITC disallowance period"
     cites 82.08.0206(4)(a)(v) "No individual may claim a credit under this section for any year in a disallowance period under Title 26 U.S.C. Sec. 32(k)(1) of the internal revenue code or for any year for which the individual is ineligible to claim the credit in Title 26 U.S.C. Sec. 32 of the internal revenue code by reason of Title 26 U.S.C. Sec. 32(k)(2) of the internal revenue code."
+    cites USC26 32(k)(1)
+    cites USC26 32
+    cites USC26 32(k)(2)
     wftc_disqualified(C, Y)
     when
         wftc_irc32k_disallowed(C, Y)
 
 rule 82.08.0206(2)(a)(i)-dependent "ineligible if claimed as another taxpayer's qualifying child or dependent (IRC sec. 32(c)(1)(A)(ii)(III), (B))"
     cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    cites USC26 32
     wftc_disqualified(C, Y)
     when
         wftc_claimed_as_dependent_or_qc(C, Y)
 
 rule 82.08.0206(2)(a)(i)-911 "ineligible if claiming the IRC sec. 911 foreign earned income exclusion (IRC sec. 32(c)(1)(C))"
     cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    cites USC26 32
     wftc_disqualified(C, Y)
     when
         wftc_claims_foreign_earned_income_exclusion(C, Y)
 
 rule 82.08.0206(2)(a)(i)-nra "ineligible if nonresident alien for any part of year without joint resident election (IRC sec. 32(c)(1)(D))"
     cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    cites USC26 32
     wftc_disqualified(C, Y)
     when
         wftc_nonresident_alien_not_joint(C, Y)
@@ -581,6 +595,7 @@ rule 82.08.0206(2)(a)(i)(C)-rebutted "ineligible if rebuttable presumption of pa
 rule 82.08.0206(2)(a)(i)-eligible "eligible low-income person under RCW 82.08.0206(2)(a)(i) (SSN filer)"
     cites 82.08.0206(1) "for calendar years beginning on or after January 1, 2022"
     cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    cites USC26 32
     cites 82.08.0206(2)(a)(i)(B) "Properly files a federal income tax return for the prior federal tax year, and was a Washington resident during the year for which the credit is claimed"
     cites 82.08.0206(2)(a)(i)(C) "There is a rebuttable presumption that a person paid either retail sales tax under this chapter or use tax under chapter 82.12 RCW, or both, if they were a Washington resident during the year for which the credit is claimed."
     wftc_eligible(C, Y)

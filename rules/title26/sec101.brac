@@ -85,9 +85,7 @@ public sec101 "Certain death benefits: 26 U.S.C. 101 (United States Code, 2024 e
 
 use rules.title26.sec61                # the items of income, and dealings in property
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/101"
+document USC26 101
 
 types Taxpayer: party, Year: number, Amount: USD, Day: date, Section: symbol,
     Contract: symbol "the life insurance contract: any name that tells it apart, such as acme_policy",
@@ -133,7 +131,7 @@ fact prorated_101d(Taxpayer, Year, Contract) = Amount
     "where the insurer holds the amount payable by reason of the death under an agreement in the contract to pay it on a date or dates later than the death, the part of the amount held (its value to the taxpayer as of the date of death, discounted at the insurer's rate and by the Secretary's mortality tables) that its proration over the periods of payment, as the regulations make it, attributes to the payments received during the taxable year"
     asks "Is the insurer paying what {Contract} pays on the death in installments? If so, how much of {Year}'s payments does the proration of the amount it held at the death come to (the excludable part the insurer reports)?" or "No"
     attested by Taxpayer
-    defined in 101(d), Reg. 1.101-4
+    defined in 101(d), CFR26 1.101-4
 fact transfer_for_value_101(Taxpayer, Contract) = Day
     "the day the contract, or the taxpayer's interest in it, was transferred to the taxpayer for a valuable consideration, by assignment or otherwise"
     asks "Did {Taxpayer} acquire {Contract}, or an interest in it, by buying it or for other valuable consideration? When?" or "No"

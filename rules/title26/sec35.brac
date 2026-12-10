@@ -21,9 +21,7 @@ public sec35 "Health insurance costs of eligible individuals: 26 U.S.C. 35 (Unit
 use rules.title26.elsewhere
 use rules.title26.sec152
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartC.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/35"
+document USC26 35
 
 types Taxpayer: party, Year: number, Amount: USD, Month: period
 
@@ -67,7 +65,7 @@ rule 35-not-settled "for a taxable year beginning before 2014: an open issue"
 rule 35(a) "72.5 percent of what was paid, less what was paid in advance under section 7527, but not below nothing"
     cites "an amount equal to 72.5 percent of the amount paid by the taxpayer for coverage of the taxpayer and qualifying family members under qualified health insurance"
     cites 35(g)(1) "shall be reduced (but not below zero) by the aggregate amount paid on behalf of such taxpayer under section 7527"
-    cites PL114-27.407(f) "shall apply to coverage months in taxable years beginning after December 31, 2013"
+    cites PL114-27 407(f) "shall apply to coverage months in taxable years beginning after December 31, 2013"
     credit(T, Y, :sec35) = max($0, Paid * 72.5% - Advance)
     when
         paid_for_eligible_month(T, Y, _) = _

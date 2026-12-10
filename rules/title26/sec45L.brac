@@ -16,9 +16,7 @@ public sec45L "New energy efficient home credit: 26 U.S.C. 45L (United States Co
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45L"
+document USC26 45L
 
 types Contractor: party, Home: symbol, Year: number, Amount: USD, Day: date,
     Program: one of (:homes, :multifamily), Level: one of (:energy_star, :zero_energy_ready), Wages: yes_or_no
@@ -61,7 +59,7 @@ rule wages-no "or not"
 rule 45L(a)(1) "the applicable amount for each home acquired from the contractor in the year"
     cites "the new energy efficient home credit for the taxable year is the applicable amount for each qualified new energy efficient home"
     cites 45L(h) "This section shall not apply to any qualified new energy efficient home acquired after December 31, 2032"
-    cites PL117-169.13304(f) "shall apply to dwelling units acquired after December 31, 2022"
+    cites PL117-169 13304(f) "shall apply to dwelling units acquired after December 31, 2022"
     home_amount_45L(C, Y, H) = Amount
     when
         home_acquired_45L(C, H) = Day

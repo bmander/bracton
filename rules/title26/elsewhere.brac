@@ -22,13 +22,13 @@ public elsewhere "What the encoded sections of Title 26 take from sections not y
 use rules.title26.sec7701b             # who is a nonresident alien
 use rules.title26.sec441               # the taxable year
 
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
+document USC26
 
 types Taxpayer: party, Person: party, Year: number, Amount: USD, Section: symbol
 
 fact corporation(Taxpayer) "a corporation"
     attested by Taxpayer
-    defined in 7701(a)(3), Reg. 301.7701-2
+    defined in 7701(a)(3), CFR26 301.7701-2
 fact abode_in_us_over_half(Taxpayer, Year)
     "the taxpayer's principal place of abode (on a joint return, either spouse's) is in the United States for more than one-half of the taxable year, a member of the Armed Forces stationed abroad counting as in it (section 32(c)(4))"
     attested by Taxpayer

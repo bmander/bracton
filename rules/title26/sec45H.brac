@@ -24,9 +24,8 @@ public sec45H "Credit for production of low sulfur diesel fuel: 26 U.S.C. 45H (U
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45H"
+document USC26 45H
+document PL 38                # the public laws it cites, as the notes under section 38 set them out
 
 types Refiner: party, Facility: symbol, Year: number, Amount: USD, Gallons: number, Barrels: number, Count: number
 
@@ -92,7 +91,7 @@ rule 45H(b) "5 cents a gallon, up to the percentage of the costs less the facili
     cites 45H(b)(1) "The aggregate credit determined under subsection (a) for any taxable year with respect to any facility shall not exceed"
     cites 45H(b)(1)(B) "the aggregate credits determined under this section for all prior taxable years with respect to such facility"
     cites 45H(e)(1) "No credit shall be allowed unless"
-    cites PL108-357.339(f) "shall apply to expenses paid or incurred after December 31, 2002, in taxable years ending after such date"
+    cites PL108-357 339(f) "shall apply to expenses paid or incurred after December 31, 2002, in taxable years ending after such date"
     facility_credit_45H(T, Y, F) = min(Gallons * $0.05, max($0, Costs * Percentage - Prior))
     when
         diesel_gallons_45H(T, Y, F) = Gallons

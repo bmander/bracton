@@ -51,8 +51,7 @@ public rcw84_36 "Washington senior citizen, disabled person, and veteran propert
 # thresholds are not updated by county median income (84.36.385(9)), and six-year renewal/audit
 # administration (84.36.385(1)-(7)).
 
-link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
-link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=84.36.381"
+document RCW 84.36.381
 
 types Claimant: party, Year: number, Amount: USD, Day: date, Months: number, Rate: number,
     CareStatus: one of (
@@ -319,6 +318,7 @@ rule 84.36.383(2)-itemized "itemized qualifying medical/care expenses plus up to
 rule 84.36.383(2)-cdi "combined disposable income: household disposable income less greater of standard or itemized deduction"
     cites 84.36.383(2) "the disposable income of the person claiming the exemption, plus the disposable income of his or her spouse or domestic partner, and the disposable income of each cotenant occupying the residence"
     cites 84.36.383(7) "adjusted gross income as defined in the federal internal revenue code"
+    cites USC26 62
     wa_combined_disposable_income(C, Y) = max($0, Agi + Add + Other - max(Std, Item))
     when
         prop_ex_current_assessed_value(C, Y) = _
@@ -497,7 +497,7 @@ rule 84.36.381(5)(b)(i) "Tier 2 (from 2027): exempt from regular property taxes 
 # Laws of 2019 c. 453 s. 1 (ESSB 5160, applicable to collection years 2020 onward).
 # https://lawfilesext.leg.wa.gov/biennium/2019-20/Pdf/Bills/Session%20Laws/Senate/5160-S.SL.pdf
 rule 84.36.381(5)(b)(ii)-2020-2026 "Tier 1 (2020-2026): greater of $60,000 or 60 percent of frozen valuation"
-    source "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1355-S.SL.pdf"
+    source RCW@2023 84.36.381(5)(b)(ii)
     cites 84.36.381(5)(b)(ii) "is exempt from all regular property taxes on the greater of"
     wa_residence_exempt_regular_value(C, Y) = min(Val, max($60,000, cents(Val * 60%)))
     when
@@ -507,7 +507,7 @@ rule 84.36.381(5)(b)(ii)-2020-2026 "Tier 1 (2020-2026): greater of $60,000 or 60
         Y < 2027
 
 rule 84.36.381(5)(b)(i)-2020-2026 "Tier 2 (2020-2026): greater of $50,000 or 35 percent of frozen valuation, up to $70,000"
-    source "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1355-S.SL.pdf"
+    source RCW@2023 84.36.381(5)(b)(i)
     cites 84.36.381(5)(b)(i) "is exempt from all regular property taxes on the greater of"
     wa_residence_exempt_regular_value(C, Y) = min(Val, min($70,000, max($50,000, cents(Val * 35%))))
     when
@@ -551,7 +551,7 @@ rule 84.36.381(5)(a)-tax-exempt "qualified claimant from 2027: exempt from exces
         Y >= 2027
 
 rule 84.36.381(5)(a)-tax-exempt-2020-2026 "qualified claimant before 2027: pays remaining regular levies including the first state school levy"
-    source "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1355-S.SL.pdf"
+    source RCW@2023 84.36.381(5)(a)
     cites 84.36.381(5)(a) "is exempt from all excess property taxes"
     wa_residence_property_tax(C, Y) = cents(Taxable * (LocalReg + SchoolOne) / 1000)
     when

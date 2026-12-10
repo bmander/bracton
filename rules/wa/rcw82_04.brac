@@ -66,8 +66,7 @@ public rcw82_04 "Washington business and occupation (B&O) tax: chapter 82.04 RCW
 # (82.04.281), multistate receipts-factor apportionment formula (82.04.462), DOR $5-increment
 # rounding tables under 82.04.4451(4), and industry-specific incentive credits (82.04.4452-4499).
 
-link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
-link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.04"
+document RCW 82.04
 
 types Business: party, Year: number, Amount: USD, Share: number, Months: number,
     BoActivity: one of (
@@ -154,6 +153,7 @@ fact bo_deduction_bad_debt(Business, Year, BoActivity) = Amount
     asks "How much bad debt deduction (RCW 82.04.4284) applies to {Business}'s {BoActivity} in {Year}?" or "None"
     attested by Business
     otherwise $0
+    cites USC26 166
 fact bo_deduction_fuel_tax(Business, Year, BoActivity) = Amount
     "state or federal motor vehicle and special fuel taxes included in fuel sale price (RCW 82.04.4285)"
     asks "How much state or federal fuel tax deduction (RCW 82.04.4285) applies to {Business}'s {BoActivity} in {Year}?" or "None"
@@ -384,6 +384,7 @@ rule 82.04.220(1)-taxable "taxable amount for a non-exempt activity after genera
     cites 82.04.220(1) "The tax is measured by the application of rates against value of products, gross proceeds of sales, or gross income of the business"
     cites 82.04.4282 "initiation fees, (2) dues, (3) contributions, (4) donations, (5) tuition fees"
     cites 82.04.4284(1) "bad debts, as that term is used in 26 U.S.C. Sec. 166"
+    cites USC26 166
     cites 82.04.4285 "so much of the sale price of fuel as constitutes the amount of tax imposed"
     cites 82.04.4286 "amounts derived from business which the state is prohibited from taxing"
     bo_taxable_amount(B, Y, A) = max($0, Gross - Inv - Dues - Cash - BadDebt - Fuel - Interstate)

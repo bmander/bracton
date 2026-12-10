@@ -65,9 +65,7 @@ use rules.title26.sec62
 use rules.title26.sec2
 use rules.title26.sec26
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/23"
+document USC26 23
 
 types Taxpayer: party, Child: party, Year: number, Paid: number, Origin: number, Amount: USD,
     Which: one of (:a3, :b1, :b2)
@@ -249,7 +247,7 @@ rule 23(h) "after 2017, each increased by the cost-of-living adjustment since 20
     cites 23(h)(1) "such dollar amount, multiplied by"
     cites 23(h)(2) "the cost-of-living adjustment determined under section 1(f)(3) for the calendar year in which the taxable year begins, determined by substituting ""calendar year 2001"" for ""calendar year 2016"" in subparagraph (A)(ii) thereof"
     cites "If any amount as increased under the preceding sentence is not a multiple of $10, such amount shall be rounded to the nearest multiple of $10"
-    cites PL115-97.11002(e) "applicable to taxable years beginning after Dec. 31, 2017"
+    cites PL115-97 11002(e) "applicable to taxable years beginning after Dec. 31, 2017"
     dollar_amount_23(Y, W) = nearest(Stated + Stated * Adjustment, $10)
     when
         cost_of_living_adjustment(Y, 2001) = Adjustment

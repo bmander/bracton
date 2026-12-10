@@ -25,9 +25,7 @@ public sec45V "Credit for production of clean hydrogen: 26 U.S.C. 45V (United St
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45V"
+document USC26 45V
 
 types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Day: date, Kilograms: number, Rate: number
 
@@ -106,7 +104,7 @@ rule 45V(b)(1) "the applicable percentage of it, to the tenth of a cent"
 rule 45V(a) "the kilograms produced in the facility's first ten years, times the applicable amount"
     cites 45V(a)(1) "the kilograms of qualified clean hydrogen produced by the taxpayer during such taxable year at a qualified clean hydrogen production facility during the 10-year period beginning on the date such facility was originally placed in service, multiplied by"
     cites 45V(a)(2) "the applicable amount (as determined under subsection (b)) with respect to such hydrogen"
-    cites PL117-169.13204(a)(5) "shall apply to hydrogen produced after December 31, 2022"
+    cites PL117-169 13204(a)(5) "shall apply to hydrogen produced after December 31, 2022"
     facility_credit_45V(T, Y, F) = Kilograms * Amount
     when
         hydrogen_produced_45V(T, Y, F) = Kilograms

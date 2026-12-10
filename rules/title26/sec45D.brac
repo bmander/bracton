@@ -18,9 +18,8 @@ public sec45D "New markets tax credit: 26 U.S.C. 45D (United States Code, 2024 e
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45D"
+document USC26 45D
+document PL 38                # the public laws it cites, as the notes under section 38 set them out
 
 types Taxpayer: party, Investment: symbol, Year: number, Amount: USD, Day: date, Anniversary: number,
     Percentage: number
@@ -53,7 +52,7 @@ table 45D(a)(2) "the applicable percentage for each credit allowance date: the d
 rule 45D(a)(3) "the credit allowance dates: the day the investment is made, and each of its 6 anniversaries"
     cites 45D(a)(3)(A) "the date on which such investment is initially made, and"
     cites 45D(a)(3)(B) "each of the 6 anniversary dates of such date thereafter"
-    cites PL106-554.121(e) "shall apply to investments made after December 31, 2000"
+    cites PL106-554 121(e) "shall apply to investments made after December 31, 2000"
     allowance_date_45D(T, I, N) = add_months(Made, 12 * N)
     when
         equity_investment_made_45D(T, I) = Made

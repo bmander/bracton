@@ -31,9 +31,7 @@ public sec45E "Small employer pension plan startup costs: 26 U.S.C. 45E (United 
 use rules.title26.sec1
 use rules.title26.sec408p             # who is an eligible employer, and the count of employees it reads
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45E"
+document USC26 45E
 
 types Employer: party, Worker: party, Year: number, Amount: USD, Count: number, Nth: number, Rate: number
 
@@ -78,7 +76,7 @@ rule rate-half "50 percent"
 
 rule 45E(e)(4) "all of it, after 2022, for an employer of 50 or fewer"
     cites "subsection (a) shall be applied by substituting ""100 percent"" for ""50 percent"""
-    cites PL117-328.102(d) "shall apply to taxable years beginning after December 31, 2022"
+    cites PL117-328 102(d) "shall apply to taxable years beginning after December 31, 2022"
     startup_rate_45E(E, Y) = 100%
     when
         startup_costs_45E(E, Y) = _
@@ -96,7 +94,7 @@ rule 45E(b)(1) "for the first credit year and the two after: the greater of $500
     cites "for the first credit year and each of the 2 taxable years immediately following the first credit year, the greater of"
     cites 45E(b)(1)(B)(i) "$250 for each employee of the eligible employer who is not a highly compensated employee"
     cites 45E(b)(1)(B)(ii) "$5,000"
-    cites PL116-94.104(b) "shall apply to taxable years beginning after December 31, 2019"
+    cites PL116-94 104(b) "shall apply to taxable years beginning after December 31, 2019"
     startup_cap_45E(E, Y) = max($500, min($250 * Count, $5,000))
     when
         first_credit_year_45E(E) = First
@@ -107,10 +105,10 @@ rule 45E(b)(1) "for the first credit year and the two after: the greater of $500
         rank_and_file_eligible_45E(E, Y) = Count
 
 rule former45E(b)(1) "$500 for each of the first three credit years, before 2020"
-    source "https://www.govinfo.gov/content/pkg/USCODE-2018-title26/pdf/USCODE-2018-title26-subtitleA-chap1-subchapA-partIV-subpartD-sec45E.pdf"
+    source USC26@2018 45E(b)(1)
     cites former45E(b)(1) "$500 for the first credit year and each of the 2 taxable years immediately following the first credit year"
-    cites PL107-16.619(d) "Section applicable to costs paid or incurred in taxable years beginning after Dec. 31, 2001, with respect to qualified employer plans first effective after such date"
-    cites PL116-94.104(b) "shall apply to taxable years beginning after December 31, 2019"
+    cites PL107-16 619(d) "Section applicable to costs paid or incurred in taxable years beginning after Dec. 31, 2001, with respect to qualified employer plans first effective after such date"
+    cites PL116-94 104(b) "shall apply to taxable years beginning after December 31, 2019"
     startup_cap_45E(E, Y) = $500
     when
         first_credit_year_45E(E) = First
@@ -121,7 +119,7 @@ rule former45E(b)(1) "$500 for each of the first three credit years, before 2020
         Y < 2020
 
 rule 45E-plan-effective "a first credit year of 2001: when the plan first became effective is not settled"
-    cites PL107-16.619(d) "qualified employer plans first effective after such date"
+    cites PL107-16 619(d) "qualified employer plans first effective after such date"
     startup_credit_45E(E, Y) = unencoded
     when
         startup_costs_45E(E, Y) = _

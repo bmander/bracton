@@ -378,6 +378,46 @@ pub fn rglob(dir: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// Each cite of some rules files, a directory's among them, against the text the project keeps of
+/// the place it names. Refused where a cite names a subdivision the section does not have, or a
+/// section whose text is not kept; what else does not bear a cite out is counted and listed.
+fn cmd_check(files: &[String], out: &mut dyn Write) -> Result<i32, LangError> {
+    use crate::cite::Found;
+    use std::collections::BTreeMap;
+    let mut paths = vec![];
+    for f in files {
+        let p = Path::new(f);
+        if p.is_dir() { paths.extend(rglob(p)) } else { paths.push(p.to_path_buf()) }
+    }
+    let mut counts: BTreeMap<Found, usize> = BTreeMap::new();
+    let mut said: Vec<(Found, String)> = vec![];
+    for path in &paths {
+        let blocks = lang::read_blocks(path, None)?;
+        if !blocks.first().map(|b| ["public", "contract"].contains(&lang::word(&b[0].text))).unwrap_or(false) {
+            continue;
+        }
+        let program = lang::load(path, None)?;
+        let program = program.check_cites().into_iter().map(|(c, f, text)| (f, format!("{}: {}", c.where_, text)));
+        for (f, text) in program {
+            *counts.entry(f.clone()).or_default() += 1;
+            if !matches!(f, Found::Bears | Found::Unchecked) {
+                said.push((f, text));
+            }
+        }
+    }
+    said.sort();
+    for (_, text) in &said {
+        let _ = writeln!(out, "{}", text);
+    }
+    let total: usize = counts.values().sum();
+    let _ = writeln!(out, "{} cites in {} files:", total, paths.len());
+    for (f, n) in &counts {
+        let _ = writeln!(out, "  {:6} {}", n, f.describe());
+    }
+    let refused = counts.keys().any(|f| matches!(f, Found::NoSubdivision | Found::NoSection));
+    Ok(if refused { 1 } else { 0 })
+}
+
 /// Run settled cases and compare.
 fn cmd_cases(files: &[String], jobs: usize, out: &mut dyn Write) -> Result<i32, LangError> {
     let mut paths = vec![];
@@ -433,14 +473,14 @@ fn cmd_cases(files: &[String], jobs: usize, out: &mut dyn Write) -> Result<i32, 
 
 // ---------------------------------------------------------------- arguments
 
-const USAGE: &str = "usage: bracton [-h] {state,explain,ask,audit,reconcile,cases,lsp,serve} ...";
+const USAGE: &str = "usage: bracton [-h] {state,explain,ask,audit,reconcile,cases,check,lsp,serve} ...";
 
-const HELP: &str = "usage: bracton [-h] {state,explain,ask,audit,reconcile,cases,lsp,serve} ...
+const HELP: &str = "usage: bracton [-h] {state,explain,ask,audit,reconcile,cases,check,lsp,serve} ...
 
 Who owes whom what, and why.
 
 positional arguments:
-  {state,explain,ask,audit,reconcile,cases,lsp,serve}
+  {state,explain,ask,audit,reconcile,cases,check,lsp,serve}
     state               The obligations, and what is left of each.
     explain             Each obligation with its proof.
     ask                 The questions only a person can answer, and what turns
@@ -450,6 +490,8 @@ positional arguments:
     reconcile           Two ledgers: what each derives, and the step at which
                         they part.
     cases               Run settled cases and compare.
+    check               Each cite of rules files against the text of the
+                        place it names, as documents/ keeps it.
     lsp                 Serve an editor: the Language Server Protocol, on
                         standard input and output.
     serve               An interface in the browser, built from the
@@ -467,6 +509,7 @@ fn usage_of(command: &str) -> String {
             command, if command == "explain" { " [--links]" } else { "" }),
         "reconcile" => "usage: bracton reconcile [-h] [--about WORD] [--as-of DATE] ours theirs".into(),
         "cases" => "usage: bracton cases [-h] [--jobs JOBS] files [files ...]".into(),
+        "check" => "usage: bracton check [-h] files [files ...]".into(),
         "lsp" => "usage: bracton lsp [-h]".into(),
         "serve" => "usage: bracton serve [-h] [--port PORT] [--open] file".into(),
         _ => USAGE.into(),
@@ -481,6 +524,7 @@ pub enum Command {
     Audit(String, Options),
     Reconcile(String, String, Options),
     Cases(Vec<String>, usize),
+    Check(Vec<String>),
     Lsp,
     Serve(String, u16, bool),
 }
@@ -494,7 +538,7 @@ pub fn parse(argv: &[String]) -> Result<Command, (i32, String, bool)> {
     if command == "-h" || command == "--help" {
         return Err((0, HELP.into(), true));
     }
-    let known = ["state", "explain", "ask", "audit", "reconcile", "cases", "lsp", "serve"];
+    let known = ["state", "explain", "ask", "audit", "reconcile", "cases", "check", "lsp", "serve"];
     if !known.contains(&command.as_str()) {
         return fail(USAGE, format!("argument command: invalid choice: {} (choose from {})", crate::text::repr(command),
             known.iter().map(|k| crate::text::repr(k)).collect::<Vec<_>>().join(", ")));
@@ -604,6 +648,12 @@ pub fn parse(argv: &[String]) -> Result<Command, (i32, String, bool)> {
             }
             Command::Cases(positional, jobs)
         }
+        "check" => {
+            if positional.is_empty() {
+                return Err((2, format!("{}\nbracton check: error: the following arguments are required: files\n", usage), false));
+            }
+            Command::Check(positional)
+        }
         "lsp" => {
             want(&[], &positional)?;
             Command::Lsp
@@ -631,6 +681,7 @@ pub fn main(argv: &[String], out: &mut dyn Write, err: &mut dyn Write) -> i32 {
         Command::Audit(f, o) => cmd_audit(&f, &o, out),
         Command::Reconcile(a, b, o) => cmd_reconcile(&a, &b, &o, out),
         Command::Cases(files, jobs) => cmd_cases(&files, jobs, out),
+        Command::Check(files) => cmd_check(&files, out),
         Command::Lsp => Ok(crate::lsp::run()),
         Command::Serve(file, port, open) => crate::serve::serve(&file, port, open, err),
     };

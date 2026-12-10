@@ -75,9 +75,7 @@ use rules.title26.sec2                 # surviving spouses and heads of househol
 use rules.title26.sec7703              # who is married
 use rules.title26.sec199A              # the deduction for qualified business income
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/63"
+document USC26 63
 
 types Taxpayer: party, Person: party, Year: number, Amount: USD, Which: symbol, Base: number,
     Kind: one of (:aged, :blind)
@@ -260,7 +258,7 @@ rule 199A "in 2018 through 2025, the deduction section 199A provides"
         deduction_199A(T, Y) = Business
 
 rule before-199A "before 2018 there is none: the amendment that added it applies to taxable years beginning after 2017"
-    cites PL115-97.11011(e) "Amendment by section 11011(b)(2), (3) of Pub. L. 115–97 applicable to taxable years beginning after Dec. 31, 2017"
+    cites PL115-97 11011(e) "Amendment by section 11011(b)(2), (3) of Pub. L. 115–97 applicable to taxable years beginning after Dec. 31, 2017"
     qualified_business_deduction(T, Y) = $0
     when
         individual_63(T, Y)

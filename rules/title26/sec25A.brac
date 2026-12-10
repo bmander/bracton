@@ -65,9 +65,7 @@ use rules.title26.elsewhere
 use rules.title26.sec62
 use rules.title26.sec2
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/25A"
+document USC26 25A
 
 types Taxpayer: party, Student: party, Person: party, Year: number, Amount: USD, Period: symbol, Day: date,
     Which: one of (:american_opportunity, :lifetime_learning),
@@ -83,7 +81,7 @@ fact academic_period_begins(Taxpayer, Student, Period) = Day "the day an academi
 fact meets_hea_484a1(Taxpayer, Student, Period)
     "for the academic period the student meets the requirements of section 484(a)(1) of the Higher Education Act of 1965, as in effect on August 5, 1997"
     attested by Taxpayer
-    defined in HEA 484(a)(1)
+    defined in USC20 1091(a)(1)
 fact half_time_workload(Taxpayer, Student, Period)
     "for the academic period the student carries at least one-half the normal full-time work load for the course of study the student is pursuing"
     attested by Taxpayer
@@ -523,7 +521,7 @@ rule 25A(a) "for an individual, the sum of the American Opportunity Tax Credit a
     cites "In the case of an individual, there shall be allowed as a credit against the tax imposed by this chapter for the taxable year the amount equal to the sum of"
     cites 25A(a)(1) "the American Opportunity Tax Credit, plus"
     cites 25A(a)(2) "the Lifetime Learning Credit"
-    cites PL116-260.104(c) "shall apply to taxable years beginning after December 31, 2020"
+    cites PL116-260 104(c) "shall apply to taxable years beginning after December 31, 2020"
     credit(T, Y, :sec25A) = Opportunity + Learning
     when
         individual(T)
@@ -542,7 +540,7 @@ rule 25A(i) "40 percent of the American Opportunity Tax Credit, after (d), is tr
     overrides 25A(i)-before-2021
     cites "Forty percent of so much of the credit allowed under subsection (a) as is attributable to the American Opportunity Tax Credit (determined after application of subsection (d) and without regard to this paragraph"
     cites "and section 26(a)) shall be treated as a credit allowable under subpart C (and not allowed under subsection (a))"
-    cites PL116-260.104(c) "shall apply to taxable years beginning after December 31, 2020"
+    cites PL116-260 104(c) "shall apply to taxable years beginning after December 31, 2020"
     refundable_credit(T, Y, :sec25A) = Opportunity * 40%
     when
         individual(T)

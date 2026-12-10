@@ -27,9 +27,8 @@ public sec45A "Indian employment credit: 26 U.S.C. 45A (United States Code, 2024
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45A"
+document USC26 45A
+document PL 38                # the public laws it cites, as the notes under section 38 set them out
 
 types Employer: party, Employee: party, Year: number, Amount: USD, Months: number,
     Reason: one of (:related, :owner, :gaming)
@@ -141,7 +140,7 @@ rule 45A(a) "20 percent of what the year's costs come to over the base"
     cites 45A(a)(1)(A) "the qualified wages paid or incurred during such taxable year, plus"
     cites 45A(a)(1)(B) "qualified employee health insurance costs paid or incurred during such taxable year, over"
     cites 45A(f) "This section shall not apply to taxable years beginning after December 31, 2021"
-    cites PL103-66.13322(f) "shall apply to wages paid or incurred after December 31, 1993"
+    cites PL103-66 13322(f) "shall apply to wages paid or incurred after December 31, 1993"
     business_credit(T, Y, :sec45A) = max($0, Costs - Base) * 20%
     when
         indian_employment_costs_45A(T, Y, _) = _

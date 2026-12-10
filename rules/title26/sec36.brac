@@ -33,9 +33,7 @@ use rules.title26.sec152
 use rules.title26.sec62
 use rules.title26.sec1
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartC.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/36"
+document USC26 36
 
 types Taxpayer: party, Residence: symbol, Year: number, Amount: USD, Day: date, Separate: yes_or_no, Long: yes_or_no
 
@@ -237,7 +235,7 @@ rule 36-not-settled "for a purchase before December 2009, when the section read 
 rule 36(a) "the credit for a residence bought after November 30, 2009"
     overrides 36-not-settled
     cites "there shall be allowed as a credit against the tax imposed by this subtitle for such taxable year"
-    cites PL111-92.11(j) "shall apply to residences purchased after November 30, 2009"
+    cites PL111-92 11(j) "shall apply to residences purchased after November 30, 2009"
     homebuyer_credit(T, R) = Credit
     when
         in_window_36(T, R)

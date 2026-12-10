@@ -40,9 +40,7 @@ use rules.title26.elsewhere
 use rules.title26.sec62
 use rules.title26.sec2
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartB.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/30D"
+document USC26 30D
 
 types Taxpayer: party, Dealer: party, Maker: party, Vehicle: symbol, Year: number, Amount: USD, Day: date,
     Percent: number, Wheels: number, KWh: number,
@@ -94,7 +92,7 @@ fact qualified_manufacturer_30D(Maker)
     attested by Maker or :secretary
 fact clean_air_act_30D(Taxpayer, Vehicle) "the vehicle is treated as a motor vehicle for purposes of title II of the Clean Air Act"
     attested by Taxpayer
-    defined in 42 U.S.C. 7550(2)
+    defined in USC42 7550(2)
 fact road_vehicle_30D(Taxpayer, Vehicle)
     "the vehicle is manufactured primarily for use on public streets, roads and highways, and is not one operated exclusively on a rail or rails"
     attested by Taxpayer
@@ -443,7 +441,7 @@ rule 30D-not-settled "a vehicle placed in service from January 1 to April 17, 20
 
 rule 30D(a)-vehicle "a vehicle's credit, where nothing bars it"
     cites 30D(a) "the sum of the credit amounts determined under subsection (b) with respect to each new clean vehicle placed in service by the taxpayer during the taxable year"
-    cites PL117-169.13401(k) "shall apply to vehicles placed in service after the date on which the proposed guidance described in paragraph (3)(B)"
+    cites PL117-169 13401(k) "shall apply to vehicles placed in service after the date on which the proposed guidance described in paragraph (3)(B)"
     vehicle_credit_30D(T, V) = Amount
     when
         vehicle_amount_30D(T, V) = Amount

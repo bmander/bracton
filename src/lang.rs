@@ -8,7 +8,7 @@ use crate::num::Num;
 use crate::types::{parse_type, Type};
 use crate::values::{arith, call, compare, function_arity, show, Qty, Tri, Unit, Value, ValueProblem};
 use crate::where_::{Said, Where};
-use crate::{fs, names, project, text};
+use crate::{cite, fs, names, project, text};
 use indexmap::IndexMap;
 use regex::Regex;
 use std::cell::RefCell;
@@ -240,8 +240,12 @@ pub struct Decl {
     // a fact
     pub attesters: Vec<Expr>,
     /// where the law that works it out is written, for a fact that stands in for it until that law
-    /// is encoded: `defined in 1222(6)`
+    /// is encoded, as written: `defined in 1222(6), CFR26 1.101-4`
     pub defined_in: String,
+    /// and each place of it, as a cite with no words
+    pub defined_at: Vec<Cite>,
+    /// `cites`: the places the words of its declaration, or its gloss, are in
+    pub cites: Vec<Cite>,
     /// `otherwise V`: the value read where the arguments are all given and nothing is stated or
     /// concluded for them. A negation or an aggregate does not see it.
     pub otherwise: Option<Expr>,
@@ -260,7 +264,7 @@ impl Decl {
     fn new(atom: Atom, where_: Where, types: Vec<Option<Type>>, value_type: Option<Type>) -> Decl {
         Decl {
             atom, gloss: String::new(), where_, types, value_type, asks: String::new(), asks_none: String::new(), asks_each: false,
-            attesters: vec![], defined_in: String::new(), otherwise: None, over: None, given: false, stub: false, question: String::new(),
+            attesters: vec![], defined_in: String::new(), defined_at: vec![], cites: vec![], otherwise: None, over: None, given: false, stub: false, question: String::new(),
             answered_by: Expr::Wild, open_to: Expr::Wild, settled_by: Expr::Wild,
         }
     }
@@ -278,6 +282,11 @@ impl Decl {
 /// Words a rule takes from the text it encodes, and the place they are found.
 #[derive(Clone, Debug)]
 pub struct Cite {
+    /// the document it names, with an edition after an `@`: `USC26`, `RCW@2023`; or "", for the
+    /// documents of the file it is written in
+    pub document: String,
+    /// the place in it, or, with no document, a place or a label as the file's labels are read;
+    /// "" with a document is the document as a whole
     pub place: String,
     pub words: String,
     pub ruleset: usize,
@@ -287,7 +296,7 @@ pub struct Cite {
 impl Cite {
     /// Where the place is published, opening at the words in a browser that can find them.
     pub fn url(&self, program: &Program) -> String {
-        let url = published(&program.sources[self.ruleset], &self.place);
+        let url = program.cite_place(self).map(|p| p.url()).unwrap_or_default();
         if url.is_empty() || self.words.is_empty() {
             return url;
         }
@@ -309,16 +318,6 @@ pub fn quote(text: &str) -> String {
     out
 }
 
-/// The address a file's links give for a label or a place: the first pattern it fits.
-pub fn published(source: &Source, label: &str) -> String {
-    for (pattern, template) in &source.links {
-        if let Some(m) = pattern.captures(label) {
-            return fill_link(template, &m, label);
-        }
-    }
-    String::new()
-}
-
 #[derive(Clone, Debug)]
 pub struct Rule {
     pub label: Rc<str>, // ruleset/label
@@ -333,7 +332,9 @@ pub struct Rule {
     pub waivable: bool,
     pub ruleset: usize,
     pub where_: Where,
-    pub source: String,   // where the text it encodes is published, if its file's links miss
+    /// where the text it encodes is published, if its label does not say: an address, or a
+    /// document and a place in it, `USC26@2018 45E(b)(1)`
+    pub source: String,
     pub cites: Vec<Cite>, // the words it takes from that text
 }
 
@@ -344,13 +345,16 @@ pub trait Cited {
     fn cites(&self) -> &[Cite];
     fn ruleset(&self) -> usize;
 
-    /// The published text this encodes: its own source, or its file's link for its label.
+    /// The published text this encodes: its own source, or where its label's place is published.
     fn url(&self, program: &Program) -> String {
-        if !self.source().is_empty() {
+        if is_http(self.source()) {
             return self.source().to_string();
         }
+        if let Some(c) = source_cite(self.source(), self.ruleset(), &Where::words("its source")) {
+            return c.url(program);
+        }
         let own = self.label().split_once('/').map(|x| x.1).unwrap_or("");
-        published(&program.sources[self.ruleset()], own)
+        program.published(self.ruleset(), own)
     }
 
     /// Its address, and that of each place it cites, opening at the words it takes from there.
@@ -483,8 +487,21 @@ pub struct Source {
     pub title: String,
     pub parties: Vec<Value>,
     pub path: Option<PathBuf>,
-    pub links: Vec<(Regex, String)>,
+    /// the documents its labels are places in, its own first
+    pub documents: Vec<DocumentLine>,
+    /// the root of the project it is in, whose documents it names
+    pub root: Option<PathBuf>,
     pub types: IndexMap<String, Type>,
+}
+
+/// `document RCW@2026 84.36.381`: a document a file's labels are places in, the edition of it
+/// they mean ("" for its default), and the place in it the file is about ("" for none).
+#[derive(Clone, Debug)]
+pub struct DocumentLine {
+    pub code: String,
+    pub edition: String,
+    pub home: String,
+    pub where_: Where,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -519,6 +536,127 @@ impl Program {
     pub fn declared(&self, pred: &str) -> Option<&Decl> {
         self.facts.get(pred).or_else(|| self.terms.get(pred)).or_else(|| self.judgments.get(pred))
     }
+
+    /// The documents of the project a file is in, if it names any.
+    pub fn registry(&self, ruleset: usize) -> Option<&cite::Registry> {
+        let root = self.sources[ruleset].root.as_ref()?;
+        self.projects.get(root).map(|p| &p.documents)
+    }
+
+    /// The edition of a document a file means: the one it declares, or the document's default.
+    fn edition_meant(&self, ruleset: usize, code: &str) -> String {
+        self.sources[ruleset].documents.iter().find(|d| d.code == code).map(|d| d.edition.clone()).unwrap_or_default()
+    }
+
+    /// A place in a document, in an edition, as a file means it. A place in a law set out in notes
+    /// is hosted by the place the file is about.
+    fn place<'a>(&'a self, ruleset: usize, work: &'a cite::Work, code: &str, edition: &str,
+                 address: Option<cite::Address>) -> cite::Place<'a> {
+        let edition = if edition.is_empty() { self.edition_meant(ruleset, code) } else { edition.to_string() };
+        let host = if work.noted { self.noted_under(ruleset).map(Box::new) } else { None };
+        cite::Place { work, code: code.to_string(), edition: work.edition(&edition), address, host }
+    }
+
+    /// The place a file is about: the first place its `document` lines give, or else the whole of
+    /// the first document it names that has no places, such as a publication.
+    pub fn home(&self, ruleset: usize) -> Option<cite::Place<'_>> {
+        let registry = self.registry(ruleset)?;
+        let documents = &self.sources[ruleset].documents;
+        if let Some(d) = documents.iter().find(|d| !d.home.is_empty() && registry.work(&d.code).is_some()) {
+            let work = registry.work(&d.code)?;
+            let address = work.system.read_part(&d.home)?;
+            return Some(self.place(ruleset, work, &d.code, &d.edition, Some(address)));
+        }
+        let (d, work) = documents.iter().filter_map(|d| registry.work(&d.code).map(|w| (d, w)))
+            .find(|(_, w)| w.system == cite::System::Plain)?;
+        Some(self.place(ruleset, work, &d.code, &d.edition, None))
+    }
+
+    /// The section whose notes set out the laws of a noted family, such as public laws, that a file
+    /// cites: the one a `document PL 38` line gives, in the document the file is about, or else
+    /// the place the file is about.
+    pub fn noted_under(&self, ruleset: usize) -> Option<cite::Place<'_>> {
+        let registry = self.registry(ruleset)?;
+        let home = self.home(ruleset)?;
+        let line = self.sources[ruleset].documents.iter()
+            .find(|d| registry.works.get(&d.code).map(|w| w.noted).unwrap_or(false));
+        let Some(line) = line else { return Some(home) };
+        let address = home.work.system.read_part(&line.home)?;
+        Some(cite::Place { address: Some(address), ..home })
+    }
+
+    /// The place a label of a file's is: in the document whose code it starts with (PL108-27.301(c)),
+    /// or in the first of the file's documents to read an address at its start (152(b)(3)(A)-cut);
+    /// or else in the place the file is about, at the subdivisions it gives, if any ((b)(2)(i)).
+    pub fn label_place(&self, ruleset: usize, label: &str) -> Option<cite::Place<'_>> {
+        let registry = self.registry(ruleset)?;
+        if let Some((code, rest)) = registry.prefixed(label) {
+            let work = registry.work(code)?;
+            let address = work.system.read(rest).map(|(a, _)| a);
+            return Some(self.place(ruleset, work, code, "", address));
+        }
+        for d in &self.sources[ruleset].documents {
+            let Some(work) = registry.work(&d.code) else { continue };
+            if let Some((address, _)) = work.system.read(label) {
+                return Some(self.place(ruleset, work, &d.code, &d.edition, Some(address)));
+            }
+        }
+        let mut home = self.home(ruleset)?;
+        if let (Some((path, _)), Some(a)) = (cite::relative(label), home.address.as_mut()) {
+            a.path.extend(path);
+        }
+        Some(home)
+    }
+
+    /// The place a cite names: in the document it names, or, without one, a document's code
+    /// alone, or a place read as the file's labels are.
+    pub fn cite_place(&self, c: &Cite) -> Option<cite::Place<'_>> {
+        let registry = self.registry(c.ruleset)?;
+        if !c.document.is_empty() {
+            let (code, edition) = cite::split_edition(&c.document);
+            let work = registry.work(code)?;
+            let address = if c.place.is_empty() { None } else { Some(work.system.read(&c.place)?.0) };
+            return Some(self.place(c.ruleset, work, code, edition, address));
+        }
+        if let Some(work) = registry.work(&c.place) {
+            return Some(self.place(c.ruleset, work, &c.place, "", None));
+        }
+        self.label_place(c.ruleset, &c.place)
+    }
+
+    /// Every cite: of rules, contradictions and declarations, and each place a fact is defined in.
+    pub fn all_cites(&self) -> impl Iterator<Item = &Cite> {
+        let decls = self.terms.values().chain(self.facts.values()).chain(self.judgments.values());
+        self.rules.iter().flat_map(|r| &r.cites).chain(self.contradictions.iter().flat_map(|c| &c.cites))
+            .chain(decls.flat_map(|d| d.cites.iter().chain(&d.defined_at)))
+    }
+
+    /// Each cite of the main file checked against the text the project keeps of the place it
+    /// names: a table's cites, each row's, once. A fact defined in a section whose text is not
+    /// kept is not checked: that is law not encoded yet, and not read for the site either.
+    pub fn check_cites(&self) -> Vec<(&Cite, cite::Found, String)> {
+        let main = self.sources.len() - 1;
+        let Some(root) = self.sources[main].root.as_ref() else { return vec![] };
+        let defining: HashSet<*const Cite> = self.facts.values().flat_map(|d| &d.defined_at).map(|c| c as *const Cite).collect();
+        let cites = self.all_cites().filter(|c| c.ruleset == main);
+        let mut seen = HashSet::new();
+        let mut out = vec![];
+        for c in cites {
+            if seen.insert((c.where_.line, &c.document, &c.place, &c.words)) {
+                let (mut found, mut text) = cite::check(self.cite_place(c).as_ref(), root, &c.words);
+                if found == cite::Found::NoSection && defining.contains(&(c as *const Cite)) {
+                    (found, text) = (cite::Found::Unchecked, String::new());
+                }
+                out.push((c, found, text));
+            }
+        }
+        out
+    }
+
+    /// Where the place one of a file's labels names is published, or "" where nothing says.
+    pub fn published(&self, ruleset: usize, label: &str) -> String {
+        self.label_place(ruleset, label).map(|p| p.url()).unwrap_or_default()
+    }
 }
 
 // ---------------------------------------------------------------- tokens
@@ -528,10 +666,11 @@ pub const AGGREGATES: [&str; 6] = ["sum", "min", "max", "count", "latest", "marg
 /// Words the language uses. None of them can be a name; `:word` is the symbol.
 pub const RESERVED: &[&str] = &[
     "public", "contract", "ledger", "case", "use", "term", "fact", "judgment", "rule", "table", "row", "event",
-    "answer", "challenge", "expect", "unit", "link", "source", "cites", "types", "otherwise", "over", "when",
+    "answer", "challenge", "expect", "unit", "source", "cites", "types", "otherwise", "over", "when",
     "overrides", "disapplies", "waivable", "from", "until", "at", "due", "for", "where", "and", "not", "judged",
     "sum", "of", "unencoded", "yes", "no", "attested", "by", "or", "via", "on", "is", "because", "within", "asks",
     "between", "answered", "open", "to", "settled", "stub", "assume", "contradiction", "exclusive", "events",
+    "document",
 ];
 
 pub fn reserved(word: &str) -> bool {
@@ -1252,7 +1391,7 @@ fn load_file(path: &Path, program: &mut Program, seen: &mut HashSet<PathBuf>,
     let mut rest_: Vec<&Vec<Line>> = blocks[1..].iter().collect();
     rest_.sort_by_key(|b| match word(&b[0].text) {
         "unit" => 0,
-        "types" => 1,
+        "types" | "document" => 1,
         _ => 2,
     });
     // Its own rules see it by number: it is the next source, as nothing else is read meanwhile.
@@ -1268,8 +1407,8 @@ fn load_file(path: &Path, program: &mut Program, seen: &mut HashSet<PathBuf>,
             if !BLOCKS.contains(&k) {
                 return Err(LangError::at(&block[0].where_, format!("{} does not start anything", text::repr(k))));
             }
-            let law: &[&str] = &["unit", "link", "types", "term", "fact", "judgment", "rule", "table", "stub",
-                "contradiction", "exclusive"];
+            let law: &[&str] = &["unit", "document", "types", "term", "fact", "judgment", "rule", "table",
+                "stub", "contradiction", "exclusive"];
             let allowed: &[&str] = match kind.as_str() {
                 "public" | "contract" => law,
                 "ledger" => &["event", "events", "answer", "challenge", "assume"],
@@ -1280,7 +1419,7 @@ fn load_file(path: &Path, program: &mut Program, seen: &mut HashSet<PathBuf>,
             }
             parse_block(k, block.clone(), index, program)?;
         }
-        Ok(())
+        check_cites(program, index)
     })();
     if finished.is_err() {
         program.sources.pop();
@@ -1308,10 +1447,7 @@ fn used_file(line: &Line, path: &Path, program: &mut Program) -> LResult<PathBuf
             above it. A file outside a project is used by its path, in quotes.", text, project::MARKER,
             dir.display())));
     };
-    if !program.projects.contains_key(&root) {
-        let p = project::read(&root).map_err(|e| LangError::at(&line.where_, e.0))?;
-        program.projects.insert(root.clone(), p);
-    }
+    read_project(&root, &line.where_, program)?;
     let found = project::file(&root, &parts);
     if !fs::exists(&found) {
         let relative = found.strip_prefix(&root).unwrap_or(&found);
@@ -1319,6 +1455,104 @@ fn used_file(line: &Line, path: &Path, program: &mut Program) -> LResult<PathBuf
             relative.display(), program.projects[&root].name, root.display())));
     }
     Ok(fs::resolve(&found))
+}
+
+/// The project at a root, read once.
+fn read_project(root: &Path, place: &Where, program: &mut Program) -> LResult<()> {
+    if !program.projects.contains_key(root) {
+        let p = project::read(root).map_err(|e| LangError::at(place, e.0))?;
+        program.projects.insert(root.to_path_buf(), p);
+    }
+    Ok(())
+}
+
+/// `document CODE[@EDITION] [PLACE]`: a document the file's labels are places in.
+fn parse_document(block: &[Line], index: usize, program: &mut Program) -> LResult<()> {
+    let line = &block[0];
+    let place = &line.where_;
+    let words: Vec<String> = block.iter().flat_map(|l| text::split(&l.text).into_iter().map(str::to_string))
+        .skip(1).collect();
+    if words.is_empty() || words.len() > 2 {
+        return Err(LangError::at(place, "document takes a document's code, with an edition after @ if it is not \
+            the default, and the place in it the file is about, if any: document RCW@2026 84.36.381"));
+    }
+    let (code, edition) = cite::split_edition(&words[0]);
+    let home = words.get(1).cloned().unwrap_or_default();
+    let path = program.sources[index].path.clone().unwrap_or_default();
+    let dir = path.parent().unwrap_or(Path::new(""));
+    let Some(root) = project::find_root(dir) else {
+        return Err(LangError::at(place, format!("document {} needs a project, whose documents/ says what it is, \
+            and there is no {} in {} or above it", code, project::MARKER, dir.display())));
+    };
+    read_project(&root, place, program)?;
+    let registry = &program.projects[&root].documents;
+    // a family set out in notes, by its own code, says under which section: document PL 38
+    let noted = registry.works.get(code).filter(|w| w.noted && w.family.is_some());
+    if noted.is_some() && (home.is_empty() || !edition.is_empty()) {
+        return Err(LangError::at(place, format!("document {} says under which section the notes set out the \
+            laws it cites: document {} 38", code, code)));
+    }
+    let Some(work) = registry.work(code).or(noted) else {
+        let known: Vec<&str> = registry.works.keys().map(|k| k.as_str()).collect();
+        return Err(LangError::at(place, format!("there is no document {} in {}: {}", text::repr(code),
+            root.join(cite::DIRECTORY).display(), if known.is_empty() { "it has none".to_string() } else {
+                format!("it has {}", known.join(", ")) })));
+    };
+    if !edition.is_empty() && work.edition(edition).is_none() {
+        let known: Vec<&str> = work.editions.keys().map(|k| k.as_str()).collect();
+        return Err(LangError::at(place, format!("{} has no edition {}: it has {}", code, text::repr(edition),
+            known.join(", "))));
+    }
+    if !home.is_empty() && work.system.read_part(&home).is_none() {
+        return Err(LangError::at(place, format!("{} is not a place in {}, whose places are written as {} \
+            writes them", text::repr(&home), code, work.system.name())));
+    }
+    let source = &mut program.sources[index];
+    if source.documents.iter().any(|d| d.code == code) {
+        return Err(LangError::at(place, format!("document {} is named twice", code)));
+    }
+    source.root = Some(root);
+    source.documents.push(DocumentLine { code: code.to_string(), edition: edition.to_string(), home, where_: place.clone() });
+    Ok(())
+}
+
+/// That each document a file's cites name is one its project has, in an edition it has, and that
+/// the place is written as the document writes its places.
+fn check_cites(program: &mut Program, index: usize) -> LResult<()> {
+    let sources = program.rules.iter().map(|r| (&r.source, &r.where_, r.ruleset))
+        .chain(program.contradictions.iter().map(|c| (&c.source, &c.where_, c.ruleset)))
+        .filter(|(_, _, r)| *r == index).filter_map(|(s, w, _)| source_cite(s, index, w));
+    let cites: Vec<Cite> = program.all_cites().filter(|c| c.ruleset == index && !c.document.is_empty()).cloned()
+        .chain(sources.collect::<Vec<_>>()).collect();
+    if cites.is_empty() {
+        return Ok(());
+    }
+    if program.sources[index].root.is_none() {
+        let path = program.sources[index].path.clone().unwrap_or_default();
+        if let Some(root) = project::find_root(path.parent().unwrap_or(Path::new(""))) {
+            read_project(&root, &cites[0].where_, program)?;
+            program.sources[index].root = Some(root);
+        }
+    }
+    for c in &cites {
+        let (code, edition) = cite::split_edition(&c.document);
+        let Some(registry) = program.registry(index) else {
+            return Err(LangError::at(&c.where_, format!("cites {}: a file outside a project has no documents to \
+                cite", code)));
+        };
+        let Some(work) = registry.work(code) else {
+            return Err(LangError::at(&c.where_, format!("cites {}: there is no such document", code)));
+        };
+        if work.edition(edition).is_none() && !work.noted {
+            return Err(LangError::at(&c.where_, format!("cites {}: {} has no edition {}", c.document, code,
+                text::repr(edition))));
+        }
+        if !c.place.is_empty() && !matches!(work.system.read(&c.place), Some((_, ""))) {
+            return Err(LangError::at(&c.where_, format!("cites {} {}: not a place in {}, whose places are written \
+                as {} writes them", code, c.place, code, work.system.name())));
+        }
+    }
+    Ok(())
 }
 
 pub fn word(text: &str) -> &str {
@@ -1363,7 +1597,8 @@ fn parse_header(block: &[Line], path: &Path) -> LResult<Source> {
         parties = parse_symbols(&mut t)?;
     }
     t.end()?;
-    Ok(Source { kind, name, title, parties, path: Some(path.to_path_buf()), links: vec![], types: IndexMap::new() })
+    Ok(Source { kind, name, title, parties, path: Some(path.to_path_buf()), documents: vec![], root: None,
+                types: IndexMap::new() })
 }
 
 fn parse_symbols(t: &mut Tokens) -> LResult<Vec<Value>> {
@@ -1560,6 +1795,7 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
     let mut attesters: Vec<Expr> = vec![];
     let mut asks = (String::new(), String::new());
     let mut defined_in = String::new();
+    let mut defined_at = vec![];
     let mut otherwise = None;
     let mut each = false;
     for line in &block[1..] {
@@ -1581,6 +1817,17 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
                 return Err(LangError::at(&line.where_, "write where the law that defines it is: defined in 1222(6)"));
             }
             defined_in = place.to_string();
+            for item in place.split(',') {
+                let words: Vec<&str> = text::split(item);
+                let (document, place) = match &words[..] {
+                    [p] => (String::new(), names::normal(p)),
+                    [d, p] if cite::looks_like_code(d) => (names::normal(d), names::normal(p)),
+                    _ => return Err(LangError::at(&line.where_, format!("defined in takes places, each after its \
+                        document where it is not the file's, and a comma between: defined in 1222(6), CFR26 1.101-4; \
+                        not {}", text::repr(text::strip(item))))),
+                };
+                defined_at.push(Cite { document, place, words: String::new(), ruleset: 0, where_: line.where_.clone() });
+            }
             continue;
         }
         if word(&line.text) == "asks" {
@@ -1611,6 +1858,7 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
     decl.gloss = gloss;
     decl.attesters = attesters;
     decl.defined_in = defined_in;
+    decl.defined_at = defined_at;
     decl.otherwise = otherwise;
     decl.asks = asks.0;
     decl.asks_none = asks.1;
@@ -1772,78 +2020,62 @@ fn parse_judgment(block: &[Line], source: &Source, program: &mut Program) -> LRe
     declare(&mut program.judgments, decl)
 }
 
-/// {1} is a group of the pattern, {1|_} the same with (a)(1) written a_1, {label} the label.
-pub fn fill_link(template: &str, m: &regex::Captures, label: &str) -> String {
-    static R: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let outer = R.get_or_init(|| Regex::new(r"\{([^{}]+)\}").unwrap());
-    static P: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let parens = P.get_or_init(|| Regex::new(r"\(([^)]*)\)").unwrap());
-    outer.replace_all(template, |x: &regex::Captures| {
-        let (name, how) = match x[1].split_once('|') {
-            Some((a, b)) => (a.to_string(), b.to_string()),
-            None => (x[1].to_string(), String::new()),
-        };
-        let mut text = if name == "label" {
-            label.to_string()
-        } else {
-            name.parse::<usize>().ok().and_then(|i| m.get(i)).map(|g| g.as_str().to_string()).unwrap_or_default()
-        };
-        if how == "_" {
-            text = parens.captures_iter(&text).map(|c| c[1].to_string()).collect::<Vec<_>>().join("_");
-        }
-        text
-    }).to_string()
-}
-
 fn is_http(text: &str) -> bool {
     text.starts_with("http://") || text.starts_with("https://")
 }
 
-/// link "PATTERN" "URL": a label matching the pattern is published at the URL. First match wins.
-fn parse_link(block: &[Line], source: &mut Source) -> LResult<()> {
-    let mut t = joined(block, true, false)?;
-    let pattern = parse_string(&mut t)?;
-    let template = parse_string(&mut t)?;
-    t.end()?;
-    let compiled = Regex::new(&format!("^(?:{})$", pattern)).map_err(|e| {
-        let text = e.to_string();
-        let last = text.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
-        t.error(format!("{} is not a pattern: {}", text::repr(&pattern), last.trim_start_matches("error: ")))
-    })?;
-    if !is_http(&template) {
-        return Err(t.error("a link is to an http or https address"));
-    }
-    static G: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let groups = G.get_or_init(|| Regex::new(r"\{(\d+)").unwrap());
-    for g in groups.captures_iter(&template) {
-        let n: usize = g[1].parse().unwrap_or(usize::MAX);
-        if n > compiled.captures_len() - 1 {
-            return Err(t.error(format!("the pattern has no group {}", &g[1])));
+/// A declaration's lines but its `cites`, and those: a declaration has no label to be a place, so
+/// each names one.
+fn declared_cites(block: &[Line], index: usize) -> LResult<(Vec<Line>, Vec<Cite>)> {
+    let mut lines = vec![block[0].clone()];
+    let mut cites = vec![];
+    for line in &block[1..] {
+        if word(&line.text) != "cites" {
+            lines.push(line.clone());
+            continue;
         }
+        let c = parse_cite(rest(&line.text), "", index, &line.where_)?;
+        if c.document.is_empty() && c.place.is_empty() {
+            return Err(LangError::at(&line.where_, format!("a {} has no label to be a place: cites names the \
+                place its words are in, as cites 62(a) \"words\"", word(&block[0].text))));
+        }
+        cites.push(c);
     }
-    source.links.push((compiled, template));
-    Ok(())
+    Ok((lines, cites))
 }
 
-/// cites ["PLACE"] ["WORDS"]: the words are in the place, or in the place the label names.
+/// cites [DOCUMENT] [PLACE] ["WORDS"]: the words are in the place, or in the place the label
+/// names. A place alone is read as the file's labels are; a word with an @ is a document alone.
 fn parse_cite(text: &str, own: &str, source: usize, place_: &Where) -> LResult<Cite> {
-    let mut place = String::new();
+    let mut bare: Vec<String> = vec![];
     let mut text = text;
-    if !text.is_empty() && !text.starts_with('"') {
-        place = names::normal(word(text));
+    while !text.is_empty() && !text.starts_with('"') && bare.len() < 2 {
+        bare.push(names::normal(word(text)));
         text = rest(text);
+    }
+    let (document, mut place) = match &bare[..] {
+        [d, p] => (d.clone(), p.clone()),
+        [d] if d.contains('@') => (d.clone(), String::new()),
+        [p] => (String::new(), p.clone()),
+        _ => (String::new(), String::new()),
+    };
+    if !document.is_empty() && !cite::looks_like_code(&document) {
+        return Err(LangError::at(place_, format!("cites names a document, then a place in it; {} is not a \
+            document's code, such as USC26 or RCW@2023", text::repr(&document))));
+    }
+    if document.is_empty() && place.is_empty() && text.is_empty() {
+        return Err(LangError::at(place_, "cites needs a place, the words in quotes, or both"));
+    }
+    if document.is_empty() && place.is_empty() {
+        place = own.to_string();
     }
     let mut t = Tokens::new(text, place_, false)?;
     let words = text::split(&parse_optional_string(&mut t)?).join(" ");
     t.end()?;
-    if place.is_empty() && words.is_empty() {
-        return Err(LangError::at(place_, "cites needs a place, the words in quotes, or both"));
-    }
     if !text.is_empty() && words.is_empty() {
         return Err(LangError::at(place_, "cites quotes words, and \"\" has none"));
     }
-    Ok(Cite { place: if place.is_empty() { own.to_string() } else { place }, words, ruleset: source,
-              where_: place_.clone() })
+    Ok(Cite { document, place, words, ruleset: source, where_: place_.clone() })
 }
 
 pub(crate) fn is_word_char(c: char) -> bool {
@@ -1897,15 +2129,35 @@ fn parse_labelled(block: &[Line], kind: &str) -> LResult<(String, String)> {
     Ok((names::normal(label), gloss))
 }
 
-/// `source "ADDRESS"`: where the text is published, if its file's links miss.
+/// `source "ADDRESS"`: where the text is published, if its documents do not say.
+/// source "URL", or source DOCUMENT[@EDITION] PLACE: where the text a rule encodes is published,
+/// where its label does not say.
 fn parse_source(line: &Line) -> LResult<String> {
-    let mut t = Tokens::new(rest(&line.text), &line.where_, false)?;
+    let text = rest(&line.text);
+    if !text.starts_with('"') {
+        let words = text::split(text);
+        return match &words[..] {
+            [d, p] if cite::looks_like_code(d) => Ok(format!("{} {}", names::normal(d), names::normal(p))),
+            _ => Err(LangError::at(&line.where_, "a source is an http or https address in quotes, or a \
+                document and a place in it: source USC26@2018 45E(b)(1)")),
+        };
+    }
+    let mut t = Tokens::new(text, &line.where_, false)?;
     let address = parse_string(&mut t)?;
     t.end()?;
     if !is_http(&address) {
         return Err(LangError::at(&line.where_, "a source is an http or https address"));
     }
     Ok(address)
+}
+
+/// A source that names a document and a place in it, as a cite of them without words.
+pub fn source_cite(source: &str, ruleset: usize, where_: &Where) -> Option<Cite> {
+    if source.is_empty() || is_http(source) {
+        return None;
+    }
+    let (document, place) = source.split_once(' ')?;
+    Some(Cite { document: document.to_string(), place: place.to_string(), words: String::new(), ruleset, where_: where_.clone() })
 }
 
 fn parse_rule(block: &[Line], index: usize, program: &mut Program) -> LResult<()> {
@@ -2674,39 +2926,40 @@ pub fn ground(atom: &Atom, place: &Where) -> LResult<Atom> {
     })
 }
 
-const BLOCKS: &[&str] = &["unit", "link", "types", "term", "fact", "judgment", "rule", "table", "event", "events",
+const BLOCKS: &[&str] = &["unit", "document", "types", "term", "fact", "judgment", "rule", "table", "event", "events",
     "answer", "challenge", "stub", "assume", "contradiction", "exclusive", "expect"];
 
 fn parse_block(kind: &str, block: Vec<Line>, index: usize, program: &mut Program) -> LResult<()> {
     match kind {
         "unit" => parse_unit(&block),
-        "link" => {
-            let mut source = program.sources[index].clone();
-            parse_link(&block, &mut source)?;
-            program.sources[index] = source;
-            Ok(())
-        }
+        "document" => parse_document(&block, index, program),
         "types" => {
             let mut source = program.sources[index].clone();
             parse_types(&block, &mut source)?;
             program.sources[index] = source;
             Ok(())
         }
-        "term" => {
+        "term" | "fact" | "judgment" | "stub" => {
+            let (block, cites) = declared_cites(&block, index)?;
             let source = program.sources[index].clone();
-            parse_term_decl(&block, &source, program)
-        }
-        "fact" => {
-            let source = program.sources[index].clone();
-            parse_fact(&block, &source, program)
-        }
-        "judgment" => {
-            let source = program.sources[index].clone();
-            parse_judgment(&block, &source, program)
-        }
-        "stub" => {
-            let source = program.sources[index].clone();
-            parse_stub(&block, &source, program)
+            match kind {
+                "term" => parse_term_decl(&block, &source, program)?,
+                "fact" => parse_fact(&block, &source, program)?,
+                "judgment" => parse_judgment(&block, &source, program)?,
+                _ => parse_stub(&block, &source, program)?,
+            }
+            let table = match kind {
+                "fact" => &mut program.facts,
+                "judgment" => &mut program.judgments,
+                _ => &mut program.terms,
+            };
+            if let Some((_, decl)) = table.last_mut() {
+                decl.cites = cites;
+                for c in &mut decl.defined_at {
+                    c.ruleset = index; // its places are read as the file's are
+                }
+            }
+            Ok(())
         }
         "rule" => parse_rule(&block, index, program),
         "table" => parse_table(&block, index, program),

@@ -1,7 +1,8 @@
 # Build the site on every pull request, and on main after each merge, as "Build and publish the
 # site" (site.yml) builds it, so that a change that breaks the build is seen before it is
 # published: a cite the printed text does not bear out, an interpreter that does not build for
-# the browser, and the like. Nothing is published.
+# the browser, a section the rules cite whose text documents/ does not keep, and the like.
+# Nothing is published.
 #
 # It starts from what the publish workflow last kept (the build, what was fetched, cargo's
 # target), so only what changed is built again. It reads those caches and keeps none of its own,
@@ -57,6 +58,17 @@ jobs:
           path: site/build
           key: site-build-${{ hashFiles('site/title26.json', 'site/state/*/code.json') }}-${{ github.run_id }}
           restore-keys: site-build-${{ hashFiles('site/title26.json', 'site/state/*/code.json') }}-
+
+      # documents/ keeps the text of each section the rules cite, read from the same printed
+      # code the build reads: a rule that cites a section not kept there, or an edition of the
+      # code that says something else, is found here.
+      - name: The text documents/ keeps is the printed code's
+        run: cargo run --release -p site-build -- --index --check
+
+      # Each cite of the rules beside that text: refused where it names a subdivision or a section
+      # documents/ does not have; the rest of what it finds is listed, not refused.
+      - name: Each cite names a place the text has
+        run: cargo run --release -- check rules
 
       - name: Build
         run: cargo run --release -p site-build

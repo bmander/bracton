@@ -18,9 +18,7 @@ public sec40A "Biodiesel and renewable diesel used as fuel: 26 U.S.C. 40A (Unite
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/40A"
+document USC26 40A
 
 types Taxpayer: party, Year: number, Amount: USD, Gallons: number
 
@@ -66,7 +64,7 @@ rule 40A(a) "the credit: the three together, less the benefit of the excise tax 
     cites "the biodiesel fuels credit determined under this section for the taxable year is an amount equal to the sum of"
     cites 40A(c) "shall be properly reduced to take into account any benefit provided with respect to such biodiesel solely by reason of the application of section 6426 or 6427(e)"
     cites 40A(g) "This section shall not apply to any sale or use after December 31, 2024"
-    cites PL110-343.202(g) "shall apply to fuel produced, and sold or used, after December 31, 2008"
+    cites PL110-343 202(g) "shall apply to fuel produced, and sold or used, after December 31, 2008"
     business_credit(T, Y, :sec40A) = max($0, Total - Benefit)
     when
         part_40A(T, Y, _) = _

@@ -16,24 +16,25 @@ const WARNING: i64 = 2;
 
 const LAW: &str = r#"public law "the law"
 
-link "s\.(\d+)" "https://example.org/law#{1}"
+document LAW
 
 fact worked(Person: party, Day: date) = Hours: number "hours worked that day"
     attested by Person
 
-rule s.1 "an hour pays ten dollars"
+rule 1 "an hour pays ten dollars"
     pay(P, D) = H * $10
     when
         worked(P, D) = H
 
-rule s.2 "but nothing on a Sunday"
-    overrides s.1
+rule 2 "but nothing on a Sunday"
+    overrides 1
     pay(P, D) = $0
     when
         worked(P, D)
         weekday(D) = 7
 "#;
 const TOML: &str = "name = \"shop\"\ndescription = \"A shop\"\nbracton = \"0.1\"\n";
+const DOCUMENT: &str = "name = \"The law\"\nsystem = \"usc\"\ndefault = \"now\"\n\n[editions.now]\ntitle = \"The law as it is\"\nlink = \"https://example.org/law#{section}\"\n";
 const CASE: &str = r#"case one "a Monday"
 
 use law
@@ -64,6 +65,7 @@ impl Editor {
     fn new() -> Editor {
         let files = Files::new();
         files.write("bracton.toml", TOML);
+        files.write("documents/LAW.toml", DOCUMENT);
         let law = files.write("law.brac", LAW);
         let case = files.write("one.brac", CASE);
         Editor { _files: files, server: lsp::Server::new(), law, case }
@@ -187,11 +189,11 @@ fn hover() {
         let said_now = value(e.ask("textDocument/hover", &law, json!({"position": at(LAW, "worked(P, D) = H", 2)})));
         assert!(said_now.contains("fact worked(Person: party, Day: date) = Hours: number"), "{}", said_now);
         assert!(said_now.contains("hours worked that day"), "{}", said_now);
-        let said_now = value(e.ask("textDocument/hover", &law, json!({"position": at(LAW, "rule s.2", 6)})));
+        let said_now = value(e.ask("textDocument/hover", &law, json!({"position": at(LAW, "rule 2", 5)})));
         assert!(said_now.contains("but nothing on a Sunday"), "{}", said_now);
         assert!(said_now.contains("(https://example.org/law#2)"), "{}", said_now);
         let said_now = value(e.ask("textDocument/hover", &law, json!({"position": at(LAW, "pay(P, D) = H", 0)})));
-        assert!(said_now.contains("concluded by `law/s.1`, `law/s.2`"), "{}", said_now);
+        assert!(said_now.contains("concluded by `law/1`, `law/2`"), "{}", said_now);
         assert_eq!(e.ask("textDocument/hover", &law, json!({"position": {"line": 1, "character": 0}})), Json::Null);
     })
 }
@@ -213,7 +215,7 @@ fn where_things_are() {
 
         assert_eq!(lines(&case, CASE, "worked(ana", 1), l(&[("law.brac", 4)]));
         assert_eq!(lines(&case, CASE, "pay(ana", 1), l(&[("law.brac", 7), ("law.brac", 12)]));
-        assert_eq!(lines(&law, LAW, "overrides s.1", 11), l(&[("law.brac", 7)]));
+        assert_eq!(lines(&law, LAW, "overrides 1", 11), l(&[("law.brac", 7)]));
         assert_eq!(lines(&case, CASE, "use law", 5), l(&[("law.brac", 0)]));
     })
 }
@@ -223,7 +225,7 @@ fn what_a_rule_cites_is_a_link() {
     deep(|| {
         let mut e = Editor::new();
         let law = e.law.clone();
-        let text = LAW.replace("    overrides s.1\n", "    overrides s.1\n    cites \"on a Sunday\"   # the words\n    cites s.9\n");
+        let text = LAW.replace("    overrides 1\n", "    overrides 1\n    cites \"on a Sunday\"   # the words\n    cites 9\n");
         e.open(&law, Some(&text));
         let links = e.ask("textDocument/documentLink", &law, json!({}));
         let cited: Vec<(i64, i64, String)> = links.as_array().unwrap().iter()
@@ -234,7 +236,7 @@ fn what_a_rule_cites_is_a_link() {
                  l["target"].as_str().unwrap().to_string())
             }).collect();
         assert_eq!(cited, [(14, 13, "https://example.org/law#2:~:text=on%20a%20Sunday".to_string()),
-                           (15, 3, "https://example.org/law#9".to_string())]);
+                           (15, 1, "https://example.org/law#9".to_string())]);
     })
 }
 
@@ -266,7 +268,7 @@ fn outline_and_names() {
         let found: Vec<(&str, i64, i64)> = outline.as_array().unwrap().iter()
             .map(|s| (s["name"].as_str().unwrap(), s["range"]["start"]["line"].as_i64().unwrap(),
                       s["range"]["end"]["line"].as_i64().unwrap())).collect();
-        assert_eq!(found, [("worked", 4, 5), ("s.1", 7, 10), ("s.2", 12, 17)]);
+        assert_eq!(found, [("worked", 4, 5), ("1", 7, 10), ("2", 12, 17)]);
         let completion = e.ask("textDocument/completion", &law, json!({"position": {"line": 0, "character": 0}}));
         let names: BTreeMap<&str, &Json> = completion.as_array().unwrap().iter()
             .map(|i| (i["label"].as_str().unwrap(), i)).collect();
@@ -289,6 +291,8 @@ fn positions_count_as_the_protocol_does() {
 fn over_standard_input_and_output() {
     deep(|| {
         let files = Files::new();
+        files.write("bracton.toml", TOML);
+        files.write("documents/LAW.toml", DOCUMENT);
         let law = files.write("law.brac", &LAW.replace("weekday(D) = 7", "weekday(Day) = 7"));
         let mut server = Command::new(env!("CARGO_BIN_EXE_bracton")).arg("lsp").current_dir(root())
             .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
@@ -334,6 +338,8 @@ fn over_standard_input_and_output() {
 fn changes_with_more_behind_them_are_checked_once() {
     deep(|| {
         let files = Files::new();
+        files.write("bracton.toml", TOML);
+        files.write("documents/LAW.toml", DOCUMENT);
         let law = files.write("law.brac", LAW);
         let mut server = lsp::Server::new();
 
@@ -346,5 +352,43 @@ fn changes_with_more_behind_them_are_checked_once() {
         assert_eq!(change(LAW.replace("weekday(D)", "weekday(Day)"), true), Vec::<Json>::new());
         let said_now = change(LAW.replace("weekday(D)", "weekday(Dy)"), false);
         assert_eq!(said_now[0]["params"]["diagnostics"][0]["message"].as_str().unwrap().matches("Dy").count(), 1);
+    })
+}
+
+/// Section 2 of the law, as documents/ keeps its text.
+const SECTION: &str = r#"{"section": "2", "title": "Sundays", "paras": [
+ {"c": "(a)", "i": 0, "h": 0, "t": "(a) Nothing is paid for work on a Sunday."},
+ {"c": "(a)(1)", "i": 1, "h": 0, "t": "(1) Easter is a Sunday."},
+ {"c": "(b)", "i": 0, "h": 0, "t": "(b) A holiday is not a Sunday."}]}"#;
+
+#[test]
+fn what_the_text_kept_does_not_bear_out_is_a_warning() {
+    deep(|| {
+        let mut e = Editor::new();
+        e._files.write("documents/LAW/now/2.json", SECTION);
+        let law = e.law.clone();
+        let cites = "    cites 2(a) \"work on a Sunday\"\n    cites 2(b) \"work on a Sunday\"\n    cites 2(c)\n    cites 2(b) \"a fortnight\"\n    cites 3\n";
+        let text = LAW.replace("    overrides 1\n", &format!("    overrides 1\n{}", cites));
+        let said_now = e.open(&law, Some(&text));
+        let found: Vec<(i64, i64, String)> = said_now["law.brac"].as_array().unwrap().iter()
+            .map(|d| (d["severity"].as_i64().unwrap(), d["range"]["start"]["line"].as_i64().unwrap(),
+                      d["message"].as_str().unwrap().to_string())).collect();
+        assert_eq!(found, [(WARNING, 15, "LAW@now 2 says 'work on a Sunday', but not at (b)".to_string()),
+                           (WARNING, 16, "LAW@now 2 has no (c)".to_string()),
+                           (WARNING, 18, "LAW@now 3 is not kept in documents".to_string())]);
+    })
+}
+
+#[test]
+fn hovering_on_a_cite_shows_the_text_it_cites() {
+    deep(|| {
+        let mut e = Editor::new();
+        e._files.write("documents/LAW/now/2.json", SECTION);
+        let law = e.law.clone();
+        let text = LAW.replace("    overrides 1\n", "    overrides 1\n    cites 2(a) \"work on a Sunday\"\n");
+        e.open(&law, Some(&text));
+        let found = e.ask("textDocument/hover", &law, json!({"position": at(&text, "2(a) \"", 1)}));
+        let value = found["contents"]["value"].as_str().unwrap();
+        assert_eq!(value, "[**LAW 2(a)**](https://example.org/law#2)\n\n(a) Nothing is paid for work on a Sunday.\n\n(1) Easter is a Sunday.");
     })
 }

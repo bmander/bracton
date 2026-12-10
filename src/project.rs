@@ -14,8 +14,10 @@
 //! description = "What the firm owes"   # one line, for people
 //! bracton = "0.1"                      # the version of the language its files are written in
 //! ```
+//!
+//! The documents its files cite are in documents/ beside it, one file each (see `cite`).
 
-use crate::{fs, names, text, VERSION};
+use crate::{cite, fs, names, text, VERSION};
 use std::path::{Path, PathBuf};
 
 pub const MARKER: &str = "bracton.toml";
@@ -31,6 +33,7 @@ pub struct Project {
     pub name: String,
     pub description: String,
     pub bracton: String, // "0.1": the language version the files are written in
+    pub documents: cite::Registry,
 }
 
 pub fn is_name(text: &str) -> bool {
@@ -109,5 +112,6 @@ pub fn read(root: &Path) -> Result<Project, ProjectError> {
         return Err(ProjectError(format!("{}: this project is written in Bracton {}, and this is Bracton {}",
             shown, wanted, VERSION)));
     }
-    Ok(Project { root: root.to_path_buf(), name, description, bracton: wanted })
+    let documents = cite::Registry::read(root)?;
+    Ok(Project { root: root.to_path_buf(), name, description, bracton: wanted, documents })
 }
