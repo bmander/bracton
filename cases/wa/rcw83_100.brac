@@ -53,19 +53,23 @@ event federal_taxable_estate(est_small) = $2,000,000 on 2026-12-01 attested by e
 expect wa_taxable_estate(est_small) = $0
 expect wa_estate_tax(est_small) = $0
 
-# ---- July 2025 to June 2026: additions, the marital deduction, and the family-owned business
-# deduction capped at $3,000,000 (RCW 83.100.020(15), 83.100.048(6)(a)(ii))
+# ---- July 2025 to June 2026: separate WA QTIP election, and the family-owned business
+# deduction capped at $3,000,000 (RCW 83.100.020(15), 83.100.047(3)(a), 83.100.048(6)(a)(ii))
 
-# Before the exclusion: $7,000,000 + $250,000 - $500,000 = $6,750,000; $4,000,000 business > half of it
-# $7,000,000 + $250,000 - $3,000,000 - $500,000 marital - min($4,000,000, $3,000,000) = $750,000 * 10% = $75,000
+# Before the exclusion: $7,000,000 + $250,000 federal QTIP addback - $500,000 WA QTIP = $6,750,000;
+# $4,000,000 business > half of it
+# $7,000,000 + $250,000 - $3,000,000 - $500,000 - min($4,000,000, $3,000,000) = $750,000 * 10% = $75,000
 event estate_death_date(est_sep) = 2025-09-01 on 2026-06-01 attested by est_sep
 event federal_taxable_estate(est_sep) = $7,000,000 on 2026-06-01 attested by est_sep
-event wa_estate_qtip_additions(est_sep) = $250,000 on 2026-06-01 attested by est_sep
-event wa_estate_qtip_deduction(est_sep) = $500,000 on 2026-06-01 attested by est_sep
+event wa_estate_separate_qtip_election(est_sep) on 2026-06-01 attested by est_sep
+event wa_estate_fed_qtip_deduction(est_sep) = $250,000 on 2026-06-01 attested by est_sep
+event wa_estate_wa_qtip_property(est_sep) = $500,000 on 2026-06-01 attested by est_sep
 event wa_estate_qfobi_value(est_sep) = $4,000,000 on 2026-06-01 attested by est_sep
 event wa_estate_qfobi_years(est_sep) = 8 on 2026-06-01 attested by est_sep
 event wa_estate_qfobi_to_qualified_heir(est_sep) on 2026-06-01 attested by est_sep
 event wa_estate_decedent_us_person(est_sep) on 2026-06-01 attested by est_sep
+expect wa_estate_qtip_additions(est_sep, federal_qtip) = $250,000
+expect wa_estate_qtip_deduction(est_sep, wa_qtip) = $500,000
 expect wa_estate_before_exclusion(est_sep) = $6,750,000
 expect wa_estate_qfobi_deduction(est_sep) = $3,000,000
 expect wa_taxable_estate(est_sep) = $750,000
@@ -295,3 +299,45 @@ event estate_death_date(est_2018h2) = 2018-07-01 on 2019-03-01 attested by est_2
 event federal_taxable_estate(est_2018h2) = $3,193,000 on 2019-03-01 attested by est_2018h2
 expect wa_estate_exclusion(est_2018h2) = $2,193,000
 expect wa_estate_tax(est_2018h2) = $100,000
+
+# ---- Separate WA QTIP/QDOT elections, domestic partner deduction, and IRC 642(g) (RCW 83.100.047)
+
+# Surviving spouse's estate with a prior separate WA QTIP election (RCW 83.100.047(3)(b)):
+# $5,000,000 + $2,500,000 prior WA QTIP - $3,000,000 exclusion - $1,000,000 fed 2044 = $3,500,000
+# $390,000 + 16% * $500,000 = $470,000
+event estate_death_date(est_surviving) = 2026-09-01 on 2027-03-01 attested by est_surviving
+event federal_taxable_estate(est_surviving) = $5,000,000 on 2027-03-01 attested by est_surviving
+event wa_estate_surviving_spouse_prior_wa_qtip_election(est_surviving) on 2027-03-01 attested by est_surviving
+event wa_estate_fed_2044_inclusion(est_surviving) = $1,000,000 on 2027-03-01 attested by est_surviving
+event wa_estate_prior_wa_qtip_property(est_surviving) = $2,500,000 on 2027-03-01 attested by est_surviving
+expect wa_estate_qtip_additions(est_surviving, prior_wa_qtip) = $2,500,000
+expect wa_estate_qtip_deduction(est_surviving, federal_2044) = $1,000,000
+expect wa_taxable_estate(est_surviving) = $3,500,000
+expect wa_estate_tax(est_surviving) = $470,000
+
+# Federal QTIP with NO separate Washington election: federal deduction stands as-is
+# $4,000,000 - $3,000,000 = $1,000,000 -> $100,000
+event estate_death_date(est_no_sep) = 2026-09-01 on 2027-03-01 attested by est_no_sep
+event federal_taxable_estate(est_no_sep) = $4,000,000 on 2027-03-01 attested by est_no_sep
+event wa_estate_fed_qtip_deduction(est_no_sep) = $2,000,000 on 2027-03-01 attested by est_no_sep
+expect no wa_estate_qtip_additions(est_no_sep, federal_qtip)
+expect wa_taxable_estate(est_no_sep) = $1,000,000
+expect wa_estate_tax(est_no_sep) = $100,000
+
+# State registered domestic partner deduction (RCW 83.100.047(1)(b)):
+# $6,000,000 - $3,000,000 - $2,000,000 = $1,000,000 -> $100,000
+event estate_death_date(est_partner) = 2026-09-01 on 2027-03-01 attested by est_partner
+event federal_taxable_estate(est_partner) = $6,000,000 on 2027-03-01 attested by est_partner
+event wa_estate_domestic_partner_property(est_partner) = $2,000,000 on 2027-03-01 attested by est_partner
+expect wa_estate_qtip_deduction(est_partner, domestic_partner) = $2,000,000
+expect wa_taxable_estate(est_partner) = $1,000,000
+expect wa_estate_tax(est_partner) = $100,000
+
+# IRC section 642(g) disallowed double deduction addback (RCW 83.100.047(2)):
+# $4,000,000 + $200,000 - $3,000,000 = $1,200,000 -> $100,000 + 14% * $200,000 = $128,000
+event estate_death_date(est_642g) = 2026-09-01 on 2027-03-01 attested by est_642g
+event federal_taxable_estate(est_642g) = $4,000,000 on 2027-03-01 attested by est_642g
+event wa_estate_642g_deductions_claimed(est_642g) = $200,000 on 2027-03-01 attested by est_642g
+expect wa_estate_qtip_additions(est_642g, irc_642g) = $200,000
+expect wa_taxable_estate(est_642g) = $1,200,000
+expect wa_estate_tax(est_642g) = $128,000

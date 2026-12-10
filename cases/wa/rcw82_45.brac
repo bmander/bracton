@@ -70,12 +70,58 @@ event reet_sale_date(sale_2031) = 2031-03-01 on 2031-03-01 attested by sale_2031
 event reet_consideration(sale_2031) = $1,000,000 on 2031-03-01 attested by sale_2031
 expect undecided wa_real_estate_excise_tax(sale_2031) because "not yet published"
 
-# ---- agricultural land and timberland flat 1.28% rate (RCW 82.45.060(1)(c))
+# ---- agricultural land and timberland flat 1.28% rate (RCW 82.45.060(1)(c), (5))
 
 event reet_sale_date(farm_sale) = 2026-08-01 on 2026-08-01 attested by farm_sale
 event reet_consideration(farm_sale) = $4,000,000 on 2026-08-01 attested by farm_sale
-event reet_agricultural_or_timberland(farm_sale) on 2026-08-01 attested by farm_sale
+event reet_property_classification(farm_sale) = farm_and_agricultural on 2026-08-01 attested by farm_sale
+expect reet_agricultural_land(farm_sale)
+expect reet_agricultural_or_timberland(farm_sale)
 expect wa_real_estate_excise_tax(farm_sale) = $51,200
+
+# Farm and agricultural conservation land (RCW 82.45.060(5)(a)): flat 1.28%
+event reet_sale_date(farm_conserv) = 2026-08-01 on 2026-08-01 attested by farm_conserv
+event reet_consideration(farm_conserv) = $4,000,000 on 2026-08-01 attested by farm_conserv
+event reet_property_classification(farm_conserv) = farm_and_agricultural_conservation on 2026-08-01 attested by farm_conserv
+expect reet_agricultural_land(farm_conserv)
+expect wa_real_estate_excise_tax(farm_conserv) = $51,200
+
+# Timberland classified under ch. 84.34 RCW (RCW 82.45.060(5)(d)(i)): flat 1.28%
+event reet_sale_date(timber_34) = 2026-08-01 on 2026-08-01 attested by timber_34
+event reet_consideration(timber_34) = $4,000,000 on 2026-08-01 attested by timber_34
+event reet_property_classification(timber_34) = timberland_84_34 on 2026-08-01 attested by timber_34
+expect reet_timberland(timber_34)
+expect wa_real_estate_excise_tax(timber_34) = $51,200
+
+# Forestland designated under ch. 84.33 RCW (RCW 82.45.060(5)(d)(ii)): flat 1.28%
+event reet_sale_date(forest_33) = 2026-08-01 on 2026-08-01 attested by forest_33
+event reet_consideration(forest_33) = $4,000,000 on 2026-08-01 attested by forest_33
+event reet_property_classification(forest_33) = forestland_84_33 on 2026-08-01 attested by forest_33
+expect reet_timberland(forest_33)
+expect wa_real_estate_excise_tax(forest_33) = $51,200
+
+# Governmental entity timberland complying with RCW 84.33.140(13)(j) or 84.34.108(6)(m) (RCW 82.45.060(5)(d)(iii)): flat 1.28%
+event reet_sale_date(gov_timber_ok) = 2026-08-01 on 2026-08-01 attested by gov_timber_ok
+event reet_consideration(gov_timber_ok) = $4,000,000 on 2026-08-01 attested by gov_timber_ok
+event reet_property_classification(gov_timber_ok) = gov_managed_timberland on 2026-08-01 attested by gov_timber_ok
+event reet_gov_entity_complies_timber(gov_timber_ok) on 2026-08-01 attested by gov_timber_ok
+expect reet_timberland(gov_timber_ok)
+expect wa_real_estate_excise_tax(gov_timber_ok) = $51,200
+
+# Governmental entity timberland NOT complying: falls back to graduated tiers ($89,075)
+event reet_sale_date(gov_timber_no) = 2026-08-01 on 2026-08-01 attested by gov_timber_no
+event reet_consideration(gov_timber_no) = $4,000,000 on 2026-08-01 attested by gov_timber_no
+event reet_property_classification(gov_timber_no) = gov_managed_timberland on 2026-08-01 attested by gov_timber_no
+expect no reet_timberland(gov_timber_no)
+expect no reet_agricultural_or_timberland(gov_timber_no)
+expect wa_real_estate_excise_tax(gov_timber_no) = $89,075
+
+# Explicitly general real property: graduated tiers ($89,075)
+event reet_sale_date(general_4m) = 2026-08-01 on 2026-08-01 attested by general_4m
+event reet_consideration(general_4m) = $4,000,000 on 2026-08-01 attested by general_4m
+event reet_property_classification(general_4m) = general on 2026-08-01 attested by general_4m
+expect no reet_agricultural_or_timberland(general_4m)
+expect wa_real_estate_excise_tax(general_4m) = $89,075
 
 # ---- selling price adjustments (RCW 82.45.030)
 

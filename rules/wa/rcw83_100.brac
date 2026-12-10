@@ -20,6 +20,12 @@ public rcw83_100 "Washington estate tax: chapter 83.100 RCW (Revised Code of Was
 #     death, passing to qualified heirs, and worth no more than $6,000,000, up to the applicable
 #     deduction amount ($2,500,000 from 2014, $3,000,000 from July 2025; from 2026 adjusted by CPI,
 #     unencoded, but never below $3,000,000);
+#   - QTIP, domestic partner, and section 642(g) adjustments (83.100.047): separate Washington QTIP
+#     or QDOT election adding back federal IRC section 2056(b)(7) deductions and deducting the
+#     Washington-elected property (83.100.047(3)(a)), surviving spouse estate adjustment adding
+#     prior Washington QTIP property and deducting federal IRC section 2044 inclusions
+#     (83.100.047(3)(b)), state registered domestic partner marital deduction (83.100.047(1)(b)),
+#     and addback of IRC section 642(g) double deductions (83.100.047(2));
 #   - progressive rate schedules by date of death (83.100.040(2)(a)):
 #     (i) before July 1, 2025 (10% to 20%),
 #     (ii) July 1, 2025 through June 30, 2026 (10% to 35%),
@@ -31,8 +37,9 @@ public rcw83_100 "Washington estate tax: chapter 83.100 RCW (Revised Code of Was
 # the CPI-adjusted family-owned business deduction amount from 2026 (83.100.048(6)(a)(iii)), what
 # counts as a qualified family-owned business interest or a qualified heir under sections 2057(e)
 # and (i) of the internal revenue code, the farm deduction's community property and indirect
-# ownership rules (83.100.046(3), (6)), separate QTIP election rules (83.100.047), and the
-# additional tax on a qualified heir's later disposition (83.100.048(3)).
+# ownership rules (83.100.046(3), (6)), IRC section 2056 / 2056A trust qualification rules
+# underlying a QTIP or QDOT election, and the additional tax on a qualified heir's later
+# disposition (83.100.048(3)).
 
 link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
 link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=83.100"
@@ -49,12 +56,6 @@ fact federal_taxable_estate(Estate) = Amount
     "the federal taxable estate as defined in RCW 83.100.020(6) and (15)"
     asks "What was the federal taxable estate (including any IRC section 2044 property) for {Estate}?"
     attested by Estate
-fact wa_estate_qtip_additions(Estate) = Amount
-    "amounts required to be added to the Washington taxable estate under RCW 83.100.047"
-    asks "What amounts must be added to {Estate}'s Washington taxable estate under RCW 83.100.047?" or "None"
-    attested by Estate
-    otherwise $0
-    defined in 83.100.047
 fact wa_estate_decedent_us_person(Estate)
     "the decedent was at the time of death a citizen or resident of the United States (RCW 83.100.046(1), 83.100.048(1)(c))"
     asks "Was the decedent of {Estate} a citizen or resident of the United States at death?" or "No"
@@ -79,12 +80,38 @@ fact wa_estate_adjusted_gross_value(Estate) = Amount
     "the value of the gross estate, determined without regard to special valuation under 26 U.S.C. Sec. 2032A, less amounts deductible under 26 U.S.C. Sec. 2053(a)(4) (RCW 83.100.046(10)(h)(ii)(A))"
     asks "What was the value of the gross estate of {Estate}, without special use valuation, less mortgages and other debts deductible against its property?"
     attested by Estate
-fact wa_estate_qtip_deduction(Estate) = Amount
-    "marital or domestic partner deduction allowed under RCW 83.100.047"
-    asks "What marital or domestic partner deduction under RCW 83.100.047 applies to {Estate}?" or "None"
+fact wa_estate_separate_qtip_election(Estate)
+    "a separate Washington QTIP or QDOT election is made on the Washington estate tax return (RCW 83.100.047(1)(a), (3)(a))"
+    asks "Is {Estate} making a separate Washington QTIP or QDOT election under RCW 83.100.047?" or "No"
     attested by Estate
-    otherwise $0
-    defined in 83.100.047
+fact wa_estate_fed_qtip_deduction(Estate) = Amount
+    "amount deducted on the federal estate tax return by reason of 26 U.S.C. Sec. 2056(b)(7) (RCW 83.100.047(3)(a))"
+    asks "What amount was deducted on {Estate}'s federal return under IRC section 2056(b)(7)?" or "None"
+    attested by Estate
+fact wa_estate_wa_qtip_property(Estate) = Amount
+    "value of property for which a separate Washington QTIP or QDOT election is made under RCW 83.100.047 (RCW 83.100.047(3)(a))"
+    asks "What is the value of property for which {Estate} is making a separate Washington election under RCW 83.100.047?" or "None"
+    attested by Estate
+fact wa_estate_surviving_spouse_prior_wa_qtip_election(Estate)
+    "a separate Washington QTIP or QDOT election was previously made in the predeceased spouse's or domestic partner's estate under RCW 83.100.047 (RCW 83.100.047(3)(b))"
+    asks "Was a separate Washington QTIP or QDOT election previously made in a predeceased spouse's or domestic partner's estate for property passing to {Estate}'s decedent?" or "No"
+    attested by Estate
+fact wa_estate_fed_2044_inclusion(Estate) = Amount
+    "amount included in the surviving spouse's federal gross estate pursuant to 26 U.S.C. Sec. 2044(a) and (b)(1)(A) (RCW 83.100.047(3)(b))"
+    asks "What amount was included in {Estate}'s federal gross estate under IRC section 2044(a) and (b)(1)(A)?" or "None"
+    attested by Estate
+fact wa_estate_prior_wa_qtip_property(Estate) = Amount
+    "value of property in the surviving spouse's estate for which a separate Washington election under RCW 83.100.047 was previously made (RCW 83.100.047(3)(b))"
+    asks "What is the value of property for which a prior Washington QTIP or QDOT election was made in the predeceased spouse's or domestic partner's estate for {Estate}?" or "None"
+    attested by Estate
+fact wa_estate_domestic_partner_property(Estate) = Amount
+    "value of property transferred to a surviving state registered domestic partner deductible to the same extent as a spousal transfer under 26 U.S.C. Sec. 2056, not otherwise deducted federally or under a separate Washington election (RCW 83.100.047(1)(b))"
+    asks "What is the value of qualifying property in {Estate} passing to a surviving state registered domestic partner under RCW 83.100.047(1)(b)?" or "None"
+    attested by Estate
+fact wa_estate_642g_deductions_claimed(Estate) = Amount
+    "amounts deducted for federal income tax purposes under 26 U.S.C. Sec. 642(g) that were also deducted in computing the federal taxable estate (RCW 83.100.047(2))"
+    asks "What amounts were deducted for federal income tax under IRC section 642(g) and also subtracted in {Estate}'s federal taxable estate?" or "None"
+    attested by Estate
 fact wa_estate_qfobi_value(Estate) = Amount
     "the value of the decedent's qualified family-owned business interests (section 2057(e) of the internal revenue code), as included in the federal taxable estate, other than amounts deductible under RCW 83.100.046 (RCW 83.100.048(1), (2))"
     asks "What was the value of the decedent's qualified family-owned business interests in {Estate}, not counting farm property deducted under RCW 83.100.046?" or "None"
@@ -120,6 +147,10 @@ term wa_estate_farm_half_test(Estate)
     "fifty percent or more of the adjusted value of the gross estate is property in qualified use passing to qualified heirs (RCW 83.100.046(10)(h)(i)(A))"
 term wa_estate_farm_quarter_test(Estate)
     "twenty-five percent or more of the adjusted value of the gross estate is real property passing to qualified heirs that meets the eight-year test (RCW 83.100.046(10)(h)(i)(B))"
+term wa_estate_qtip_additions(Estate, Kind) = Amount
+    "amounts added to the Washington taxable estate under RCW 83.100.047"
+term wa_estate_qtip_deduction(Estate, Kind) = Amount
+    "marital, QTIP/QDOT, IRC section 2044, or domestic partner deductions from the Washington taxable estate under RCW 83.100.047"
 term wa_estate_qfobi_amount(Estate) = Amount
     "the applicable deduction amount for qualified family-owned business interests (RCW 83.100.048(6)(a))"
 term wa_estate_before_exclusion(Estate) = Amount
@@ -224,6 +255,54 @@ rule 83.100.046(1)(b) "tangible personal property used for farming, where the ha
         wa_estate_farm_half_test(E)
         wa_estate_decedent_us_person(E)
 
+# ---- QTIP/QDOT elections, domestic partner deduction, and section 642(g) (RCW 83.100.047)
+
+rule 83.100.047(3)(a)-add "separate Washington election: federal IRC section 2056(b)(7) QTIP deduction is added back"
+    cites 83.100.047(3)(a) "any amount deducted by reason of section 2056(b)(7) of the internal revenue code is added to"
+    wa_estate_qtip_additions(E, :federal_qtip) = FedQtip
+    when
+        wa_estate_separate_qtip_election(E)
+        wa_estate_fed_qtip_deduction(E) = FedQtip
+        FedQtip > $0
+
+rule 83.100.047(3)(a)-deduct "separate Washington election: property elected for Washington is deducted"
+    cites 83.100.047(3)(a) "the value of property for which a Washington election under this section was made is deducted from, the Washington taxable estate."
+    wa_estate_qtip_deduction(E, :wa_qtip) = WaQtip
+    when
+        wa_estate_separate_qtip_election(E)
+        wa_estate_wa_qtip_property(E) = WaQtip
+        WaQtip > $0
+
+rule 83.100.047(3)(b)-add "surviving spouse's estate: property from a prior separate Washington election is added"
+    cites 83.100.047(3)(b) "the value of any property for which an election under this section was previously made is added to, the Washington taxable estate."
+    wa_estate_qtip_additions(E, :prior_wa_qtip) = PriorWa
+    when
+        wa_estate_surviving_spouse_prior_wa_qtip_election(E)
+        wa_estate_prior_wa_qtip_property(E) = PriorWa
+        PriorWa > $0
+
+rule 83.100.047(3)(b)-deduct "surviving spouse's estate: federal IRC section 2044 inclusion is deducted when a prior Washington election was made"
+    cites 83.100.047(3)(b) "the amount included in the estate's gross estate pursuant to section 2044 (a) and (b)(1)(A) of the internal revenue code is deducted from"
+    wa_estate_qtip_deduction(E, :federal_2044) = Fed2044
+    when
+        wa_estate_surviving_spouse_prior_wa_qtip_election(E)
+        wa_estate_fed_2044_inclusion(E) = Fed2044
+        Fed2044 > $0
+
+rule 83.100.047(1)(b)-deduct "state registered domestic partner is treated as a surviving spouse for marital deduction"
+    cites 83.100.047(1)(b) "a state registered domestic partner is deemed to be a surviving spouse and entitled to a deduction from the Washington taxable estate"
+    wa_estate_qtip_deduction(E, :domestic_partner) = Partner
+    when
+        wa_estate_domestic_partner_property(E) = Partner
+        Partner > $0
+
+rule 83.100.047(2)-add "amounts deducted for federal income tax under IRC section 642(g) are not allowed as estate deductions"
+    cites 83.100.047(2) "Amounts deducted for federal income tax purposes under section 642(g) of the internal revenue code of 1986 are not allowed as deductions"
+    wa_estate_qtip_additions(E, :irc_642g) = Amt
+    when
+        wa_estate_642g_deductions_claimed(E) = Amt
+        Amt > $0
+
 # ---- deduction for qualified family-owned business interests (RCW 83.100.048)
 
 rule 83.100.048(6)(a)(i) "$2,500,000 from 2014 until July 1, 2025"
@@ -255,9 +334,9 @@ rule 83.100.048(1)(a)-base "the Washington taxable estate without the exclusion"
     wa_estate_before_exclusion(E) = Fed + Add - Farm - Qtip
     when
         federal_taxable_estate(E) = Fed
-        wa_estate_qtip_additions(E) = Add
+        Add = sum of wa_estate_qtip_additions(E, _)
         Farm = sum of wa_estate_farm_deduction(E, _)
-        wa_estate_qtip_deduction(E) = Qtip
+        Qtip = sum of wa_estate_qtip_deduction(E, _)
 
 rule 83.100.048(1) "the interests are over half the estate, owned and run five of eight years, pass to qualified heirs, and are worth no more than $6,000,000"
     cites 83.100.048(1)(a) "The value of the decedent's qualified family-owned business interests exceed 50 percent of the decedent's Washington taxable estate"
@@ -306,9 +385,9 @@ rule 83.100.020(15) "federal taxable estate plus 83.100.047 additions less exclu
     when
         federal_taxable_estate(E) = Fed
         wa_estate_exclusion(E) = Excl
-        wa_estate_qtip_additions(E) = Add
+        Add = sum of wa_estate_qtip_additions(E, _)
         Farm = sum of wa_estate_farm_deduction(E, _)
-        wa_estate_qtip_deduction(E) = Qtip
+        Qtip = sum of wa_estate_qtip_deduction(E, _)
         wa_estate_qfobi_deduction(E) = Qfobi
 
 # ---- progressive rate tables (RCW 83.100.040(2)(a))

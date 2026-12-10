@@ -17,7 +17,12 @@ public rcw82_45 "Washington real estate excise tax: chapter 82.45 RCW (Revised C
 #     transfers), or county tax-roll assessed value when neither can be ascertained;
 #   - state tax rates and quadrennial threshold adjustments (82.45.060):
 #     * through December 31, 2019: flat 1.28 percent (82.45.060(1)(a));
-#     * from January 1, 2020, agricultural land or timberland: flat 1.28 percent (82.45.060(1)(c));
+#     * from January 1, 2020, agricultural land or timberland: flat 1.28 percent (82.45.060(1)(c)),
+#       classified by predominant use (82.45.060(3)(a)) as farm and agricultural land or farm and
+#       agricultural conservation land under RCW 84.34.020 (82.45.060(5)(a)), timberland classified
+#       under ch. 84.34 RCW (82.45.060(5)(d)(i)), forestland designated under ch. 84.33 RCW
+#       (82.45.060(5)(d)(ii)), or land transferred to a compliant governmental entity managed as
+#       forestland or timberland (82.45.060(5)(d)(iii));
 #     * from January 1, 2020, all other real property: graduated 1.1%, 1.28%, 2.75%, and 3.0% tiers
 #       using the statutory base thresholds for 2020-2022 ($500k / $1.5M / $3M) and the Department
 #       of Revenue's published quadrennial CPI-shelter-adjusted thresholds for 2023-2026
@@ -35,6 +40,14 @@ link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.
 link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82.45"
 
 types Sale: party, Day: date, Amount: USD, Share: number, Months: number,
+    LandClassification: one of (
+        :general "general residential, commercial, or other real property (RCW 82.45.060(1)(b))",
+        :farm_and_agricultural "farm and agricultural land as defined in RCW 84.34.020, including structures (RCW 82.45.060(5)(a))",
+        :farm_and_agricultural_conservation "farm and agricultural conservation land as defined in RCW 84.34.020, including structures (RCW 82.45.060(5)(a))",
+        :timberland_84_34 "timberland classified under chapter 84.34 RCW, including structures and standing timber (RCW 82.45.060(5)(d)(i))",
+        :forestland_84_33 "forestland designated under chapter 84.33 RCW, including structures and standing timber (RCW 82.45.060(5)(d)(ii))",
+        :gov_managed_timberland "land transferred or sold to a governmental entity managed as forestland under ch. 84.33 or timberland under ch. 84.34 RCW (RCW 82.45.060(5)(d)(iii))"
+    ),
     ExclusionKind: one of (
         :gift_or_inheritance "gift, devise, or inheritance (RCW 82.45.010(3)(a))",
         :transfer_on_death_deed "transfer on death deed not in satisfaction of a contract (RCW 82.45.010(3)(b))",
@@ -108,11 +121,14 @@ fact reet_transfer_span_months(Sale) = Months
     "number of months over which the aggregated ownership interest transfers occurred (RCW 82.45.010(2)(a))"
     asks "Over how many months did the ownership interest transfers occur for {Sale}?"
     attested by Sale
-fact reet_agricultural_or_timberland(Sale)
-    "the real property is predominantly classified as agricultural land or timberland under RCW 82.45.060(5)"
-    asks "Was the real property in {Sale} predominantly classified as agricultural land or timberland?" or "No"
+fact reet_property_classification(Sale) = LandClassification
+    "the predominant classification of the real property transferred under RCW 82.45.060(3)(a) and (5)"
+    asks "What is the predominant land classification of the real property in {Sale}?" or "General real property"
     attested by Sale
-    defined in 82.45.060(5)
+fact reet_gov_entity_complies_timber(Sale)
+    "the governmental entity complies with the requirements under RCW 84.33.140(13)(j) or 84.34.108(6)(m) (RCW 82.45.060(5)(d)(iii))"
+    asks "Does the governmental entity receiving the land in {Sale} comply with RCW 84.33.140(13)(j) or 84.34.108(6)(m)?" or "No"
+    attested by Sale
 fact reet_exclusion(Sale) = ExclusionKind
     "a statutory exclusion from 'sale' under RCW 82.45.010(3) or exemption under RCW 82.45.190 or 82.45.195"
     asks "Does a statutory exclusion or exemption apply to {Sale}?" or "No"
@@ -142,6 +158,12 @@ term reet_selling_price(Sale) = Amount
     "the selling price on which real estate excise tax is measured (RCW 82.45.030)"
 term reet_graduated_rate(Sale, Over: USD) = Rate: number
     "a graduated rate, on the part of the selling price above Over, on the date of sale (RCW 82.45.060(1)(b), (2))"
+term reet_agricultural_land(Sale)
+    "whether the real property is predominantly classified as agricultural land under RCW 82.45.060(5)(a)"
+term reet_timberland(Sale)
+    "whether the real property is predominantly classified as timberland under RCW 82.45.060(5)(d)"
+term reet_agricultural_or_timberland(Sale)
+    "whether the real property is classified as agricultural land or timberland for the flat 1.28 percent rate (RCW 82.45.060(1)(c), (5))"
 term reet_tax_before_credits(Sale) = Amount
     "state real estate excise tax imposed before credits (RCW 82.45.060)"
 term reet_tradein_credit(Sale) = Amount otherwise $0
@@ -302,6 +324,55 @@ rule 82.45.060(1)(b)-rates "each graduated rate in effect on the date of sale, f
     when
         reet_sale_date(S) = D
         reet_rate_threshold(Rate, D) = Over
+
+# ---- agricultural land and timberland classification (RCW 82.45.060(3)(a), (5))
+
+rule 82.45.060(5)(a)-farm "predominantly farm and agricultural land under RCW 84.34.020"
+    cites 82.45.060(3)(a) "Real property with multiple uses must be classified according to the property's predominant use."
+    cites 82.45.060(5)(a) """Agricultural land"" means farm and agricultural land and farm and agricultural conservation land, as those terms are defined in RCW 84.34.020, including any structures on such land."
+    reet_agricultural_land(S)
+    when
+        reet_property_classification(S) = :farm_and_agricultural
+
+rule 82.45.060(5)(a)-conservation "predominantly farm and agricultural conservation land under RCW 84.34.020"
+    cites 82.45.060(5)(a) """Agricultural land"" means farm and agricultural land and farm and agricultural conservation land, as those terms are defined in RCW 84.34.020, including any structures on such land."
+    reet_agricultural_land(S)
+    when
+        reet_property_classification(S) = :farm_and_agricultural_conservation
+
+rule 82.45.060(5)(d)(i) "timberland classified under chapter 84.34 RCW"
+    cites 82.45.060(5)(d) """Timberland"" means land, including any structures and standing timber on such land, and standing timber sold apart from the land upon which it sits, that is either:"
+    cites "Classified under chapter 84.34 RCW;"
+    reet_timberland(S)
+    when
+        reet_property_classification(S) = :timberland_84_34
+
+rule 82.45.060(5)(d)(ii) "forestland designated under chapter 84.33 RCW"
+    cites 82.45.060(5)(d) """Timberland"" means land, including any structures and standing timber on such land, and standing timber sold apart from the land upon which it sits, that is either:"
+    cites "Designated under chapter 84.33 RCW; or"
+    reet_timberland(S)
+    when
+        reet_property_classification(S) = :forestland_84_33
+
+rule 82.45.060(5)(d)(iii) "land transferred or sold to a governmental entity managed as forestland or timberland in compliance with RCW 84.33.140(13)(j) or 84.34.108(6)(m)"
+    cites 82.45.060(5)(d) """Timberland"" means land, including any structures and standing timber on such land, and standing timber sold apart from the land upon which it sits, that is either:"
+    cites "Transferred or sold to a governmental entity if the governmental entity manages the land in the same manner as designated forestland under chapter 84.33 RCW or property classified as timberland under chapter 84.34 RCW. The governmental entity must comply with the requirements under RCW 84.33.140(13)(j) or 84.34.108(6)(m)."
+    reet_timberland(S)
+    when
+        reet_property_classification(S) = :gov_managed_timberland
+        reet_gov_entity_complies_timber(S)
+
+rule 82.45.060(1)(c)-ag "agricultural land qualifies for the flat 1.28 percent rate"
+    cites 82.45.060(1)(c) "The sale of real property that is classified as timberland or agricultural land is subject to the tax imposed under this section at a rate of 1.28 percent of the selling price."
+    reet_agricultural_or_timberland(S)
+    when
+        reet_agricultural_land(S)
+
+rule 82.45.060(1)(c)-timber "timberland qualifies for the flat 1.28 percent rate"
+    cites 82.45.060(1)(c) "The sale of real property that is classified as timberland or agricultural land is subject to the tax imposed under this section at a rate of 1.28 percent of the selling price."
+    reet_agricultural_or_timberland(S)
+    when
+        reet_timberland(S)
 
 # ---- state REET imposed before credits (RCW 82.45.060)
 
