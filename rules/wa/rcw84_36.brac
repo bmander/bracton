@@ -100,22 +100,27 @@ fact prop_ex_federal_agi(Claimant, Year) = Amount
     "federal adjusted gross income of the claimant (and spouse/domestic partner if filing jointly) for the assessment year (RCW 84.36.383(7))"
     asks "What was {Claimant}'s federal adjusted gross income for the {Year} exemption assessment year?" or "None"
     attested by Claimant
+    otherwise $0
 fact prop_ex_disposable_addbacks(Claimant, Year) = Amount
     "statutory additions to federal AGI under RCW 84.36.383(7)(a)-(i): non-reinvested capital gains, deducted losses, depreciation, nontaxable pensions/annuities, non-excluded military/veterans benefits, social security/railroad retirement, dividends, and state/municipal bond interest"
     asks "How much additional disposable income (e.g., Social Security, nontaxable pensions, municipal bond interest, deducted losses) did {Claimant} have for {Year}?" or "None"
     attested by Claimant
+    otherwise $0
 fact prop_ex_spouse_cotenant_income(Claimant, Year) = Amount
     "disposable income of a separate-filing spouse/domestic partner and any cotenants occupying the residence (RCW 84.36.383(2))"
     asks "How much disposable income did any separate spouse, domestic partner, or cotenant occupying the residence have for {Year}?" or "None"
     attested by Claimant
+    otherwise $0
 fact prop_ex_itemized_medical(Claimant, Year) = Amount
     "nonreimbursed qualifying medical, prescription drug, care, Medicare, and long-term care insurance expenses paid during the assessment year (RCW 84.36.383(2)(a)-(m))"
     asks "How much qualifying medical, prescription, care, or Medicare expense under RCW 84.36.383(2)(a)-(m) did {Claimant} pay for {Year}?" or "None"
     attested by Claimant
+    otherwise $0
 fact prop_ex_residential_rent_received(Claimant, Year) = Amount
     "non-short-term rental amounts received from renting living space in the principal place of residence, deductible up to $6,000 (RCW 84.36.383(2)(n))"
     asks "How much non-short-term rental income from living space in the residence did {Claimant} receive for {Year}?" or "None"
     attested by Claimant
+    otherwise $0
 fact prop_ex_avg_monthly_cdi_after_change(Claimant, Year) = Amount
     "average monthly combined disposable income during retirement or after spouse death or other indefinite substantial income reduction lasting at least two months of the assessment year (RCW 84.36.381(4)(b)-(c))"
     asks "If {Claimant} retired or had an indefinite income reduction for 2+ months in the assessment year, what was the average monthly combined disposable income afterward?" or "None"
@@ -150,23 +155,28 @@ fact prop_ex_subsequent_improvements(Claimant, Year) = Amount
     "true and fair value of subsequent improvements added to the residence (RCW 84.36.381(6)(c))"
     asks "What was the true and fair value of any subsequent improvements added to {Claimant}'s residence for {Year}?" or "None"
     attested by Claimant
+    otherwise $0
 
 fact prop_ex_local_regular_levy_per_1000(Claimant, Year) = Rate
     "local regular property tax levy rate per $1,000 of assessed value (excluding state school levy and ballot-exempted RCW 84.55.050 levies)"
     asks "What is the local regular property tax levy rate (dollars per $1,000 of assessed value) for {Claimant} in {Year}?" or "None"
     attested by Claimant
+    otherwise 0
 fact prop_ex_state_school_levy_per_1000(Claimant, Year) = Rate
     "state property tax levy rate for support of common schools under RCW 84.52.065 per $1,000 of assessed value (exempt under RCW 84.36.381(5)(a))"
     asks "What is the state school property tax levy rate (RCW 84.52.065, dollars per $1,000) for {Claimant} in {Year}?" or "None"
     attested by Claimant
+    otherwise 0
 fact prop_ex_excess_levy_per_1000(Claimant, Year) = Rate
     "total excess property tax levy rate per $1,000 of assessed value (exempt under RCW 84.36.381(5)(a))"
     asks "What is the total excess property tax levy rate (dollars per $1,000) for {Claimant} in {Year}?" or "None"
     attested by Claimant
+    otherwise 0
 fact prop_ex_lid_lift_exempt_levy_per_1000(Claimant, Year) = Rate
     "voter-approved RCW 84.55.050 additional regular levy rate per $1,000 where the ballot ordinance identified the RCW 84.36.381 exemption (RCW 84.36.381(5)(a))"
     asks "What is any ballot-exempted RCW 84.55.050 regular levy rate (dollars per $1,000) for {Claimant} in {Year}?" or "None"
     attested by Claimant
+    otherwise 0
 
 # ---- what the sections work out
 
@@ -293,8 +303,8 @@ rule 84.36.383(2)-itemized "itemized qualifying medical/care expenses plus up to
     prop_ex_cdi_itemized_deduction(C, Y) = Med + min($6,000, Rent)
     when
         prop_ex_current_assessed_value(C, Y) = _
-        Med = sum of prop_ex_itemized_medical(C, Y)
-        Rent = sum of prop_ex_residential_rent_received(C, Y)
+        prop_ex_itemized_medical(C, Y) = Med
+        prop_ex_residential_rent_received(C, Y) = Rent
 
 rule 84.36.383(2)-cdi "combined disposable income: household disposable income less greater of standard or itemized deduction"
     cites 84.36.383(2) "the disposable income of the person claiming the exemption, plus the disposable income of his or her spouse or domestic partner, and the disposable income of each cotenant occupying the residence"
@@ -303,9 +313,9 @@ rule 84.36.383(2)-cdi "combined disposable income: household disposable income l
     when
         prop_ex_current_assessed_value(C, Y) = _
         not prop_ex_avg_monthly_cdi_after_change(C, Y) = _
-        Agi = sum of prop_ex_federal_agi(C, Y)
-        Add = sum of prop_ex_disposable_addbacks(C, Y)
-        Other = sum of prop_ex_spouse_cotenant_income(C, Y)
+        prop_ex_federal_agi(C, Y) = Agi
+        prop_ex_disposable_addbacks(C, Y) = Add
+        prop_ex_spouse_cotenant_income(C, Y) = Other
         prop_ex_cdi_standard_deduction(C, Y) = Std
         prop_ex_cdi_itemized_deduction(C, Y) = Item
 
@@ -325,70 +335,12 @@ rule 84.36.383(8)(a) "income threshold 1 before 2020: $30,000"
         prop_ex_current_assessed_value(C, Y) = _
         Y < 2020
 
-rule 84.36.383(8)(b) "income threshold 1 for 2020-2023: greater of prior threshold or 45% of county median income rounded up to $1,000"
-    cites "equal to the greater of ""income threshold 1"" for the previous year or 45 percent of the county median household income"
-    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
-    wa_residence_income_threshold_1(C, Y) = max(Prior, floor(cents(Median * 45%) + $999.99, $1,000))
-    when
-        prop_ex_county_median_income(C, Y) = Median
-        Y >= 2020
-        Y <= 2023
-        Prior = sum of prop_ex_prior_threshold_1(C, Y)
-
-rule 84.36.383(8)(c) "income threshold 1 for 2024-2026: greater of prior threshold or 50% of county median income rounded up to $1,000"
-    cites "equal to the greater of ""income threshold 1"" for the previous year or 50 percent of the county median household income"
-    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
-    wa_residence_income_threshold_1(C, Y) = max(Prior, floor(cents(Median * 50%) + $999.99, $1,000))
-    when
-        prop_ex_county_median_income(C, Y) = Median
-        Y >= 2024
-        Y <= 2026
-        Prior = sum of prop_ex_prior_threshold_1(C, Y)
-
-rule 84.36.383(8)(d) "income threshold 1 from 2027: greater of prior threshold or 60% of county median income rounded up to $1,000"
-    cites "equal to the greater of ""income threshold 1"" for the previous year or 60 percent of the county median household income"
-    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
-    wa_residence_income_threshold_1(C, Y) = max(Prior, floor(cents(Median * 60%) + $999.99, $1,000))
-    when
-        prop_ex_county_median_income(C, Y) = Median
-        Y >= 2027
-        Prior = sum of prop_ex_prior_threshold_1(C, Y)
-
 rule 84.36.383(9)(a) "income threshold 2 before 2020: $35,000"
     cites "For taxes levied for collection in calendar years prior to 2020, a combined disposable income equal to $35,000"
     wa_residence_income_threshold_2(C, Y) = $35,000
     when
         prop_ex_current_assessed_value(C, Y) = _
         Y < 2020
-
-rule 84.36.383(9)(b) "income threshold 2 for 2020-2023: greater of prior threshold or 55% of county median income rounded up to $1,000"
-    cites "equal to the greater of ""income threshold 2"" for the previous year or 55 percent of the county median household income"
-    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
-    wa_residence_income_threshold_2(C, Y) = max(Prior, floor(cents(Median * 55%) + $999.99, $1,000))
-    when
-        prop_ex_county_median_income(C, Y) = Median
-        Y >= 2020
-        Y <= 2023
-        Prior = sum of prop_ex_prior_threshold_2(C, Y)
-
-rule 84.36.383(9)(c) "income threshold 2 for 2024-2026: greater of prior threshold or 60% of county median income rounded up to $1,000"
-    cites "equal to the greater of ""income threshold 2"" for the previous year or 60 percent of the county median household income"
-    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
-    wa_residence_income_threshold_2(C, Y) = max(Prior, floor(cents(Median * 60%) + $999.99, $1,000))
-    when
-        prop_ex_county_median_income(C, Y) = Median
-        Y >= 2024
-        Y <= 2026
-        Prior = sum of prop_ex_prior_threshold_2(C, Y)
-
-rule 84.36.383(9)(d) "income threshold 2 from 2027: greater of prior threshold or 70% of county median income rounded up to $1,000"
-    cites "equal to the greater of ""income threshold 2"" for the previous year or 70 percent of the county median household income"
-    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
-    wa_residence_income_threshold_2(C, Y) = max(Prior, floor(cents(Median * 70%) + $999.99, $1,000))
-    when
-        prop_ex_county_median_income(C, Y) = Median
-        Y >= 2027
-        Prior = sum of prop_ex_prior_threshold_2(C, Y)
 
 rule 84.36.383(10)(a) "income threshold 3 before 2020: $40,000"
     cites "For taxes levied for collection in calendar years prior to 2020, a combined disposable income equal to $40,000"
@@ -397,33 +349,40 @@ rule 84.36.383(10)(a) "income threshold 3 before 2020: $40,000"
         prop_ex_current_assessed_value(C, Y) = _
         Y < 2020
 
-rule 84.36.383(10)(b) "income threshold 3 for 2020-2023: greater of prior threshold or 65% of county median income rounded up to $1,000"
-    cites "65 percent of the county median household income"
-    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
-    wa_residence_income_threshold_3(C, Y) = max(Prior, floor(cents(Median * 65%) + $999.99, $1,000))
-    when
-        prop_ex_county_median_income(C, Y) = Median
-        Y >= 2020
-        Y <= 2023
-        Prior = sum of prop_ex_prior_threshold_3(C, Y)
+table 84.36.383-shares "the share of the county median household income an income threshold is at least, by collection year"
+    prop_ex_threshold_share(Threshold, from Year) = Share
+    row 1  2020..2023  45%   cites 84.36.383(8)(b) "equal to the greater of ""income threshold 1"" for the previous year or 45 percent of the county median household income"
+    row 1  2024..2026  50%   cites 84.36.383(8)(c) "equal to the greater of ""income threshold 1"" for the previous year or 50 percent of the county median household income"
+    row 1  2027        60%   cites 84.36.383(8)(d) "equal to the greater of ""income threshold 1"" for the previous year or 60 percent of the county median household income"
+    row 2  2020..2023  55%   cites 84.36.383(9)(b) "equal to the greater of ""income threshold 2"" for the previous year or 55 percent of the county median household income"
+    row 2  2024..2026  60%   cites 84.36.383(9)(c) "equal to the greater of ""income threshold 2"" for the previous year or 60 percent of the county median household income"
+    row 2  2027        70%   cites 84.36.383(9)(d) "equal to the greater of ""income threshold 2"" for the previous year or 70 percent of the county median household income"
+    row 3  2020..2023  65%   cites 84.36.383(10)(b) "65 percent of the county median household income"
+    row 3  2024..2026  70%   cites 84.36.383(10)(c) "70 percent of the county median household income"
+    row 3  2027        80%   cites 84.36.383(10)(d) "80 percent of the county median household income"
 
-rule 84.36.383(10)(c) "income threshold 3 for 2024-2026: greater of prior threshold or 70% of county median income rounded up to $1,000"
-    cites "70 percent of the county median household income"
+rule 84.36.383(8) "income threshold 1 from 2020: greater of prior threshold or the year's share of county median income rounded up to $1,000"
     cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
-    wa_residence_income_threshold_3(C, Y) = max(Prior, floor(cents(Median * 70%) + $999.99, $1,000))
+    wa_residence_income_threshold_1(C, Y) = max(Prior, ceiling(cents(Median * Share), $1,000))
     when
         prop_ex_county_median_income(C, Y) = Median
-        Y >= 2024
-        Y <= 2026
-        Prior = sum of prop_ex_prior_threshold_3(C, Y)
+        prop_ex_threshold_share(1, Y) = Share
+        Prior = sum of prop_ex_prior_threshold_1(C, Y)
 
-rule 84.36.383(10)(d) "income threshold 3 from 2027: greater of prior threshold or 80% of county median income rounded up to $1,000"
-    cites "80 percent of the county median household income"
+rule 84.36.383(9) "income threshold 2 from 2020: greater of prior threshold or the year's share of county median income rounded up to $1,000"
     cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
-    wa_residence_income_threshold_3(C, Y) = max(Prior, floor(cents(Median * 80%) + $999.99, $1,000))
+    wa_residence_income_threshold_2(C, Y) = max(Prior, ceiling(cents(Median * Share), $1,000))
     when
         prop_ex_county_median_income(C, Y) = Median
-        Y >= 2027
+        prop_ex_threshold_share(2, Y) = Share
+        Prior = sum of prop_ex_prior_threshold_2(C, Y)
+
+rule 84.36.383(10) "income threshold 3 from 2020: greater of prior threshold or the year's share of county median income rounded up to $1,000"
+    cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."
+    wa_residence_income_threshold_3(C, Y) = max(Prior, ceiling(cents(Median * Share), $1,000))
+    when
+        prop_ex_county_median_income(C, Y) = Median
+        prop_ex_threshold_share(3, Y) = Share
         Prior = sum of prop_ex_prior_threshold_3(C, Y)
 
 # ---- exemption tier (RCW 84.36.381(5))
@@ -487,7 +446,7 @@ rule 84.36.381(6)-base "qualified claimant with prior frozen base value: lesser 
         Tier != :none
         prop_ex_current_assessed_value(C, Y) = Current
         prop_ex_base_frozen_value(C, Y) = Base
-        Impr = sum of prop_ex_subsequent_improvements(C, Y)
+        prop_ex_subsequent_improvements(C, Y) = Impr
 
 rule 84.36.381(6)-initial "qualified claimant without a prior frozen base value: current assessed value plus subsequent improvements"
     cites 84.36.381(6)(a) "January 1st of the assessment year the person first qualifies under this section"
@@ -497,7 +456,7 @@ rule 84.36.381(6)-initial "qualified claimant without a prior frozen base value:
         Tier != :none
         prop_ex_current_assessed_value(C, Y) = Current
         not prop_ex_base_frozen_value(C, Y) = _
-        Impr = sum of prop_ex_subsequent_improvements(C, Y)
+        prop_ex_subsequent_improvements(C, Y) = Impr
 
 rule 84.36.381(6)-unfrozen "unqualified claimant: valuation is not frozen"
     cites 84.36.381(6)(a) "For a person who otherwise qualifies under this section and has a combined disposable income equal to or less than income threshold 3"
@@ -529,7 +488,7 @@ rule 84.36.381(5)(b)-before-2027 "Tier 1 and Tier 2 regular-tax exemption amount
     wa_residence_exempt_regular_value(C, Y) = unencoded
     when
         wa_residence_exemption_tier(C, Y) = Tier
-        Tier = :tier_1 or Tier = :tier_2
+        Tier = one of (:tier_1, :tier_2)
         Y < 2027
 
 rule 84.36.381(5)(a)-reg-zero "Tier 3 or no exemption: $0 regular valuation exemption"
@@ -537,7 +496,7 @@ rule 84.36.381(5)(a)-reg-zero "Tier 3 or no exemption: $0 regular valuation exem
     wa_residence_exempt_regular_value(C, Y) = $0
     when
         wa_residence_exemption_tier(C, Y) = Tier
-        Tier = :tier_3 or Tier = :none
+        Tier = one of (:tier_3, :none)
 
 rule 84.36.381(5)-taxable-value "residence valuation remaining subject to local regular property taxes"
     cites 84.36.381(5)(b)(i) "is exempt from all regular property taxes"
@@ -555,7 +514,7 @@ rule 84.36.381(5)(a)-tax-exempt "qualified claimant: exempt from excess, state s
         wa_residence_exemption_tier(C, Y) = Tier
         Tier != :none
         wa_residence_taxable_regular_value(C, Y) = Taxable
-        LocalReg = sum of prop_ex_local_regular_levy_per_1000(C, Y)
+        prop_ex_local_regular_levy_per_1000(C, Y) = LocalReg
 
 rule 84.36.381(5)-tax-unexempt "unqualified claimant: pays all regular, state school, and excess levies on full current assessed value"
     cites 84.36.381(5)(a) "A person who otherwise qualifies under this section"
@@ -563,7 +522,7 @@ rule 84.36.381(5)-tax-unexempt "unqualified claimant: pays all regular, state sc
     when
         wa_residence_exemption_tier(C, Y) = :none
         wa_residence_taxable_regular_value(C, Y) = Val
-        LocalReg = sum of prop_ex_local_regular_levy_per_1000(C, Y)
-        StateSchool = sum of prop_ex_state_school_levy_per_1000(C, Y)
-        Excess = sum of prop_ex_excess_levy_per_1000(C, Y)
-        LidLift = sum of prop_ex_lid_lift_exempt_levy_per_1000(C, Y)
+        prop_ex_local_regular_levy_per_1000(C, Y) = LocalReg
+        prop_ex_state_school_levy_per_1000(C, Y) = StateSchool
+        prop_ex_excess_levy_per_1000(C, Y) = Excess
+        prop_ex_lid_lift_exempt_levy_per_1000(C, Y) = LidLift

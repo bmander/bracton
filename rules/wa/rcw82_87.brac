@@ -64,6 +64,7 @@ fact federal_net_ltcg(Taxpayer, Year) = Amount
     "federal net long-term capital gain as determined under RCW 82.87.020(3)"
     asks "What was {Taxpayer}'s federal net long-term capital gain for {Year}?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact cg_sale_asset_kind(Taxpayer, Year, Sale) = CgAssetKind
     "the kind of capital asset sold or exchanged (RCW 82.87.050, 82.87.100(1))"
     asks "What kind of capital asset was sold or exchanged in {Sale} by {Taxpayer} in {Year}?"
@@ -120,14 +121,17 @@ fact cg_loss_carryover_addback(Taxpayer, Year) = Amount
     "long-term capital loss carryover from non-Washington, exempt, or pre-2022 sales included in federal net long-term capital gain (RCW 82.87.020(1)(c)-(e))"
     asks "How much non-Washington, exempt, or pre-2022 long-term capital loss carryover was included in {Taxpayer}'s {Year} federal net long-term capital gain?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact cg_sec1256_adjustment(Taxpayer, Year) = Amount
     "net long-term capital gain or loss from section 1256 contracts held over one year not included in federal net long-term capital gain (RCW 82.87.020(1)(f))"
     asks "What was {Taxpayer}'s section 1256 long-term capital gain or loss adjustment for {Year}?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact cg_prohibited_by_constitution(Taxpayer, Year) = Amount
     "amounts that Washington is prohibited from taxing under the state or federal constitution (RCW 82.87.060(2))"
     asks "How much of {Taxpayer}'s {Year} capital gain is Washington constitutionally prohibited from taxing?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact cg_business_sale_gain(Taxpayer, Year, Business) = Amount
     "adjusted capital gain derived in the taxable year from the sale of the assets of, or the transfer of the taxpayer's interest in, a business (RCW 82.87.070(1))"
     asks "How much of {Taxpayer}'s {Year} adjusted capital gain came from selling the assets of, or {Taxpayer}'s interest in, {Business}?" or "None"
@@ -223,15 +227,15 @@ term cg_qualified_family_owned_small_business(Taxpayer, Year, Business)
     "the business is a qualified family-owned small business of the taxpayer's (RCW 82.87.070(2)(d))"
 term cg_qfosb_deduction(Taxpayer, Year, Business) = Amount
     "the qualified family-owned small business deduction for the sale or transfer of the business (RCW 82.87.070(1))"
-term cg_charitable_deduction(Taxpayer, Year) = Amount
+term cg_charitable_deduction(Taxpayer, Year) = Amount otherwise $0
     "charitable donation deduction allowed under RCW 82.87.080"
 term washington_capital_gains(Taxpayer, Year) = Amount
     "Washington capital gains after statutory deductions (RCW 82.87.020(16), 82.87.060)"
 term wa_capital_gains_tax_before_credits(Taxpayer, Year) = Amount
     "Washington capital gains excise tax imposed before credits (RCW 82.87.040)"
-term cg_other_jurisdiction_credit(Taxpayer, Year) = Amount
+term cg_other_jurisdiction_credit(Taxpayer, Year) = Amount otherwise $0
     "credit for taxes paid to another taxing jurisdiction (RCW 82.87.100(2)(a))"
-term cg_bo_credit(Taxpayer, Year) = Amount
+term cg_bo_credit(Taxpayer, Year) = Amount otherwise $0
     "credit for B&O tax paid on the same sale or exchange (RCW 82.87.160)"
 term wa_capital_gains_tax(Taxpayer, Year) = Amount
     "net Washington capital gains tax due under chapter 82.87 RCW"
@@ -420,11 +424,11 @@ rule 82.87.020(1) "federal net long-term capital gain adjusted for Washington al
     adjusted_capital_gain(T, Y) = Fed + ExemptLoss + LossNotWa + CarryAdd + Sec1256 - GainNotWa - Exempt
     when
         wa_individual_82_87(T)
-        Fed = sum of federal_net_ltcg(T, Y)
+        Fed = federal_net_ltcg(T, Y)
         ExemptLoss = sum of cg_exempt_loss(T, Y, _)
         LossNotWa = sum of cg_loss_not_wa(T, Y, _)
-        CarryAdd = sum of cg_loss_carryover_addback(T, Y)
-        Sec1256 = sum of cg_sec1256_adjustment(T, Y)
+        CarryAdd = cg_loss_carryover_addback(T, Y)
+        Sec1256 = cg_sec1256_adjustment(T, Y)
         GainNotWa = sum of cg_gain_not_wa(T, Y, _)
         Exempt = sum of cg_exempt_gain(T, Y, _)
 
@@ -547,9 +551,9 @@ rule 82.87.060 "adjusted capital gain less standard, constitutional, family busi
         adjusted_capital_gain(T, Y) = Adj
         Adj > $0
         cg_standard_deduction(Y) = Std
-        Const = sum of cg_prohibited_by_constitution(T, Y)
+        cg_prohibited_by_constitution(T, Y) = Const
         Qfosb = sum of cg_qfosb_deduction(T, Y, _)
-        Char = sum of cg_charitable_deduction(T, Y)
+        cg_charitable_deduction(T, Y) = Char
 
 rule 82.87.060-zero "when adjusted capital gain is not positive, Washington capital gains are zero"
     cites 82.87.040(3) "If an individual's Washington capital gains are less than zero for a taxable year, no tax is due under this section"
@@ -610,5 +614,5 @@ rule 82.87.040-net "net Washington capital gains tax after nonrefundable credits
     wa_capital_gains_tax(T, Y) = max($0, Gross - OtherCredit - BoCredit)
     when
         wa_capital_gains_tax_before_credits(T, Y) = Gross
-        OtherCredit = sum of cg_other_jurisdiction_credit(T, Y)
-        BoCredit = sum of cg_bo_credit(T, Y)
+        cg_other_jurisdiction_credit(T, Y) = OtherCredit
+        cg_bo_credit(T, Y) = BoCredit

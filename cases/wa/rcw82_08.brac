@@ -63,6 +63,14 @@ event rst_gross_consideration(rental_27) = $1,000 on 2027-02-01 attested by rent
 expect rst_additional_state_tax(rental_27) = $99
 expect wa_retail_sales_tax(rental_27) = $164
 
+# 2025 car rental: the rate before Laws of 2025 c. 417 is not encoded -> undecided
+event rst_sale_date(rental_25) = 2025-08-01 on 2025-08-01 attested by rental_25
+event rst_sale_kind(rental_25) = retail_car_rental on 2025-08-01 attested by rental_25
+event rst_gross_consideration(rental_25) = $1,000 on 2025-08-01 attested by rental_25
+expect rst_base_state_tax(rental_25) = $65
+expect undecided rst_additional_state_tax(rental_25)
+expect undecided wa_retail_sales_tax(rental_25)
+
 # 2027 peer-to-peer car sharing resale vehicle ($500): 6.5% ($32.50) + 9.9% ($49.50) = $82
 event rst_sale_date(p2p_27) = 2027-03-01 on 2027-03-01 attested by p2p_27
 event rst_sale_kind(p2p_27) = p2p_car_sharing on 2027-03-01 attested by p2p_27

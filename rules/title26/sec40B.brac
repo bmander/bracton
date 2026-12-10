@@ -37,6 +37,7 @@ fact aviation_fuel_excise_benefit(Taxpayer, Mixture) = Amount
     "the benefit provided for the fuel solely by reason of section 6426 or 6427(e), by which subsection (g) reduces the credit"
     attested by Taxpayer
     defined in 6426, 6427(e)
+    otherwise $0
 
 rule 40B(b) "a cent for each percentage point the reduction exceeds 50 percent, up to 50 cents"
     cites "an amount equal to $0.01 for each percentage point by which the lifecycle greenhouse gas emissions reduction percentage with respect to such fuel exceeds 50 percent"
@@ -62,7 +63,7 @@ rule 40B(a) "the gallons of sustainable aviation fuel times $1.25 and the supple
         Y = year(Day)
         aviation_fuel_gallons(T, M) = Gallons
         supplementary_40B(T, M) = Supplement
-        Benefit = sum of aviation_fuel_excise_benefit(T, M)
+        aviation_fuel_excise_benefit(T, M) = Benefit
 
 rule 40B(a)-sum "the credit for the year: the sum for its sales and uses"
     cites 40B(a) "with respect to any sale or use of a qualified mixture which occurs during such taxable year"

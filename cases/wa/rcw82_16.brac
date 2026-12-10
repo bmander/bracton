@@ -108,3 +108,27 @@ event put_clean_vehicle_incremental_cost(clean_fleet, 2026) = $120,000 on 2026-1
 event put_clean_vehicle_gvwr(clean_fleet, 2026) = 33000 on 2026-12-31 attested by clean_fleet
 expect put_clean_vehicle_credit(clean_fleet, 2026) = $90,000
 expect wa_public_utility_tax(clean_fleet, 2026) = $6,300
+
+# Weight classes at their edges (82.16.0496(1)(a)(i)): 14,000 pounds is "up to 14,000" ($25,000 cap);
+# 26,500 pounds is in "14,001 to 26,500" ($50,000 cap); each with $80,000 incremental cost (75% = $60,000)
+event put_gross(van_fleet, 2026, motor_transportation) = $5,000,000 on 2026-12-31 attested by van_fleet
+event put_clean_vehicle_incremental_cost(van_fleet, 2026) = $80,000 on 2026-12-31 attested by van_fleet
+event put_clean_vehicle_gvwr(van_fleet, 2026) = 14000 on 2026-12-31 attested by van_fleet
+expect put_clean_vehicle_credit(van_fleet, 2026) = $25,000
+
+event put_gross(box_fleet, 2026, motor_transportation) = $5,000,000 on 2026-12-31 attested by box_fleet
+event put_clean_vehicle_incremental_cost(box_fleet, 2026) = $80,000 on 2026-12-31 attested by box_fleet
+event put_clean_vehicle_gvwr(box_fleet, 2026) = 26500 on 2026-12-31 attested by box_fleet
+expect put_clean_vehicle_credit(box_fleet, 2026) = $50,000
+
+# Density tiers at their edges (82.16.053(2)): exactly 17 customers per mile -> 0%; exactly 11 -> 30%
+event put_gross(suburban_pud, 2026, light_and_power) = $5,000,000 on 2026-12-31 attested by suburban_pud
+event put_wholesale_power_cost(suburban_pud, 2026) = $2,000,000 on 2026-12-31 attested by suburban_pud
+event put_customers_per_mile(suburban_pud, 2026) = 17 on 2026-12-31 attested by suburban_pud
+event put_avg_retail_electric_rate(suburban_pud, 2026) = 12 on 2026-12-31 attested by suburban_pud
+event put_state_avg_electric_rate(suburban_pud, 2026) = 10 on 2026-12-31 attested by suburban_pud
+expect put_low_density_pct(suburban_pud, 2026) = 0%
+expect put_low_density_deduction(suburban_pud, 2026) = $0
+
+event put_customers_per_mile(valley_pud, 2026) = 11 on 2026-12-31 attested by valley_pud
+expect put_low_density_pct(valley_pud, 2026) = 30%

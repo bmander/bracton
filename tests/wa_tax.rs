@@ -579,6 +579,55 @@ event bo_prior_year_service_gross(bigtech, 2026) = $2,000,000,000 on 2026-12-31 
     assert_eq!(value(&mut m, "wa_bo_tax", &[s("bigtech"), int(2026)]), Holds::Value(usd("105000000")));
 }
 
+/// The proof of what holds for pred(args), which must check, as its lines.
+fn checked_proof(m: &mut Model, pred: &str, args: &[bracton::values::Value]) -> Vec<String> {
+    use bracton::proof::{render, verify, Of};
+    let c = m.cell(pred, args).unwrap_or_else(|| panic!("no cell {}{:?}", pred, args));
+    let w = m.winner(&c).unwrap_or_else(|| panic!("no winner for {}{:?}", pred, args));
+    verify(m, w).unwrap_or_else(|e| panic!("{}{:?}: {}", pred, args, e));
+    render(m, Of::Inst(w))
+}
+
+#[test]
+fn wa_bo_tax_proofs_read_the_dated_tables_and_defaults() {
+    let mut m = eval(r#"
+ledger test "WA B&O proofs through dated rate tables, the service tiers, and values otherwise"
+use rules.wa.rcw82_04
+
+event bo_wa_resident_or_domiciled(shop, 2026) on 2026-12-31 attested by shop
+event bo_gross(shop, 2026, retailing) = $200,000 on 2026-12-31 attested by shop
+
+event bo_wa_resident_or_domiciled(hosp, 2026) on 2026-12-31 attested by hosp
+event bo_hospital(hosp, 2026) on 2026-12-31 attested by hosp
+event bo_gross(hosp, 2026, service_and_other) = $10,000,000 on 2026-12-31 attested by hosp
+event bo_prior_year_service_gross(hosp, 2026) = $10,000,000 on 2026-12-31 attested by hosp
+
+event bo_wa_resident_or_domiciled(cardroom, 2027) on 2027-12-31 attested by cardroom
+event bo_gross(cardroom, 2027, contests_of_chance) = $1,000,000 on 2027-12-31 attested by cardroom
+
+event bo_wa_resident_or_domiciled(bigtech, 2026) on 2026-12-31 attested by bigtech
+event bo_advanced_computing_group(bigtech, 2026) on 2026-12-31 attested by bigtech
+event bo_group_worldwide_gross_revenue(bigtech, 2026) = $50,000,000,000 on 2026-12-31 attested by bigtech
+event bo_gross(bigtech, 2026, service_and_other) = $2,000,000,000 on 2026-12-31 attested by bigtech
+"#);
+    // the 2026 retail rate is the row in force until January 1, 2027; nothing stated: 12 months
+    let lines = checked_proof(&mut m, "wa_bo_tax", &[s("shop"), int(2026)]);
+    let has = |lines: &[String], start: &str| lines.iter().any(|l| l.trim().starts_with(start));
+    assert!(has(&lines, "bo_dated_rate(retailing, ..2026-12-31) = 0.00471"), "{:#?}", lines);
+    assert!(has(&lines, "bo_reporting_months(shop, 2026) = 12    [nothing stated: the value otherwise]"), "{:#?}", lines);
+    assert!(has(&lines, "bo_small_business_monthly_credit(other, ..2028-12-31) = $55.00"), "{:#?}", lines);
+    // a hospital's 1.5% prevails over the 2.1% tier its prior-year income would give
+    assert_eq!(winner_value(&mut m, "bo_service_rate", &[s("hosp"), int(2026)]).to_string(), "3/200");
+    let lines = checked_proof(&mut m, "bo_service_rate", &[s("hosp"), int(2026)]);
+    assert!(lines.iter().any(|l| l.contains("prevails over")), "{:#?}", lines);
+    checked_proof(&mut m, "wa_bo_tax", &[s("hosp"), int(2026)]);
+    let lines = checked_proof(&mut m, "wa_bo_tax", &[s("cardroom"), int(2027)]);
+    assert!(has(&lines, "bo_problem_gambling_rate(2024-07-01) = 0.0026"), "{:#?}", lines);
+    let lines = checked_proof(&mut m, "wa_bo_tax", &[s("bigtech"), int(2026)]);
+    assert!(has(&lines, "bo_workforce_surcharge_rate(2026-01-01) = 0.075"), "{:#?}", lines);
+    assert!(has(&lines, "bo_workforce_surcharge_cap(0) = $75,000,000.00"), "{:#?}", lines);
+}
+
 #[test]
 fn wa_retail_sales_tax_and_wftc() {
     let mut m = eval(r#"
@@ -740,4 +789,68 @@ fn wa_site_presets_all_evaluate_to_expected_tax() {
         let norm_amt = |s: &str| s.trim_end_matches(".00").to_string();
         assert_eq!(norm_amt(actual), norm_amt(expected), "preset {} mismatch: full reply {}", name, res);
     }
+}
+
+/// The proof of what holds for pred(args), checked, as its lines, trimmed.
+fn trimmed_proof(m: &mut Model, pred: &str, args: &[bracton::values::Value]) -> Vec<String> {
+    let c = m.cell(pred, args).unwrap_or_else(|| panic!("no cell {}{:?}", pred, args));
+    let w = m.winner(&c).unwrap_or_else(|| panic!("no winner for {}{:?}", pred, args));
+    bracton::proof::verify(m, w).unwrap_or_else(|e| panic!("{}{:?}: {}", pred, args, e));
+    bracton::proof::render(m, bracton::proof::Of::Inst(w)).iter().map(|l| l.trim().to_string()).collect()
+}
+
+#[test]
+fn wa_proofs_through_tables_of_ranges_marginal_rates_and_values_otherwise() {
+    let mut m = eval(r#"
+ledger test "estate, REET and use tax proofs that read tables of ranges, apply rates a slice at a time, and take values otherwise"
+use rules.wa.rcw83_100
+use rules.wa.rcw82_46
+use rules.wa.rcw82_12
+
+event estate_death_date(est) = 2025-09-01 on 2026-06-01 attested by est
+event federal_taxable_estate(est) = $5,500,000 on 2026-06-01 attested by est
+
+event reet_sale_date(sale) = 2026-07-01 on 2026-07-01 attested by sale
+event reet_consideration(sale) = $1,000,000 on 2026-07-01 attested by sale
+event local_reet_conservation_rate(sale) = 1% on 2026-07-01 attested by sale
+event local_reet_affordable_housing_imposed(sale) on 2026-07-01 attested by sale
+event local_reet_conservation_max_by_2003(sale) on 2026-07-01 attested by sale
+
+event use_date(car) = 2026-08-15 on 2026-08-15 attested by car
+event use_item_kind(car) = motor_vehicle on 2026-08-15 attested by car
+event use_purchase_price(car) = $150,000 on 2026-08-15 attested by car
+"#);
+    // $5,500,000 - $3,000,000 = $2,500,000 under table (ii): $100,000 + $150,000 + 17% of $500,000
+    assert_eq!(value(&mut m, "wa_estate_tax", &[s("est")]), Holds::Value(usd("335000")));
+    let lines = trimmed_proof(&mut m, "wa_estate_schedule_tax", &[s("est")]);
+    let parts: Vec<&str> = lines.iter().map(|l| l.as_str()).filter(|l| l.starts_with('$') && l.contains(" above ")).collect();
+    assert_eq!(parts, vec!["$1,000,000.00 above $0.00 at 0.1 = $100,000.00",
+                           "$1,000,000.00 above $1,000,000.00 at 0.15 = $150,000.00",
+                           "$500,000.00 above $2,000,000.00 at 0.17 = $85,000.00"], "{:#?}", lines);
+    assert!(lines.iter().any(|l| l.starts_with("wa_estate_exclusion_amount(2025-07-01..2025-12-31) = $3,000,000.00")), "{:#?}", lines);
+    assert!(lines.iter().any(|l| l.starts_with("wa_estate_qfobi_deduction(est) = $0.00")
+                                 && l.ends_with("[nothing concluded: the value otherwise]")), "{:#?}", lines);
+
+    // $525,000 at 1.1% ($5,775) and $475,000 at 1.28% ($6,080)
+    assert_eq!(value(&mut m, "reet_tax_before_credits", &[s("sale")]), Holds::Value(usd("11855")));
+    let lines = trimmed_proof(&mut m, "reet_tax_before_credits", &[s("sale")]);
+    let parts: Vec<&str> = lines.iter().map(|l| l.as_str()).filter(|l| l.starts_with('$') && l.contains(" above ")).collect();
+    assert_eq!(parts, vec!["$525,000.00 above $0.00 at 0.011 = $5,775.00",
+                           "$475,000.00 above $525,000.00 at 0.0128 = $6,080.00"], "{:#?}", lines);
+
+    // the purchaser's share of the affordable housing tax, not stated, is one-half; REET 1, not
+    // imposed, comes to nothing
+    assert_eq!(value(&mut m, "wa_local_reet_buyer", &[s("sale")]), Holds::Value(usd("12500")));
+    let lines = trimmed_proof(&mut m, "wa_local_reet_buyer", &[s("sale")]);
+    assert!(lines.iter().any(|l| l.starts_with("local_reet_affordable_housing_buyer_share(sale) = 0.5")
+                                 && l.ends_with("[nothing stated: the value otherwise]")), "{:#?}", lines);
+    assert_eq!(value(&mut m, "wa_local_reet_seller", &[s("sale")]), Holds::Value(usd("2500")));
+    let lines = trimmed_proof(&mut m, "wa_local_reet_seller", &[s("sale")]);
+    assert!(lines.iter().any(|l| l.starts_with("local_reet1_tax(sale) = $0.00")
+                                 && l.ends_with("[nothing concluded: the value otherwise]")), "{:#?}", lines);
+
+    // August 2026 is in fiscal year 2027: 8% of $150,000 - $102,000
+    assert_eq!(value(&mut m, "use_luxury_vehicle_tax", &[s("car")]), Holds::Value(usd("3840")));
+    let lines = trimmed_proof(&mut m, "use_luxury_vehicle_tax", &[s("car")]);
+    assert!(lines.iter().any(|l| l.starts_with("use_luxury_vehicle_deduction(2026-07-01..2027-06-30) = $102,000.00")), "{:#?}", lines);
 }

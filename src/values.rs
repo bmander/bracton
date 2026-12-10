@@ -642,7 +642,8 @@ fn integer(v: &Value) -> Option<i64> {
     }
 }
 
-fn nearest_or_floor(x: &Value, n: &Value, name: &str, up: bool) -> VResult {
+/// x rounded to a multiple of n: the nearest (half up), the one at or below, or the one at or above.
+fn nearest_or_floor(x: &Value, n: &Value, name: &str, how: Rounding) -> VResult {
     let ratio = match n {
         Value::Num(_) | Value::Qty(_) => Some(arith("/", x, n)?),
         _ => None,
@@ -657,8 +658,19 @@ fn nearest_or_floor(x: &Value, n: &Value, name: &str, up: bool) -> VResult {
     }
     let r = ratio.unwrap();
     let r = r.as_num().unwrap();
-    let k = if up { round_half_up(r) } else { r.floor() };
+    let k = match how {
+        Rounding::Nearest => round_half_up(r),
+        Rounding::Down => r.floor(),
+        Rounding::Up => -r.neg().floor(),
+    };
     arith("*", &Value::Num(Num::from_bigint(k)), n)
+}
+
+#[derive(Clone, Copy)]
+enum Rounding {
+    Nearest,
+    Down,
+    Up,
 }
 
 pub const FUNCTIONS: &[(&str, usize)] = &[
@@ -666,7 +678,7 @@ pub const FUNCTIONS: &[(&str, usize)] = &[
     ("unit_of", 1), ("year", 1), ("next_month", 2), ("month", 1), ("month_end", 1),
     ("add_months", 2), ("quarter_start", 1), ("quarter_end", 1), ("quarter_of", 1),
     ("month_of", 1), ("start", 1), ("end", 1), ("day", 3), ("nearest", 2), ("floor", 2),
-    ("weekday", 1), ("span", 2), ("days", 1), ("overlap", 2), ("calendar_year", 1),
+    ("ceiling", 2),    ("weekday", 1), ("span", 2), ("days", 1), ("overlap", 2), ("calendar_year", 1),
 ];
 
 pub fn function_arity(name: &str) -> Option<usize> {
@@ -729,8 +741,9 @@ pub fn call(name: &str, args: &[Value]) -> VResult {
                 _ => Err(fail()),
             }
         }
-        "nearest" => nearest_or_floor(a, &args[1], "nearest", true),
-        "floor" => nearest_or_floor(a, &args[1], "floor", false),
+        "nearest" => nearest_or_floor(a, &args[1], "nearest", Rounding::Nearest),
+        "floor" => nearest_or_floor(a, &args[1], "floor", Rounding::Down),
+        "ceiling" => nearest_or_floor(a, &args[1], "ceiling", Rounding::Up),
         "weekday" => Ok(Value::int(want_date(a, "weekday")?.isoweekday() as i64)),
         "span" => {
             let (x, y) = (want_date(a, "span")?, want_date(&args[1], "span")?);
@@ -792,6 +805,9 @@ mod tests {
     fn functions() {
         assert_eq!(call("floor", &[usd("1249.99"), usd("50")]).unwrap(), usd("1200"));
         assert_eq!(call("floor", &[usd("-1"), usd("50")]).unwrap(), usd("-50"));
+        assert_eq!(call("ceiling", &[usd("49000.01"), usd("1000")]).unwrap(), usd("50000"));
+        assert_eq!(call("ceiling", &[usd("49000"), usd("1000")]).unwrap(), usd("49000"));
+        assert_eq!(call("ceiling", &[usd("-1"), usd("50")]).unwrap(), usd("0"));
         assert_eq!(call("cents", &[money(Num::ratio(1, 200))]).unwrap(), usd("0.01"));
         assert!(Value::Bool(true) == Value::int(1));
     }

@@ -81,7 +81,7 @@ rule 103(c)(1) "an obligation of a State or a political subdivision of one"
     state_or_local_bond_103(T, B)
     when
         bond_obligor_103(T, B) = Obligor
-        Obligor = :state or Obligor = :subdivision
+        Obligor = one of (:state, :subdivision)
 
 rule 103(c)(2) "a State includes the District of Columbia and any possession"
     cites "The term ""State"" includes the District of Columbia and any possession of the United States."
@@ -89,7 +89,7 @@ rule 103(c)(2) "a State includes the District of Columbia and any possession"
     state_or_local_bond_103(T, B)
     when
         bond_obligor_103(T, B) = Obligor
-        Obligor = :district_of_columbia or Obligor = :possession
+        Obligor = one of (:district_of_columbia, :possession)
 
 # ---- (a): the exclusion
 

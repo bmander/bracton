@@ -24,7 +24,7 @@
   // ---- Bracton, coloured the way the editor grammar colours it
 
   const WORDS = new Set(('rule table fact term judgment event answer public use types link row when where not and or of for by ' +
-    'attested defined otherwise unencoded overrides disapplies cites source sum min max count latest over contradiction exclusive asks each').split(' '));
+    'attested defined otherwise unencoded overrides disapplies cites source sum min max count latest marginal over above contradiction exclusive asks each').split(' '));
   const TOKEN = /(#.*$)|("(?:[^"]|"")*")|([A-Za-z_][\w]*)|(\s+)|(.)/g;
 
   function tokens(line, first, concludes) {
@@ -121,7 +121,7 @@
     return text;
   }
   const FUNCTIONS = new Set(('max min cents dollars whole minor unit_of year next_month month month_end add_months ' +
-    'quarter_start quarter_end quarter_of month_of start end day nearest floor weekday').split(' '));
+    'quarter_start quarter_end quarter_of month_of start end day nearest floor ceiling weekday').split(' '));
   const SETTING = new Set(['overrides', 'disapplies', 'waivable', 'source', 'cites', 'from', 'until']);
   const concludes = new Map(), labelled = new Map(), declared = new Map();
   const firstWord = text => text.trim().split(/\s+/)[0];

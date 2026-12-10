@@ -118,3 +118,18 @@ event wa_domiciled(below_cap, 2028) on 2029-04-15 attested by below_cap
 event wa_abode_in_state(below_cap, 2028) on 2029-04-15 attested by below_cap
 event federal_agi(below_cap, 2028) = $850,000 on 2029-04-15 attested by below_cap
 expect wa_income_tax(below_cap, 2028) = $0
+
+# ---- Standard deduction by year (RCW 82A.04.360, 82A.04.367): $1,000,000 for 2029; indexed (not encoded) for 2030
+
+# 2029 resident, $1,500,000 federal AGI: ($1,500,000 - $1,000,000) * 9.9% = $49,500
+event wa_taxpayer_kind(later_earner) = :natural_person on 2030-04-15 attested by later_earner
+event wa_domiciled(later_earner, 2029) on 2030-04-15 attested by later_earner
+event wa_abode_in_state(later_earner, 2029) on 2030-04-15 attested by later_earner
+event federal_agi(later_earner, 2029) = $1,500,000 on 2030-04-15 attested by later_earner
+expect wa_standard_deduction(later_earner, 2029) = $1,000,000
+expect wa_income_tax(later_earner, 2029) = $49,500
+
+event wa_domiciled(later_earner, 2030) on 2031-04-15 attested by later_earner
+event wa_abode_in_state(later_earner, 2030) on 2031-04-15 attested by later_earner
+event federal_agi(later_earner, 2030) = $1,500,000 on 2031-04-15 attested by later_earner
+expect undecided wa_income_tax(later_earner, 2030) because "standard deduction"

@@ -123,6 +123,7 @@ fact disabled_22e3(Person, Year)
 fact sheltered_workshop_income(Person, Year) = Amount
     "income of a permanently and totally disabled individual from services at a sheltered workshop, where medical care there is the principal reason for being there and the income arises solely from activities incident to it (section 152(d)(4))"
     attested by Person
+    otherwise $0
 fact refund_only_return(Taxpayer, Year) "the joint return is filed only as a claim of refund"
     attested by Taxpayer
 fact spouse_during_year(Taxpayer, Person, Year) "the person was at some time during the taxable year the taxpayer's spouse, determined without regard to section 7703"
@@ -282,7 +283,7 @@ rule child-dependent "a dependent, so counted, who is a son, stepson, daughter o
     when
         dependent_loose(T, P, Y)
         relationship_152(T, P) = Kind
-        Kind = :son_or_daughter or Kind = :adopted_child or Kind = :stepchild
+        Kind = one of (:son_or_daughter, :adopted_child, :stepchild)
 
 # ---- abode and household
 
@@ -735,7 +736,7 @@ rule 152(d)(1)(B)-floor "gross income under $2,000, the least the exemption amou
     when
         qr_loose(_, P, Y)
         Income = sum of gross_income(P, Y)
-        Workshop = sum of sheltered_workshop_income(P, Y)
+        sheltered_workshop_income(P, Y) = Workshop
         Income - Workshop < $2,000
 
 rule 152(d)(1)(B) "gross income less than the exemption amount"
@@ -745,7 +746,7 @@ rule 152(d)(1)(B) "gross income less than the exemption amount"
     when
         qr_loose(_, P, Y)
         Income = sum of gross_income(P, Y)
-        Workshop = sum of sheltered_workshop_income(P, Y)
+        sheltered_workshop_income(P, Y) = Workshop
         exemption_amount_151(Y) = Amount
         Income - Workshop < Amount
 
@@ -754,7 +755,7 @@ rule exemption-unstated "over $2,000, where the exemption amount is not on recor
     when
         qr_loose(_, P, Y)
         Income = sum of gross_income(P, Y)
-        Workshop = sum of sheltered_workshop_income(P, Y)
+        sheltered_workshop_income(P, Y) = Workshop
         Income - Workshop >= $2,000
         not exemption_amount_151(Y) = _
 

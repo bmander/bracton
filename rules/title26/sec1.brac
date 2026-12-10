@@ -203,9 +203,9 @@ table 1(j)(2)-tables "the tables applied in lieu of those for taxable years begi
 # ---- (f): the adjustment for the cost of living
 
 term bracket_min(Year, Table, N) = Amount "the taxable income the N-th bracket of the year's table starts over"
-term bracket_max(Year, Table, N) = Amount "the most taxable income in the bracket"
 term bracket_rate(Year, Table, N) = Rate "its rate"
 term bracket_base(Year, Table, N) = Amount over N "the tax on taxable income up to where the bracket starts"
+term rate_over(Year, Table, Amount) = Rate "the rate of the year's bracket that starts over the amount"
 
 # The price indexes, month by month, as their publisher gives them.
 fact consumer_price_index(Month) = Index: number
@@ -570,20 +570,12 @@ rule 1(j)(2) "the rates of those tables"
 
 # ---- whichever tables they are
 
-rule bracket-end "a bracket runs to where the next begins"
-    bracket_max(Y, Tab, N) = Over
-    when
-        bracket_min(Y, Tab, Next) = Over
-        Next > 1
-        N = Next - 1
-
 rule 1(f)(2)(C)-lowest "the amounts of tax are adjusted to fit the brackets: none at the foot of the lowest"
     cites 1(f)(2)(C) "by adjusting the amounts setting forth the tax"
     bracket_base(Y, Tab, 1) = $0
     when
         bracket_min(Y, Tab, 1) = _
-        Y != 1993
-        Y != 2018
+        Y != one of (1993, 2018)
 
 rule 1(f)(2)(C) "and at the foot of each other, the tax on all the brackets below it"
     cites "to the extent necessary to reflect the adjustments in the rate brackets"
@@ -591,34 +583,11 @@ rule 1(f)(2)(C) "and at the foot of each other, the tax on all the brackets belo
     when
         bracket_min(Y, Tab, N) = Over
         N > 1
-        Y != 1993
-        Y != 2018
+        Y != one of (1993, 2018)
         Lower = N - 1
         bracket_min(Y, Tab, Lower) = Under
         bracket_rate(Y, Tab, Lower) = R
         bracket_base(Y, Tab, Lower) = Below
-
-rule brackets-printed "how many brackets a table has: as printed in (a) to (e)"
-    brackets(Y, Tab) = Count
-    when
-        bracket_min(Y, Tab, 1) = _
-        Y <= 2000
-        Count = count of printed(Tab, _, _, _)
-
-rule brackets-reduced "as subsection (i) leaves it"
-    brackets(Y, Tab) = Count
-    when
-        under_i(Y)
-        bracket_min(Y, Tab, 1) = _
-        Count = count of reduced(Tab, _, _, _)
-
-rule brackets-2018 "as printed in (j)"
-    brackets(Y, Tab) = Count
-    when
-        bracket_min(Y, Tab, 1) = _
-        Y >= 2018
-        Y <= 2025
-        Count = count of printed_2018(Tab, _, _, _)
 
 # ---- the tax a table gives on an amount
 
@@ -631,38 +600,28 @@ rule on-taxable-income "taxable income is such an amount"
     when
         taxable_income(T, Y) = Income
 
-rule in-lowest-bracket "not over the lowest bracket: its percentage of the amount"
-    tax_at_rates(T, Y, Which) = X * R
+rule bracket-over "each bracket's rate, by the amount it starts over"
+    rate_over(Y, Tab, Over) = R
     when
-        figured_on(T, Y, Which) = X
-        table_for(T, Y) = Tab
-        bracket_max(Y, Tab, 1) = Most
-        X <= Most
-        bracket_rate(Y, Tab, 1) = R
-
-rule in-bracket "over one amount but not over the next: the tax at its foot, plus its percentage of the excess"
-    tax_at_rates(T, Y, Which) = Base + (X - Over) * R
-    when
-        figured_on(T, Y, Which) = X
-        table_for(T, Y) = Tab
-        bracket_max(Y, Tab, N) = Most
-        N > 1
-        X <= Most
         bracket_min(Y, Tab, N) = Over
-        Over < X
-        bracket_base(Y, Tab, N) = Base
         bracket_rate(Y, Tab, N) = R
 
-rule in-highest-bracket "over the highest amount: the same, with no limit"
-    tax_at_rates(T, Y, Which) = Base + (X - Over) * R
+# A table gives, on an amount over where a bracket starts but not over where the next does, the tax
+# at the foot of the bracket plus its percentage of the excess. That is each bracket's percentage of
+# the part of the amount in it, and is worked out so; the amounts of tax at the foot of each
+# bracket (`bracket_base`) are not read. Every one of them printed in (a) to (e) and (j)(2) is the
+# tax on the brackets below it at their rates. It is worked out for a year whose table is, every
+# bracket of it: where a year's records leave a bracket's start unknown, the rates of the others
+# alone would not be the tax.
+rule tax-at-rates "each bracket's percentage of the part of the amount over where it starts and not over where the next does"
+    tax_at_rates(T, Y, Which) = Tax
     when
         figured_on(T, Y, Which) = X
         table_for(T, Y) = Tab
-        bracket_min(Y, Tab, N) = Over
-        Over < X
-        brackets(Y, Tab) = N
-        bracket_base(Y, Tab, N) = Base
-        bracket_rate(Y, Tab, N) = R
+        bracket_min(Y, Tab, 1) = _
+        Starts = count of bracket_min(Y, Tab, _)
+        Starts = count of bracket_rate(Y, Tab, _)
+        Tax = marginal of rate_over(Y, Tab, Over) by Over at X
 
 # ---- (h): the maximum capital gains rate
 
@@ -670,51 +629,61 @@ fact net_capital_gain_1222(Taxpayer, Year) = Amount
     "net capital gain (section 1222(11)), before paragraph (11) adds dividends to it"
     attested by Taxpayer
     defined in 1222(11)
+    otherwise $0
 fact qualified_dividend_income(Taxpayer, Year) = Amount "qualified dividend income (paragraph (11))"
     attested by Taxpayer
     defined in 1(h)(11)
+    otherwise $0
 fact gain_as_investment_income(Taxpayer, Year) = Amount
     "what the taxpayer takes into account as investment income under section 163(d)(4)(B)(iii)"
     attested by Taxpayer
+    otherwise $0
 fact gain_from_depreciation(Taxpayer, Year) = Amount
     "long-term capital gain that would be ordinary income if section 1250(b)(1) took in all depreciation at 100 percent, within the limit of paragraph (6)(B)"
     attested by Taxpayer
     defined in 1(h)(6)(A)(i), 1250(b)(1)
+    otherwise $0
 fact collectibles_gain(Taxpayer, Year) = Amount "collectibles gain (paragraph (5))"
     attested by Taxpayer
     defined in 1(h)(5)
+    otherwise $0
 fact collectibles_loss(Taxpayer, Year) = Amount "collectibles loss (paragraph (5))"
     attested by Taxpayer
     defined in 1(h)(5)
+    otherwise $0
 fact gain_excludable_but_for_limit(Taxpayer, Year) = Amount
     "the gain section 1202 would exclude from gross income but for the percentage limitation in section 1202(a)"
     attested by Taxpayer
     defined in 1202(a)
+    otherwise $0
 fact gain_excluded_1202(Taxpayer, Year) = Amount "the gain section 1202 excludes from gross income"
     attested by Taxpayer
     defined in 1202
+    otherwise $0
 fact net_short_term_capital_loss(Taxpayer, Year) = Amount "net short-term capital loss (section 1222(6))"
     attested by Taxpayer
     defined in 1222(6)
+    otherwise $0
 fact long_term_loss_carried(Taxpayer, Year) = Amount
     "long-term capital loss carried to the year under section 1212(b)(1)(B)"
     attested by Taxpayer
     defined in 1212(b)(1)(B)
+    otherwise $0
 
 rule 1(h)(11)(A) "for this subsection, net capital gain takes in qualified dividend income"
     cites "increased by qualified dividend income"
     gain_with_dividends(T, Y) = Gain + Dividends
     when
         gross_income(T, Y) = _
-        Gain = sum of net_capital_gain_1222(T, Y)
-        Dividends = sum of qualified_dividend_income(T, Y)
+        net_capital_gain_1222(T, Y) = Gain
+        qualified_dividend_income(T, Y) = Dividends
 
 rule 1(h)(2) "less what is taken into account as investment income, but not below nothing"
     cites "shall be reduced (but not below zero)"
     net_capital_gain(T, Y) = max($0, Gain - Invested)
     when
         gain_with_dividends(T, Y) = Gain
-        Invested = sum of gain_as_investment_income(T, Y)
+        gain_as_investment_income(T, Y) = Invested
 
 rule 1(h)(7) "section 1202 gain: what section 1202 would exclude but for its percentage limit, over what it does"
     cites "means the excess of"
@@ -723,8 +692,8 @@ rule 1(h)(7) "section 1202 gain: what section 1202 would exclude but for its per
     section_1202_gain(T, Y) = max($0, Would - Excluded)
     when
         taxable_income(T, Y) = _
-        Would = sum of gain_excludable_but_for_limit(T, Y)
-        Excluded = sum of gain_excluded_1202(T, Y)
+        gain_excludable_but_for_limit(T, Y) = Would
+        gain_excluded_1202(T, Y) = Excluded
 
 rule 1(h)(4)(A) "collectibles gain and section 1202 gain"
     cites "the sum of"
@@ -733,7 +702,7 @@ rule 1(h)(4)(A) "collectibles gain and section 1202 gain"
     gains_at_28(T, Y) = Collectibles + Small
     when
         section_1202_gain(T, Y) = Small
-        Collectibles = sum of collectibles_gain(T, Y)
+        collectibles_gain(T, Y) = Collectibles
 
 rule 1(h)(4)(B) "collectibles loss, net short-term capital loss and long-term loss carried to the year"
     cites "the sum of"
@@ -743,9 +712,9 @@ rule 1(h)(4)(B) "collectibles loss, net short-term capital loss and long-term lo
     losses_against_28(T, Y) = Lost + Short + Carried
     when
         taxable_income(T, Y) = _
-        Lost = sum of collectibles_loss(T, Y)
-        Short = sum of net_short_term_capital_loss(T, Y)
-        Carried = sum of long_term_loss_carried(T, Y)
+        collectibles_loss(T, Y) = Lost
+        net_short_term_capital_loss(T, Y) = Short
+        long_term_loss_carried(T, Y) = Carried
 
 rule 1(h)(4) "28-percent rate gain: the first over the second"
     cites "means the excess (if any) of"
@@ -764,7 +733,7 @@ rule 1(h)(6)(A) "unrecaptured section 1250 gain: the gain from depreciation, les
     when
         gains_at_28(T, Y) = Gains
         losses_against_28(T, Y) = Losses
-        Depreciation = sum of gain_from_depreciation(T, Y)
+        gain_from_depreciation(T, Y) = Depreciation
 
 rule 1(h)(3) "adjusted net capital gain: net capital gain less unrecaptured section 1250 gain and 28-percent rate gain, plus qualified dividend income"
     cites "means the sum of"
@@ -776,8 +745,8 @@ rule 1(h)(3) "adjusted net capital gain: net capital gain less unrecaptured sect
     when
         rate_28_gain(T, Y) = High
         unrecaptured_1250_gain(T, Y) = Unrecaptured
-        Gain = sum of net_capital_gain_1222(T, Y)
-        Dividends = sum of qualified_dividend_income(T, Y)
+        net_capital_gain_1222(T, Y) = Gain
+        qualified_dividend_income(T, Y) = Dividends
 
 rule bracket-at-rate "where the bracket at each rate starts"
     starts_at_rate(Y, Tab, R) = Over
@@ -934,7 +903,7 @@ rule 1(h)(1)(E) "at 25 percent: unrecaptured section 1250 gain, less what of it 
         net_capital_gain(T, Y) = Gain
         taxable_income(T, Y) = Income
         unrecaptured_1250_gain(T, Y) = Unrecaptured
-        Plain = sum of net_capital_gain_1222(T, Y)
+        net_capital_gain_1222(T, Y) = Plain
 
 rule 1(h)(1)(F) "at 28 percent: whatever taxable income is left"
     cites "28 percent of the amount of taxable income in excess of the sum of the amounts on which tax is determined under the preceding subparagraphs"
@@ -986,6 +955,7 @@ fact income_not_from_earnings(Child, Year) = Amount
 fact deductions_against_it(Child, Year) = Amount
     "if the child itemizes: the itemized deductions directly connected with producing that portion"
     attested by Child
+    otherwise $0
 fact parent(Child, Parent) "a parent of the child; parents who make a joint return are one"
     attested by Child or Parent
 fact custodial_parent(Child, Year) = Parent "the custodial parent, within the meaning of section 152(e)"
@@ -1109,7 +1079,7 @@ rule 1(g)(4)(A) "net unearned income: income not from earnings, over the depende
         child_under_g(C, Y)
         income_not_from_earnings(C, Y) = Unearned
         dependent_limit(Y) = Limit
-        Deducted = sum of deductions_against_it(C, Y)
+        deductions_against_it(C, Y) = Deducted
 
 rule 1(g)(4)(B) "but not more than the child's taxable income"
     cites "shall not exceed the individual's taxable income"

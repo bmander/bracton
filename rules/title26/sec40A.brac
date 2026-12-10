@@ -40,6 +40,7 @@ fact biodiesel_excise_benefit_40A(Taxpayer, Year) = Amount
     "the benefit provided for the biodiesel solely by reason of section 6426 or 6427(e), by which subsection (c) reduces the credit"
     attested by Taxpayer
     defined in 6426, 6427(e)
+    otherwise $0
 
 rule 40A(b)(1)(A) "the biodiesel mixture credit: $1.00 a gallon"
     cites "The biodiesel mixture credit of any taxpayer for any taxable year is $1.00 for each gallon of biodiesel used by the taxpayer in the production of a qualified biodiesel mixture"
@@ -72,4 +73,4 @@ rule 40A(a) "the credit: the three together, less the benefit of the excise tax 
         Y >= 2009
         Y <= 2024
         Total = sum of part_40A(T, Y, _)
-        Benefit = sum of biodiesel_excise_benefit_40A(T, Y)
+        biodiesel_excise_benefit_40A(T, Y) = Benefit

@@ -107,6 +107,7 @@ fact credit_did_not_reduce_tax_111(Taxpayer, Year, Adjustment) = Amount
     "of the credit allowable for the recovered amount, the portion that did not reduce the tax imposed by chapter 1 for the prior taxable year, before taking into account unexpired carryovers under section 111(c) (section 111(b)(2))"
     asks "Of the credit for {Adjustment} in {Year}, how much did not reduce {Taxpayer's} chapter 1 tax in the prior year (before carryovers)?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact credit_carryover_increase_111(Taxpayer, Year, Adjustment, Carryover) = Amount
     "an increase in a credit carryover attributable to the adjusted prior-year credit (section 111(c))"
     asks "Did the prior-year credit for {Adjustment} in {Year} increase a carryover? Each carryover, and by how much." or "None"
@@ -273,7 +274,7 @@ rule 111(b)(1) "downward price adjustment or similar adjustment to a prior-year 
         credit_adjustment_111(T, Y, A) = Credit
         Credit > $0
         after_1983_adjustment_111(T, Y, A)
-        NoBenefit = sum of credit_did_not_reduce_tax_111(T, Y, A)
+        credit_did_not_reduce_tax_111(T, Y, A) = NoBenefit
         NoBenefit >= $0
         Unexpired = sum of unexpired_credit_carryover_111(T, Y, A, _)
 

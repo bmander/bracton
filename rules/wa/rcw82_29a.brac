@@ -87,6 +87,7 @@ fact let_protection_expenditures(Lease, Year) = Amount
     "lessee expenditures for protection of the lessor's interest required by the lease (RCW 82.29A.020(2)(c))"
     asks "How much required expenditure for protecting the lessor's interest was incurred for {Lease} in {Year}?" or "None"
     attested by Lease
+    otherwise $0
 fact let_improvements_cost(Lease, Year) = Amount
     "lessee expenditure for improvements that become the property of the lessor (RCW 82.29A.020(2)(c), (e))"
     asks "What lessee improvement expenditure vesting in the lessor applies to {Lease} in {Year}?" or "None"
@@ -103,6 +104,7 @@ fact let_excluded_expenditures(Lease, Year) = Amount
     "expenditures excluded from contract rent (lessor-reimbursed, casualty repair/insurance, government-mandated post-execution alterations, or improvements taxed as personal property) (RCW 82.29A.020(2)(d))"
     asks "How much of the stated contract payments is excluded under RCW 82.29A.020(2)(d) for {Lease} in {Year}?" or "None"
     attested by Lease
+    otherwise $0
 fact let_hanford_sublease(Lease, Year)
     "lands on the Hanford reservation subleased by the Department of Ecology, where taxable rent is cash rent only (RCW 82.29A.020(2)(b))"
     asks "Is {Lease} a Hanford reservation sublease from the Department of Ecology in {Year}?" or "No"
@@ -139,12 +141,14 @@ fact let_exemption(Lease, Year) = LetExemptionKind
 
 fact let_county_rate(Lease, Year) = Rate
     "county leasehold excise tax rate imposed under RCW 82.29A.040(1) (maximum 6%)"
-    asks "What county leasehold excise tax rate (up to 6%) applies to {Lease} in {Year}?" or "6%"
+    asks "What county leasehold excise tax rate (up to 6%) applies to {Lease} in {Year}?" or "0%"
     attested by Lease
+    otherwise 0%
 fact let_city_rate(Lease, Year) = Rate
     "city or town leasehold excise tax rate imposed under RCW 82.29A.040(1) (maximum 4%, credited against county tax)"
     asks "What city leasehold excise tax rate (up to 4%) applies to {Lease} in {Year}?" or "0%"
     attested by Lease
+    otherwise 0%
 
 fact let_product_lease(Lease, Year)
     "lease for agricultural or marine product production (excluding cannabis) paid as a stated percentage of production or sale proceeds (RCW 82.29A.020(3), 82.29A.120(1)(a)(ii))"
@@ -169,7 +173,7 @@ fact let_consolidated_levy_per_1000(Lease, Year) = Rate
 
 # ---- what the chapter works out
 
-term let_annual_improvement_rent(Lease, Year) = Amount
+term let_annual_improvement_rent(Lease, Year) = Amount otherwise $0
     "annual prorated portion of lessee improvements included in contract rent (RCW 82.29A.020(2)(e))"
 term let_taxable_rent(Lease, Year) = Amount
     "annual taxable rent on which leasehold excise tax is measured (RCW 82.29A.020(2))"
@@ -177,15 +181,15 @@ term let_unconditional_exemption(LetExemptionKind)
     "whether a chapter 82.29A RCW exclusion or exemption applies unconditionally"
 term let_exempt(Lease, Year)
     "whether the leasehold interest is excluded or exempt from leasehold excise tax"
-term let_midyear_expiration(Lease, Year)
-    "whether an exemption expires mid-year in Year (making annual-period taxation unencoded)"
+term let_dated_exemption(LetExemptionKind, Day)
+    "whether a chapter 82.29A RCW exemption that ends on a date is in force (RCW 82.29A.130(22), (23), 82.29A.137)"
 term let_gross_tax(Lease, Year) = Amount
     "combined 12.84% leasehold excise tax (12% base + 7% additional tax) before RCW 82.29A.120 credits"
-term let_senior_credit(Lease, Year) = Amount
+term let_senior_credit(Lease, Year) = Amount otherwise $0
     "RCW 84.36.381 equivalent property tax exemption credit (RCW 82.29A.120(1)(a)(i))"
-term let_product_lease_credit(Lease, Year) = Amount
+term let_product_lease_credit(Lease, Year) = Amount otherwise $0
     "33 percent product lease credit (RCW 82.29A.120(1)(a)(ii))"
-term let_university_property_tax_credit(Lease, Year) = Amount
+term let_university_property_tax_credit(Lease, Year) = Amount otherwise $0
     "state university real property excess-over-property-tax credit through 2031 (RCW 82.29A.120(1)(b))"
 term let_total_credits(Lease, Year) = Amount
     "total allowable credits under RCW 82.29A.120"
@@ -195,9 +199,9 @@ term let_city_rate_eff(Lease, Year) = Rate
     "effective city leasehold excise tax rate, capped at 4% (RCW 82.29A.040(1))"
 term let_county_rate_eff(Lease, Year) = Rate
     "effective net county leasehold excise tax rate after crediting city tax, capped at 6% combined (RCW 82.29A.040(1))"
-term let_city_tax_share(Lease, Year) = Amount
+term let_city_tax_share(Lease, Year) = Amount otherwise $0
     "city portion of leasehold excise tax before RCW 82.29A.120 credits (RCW 82.29A.040(1))"
-term let_county_tax_share(Lease, Year) = Amount
+term let_county_tax_share(Lease, Year) = Amount otherwise $0
     "county portion of leasehold excise tax before RCW 82.29A.120 credits (RCW 82.29A.040(1))"
 term let_state_tax_share(Lease, Year) = Amount
     "state portion of leasehold excise tax (12.84% less local credit, before RCW 82.29A.120 credits) (RCW 82.29A.030)"
@@ -253,9 +257,9 @@ rule 82.29A.020(2)(a)-contract-rent "contract rent: cash rent plus protection an
         let_cash_rent(L, Y) = Cash
         not let_hanford_sublease(L, Y)
         not let_dor_established_rent(L, Y) = _
-        Prot = sum of let_protection_expenditures(L, Y)
-        Impr = sum of let_annual_improvement_rent(L, Y)
-        Excl = sum of let_excluded_expenditures(L, Y)
+        let_protection_expenditures(L, Y) = Prot
+        let_annual_improvement_rent(L, Y) = Impr
+        let_excluded_expenditures(L, Y) = Excl
 
 # ---- exclusions and exemptions (RCW 82.29A.020(1), 82.29A.130-139)
 
@@ -327,40 +331,20 @@ rule 82.29A.139(1)-affordable-housing "public lands leasehold committed 100% to 
         let_lease_term_years(L, Y) = Term
         Term >= 20
 
-rule 82.29A.130(22)-state-parks-historic "state parks historic-register facilities exempt before January 1, 2034"
-    cites 82.29A.130(22) "All leasehold interests in facilities owned by the state parks and recreation commission that are listed on the national register of historic places or the Washington heritage register."
-    let_exempt(L, Y)
-    when
-        let_exemption(L, Y) = :state_parks_historic
-        Y < 2034
-
-rule 82.29A.130(23)(d)-large-arena "privately-funded large city arena exempt through 2032 (2033 split Oct 1 unencoded)"
+table 82.29A-dated-exemptions "leasehold excise tax exemptions in force only until a date"
+    let_dated_exemption(LetExemptionKind, from Day)
+    row state_parks_historic      ..2033-12-31  cites 82.29A.130(22) "All leasehold interests in facilities owned by the state parks and recreation commission that are listed on the national register of historic places or the Washington heritage register."
     cites 82.29A.130(23)(a) "All leasehold interests in the public or entertainment areas of an arena"
-    cites 82.29A.130(23)(d) "This subsection (23) does not apply to leasehold interests on or after October 1, 2033."
-    let_exempt(L, Y)
-    when
-        let_exemption(L, Y) = :large_private_arena
-        Y <= 2032
-
-rule 82.29A.137(3)-superefficient-airplanes "superefficient airplane port district facilities exempt through 2039 (2040 split July 1 unencoded)"
+    row large_private_arena       ..2033-09-30  cites 82.29A.130(23)(d) "This subsection (23) does not apply to leasehold interests on or after October 1, 2033."
     cites 82.29A.137(1) "All leasehold interests in port district facilities exempt from tax under RCW 82.08.980 or 82.12.980 and used by a manufacturer engaged in the manufacturing of superefficient airplanes"
-    cites 82.29A.137(3) "This section expires July 1, 2040."
+    row superefficient_airplanes  ..2040-06-30  cites 82.29A.137(3) "This section expires July 1, 2040."
+
+rule 82.29A.130-dated "exempt for the year under an exemption in force all of the year (a year in which it ends is not decided)"
+    cites 82.29A.130 "The following leasehold interests are exempt from taxes imposed pursuant to RCW 82.29A.030 and 82.29A.040:"
     let_exempt(L, Y)
     when
-        let_exemption(L, Y) = :superefficient_airplanes
-        Y <= 2039
-
-rule 82.29A.130(23)(d)-midyear "large private arena exemption expires mid-year on October 1, 2033"
-    cites 82.29A.130(23)(d) "does not apply to leasehold interests on or after October 1, 2033."
-    let_midyear_expiration(L, 2033)
-    when
-        let_exemption(L, 2033) = :large_private_arena
-
-rule 82.29A.137(3)-midyear "superefficient airplane exemption expires mid-year on July 1, 2040"
-    cites 82.29A.137(3) "This section expires July 1, 2040."
-    let_midyear_expiration(L, 2040)
-    when
-        let_exemption(L, 2040) = :superefficient_airplanes
+        let_exemption(L, Y) = Kind
+        let_dated_exemption(Kind, calendar_year(Y))
 
 # ---- gross leasehold excise tax (12% + 7% surtax = 12.84%) and local/state split
 
@@ -372,23 +356,6 @@ rule 82.29A.030-gross "combined leasehold excise tax before RCW 82.29A.120 credi
     when
         let_taxable_rent(L, Y) = Rent
         not let_exempt(L, Y)
-        not let_midyear_expiration(L, Y)
-
-rule 82.29A.130(23)(d)-2033-unencoded "2033 mid-year expiration (Oct 1, 2033) of large private arena exemption is unencoded for annual periods"
-    cites 82.29A.130(23)(d) "does not apply to leasehold interests on or after October 1, 2033."
-    let_gross_tax(L, 2033) = unencoded
-    when
-        let_taxable_rent(L, 2033) = _
-        let_exemption(L, 2033) = :large_private_arena
-        not let_exempt(L, 2033)
-
-rule 82.29A.137(3)-2040-unencoded "2040 mid-year expiration (July 1, 2040) of superefficient airplane exemption is unencoded for annual periods"
-    cites 82.29A.137(3) "This section expires July 1, 2040."
-    let_gross_tax(L, 2040) = unencoded
-    when
-        let_taxable_rent(L, 2040) = _
-        let_exemption(L, 2040) = :superefficient_airplanes
-        not let_exempt(L, 2040)
 
 rule 82.29A.130-exempt-zero "exempt leasehold interest owes $0 leasehold excise tax"
     cites 82.29A.130 "The following leasehold interests are exempt from taxes imposed pursuant to RCW 82.29A.030 and 82.29A.040:"
@@ -404,13 +371,6 @@ rule 82.29A.040(1)-city-rate "effective city leasehold excise tax rate, capped a
         let_taxable_rent(L, Y) = _
         let_city_rate(L, Y) = R
 
-rule 82.29A.040(1)-city-rate-default "default 0% city rate when no city leasehold tax is stated"
-    cites 82.29A.040(1) "The tax levied by a county under authority of this section shall not exceed six percent and the tax levied by a city shall not exceed four percent of taxable rent."
-    let_city_rate_eff(L, Y) = 0%
-    when
-        let_taxable_rent(L, Y) = _
-        not let_city_rate(L, Y) = _
-
 rule 82.29A.040(1)-county-rate "effective county rate: capped at 6% less full credit for any city tax imposed"
     cites 82.29A.040(1) "The tax levied by a county under authority of this section shall not exceed six percent"
     cites 82.29A.040(1) "allowing a credit against the county tax for the full amount of any city tax imposed upon the same taxable event."
@@ -419,13 +379,6 @@ rule 82.29A.040(1)-county-rate "effective county rate: capped at 6% less full cr
         let_taxable_rent(L, Y) = _
         let_county_rate(L, Y) = CountyR
         let_city_rate_eff(L, Y) = CityR
-
-rule 82.29A.040(1)-county-rate-default "default county rate when not stated (0%)"
-    cites 82.29A.040(1) "The legislative body of any county or city is hereby authorized to levy and collect a leasehold excise tax"
-    let_county_rate_eff(L, Y) = 0%
-    when
-        let_taxable_rent(L, Y) = _
-        not let_county_rate(L, Y) = _
 
 rule 82.29A.040(1)-city-share "city share of gross leasehold excise tax"
     cites 82.29A.040(1) "the tax levied by a city shall not exceed four percent of taxable rent."
@@ -448,8 +401,8 @@ rule 82.29A.030(1)-state-share "state share of gross leasehold excise tax: 12.84
     let_state_tax_share(L, Y) = max($0, Gross - CityShare - CountyShare)
     when
         let_gross_tax(L, Y) = Gross
-        CityShare = sum of let_city_tax_share(L, Y)
-        CountyShare = sum of let_county_tax_share(L, Y)
+        let_city_tax_share(L, Y) = CityShare
+        let_county_tax_share(L, Y) = CountyShare
 
 # ---- allowable credits (RCW 82.29A.120)
 
@@ -489,9 +442,9 @@ rule 82.29A.120-total-credits "total allowable RCW 82.29A.120 credits, capped at
     let_total_credits(L, Y) = min(Gross, Sen + Prod + Univ)
     when
         let_gross_tax(L, Y) = Gross
-        Sen = sum of let_senior_credit(L, Y)
-        Prod = sum of let_product_lease_credit(L, Y)
-        Univ = sum of let_university_property_tax_credit(L, Y)
+        let_senior_credit(L, Y) = Sen
+        let_product_lease_credit(L, Y) = Prod
+        let_university_property_tax_credit(L, Y) = Univ
 
 rule 82.29A.030-net "net Washington leasehold excise tax payable after RCW 82.29A.120 credits"
     cites 82.29A.030(1) "There is levied and collected a leasehold excise tax on the act or privilege of occupying or using publicly owned, or specified privately owned, real or personal property through a leasehold interest"

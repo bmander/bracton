@@ -421,6 +421,31 @@ fn engine_challenge() {
 }
 
 #[test]
+fn engine_undecided_readings_alike_are_read_once() {
+    // Each layer has two rules that conclude alike from the layer below, which is undecided:
+    // read for each of its instances, the layers would double, one upon another, without end.
+    deep(|| {
+        let mut rules = BASE.to_string();
+        for k in 1..=40 {
+            let below = if k == 1 { "p".to_string() } else { format!("l{}", k - 1) };
+            for side in ["a", "b"] {
+                rules += &format!("rule l{k}{side}\n    l{k}(X) = V\n    when\n        {below}(X) = V\n");
+            }
+        }
+        let mut m = Files::new().model(&rules, EVENT, None);
+        let cell = m.cell("l40", &sym(&["a"])).unwrap();
+        assert!(m.undecided(&cell));
+        // what it may be is all that p(a) may be: 1, or 2 if the exception applies
+        let mut may: Vec<String> = cell.holding.iter().map(|i| m.insts[*i].value.as_ref().unwrap().to_string()).collect();
+        may.sort();
+        may.dedup();
+        assert_eq!(may, ["1", "2"]);
+        assert!(m.cell_issues(&cell).iter().any(|i| i.kind == "judgment"));
+        assert!(m.insts.len() < 1000, "{} instances", m.insts.len());
+    })
+}
+
+#[test]
 fn engine_disputed_fact() {
     deep(|| {
         let (m, cell) = p(&Files::new(), &format!("{}event f(a) = 5 on 2026-01-01 attested by judge\n", EVENT));

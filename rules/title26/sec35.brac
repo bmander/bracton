@@ -38,6 +38,7 @@ fact hctc_eligible_month(Taxpayer, Month)
 fact advance_7527(Taxpayer, Year) = Amount
     "the aggregate paid on the taxpayer's behalf under section 7527 for months beginning in the taxable year"
     attested by Taxpayer
+    otherwise $0
 
 rule 35(b)(1) "an eligible coverage month: one the taxpayer is eligible for as of its first day, beginning more than 90 days after August 6, 2002 and before 2022"
     cites "The term ""eligible coverage month"" means any month if"
@@ -73,4 +74,4 @@ rule 35(a) "72.5 percent of what was paid, less what was paid in advance under s
         Y >= 2014
         not dependent_of_another(T, Y)
         Paid = sum of paid_for_eligible_month(T, Y, _)
-        Advance = sum of advance_7527(T, Y)
+        advance_7527(T, Y) = Advance

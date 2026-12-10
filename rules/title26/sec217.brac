@@ -140,6 +140,7 @@ fact moving_reimbursement_excluded_217(Taxpayer, Move, Year) = Amount
     asks "In {Year}, how much reimbursement or allowance excluded from gross income did {Taxpayer} receive for {Move}?" or "Nothing"
     attested by Taxpayer
     defined in 217(g)(2), 132(g)
+    otherwise $0
 fact distance_to_new_work_217(Taxpayer, Move) = Miles
     "distance, in miles, by the shortest of the more commonly traveled routes, from the former residence to the new principal place of work (for a retiree or survivor under subsection (i), to the new residence in the United States) (section 217(c)(1))"
     asks "By the shortest commonly traveled route, how many miles is the new principal place of work from the former residence for {Move}?"
@@ -293,7 +294,7 @@ rule 217(d)(1)(A) "excused by death or disability"
     when
         person_217(T, P, Y)
         time_test_excuse_217(T, M, P, E)
-        E = :death or E = :disability
+        E = one of (:death, :disability)
 
 rule 217(d)(1)(B) "excused by involuntary separation (other than for willful misconduct) or transfer for the employer's benefit"
     cites 217(d)(1) "The condition of subsection (c)(2) shall not apply if the taxpayer is unable to satisfy such condition by reason of"
@@ -302,7 +303,7 @@ rule 217(d)(1)(B) "excused by involuntary separation (other than for willful mis
     when
         person_217(T, P, Y)
         time_test_excuse_217(T, M, P, E)
-        E = :involuntary_separation or E = :employer_transfer
+        E = one of (:involuntary_separation, :employer_transfer)
 
 rule time-met "the time test is met or excused"
     meets_time_217(T, M, Y)
@@ -432,7 +433,7 @@ rule 217(a)-move "deductible moving expenses for the move, less any tax-free rei
         eligible_move_217(T, M, Y)
         Own = sum of own_expense_217(T, M, Y, _)
         Others = sum of other_expense_217(T, M, _, Y, _)
-        Reimbursed = sum of moving_reimbursement_excluded_217(T, M, Y)
+        moving_reimbursement_excluded_217(T, M, Y) = Reimbursed
 
 # ---- the deduction, and recapture under (d)(3)
 

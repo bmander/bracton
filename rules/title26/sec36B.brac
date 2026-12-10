@@ -72,6 +72,7 @@ fact benchmark_premium_36B(Taxpayer, Month) = Amount
 fact advance_payments_36B(Taxpayer, Year) = Amount
     "the advance payments of the credit for the taxable year under section 1412 of the Patient Protection and Affordable Care Act"
     attested by Taxpayer
+    otherwise $0
 
 # ---- (d): household income, as a percent of the poverty line
 
@@ -254,7 +255,7 @@ rule 36B(f)(1) "the credit allowed: the premium assistance credit amount, less t
     credit(T, Y, :sec36B) = max($0, Credit - Advance)
     when
         premium_credit_36B(T, Y) = Credit
-        Advance = sum of advance_payments_36B(T, Y)
+        advance_payments_36B(T, Y) = Advance
 
 rule 36B(f)(2)(A) "advance payments over the credit increase the tax by the excess"
     cites "the tax imposed by this chapter for the taxable year shall be increased by the amount of such excess"

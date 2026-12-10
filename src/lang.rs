@@ -6,13 +6,13 @@
 use crate::date::Date;
 use crate::num::Num;
 use crate::types::{parse_type, Type};
-use crate::values::{arith, call, function_arity, show, Qty, Unit, Value, ValueProblem};
+use crate::values::{arith, call, compare, function_arity, show, Qty, Tri, Unit, Value, ValueProblem};
 use crate::where_::{Said, Where};
 use crate::{fs, names, project, text};
 use indexmap::IndexMap;
 use regex::Regex;
 use std::cell::RefCell;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -61,7 +61,10 @@ pub struct Agg {
     pub atom: Atom,
     pub where_: Vec<Expr>,
     pub kind: &'static str,
+    /// latest of ... by KEY; marginal of ... by THRESHOLD at AMOUNT
     pub by: Option<Expr>,
+    /// marginal of ... at AMOUNT: what the rates are applied to, a slice at a time
+    pub at: Option<Expr>,
 }
 
 #[derive(Clone, Debug)]
@@ -157,6 +160,70 @@ pub enum Premise {
     Cond(Expr),
 }
 
+/// Where a row of a table with a column of ranges holds: from its start (or above it), to the next
+/// row's start or the end it gives.
+#[derive(Clone, Debug)]
+pub struct Bounds {
+    /// None for a row that holds for all before its end, written `..B`
+    pub start: Option<Value>,
+    /// the end, and whether it is itself within
+    pub end: Option<(Value, bool)>,
+}
+
+/// A table's column of ranges: which it is, whether a row starts above its value (`above Col`) or
+/// at it (`from Col`), and where each row (each rule, by its index) holds.
+#[derive(Clone, Debug, Default)]
+pub struct Ranges {
+    pub col: usize,
+    pub above: bool,
+    pub rows: HashMap<usize, Bounds>,
+}
+
+impl Ranges {
+    /// Whether a value is within a row's range: Some(true) if it is, Some(false) if not.
+    pub fn within(&self, b: &Bounds, v: &Value) -> Result<bool, crate::values::ValueProblem> {
+        let after = match &b.start {
+            None => true,
+            Some(start) => compare(if self.above { ">" } else { ">=" }, v, start)? == Tri::True,
+        };
+        let before = match &b.end {
+            None => true,
+            Some((end, inclusive)) => compare(if *inclusive { "<=" } else { "<" }, v, end)? == Tri::True,
+        };
+        Ok(after && before)
+    }
+
+    /// The first and last days a row of dates holds, either None if it runs on that way.
+    pub fn days(&self, b: &Bounds) -> Option<(Option<Date>, Option<Date>)> {
+        let first = match &b.start {
+            None => None,
+            Some(Value::Date(s)) => Some(if self.above { s.plus_days(1).ok()? } else { *s }),
+            Some(_) => return None,
+        };
+        let last = match &b.end {
+            None => None,
+            Some((Value::Date(e), true)) => Some(*e),
+            Some((Value::Date(e), false)) => Some(e.plus_days(-1).ok()?),
+            Some(_) => return None,
+        };
+        if first.is_none() && last.is_none() {
+            return None;
+        }
+        Some((first, last))
+    }
+
+    /// The range a row holds for, as its cell is written: `2024-07-01`, `..2024-06-30`, `$0..$9,999`,
+    /// `above $10,000`.
+    pub fn written(&self, b: &Bounds) -> String {
+        let start = b.start.as_ref().map(show).unwrap_or_default();
+        let above = if self.above && b.start.is_some() { "above " } else { "" };
+        match &b.end {
+            Some((e, true)) => format!("{}{}..{}", above, start, show(e)),
+            _ => format!("{}{}", above, start),
+        }
+    }
+}
+
 /// One of the declarations: a fact, a term (or stub), or a judgment.
 #[derive(Clone, Debug)]
 pub struct Decl {
@@ -175,6 +242,9 @@ pub struct Decl {
     /// where the law that works it out is written, for a fact that stands in for it until that law
     /// is encoded: `defined in 1222(6)`
     pub defined_in: String,
+    /// `otherwise V`: the value read where the arguments are all given and nothing is stated or
+    /// concluded for them. A negation or an aggregate does not see it.
+    pub otherwise: Option<Expr>,
     // a term
     pub over: Option<usize>,
     pub given: bool,
@@ -190,7 +260,7 @@ impl Decl {
     fn new(atom: Atom, where_: Where, types: Vec<Option<Type>>, value_type: Option<Type>) -> Decl {
         Decl {
             atom, gloss: String::new(), where_, types, value_type, asks: String::new(), asks_none: String::new(), asks_each: false,
-            attesters: vec![], defined_in: String::new(), over: None, given: false, stub: false, question: String::new(),
+            attesters: vec![], defined_in: String::new(), otherwise: None, over: None, given: false, stub: false, question: String::new(),
             answered_by: Expr::Wild, open_to: Expr::Wild, settled_by: Expr::Wild,
         }
     }
@@ -436,6 +506,8 @@ pub struct Program {
     pub warnings: Vec<Said>,
     pub units: IndexMap<String, Unit>,
     pub gap_tables: IndexMap<Rc<str>, String>,
+    /// Tables with a column of ranges: each row holds for a value within its range.
+    pub ranges: IndexMap<Rc<str>, Ranges>,
     pub projects: IndexMap<PathBuf, project::Project>,
 }
 
@@ -451,7 +523,7 @@ impl Program {
 
 // ---------------------------------------------------------------- tokens
 
-pub const AGGREGATES: [&str; 5] = ["sum", "min", "max", "count", "latest"];
+pub const AGGREGATES: [&str; 6] = ["sum", "min", "max", "count", "latest", "marginal"];
 
 /// Words the language uses. None of them can be a name; `:word` is the symbol.
 pub const RESERVED: &[&str] = &[
@@ -891,12 +963,18 @@ pub fn parse_factor(t: &mut Tokens) -> LResult<Expr> {
                     // whatever its value is, unless it says: count of p(X) = V where V > 0
                     let value = if t.accept("=") { parse_factor(t)? } else { Expr::Wild };
                     let atom = Atom { value, ..atom };
-                    let mut by = None;
-                    if *kind == "latest" {
+                    let (mut by, mut at) = (None, None);
+                    if *kind == "latest" || *kind == "marginal" {
                         t.expect("by")?;
                         by = Some(parse_expr(t)?);
                     }
-                    return Ok(Expr::Sum(Rc::new(Agg { atom, where_: parse_where(t)?, kind, by })));
+                    if *kind == "marginal" {
+                        // marginal of rate(Over) = R by Over at X: each rate on the part of X
+                        // above its threshold and not above the next
+                        t.expect("at")?;
+                        at = Some(parse_expr(t)?);
+                    }
+                    return Ok(Expr::Sum(Rc::new(Agg { atom, where_: parse_where(t)?, kind, by, at })));
                 }
             }
             let function = function_arity(&text);
@@ -964,6 +1042,24 @@ pub fn parse_comparison(t: &mut Tokens) -> LResult<Expr> {
         return Err(t.error("expected a comparison"));
     }
     let op = op_of(&t.next().1);
+    if t.peek() == ("name", "one") && t.peek_at(1) == ("name", "of") {
+        // X = one of (a, b, c): X = a or X = b or X = c; X != one of (...): none of them
+        if op != "=" && op != "!=" {
+            return Err(t.error(format!("one of (...) is compared with = or !=, not {}", op)));
+        }
+        t.next();
+        t.next();
+        t.expect("(")?;
+        let mut parts = vec![Expr::Cmp(op, Box::new(left.clone()), Box::new(parse_expr(t)?))];
+        while t.accept(",") {
+            parts.push(Expr::Cmp(op, Box::new(left.clone()), Box::new(parse_expr(t)?)));
+        }
+        t.expect(")")?;
+        if parts.len() < 2 {
+            return Err(t.error("one of (...) wants two or more to choose from"));
+        }
+        return Ok(if op == "=" { Expr::Either(parts) } else { Expr::Both(parts) });
+    }
     Ok(Expr::Cmp(op, Box::new(left), Box::new(parse_expr(t)?)))
 }
 
@@ -1431,16 +1527,52 @@ fn parse_asks(t: &mut Tokens, atom: &Atom) -> LResult<(String, String)> {
     Ok((texts.swap_remove(0), second))
 }
 
+/// otherwise EXPR: a value for a declaration with one, worked out from its arguments alone.
+fn parse_otherwise(t: &mut Tokens, atom: &Atom) -> LResult<Expr> {
+    if !matches!(atom.value, Expr::Var(_)) {
+        return Err(t.error(format!("{} has no value to take otherwise: it is so or it is not", atom.pred)));
+    }
+    let e = parse_expr(t)?;
+    fn plain(e: &Expr, atom: &Atom, t: &Tokens) -> LResult<()> {
+        match e {
+            Expr::Lit(_) => Ok(()),
+            Expr::Var(n) if atom.args.iter().any(|a| a.var_name() == Some(n)) => Ok(()),
+            Expr::Var(n) => Err(t.error(format!("{} has no argument {}: a value otherwise is worked out from \
+                its arguments alone", atom.pred, n))),
+            Expr::Bin(_, l, r) => {
+                plain(l, atom, t)?;
+                plain(r, atom, t)
+            }
+            Expr::Call(_, args) => args.iter().try_for_each(|a| plain(a, atom, t)),
+            _ => Err(t.error(format!("a value otherwise for {} is worked out from its arguments alone, \
+                reading nothing", atom.pred))),
+        }
+    }
+    plain(&e, atom, t)?;
+    Ok(e)
+}
+
 fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult<()> {
-    let mut head = head_lines(block, &["attested", "asks", "defined"])?;
+    let mut head = head_lines(block, &["attested", "asks", "defined", "otherwise"])?;
     let (atom, types, value_type) = parse_declared(&mut head, source, true)?;
     let gloss = parse_optional_string(&mut head)?;
     head.end()?;
     let mut attesters: Vec<Expr> = vec![];
     let mut asks = (String::new(), String::new());
     let mut defined_in = String::new();
+    let mut otherwise = None;
     let mut each = false;
     for line in &block[1..] {
+        if word(&line.text) == "otherwise" {
+            let mut t = Tokens::new(&line.text, &line.where_, false)?;
+            t.expect("otherwise")?;
+            if otherwise.is_some() {
+                return Err(t.error(format!("{} is given a value otherwise twice", atom.pred)));
+            }
+            otherwise = Some(parse_otherwise(&mut t, &atom)?);
+            t.end()?;
+            continue;
+        }
         if word(&line.text) == "defined" {
             // defined in PLACE: the law that works it out, not encoded yet; the fact stands in for it
             let tail = rest(&line.text);
@@ -1479,6 +1611,7 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
     decl.gloss = gloss;
     decl.attesters = attesters;
     decl.defined_in = defined_in;
+    decl.otherwise = otherwise;
     decl.asks = asks.0;
     decl.asks_none = asks.1;
     if each && !decl.types.iter().any(|t| t.as_ref().map(|t| &*t.kind == "one_of").unwrap_or(false)) {
@@ -1560,11 +1693,19 @@ fn parse_term_decl(block: &[Line], source: &Source, program: &mut Program) -> LR
             None => return Err(t.error(format!("{} has no argument {} to rest on itself over", atom.pred, name))),
         }
     }
+    let mut otherwise = None;
+    if t.accept("otherwise") {
+        otherwise = Some(parse_otherwise(&mut t, &atom)?);
+    }
     let gloss = parse_optional_string(&mut t)?;
+    if otherwise.is_none() && t.accept("otherwise") {
+        otherwise = Some(parse_otherwise(&mut t, &atom)?);
+    }
     t.end()?;
     let mut decl = Decl::new(atom, t.where_.clone(), types, value_type);
     decl.gloss = gloss;
     decl.over = over;
+    decl.otherwise = otherwise;
     declare(&mut program.terms, decl)
 }
 
@@ -1964,11 +2105,44 @@ fn parse_table(block: &[Line], index: usize, program: &mut Program) -> LResult<(
     if block.len() < 2 {
         return Err(LangError::at(&place, "a table needs a line saying what its rows mean"));
     }
-    let mut t = Tokens::new(&block[1].text, &block[1].where_, false)?;
+    // a column of ranges: `from Col`, each row from its value on, or `above Col`, each above it
+    static RANGE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let range_re = RANGE.get_or_init(|| Regex::new(r"(?:^|[(,\s])(from|above)\s+([\p{L}_][\p{L}\p{N}_]*)").unwrap());
+    let pattern_text = block[1].text.clone();
+    let head_part = pattern_text.split('=').next().unwrap_or("");
+    let found: Vec<(String, String)> = range_re.captures_iter(head_part).map(|c| (c[1].to_string(), c[2].to_string())).collect();
+    if found.len() > 1 {
+        return Err(LangError::at(&block[1].where_, "a table has one column of ranges"));
+    }
+    let range: Option<(bool, Rc<str>)> = found.first().map(|(w, n)| (w == "above", Rc::from(names::normal(n).as_str())));
+    let pattern_text = if found.is_empty() {
+        pattern_text
+    } else {
+        let cleaned = range_re.replace(head_part, |c: &regex::Captures| {
+            let whole = c.get(0).unwrap();
+            c[0][..c.get(1).unwrap().start() - whole.start()].to_string() + &c[2]
+        }).trim_end().to_string();
+        format!("{}{}", cleaned, &pattern_text[head_part.trim_end().len()..])
+    };
+    let mut t = Tokens::new(&pattern_text, &block[1].where_, false)?;
     let meaning = parse_valued_atom(&mut t)?;
     t.end()?;
     let columns: Vec<Rc<str>> = meaning.args.iter().chain([&meaning.value])
         .filter_map(|x| x.var_name().cloned()).collect();
+    // the column of ranges: its place among the cells, and among the arguments
+    let range_col: Option<(usize, usize, bool)> = match &range {
+        None => None,
+        Some((above, name)) => {
+            let cell = columns.iter().position(|c| c == name);
+            let arg = meaning.args.iter().position(|a| a.var_name() == Some(name));
+            match (cell, arg) {
+                (Some(c), Some(a)) => Some((c, a, *above)),
+                _ => return Err(LangError::at(&block[1].where_, format!("{} is not an argument of {} to range over",
+                    name, meaning.pred))),
+            }
+        }
+    };
+    let mut ranged: Vec<Ranged> = vec![]; // rule, the others, start, end
     let mut seen: Vec<(Vec<Expr>, Where)> = vec![];
     let mut shared: Vec<(Vec<Cite>, Option<Where>)> = vec![]; // what the rows from here on cite
     let source_name = program.sources[index].name.clone();
@@ -2002,8 +2176,40 @@ fn parse_table(block: &[Line], index: usize, program: &mut Program) -> LResult<(
         }
         let mut t = Tokens::new(&split[0], &line.where_, true)?;
         let mut values = vec![];
+        let mut end: Option<Value> = None;
         while t.peek_kind() != "end" {
+            if values.len() + 1 == columns.len() && matches!(meaning.value, Expr::Var(_)) && t.accept("unencoded") {
+                values.push(Expr::Unencoded); // the value for these is law not encoded yet
+                continue;
+            }
+            if range_col.map(|(c, _, _)| c) == Some(values.len()) && t.accept("..") {
+                // ..B: all before B, and B too
+                end = Some(ground_term(&parse_term(&mut t)?, &line.where_)?);
+                values.push(Expr::Lit(Value::Any));
+                continue;
+            }
             let cell = parse_term(&mut t)?; // a value, or one written as 1/6
+            if range_col.map(|(c, _, _)| c) == Some(values.len()) {
+                // A, from A to the next row's start; A..B, to B and B too
+                if cell.is_wild() {
+                    return Err(LangError::at(&line.where_, "a row of a column of ranges starts somewhere, not at _"));
+                }
+                let start = ground_term(&cell, &line.where_)?;
+                let start = match start {
+                    Value::Span(a, b) => {
+                        end = Some(Value::Date(b));
+                        Value::Date(a)
+                    }
+                    other => {
+                        if t.accept("..") {
+                            end = Some(ground_term(&parse_term(&mut t)?, &line.where_)?);
+                        }
+                        other
+                    }
+                };
+                values.push(Expr::Lit(start));
+                continue;
+            }
             values.push(if cell.is_wild() { Expr::Lit(Value::Any) } else { Expr::Lit(ground_term(&cell, &line.where_)?) });
         }
         if values.len() != columns.len() {
@@ -2012,6 +2218,7 @@ fn parse_table(block: &[Line], index: usize, program: &mut Program) -> LResult<(
         let fill = |x: &Expr| -> LResult<Expr> {
             match x {
                 Expr::Var(n) => Ok(values[columns.iter().position(|c| c == n).unwrap()].clone()),
+                Expr::Unencoded => Ok(Expr::Unencoded),
                 other => Ok(Expr::Lit(ground_term(other, &line.where_)?)),
             }
         };
@@ -2024,6 +2231,12 @@ fn parse_table(block: &[Line], index: usize, program: &mut Program) -> LResult<(
             return Err(LangError::at(&line.where_, format!("the same row as {}", w)));
         }
         seen.push((args.clone(), line.where_.clone()));
+        if let Some((_, a, _)) = range_col {
+            let mut others = args.clone();
+            let Expr::Lit(start) = others.remove(a) else { unreachable!() };
+            let start = if start.is_any() { None } else { Some(start) };
+            ranged.push((program.rules.len(), others, start, end.clone(), line.where_.clone()));
+        }
         let head = Atom { pred: meaning.pred.clone(), args: args.clone(), value };
         let mut all = whole.clone();
         all.extend(cites);
@@ -2034,8 +2247,78 @@ fn parse_table(block: &[Line], index: usize, program: &mut Program) -> LResult<(
             ruleset: index, where_: line.where_.clone(), source: String::new(), cites: all,
         });
     }
+    if let Some((_, col, above)) = range_col {
+        let ranges = program.ranges.entry(meaning.pred.clone()).or_insert_with(|| Ranges { col, above, ..Default::default() });
+        if ranges.col != col || ranges.above != above {
+            return Err(LangError::at(&block[1].where_, format!("{} ranges over another column elsewhere", meaning.pred)));
+        }
+        bound_rows(ranges, &ranged)?;
+    }
     if otherwise {
         program.gap_tables.insert(meaning.pred.clone(), if gloss.is_empty() { label } else { gloss });
+    }
+    Ok(())
+}
+
+/// Where each row of a column of ranges holds: to the end it gives, or else up to the next row's start
+/// among the rows for the same other values. Rows that overlap are refused.
+type Ranged = (usize, Vec<Expr>, Option<Value>, Option<Value>, Where);
+
+fn bound_rows(ranges: &mut Ranges, rows: &[Ranged]) -> LResult<()> {
+    let mut groups: Vec<(&Vec<Expr>, Vec<usize>)> = vec![];
+    for (i, row) in rows.iter().enumerate() {
+        match groups.iter_mut().find(|(o, _)| **o == row.1) {
+            Some(g) => g.1.push(i),
+            None => groups.push((&row.1, vec![i])),
+        }
+    }
+    let less = |a: &Value, b: &Value, w: &Where| -> LResult<bool> {
+        match compare("<", a, b) {
+            Ok(t) => Ok(t == Tri::True),
+            Err(e) => Err(LangError::at(w, e.to_string())),
+        }
+    };
+    for (_, mut members) in groups {
+        let mut sort_error = None;
+        members.sort_by(|x, y| match (&rows[*x].2, &rows[*y].2) {
+            (None, _) => std::cmp::Ordering::Less, // only one row of a group can start nowhere
+            (_, None) => std::cmp::Ordering::Greater,
+            (Some(a), Some(b)) => match compare("<", a, b) {
+                Ok(Tri::True) => std::cmp::Ordering::Less,
+                Ok(_) => std::cmp::Ordering::Greater,
+                Err(e) => {
+                    sort_error = Some((e, rows[*y].4.clone()));
+                    std::cmp::Ordering::Equal
+                }
+            },
+        });
+        if let Some((e, w)) = sort_error {
+            return Err(LangError::at(&w, e.to_string()));
+        }
+        for (k, &i) in members.iter().enumerate() {
+            let (rule, _, start, end, w) = &rows[i];
+            let next = members.get(k + 1).map(|&j| &rows[j]);
+            if let (Some(e), Some(s)) = (end, start) {
+                if less(e, s, w)? {
+                    return Err(LangError::at(w, format!("a row's range ends at {}, before it starts", show(e))));
+                }
+            }
+            let bound_end = match (end, next) {
+                (Some(e), Some(n)) => {
+                    // within its own end: the next may start just after it, but not at or before it
+                    let ns = n.2.as_ref().unwrap();
+                    let overlaps = if ranges.above { less(ns, e, &n.4)? } else { !less(e, ns, &n.4)? };
+                    if overlaps {
+                        return Err(LangError::at(&n.4, format!("this row's range overlaps that at {}", w)));
+                    }
+                    Some((e.clone(), true))
+                }
+                (Some(e), None) => Some((e.clone(), true)),
+                (None, Some(n)) => Some((n.2.clone().unwrap(), ranges.above)),
+                (None, None) => None,
+            };
+            ranges.rows.insert(*rule, Bounds { start: start.clone(), end: bound_end });
+        }
     }
     Ok(())
 }

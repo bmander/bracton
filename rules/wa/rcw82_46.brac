@@ -77,22 +77,23 @@ fact local_reet_affordable_housing_buyer_share(Sale) = Rate
     "portion of the 0.5% affordable housing REET assigned to the purchaser by county ordinance (must be at least 50% per RCW 82.46.075(3))"
     asks "What share (at least 50%) of the RCW 82.46.075 affordable housing REET is assigned to the purchaser in {Sale}?" or "50%"
     attested by Sale
+    otherwise 50%
 
 # ---- what the chapter works out
 
-term local_reet1_tax(Sale) = Amount
+term local_reet1_tax(Sale) = Amount otherwise $0
     "REET 1 local tax under RCW 82.46.010(2) (seller's obligation)"
-term local_reet_in_lieu_tax(Sale) = Amount
+term local_reet_in_lieu_tax(Sale) = Amount otherwise $0
     "in-lieu additional local REET under RCW 82.46.010(3) (seller's obligation)"
-term local_reet2_tax(Sale) = Amount
+term local_reet2_tax(Sale) = Amount otherwise $0
     "REET 2 local tax under RCW 82.46.035(2) (seller's obligation)"
-term local_reet_conservation_tax(Sale) = Amount
+term local_reet_conservation_tax(Sale) = Amount otherwise $0
     "county conservation area REET under RCW 82.46.070(1) (purchaser's obligation)"
 term local_reet_affordable_housing_tax(Sale) = Amount
     "county affordable housing REET (0.5%) under RCW 82.46.075"
-term local_reet_affordable_housing_buyer_tax(Sale) = Amount
+term local_reet_affordable_housing_buyer_tax(Sale) = Amount otherwise $0
     "purchaser's share (at least 50%) of affordable housing REET under RCW 82.46.075(3)"
-term local_reet_affordable_housing_seller_tax(Sale) = Amount
+term local_reet_affordable_housing_seller_tax(Sale) = Amount otherwise $0
     "seller's share of affordable housing REET under RCW 82.46.075(3)"
 term wa_local_reet_seller(Sale) = Amount
     "total local real estate excise tax owed by the seller under chapter 82.46 RCW"
@@ -167,19 +168,12 @@ rule 82.46.075(1)-affordable-housing "county affordable housing REET: 0.5% of se
         local_reet_conservation_rate(S) = ConsR
         ConsR >= 1%
 
-rule 82.46.075(3)-ah-buyer-stated "purchaser's share of affordable housing REET (at least 50% of the 0.5% tax)"
+rule 82.46.075(3)-ah-buyer "purchaser's share of affordable housing REET (at least 50% of the 0.5% tax; 50% where the county split is not stated)"
     cites 82.46.075(3) "with at least one-half of the obligation being that of the purchaser."
     local_reet_affordable_housing_buyer_tax(S) = cents(Tax * min(100%, max(50%, Share)))
     when
         local_reet_affordable_housing_tax(S) = Tax
         local_reet_affordable_housing_buyer_share(S) = Share
-
-rule 82.46.075(3)-ah-buyer-default "default 50% purchaser share of affordable housing REET when county split is not stated"
-    cites 82.46.075(3) "with at least one-half of the obligation being that of the purchaser."
-    local_reet_affordable_housing_buyer_tax(S) = cents(Tax * 50%)
-    when
-        local_reet_affordable_housing_tax(S) = Tax
-        not local_reet_affordable_housing_buyer_share(S) = _
 
 rule 82.46.075(3)-ah-seller "seller's remainder share of affordable housing REET"
     cites 82.46.075(3) "the tax shall be the obligation of both the purchaser and the seller"
@@ -195,18 +189,18 @@ rule 82.46.050-seller-total "total local REET owed by the seller"
     wa_local_reet_seller(S) = R1 + InLieu + R2 + AhSeller
     when
         reet_sale_date(S) = _
-        R1 = sum of local_reet1_tax(S)
-        InLieu = sum of local_reet_in_lieu_tax(S)
-        R2 = sum of local_reet2_tax(S)
-        AhSeller = sum of local_reet_affordable_housing_seller_tax(S)
+        local_reet1_tax(S) = R1
+        local_reet_in_lieu_tax(S) = InLieu
+        local_reet2_tax(S) = R2
+        local_reet_affordable_housing_seller_tax(S) = AhSeller
 
 rule 82.46.070-buyer-total "total local REET owed by the purchaser"
     cites 82.46.070(1)(a) "The tax shall be the obligation of the purchaser"
     wa_local_reet_buyer(S) = Cons + AhBuyer
     when
         reet_sale_date(S) = _
-        Cons = sum of local_reet_conservation_tax(S)
-        AhBuyer = sum of local_reet_affordable_housing_buyer_tax(S)
+        local_reet_conservation_tax(S) = Cons
+        local_reet_affordable_housing_buyer_tax(S) = AhBuyer
 
 rule 82.46-total-local "total local real estate excise tax (seller + purchaser)"
     cites 82.46.060 "Any taxes imposed under this chapter or RCW 82.46.070 shall be paid to and collected by the treasurer of the county"

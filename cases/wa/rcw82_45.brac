@@ -41,6 +41,23 @@ event reet_sale_date(sale_2021) = 2021-05-01 on 2021-05-01 attested by sale_2021
 event reet_consideration(sale_2021) = $2,000,000 on 2021-05-01 attested by sale_2021
 expect wa_real_estate_excise_tax(sale_2021) = $32,050
 
+# ---- either side of each quadrennial adjustment, $4,000,000 sales
+
+# December 31, 2022: $500k*1.1% ($5,500) + $1M*1.28% ($12,800) + $1.5M*2.75% ($41,250) + $1M*3% ($30,000) = $89,550
+event reet_sale_date(sale_4m_2022end) = 2022-12-31 on 2022-12-31 attested by sale_4m_2022end
+event reet_consideration(sale_4m_2022end) = $4,000,000 on 2022-12-31 attested by sale_4m_2022end
+expect wa_real_estate_excise_tax(sale_4m_2022end) = $89,550
+
+# January 1, 2023: the 2023-2026 thresholds, $89,075 as above
+event reet_sale_date(sale_4m_2023start) = 2023-01-01 on 2023-01-01 attested by sale_4m_2023start
+event reet_consideration(sale_4m_2023start) = $4,000,000 on 2023-01-01 attested by sale_4m_2023start
+expect wa_real_estate_excise_tax(sale_4m_2023start) = $89,075
+
+# December 31, 2030: still the 2027-2030 thresholds, $88,581 as above
+event reet_sale_date(sale_4m_2030end) = 2030-12-31 on 2030-12-31 attested by sale_4m_2030end
+event reet_consideration(sale_4m_2030end) = $4,000,000 on 2030-12-31 attested by sale_4m_2030end
+expect wa_real_estate_excise_tax(sale_4m_2030end) = $88,581
+
 # ---- pre-2020 flat 1.28% rate (RCW 82.45.060(1)(a))
 
 event reet_sale_date(sale_2019) = 2019-12-31 on 2019-12-31 attested by sale_2019

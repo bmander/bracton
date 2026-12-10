@@ -44,6 +44,7 @@ fact improvement_rent_109(Taxpayer, Year, Source) = Amount
     "the part of the value of the lessee's buildings or improvements from the source that represents rent, such as improvements made in lieu of rent (section 109)"
     asks "Did any part of the value of the lessee's improvements from {Source} in {Year} represent rent? How much." or "None"
     attested by Taxpayer
+    otherwise $0
 
 # ---- the exclusion
 
@@ -54,6 +55,6 @@ rule 109 "value of lessee's buildings or improvements derived by a lessor of rea
         income_item(T, Y, :other, S) = Amount
         Amount > $0
         lessee_improvements_109(T, Y, S)
-        Rent = sum of improvement_rent_109(T, Y, S)
+        improvement_rent_109(T, Y, S) = Rent
         Rent >= $0
         Amount > Rent

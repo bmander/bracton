@@ -72,6 +72,9 @@ pub fn occurrences(x: &Expr, out: &mut Vec<Rc<str>>) {
             if let Some(by) = &s.by {
                 occurrences(by, out);
             }
+            if let Some(at) = &s.at {
+                occurrences(at, out);
+            }
         }
         _ => {
             for p in parts_of(x) {
@@ -176,6 +179,9 @@ fn add_inside<'a>(x: &'a Expr, out: &mut Vec<&'a Expr>) {
         }
         if let Some(by) = &s.by {
             add_inside(by, out);
+        }
+        if let Some(at) = &s.at {
+            add_inside(at, out);
         }
     }
     for p in parts_of(x) {
@@ -505,6 +511,14 @@ fn check_types(program: &Program) -> LResult<()> {
     for e in &program.events {
         need(&e.where_, program.facts.get(&e.atom.pred), &e.atom, true)?;
     }
+    for d in program.facts.values().chain(program.terms.values()) {
+        if let Some(Expr::Lit(v)) = &d.otherwise {
+            let name = d.atom.value.var_name().map(|n| n.to_string()).unwrap_or_default();
+            if let Some(why) = crate::types::mismatch(&name, d.value_type.as_ref(), v) {
+                return Err(LangError::at(&d.where_, format!("otherwise: {}", why)));
+            }
+        }
+    }
     for a in &program.assumptions {
         need(&a.where_, program.terms.get(&a.atom.pred), &a.atom, true)?;
     }
@@ -661,7 +675,10 @@ pub fn check_safety(r: &Rule, demand: &BTreeSet<Rc<str>>) -> LResult<()> {
                 need(bound, variables(w).difference(&local).cloned().collect(), "a sum")?;
             }
             if let Some(by) = &s.by {
-                need(bound, variables(by).difference(&local).cloned().collect(), "what the latest is by")?;
+                need(bound, variables(by).difference(&local).cloned().collect(), &format!("what the {} is by", s.kind))?;
+            }
+            if let Some(at) = &s.at {
+                need(bound, variables(at), "what the marginal is at")?;
             }
         }
         Ok(())

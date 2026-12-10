@@ -30,6 +30,7 @@ fact began_participating_45AA(Employer, Worker) = Year "the taxable year that in
 fact employer_contributions_45AA(Employer, Worker, Year) = Amount
     "the employer's contributions to its eligible defined contribution plans for the employee in the taxable year, other than elective deferrals"
     attested by Employer
+    otherwise $0
 
 rule 45AA(a) "$200, and the employer's contributions up to $300, for each military spouse participating"
     cites 45AA(a)(1) "$200 with respect to each military spouse who is an employee of such employer"
@@ -41,7 +42,7 @@ rule 45AA(a) "$200, and the employer's contributions up to $300, for each milita
         began_participating_45AA(E, W) = First
         Y >= First
         Y <= First + 2
-        Contributed = sum of employer_contributions_45AA(E, W, Y)
+        employer_contributions_45AA(E, W, Y) = Contributed
 
 rule 45AA(a)-sum "the credit: the sum for the year"
     cites 45AA(a) "is an amount equal to the sum of"

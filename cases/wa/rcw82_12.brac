@@ -59,9 +59,29 @@ expect wa_use_tax(lux_fy26) = $10,900
 event use_date(lux_fy27) = 2026-08-15 on 2026-08-15 attested by lux_fy27
 event use_item_kind(lux_fy27) = motor_vehicle on 2026-08-15 attested by lux_fy27
 event use_purchase_price(lux_fy27) = $150,000 on 2026-08-15 attested by lux_fy27
-expect use_fiscal_year(lux_fy27) = 2027
 expect use_luxury_vehicle_tax(lux_fy27) = $3,840
 expect wa_use_tax(lux_fy27) = $14,340
+
+# Either side of July 1, 2026, when fiscal year 2027 begins: $150k -> 8% on $50k ($4,000), then on $48k ($3,840)
+event use_date(lux_jun30) = 2026-06-30 on 2026-06-30 attested by lux_jun30
+event use_item_kind(lux_jun30) = motor_vehicle on 2026-06-30 attested by lux_jun30
+event use_purchase_price(lux_jun30) = $150,000 on 2026-06-30 attested by lux_jun30
+expect use_luxury_vehicle_tax(lux_jun30) = $4,000
+event use_date(lux_jul1) = 2026-07-01 on 2026-07-01 attested by lux_jul1
+event use_item_kind(lux_jul1) = motor_vehicle on 2026-07-01 attested by lux_jul1
+event use_purchase_price(lux_jul1) = $150,000 on 2026-07-01 attested by lux_jul1
+expect use_luxury_vehicle_tax(lux_jul1) = $3,840
+
+# Fiscal year 2035 ($119,508) is the last encoded; from July 1, 2035 the deduction is a gap
+# $150k -> 8% on $30,492 = $2,439.36
+event use_date(lux_fy35) = 2035-06-30 on 2035-06-30 attested by lux_fy35
+event use_item_kind(lux_fy35) = motor_vehicle on 2035-06-30 attested by lux_fy35
+event use_purchase_price(lux_fy35) = $150,000 on 2035-06-30 attested by lux_fy35
+expect use_luxury_vehicle_tax(lux_fy35) = $2,439.36
+event use_date(lux_fy36) = 2035-07-01 on 2035-07-01 attested by lux_fy36
+event use_item_kind(lux_fy36) = motor_vehicle on 2035-07-01 attested by lux_fy36
+event use_purchase_price(lux_fy36) = $150,000 on 2035-07-01 attested by lux_fy36
+expect undecided use_luxury_vehicle_tax(lux_fy36) because "luxury motor vehicle deduction threshold"
 
 # Motor home during temporary luxury exemption (July 1 - Dec 31, 2026, RCW 82.12.818(3)(c)):
 # Also ineligible for 90-day moving exemption (RCW 82.12.0251(3)) -> 6.5% ($9,750) + 0.5% ($750) = $10,500
@@ -158,6 +178,21 @@ event use_date(refinery_29) = 2029-06-01 on 2029-06-01 attested by refinery_29
 event use_item_kind(refinery_29) = refinery_fuel_gas on 2029-06-01 attested by refinery_29
 event use_comparable_retail_value(refinery_29) = $1,000,000 on 2029-06-01 attested by refinery_29
 expect undecided wa_use_tax(refinery_29)
+
+# Refinery fuel gas in the phase-in years and the last year before expiration
+# 2018: $1,000,000 * 0.963% = $9,630; 2020: * 2.889% = $28,890; 2028: * 3.852% = $38,520
+event use_date(refinery_18) = 2018-12-31 on 2018-12-31 attested by refinery_18
+event use_item_kind(refinery_18) = refinery_fuel_gas on 2018-12-31 attested by refinery_18
+event use_comparable_retail_value(refinery_18) = $1,000,000 on 2018-12-31 attested by refinery_18
+expect wa_use_tax(refinery_18) = $9,630
+event use_date(refinery_20) = 2020-01-01 on 2020-01-01 attested by refinery_20
+event use_item_kind(refinery_20) = refinery_fuel_gas on 2020-01-01 attested by refinery_20
+event use_comparable_retail_value(refinery_20) = $1,000,000 on 2020-01-01 attested by refinery_20
+expect wa_use_tax(refinery_20) = $28,890
+event use_date(refinery_28) = 2028-12-31 on 2028-12-31 attested by refinery_28
+event use_item_kind(refinery_28) = refinery_fuel_gas on 2028-12-31 attested by refinery_28
+event use_comparable_retail_value(refinery_28) = $1,000,000 on 2028-12-31 attested by refinery_28
+expect wa_use_tax(refinery_28) = $38,520
 
 # Brokered natural gas 2026: $500,000 * 3.852% ($19,260) - $5,000 out-of-state gas tax = $14,260
 event use_date(gas_mill) = 2026-06-01 on 2026-06-01 attested by gas_mill

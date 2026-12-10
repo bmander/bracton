@@ -47,6 +47,7 @@ fact carryforward_stated_39(Taxpayer, Year, Kind) = Amount
     "the business credit carryforwards to the taxable year from taxable years whose credits are not worked out here, of the specified credits or of the others"
     attested by Taxpayer
     defined in 39(a)
+    otherwise $0
 fact applicable_credit_6417(Taxpayer, Year, Section)
     "the taxpayer has for the taxable year a credit that is an applicable credit, as section 6417(b) defines one"
     attested by Taxpayer
@@ -114,7 +115,7 @@ rule 39(a)(2)(B)-general "and on to each of the 20 years, less what the years be
         V < Prior
         V >= Y - 20
         general_limit_38(T, Prior) = Limit
-        Stated = sum of carryforward_stated_39(T, Prior, :general)
+        carryforward_stated_39(T, Prior, :general) = Stated
         Older = sum of carried_general_39(T, Prior, V2) where V2 < V
 
 rule 38(a)(1)-general "the carryforwards to the year: those stated, and those carried from the unused credit years"
@@ -122,7 +123,7 @@ rule 38(a)(1)-general "the carryforwards to the year: those stated, and those ca
     forward_general_39(T, Y) = Stated + Carried
     when
         year_39(T, Y)
-        Stated = sum of carryforward_stated_39(T, Y, :general)
+        carryforward_stated_39(T, Y, :general) = Stated
         Carried = sum of carried_general_39(T, Y, _)
 
 rule 39(a)(1)-general "the unused credit: what the carryforwards and the current year business credit come to over the limitation, to the extent of the current year business credit"
@@ -196,7 +197,7 @@ rule 39(a)(2)(B)-specified "and on to each of the 20 years"
         V < Prior
         V >= Y - 20
         specified_limit_39(T, Prior) = Limit
-        Stated = sum of carryforward_stated_39(T, Prior, :specified)
+        carryforward_stated_39(T, Prior, :specified) = Stated
         Older = sum of carried_specified_39(T, Prior, V2) where V2 < V
 
 rule 38(a)(1)-specified "the carryforwards of the specified credits"
@@ -204,7 +205,7 @@ rule 38(a)(1)-specified "the carryforwards of the specified credits"
     forward_specified_39(T, Y) = Stated + Carried
     when
         year_39(T, Y)
-        Stated = sum of carryforward_stated_39(T, Y, :specified)
+        carryforward_stated_39(T, Y, :specified) = Stated
         Carried = sum of carried_specified_39(T, Y, _)
 
 rule 39(a)(1)-specified "their unused credit"

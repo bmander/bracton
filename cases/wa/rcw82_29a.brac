@@ -115,7 +115,37 @@ expect wa_leasehold_excise_tax(arena, 2032) = $0
 event let_cash_rent(arena, 2033) = $1,000,000 on 2033-12-31 attested by arena
 event let_exemption(arena, 2033) = large_private_arena on 2033-12-31 attested by arena
 expect undecided wa_leasehold_excise_tax(arena, 2033)
+expect undecided let_exempt(arena, 2033) because "none after 2033-09-30"
+expect undecided let_gross_tax(arena, 2033)
 
 event let_cash_rent(arena, 2034) = $1,000,000 on 2034-12-31 attested by arena
 event let_exemption(arena, 2034) = large_private_arena on 2034-12-31 attested by arena
 expect wa_leasehold_excise_tax(arena, 2034) = $128,400
+
+# Superefficient airplane facilities (82.29A.137): exempt 2039, undecided 2040 (expires July 1), taxable 2041
+event let_cash_rent(jet_plant, 2039) = $1,000,000 on 2039-12-31 attested by jet_plant
+event let_exemption(jet_plant, 2039) = superefficient_airplanes on 2039-12-31 attested by jet_plant
+expect wa_leasehold_excise_tax(jet_plant, 2039) = $0
+
+event let_cash_rent(jet_plant, 2040) = $1,000,000 on 2040-12-31 attested by jet_plant
+event let_exemption(jet_plant, 2040) = superefficient_airplanes on 2040-12-31 attested by jet_plant
+expect undecided wa_leasehold_excise_tax(jet_plant, 2040) because "none after 2040-06-30"
+
+event let_cash_rent(jet_plant, 2041) = $1,000,000 on 2041-12-31 attested by jet_plant
+event let_exemption(jet_plant, 2041) = superefficient_airplanes on 2041-12-31 attested by jet_plant
+expect wa_leasehold_excise_tax(jet_plant, 2041) = $128,400
+
+# State parks historic facilities (82.29A.130(22), expiring January 1, 2034): exempt 2033, taxable 2034
+event let_cash_rent(lodge, 2033) = $100,000 on 2033-12-31 attested by lodge
+event let_exemption(lodge, 2033) = state_parks_historic on 2033-12-31 attested by lodge
+expect wa_leasehold_excise_tax(lodge, 2033) = $0
+
+event let_cash_rent(lodge, 2034) = $100,000 on 2034-12-31 attested by lodge
+event let_exemption(lodge, 2034) = state_parks_historic on 2034-12-31 attested by lodge
+expect wa_leasehold_excise_tax(lodge, 2034) = $12,840
+
+# No city or county rate stated: each is 0%, and the state keeps all of the 12.84%
+event let_cash_rent(rural_dock, 2026) = $10,000 on 2026-12-31 attested by rural_dock
+expect let_city_tax_share(rural_dock, 2026) = $0
+expect let_county_tax_share(rural_dock, 2026) = $0
+expect let_state_tax_share(rural_dock, 2026) = $1,284

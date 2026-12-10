@@ -7,6 +7,20 @@ use crate::where_::Where;
 use std::collections::HashSet;
 use std::rc::Rc;
 
+/// An instance, written out; a row of a table of ranges with the range it holds for.
+pub fn shown_row(program: &Program, i: &Instance) -> String {
+    let Some(ranges) = program.ranges.get(&i.pred) else { return i.to_string() };
+    let Some(b) = i.rule.and_then(|r| ranges.rows.get(&r)) else { return i.to_string() };
+    let args: Vec<String> = i.args.iter().enumerate()
+        .map(|(k, a)| if k == ranges.col { ranges.written(b) } else { show(a) }).collect();
+    let text = format!("{}({})", i.pred, args.join(", "));
+    match &i.value {
+        None | Some(Value::Bool(true)) => text,
+        Some(Value::Unknown) => format!("{} = ?", text),
+        Some(v) => format!("{} = {}", text, show(v)),
+    }
+}
+
 pub fn describe_event(e: &Event) -> String {
     if e.attested.is_empty() {
         let because = e.because.clone().unwrap_or_default();
@@ -77,11 +91,20 @@ impl Renderer<'_> {
         let program = self.model.program.clone();
         let i = self.model.insts[inst].clone();
         let Some(rule) = i.rule else {
-            self.say(format!("{}{}    [{}]", pad, i, describe_event(i.event.as_ref().unwrap())), None);
+            let Some(event) = i.event.as_ref() else {
+                // a table of ranges read for a period its rows do not settle
+                let why = if i.reason.is_empty() { "which row is open".to_string() } else { i.reason.clone() };
+                self.say(format!("{}{}    [{}]", pad, i, why), None);
+                for p in &i.premises {
+                    self.premise(p, depth + 1);
+                }
+                return;
+            };
+            self.say(format!("{}{}    [{}]", pad, i, describe_event(event)), None);
             return;
         };
         let r = &program.rules[rule];
-        self.say(format!("{}{}    {}", pad, i, r.label), Some(Named::Rule(rule)));
+        self.say(format!("{}{}    {}", pad, shown_row(&program, &i), r.label), Some(Named::Rule(rule)));
         if self.seen.contains(&inst) {
             self.lines.last_mut().unwrap().0 += "  (as above)";
             return;
@@ -169,13 +192,21 @@ impl Renderer<'_> {
             Ground::Missing { pred, args } => {
                 self.say(format!("{}no row for {}: not encoded", pad, show_key(pred, args, None)), None)
             }
-            Ground::Total { pred, insts, kind, .. } => {
+            Ground::Otherwise { pred, args, value } => {
+                let nothing = if self.model.program.facts.contains_key(pred) { "stated" } else { "concluded" };
+                self.say(format!("{}{}    [nothing {}: the value otherwise]", pad, show_key(pred, args, Some(value)),
+                    nothing), None)
+            }
+            Ground::Total { pred, insts, kind, parts, .. } => {
                 if insts.is_empty() {
                     let what = if *kind == "sum" { "add up".to_string() } else { format!("take the {} of", kind) };
                     self.say(format!("{}no {} to {}", pad, pred, what), None);
                 }
                 for i in insts {
                     self.node(*i, depth);
+                }
+                for part in parts {
+                    self.say(format!("{}{}", pad, part), None);
                 }
             }
         }
@@ -353,6 +384,7 @@ fn ground_name(g: &Ground) -> &'static str {
         Ground::Decision { .. } => "Decision",
         Ground::Test(_) => "Test",
         Ground::Missing { .. } => "Missing",
+        Ground::Otherwise { .. } => "Otherwise",
         Ground::Total { .. } => "Total",
     }
 }
@@ -403,15 +435,27 @@ impl Verifier<'_> {
                     values.push(self.value_of(c, a, direct)?);
                 }
                 if direct {
-                    let atom = Atom { pred: pred.clone(), args: values.into_iter().map(Expr::Lit).collect(), value: Expr::Wild };
+                    let atom = Atom { pred: pred.clone(), args: values.iter().cloned().map(Expr::Lit).collect(), value: Expr::Wild };
                     let hits = self.model.lookup(&atom, &Env::default())?;
                     let found = hits.iter().find(|(i, _)| self.model.insts[*i].final_ == Some(IN));
                     return match found {
                         Some((i, _)) => Ok(self.model.insts[*i].value.clone().unwrap()),
+                        None if hits.is_empty() => self.model.otherwise_of(pred, &values)?.ok_or(VErr::NoValue),
                         None => Err(VErr::NoValue),
                     };
                 }
+                if let Some(Ground::Otherwise { pred: p, args: a, .. }) = c.premises.front() {
+                    if p == pred && **a == *values {
+                        let Ground::Otherwise { value, .. } = self.take(c, "Otherwise")? else { unreachable!() };
+                        self.by_default(c, pred, &values, &value)?;
+                        return Ok(value);
+                    }
+                }
                 let fits = match c.premises.front() {
+                    Some(Ground::Read(i)) if self.model.program.ranges.contains_key(pred) => {
+                        let i = *i;
+                        self.model.insts[i].pred == *pred && self.range_read(pred, i, &values)?
+                    }
                     Some(Ground::Read(i)) => {
                         let got = &self.model.insts[*i];
                         got.pred == *pred && got.args.len() == values.len() && got.args.iter().zip(&values)
@@ -427,6 +471,10 @@ impl Verifier<'_> {
                 Ok(self.model.insts[got].value.clone().unwrap())
             }
             Expr::Sum(s) => {
+                let at = match &s.at {
+                    Some(x) => Some(self.value_of(c, x, direct)?),
+                    None => None,
+                };
                 let Ground::Total { insts, .. } = self.take(c, "Total")? else { unreachable!() };
                 let mut keys = vec![];
                 let mut patterns = s.atom.args.clone();
@@ -439,7 +487,7 @@ impl Verifier<'_> {
                         return Err(VErr::Bad(format!("{}: {} does not belong in the {}", c.shown, got, s.kind)));
                     }
                     self.step(i)?;
-                    if s.kind == "latest" {
+                    if s.by.is_some() {
                         let saved = own_values(c, &s.atom.args, &got.args);
                         let k = self.value_of(c, s.by.as_ref().unwrap(), true);
                         restore(c, saved);
@@ -451,6 +499,9 @@ impl Verifier<'_> {
                     return Err(VErr::Bad(format!("{}: something is counted twice", c.shown)));
                 }
                 let values: Vec<Value> = insts.iter().map(|i| self.model.insts[*i].value.clone().unwrap()).collect();
+                if let Some(at) = at {
+                    return Ok(marginal(&values, &keys, &at)?.0);
+                }
                 Ok(aggregate(s.kind, &values, &keys, "")?)
             }
             other => Err(VErr::Bad(format!("{}: cannot evaluate {}", c.shown, describe_expr(other)))),
@@ -529,6 +580,25 @@ impl Verifier<'_> {
         result
     }
 
+    /// Whether a row of a table of ranges is one that reading it for these values finds.
+    fn range_read(&mut self, pred: &Rc<str>, row: InstId, values: &[Value]) -> VResult<bool> {
+        let atom = Atom { pred: pred.clone(), args: values.iter().cloned().map(Expr::Lit).collect(), value: Expr::Wild };
+        Ok(self.model.lookup(&atom, &Env::default())?.iter().any(|(i, _)| *i == row))
+    }
+
+    /// That nothing holds for the key, and the value is what its declaration takes otherwise.
+    fn by_default(&mut self, c: &Checking, pred: &Rc<str>, args: &[Value], value: &Value) -> VResult<()> {
+        if self.model.holds_any(pred, args)? {
+            return Err(VErr::Bad(format!("{}: {} has a value, not the one it takes otherwise", c.shown,
+                show_key(pred, args, None))));
+        }
+        match self.model.otherwise_of(pred, args)? {
+            Some(v) if is_true(compare("=", &v, value))? => Ok(()),
+            _ => Err(VErr::Bad(format!("{}: {} is not what {} takes otherwise", c.shown, show(value),
+                show_key(pred, args, None)))),
+        }
+    }
+
     fn step(&mut self, inst: InstId) -> VResult<()> {
         if !self.done.insert(inst) {
             return Ok(());
@@ -557,6 +627,19 @@ impl Verifier<'_> {
         };
         for lit in &r.body {
             match lit {
+                Premise::Atom(atom) if matches!(c.premises.front(), Some(Ground::Otherwise { .. })) => {
+                    let Ground::Otherwise { pred, args, value } = self.take(&mut c, "Otherwise")? else { unreachable!() };
+                    let mut patterns = atom.args.clone();
+                    patterns.push(atom.value.clone());
+                    let mut values: Vec<Value> = args.to_vec();
+                    values.push(value.clone());
+                    if pred != atom.pred || !self.agrees(&mut c, &patterns, &values, false)? {
+                        return Err(VErr::Bad(format!("{}: {} is not what {} asks for", shown,
+                            show_key(&pred, &args, Some(&value)), r.label)));
+                    }
+                    c.bound.extend(atom_variables(atom));
+                    self.by_default(&c, &pred, &args, &value)?;
+                }
                 Premise::Atom(atom) => {
                     let Ground::Read(got) = self.take(&mut c, "Read")? else { unreachable!() };
                     let g = self.model.insts[got].clone();
@@ -564,6 +647,24 @@ impl Verifier<'_> {
                     patterns.push(atom.value.clone());
                     let mut values: Vec<Value> = g.args.to_vec();
                     values.push(g.value.clone().unwrap());
+                    if let Some(col) = program.ranges.get(&atom.pred).map(|r| r.col) {
+                        let p = &atom.args[col];
+                        if !p.is_wild() && !matches!(p, Expr::Var(n) if !c.bound.contains(n)) {
+                            // the row is one whose range holds what it is read for
+                            let mut read = vec![];
+                            for (i, (q, a)) in atom.args.iter().zip(g.args.iter()).enumerate() {
+                                let open = q.is_wild() || matches!(q, Expr::Var(n) if !c.bound.contains(n));
+                                read.push(if i == col || (a.is_any() && !open) { Some(self.value_of(&mut c, q, false)?) }
+                                          else { Some(a.clone()) });
+                            }
+                            let read: Vec<Value> = read.into_iter().map(|x| x.unwrap()).collect();
+                            if !self.range_read(&atom.pred, got, &read)? {
+                                return Err(VErr::Bad(format!("{}: {} is not the row for {}", shown, g,
+                                    show_key(&atom.pred, &read, None))));
+                            }
+                            values[col] = read[col].clone();
+                        }
+                    }
                     if g.pred != atom.pred || !self.agrees(&mut c, &patterns, &values, false)? {
                         return Err(VErr::Bad(format!("{}: {} is not what {} asks for", shown, g, r.label)));
                     }

@@ -126,14 +126,17 @@ fact w2_paid_199A(Taxpayer, Year, Business) = Amount
     "the amounts described in paragraphs (3) and (8) of section 6051(a) paid with respect to employment of employees in the trade or business during the calendar year ending during the taxable year; for a partner or shareholder, the allocable share, determined as the share of wage expenses is (section 199A(f)(1)(A)); in Puerto Rico, without regard to the exclusion of section 3401(a)(8) ((f)(1)(C)(ii))"
     asks "In {Year}, what wages did {Business} pay its employees, as their Forms W-2 report them (your share, for a partner or shareholder)?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact w2_not_allocable_199A(Taxpayer, Year, Business) = Amount
     "so much of those amounts as is not properly allocable to qualified business income for purposes of section 199A(c)(1)"
     asks "Of those wages, how much is not properly allocable to the business's qualified income?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact w2_not_returned_199A(Taxpayer, Year, Business) = Amount
     "so much of the rest as is not properly included in a return filed with the Social Security Administration on or before the 60th day after the due date (including extensions) for the return"
     asks "Of the rest, how much was not reported to the Social Security Administration by the 60th day after the due date of the return?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact unadjusted_basis_199A(Taxpayer, Year, Business, Property) = Amount
     "the property is tangible property of a character subject to the allowance for depreciation under section 167, of the trade or business, and this is its unadjusted basis immediately after acquisition; for a partner or shareholder, the allocable share, determined as the share of depreciation is (section 199A(f)(1)(A))"
     asks "At the close of {Year}, did {Business} have depreciable tangible property? Each, and its unadjusted basis immediately after it was acquired." or "None"
@@ -164,11 +167,13 @@ fact ptp_items_199A(Taxpayer, Year, Business) = Amount
     asks "In {Year}, did {Taxpayer} hold an interest in a publicly traded partnership? Each, and the net of {Taxpayer's} share of its qualified items of income, gain, deduction and loss." or "No"
     attested by Taxpayer
     defined in 199A(c)(3)
+    otherwise $0
 fact ptp_751_gain_199A(Taxpayer, Year, Business) = Amount
     "gain the taxpayer recognized during the taxable year on disposition of its interest in the publicly traded partnership, so far as section 751(a) treats it as an amount realized from the sale or exchange of property other than a capital asset"
     asks "In {Year}, did {Taxpayer} dispose of an interest in a publicly traded partnership at a gain treated as ordinary under section 751(a)? Each, and the gain." or "No"
     attested by Taxpayer
     defined in 751(a)
+    otherwise $0
 fact coop_income_199A(Taxpayer, Year, Business) = Amount
     "so much of the qualified business income with respect to the trade or business (before section 199A(d)(3)) as is properly allocable to qualified payments ((g)(2)(E)) the taxpayer received, as a patron, from a specified agricultural or horticultural cooperative"
     asks "In {Year}, did {Business} receive payments from an agricultural or horticultural cooperative, as a patron? How much of its qualified business income is allocable to them?" or "No"
@@ -177,6 +182,7 @@ fact coop_wages_199A(Taxpayer, Year, Business) = Amount
     "so much of the W-2 wages with respect to the trade or business (before section 199A(d)(3)) as are so allocable"
     asks "How much of the W-2 wages of {Business} are allocable to those payments?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact patron_notice_199A(Taxpayer, Year, Cooperative) = Amount
     "the portion of the deduction allowed under section 199A(g)(1) to the specified agricultural or horticultural cooperative that is allowed with respect to the portion of its qualified production activities income to which qualified payments the taxpayer received from it during the taxable year are attributable, and that the cooperative identified in a written notice mailed to the taxpayer during the payment period described in section 1382(d)"
     asks "In {Year}, did an agricultural or horticultural cooperative notify {Taxpayer} in writing of a part of its section 199A(g) deduction passed through to {Taxpayer}? Each cooperative, and the amount." or "No"
@@ -211,7 +217,7 @@ term ubia_199A(Taxpayer, Year, Business) = Amount
     "the unadjusted basis immediately after acquisition of all qualified property of the qualified trade or business"
 term wage_limit_199A(Taxpayer, Year, Business) = Amount "the greater of (b)(2)(B)(i) and (ii)"
 term amount_b2_199A(Taxpayer, Year, Business) = Amount "the amount (b)(2) determines, as (b)(3) modifies it"
-term coop_reduction_199A(Taxpayer, Year, Business) = Amount "what (b)(7) reduces it by, for a patron's trade or business"
+term coop_reduction_199A(Taxpayer, Year, Business) = Amount otherwise $0 "what (b)(7) reduces it by, for a patron's trade or business"
 term deductible_amount_199A(Taxpayer, Year, Business) = Amount
     "the amount determined under (b)(2) with respect to the qualified trade or business, as (b)(3) and (b)(7) have it"
 term qualified_reit_dividends_199A(Taxpayer, Year) = Amount "the qualified REIT dividends (section 199A(e)(3))"
@@ -219,7 +225,7 @@ term qualified_ptp_income_199A(Taxpayer, Year, Business) = Amount
     "the qualified publicly traded partnership income from the partnership (section 199A(e)(4))"
 term combined_qbi_amount_199A(Taxpayer, Year) = Amount "the combined qualified business income amount (section 199A(b)(1))"
 term deduction_199A_a(Taxpayer, Year) = Amount "the deduction subsection (a) allows"
-term patron_deduction_199A(Taxpayer, Year) = Amount "the deduction (g)(2) allows a patron of a specified agricultural or horticultural cooperative"
+term patron_deduction_199A(Taxpayer, Year) = Amount otherwise $0 "the deduction (g)(2) allows a patron of a specified agricultural or horticultural cooperative"
 term deduction_199A(Taxpayer, Year) = Amount
     "the deductions section 199A provides for the taxable year: that of subsection (a), and a patron's under (g)(2)"
 
@@ -491,9 +497,9 @@ rule 199A(b)(4) "W-2 wages: the amounts of section 6051(a)(3) and (8) paid, but 
     when
         carries_on_199A(T, Y, B)
         counted_199A(T, Y, B) = Share
-        Paid = sum of w2_paid_199A(T, Y, B)
-        Unallocable = sum of w2_not_allocable_199A(T, Y, B)
-        Unreturned = sum of w2_not_returned_199A(T, Y, B)
+        w2_paid_199A(T, Y, B) = Paid
+        w2_not_allocable_199A(T, Y, B) = Unallocable
+        w2_not_returned_199A(T, Y, B) = Unreturned
 
 rule 199A(b)(6)(B) "the depreciable period: from the day the property was placed in service to the later of 10 years after it and the last day of the last full year of its recovery period"
     cites "the period beginning on the date the property was first placed in service by the taxpayer and ending on the later of"
@@ -583,14 +589,14 @@ rule 199A(b)(7) "a patron's: the lesser of 9 percent of the qualified business i
     when
         coop_income_199A(T, Y, B) = Income
         counted_199A(T, Y, B) = Share
-        Wages = sum of coop_wages_199A(T, Y, B)
+        coop_wages_199A(T, Y, B) = Wages
 
 rule 199A(b)(2)-reduced "the amount for the trade or business, so reduced"
     cites 199A(b)(7) "shall be reduced by the lesser of"
     deductible_amount_199A(T, Y, B) = Amount - Reduction
     when
         amount_b2_199A(T, Y, B) = Amount
-        Reduction = sum of coop_reduction_199A(T, Y, B)
+        coop_reduction_199A(T, Y, B) = Reduction
 
 rule 199A(c)(2)-amount "a loss carried, a qualified trade or business of its own: 20 percent of it, which is less than any limit of (b)(2)(B)"
     cites 199A(c)(2) "shall be treated as a loss from a qualified trade or business in the succeeding taxable year"
@@ -619,8 +625,8 @@ rule 199A(e)(4) "qualified publicly traded partnership income: the net share of 
         business_199A(T, Y, B)
         not carries_on_199A(T, Y, B)
         counted_199A(T, Y, B) = Share
-        Items = sum of ptp_items_199A(T, Y, B)
-        Gain = sum of ptp_751_gain_199A(T, Y, B)
+        ptp_items_199A(T, Y, B) = Items
+        ptp_751_gain_199A(T, Y, B) = Gain
 
 # ---- (b)(1) and (a): the deduction
 
@@ -678,4 +684,4 @@ rule 199A "the deductions the section provides: that of (a), and a patron's unde
     deduction_199A(T, Y) = Allowed + Patron
     when
         deduction_199A_a(T, Y) = Allowed
-        Patron = sum of patron_deduction_199A(T, Y)
+        patron_deduction_199A(T, Y) = Patron

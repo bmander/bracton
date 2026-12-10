@@ -49,6 +49,7 @@ fact business_wages_45A(Employer, Year, Employee) = Amount "of those, the wages 
 fact months_employed_45A(Employer, Year, Employee) = Months
     "for an employee who worked for the employer only part of the taxable year, the months of it"
     attested by Employer
+    otherwise 12
 fact excluded_employee_45A(Employer, Year, Employee) = Reason
     "the employee is one subsection (c)(5) excludes: related to the employer as section 51(i)(1) describes (related), a 5-percent owner (owner), or performing services in class I, II or III gaming or in a building housing it (gaming)"
     attested by Employer
@@ -85,17 +86,6 @@ rule 45A(c)(3) "after 1994, as the Secretary adjusts it"
         wage_limit_45A(Y) = Limit
         Y > 1994
 
-rule full-year "a whole year's employment"
-    months_45A(T, Y, E) = 12
-    when
-        annual_wages_45A(T, Y, E) = _
-        not months_employed_45A(T, Y, E) = _
-
-rule part-year "or the months of part of one"
-    months_45A(T, Y, E) = Months
-    when
-        months_employed_45A(T, Y, E) = Months
-
 rule 45A(c) "a qualified employee: an enrolled member of an Indian tribe, or a spouse, working substantially all on a reservation and living on or near it, paid no more than the limit at an annual rate, mostly in the employer's trade or business, and none (c)(5) excludes"
     cites 45A(c)(1)(A) "the employee is an enrolled member of an Indian tribe or the spouse of an enrolled member of an Indian tribe"
     cites 45A(c)(1)(B) "substantially all of the services performed during such period by such employee for such employer are performed within an Indian reservation, and"
@@ -110,7 +100,8 @@ rule 45A(c) "a qualified employee: an enrolled member of an Indian tribe, or a s
         judged reservation_services_45A(T, Y, E)
         judged abode_near_45A(T, Y, E)
         annual_wages_45A(T, Y, E) = Wages
-        Wages <= limit_45A(Y) * months_45A(T, Y, E) / 12
+        months_employed_45A(T, Y, E) = Months
+        Wages <= limit_45A(Y) * Months / 12
         business_wages_45A(T, Y, E) > Wages * 50%
         not excluded_employee_45A(T, Y, E) = _
 

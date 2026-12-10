@@ -167,6 +167,7 @@ fact other_subpart_a_credits_25(Taxpayer, Year) = Amount
     "the credits allowable under subpart A for the taxable year other than those of sections 23, 25 and 25D, less any part treated as a credit of subpart C"
     attested by Taxpayer
     defined in 25(e)(1)(C)
+    otherwise $0
 fact manufactured_home_space(Taxpayer, Certificate) = Feet
     "the residence to which the certificate relates is a manufactured home of a kind customarily used at a fixed location, with this many square feet of living space at the least"
     attested by Taxpayer
@@ -402,7 +403,7 @@ rule 25(e)(1)(C) "the applicable tax limit: the limitation of section 26(a), les
     when
         limitation_26a(T, Y) = Limit
         Y >= 2012
-        Others = sum of other_subpart_a_credits_25(T, Y)
+        other_subpart_a_credits_25(T, Y) = Others
 
 rule 25(e)(1)(A)-excess "the unused credit of a year: what (a) allows over the applicable tax limit"
     cites 25(e)(1)(A) "If the credit allowable under subsection (a) for any taxable year exceeds the applicable tax limit for such taxable year"

@@ -90,14 +90,17 @@ fact reet_assumed_encumbrances(Sale) = Amount
     "unpaid liens, mortgages, contract indebtedness, or other encumbrances given to secure or remaining unpaid on the property, not already included in consideration (RCW 82.45.030(3))"
     asks "How much additional unpaid mortgage, lien, or encumbrance remained on the property in {Sale}?" or "None"
     attested by Sale
+    otherwise $0
 fact reet_gov_tax_liens(Sale) = Amount
     "outstanding lien or encumbrance in favor of the United States, the state, or a municipal corporation for taxes, special benefits, or improvements included in stated consideration (RCW 82.45.030(3))"
     asks "How much of the stated consideration for {Sale} was an outstanding government tax or assessment lien?" or "None"
     attested by Sale
+    otherwise $0
 fact reet_relocation_assistance(Sale) = Amount
     "relocation assistance provided to the transferor in a deed in lieu of foreclosure to satisfy a deed of trust, if included in stated consideration (RCW 82.45.030(3))"
     asks "How much relocation assistance in a deed in lieu of foreclosure was included in {Sale}?" or "None"
     attested by Sale
+    otherwise $0
 fact reet_true_fair_value(Sale) = Amount
     "true and fair value of the Washington real property conveyed or owned by the entity (RCW 82.45.030(1)-(2))"
     asks "What was the true and fair value of the Washington real property in {Sale}?" or "None"
@@ -153,21 +156,17 @@ term reet_taxable_sale(Sale)
     "whether the transaction is a taxable sale of real property under chapter 82.45 RCW"
 term reet_selling_price(Sale) = Amount
     "the selling price on which real estate excise tax is measured (RCW 82.45.030)"
+term reet_graduated_rate(Sale, Over: USD) = Rate: number
+    "a graduated rate, on the part of the selling price above Over, on the date of sale (RCW 82.45.060(1)(b), (2))"
 term reet_agricultural_land(Sale)
     "whether the real property is predominantly classified as agricultural land under RCW 82.45.060(5)(a)"
 term reet_timberland(Sale)
     "whether the real property is predominantly classified as timberland under RCW 82.45.060(5)(d)"
 term reet_agricultural_or_timberland(Sale)
     "whether the real property is classified as agricultural land or timberland for the flat 1.28 percent rate (RCW 82.45.060(1)(c), (5))"
-term reet_tier1_threshold(Sale) = Amount
-    "the upper selling price limit of the 1.1 percent tier in effect on the date of sale (RCW 82.45.060(1)(b)(i), (2))"
-term reet_tier2_threshold(Sale) = Amount
-    "the upper selling price limit of the 1.28 percent tier in effect on the date of sale (RCW 82.45.060(1)(b)(ii), (2))"
-term reet_tier3_threshold(Sale) = Amount
-    "the upper selling price limit of the 2.75 percent tier in effect on the date of sale (RCW 82.45.060(1)(b)(iii), (2))"
 term reet_tax_before_credits(Sale) = Amount
     "state real estate excise tax imposed before credits (RCW 82.45.060)"
-term reet_tradein_credit(Sale) = Amount
+term reet_tradein_credit(Sale) = Amount otherwise $0
     "single-family residential trade-in tax credit within nine months (RCW 82.45.105)"
 term wa_real_estate_excise_tax(Sale) = Amount
     "net Washington state real estate excise tax due under chapter 82.45 RCW"
@@ -261,9 +260,9 @@ rule 82.45.030(1)-consideration "direct arm's-length sale: total consideration p
         reet_consideration(S) = Consid
         not reet_controlling_interest_transfer(S)
         not reet_true_fair_value(S) = _
-        Encumb = sum of reet_assumed_encumbrances(S)
-        GovLiens = sum of reet_gov_tax_liens(S)
-        Reloc = sum of reet_relocation_assistance(S)
+        reet_assumed_encumbrances(S) = Encumb
+        reet_gov_tax_liens(S) = GovLiens
+        reet_relocation_assistance(S) = Reloc
 
 rule 82.45.030(1)-fmv "direct sale where true and fair value is established"
     cites 82.45.030(1) "means the true and fair value of the property conveyed"
@@ -297,101 +296,34 @@ rule 82.45.030(4)-controlling "controlling interest transfer fallback to county 
         not reet_true_fair_value(S) = _
         reet_assessed_value(S) = Assessed
 
-# ---- quadrennial selling price thresholds (RCW 82.45.060(1)(b), (2))
+# ---- graduated rates and quadrennial selling price thresholds (RCW 82.45.060(1)(b), (2))
 
-rule 82.45.060(1)(b)-2020 "2020 through 2022 statutory base tier 1 threshold: $500,000"
-    cites 82.45.060(1)(b)(i) "less than or equal to five hundred thousand dollars"
-    reet_tier1_threshold(S) = $500,000
-    when
-        reet_sale_date(S) = D
-        D >= 2020-01-01
-        D < 2023-01-01
-
-rule 82.45.060(1)(b)-2020-t2 "2020 through 2022 statutory base tier 2 threshold: $1,500,000"
-    cites 82.45.060(1)(b)(ii) "equal to or less than one million five hundred thousand dollars"
-    reet_tier2_threshold(S) = $1,500,000
-    when
-        reet_sale_date(S) = D
-        D >= 2020-01-01
-        D < 2023-01-01
-
-rule 82.45.060(1)(b)-2020-t3 "2020 through 2022 statutory base tier 3 threshold: $3,000,000"
-    cites 82.45.060(1)(b)(iii) "equal to or less than three million dollars"
-    reet_tier3_threshold(S) = $3,000,000
-    when
-        reet_sale_date(S) = D
-        D >= 2020-01-01
-        D < 2023-01-01
-
-rule 82.45.060(2)-2023-t1 "2023 through 2026 DOR-adjusted tier 1 threshold: $525,000"
-    cites 82.45.060(2)(a) "adjust the selling price threshold in subsection (1)(b)(i) of this section to reflect the lesser of the growth of the consumer price index for shelter or five percent"
+# From 2020 each graduated rate applies to the part of the selling price above its threshold. The
+# thresholds of (1)(b) apply through 2022; from 2023 the department adjusts them every fourth year
+# ((2)), and the rows from 2023 are the amounts it published. Those from 2031 are not published yet.
+table 82.45.060(1)(b)-thresholds "the selling price above which each graduated rate applies, by date of sale (from 2031 not yet published)"
+    reet_rate_threshold(Rate, from Day) = Over
+    row 1.1%   2020-01-01  $0          cites 82.45.060(1)(b)(i) "1.1 percent of the portion of the selling price that is less than or equal to five hundred thousand dollars"
+    row 1.28%  2020-01-01  $500,000    cites 82.45.060(1)(b)(i) "less than or equal to five hundred thousand dollars" cites 82.45.060(1)(b)(ii) "1.28 percent of the portion of the selling price"
+    row 2.75%  2020-01-01  $1,500,000  cites 82.45.060(1)(b)(ii) "equal to or less than one million five hundred thousand dollars" cites 82.45.060(1)(b)(iii) "2.75 percent of the portion of the selling price"
+    row 3%     2020-01-01  $3,000,000  cites 82.45.060(1)(b)(iii) "equal to or less than three million dollars" cites 82.45.060(1)(b)(iv) "Three percent of the portion of the selling price"
     cites 82.45.060(2)(c) "Updated selling price thresholds will apply beginning January 1, 2023, and January 1st every fourth year thereafter."
-    reet_tier1_threshold(S) = $525,000
-    when
-        reet_sale_date(S) = D
-        D >= 2023-01-01
-        D < 2027-01-01
+    row 1.28%  2023-01-01  $525,000    cites 82.45.060(2)(a) "adjust the selling price threshold in subsection (1)(b)(i) of this section to reflect the lesser of the growth of the consumer price index for shelter or five percent"
+    row 2.75%  2023-01-01  $1,525,000  cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
+    row 3%     2023-01-01  $3,025,000  cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
+    row 1.28%  2027-01-01  $551,000    cites 82.45.060(2)(c) "Adjusted selling price thresholds must be rounded to the nearest one thousand dollars."
+    row 2.75%  2027-01-01  $1,551,000  cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
+    row 3%     2027-01-01  $3,051,000  cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
+    row 1.28%  2031-01-01  unencoded
+    row 2.75%  2031-01-01  unencoded
+    row 3%     2031-01-01  unencoded
 
-rule 82.45.060(2)-2023-t2 "2023 through 2026 DOR-adjusted tier 2 threshold: $1,525,000"
-    cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
-    reet_tier2_threshold(S) = $1,525,000
+rule 82.45.060(1)(b)-rates "each graduated rate in effect on the date of sale, from its threshold"
+    cites 82.45.060(1)(b) "Beginning January 1, 2020, except as provided in (c) of this subsection, the rate of the tax imposed under this section is as follows:"
+    reet_graduated_rate(S, Over) = Rate
     when
         reet_sale_date(S) = D
-        D >= 2023-01-01
-        D < 2027-01-01
-
-rule 82.45.060(2)-2023-t3 "2023 through 2026 DOR-adjusted tier 3 threshold: $3,025,000"
-    cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
-    reet_tier3_threshold(S) = $3,025,000
-    when
-        reet_sale_date(S) = D
-        D >= 2023-01-01
-        D < 2027-01-01
-
-rule 82.45.060(2)-2027-t1 "2027 through 2030 DOR-adjusted tier 1 threshold: $551,000"
-    cites 82.45.060(2)(c) "Adjusted selling price thresholds must be rounded to the nearest one thousand dollars."
-    reet_tier1_threshold(S) = $551,000
-    when
-        reet_sale_date(S) = D
-        D >= 2027-01-01
-        D < 2031-01-01
-
-rule 82.45.060(2)-2027-t2 "2027 through 2030 DOR-adjusted tier 2 threshold: $1,551,000"
-    cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
-    reet_tier2_threshold(S) = $1,551,000
-    when
-        reet_sale_date(S) = D
-        D >= 2027-01-01
-        D < 2031-01-01
-
-rule 82.45.060(2)-2027-t3 "2027 through 2030 DOR-adjusted tier 3 threshold: $3,051,000"
-    cites 82.45.060(2)(b) "adjust the selling price thresholds in subsection (1)(b)(ii) through (iv) of this section by the dollar amount of any increase in the selling price threshold in subsection (1)(b)(i)"
-    reet_tier3_threshold(S) = $3,051,000
-    when
-        reet_sale_date(S) = D
-        D >= 2027-01-01
-        D < 2031-01-01
-
-rule 82.45.060(2)-2031-t1 "2031 and after: quadrennial CPI-shelter threshold adjustment not yet published"
-    cites 82.45.060(2)(c) "Updated selling price thresholds will apply beginning January 1, 2023, and January 1st every fourth year thereafter."
-    reet_tier1_threshold(S) = unencoded
-    when
-        reet_sale_date(S) = D
-        D >= 2031-01-01
-
-rule 82.45.060(2)-2031-t2 "2031 and after: tier 2 threshold adjustment not yet published"
-    cites 82.45.060(2)(c) "Updated selling price thresholds will apply beginning January 1, 2023, and January 1st every fourth year thereafter."
-    reet_tier2_threshold(S) = unencoded
-    when
-        reet_sale_date(S) = D
-        D >= 2031-01-01
-
-rule 82.45.060(2)-2031-t3 "2031 and after: tier 3 threshold adjustment not yet published"
-    cites 82.45.060(2)(c) "Updated selling price thresholds will apply beginning January 1, 2023, and January 1st every fourth year thereafter."
-    reet_tier3_threshold(S) = unencoded
-    when
-        reet_sale_date(S) = D
-        D >= 2031-01-01
+        reet_rate_threshold(Rate, D) = Over
 
 # ---- agricultural land and timberland classification (RCW 82.45.060(3)(a), (5))
 
@@ -468,16 +400,14 @@ rule 82.45.060(1)(b) "from January 1, 2020: graduated 1.1%, 1.28%, 2.75%, and 3.
     cites 82.45.060(1)(b)(ii) "1.28 percent of the portion of the selling price"
     cites 82.45.060(1)(b)(iii) "2.75 percent of the portion of the selling price"
     cites 82.45.060(1)(b)(iv) "Three percent of the portion of the selling price"
-    reet_tax_before_credits(S) = cents(min(Price, T1) * 1.1% + max($0, min(Price, T2) - T1) * 1.28% + max($0, min(Price, T3) - T2) * 2.75% + max($0, Price - T3) * 3%)
+    reet_tax_before_credits(S) = cents(Tax)
     when
         reet_taxable_sale(S)
         reet_sale_date(S) = D
         D >= 2020-01-01
         not reet_agricultural_or_timberland(S)
         reet_selling_price(S) = Price
-        reet_tier1_threshold(S) = T1
-        reet_tier2_threshold(S) = T2
-        reet_tier3_threshold(S) = T3
+        Tax = marginal of reet_graduated_rate(S, Over) by Over at Price
 
 rule 82.45.060(1)-not-taxable "no state REET when the transfer is exempt or not a taxable sale"
     cites 82.45.060(1) "There is imposed an excise tax upon each sale of real property."
@@ -508,7 +438,7 @@ rule 82.45.080(1)-net "net Washington state real estate excise tax owed by the s
     wa_real_estate_excise_tax(S) = max($0, Gross - Credit)
     when
         reet_tax_before_credits(S) = Gross
-        Credit = sum of reet_tradein_credit(S)
+        reet_tradein_credit(S) = Credit
 
 # ---- delinquency penalties (RCW 82.45.100(1)-(2))
 

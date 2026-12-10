@@ -52,6 +52,7 @@ stub unencoded_chapter_1_tax(Taxpayer, Year) = Amount
 fact foreign_tax_credit_27(Taxpayer, Year) = Amount "the foreign tax credit allowable under section 27"
     attested by Taxpayer
     defined in 901
+    otherwise $0
 stub minimum_tax_55a(Taxpayer, Year) = Amount "the tax imposed by section 55(a) for the taxable year"
 stub tentative_minimum_tax_55b1(Taxpayer, Year) = Amount "the amount determined under section 55(b)(1)"
 
@@ -128,7 +129,7 @@ rule 26(a) "the limit: the regular tax less the foreign tax credit, plus the tax
     when
         regular_tax_liability(T, Y) = Regular
         Y >= 2012
-        Foreign = sum of foreign_tax_credit_27(T, Y)
+        foreign_tax_credit_27(T, Y) = Foreign
         Minimum = sum of minimum_tax_55a(T, Y)
 
 rule subpart-a-part "the part of a section's credit that is a credit of this subpart: not what the section treats as one of subpart C"

@@ -20,13 +20,14 @@ fact fuel_payable(Taxpayer, Year, Provision) = Amount
 fact fuel_claimed_separately(Taxpayer, Year, Provision) = Amount
     "of that, the amount for which a claim was timely filed and which is payable under section 6421(i) or 6427(k)"
     attested by Taxpayer
+    otherwise $0
 
 rule 34(a)-each "each amount payable, less what is claimed and payable separately"
     cites 34(b) "Credit shall not be allowed under subsection (a) for any amount payable under section 6421 or 6427, if a claim for such amount is timely filed"
     fuel_credit_part(T, Y, P) = max($0, Payable - Claimed)
     when
         fuel_payable(T, Y, P) = Payable
-        Claimed = sum of fuel_claimed_separately(T, Y, P)
+        fuel_claimed_separately(T, Y, P) = Claimed
 
 rule 34(a) "the sum of the amounts payable under sections 6420, 6421 and 6427"
     cites "an amount equal to the sum of the amounts payable to the taxpayer"

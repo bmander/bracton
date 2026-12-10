@@ -34,6 +34,7 @@ fact alcohol_excise_benefit_40(Taxpayer, Year) = Amount
     "the benefit provided for the fuel solely by reason of section 4041(b)(2), 6426 or 6427(e), by which subsection (c) reduces the credit"
     attested by Taxpayer
     defined in 4041(b)(2), 6426, 6427(e)
+    otherwise $0
 fact elects_out_40(Taxpayer, Year) "the taxpayer elects to have the section not apply for the taxable year"
     attested by Taxpayer
 
@@ -63,4 +64,4 @@ rule 40(a) "the credit, less the benefit of the excise tax exemptions and credit
     when
         producer_credit_40(T, Y) = Credit
         not elects_out_40(T, Y)
-        Benefit = sum of alcohol_excise_benefit_40(T, Y)
+        alcohol_excise_benefit_40(T, Y) = Benefit

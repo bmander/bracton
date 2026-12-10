@@ -177,3 +177,80 @@ event bo_gross(cardroom, 2027, contests_of_chance) = $1,000,000 on 2027-12-31 at
 # 1.8% ($18,000) + 0.26% ($2,600) = $20,600
 expect bo_contests_additional_tax(cardroom, 2027) = $2,600
 expect wa_bo_tax(cardroom, 2027) = $20,600
+
+# ---- Rates that change during a calendar year (dated tables read for the year)
+
+# Problem gambling additional tax in 2023, wholly before July 1, 2024: 0.2% of $1,000,000 = $2,000
+event bo_wa_resident_or_domiciled(cardroom_23, 2023) on 2023-12-31 attested by cardroom_23
+event bo_gross(cardroom_23, 2023, contests_of_chance) = $1,000,000 on 2023-12-31 attested by cardroom_23
+expect bo_contests_additional_tax(cardroom_23, 2023) = $2,000
+# 1.5% ($15,000) + 0.2% ($2,000) = $17,000
+expect wa_bo_tax(cardroom_23, 2023) = $17,000
+
+# 2024: 0.2% through June 30, 0.26% from July 1; an annual gross cannot say which part is which
+event bo_wa_resident_or_domiciled(cardroom_24, 2024) on 2024-12-31 attested by cardroom_24
+event bo_gross(cardroom_24, 2024, contests_of_chance) = $1,000,000 on 2024-12-31 attested by cardroom_24
+expect undecided bo_contests_additional_tax(cardroom_24, 2024) because "it changes on 2024-07-01"
+expect undecided wa_bo_tax(cardroom_24, 2024) because "it changes on 2024-07-01"
+
+# Specified financial institution in 2025: 1.2% through September 30, 1.5% from October 1
+event bo_wa_resident_or_domiciled(megabank_25, 2025) on 2025-12-31 attested by megabank_25
+event bo_financial_institution(megabank_25, 2025) on 2025-12-31 attested by megabank_25
+event bo_consolidated_group_net_income(megabank_25, 2025) = $2,000,000,000 on 2025-12-31 attested by megabank_25
+event bo_gross(megabank_25, 2025, service_and_other) = $10,000,000 on 2025-12-31 attested by megabank_25
+expect undecided bo_financial_institution_additional_tax(megabank_25, 2025) because "it changes on 2025-10-01"
+
+# ... in 2024, wholly within the 1.2% period: $10,000,000 * 1.2% = $120,000
+event bo_wa_resident_or_domiciled(megabank_24, 2024) on 2024-12-31 attested by megabank_24
+event bo_financial_institution(megabank_24, 2024) on 2024-12-31 attested by megabank_24
+event bo_consolidated_group_net_income(megabank_24, 2024) = $2,000,000,000 on 2024-12-31 attested by megabank_24
+event bo_gross(megabank_24, 2024, service_and_other) = $10,000,000 on 2024-12-31 attested by megabank_24
+expect bo_financial_institution_additional_tax(megabank_24, 2024) = $120,000
+
+# ... and in 2019, before the additional tax began: none
+event bo_wa_resident_or_domiciled(megabank_19, 2019) on 2019-12-31 attested by megabank_19
+event bo_financial_institution(megabank_19, 2019) on 2019-12-31 attested by megabank_19
+event bo_consolidated_group_net_income(megabank_19, 2019) = $2,000,000,000 on 2019-12-31 attested by megabank_19
+event bo_gross(megabank_19, 2019, service_and_other) = $10,000,000 on 2019-12-31 attested by megabank_19
+expect no bo_financial_institution_additional_tax(megabank_19, 2019)
+
+# Workforce education investment surcharge: it begins April 1, 2020, so 2020 is undecided
+event bo_wa_resident_or_domiciled(bigtech_20, 2020) on 2020-12-31 attested by bigtech_20
+event bo_advanced_computing_group(bigtech_20, 2020) on 2020-12-31 attested by bigtech_20
+event bo_group_worldwide_gross_revenue(bigtech_20, 2020) = $50,000,000,000 on 2020-12-31 attested by bigtech_20
+event bo_gross(bigtech_20, 2020, service_and_other) = $2,000,000,000 on 2020-12-31 attested by bigtech_20
+expect undecided bo_workforce_surcharge(bigtech_20, 2020) because "none before 2020-04-01"
+
+# ... 2023 at 1.22%, insurance-dominated group capped at $25,000,000: min($25M, $24.4M) = $24,400,000
+event bo_wa_resident_or_domiciled(insurtech_23, 2023) on 2023-12-31 attested by insurtech_23
+event bo_advanced_computing_group(insurtech_23, 2023) on 2023-12-31 attested by insurtech_23
+event bo_group_worldwide_gross_revenue(insurtech_23, 2023) = $50,000,000,000 on 2023-12-31 attested by insurtech_23
+event bo_group_insurance_premium_share(insurtech_23, 2023) = 60% on 2023-12-31 attested by insurtech_23
+event bo_gross(insurtech_23, 2023, service_and_other) = $2,000,000,000 on 2023-12-31 attested by insurtech_23
+expect bo_workforce_surcharge(insurtech_23, 2023) = $24,400,000
+
+# ... 2026 at 7.5%, group at exactly 50% insurance premiums: min($25M, $150M) = $25,000,000
+event bo_wa_resident_or_domiciled(insurtech_26, 2026) on 2026-12-31 attested by insurtech_26
+event bo_advanced_computing_group(insurtech_26, 2026) on 2026-12-31 attested by insurtech_26
+event bo_group_worldwide_gross_revenue(insurtech_26, 2026) = $50,000,000,000 on 2026-12-31 attested by insurtech_26
+event bo_group_insurance_premium_share(insurtech_26, 2026) = 50% on 2026-12-31 attested by insurtech_26
+event bo_gross(insurtech_26, 2026, service_and_other) = $2,000,000,000 on 2026-12-31 attested by insurtech_26
+expect bo_workforce_surcharge(insurtech_26, 2026) = $25,000,000
+
+# FAA Part 145 repair station: 0.2904% until July 1, 2040; 2040 and later are not encoded
+event bo_wa_resident_or_domiciled(repair_39, 2039) on 2039-12-31 attested by repair_39
+event bo_gross(repair_39, 2039, retailing_faa_repair) = $1,000,000 on 2039-12-31 attested by repair_39
+expect bo_activity_rate(repair_39, 2039, retailing_faa_repair) = 0.2904%
+event bo_wa_resident_or_domiciled(repair_40, 2040) on 2040-12-31 attested by repair_40
+event bo_gross(repair_40, 2040, retailing_faa_repair) = $1,000,000 on 2040-12-31 attested by repair_40
+expect undecided bo_activity_rate(repair_40, 2040, retailing_faa_repair) because "it changes on 2040-07-01"
+
+# ---- Small business credit for a monthly reporting period (82.04.4451(1))
+
+# Service business in 2026 reporting monthly: maximum credit $160 * 1 month
+# $8,000 * 1.5% = $120 <= $160 -> credit $120, net $0
+event bo_wa_resident_or_domiciled(consult_monthly, 2026) on 2026-12-31 attested by consult_monthly
+event bo_gross(consult_monthly, 2026, service_and_other) = $8,000 on 2026-12-31 attested by consult_monthly
+event bo_reporting_months(consult_monthly, 2026) = 1 on 2026-12-31 attested by consult_monthly
+expect bo_small_business_max_credit(consult_monthly, 2026) = $160
+expect wa_bo_tax(consult_monthly, 2026) = $0
