@@ -81,7 +81,6 @@ struct Site {
     foot: f64,
     two_column: bool,
     rules: IndexMap<String, Vec<String>>,
-    notes: IndexMap<String, String>,
 }
 
 fn read(path: &Path) -> String {
@@ -114,21 +113,17 @@ fn round1(x: f64) -> f64 {
     format!("{:.1}", x).parse().unwrap()
 }
 
-fn load_encoded(path: &Path) -> (IndexMap<String, Vec<String>>, IndexMap<String, String>) {
+fn load_encoded(path: &Path) -> IndexMap<String, Vec<String>> {
     let encoded: Json = serde_json::from_str(&read(path)).unwrap();
-    let rules = encoded["rules"].as_object().unwrap().iter()
+    encoded["rules"].as_object().unwrap().iter()
         .map(|(k, v)| (k.clone(), v.as_array().unwrap().iter().map(|c| c.as_str().unwrap().to_string()).collect()))
-        .collect();
-    let notes = encoded.get("notes").and_then(|v| v.as_object())
-        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())).collect())
-        .unwrap_or_default();
-    (rules, notes)
+        .collect()
 }
 
 impl Site {
     fn irs(here: &Path, root: &Path) -> Site {
         let title: Json = serde_json::from_str(&read(&here.join("title26.json"))).unwrap();
-        let (rules, notes) = load_encoded(&here.join("encoded.json"));
+        let rules = load_encoded(&here.join("encoded.json"));
         let pages = title["pages"].as_u64().unwrap() as usize;
         let document = title["document"].as_str().unwrap_or_else(|| fail("title26.json: no document")).to_string();
         Site {
@@ -147,13 +142,12 @@ impl Site {
             foot: POINTS.1,
             two_column: true,
             rules,
-            notes,
         }
     }
 
     fn state(here: &Path, root: &Path, code: &str, dir: &Path) -> Site {
         let title: Json = serde_json::from_str(&read(&dir.join("code.json"))).unwrap();
-        let (rules, notes) = load_encoded(&dir.join("encoded.json"));
+        let rules = load_encoded(&dir.join("encoded.json"));
         let pages = title["pages"].as_u64().unwrap() as usize;
         let source = title.get("source").and_then(|v| v.as_str()).unwrap_or("rcw").to_string();
         let document = title["document"].as_str().unwrap_or_else(|| fail(format!("{}: no document", code))).to_string();
@@ -177,7 +171,6 @@ impl Site {
             foot,
             two_column,
             rules,
-            notes,
         }
     }
 
@@ -514,16 +507,17 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
     } else {
         re!(r"^(\d+[A-Z]*)((?:\([^)]+\))*)$")
     };
-    // the section a cite is under: its own, or, for a provision set out as a note, the file's
-    let section = |path: &str, place: &str| -> Option<String> {
+    // the section a cite is under: its own, or, for a provision set out as a note, the one whose
+    // notes the file's public laws are in
+    let section = |f: &cites::File, place: &str| -> Option<String> {
         match place_re.captures(place) {
             Some(m) if text.contains_key(&m[1]) => Some(m[1].to_string()),
-            _ => site.notes.get(path).cloned(),
+            _ => f.noted.clone(),
         }
     };
     // the pages of each section cited, read all at once
     let cited: IndexSet<String> = files.iter()
-        .flat_map(|f| f.blocks.iter().flat_map(|b| &b.cites).filter_map(|c| section(&f.path, &c.place)))
+        .flat_map(|f| f.blocks.iter().flat_map(|b| &b.cites).filter_map(|c| section(f, &c.place)))
         .filter(|number| text.contains_key(number)).collect();
     let cited: Vec<String> = cited.into_iter().collect();
     let read_printed = parallel(&cited, |number| {
@@ -544,7 +538,7 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
                 let m = place_re.captures(place);
                 let in_text = m.as_ref().map(|m| text.contains_key(&m[1])).unwrap_or(false);
                 let number = if in_text { m.as_ref().unwrap()[1].to_string() } else {
-                    site.notes.get(&f.path).cloned()
+                    f.noted.clone()
                         .unwrap_or_else(|| fail(format!("{}: not a subsection of a section whose text was fetched", at_where)))
                 };
                 let sec = &text[&number];

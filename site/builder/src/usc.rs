@@ -126,7 +126,33 @@ pub fn sections(text: &str) -> BTreeMap<String, Json> {
         let cleaned = clean(&m[2]);
         let Some(head) = re!(r"^§+\s*([0-9A-Za-z-]+)\.\s*(.*)").captures(&cleaned) else { continue };
         out.insert(head[1].to_string(), json!({"title": &head[2], "page": m[1].parse::<i64>().unwrap(),
-                                                "paras": paragraphs(&body[1])}));
+                                                "paras": paragraphs(&body[1]), "notes": notes(part)}));
+    }
+    out
+}
+
+/// The notes printed under a section, each with its heading, the public laws it names, and its
+/// text, a paragraph to a line.
+pub fn notes(part: &str) -> Vec<Json> {
+    let heads: Vec<(usize, usize, String)> = re!(r#"(?s)<h4 class="(?:[a-z]+-)?note-head">(.*?)</h4>"#).captures_iter(part)
+        .map(|c| { let m = c.get(0).unwrap(); (m.start(), m.end(), clean(&c[1])) }).collect();
+    let mut out = vec![];
+    for (i, (_, end, head)) in heads.iter().enumerate() {
+        let until = heads.get(i + 1).map(|h| h.0).unwrap_or(part.len());
+        let body: Vec<String> = re!(r#"(?s)<p class="[^"]*">(.*?)</p>"#).captures_iter(&part[*end..until])
+            .map(|c| clean(&c[1])).filter(|t| !t.is_empty()).collect();
+        if body.is_empty() {
+            continue; // a heading over the notes that follow, as "Editorial Notes"
+        }
+        let text = body.join("\n");
+        let mut laws: Vec<String> = vec![];
+        for m in re!(r"Pub\. L\. (\d+)[–-](\d+)").captures_iter(&text) {
+            let law = format!("{}-{}", &m[1], &m[2]);
+            if !laws.contains(&law) {
+                laws.push(law);
+            }
+        }
+        out.push(json!({"h": head, "pl": laws, "t": text}));
     }
     out
 }

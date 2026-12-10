@@ -32,6 +32,8 @@ pub struct Todo {
 pub struct File {
     pub path: String,
     pub about: String,
+    /// the section whose notes set out the public laws it cites
+    pub noted: Option<String>,
     pub blocks: Vec<Block>,
     pub stubs: Vec<String>,
 }
@@ -123,9 +125,12 @@ pub fn cited(root: &Path, path: &Path) -> Result<File, String> {
     let relative = resolved.strip_prefix(root).map_err(|_| format!("{} is not under {}", resolved.display(), root.display()))?;
     let mut stubs: Vec<String> = program.terms.iter().filter(|(_, d)| d.stub).map(|(p, _)| p.to_string()).collect();
     stubs.sort();
+    let index = program.sources.len() - 1;
+    let noted = program.noted_under(index).and_then(|p| p.address).map(|a| a.section);
     Ok(File {
         path: relative.to_string_lossy().to_string(),
         about: main.title.split(':').next().unwrap_or("").to_string(),
+        noted,
         blocks,
         stubs,
     })

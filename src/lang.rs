@@ -553,7 +553,7 @@ impl Program {
     fn place<'a>(&'a self, ruleset: usize, work: &'a cite::Work, code: &str, edition: &str,
                  address: Option<cite::Address>) -> cite::Place<'a> {
         let edition = if edition.is_empty() { self.edition_meant(ruleset, code) } else { edition.to_string() };
-        let host = if work.noted { self.home(ruleset).map(Box::new) } else { None };
+        let host = if work.noted { self.noted_under(ruleset).map(Box::new) } else { None };
         cite::Place { work, code: code.to_string(), edition: work.edition(&edition), address, host }
     }
 
@@ -562,7 +562,7 @@ impl Program {
     pub fn home(&self, ruleset: usize) -> Option<cite::Place<'_>> {
         let registry = self.registry(ruleset)?;
         let documents = &self.sources[ruleset].documents;
-        if let Some(d) = documents.iter().find(|d| !d.home.is_empty()) {
+        if let Some(d) = documents.iter().find(|d| !d.home.is_empty() && registry.work(&d.code).is_some()) {
             let work = registry.work(&d.code)?;
             let address = work.system.read_part(&d.home)?;
             return Some(self.place(ruleset, work, &d.code, &d.edition, Some(address)));
@@ -570,6 +570,19 @@ impl Program {
         let (d, work) = documents.iter().filter_map(|d| registry.work(&d.code).map(|w| (d, w)))
             .find(|(_, w)| w.system == cite::System::Plain)?;
         Some(self.place(ruleset, work, &d.code, &d.edition, None))
+    }
+
+    /// The section whose notes set out the laws of a noted family, such as public laws, that a file
+    /// cites: the one a `document PL 38` line gives, in the document the file is about, or else
+    /// the place the file is about.
+    pub fn noted_under(&self, ruleset: usize) -> Option<cite::Place<'_>> {
+        let registry = self.registry(ruleset)?;
+        let home = self.home(ruleset)?;
+        let line = self.sources[ruleset].documents.iter()
+            .find(|d| registry.works.get(&d.code).map(|w| w.noted).unwrap_or(false));
+        let Some(line) = line else { return Some(home) };
+        let address = home.work.system.read_part(&line.home)?;
+        Some(cite::Place { address: Some(address), ..home })
     }
 
     /// The place a label of a file's is: in the document whose code it starts with (PL108-27.301(c)),
@@ -1473,7 +1486,13 @@ fn parse_document(block: &[Line], index: usize, program: &mut Program) -> LResul
     };
     read_project(&root, place, program)?;
     let registry = &program.projects[&root].documents;
-    let Some(work) = registry.work(code) else {
+    // a family set out in notes, by its own code, says under which section: document PL 38
+    let noted = registry.works.get(code).filter(|w| w.noted && w.family.is_some());
+    if noted.is_some() && (home.is_empty() || !edition.is_empty()) {
+        return Err(LangError::at(place, format!("document {} says under which section the notes set out the \
+            laws it cites: document {} 38", code, code)));
+    }
+    let Some(work) = registry.work(code).or(noted) else {
         let known: Vec<&str> = registry.works.keys().map(|k| k.as_str()).collect();
         return Err(LangError::at(place, format!("there is no document {} in {}: {}", text::repr(code),
             root.join(cite::DIRECTORY).display(), if known.is_empty() { "it has none".to_string() } else {

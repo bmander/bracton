@@ -490,7 +490,19 @@ pub fn under<'a>(section: &'a serde_json::Value, path: &[String]) -> Vec<&'a ser
 /// The text the project keeps of a place, as markdown: a paragraph to a line, headings strong.
 /// None where it keeps none, or the place is not one it keeps text of.
 pub fn provision(place: &Place, root: &Path) -> Option<String> {
-    let (Some(edition), Some(address), false) = (place.edition, &place.address, place.work.noted) else { return None };
+    if place.work.noted {
+        // the notes that name the law, under the section that sets it out
+        let host = place.host.as_ref()?;
+        let (edition, address) = (host.edition?, host.address.as_ref()?);
+        let section = indexed(root, &host.code, &edition.name, &address.section)??;
+        let law = place.code.trim_start_matches(&place.work.code);
+        let notes: Vec<String> = section["notes"].as_array()?.iter()
+            .filter(|n| n["pl"].as_array().map(|pl| pl.iter().any(|l| l == law)).unwrap_or(false))
+            .map(|n| format!("**{}**\n\n{}", n["h"].as_str().unwrap_or(""), n["t"].as_str().unwrap_or("").replace('\n', "\n\n")))
+            .collect();
+        return (!notes.is_empty()).then(|| notes.join("\n\n"));
+    }
+    let (Some(edition), Some(address)) = (place.edition, &place.address) else { return None };
     let section = indexed(root, &place.code, &edition.name, &address.section)??;
     let at = under(&section, &address.path);
     if at.is_empty() {
@@ -535,15 +547,48 @@ impl Found {
             Found::Elsewhere => "quote words found in the section, not at the subdivision cited",
             Found::NotInText => "quote words not in the section's text as kept (a table or a note, perhaps)",
             Found::NoSection => "cite a section whose text is not kept in documents/",
-            Found::Unchecked => "cite what no text is kept of: a public law, another edition, a whole document",
+            Found::Unchecked => "cite what no text is kept of: another edition, another document, a whole document",
         }
     }
+}
+
+/// A public law, as the notes under a section set it out, checked against the notes kept of it:
+/// those that name it, then the rest.
+fn check_noted(p: &Place, root: &Path, words: &str) -> (Found, String) {
+    let unchecked = (Found::Unchecked, String::new());
+    let Some(host) = &p.host else { return unchecked };
+    let (Some(edition), Some(address)) = (host.edition, &host.address) else { return unchecked };
+    let Some(kept) = indexed(root, &host.code, &edition.name, &address.section) else { return unchecked };
+    let shown = format!("{}@{} {}", host.code, edition.name, address.section);
+    let Some(notes) = kept.as_ref().and_then(|s| s["notes"].as_array()) else {
+        return (Found::NoSection, format!("the notes under {} are not kept in {}", shown, DIRECTORY));
+    };
+    let law = p.code.trim_start_matches(&p.work.code);
+    let written = format!("Pub. L. {}", law);
+    let (naming, rest): (Vec<&serde_json::Value>, Vec<&serde_json::Value>) = notes.iter()
+        .partition(|n| n["pl"].as_array().map(|pl| pl.iter().any(|l| l == law)).unwrap_or(false));
+    if naming.is_empty() {
+        return (Found::NoSubdivision, format!("the notes under {} do not name {}", shown, written));
+    }
+    let n = norm(words);
+    let has = |ns: &[&serde_json::Value]| ns.iter().any(|x| norm(x["t"].as_str().unwrap_or("")).contains(&n));
+    if n.is_empty() || has(&naming) {
+        return (Found::Bears, String::new());
+    }
+    if has(&rest) {
+        return (Found::Elsewhere, format!("the notes under {} say {}, but not where they name {}", shown,
+            text::repr(words), written));
+    }
+    (Found::NotInText, format!("the notes under {} that name {} do not say {}", shown, written, text::repr(words)))
 }
 
 /// A cite checked against the text the project keeps of the place it names.
 pub fn check(place: Option<&Place>, root: &Path, words: &str) -> (Found, String) {
     let unchecked = (Found::Unchecked, String::new());
     let Some(p) = place else { return unchecked };
+    if p.work.noted {
+        return check_noted(p, root, words);
+    }
     let (Some(edition), Some(address), false) = (p.edition, &p.address, p.work.noted) else { return unchecked };
     let Some(kept) = indexed(root, &p.code, &edition.name, &address.section) else { return unchecked };
     let shown = format!("{}@{} {}", p.code, edition.name, address.section);

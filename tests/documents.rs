@@ -206,6 +206,59 @@ fn a_source_names_a_place_in_a_document() {
 }
 
 #[test]
+fn public_laws_are_noted_under_the_section_a_file_says() {
+    let files = Files::new();
+    project(&files);
+    let rules = RULES.replace("document CFR29\n", "document CFR29\ndocument PL 213\n");
+    let program = load(&files, &rules).unwrap_or_else(|e| panic!("{}", e));
+    let under213 = "https://www.govinfo.gov/link/uscode/29/213?type=usc&year=2024&link-type=html";
+    assert_eq!(url(&program, "PL99-150.8(c)"), under213);
+    // the file is still about 207
+    assert_eq!(url(&program, "alone"), "https://www.law.cornell.edu/uscode/text/29/207");
+    let refused = |rules: &str, saying: &str| match load(&files, rules) {
+        Ok(_) => panic!("not refused, expected {:?}:\n{}", saying, rules),
+        Err(e) => matches(&e, saying),
+    };
+    refused("public law\ndocument USC29 207\ndocument PL\n", "document PL says under which section the notes set out the laws");
+    refused("public law\ndocument USC29 207\ndocument PL@2024 213\n", "document PL says under which section");
+}
+
+/// Section 207 of the 2024 edition with the notes under it that name a law the rules cite.
+const NOTED: &str = r#"{"section": "207", "title": "Maximum hours", "paras": [
+ {"c": "(a)", "i": 0, "h": 0, "t": "(a) one and one-half times"}],
+ "notes": [
+ {"h": "Effective Date of 1985 Amendment", "pl": ["99-150"], "t": "Amendment by Pub. L. 99-150 effective April 15, 1986."},
+ {"h": "Short Title", "pl": ["75-718"], "t": "This chapter may be cited as the Fair Labor Standards Act."}]}"#;
+
+#[test]
+fn check_finds_a_public_law_in_the_notes_that_name_it() {
+    deep(|| {
+        let files = Files::new();
+        project(&files);
+        files.write("documents/USC29/2024/207.json", NOTED);
+        let rules = "public law\ndocument USC29 207\n\nfact f(X) = V\n    attested by X\nrule 207(a)\n    \
+            cites PL99-150 2(a) \"effective April 15, 1986\"\n    cites PL99-150 \"the Fair Labor Standards Act\"\n    \
+            cites PL99-150 \"overtime\"\n    cites PL98-1 \"anything\"\n    p(X) = V\n    when\n        f(X) = V\n";
+        let path = files.write("law.brac", rules);
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let code = bracton::cli::main(&["check".to_string(), path.to_str().unwrap().to_string()], &mut out, &mut err);
+        let out = String::from_utf8(out).unwrap();
+        let lines: Vec<&str> = out.lines().take(3).collect();
+        assert_eq!(lines, [
+            "law.brac:10: the notes under USC29@2024 207 do not name Pub. L. 98-1",
+            "law.brac:8: the notes under USC29@2024 207 say 'the Fair Labor Standards Act', but not where they name Pub. L. 99-150",
+            "law.brac:9: the notes under USC29@2024 207 that name Pub. L. 99-150 do not say 'overtime'",
+        ], "{}", out);
+        assert_eq!(code, 1);
+        // what an editor shows of it: the notes that name it
+        let program = lang::load(&path, None).unwrap_or_else(|e| panic!("{}", e));
+        let place = program.cite_place(&program.rules[0].cites[0]).unwrap();
+        assert_eq!(bracton::cite::provision(&place, &files.dir).unwrap(),
+                   "**Effective Date of 1985 Amendment**\n\nAmendment by Pub. L. 99-150 effective April 15, 1986.");
+    })
+}
+
+#[test]
 fn documents_refused() {
     let files = Files::new();
     project(&files);
@@ -286,13 +339,15 @@ fn check_sets_each_cite_beside_the_text_kept() {
             "law.brac:9: USC29@2024 207 says 'one and one-half', but not at (b)",
             "law.brac:11: USC29@2024 207 does not say 'double time' in the text kept of it",
             "law.brac:12: USC29@2024 213 is not kept in documents",
+            "law.brac:16: the notes under USC29@2024 207 are not kept in documents",
+            "law.brac:17: the notes under USC29@2024 207 are not kept in documents",
             "10 cites in 1 files:",
             "       1 found where they cite",
             "       1 cite a subdivision the section does not have",
             "       1 quote words found in the section, not at the subdivision cited",
             "       1 quote words not in the section's text as kept (a table or a note, perhaps)",
-            "       1 cite a section whose text is not kept in documents/",
-            "       5 cite what no text is kept of: a public law, another edition, a whole document",
+            "       3 cite a section whose text is not kept in documents/",
+            "       3 cite what no text is kept of: another edition, another document, a whole document",
         ], "{}", out);
     })
 }

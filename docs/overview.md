@@ -179,14 +179,17 @@ U.S.C. Sec. 166"`.
 a paragraph at a time, each with the subdivision it is in: written from the printed code by
 `cargo run --release -p site-build -- --index`, and compared with it by `--index --check`.
 Sections the printed chapters do not hold, such as those Washington's rules and the facts'
-`defined in` lines name, are read from govinfo's page for the section. `bracton check rules` sets
-every cite beside that text: of 4,375 (rules', declarations' and `defined in`), 3,836 are found
-where they cite, 7 elsewhere in the section, 146 not in the text kept (most quote tables and notes
-it does not keep yet), and 386 cite what no text is kept of (public laws, other editions, WAC,
-Seattle). It fails only on a subdivision or a section the text does not have; none does. It found
-one: section 25C(f)(3) still points at 48(a)(4)(C), which the Inflation Reduction Act struck, so the
-fact it defines is now `defined in USC26@2014 48(a)(4)(C)`. In an editor, a cite shows the text on
-hover.
+`defined in` lines name, are read from govinfo's page for the section; and the notes under a
+section whose public laws the rules cite are kept, each with the laws it names. `bracton check
+rules` sets every cite beside that text: of 4,375 (rules', declarations' and `defined in`), 4,204
+are found where they cite, the 342 of public laws among them, 7 elsewhere in the section, 146 not
+in the text kept (most quote tables it does not keep), and 18 cite what no text is kept of (other
+editions, WAC, CFR, Seattle). It fails only on a subdivision, a section or a note the text does not
+have; none does. It found two things: section 25C(f)(3) still points at 48(a)(4)(C), which the
+Inflation Reduction Act struck, so the fact it defines is now `defined in USC26@2014 48(a)(4)(C)`;
+and seven files' public laws are set out under section 38 or 62, not their own, which they now say
+with `document PL 38` (the site read this from `encoded.json` before). In an editor, a cite shows
+the text on hover.
 
 ## Title 26, from the start
 

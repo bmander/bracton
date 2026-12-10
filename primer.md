@@ -1047,13 +1047,16 @@ section or chapter the place is in is used before `link`.
 A family of documents is one file whose `family` is a pattern for what follows its code in each
 member's: `documents/PL.toml` with `family = '\d+-\d+'` makes `PL114-113` a document. With
 `noted = true`, a member is published as set out in the notes of the section the citing file is
-about, and needs no editions of its own.
+about, and needs no editions of its own. Where the notes of another section set them out, the file
+says which, naming the family by its own code: `document PL 38`.
 
 What a section says may be kept beside its document, one file to a section and edition:
 `documents/USC26/2024/62.json` is section 62 of the 2024 edition, its paragraphs each with the
 subdivision it is in (`"c": "(a)(2)(B)"`), its depth, whether it is a heading, and its text. These
 are written from the printed code, not by hand (`cargo run --release -p site-build -- --index`;
-with `--check`, compared instead), and only for the sections the rules cite. With them,
+with `--check`, compared instead), and only for the sections the rules cite. A section under whose
+notes the rules cite public laws keeps those notes too, each with its heading, the laws it names
+(`"pl": ["115-97"]`) and its text; a cite of `PL115-97` is found in a note that names it. With them,
 `bracton check` sets each cite beside the text, an editor shows it on hover, and a cite of a
 subdivision the section does not have, or of words found elsewhere in it, is a warning.
 
