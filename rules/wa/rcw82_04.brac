@@ -217,11 +217,47 @@ fact bo_surcharge_exempt_income(Business, Year) = Amount
     attested by Business
     otherwise $0
 
-fact bo_matc_eligible_credit(Business, Year) = Amount
-    "multiple activities tax credit eligible under RCW 82.04.440(2)-(4) for manufacturing/extracting taxes paid on products also sold in Washington or gross receipts taxes paid to another state"
-    asks "How much multiple activities tax credit (RCW 82.04.440) is {Business} eligible for in {Year}?" or "None"
+fact bo_matc_sold_measure(Business, Year, BoActivity) = Amount
+    "taxable selling measure of products sold in Washington under RCW 82.04.250 or 82.04.270 that were also manufactured or extracted (RCW 82.04.440(2))"
+    asks "For {Business}'s {BoActivity} sales in {Year}, what taxable selling amount was for products also manufactured or extracted?" or "None"
     attested by Business
-    defined in 82.04.440(2)
+fact bo_matc_wa_mfg_for_sale(Business, Year, BoActivity) = Amount
+    "Washington manufacturing taxable measure (RCW 82.04.240) of products sold in Washington under this selling classification (RCW 82.04.440(2)(a))"
+    asks "What Washington manufacturing taxable amount applies to {Business}'s {BoActivity} sales in {Year}?" or "None"
+    attested by Business
+    otherwise $0
+fact bo_matc_wa_ext_for_sale(Business, Year, BoActivity) = Amount
+    "Washington extracting taxable measure (RCW 82.04.230) of products or ingredients of products sold in Washington under this selling classification (RCW 82.04.440(2)(b))"
+    asks "What Washington extracting taxable amount applies to {Business}'s {BoActivity} sales (or their ingredients) in {Year}?" or "None"
+    attested by Business
+    otherwise $0
+fact bo_matc_other_state_prod_tax_for_sale(Business, Year, BoActivity) = Amount
+    "qualifying manufacturing or extracting gross receipts taxes paid to another state on products sold in Washington under this selling classification (RCW 82.04.440(2), (5)(a)-(d))"
+    asks "How much qualifying out-of-state manufacturing or extracting gross receipts tax did {Business} pay on products sold under {BoActivity} in {Year}?" or "None"
+    attested by Business
+    otherwise $0
+fact bo_matc_mfg_measure(Business, Year) = Amount
+    "Washington manufacturing taxable measure (RCW 82.04.240) of products manufactured using extracted ingredients (RCW 82.04.440(3))"
+    asks "What Washington manufacturing taxable amount in {Year} was for products manufactured by {Business} using extracted ingredients?" or "None"
+    attested by Business
+fact bo_matc_wa_ext_for_mfg(Business, Year) = Amount
+    "Washington extracting taxable measure (RCW 82.04.230) of ingredients used in products manufactured in Washington (RCW 82.04.440(3))"
+    asks "What Washington extracting taxable amount in {Year} was for ingredients of products manufactured by {Business} in Washington?" or "None"
+    attested by Business
+    otherwise $0
+fact bo_matc_other_state_ext_tax_for_mfg(Business, Year) = Amount
+    "qualifying extracting gross receipts taxes paid to another state on ingredients of products manufactured in Washington (RCW 82.04.440(3), (5)(a)-(b), (d))"
+    asks "How much qualifying out-of-state extracting gross receipts tax did {Business} pay on ingredients manufactured in Washington in {Year}?" or "None"
+    attested by Business
+    otherwise $0
+fact bo_matc_other_state_measure(Business, Year, BoActivity) = Amount
+    "Washington extracting (RCW 82.04.230) or manufacturing (RCW 82.04.240) taxable measure of products subject to qualifying out-of-state selling or manufacturing gross receipts taxes (RCW 82.04.440(4))"
+    asks "What Washington {BoActivity} taxable amount in {Year} was for products on which {Business} paid qualifying out-of-state gross receipts or manufacturing taxes?" or "None"
+    attested by Business
+fact bo_matc_other_state_tax(Business, Year, BoActivity) = Amount
+    "qualifying gross receipts taxes paid to another state on sales of WA-extracted/manufactured products, manufacturing using WA-extracted ingredients, or manufacturing completed in another state (RCW 82.04.440(4)(i)-(iii), (5)(a)-(c))"
+    asks "How much qualifying out-of-state gross receipts or manufacturing tax did {Business} pay on WA {BoActivity} products in {Year}?" or "None"
+    attested by Business
 fact bo_reporting_months(Business, Year) = Months
     "number of months in the reporting period under RCW 82.32.045 (1 for monthly, 3 for quarterly, 12 for annual; defaults to 12)"
     asks "How many months are in {Business}'s reporting period for {Year} (1, 3, or 12)?" or "12"
@@ -258,8 +294,22 @@ term bo_high_grossing_surcharge(Business, Year) = Amount otherwise $0
     "0.5% surcharge on Washington taxable income over $250,000,000 under RCW 82.04.288 (2026-2029)"
 term bo_tax_before_credits(Business, Year) = Amount
     "total Washington B&O tax and surcharges before credits"
+term bo_matc_wa_mfg_tax_for_sale(Business, Year, BoActivity) = Amount otherwise $0
+    "Washington manufacturing B&O tax attributable to products sold under a WA selling classification (RCW 82.04.440(2)(a))"
+term bo_matc_wa_ext_tax_for_sale(Business, Year, BoActivity) = Amount otherwise $0
+    "Washington extracting B&O tax attributable to products or ingredients sold under a WA selling classification (RCW 82.04.440(2)(b))"
+term bo_matc_selling_credit(Business, Year, BoActivity) = Amount
+    "multiple activities tax credit against a WA selling classification for manufacturing and extracting taxes paid (RCW 82.04.440(2))"
+term bo_matc_wa_ext_tax_for_mfg(Business, Year) = Amount otherwise $0
+    "Washington extracting B&O tax attributable to ingredients of products manufactured in WA (RCW 82.04.440(3))"
+term bo_matc_mfg_credit(Business, Year) = Amount otherwise $0
+    "multiple activities tax credit against WA manufacturing tax for extracting taxes paid on ingredients (RCW 82.04.440(3))"
+term bo_matc_external_credit(Business, Year, BoActivity) = Amount otherwise $0
+    "multiple activities tax credit against WA extracting or manufacturing tax for qualifying out-of-state taxes paid (RCW 82.04.440(4))"
+term bo_matc_mfg_total_credit(Business, Year) = Amount otherwise $0
+    "combined multiple activities tax credit against WA manufacturing tax under RCW 82.04.440(3)-(4), capped at WA manufacturing tax"
 term bo_matc_credit(Business, Year) = Amount otherwise $0
-    "multiple activities tax credit allowed under RCW 82.04.440, capped at tax before credits"
+    "total multiple activities tax credit allowed under RCW 82.04.440(2)-(4)"
 term bo_small_business_schedule(Business, Year) = CreditSchedule
     "which maximum small business credit applies: service-type activities at least 50 percent of the taxable amount, or not (RCW 82.04.4451(1))"
 term bo_small_business_max_credit(Business, Year) = Amount
@@ -591,15 +641,104 @@ rule 82.04.220-total-before-credits "total B&O tax across all classifications pl
         bo_workforce_surcharge(B, Y) = WfSur
         bo_high_grossing_surcharge(B, Y) = HighSur
 
-# ---- multiple activities tax credit (RCW 82.04.440)
+# ---- multiple activities tax credit (RCW 82.04.440(2)-(5))
 
-rule 82.04.440(2)-credit "multiple activities tax credit capped at B&O tax before credits"
+rule 82.04.440(2)(a)-wa-mfg "WA manufacturing B&O tax paid on products also sold in WA"
+    cites 82.04.440(2) "manufacturing taxes paid with respect to the manufacturing of products so sold in this state"
+    cites 82.04.440(5)(c) """Manufacturing tax"" means a gross receipts tax imposed on the act or privilege of engaging in business as a manufacturer"
+    bo_matc_wa_mfg_tax_for_sale(B, Y, Act) = min(MfgTax, cents(min(MfgTaxable, MfgMeas) * MfgRate))
+    when
+        bo_matc_wa_mfg_for_sale(B, Y, Act) = MfgMeas
+        MfgMeas > $0
+        bo_taxable_amount(B, Y, :manufacturing) = MfgTaxable
+        bo_activity_rate(B, Y, :manufacturing) = MfgRate
+        bo_activity_tax(B, Y, :manufacturing) = MfgTax
+
+rule 82.04.440(2)(b)-wa-ext "WA extracting B&O tax paid on products or ingredients also sold in WA"
+    cites 82.04.440(2) "extracting taxes paid with respect to the extracting of products so sold in this state or ingredients of products so sold in this state"
+    cites 82.04.440(5)(d) """Extracting tax"" means a gross receipts tax imposed on the act or privilege of engaging in business as an extractor"
+    bo_matc_wa_ext_tax_for_sale(B, Y, Act) = min(ExtTax, cents(min(ExtTaxable, ExtMeas) * ExtRate))
+    when
+        bo_matc_wa_ext_for_sale(B, Y, Act) = ExtMeas
+        ExtMeas > $0
+        bo_taxable_amount(B, Y, :extracting) = ExtTaxable
+        bo_activity_rate(B, Y, :extracting) = ExtRate
+        bo_activity_tax(B, Y, :extracting) = ExtTax
+
+rule 82.04.440(2)-selling "credit against WA selling tax (retailing/wholesaling) for manufacturing and extracting taxes paid (including extracting taxes also credited under (3)), capped at selling tax on those products"
+    cites 82.04.440(2) "Extracting taxes taken as credit under subsection (3) of this section may also be taken under this subsection, if otherwise allowable under this subsection. The amount of the credit may not exceed the tax liability arising under this chapter with respect to the sale of those products."
+    cites 82.04.440(5)(c) "similar gross receipts taxes paid to other states."
+    bo_matc_selling_credit(B, Y, Act) = min(SellTaxCap, WaMfg + WaExt + OtherTax)
+    when
+        bo_matc_sold_measure(B, Y, Act) = SoldMeas
+        Act = one of (:retailing, :retailing_interstate_carrier, :retailing_faa_repair, :wholesaling)
+        SoldMeas > $0
+        bo_taxable_amount(B, Y, Act) = SellTaxable
+        bo_activity_rate(B, Y, Act) = SellRate
+        bo_activity_tax(B, Y, Act) = SellTax
+        SellTaxCap = min(SellTax, cents(min(SellTaxable, SoldMeas) * SellRate))
+        bo_matc_wa_mfg_tax_for_sale(B, Y, Act) = WaMfg
+        bo_matc_wa_ext_tax_for_sale(B, Y, Act) = WaExt
+        bo_matc_other_state_prod_tax_for_sale(B, Y, Act) = OtherTax
+        WaMfg + WaExt + OtherTax > $0
+
+rule 82.04.440(3)-wa-ext "WA extracting B&O tax paid on ingredients of products manufactured in WA"
+    cites 82.04.440(3) "are allowed a credit against those taxes for any extracting taxes paid with respect to extracting the ingredients of the products so manufactured in this state."
+    bo_matc_wa_ext_tax_for_mfg(B, Y) = min(ExtTax, cents(min(ExtTaxable, ExtMeas) * ExtRate))
+    when
+        bo_matc_wa_ext_for_mfg(B, Y) = ExtMeas
+        ExtMeas > $0
+        bo_taxable_amount(B, Y, :extracting) = ExtTaxable
+        bo_activity_rate(B, Y, :extracting) = ExtRate
+        bo_activity_tax(B, Y, :extracting) = ExtTax
+
+rule 82.04.440(3)-mfg "credit against WA manufacturing tax for extracting taxes paid on ingredients, capped at manufacturing tax on those products"
+    cites 82.04.440(3) "The amount of the credit may not exceed the tax liability arising under this chapter with respect to the manufacturing of those products."
+    bo_matc_mfg_credit(B, Y) = min(MfgTaxCap, WaExt + OtherExt)
+    when
+        bo_matc_mfg_measure(B, Y) = MfgMeas
+        MfgMeas > $0
+        bo_taxable_amount(B, Y, :manufacturing) = MfgTaxable
+        bo_activity_rate(B, Y, :manufacturing) = MfgRate
+        bo_activity_tax(B, Y, :manufacturing) = MfgTax
+        MfgTaxCap = min(MfgTax, cents(min(MfgTaxable, MfgMeas) * MfgRate))
+        bo_matc_wa_ext_tax_for_mfg(B, Y) = WaExt
+        bo_matc_other_state_ext_tax_for_mfg(B, Y) = OtherExt
+        WaExt + OtherExt > $0
+
+rule 82.04.440(4)-external "credit against WA extracting or manufacturing tax for qualifying out-of-state selling or manufacturing gross receipts taxes, capped at WA extracting/manufacturing tax on those products"
+    cites 82.04.440(4) "with respect to extracting or manufacturing products in this state are allowed a credit against those taxes for any (i) gross receipts taxes paid to another state with respect to the sales of the products so extracted or manufactured in this state"
+    cites 82.04.440(4) "The amount of the credit may not exceed the tax liability arising under this chapter with respect to the extraction or manufacturing of those products."
+    bo_matc_external_credit(B, Y, Act) = min(ProdTaxCap, OtherTax)
+    when
+        bo_matc_other_state_measure(B, Y, Act) = Meas
+        Act = one of (:extracting, :manufacturing)
+        Meas > $0
+        bo_matc_other_state_tax(B, Y, Act) = OtherTax
+        OtherTax > $0
+        bo_taxable_amount(B, Y, Act) = ProdTaxable
+        bo_activity_rate(B, Y, Act) = ProdRate
+        bo_activity_tax(B, Y, Act) = ProdTax
+        ProdTaxCap = min(ProdTax, cents(min(ProdTaxable, Meas) * ProdRate))
+
+rule 82.04.440(3)-(4)-mfg-cap "combined subsection (3) and (4) credits against WA manufacturing cannot exceed WA manufacturing tax"
+    cites 82.04.440(3) "The amount of the credit may not exceed the tax liability arising under this chapter with respect to the manufacturing of those products."
+    bo_matc_mfg_total_credit(B, Y) = min(MfgTax, MfgInt + MfgExt)
+    when
+        bo_activity_tax(B, Y, :manufacturing) = MfgTax
+        bo_matc_mfg_credit(B, Y) = MfgInt
+        bo_matc_external_credit(B, Y, :manufacturing) = MfgExt
+        MfgInt + MfgExt > $0
+
+rule 82.04.440-total "total multiple activities tax credit across subsections (2), (3), and (4), capped at B&O tax before credits"
     cites 82.04.440(2) "The amount of the credit may not exceed the tax liability arising under this chapter with respect to the sale of those products."
-    bo_matc_credit(B, Y) = min(BeforeCredits, Eligible)
+    bo_matc_credit(B, Y) = min(BeforeCredits, Selling + MfgTotal + ExtExternal)
     when
         bo_tax_before_credits(B, Y) = BeforeCredits
-        bo_matc_eligible_credit(B, Y) = Eligible
-        Eligible > $0
+        Selling = sum of bo_matc_selling_credit(B, Y, _)
+        bo_matc_mfg_total_credit(B, Y) = MfgTotal
+        bo_matc_external_credit(B, Y, :extracting) = ExtExternal
+        Selling + MfgTotal + ExtExternal > $0
 
 # ---- small business B&O tax credit (RCW 82.04.4451)
 

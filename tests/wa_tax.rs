@@ -65,7 +65,9 @@ event wa_domiciled(bob, 2028) on 2029-04-15 attested by bob
 event wa_abode_outside_state(bob, 2028) on 2029-04-15 attested by bob
 event wa_days_present(bob, 2028) = 20 on 2029-04-15 attested by bob
 event federal_agi(bob, 2028) = $2,000,000 on 2029-04-15 attested by bob
-event wa_nonresident_base_income(bob, 2028) = $1,000,000 on 2029-04-15 attested by bob
+event nr_employment_compensation(bob, 2028) = $2,000,000 on 2029-04-15 attested by bob
+event nr_wa_work_days(bob, 2028) = 100 on 2029-04-15 attested by bob
+event nr_total_work_days(bob, 2028) = 200 on 2029-04-15 attested by bob
 
 # carol: not domiciled in WA, has WA abode, present 200 days -> resident under (8)(a)(ii)
 event wa_taxpayer_kind(carol) = :natural_person on 2029-04-15 attested by carol
@@ -100,9 +102,10 @@ event wa_taxpayer_kind(nongrantor_trust) = :trust on 2029-04-15 attested by nong
 event wa_taxpayer_kind(dec_estate) = :estate on 2029-04-15 attested by dec_estate
 event wa_taxpayer_kind(pte_nonelect) = :pass_through_entity on 2029-04-15 attested by pte_nonelect
 
-# Pass-through entity electing RCW 82A.04.520 tax for 2028 -> unencoded (2027 still $0)
+# Pass-through entity electing RCW 82A.04.520 tax for 2028 -> 9.90% of electing taxable income (2027 still $0)
 event wa_taxpayer_kind(pte_elect) = :pass_through_entity on 2029-04-15 attested by pte_elect
 event wa_pte_electing(pte_elect, 2028) on 2028-06-01 attested by pte_elect
+event pte_resident_distributive_share(pte_elect, 2028) = $1,000,000 on 2029-03-15 attested by pte_elect
 "#);
     assert!(holds(&mut m, "wa_individual_82a", &[s("couple")]));
     assert_eq!(value(&mut m, "wa_standard_deduction", &[s("couple"), int(2028)]), Holds::Value(usd("1000000")));
@@ -115,7 +118,8 @@ event wa_pte_electing(pte_elect, 2028) on 2028-06-01 attested by pte_elect
 
     assert!(!holds(&mut m, "wa_individual_82a", &[s("pte_elect")]));
     assert!(holds(&mut m, "wa_electing_pte", &[s("pte_elect"), int(2028)]));
-    assert_eq!(value(&mut m, "wa_income_tax", &[s("pte_elect"), int(2028)]), Holds::Undecided);
+    assert_eq!(value(&mut m, "wa_pte_taxable_income", &[s("pte_elect"), int(2028)]), Holds::Value(usd("1000000")));
+    assert_eq!(value(&mut m, "wa_income_tax", &[s("pte_elect"), int(2028)]), Holds::Value(usd("99000")));
     assert_eq!(value(&mut m, "wa_income_tax", &[s("pte_elect"), int(2027)]), Holds::Value(usd("0")));
 
     // Interactive interview: starting with no facts asks wa_taxpayer_kind first;
@@ -643,13 +647,123 @@ event rst_tradein_value(boat) = $40,000 on 2026-07-01 attested by boat
 # 2025 WFTC phaseout: MFJ, 3 children, $66,675 income -> $1,330 - $798 = $532
 event wftc_wa_days(chen, 2025) = 200 on 2026-02-15 attested by chen
 event wftc_filed_federal_return(chen, 2025) on 2026-02-15 attested by chen
-event wftc_eitc_eligible_status(chen, 2025) on 2026-02-15 attested by chen
 event wftc_filing_status(chen, 2025) = married_joint on 2026-02-15 attested by chen
 event wftc_qualifying_children(chen, 2025) = 3 on 2026-02-15 attested by chen
 event wftc_earned_income(chen, 2025) = $66,675 on 2026-02-15 attested by chen
 "#);
     assert_eq!(value(&mut m, "wa_retail_sales_tax", &[s("boat")]), Holds::Value(usd("4400")));
     assert_eq!(value(&mut m, "wa_working_families_tax_credit", &[s("chen"), int(2025)]), Holds::Value(usd("532")));
+}
+
+#[test]
+fn wa_bo_matc_internal_three_step_and_external() {
+    let mut m = eval(r#"
+ledger test "WA B&O Multiple Activities Tax Credit (RCW 82.04.440(2)-(5))"
+use rules.wa.rcw82_04
+
+# Three-step WA extractor ($400k) -> manufacturer ($1M) -> retailer ($1M, 0.471% = $4,710):
+# Before credits: $1,936 + $4,840 + $4,710 = $11,486
+# (3) Ext-for-Mfg = $1,936; (2) Mfg+Ext-for-Retailing = min($4,710, $4,840 + $1,936) = $4,710
+# Total MATC = $6,646 -> Net B&O = $4,840 (pays highest rate: manufacturing 0.484%)
+event bo_wa_resident_or_domiciled(vert_co, 2026) on 2026-12-31 attested by vert_co
+event bo_gross(vert_co, 2026, extracting) = $400,000 on 2026-12-31 attested by vert_co
+event bo_gross(vert_co, 2026, manufacturing) = $1,000,000 on 2026-12-31 attested by vert_co
+event bo_gross(vert_co, 2026, retailing) = $1,000,000 on 2026-12-31 attested by vert_co
+event bo_matc_mfg_measure(vert_co, 2026) = $1,000,000 on 2026-12-31 attested by vert_co
+event bo_matc_wa_ext_for_mfg(vert_co, 2026) = $400,000 on 2026-12-31 attested by vert_co
+event bo_matc_sold_measure(vert_co, 2026, retailing) = $1,000,000 on 2026-12-31 attested by vert_co
+event bo_matc_wa_mfg_for_sale(vert_co, 2026, retailing) = $1,000,000 on 2026-12-31 attested by vert_co
+event bo_matc_wa_ext_for_sale(vert_co, 2026, retailing) = $400,000 on 2026-12-31 attested by vert_co
+
+# External credit (4)(iii) capped at WA manufacturing tax ($4,840) when other-state tax is $6,000
+event bo_wa_resident_or_domiciled(ext_cap, 2026) on 2026-12-31 attested by ext_cap
+event bo_gross(ext_cap, 2026, manufacturing) = $1,000,000 on 2026-12-31 attested by ext_cap
+event bo_matc_other_state_measure(ext_cap, 2026, manufacturing) = $1,000,000 on 2026-12-31 attested by ext_cap
+event bo_matc_other_state_tax(ext_cap, 2026, manufacturing) = $6,000 on 2026-12-31 attested by ext_cap
+"#);
+    assert_eq!(value(&mut m, "bo_matc_mfg_credit", &[s("vert_co"), int(2026)]), Holds::Value(usd("1936")));
+    assert_eq!(value(&mut m, "bo_matc_selling_credit", &[s("vert_co"), int(2026), s("retailing")]), Holds::Value(usd("4710")));
+    assert_eq!(value(&mut m, "bo_matc_credit", &[s("vert_co"), int(2026)]), Holds::Value(usd("6646")));
+    assert_eq!(value(&mut m, "wa_bo_tax", &[s("vert_co"), int(2026)]), Holds::Value(usd("4840")));
+    assert_eq!(value(&mut m, "bo_matc_external_credit", &[s("ext_cap"), int(2026), s("manufacturing")]), Holds::Value(usd("4840")));
+    assert_eq!(value(&mut m, "wa_bo_tax", &[s("ext_cap"), int(2026)]), Holds::Value(usd("0")));
+}
+
+#[test]
+fn wa_income_tax_nonresident_part_year_and_elective_pte() {
+    let mut m = eval(r#"
+ledger test "WA income tax: nonresident sourcing (82A.04.410-460) and elective PTE (82A.04.520)"
+use rules.wa.rcw82a_04
+
+# Nonresident military pay exclusion (82A.04.410(5)): $1.5M military pay in WA -> $0 WA base
+event wa_taxpayer_kind(colonel) = :natural_person on 2029-04-15 attested by colonel
+event federal_agi(colonel, 2028) = $1,500,000 on 2029-04-15 attested by colonel
+event nr_employment_compensation(colonel, 2028) = $1,500,000 on 2029-04-15 attested by colonel
+event nr_military_wa_pay(colonel, 2028) = $1,500,000 on 2029-04-15 attested by colonel
+event nr_wa_work_days(colonel, 2028) = 250 on 2029-04-15 attested by colonel
+event nr_total_work_days(colonel, 2028) = 250 on 2029-04-15 attested by colonel
+
+# Nonresident student athlete: $1.5M NIL primarily in WA + $500k rev-share (40/100 duty days = $200k)
+# WA base = $1.7M; AGI = $2M -> prorated std ded = $850,000 -> taxable = $850,000 -> 9.9% = $84,150
+event wa_taxpayer_kind(nil_star) = :natural_person on 2029-04-15 attested by nil_star
+event federal_agi(nil_star, 2028) = $2,000,000 on 2029-04-15 attested by nil_star
+event nr_student_athlete_nil_income(nil_star, 2028) = $1,500,000 on 2029-04-15 attested by nil_star
+event nr_student_athlete_nil_primarily_wa(nil_star, 2028) on 2029-04-15 attested by nil_star
+event nr_student_athlete_revshare(nil_star, 2028) = $500,000 on 2029-04-15 attested by nil_star
+event nr_student_athlete_wa_duty_days(nil_star, 2028) = 40 on 2029-04-15 attested by nil_star
+event nr_student_athlete_total_duty_days(nil_star, 2028) = 100 on 2029-04-15 attested by nil_star
+
+# Electing PTE with net loss -> $0
+event wa_taxpayer_kind(loss_llc) = :pass_through_entity on 2028-06-01 attested by loss_llc
+event wa_pte_electing(loss_llc, 2028) on 2028-06-01 attested by loss_llc
+event pte_resident_distributive_share(loss_llc, 2028) = -$200,000 on 2029-03-15 attested by loss_llc
+"#);
+    assert_eq!(value(&mut m, "wa_nonresident_base_income", &[s("colonel"), int(2028)]), Holds::Value(usd("0")));
+    assert_eq!(value(&mut m, "wa_income_tax", &[s("colonel"), int(2028)]), Holds::Value(usd("0")));
+    assert_eq!(value(&mut m, "wa_nonresident_base_income", &[s("nil_star"), int(2028)]), Holds::Value(usd("1700000")));
+    assert_eq!(value(&mut m, "wa_standard_deduction", &[s("nil_star"), int(2028)]), Holds::Value(usd("850000")));
+    assert_eq!(value(&mut m, "wa_income_tax", &[s("nil_star"), int(2028)]), Holds::Value(usd("84150")));
+    assert_eq!(value(&mut m, "wa_income_tax", &[s("loss_llc"), int(2028)]), Holds::Value(usd("0")));
+}
+
+#[test]
+fn wa_wftc_eligibility_itin_mfs_age_investment_and_disqualifiers() {
+    let mut m = eval(r#"
+ledger test "WA WFTC statutory eligibility rules (RCW 82.08.0206(2)(a), (4)(a)(v))"
+use rules.wa.rcw82_08
+
+# Valid ITIN + MFS in 2025, 1 child, $35,000 income, $11,950 investment income (exact limit) -> $660
+event wftc_wa_days(itin_ok, 2025) = 200 on 2026-02-15 attested by itin_ok
+event wftc_filed_federal_return(itin_ok, 2025) on 2026-02-15 attested by itin_ok
+event wftc_uses_itin(itin_ok, 2025) on 2026-02-15 attested by itin_ok
+event wftc_filing_status(itin_ok, 2025) = married_separate on 2026-02-15 attested by itin_ok
+event wftc_qualifying_children(itin_ok, 2025) = 1 on 2026-02-15 attested by itin_ok
+event wftc_earned_income(itin_ok, 2025) = $35,000 on 2026-02-15 attested by itin_ok
+event wftc_investment_income(itin_ok, 2025) = $11,950 on 2026-02-15 attested by itin_ok
+
+# MFJ 0 children where claimant is 22 but spouse is 27 -> qualifies via spouse age -> $335
+event wftc_wa_days(young_couple, 2025) = 365 on 2026-02-15 attested by young_couple
+event wftc_filed_federal_return(young_couple, 2025) on 2026-02-15 attested by young_couple
+event wftc_filing_status(young_couple, 2025) = married_joint on 2026-02-15 attested by young_couple
+event wftc_qualifying_children(young_couple, 2025) = 0 on 2026-02-15 attested by young_couple
+event wftc_birth_date(young_couple) = 2003-04-01 on 2026-02-15 attested by young_couple
+event wftc_spouse_birth_date(young_couple) = 1998-04-01 on 2026-02-15 attested by young_couple
+event wftc_earned_income(young_couple, 2025) = $20,000 on 2026-02-15 attested by young_couple
+
+# Deceased claimant -> disqualified under 82.08.0206(4)(a)(v) -> $0
+event wftc_wa_days(deceased, 2025) = 365 on 2026-02-15 attested by deceased
+event wftc_filed_federal_return(deceased, 2025) on 2026-02-15 attested by deceased
+event wftc_filing_status(deceased, 2025) = single_or_other on 2026-02-15 attested by deceased
+event wftc_qualifying_children(deceased, 2025) = 1 on 2026-02-15 attested by deceased
+event wftc_earned_income(deceased, 2025) = $25,000 on 2026-02-15 attested by deceased
+event wftc_deceased_claimant(deceased, 2025) on 2026-02-15 attested by deceased
+"#);
+    assert!(holds(&mut m, "wftc_eligible", &[s("itin_ok"), int(2025)]));
+    assert_eq!(value(&mut m, "wa_working_families_tax_credit", &[s("itin_ok"), int(2025)]), Holds::Value(usd("660")));
+    assert!(holds(&mut m, "wftc_eligible", &[s("young_couple"), int(2025)]));
+    assert_eq!(value(&mut m, "wa_working_families_tax_credit", &[s("young_couple"), int(2025)]), Holds::Value(usd("335")));
+    assert!(!holds(&mut m, "wftc_eligible", &[s("deceased"), int(2025)]));
+    assert_eq!(value(&mut m, "wa_working_families_tax_credit", &[s("deceased"), int(2025)]), Holds::Value(usd("0")));
 }
 
 #[test]

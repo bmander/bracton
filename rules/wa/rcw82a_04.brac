@@ -6,11 +6,25 @@ public rcw82a_04 "Washington income tax: chapter 82A.04 RCW (Revised Code of Was
 #   - individual status (82A.04.010(4), 82A.04.010(7), 82A.04.030(1), 82A.04.560(4)(a)): a natural
 #     person, or spouses or state registered domestic partners combined as one individual, is an
 #     individual subject to the tax; nonindividuals (corporations, nongrantor trusts, estates, and
-#     non-electing pass-through entities) owe $0, while an electing pass-through entity under
-#     82A.04.520 is left unencoded;
+#     non-electing pass-through entities) owe $0;
+#   - elective pass-through entity tax (82A.04.520): beginning January 1, 2028, an electing
+#     partnership, LLC, or S corporation pays 9.90 percent on its participating resident owners'
+#     entire modified distributive share plus participating nonresident owners' WA-source
+#     distributive share determined under RCW 82A.04.440;
 #   - residency (82A.04.010(8)(a)): domiciled in Washington unless meeting the three-part exception
 #     (no permanent abode in WA, permanent abode outside WA, and <= 30 days in WA), or nondomiciled
-#     with a WA abode and > 183 days in WA;
+#     with a WA abode and > 183 days in WA; part-year residents under 82A.04.450;
+#   - nonresident and part-year resident allocation and apportionment (82A.04.410 through
+#     82A.04.460): employment compensation apportioned by WA work days over total work days
+#     (82A.04.430) with the 5-day de minimis safe harbor (82A.04.410(3), inapplicable to pro
+#     athletes, student athletes, and entertainers) and exclusions for US armed forces pay
+#     (82A.04.410(5)) and qualifying convention/trade-show speakers (82A.04.410(6)); professional
+#     athletic team member duty-day apportionment over $1,000,000 (82A.04.435); student athlete
+#     commercial NIL and institutional revenue-sharing apportionment (82A.04.460); business and
+#     pass-through entity single-sales receipts-factor apportionment (82A.04.420, 82A.04.440(3));
+#     nonapportionable real/tangible/intangible property allocation (82A.04.410(2)(e)-(f),
+#     82A.04.440(5)-(9)); WA wagering income (82A.04.410(2)(g)); and part-year resident income and
+#     pass-through entity day-ratio proration (82A.04.450);
 #   - Washington base income (82A.04.200 through 82A.04.270): federal adjusted gross income modified
 #     for long-term capital gains/losses and chapter 82.87 capital gains, non-Washington municipal
 #     bond interest (IRC sec. 103), deducted net-income and B&O/PUT-credited taxes, pre-2028 and NOL
@@ -20,7 +34,8 @@ public rcw82a_04 "Washington income tax: chapter 82A.04 RCW (Revised Code of Was
 #   - Washington taxable income (82A.04.320 through 82A.04.363): Washington base income plus PTE tax
 #     add-back, less capital construction fund deposits (IRC sec. 7518), 90 percent of Washington
 #     wagering losses (capped at WA wagering income), IRC sec. 280E cannabis expenditures, and the
-#     $1,000,000 standard deduction (prorated for nonresidents by WA base income / federal AGI);
+#     $1,000,000 standard deduction (prorated for nonresidents and part-year residents by WA base
+#     income / federal AGI);
 #   - tax imposed (82A.04.030): beginning January 1, 2028, 9.90 percent of Washington taxable
 #     income ($0 if Washington taxable income is less than or equal to $0);
 #   - nonrefundable credits (82A.04.110 through 82A.04.140): income tax paid to another jurisdiction
@@ -28,15 +43,14 @@ public rcw82a_04 "Washington income tax: chapter 82A.04 RCW (Revised Code of Was
 #     gains tax, and pass-through entity tax payments (reduced by any overlapping 82A.04.110 credit).
 #
 # Not encoded: odd-year inflation indexing of the $1,000,000 standard deduction beginning October
-# 2029 for tax year 2030+ (82A.04.367), detailed nonresident apportionment/sourcing rules
-# (82A.04.410 through 82A.04.460), estimated tax payments (82A.04.510), pass-through entity
-# election tax computation (82A.04.520), and return filing mechanics (82A.04.550,
+# 2029 for tax year 2030+ (82A.04.367), alternative equitable apportionment petitions
+# (82A.04.440(4)), estimated tax payments (82A.04.510), and return filing mechanics (82A.04.550,
 # 82A.04.560(1)-(3), (4)(b)).
 
 link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
 link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=82A.04"
 
-types Taxpayer: party, Year: number, Amount: USD, Days: number, Jurisdiction: symbol,
+types Taxpayer: party, Year: number, Amount: USD, Days: number, Share: number, Jurisdiction: symbol,
     PersonKind: one of (
         :natural_person "a natural person (RCW 82A.04.010(4))",
         :spouses_or_domestic_partners "spouses or state registered domestic partners combined as one individual (RCW 82A.04.560(4)(a))",
@@ -53,9 +67,23 @@ fact wa_taxpayer_kind(Taxpayer) = PersonKind
     asks "What kind of person or entity is {Taxpayer}?"
     attested by Taxpayer
 fact wa_pte_electing(Taxpayer, Year)
-    "the pass-through entity made an annual election under RCW 82A.04.520 to pay the elective pass-through entity tax for the taxable year"
+    "the pass-through entity filed a timely valid annual election on or before June 15th under RCW 82A.04.520(2)(a)-(c) to pay the elective pass-through entity tax for the taxable year"
     asks "Did {Taxpayer} elect to pay the pass-through entity tax under RCW 82A.04.520 for {Year}?" or "No"
     attested by Taxpayer
+fact pte_resident_distributive_share(Taxpayer, Year) = Amount
+    "entire modified distributive share of income, gain, loss, and deduction (including guaranteed payments, separately stated items, and investment income) attributable to participating resident owners (RCW 82A.04.520(3)(a)(i), (b)-(c))"
+    asks "What was {Taxpayer}'s participating resident owners' modified distributive share for {Year}?" or "None"
+    attested by Taxpayer
+    otherwise $0
+fact pte_nonresident_apportionable_share(Taxpayer, Year) = Amount
+    "participating nonresident owners' modified distributive share of apportionable business income subject to RCW 82A.04.440(3) receipts-factor apportionment (RCW 82A.04.520(3)(a)(ii), (7)(f))"
+    asks "What was {Taxpayer}'s participating nonresident owners' apportionable distributive share for {Year}?" or "None"
+    attested by Taxpayer
+fact pte_nonresident_wa_nonapportionable_share(Taxpayer, Year) = Amount
+    "participating nonresident owners' modified distributive share of nonapportionable income allocated to Washington under RCW 82A.04.440(5)-(9) (RCW 82A.04.520(3)(a)(ii), (7)(f))"
+    asks "What was {Taxpayer}'s participating nonresident owners' WA-allocated nonapportionable distributive share for {Year}?" or "None"
+    attested by Taxpayer
+    otherwise $0
 fact wa_domiciled(Taxpayer, Year)
     "the individual is domiciled in Washington during the taxable year (RCW 82A.04.010(8)(a)(i))"
     asks "Was {Taxpayer} domiciled in Washington during {Year}?" or "No"
@@ -72,16 +100,137 @@ fact wa_days_present(Taxpayer, Year) = Days
     "aggregate calendar days (or portions of calendar days) spent in Washington during the taxable year (RCW 82A.04.010(8))"
     asks "How many days was {Taxpayer} physically present in Washington during {Year}?" or "None"
     attested by Taxpayer
+fact wa_part_year_resident(Taxpayer, Year)
+    "the individual was a Washington resident for part of the taxable year and a nonresident for the remainder (RCW 82A.04.450)"
+    asks "Was {Taxpayer} a part-year Washington resident during {Year}?" or "No"
+    attested by Taxpayer
 
 fact federal_agi(Taxpayer, Year) = Amount
     "federal adjusted gross income for the taxable year (RCW 82A.04.010(3))"
     asks "What was {Taxpayer}'s federal adjusted gross income for {Year}?"
     attested by Taxpayer
-fact wa_nonresident_base_income(Taxpayer, Year) = Amount
-    "for a nonresident or part-year resident, Washington-allocated base income before chapter 82A.04.320-360 deductions (RCW 82A.04.410-460)"
-    asks "What was {Taxpayer}'s Washington-source base income for {Year}?" or "None"
+
+# ---- nonresident & part-year resident sourcing inputs (RCW 82A.04.410 through 82A.04.460)
+
+fact nr_employment_compensation(Taxpayer, Year) = Amount
+    "nonresident wages, salaries, commissions, and other employment remuneration for services performed in whole or in part in Washington (RCW 82A.04.430)"
+    asks "What total employment compensation did {Taxpayer} earn from employment performed in whole or in part in Washington during {Year}?" or "None"
     attested by Taxpayer
-    defined in 82A.04.410
+fact nr_military_wa_pay(Taxpayer, Year) = Amount
+    "compensation paid by the United States for armed forces service performed in Washington by a nonresident, excluded from WA-source income (RCW 82A.04.410(5))"
+    asks "How much of that compensation was U.S. armed forces pay excluded under RCW 82A.04.410(5)?" or "None"
+    attested by Taxpayer
+    otherwise $0
+fact nr_convention_speaker_excluded(Taxpayer, Year) = Amount
+    "income earned as a keynote speaker, panelist, presenter, or moderator at a WA convention/trade show excluded under RCW 82.32.531 (RCW 82A.04.410(6))"
+    asks "How much of that compensation was excluded convention or trade-show speaker income under RCW 82A.04.410(6)?" or "None"
+    attested by Taxpayer
+    otherwise $0
+fact nr_wa_work_days(Taxpayer, Year) = Days
+    "days worked in Washington during the taxable year (RCW 82A.04.410(3), 82A.04.430(2))"
+    asks "How many days did {Taxpayer} work in Washington during {Year}?" or "None"
+    attested by Taxpayer
+fact nr_total_work_days(Taxpayer, Year) = Days
+    "total days worked both within and outside Washington during the taxable year (RCW 82A.04.430(2))"
+    asks "How many total days did {Taxpayer} work everywhere during {Year}?" or "None"
+    attested by Taxpayer
+fact nr_entertainer(Taxpayer, Year)
+    "the nonresident individual is a nonresident entertainer excluded from the 5-day de minimis rule (RCW 82A.04.410(3))"
+    asks "Is {Taxpayer} a nonresident entertainer excluded from the 5-day service safe harbor in {Year}?" or "No"
+    attested by Taxpayer
+fact nr_pro_athlete_compensation(Taxpayer, Year) = Amount
+    "total compensation included in federal AGI paid to a nonresident member of a professional athletic team (RCW 82A.04.435(4)(a), (c))"
+    asks "What total compensation did {Taxpayer} receive as a member of a professional athletic team in {Year}?" or "None"
+    attested by Taxpayer
+fact nr_pro_athlete_wa_duty_days(Taxpayer, Year) = Days
+    "duty days within Washington during the tax year for a professional athletic team member (RCW 82A.04.435(2)(a), (4)(b))"
+    asks "How many duty days did {Taxpayer} spend in Washington during {Year}?" or "None"
+    attested by Taxpayer
+fact nr_pro_athlete_total_duty_days(Taxpayer, Year) = Days
+    "total duty days spent both within and outside Washington during the tax year (RCW 82A.04.435(2)(a), (4)(b))"
+    asks "How many total duty days did {Taxpayer} have everywhere during {Year}?" or "None"
+    attested by Taxpayer
+fact nr_student_athlete_nil_income(Taxpayer, Year) = Amount
+    "nonresident student athlete income derived from commercial use of name, image, or likeness (RCW 82A.04.460(1))"
+    asks "How much commercial name, image, or likeness (NIL) income did {Taxpayer} earn as a nonresident student athlete in {Year}?" or "None"
+    attested by Taxpayer
+fact nr_student_athlete_nil_primarily_wa(Taxpayer, Year)
+    "publicity services related to commercial use of the student athlete's NIL primarily occur in Washington (RCW 82A.04.460(1))"
+    asks "Did {Taxpayer}'s NIL publicity services primarily occur in Washington in {Year}?" or "No"
+    attested by Taxpayer
+fact nr_student_athlete_revshare(Taxpayer, Year) = Amount
+    "payments by an institution of higher education representing a percentage of institutional athletic revenues (RCW 82A.04.460(2))"
+    asks "How much institutional athletic revenue-sharing pay did {Taxpayer} receive in {Year}?" or "None"
+    attested by Taxpayer
+fact nr_student_athlete_wa_duty_days(Taxpayer, Year) = Days
+    "duty days in Washington for student athlete institutional revenue-sharing apportionment (RCW 82A.04.460(2))"
+    asks "How many athletic duty days did {Taxpayer} have in Washington in {Year}?" or "None"
+    attested by Taxpayer
+fact nr_student_athlete_total_duty_days(Taxpayer, Year) = Days
+    "total duty days everywhere for student athlete institutional revenue-sharing apportionment (RCW 82A.04.460(2))"
+    asks "How many total athletic duty days did {Taxpayer} have everywhere in {Year}?" or "None"
+    attested by Taxpayer
+fact wa_apportionment_wa_receipts(Taxpayer, Year) = Amount
+    "total Washington receipts during the tax period under RCW 82A.04.440(3)(a)-(c)"
+    asks "What were {Taxpayer}'s total Washington receipts for {Year} under RCW 82A.04.440(3)?" or "None"
+    attested by Taxpayer
+fact wa_apportionment_total_receipts(Taxpayer, Year) = Amount
+    "total receipts everywhere during the tax period, excluding throwout, excluded intangible sales, and hedging/cash/securities receipts (RCW 82A.04.440(3)(d), (10)(d))"
+    asks "What were {Taxpayer}'s total apportionable receipts everywhere for {Year}?" or "None"
+    attested by Taxpayer
+fact nr_apportionable_business_income(Taxpayer, Year) = Amount
+    "nonresident apportionable income from a business, trade, or profession carried on in WA, including distributive share from a pass-through entity (RCW 82A.04.420, 82A.04.440(2)-(3))"
+    asks "What apportionable business or pass-through entity income did {Taxpayer} have for {Year}?" or "None"
+    attested by Taxpayer
+fact nr_wa_real_property_income(Taxpayer, Year) = Amount
+    "net rents, royalties, short-term gains/losses, and other amounts attributable to real property located in Washington (RCW 82A.04.410(2)(e), 82A.04.440(6)(a), (7)(a))"
+    asks "What net income from Washington real property did {Taxpayer} have in {Year}?" or "None"
+    attested by Taxpayer
+    otherwise $0
+fact nr_tpp_rent_royalty(Taxpayer, Year) = Amount
+    "net rents and royalties from tangible personal property utilized in Washington (RCW 82A.04.440(6)(b)-(c))"
+    asks "What net rents or royalties from tangible personal property utilized in Washington did {Taxpayer} receive in {Year}?" or "None"
+    attested by Taxpayer
+fact nr_tpp_wa_days(Taxpayer, Year) = Days
+    "days of physical location of rented/licensed tangible personal property in Washington during rental or royalty periods (RCW 82A.04.440(6)(c))"
+    asks "For how many days during rental/royalty periods was that tangible personal property physically located in Washington in {Year}?" or "None"
+    attested by Taxpayer
+fact nr_tpp_total_days(Taxpayer, Year) = Days
+    "total days of physical location of rented/licensed tangible personal property everywhere during rental or royalty periods (RCW 82A.04.440(6)(c))"
+    asks "For how many total days during rental/royalty periods was that tangible personal property physically located everywhere in {Year}?" or "None"
+    attested by Taxpayer
+fact nr_wa_tpp_stcg(Taxpayer, Year) = Amount
+    "short-term capital gains/losses from sales of tangible personal property with WA situs at sale, or with WA commercial domicile when not taxable in the situs state (RCW 82A.04.410(2)(e), 82A.04.440(7)(b))"
+    asks "What short-term gain or loss from Washington-situs tangible personal property did {Taxpayer} have in {Year}?" or "None"
+    attested by Taxpayer
+    otherwise $0
+fact nr_wa_intangible_income(Taxpayer, Year) = Amount
+    "income from intangible personal property employed in a WA business, patent/copyright royalties utilized in WA, or interest/dividends/intangible STCG with WA commercial domicile (RCW 82A.04.410(2)(f), 82A.04.440(7)(c), (8)-(9))"
+    asks "What Washington-allocated intangible property income did {Taxpayer} have in {Year}?" or "None"
+    attested by Taxpayer
+    otherwise $0
+fact part_year_resident_period_income(Taxpayer, Year) = Amount
+    "for a part-year resident, entire modified adjusted gross income (excluding PTE items prorated under RCW 82A.04.450(2)) for the portion of the year as a WA resident (RCW 82A.04.450(1)(a))"
+    asks "What was {Taxpayer}'s entire modified income during the portion of {Year} spent as a Washington resident?" or "None"
+    attested by Taxpayer
+    otherwise $0
+fact part_year_pte_total_item(Taxpayer, Year) = Amount
+    "total federal AGI amount of pass-through entity items for a part-year resident (RCW 82A.04.450(2)(a))"
+    asks "What was {Taxpayer}'s total pass-through entity income item included in federal AGI for {Year}?" or "None"
+    attested by Taxpayer
+fact part_year_pte_wa_item(Taxpayer, Year) = Amount
+    "Washington-source portion of a part-year resident's pass-through entity items determined under RCW 82A.04.430-440 and 82A.04.460 (RCW 82A.04.450(2)(b))"
+    asks "What portion of that pass-through entity item was Washington-source income for {Year}?" or "None"
+    attested by Taxpayer
+    otherwise $0
+fact part_year_resident_days(Taxpayer, Year) = Days
+    "number of days a part-year resident was a Washington resident during the pass-through entity's tax year (RCW 82A.04.450(2)(a))"
+    asks "For how many days during the entity's {Year} tax year was {Taxpayer} a Washington resident?" or "None"
+    attested by Taxpayer
+fact part_year_entity_year_days(Taxpayer, Year) = Days
+    "total number of days in the pass-through entity's tax year (RCW 82A.04.450(2))"
+    asks "How many total days were in the pass-through entity's {Year} tax year?" or "None"
+    attested by Taxpayer
 fact federal_ltcg_in_agi(Taxpayer, Year) = Amount
     "long-term capital gains included in computing federal adjusted gross income (RCW 82A.04.210(1))"
     asks "How much long-term capital gain was included in {Taxpayer}'s {Year} federal AGI?" or "None"
@@ -154,9 +303,10 @@ fact capital_construction_fund_deposit(Taxpayer, Year) = Amount
     attested by Taxpayer
     otherwise $0
 fact wa_wagering_income(Taxpayer, Year) = Amount
-    "Washington-allocated wagering income included in Washington base income (RCW 82A.04.340)"
+    "Washington-allocated wagering income included in Washington base income (RCW 82A.04.340, 82A.04.410(2)(g))"
     asks "How much Washington-allocated wagering income was included in {Taxpayer}'s {Year} base income?" or "None"
     attested by Taxpayer
+    otherwise $0
 fact wa_wagering_losses(Taxpayer, Year) = Amount
     "Washington-allocated wagering losses for the taxable year (RCW 82A.04.340)"
     asks "How much Washington-allocated wagering loss did {Taxpayer} have in {Year}?" or "None"
@@ -202,7 +352,25 @@ term wa_individual_82a(Taxpayer)
 term wa_electing_pte(Taxpayer, Year)
     "whether the taxpayer is a pass-through entity that elected to pay pass-through entity tax for the taxable year (RCW 82A.04.010(7), 82A.04.520)"
 term wa_resident(Taxpayer, Year)
-    "whether the individual is a Washington resident for the taxable year (RCW 82A.04.010(8))"
+    "whether the individual is a full-year Washington resident for the taxable year (RCW 82A.04.010(8))"
+term wa_receipts_factor(Taxpayer, Year) = Share
+    "single-sales receipts factor: Washington receipts divided by total receipts everywhere (RCW 82A.04.440(3))"
+term wa_nr_employment_income(Taxpayer, Year) = Amount otherwise $0
+    "nonresident employment compensation allocated/apportioned to Washington (RCW 82A.04.410(2)(a), (3), (5)-(6), 82A.04.430)"
+term wa_nr_pro_athlete_income(Taxpayer, Year) = Amount otherwise $0
+    "nonresident professional athletic team member compensation apportioned to Washington by duty days (RCW 82A.04.410(2)(b), 82A.04.435)"
+term wa_nr_student_athlete_nil(Taxpayer, Year) = Amount otherwise $0
+    "nonresident student athlete commercial NIL income allocated to Washington (RCW 82A.04.460(1))"
+term wa_nr_student_athlete_revshare(Taxpayer, Year) = Amount otherwise $0
+    "nonresident student athlete institutional athletic revenue-sharing income apportioned to Washington by duty days (RCW 82A.04.460(2))"
+term wa_nr_apportionable_income(Taxpayer, Year) = Amount
+    "nonresident apportionable business or pass-through entity income apportioned to Washington by the receipts factor (RCW 82A.04.420, 82A.04.440(3))"
+term wa_nr_tpp_rent_royalty(Taxpayer, Year) = Amount otherwise $0
+    "nonresident tangible personal property rents and royalties allocated to Washington by physical-location days (RCW 82A.04.440(6)(b)-(c))"
+term wa_part_year_pte_income(Taxpayer, Year) = Amount otherwise $0
+    "part-year resident pass-through entity income prorated by resident and nonresident days (RCW 82A.04.450(2))"
+term wa_nonresident_base_income(Taxpayer, Year) = Amount
+    "Washington-allocated and apportioned base income for a nonresident or part-year resident (RCW 82A.04.410 through 82A.04.460)"
 term wa_base_income(Taxpayer, Year) = Amount
     "Washington base income (RCW 82A.04.010(11), 82A.04.200)"
 term wa_wagering_deduction(Taxpayer, Year) = Amount otherwise $0
@@ -219,6 +387,10 @@ term wa_other_state_credit(Taxpayer, Year, Jurisdiction) = Amount
     "credit for income taxes paid to another jurisdiction (RCW 82A.04.110)"
 term wa_pte_credit(Taxpayer, Year) = Amount otherwise $0
     "credit for pass-through entity tax payments (RCW 82A.04.140)"
+term wa_pte_nonresident_wa_apportionable(Taxpayer, Year) = Amount
+    "electing pass-through entity's participating nonresident owners' WA-apportioned business share (RCW 82A.04.520(3)(a)(ii), (7)(f))"
+term wa_pte_taxable_income(Taxpayer, Year) = Amount
+    "taxable income of an electing pass-through entity under RCW 82A.04.520(3)"
 term wa_income_tax(Taxpayer, Year) = Amount
     "net Washington income tax due under chapter 82A.04 RCW"
 
@@ -255,6 +427,7 @@ rule 82A.04.010(8)(a)(i) "domiciled in Washington and maintained a permanent abo
         wa_individual_82a(T)
         wa_domiciled(T, Y)
         wa_abode_in_state(T, Y)
+        not wa_part_year_resident(T, Y)
 
 rule 82A.04.010(8)(a)(i)-outside "domiciled in Washington without a permanent abode outside Washington all year"
     cites 82A.04.010(8)(a)(i) "maintained a permanent place of abode outside of this state during the entire taxable year"
@@ -263,6 +436,7 @@ rule 82A.04.010(8)(a)(i)-outside "domiciled in Washington without a permanent ab
         wa_individual_82a(T)
         wa_domiciled(T, Y)
         not wa_abode_outside_state(T, Y)
+        not wa_part_year_resident(T, Y)
 
 rule 82A.04.010(8)(a)(i)-days "domiciled in Washington and spent more than 30 days in Washington"
     cites 82A.04.010(8)(a)(i) "spent in the aggregate not more than 30 days of the taxable year in this state"
@@ -272,6 +446,7 @@ rule 82A.04.010(8)(a)(i)-days "domiciled in Washington and spent more than 30 da
         wa_domiciled(T, Y)
         wa_days_present(T, Y) = D
         D > 30
+        not wa_part_year_resident(T, Y)
 
 rule 82A.04.010(8)(a)(ii) "not domiciled in Washington, but maintained an abode and present more than 183 days"
     cites "maintained a place of abode and was physically present in this state for more than 183 days during the taxable year"
@@ -282,6 +457,143 @@ rule 82A.04.010(8)(a)(ii) "not domiciled in Washington, but maintained an abode 
         not wa_domiciled(T, Y)
         wa_days_present(T, Y) = D
         D > 183
+        not wa_part_year_resident(T, Y)
+
+# ---- allocation and apportionment (RCW 82A.04.410 through 82A.04.460)
+
+rule 82A.04.440(3)-factor "single-sales receipts factor: Washington receipts over total receipts everywhere"
+    cites 82A.04.440(3) "The receipts factor is a fraction the numerator of which is the total receipts of the taxpayer in this state during the tax period and the denominator of which is the total receipts of the taxpayer everywhere during the tax period."
+    wa_receipts_factor(T, Y) = min(1, max(0, WaRec / TotalRec))
+    when
+        wa_apportionment_wa_receipts(T, Y) = WaRec
+        wa_apportionment_total_receipts(T, Y) = TotalRec
+        TotalRec > $0
+
+rule 82A.04.430(2) "nonresident employment compensation apportioned by WA work days over total work days (excluding armed forces pay and qualifying convention speaker pay)"
+    cites 82A.04.410(2)(a) "Wages and other compensation from employment within this state as provided in RCW 82A.04.430"
+    cites 82A.04.410(5) "Compensation paid by the United States for service in the armed forces of the United States performed in this state by a nonresident does not constitute income derived from sources within this state."
+    cites 82A.04.410(6) "Income earned by a nonresident participating as a keynote speaker, panelist, presenter, moderator, or similar role at a convention trade show or business event held in this state may be excluded if the individual meets the requirements of RCW 82.32.531."
+    cites "If services are performed both within and outside the state, the compensation must be apportioned based on the ratio of days worked in the state to total days worked"
+    wa_nr_employment_income(T, Y) = cents(max($0, Comp - MilPay - SpeakerExcl) * min(1, WaDays / TotalDays))
+    when
+        nr_employment_compensation(T, Y) = Comp
+        nr_military_wa_pay(T, Y) = MilPay
+        nr_convention_speaker_excluded(T, Y) = SpeakerExcl
+        nr_wa_work_days(T, Y) = WaDays
+        nr_total_work_days(T, Y) = TotalDays
+        WaDays > 0
+        TotalDays > 0
+
+rule 82A.04.410(3) "five-day de minimis safe harbor: no employment allocation when WA services are 5 or fewer days (inapplicable to entertainers)"
+    disapplies 82A.04.430(2) for wa_nr_employment_income(T, Y)
+    cites "If the nonresident individual performs services in Washington five or fewer days cumulatively in any calendar year, no income must be allocated pursuant to this section. This subsection (3) does not apply to nonresident professional athletes, nonresident student athletes, and nonresident entertainers."
+    when
+        nr_wa_work_days(T, Y) = WaDays
+        WaDays <= 5
+        not nr_entertainer(T, Y)
+
+rule 82A.04.435(2)(a) "nonresident professional athletic team member (> $1,000,000 compensation): apportioned by WA duty days over total duty days"
+    cites 82A.04.410(2)(b) "Compensation attributable to professional athletics as provided in RCW 82A.04.435"
+    cites 82A.04.435(4)(c) "if the total compensation of the athlete or other individual exceeds $1,000,000 in a tax year."
+    cites "the same ratio to total compensation received for the tax year as the number of duty days within this state bears to the total number of duty days spent both within and outside this state during the tax year."
+    wa_nr_pro_athlete_income(T, Y) = cents(Comp * min(1, WaDuty / TotalDuty))
+    when
+        nr_pro_athlete_compensation(T, Y) = Comp
+        Comp > $1,000,000
+        nr_pro_athlete_wa_duty_days(T, Y) = WaDuty
+        nr_pro_athlete_total_duty_days(T, Y) = TotalDuty
+        WaDuty > 0
+        TotalDuty > 0
+
+rule 82A.04.460(1) "nonresident student athlete commercial NIL income allocated to WA when publicity services primarily occur in WA"
+    cites 82A.04.410(2)(c) "Income of a nonresident student athlete derived from the commercial use of the student athlete's name, image, or likeness as provided in RCW 82A.04.460"
+    cites "allocated to this state if the publicity services provided by the student athlete related to such commercial use of the student athlete's name, image, or likeness primarily occur in Washington."
+    wa_nr_student_athlete_nil(T, Y) = Nil
+    when
+        nr_student_athlete_nil_income(T, Y) = Nil
+        nr_student_athlete_nil_primarily_wa(T, Y)
+
+rule 82A.04.460(2) "nonresident student athlete institutional athletic revenue-sharing payments apportioned by duty days"
+    cites "apportioned to Washington in a form and manner consistent with a duty-day methodology."
+    wa_nr_student_athlete_revshare(T, Y) = cents(RevShare * min(1, WaDuty / TotalDuty))
+    when
+        nr_student_athlete_revshare(T, Y) = RevShare
+        nr_student_athlete_wa_duty_days(T, Y) = WaDuty
+        nr_student_athlete_total_duty_days(T, Y) = TotalDuty
+        WaDuty > 0
+        TotalDuty > 0
+
+rule 82A.04.440(3)-business "nonresident apportionable business or pass-through entity income multiplied by the receipts factor"
+    cites 82A.04.410(2)(d) "Amounts attributable to any business, trade, profession, or occupation carried on within this state, including an individual's distributive share of income from a pass-through entity operating within this state as provided in RCW 82A.04.420, to the extent determined under RCW 82A.04.440"
+    cites 82A.04.420(1) "Income derived from sources within this state include an apportioned share of the individual's distributive share of income, gains, losses, and deductions from pass-through entities that operate in the state"
+    cites 82A.04.440(3) "All apportionable income must be apportioned to this state by multiplying the income by the receipts factor."
+    wa_nr_apportionable_income(T, Y) = cents(Apport * Factor)
+    when
+        nr_apportionable_business_income(T, Y) = Apport
+        wa_receipts_factor(T, Y) = Factor
+
+rule 82A.04.440(3)-none "no nonresident apportionable business income when none is stated"
+    cites 82A.04.440(3) "All apportionable income must be apportioned to this state by multiplying the income by the receipts factor."
+    wa_nr_apportionable_income(T, Y) = $0
+    when
+        wa_individual_82a(T)
+        federal_agi(T, Y) = _
+        not wa_resident(T, Y)
+        not nr_apportionable_business_income(T, Y) = _
+
+rule 82A.04.440(6)(c) "nonresident tangible personal property rents and royalties allocated by WA physical-location days"
+    cites "multiplying the rents and royalties by a fraction the numerator of which is the number of days of physical location of the property in the state during the rental or royalty period in the taxable year and the denominator of which is the number of days of physical location of the property everywhere during all rental or royalty periods in the taxable year."
+    wa_nr_tpp_rent_royalty(T, Y) = cents(Rent * min(1, WaDays / TotalDays))
+    when
+        nr_tpp_rent_royalty(T, Y) = Rent
+        nr_tpp_wa_days(T, Y) = WaDays
+        nr_tpp_total_days(T, Y) = TotalDays
+        WaDays > 0
+        TotalDays > 0
+
+rule 82A.04.450(2) "part-year resident pass-through entity income prorated by resident and nonresident days in the entity's tax year"
+    cites 82A.04.450(2)(a) "multiplied by the ratio of the number of days the taxpayer was a resident of Washington during the tax year of the entity over the total number of days in the tax year of the entity"
+    cites 82A.04.450(2)(b) "multiplied by the ratio of the number of days the taxpayer was a nonresident of Washington during the tax year of the entity over the total number of days in the tax year of the entity."
+    wa_part_year_pte_income(T, Y) = cents(TotalPte * ResDays / YearDays) + cents(WaPte * (YearDays - ResDays) / YearDays)
+    when
+        wa_part_year_resident(T, Y)
+        part_year_pte_total_item(T, Y) = TotalPte
+        part_year_pte_wa_item(T, Y) = WaPte
+        part_year_resident_days(T, Y) = ResDays
+        part_year_entity_year_days(T, Y) = YearDays
+        YearDays > 0
+        ResDays >= 0
+        ResDays <= YearDays
+
+rule 82A.04.410(2)-nonresident "nonresident or part-year resident Washington-source base income from all allocated and apportioned sources"
+    cites 82A.04.410(2) "For nonresident individuals, income derived from sources within this state must be allocated to this state."
+    cites 82A.04.410(2)(e) "Rents, short-term gains, and other amounts attributable to the ownership or disposition of any interest in real or tangible personal property in this state"
+    cites 82A.04.410(2)(f) "Income from intangible personal property, including annuities, dividends, interest, and gains from the disposition of intangible personal property, to the extent that the intangible personal property was employed in a business, trade, profession, or occupation carried on within this state"
+    cites 82A.04.410(2)(g) "Income received from wagering transactions."
+    cites 82A.04.440(6)(a) "Net rents and royalties from real property located in this state are allocable to this state."
+    cites 82A.04.440(7)(b) "Short-term capital gains and losses from sales of tangible personal property are allocable to this state"
+    cites 82A.04.450(1)(a) "For the portion of the year in which the taxpayer was a resident of Washington, the taxpayer's entire adjusted gross income"
+    cites 82A.04.450(1)(b) "For the portion of the year in which the taxpayer was a nonresident, the taxpayer's adjusted gross income derived from sources within this state"
+    wa_nonresident_base_income(T, Y) = Emp + ProAth + Nil + RevShare + Biz + RealProp + TppRent + TppStcg + Intang + Wager + ResPeriod + PartYearPte + WaCg - cents(WaNol * 80%) - Tribal
+    when
+        wa_individual_82a(T)
+        federal_agi(T, Y) = _
+        not wa_resident(T, Y)
+        wa_nr_employment_income(T, Y) = Emp
+        wa_nr_pro_athlete_income(T, Y) = ProAth
+        wa_nr_student_athlete_nil(T, Y) = Nil
+        wa_nr_student_athlete_revshare(T, Y) = RevShare
+        wa_nr_apportionable_income(T, Y) = Biz
+        nr_wa_real_property_income(T, Y) = RealProp
+        wa_nr_tpp_rent_royalty(T, Y) = TppRent
+        nr_wa_tpp_stcg(T, Y) = TppStcg
+        nr_wa_intangible_income(T, Y) = Intang
+        wa_wagering_income(T, Y) = Wager
+        part_year_resident_period_income(T, Y) = ResPeriod
+        wa_part_year_pte_income(T, Y) = PartYearPte
+        wa_cap_gains_taxable_82_87(T, Y) = WaCg
+        post_2028_wa_nol_eligible(T, Y) = WaNol
+        exempt_tribal_income(T, Y) = Tribal
 
 # ---- Washington base income (RCW 82A.04.200 through 82A.04.270)
 
@@ -314,7 +626,7 @@ rule 82A.04.200-resident "for a resident: federal AGI with statutory additions a
         incomplete_nongrantor_trust_income(T, Y) = TrustInc
         exempt_tribal_income(T, Y) = Tribal
 
-rule 82A.04.410(2) "for a nonresident: Washington-allocated base income"
+rule 82A.04.410(2) "for a nonresident or part-year resident: Washington-allocated base income"
     cites "For nonresident individuals, income derived from sources within this state must be allocated to this state."
     wa_base_income(T, Y) = Base
     when
@@ -452,8 +764,49 @@ rule 82A.04.030(1)-nonindividual "nonindividuals (other than electing pass-throu
         not wa_individual_82a(T)
         not wa_electing_pte(T, Y)
 
-rule 82A.04.520(1)(a)-unencoded "an electing pass-through entity is subject to the elective pass-through entity tax under RCW 82A.04.520 (not encoded)"
-    cites 82A.04.520(1)(a) "Beginning January 1, 2028, a tax is imposed at a rate of 9.90 percent of the taxable income of an electing entity for each taxable year in which an election under this section is in effect."
-    wa_income_tax(T, Y) = unencoded
+# ---- elective pass-through entity tax (RCW 82A.04.520)
+
+rule 82A.04.520(3)(a)(ii)-apport "participating nonresident owners' apportionable business share multiplied by the RCW 82A.04.440(3) receipts factor"
+    cites 82A.04.520(3)(a)(ii) "The state source distributive share of income, gain, loss, and deduction attributable to participating nonresident owners."
+    cites 82A.04.520(7)(f) """State source income"" means income, gain, or loss derived from sources within this state, determined under the allocation and apportionment provisions of RCW 82A.04.440."
+    wa_pte_nonresident_wa_apportionable(T, Y) = cents(Apport * Factor)
     when
         wa_electing_pte(T, Y)
+        pte_nonresident_apportionable_share(T, Y) = Apport
+        wa_receipts_factor(T, Y) = Factor
+
+rule 82A.04.520(3)(a)(ii)-none "no participating nonresident apportionable business share when none is stated"
+    cites 82A.04.520(3)(a)(ii) "The state source distributive share of income, gain, loss, and deduction attributable to participating nonresident owners."
+    wa_pte_nonresident_wa_apportionable(T, Y) = $0
+    when
+        wa_electing_pte(T, Y)
+        not pte_nonresident_apportionable_share(T, Y) = _
+
+rule 82A.04.520(3)(a) "taxable income of an electing pass-through entity: participating resident owners' full share plus participating nonresident owners' WA-source share"
+    cites 82A.04.520(3)(a)(i) "The entire distributive share of income, gain, loss, and deduction attributable to participating resident owners, regardless of source"
+    cites 82A.04.520(3)(a)(ii) "The state source distributive share of income, gain, loss, and deduction attributable to participating nonresident owners."
+    cites 82A.04.520(3)(b) "Taxable income is determined by applying all state specific additions, subtractions, and modifications that would apply to the owners individually."
+    cites 82A.04.520(3)(c) "Guaranteed payments, separately stated items, and investment income is included in taxable income to the same extent these items would be included in a participating owner's individual Washington base income under this chapter."
+    wa_pte_taxable_income(T, Y) = ResShare + NonresApport + NonresAlloc
+    when
+        wa_electing_pte(T, Y)
+        pte_resident_distributive_share(T, Y) = ResShare
+        wa_pte_nonresident_wa_apportionable(T, Y) = NonresApport
+        pte_nonresident_wa_nonapportionable_share(T, Y) = NonresAlloc
+
+rule 82A.04.520(1)(a) "elective pass-through entity tax: 9.90 percent of positive electing entity taxable income beginning January 1, 2028"
+    cites "Beginning January 1, 2028, a tax is imposed at a rate of 9.90 percent of the taxable income of an electing entity for each taxable year in which an election under this section is in effect."
+    cites 82A.04.520(1)(b) "The tax is paid by the electing entity."
+    wa_income_tax(T, Y) = cents(Taxable * 9.9%)
+    when
+        wa_electing_pte(T, Y)
+        wa_pte_taxable_income(T, Y) = Taxable
+        Taxable > $0
+
+rule 82A.04.520(1)(a)-nonpositive "no elective pass-through entity tax when electing entity taxable income is zero or less"
+    cites 82A.04.520(1)(a) "a tax is imposed at a rate of 9.90 percent of the taxable income of an electing entity"
+    wa_income_tax(T, Y) = $0
+    when
+        wa_electing_pte(T, Y)
+        wa_pte_taxable_income(T, Y) = Taxable
+        Taxable <= $0

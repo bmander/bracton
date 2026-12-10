@@ -51,7 +51,9 @@
     "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
     "facts": [
       {"pred": "wa_taxpayer_kind", "args": ["you"], "value": "natural_person", "stub": false, "shown": "wa_taxpayer_kind(you)"},
-      {"pred": "wa_nonresident_base_income", "args": ["you", "2028"], "value": "$1,000,000", "stub": false, "shown": "wa_nonresident_base_income(you, 2028)"},
+      {"pred": "nr_employment_compensation", "args": ["you", "2028"], "value": "$2,000,000", "stub": false, "shown": "nr_employment_compensation(you, 2028)"},
+      {"pred": "nr_wa_work_days", "args": ["you", "2028"], "value": "100", "stub": false, "shown": "nr_wa_work_days(you, 2028)"},
+      {"pred": "nr_total_work_days", "args": ["you", "2028"], "value": "200", "stub": false, "shown": "nr_total_work_days(you, 2028)"},
       {"pred": "federal_agi", "args": ["you", "2028"], "value": "$2,000,000", "stub": false, "shown": "federal_agi(you, 2028)"}
     ],
     "denied": [
@@ -67,6 +69,22 @@
     "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
     "facts": [
       {"pred": "wa_taxpayer_kind", "args": ["you"], "value": "corporation", "stub": false, "shown": "wa_taxpayer_kind(you)"}
+    ],
+    "denied": []
+  },
+  {
+    "name": "wa-income-electing-pte-2028",
+    "label": "Electing pass-through entity, $1.2M resident + $500k WA-apportioned nonresident share (2028)",
+    "status": "income tax (RCW 82A.04.520)",
+    "tax": "$168,300",
+    "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
+    "facts": [
+      {"pred": "wa_taxpayer_kind", "args": ["you"], "value": "pass_through_entity", "stub": false, "shown": "wa_taxpayer_kind(you)"},
+      {"pred": "wa_pte_electing", "args": ["you", "2028"], "value": null, "stub": false, "shown": "wa_pte_electing(you, 2028)"},
+      {"pred": "pte_resident_distributive_share", "args": ["you", "2028"], "value": "$1,200,000", "stub": false, "shown": "pte_resident_distributive_share(you, 2028)"},
+      {"pred": "pte_nonresident_apportionable_share", "args": ["you", "2028"], "value": "$2,000,000", "stub": false, "shown": "pte_nonresident_apportionable_share(you, 2028)"},
+      {"pred": "wa_apportionment_wa_receipts", "args": ["you", "2028"], "value": "$2,500,000", "stub": false, "shown": "wa_apportionment_wa_receipts(you, 2028)"},
+      {"pred": "wa_apportionment_total_receipts", "args": ["you", "2028"], "value": "$10,000,000", "stub": false, "shown": "wa_apportionment_total_receipts(you, 2028)"}
     ],
     "denied": []
   },
@@ -332,7 +350,6 @@
     "facts": [
       {"pred": "wftc_wa_days", "args": ["you", "2025"], "value": "365", "stub": false, "shown": "wftc_wa_days(you, 2025)"},
       {"pred": "wftc_filed_federal_return", "args": ["you", "2025"], "value": null, "stub": false, "shown": "wftc_filed_federal_return(you, 2025)"},
-      {"pred": "wftc_eitc_eligible_status", "args": ["you", "2025"], "value": null, "stub": false, "shown": "wftc_eitc_eligible_status(you, 2025)"},
       {"pred": "wftc_filing_status", "args": ["you", "2025"], "value": "single_or_other", "stub": false, "shown": "wftc_filing_status(you, 2025)"},
       {"pred": "wftc_qualifying_children", "args": ["you", "2025"], "value": "2", "stub": false, "shown": "wftc_qualifying_children(you, 2025)"},
       {"pred": "wftc_earned_income", "args": ["you", "2025"], "value": "$40,000", "stub": false, "shown": "wftc_earned_income(you, 2025)"}

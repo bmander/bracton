@@ -110,45 +110,92 @@ expect wa_nonresident_sales_tax_remittance(or_small, 2026) = $0
 # 2025 full credit: single parent with 2 children, $40,000 income (<= $57,310 - $5,000 = $52,310) -> $995
 event wftc_wa_days(maria, 2025) = 365 on 2026-02-15 attested by maria
 event wftc_filed_federal_return(maria, 2025) on 2026-02-15 attested by maria
-event wftc_eitc_eligible_status(maria, 2025) on 2026-02-15 attested by maria
 event wftc_filing_status(maria, 2025) = single_or_other on 2026-02-15 attested by maria
 event wftc_qualifying_children(maria, 2025) = 2 on 2026-02-15 attested by maria
 event wftc_earned_income(maria, 2025) = $40,000 on 2026-02-15 attested by maria
+expect wftc_eligible(maria, 2025)
 expect wa_working_families_tax_credit(maria, 2025) = $995
 
 # 2025 phase-out: married couple with 3 children, $66,675 income ($3,000 over $63,675 reduced threshold)
 # Reduction = whole($3,000 * ($1,330 / $5,000) = $798) -> $1,330 - $798 = $532
 event wftc_wa_days(chen, 2025) = 200 on 2026-02-15 attested by chen
 event wftc_filed_federal_return(chen, 2025) on 2026-02-15 attested by chen
-event wftc_eitc_eligible_status(chen, 2025) on 2026-02-15 attested by chen
 event wftc_filing_status(chen, 2025) = married_joint on 2026-02-15 attested by chen
 event wftc_qualifying_children(chen, 2025) = 3 on 2026-02-15 attested by chen
 event wftc_earned_income(chen, 2025) = $66,675 on 2026-02-15 attested by chen
 expect wa_working_families_tax_credit(chen, 2025) = $532
 
-# 2025 minimum $50 floor: single, 0 children, $19,000 income ($2,396 over $16,604 threshold)
+# 2025 minimum $50 floor: single, 0 children, age 35, $19,000 income ($2,396 over $16,604 threshold)
 # Reduction = whole($2,396 * 13.4% = $321.064) = $321 -> $335 - $321 = $14 -> floored at $50
 event wftc_wa_days(sam, 2025) = 183 on 2026-02-15 attested by sam
 event wftc_filed_federal_return(sam, 2025) on 2026-02-15 attested by sam
-event wftc_eitc_eligible_status(sam, 2025) on 2026-02-15 attested by sam
 event wftc_filing_status(sam, 2025) = single_or_other on 2026-02-15 attested by sam
 event wftc_qualifying_children(sam, 2025) = 0 on 2026-02-15 attested by sam
+event wftc_birth_date(sam) = 1990-05-15 on 2026-02-15 attested by sam
 event wftc_earned_income(sam, 2025) = $19,000 on 2026-02-15 attested by sam
 expect wa_working_families_tax_credit(sam, 2025) = $50
 
-# 2025 over income ceiling: single, 0 children, $19,104 -> $0
+# 2025 childless worker under age 25 (born 2002 -> age 23): ineligible -> $0
+event wftc_wa_days(young_worker, 2025) = 365 on 2026-02-15 attested by young_worker
+event wftc_filed_federal_return(young_worker, 2025) on 2026-02-15 attested by young_worker
+event wftc_filing_status(young_worker, 2025) = single_or_other on 2026-02-15 attested by young_worker
+event wftc_qualifying_children(young_worker, 2025) = 0 on 2026-02-15 attested by young_worker
+event wftc_birth_date(young_worker) = 2002-06-01 on 2026-02-15 attested by young_worker
+event wftc_earned_income(young_worker, 2025) = $14,000 on 2026-02-15 attested by young_worker
+expect no wftc_eligible(young_worker, 2025)
+expect wa_working_families_tax_credit(young_worker, 2025) = $0
+
+# 2025 valid ITIN filer + married filing separately (RCW 82.08.0206(2)(a)(ii)(A)-(B)): 1 child, $35,000 -> $660
+event wftc_wa_days(elena, 2025) = 300 on 2026-02-15 attested by elena
+event wftc_filed_federal_return(elena, 2025) on 2026-02-15 attested by elena
+event wftc_uses_itin(elena, 2025) on 2026-02-15 attested by elena
+event wftc_filing_status(elena, 2025) = married_separate on 2026-02-15 attested by elena
+event wftc_qualifying_children(elena, 2025) = 1 on 2026-02-15 attested by elena
+event wftc_earned_income(elena, 2025) = $35,000 on 2026-02-15 attested by elena
+expect wftc_eligible(elena, 2025)
+expect wa_working_families_tax_credit(elena, 2025) = $660
+
+# 2022 married filing separately without IRC sec. 32(d)(2)(B) separated-spouse status (pre-2023): ineligible -> $0
+event wftc_wa_days(mfs_22, 2022) = 365 on 2023-02-15 attested by mfs_22
+event wftc_filed_federal_return(mfs_22, 2022) on 2023-02-15 attested by mfs_22
+event wftc_filing_status(mfs_22, 2022) = married_separate on 2023-02-15 attested by mfs_22
+event wftc_qualifying_children(mfs_22, 2022) = 1 on 2023-02-15 attested by mfs_22
+event wftc_earned_income(mfs_22, 2022) = $30,000 on 2023-02-15 attested by mfs_22
+expect no wftc_eligible(mfs_22, 2022)
+expect wa_working_families_tax_credit(mfs_22, 2022) = $0
+
+# 2025 investment income over $11,950 limit ($12,000) -> ineligible under IRC sec. 32(i) -> $0
+event wftc_wa_days(high_inv, 2025) = 365 on 2026-02-15 attested by high_inv
+event wftc_filed_federal_return(high_inv, 2025) on 2026-02-15 attested by high_inv
+event wftc_filing_status(high_inv, 2025) = single_or_other on 2026-02-15 attested by high_inv
+event wftc_qualifying_children(high_inv, 2025) = 1 on 2026-02-15 attested by high_inv
+event wftc_earned_income(high_inv, 2025) = $30,000 on 2026-02-15 attested by high_inv
+event wftc_investment_income(high_inv, 2025) = $12,000 on 2026-02-15 attested by high_inv
+expect no wftc_eligible(high_inv, 2025)
+expect wa_working_families_tax_credit(high_inv, 2025) = $0
+
+# 2025 IRC sec. 32(k) disallowance period (RCW 82.08.0206(4)(a)(v)) -> ineligible -> $0
+event wftc_wa_days(barred_32k, 2025) = 365 on 2026-02-15 attested by barred_32k
+event wftc_filed_federal_return(barred_32k, 2025) on 2026-02-15 attested by barred_32k
+event wftc_filing_status(barred_32k, 2025) = single_or_other on 2026-02-15 attested by barred_32k
+event wftc_qualifying_children(barred_32k, 2025) = 2 on 2026-02-15 attested by barred_32k
+event wftc_earned_income(barred_32k, 2025) = $30,000 on 2026-02-15 attested by barred_32k
+event wftc_irc32k_disallowed(barred_32k, 2025) on 2026-02-15 attested by barred_32k
+expect no wftc_eligible(barred_32k, 2025)
+expect wa_working_families_tax_credit(barred_32k, 2025) = $0
+
+# 2025 over income ceiling: single, 0 children, age 35, $19,104 -> $0
 event wftc_wa_days(over_inc, 2025) = 365 on 2026-02-15 attested by over_inc
 event wftc_filed_federal_return(over_inc, 2025) on 2026-02-15 attested by over_inc
-event wftc_eitc_eligible_status(over_inc, 2025) on 2026-02-15 attested by over_inc
 event wftc_filing_status(over_inc, 2025) = single_or_other on 2026-02-15 attested by over_inc
 event wftc_qualifying_children(over_inc, 2025) = 0 on 2026-02-15 attested by over_inc
+event wftc_birth_date(over_inc) = 1990-05-15 on 2026-02-15 attested by over_inc
 event wftc_earned_income(over_inc, 2025) = $19,104 on 2026-02-15 attested by over_inc
 expect wa_working_families_tax_credit(over_inc, 2025) = $0
 
 # 2026 WFTC tables not yet published -> undecided
 event wftc_wa_days(future_26, 2026) = 365 on 2027-02-15 attested by future_26
 event wftc_filed_federal_return(future_26, 2026) on 2027-02-15 attested by future_26
-event wftc_eitc_eligible_status(future_26, 2026) on 2027-02-15 attested by future_26
 event wftc_filing_status(future_26, 2026) = single_or_other on 2027-02-15 attested by future_26
 event wftc_qualifying_children(future_26, 2026) = 1 on 2027-02-15 attested by future_26
 event wftc_earned_income(future_26, 2026) = $30,000 on 2027-02-15 attested by future_26
