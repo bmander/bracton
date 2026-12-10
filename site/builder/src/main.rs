@@ -32,6 +32,7 @@ fn compiled(cell: &'static std::sync::OnceLock<regex::Regex>, pattern: &str) -> 
 }
 
 mod cites;
+mod index;
 mod landing;
 mod markdown;
 mod rcw;
@@ -75,6 +76,7 @@ struct Site {
     title: Json,
     pages: usize,
     source: String, // "usc" or "rcw"
+    document: String, // the document and edition it prints, as a cite names it: USC26@2024
     head: f64,
     foot: f64,
     two_column: bool,
@@ -128,6 +130,7 @@ impl Site {
         let title: Json = serde_json::from_str(&read(&here.join("title26.json"))).unwrap();
         let (rules, notes) = load_encoded(&here.join("encoded.json"));
         let pages = title["pages"].as_u64().unwrap() as usize;
+        let document = title["document"].as_str().unwrap_or_else(|| fail("title26.json: no document")).to_string();
         Site {
             id: "irs".into(),
             here: here.to_path_buf(),
@@ -139,6 +142,7 @@ impl Site {
             title,
             pages,
             source: "usc".into(),
+            document,
             head: HEAD,
             foot: POINTS.1,
             two_column: true,
@@ -152,6 +156,7 @@ impl Site {
         let (rules, notes) = load_encoded(&dir.join("encoded.json"));
         let pages = title["pages"].as_u64().unwrap() as usize;
         let source = title.get("source").and_then(|v| v.as_str()).unwrap_or("rcw").to_string();
+        let document = title["document"].as_str().unwrap_or_else(|| fail(format!("{}: no document", code))).to_string();
         let head = title.get("head").and_then(|v| v.as_f64()).unwrap_or(0.0);
         let foot = title.get("foot").and_then(|v| v.as_f64()).unwrap_or(POINTS.1);
         let two_column = title.get("twoColumn").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -167,6 +172,7 @@ impl Site {
             title,
             pages,
             source,
+            document,
             head,
             foot,
             two_column,
@@ -473,9 +479,8 @@ type Linked = (cites::File, Vec<Vec<Link>>);
 
 /// The files' blocks, and the passages they cite with where each is printed. Stops at a cite the
 /// printed text does not bear out.
-fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
-    let files: Vec<cites::File> = parallel(&site.rules.keys().collect::<Vec<_>>(), |f| cites::cited(&site.root, &site.root.join(f)))
-        .into_iter().map(|f| f.unwrap_or_else(|e| fail(e))).collect();
+/// The text of each section of the chapters the encoded files are in, by its number.
+fn sections(site: &Site, pdf: &Path) -> BTreeMap<String, Json> {
     // each chapter read once, in the order of the last time a file names it, so that a section
     // in two is as the last read has it
     let mut chapters: IndexSet<&String> = IndexSet::new();
@@ -495,6 +500,13 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
             text.extend(sections);
         }
     }
+    text
+}
+
+fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
+    let files: Vec<cites::File> = parallel(&site.rules.keys().collect::<Vec<_>>(), |f| cites::cited(&site.root, &site.root.join(f)))
+        .into_iter().map(|f| f.unwrap_or_else(|e| fail(e))).collect();
+    let text = sections(site, pdf);
     let mut starts: Vec<usize> = text.values().map(|s| s["page"].as_u64().unwrap() as usize).collect();
     starts.sort();
     let place_re = if site.source == "rcw" {
@@ -1043,6 +1055,23 @@ fn main() {
     let root = editions[0].root.clone();
     let here = editions[0].here.clone();
     let top = editions[0].top.clone();
+
+    if argv.iter().any(|a| a == "--index") {
+        // the text of each section the rules cite, written to documents/, or, with --check,
+        // compared with what is written there
+        let check = argv.iter().any(|a| a == "--check");
+        let cited = index::cited(&root);
+        let mut stale = 0;
+        for site in &editions {
+            let pdf = if site.source == "rcw" { site.pdf_path() } else { PathBuf::new() };
+            stale += index::write(site, &sections(site, &pdf), &cited, check);
+        }
+        if check && stale > 0 {
+            fail(format!("{} sections of documents/ are not as the text has them: \
+                cargo run --release -p site-build -- --index", stale));
+        }
+        return;
+    }
 
     if let Some(i) = argv.iter().position(|a| a == "--check") {
         // each cite of those files against the printed text, and nothing built
