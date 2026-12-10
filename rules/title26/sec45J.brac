@@ -26,9 +26,7 @@ public sec45J "Credit for production from advanced nuclear power facilities: 26 
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45J"
+document USC26 45J
 
 types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Day: date, Hours: number, Megawatts: number
 
@@ -57,7 +55,7 @@ rule 45J(a) "1.8 cents a kilowatt hour produced in the facility's first eight ye
     cites 45J(a)(1) "1.8 cents, multiplied by"
     cites 45J(a)(2)(A) "produced by the taxpayer at an advanced nuclear power facility during the 8-year period beginning on the date the facility was originally placed in service, and"
     cites 45J(a)(2)(B) "sold by the taxpayer to an unrelated person during the taxable year"
-    cites PL109-58.1306(d) "shall apply to production in taxable years beginning after the date of the enactment of this Act [Aug. 8, 2005]"
+    cites PL109-58 1306(d) "shall apply to production in taxable years beginning after the date of the enactment of this Act [Aug. 8, 2005]"
     gross_45J(T, Y, F) = Hours * $0.018
     when
         advanced_nuclear_kwh_45J(T, Y, F) = Hours

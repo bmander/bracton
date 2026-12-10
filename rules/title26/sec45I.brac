@@ -21,9 +21,7 @@ public sec45I "Credit for producing oil and gas from marginal wells: 26 U.S.C. 4
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45I"
+document USC26 45I
 
 types Taxpayer: party, Year: number, Amount: USD, Kind: one of (:oil, :gas), Quantity: number,
     Credit: USD, Start: USD, Span: USD
@@ -66,7 +64,7 @@ rule 45I(b)(2)(A) "the credit amount, reduced in the ratio the reference price's
 rule 45I(a)-kind "the credit amount times the qualified production"
     cites 45I(a)(1) "the credit amount, and"
     cites 45I(a)(2) "the qualified crude oil production and the qualified natural gas production which is attributable to the taxpayer"
-    cites PL108-357.341(e) "shall apply to production in taxable years beginning after December 31, 2004"
+    cites PL108-357 341(e) "shall apply to production in taxable years beginning after December 31, 2004"
     production_credit_45I(T, Y, K) = Quantity * credit_amount_45I(Y, K)
     when
         qualified_production_45I(T, Y, K) = Quantity

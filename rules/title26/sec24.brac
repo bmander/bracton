@@ -67,9 +67,7 @@ use rules.title26.sec26
 use rules.title26.sec32              # the earned income credit, which (d)(1)(B)(ii) subtracts
 use rules.title26.sec6413            # the special refund (d)(2)(B) takes out
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/24"
+document USC26 24
 
 types Taxpayer: party, Person: party, Year: number, Amount: USD, N: number, Kind: one of (:fraud, :reckless),
     Possession: one of (:puerto_rico, :american_samoa), Status: one of (:joint, :head, :other)
@@ -229,7 +227,7 @@ rule ssn-on-return "the social security number (h)(7) asks for is a taxpayer ide
 
 rule 24(e)(1) "nothing for a qualifying child whose name and taxpayer identification number are not on the return"
     cites "No credit shall be allowed under this section to a taxpayer with respect to any qualifying child unless the taxpayer includes the name and taxpayer identification number of such qualifying child on the return of tax for the taxable year"
-    cites PL114-113.205(c) "shall apply to any return of tax, and any amendment or supplement to any return of tax, which is filed after the date of the enactment of this Act"
+    cites PL114-113 205(c) "shall apply to any return of tax, and any amendment or supplement to any return of tax, which is filed after the date of the enactment of this Act"
     disapplies 24(a) for child_amount(T, P, Y)
     disapplies 24(h)(2) for child_amount(T, P, Y)
     disapplies 24(i)(3) for child_amount(T, P, Y)
@@ -493,7 +491,7 @@ rule 24(e)(2) "none where the taxpayer's own number was issued after the return'
 rule 24(g)(1)(B)(i) "none in the 10 taxable years after one whose claim was finally determined to be due to fraud"
     cites 24(g)(1)(A) "No credit shall be allowed under this section for any taxable year in the disallowance period"
     cites "the period of 10 taxable years after the most recent taxable year for which there was a final determination that the taxpayer's claim of credit under this section was due to fraud"
-    cites PL114-113.208(c) "shall apply to taxable years beginning after December 31, 2015"
+    cites PL114-113 208(c) "shall apply to taxable years beginning after December 31, 2015"
     barred_24(T, Y)
     when
         claims_24(T, Y)
@@ -522,7 +520,7 @@ rule 24(g)(2) "none after a year the credit was denied by the deficiency procedu
 
 rule 24(k)(1)(B) "from 2021, none for one allowed the credit against the taxes of a possession with a mirror code tax system"
     cites "No credit shall be allowed under this section for any taxable year to any individual to whom a credit is allowable against taxes imposed by a possession of the United States with a mirror code tax system"
-    cites PL117-2.9612(b) "shall apply to taxable years beginning after December 31, 2020"
+    cites PL117-2 9612(b) "shall apply to taxable years beginning after December 31, 2020"
     barred_24(T, Y)
     when
         mirror_code_credit_24(T, Y)
@@ -557,7 +555,7 @@ rule 24(a)-not-settled "a credit for each qualifying child and, from 2018, other
 
 rule 24(a)-2016-2025 "for a taxable year beginning in 2016 through 2025: the credit, less the advance payments of (j)(1)"
     overrides 24(a)-not-settled
-    cites PL114-113.101(c) "shall apply to taxable years beginning after the date of the enactment of this Act"
+    cites PL114-113 101(c) "shall apply to taxable years beginning after the date of the enactment of this Act"
     cites 24(h)(1) "In the case of a taxable year beginning after December 31, 2017, and before January 1, 2026"
     cites 24(j)(1) "shall be reduced (but not below zero) by the aggregate amount of payments made under section 7527A to such taxpayer during such taxable year"
     credit(T, Y, :sec24) = max($0, Credit - Advance)
@@ -758,7 +756,7 @@ rule 24(i)(1)(B) "for such a taxpayer, (d) does not apply: the credit as it woul
     overrides 24(d)(1)
     cites 24(i)(1)(A) "subsection (d) shall not apply"
     cites "so much of the credit determined under subsection (a) (after application of subparagraph (A)) as does not exceed the amount of such credit which would be so determined without regard to subsection (h)(4) shall be allowed under subpart C (and not allowed under this subpart)"
-    cites PL117-2.9611(c)(1) "shall apply to taxable years beginning after December 31, 2020"
+    cites PL117-2 9611(c)(1) "shall apply to taxable years beginning after December 31, 2020"
     refundable_credit(T, Y, :sec24) = max($0, min(Whole, Without) - Advance)
     when
         refundable_whole_24i1(T, Y)

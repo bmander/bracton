@@ -66,9 +66,7 @@ use rules.title26.elsewhere            # the spouses on a joint return
 use rules.title26.sec1                 # joint returns
 use rules.title26.sec62                # who is an individual
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partVII.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/217"
+document USC26 217
 
 types Taxpayer: party, Person: party, Year: number, Amount: USD, Move: symbol,
     Miles: number, Weeks: number, Day: date,
@@ -188,7 +186,7 @@ term recapture_217(Taxpayer, Year) = Amount "the amount section 217(d)(3) includ
 
 rule taxpayer "an individual, or the two spouses who make a joint return, in a taxable year beginning after 1993"
     cites 217(a) "There shall be allowed as a deduction moving expenses paid or incurred during the taxable year"
-    cites PL103-66.13213(e) "applicable to expenses incurred after Dec. 31, 1993"
+    cites PL103-66 13213(e) "applicable to expenses incurred after Dec. 31, 1993"
     taxpayer_217(T, Y)
     when
         individual_62(T, Y)
@@ -446,7 +444,7 @@ rule 217 "the moving expenses allowed for all qualifying moves in the taxable ye
         Amount = sum of move_deduction_217(T, _, Y)
 
 rule before-1994 "before 1994 the section read otherwise (35 miles, meals, house-hunting, temporary quarters and residence sale or lease expenses with dollar limits): an open issue"
-    cites PL103-66.13213(e) "applicable to expenses incurred after Dec. 31, 1993"
+    cites PL103-66 13213(e) "applicable to expenses incurred after Dec. 31, 1993"
     deduction_217(T, Y) = unencoded
     when
         individual_62(T, Y)

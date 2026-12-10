@@ -56,9 +56,7 @@ public sec25D "Residential clean energy credit: 26 U.S.C. 25D (United States Cod
 use rules.title26.elsewhere
 use rules.title26.sec1
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/25D"
+document USC26 25D
 
 types Taxpayer: party, Year: number, Amount: USD, Item: symbol, Day: date, Rate: number,
     Kind: one of (:solar_electric, :solar_water_heating, :fuel_cell, :small_wind, :geothermal_heat_pump, :battery_storage)
@@ -263,7 +261,7 @@ rule 25D(g)(5) "22 percent, for property placed in service in 2034"
 # ---- (a), with (b)(1) and (h): the credit for each item's expenditures of the year
 
 rule 25D(a)-before-2022 "the expenditures of a taxable year beginning before 2022, when the section read otherwise: an open issue"
-    cites PL117-169.13302(d)(1) "shall apply to expenditures made after December 31, 2021"
+    cites PL117-169 13302(d)(1) "shall apply to expenditures made after December 31, 2021"
     clean_energy_part(T, Y, Item) = unencoded
     when
         clean_energy_expenditure(T, Item, Y) = _
@@ -278,7 +276,7 @@ rule 25D(a) "the applicable percentage of the qualified expenditures the individ
     cites 25D(a)(5) "the qualified geothermal heat pump property expenditures"
     cites 25D(a)(6) "the qualified battery storage technology expenditures"
     cites "made by the taxpayer during such year"
-    cites PL117-169.13302(d)(1) "shall apply to expenditures made after December 31, 2021"
+    cites PL117-169 13302(d)(1) "shall apply to expenditures made after December 31, 2021"
     clean_energy_part(T, Y, Item) = Rate * Taken
     when
         individual(T)
@@ -302,8 +300,8 @@ rule 25D(b)(1) "for fuel cell property, not more than $500 for each half kilowat
 
 rule 25D(a)(6)-in-2022 "battery storage in a taxable year beginning in 2022: (a)(6) speaks of it only for expenditures made after 2022, an open issue"
     overrides 25D(a)
-    cites PL117-169.13302(d)(2) "The amendments made by subsection (b)"
-    cites PL117-169.13302(d)(2) "shall apply to expenditures made after December 31, 2022"
+    cites PL117-169 13302(d)(2) "The amendments made by subsection (b)"
+    cites PL117-169 13302(d)(2) "shall apply to expenditures made after December 31, 2022"
     clean_energy_part(T, Y, Item) = unencoded
     when
         clean_energy_property(T, Item) = :battery_storage

@@ -61,9 +61,7 @@ use rules.title26.sec7701              # that a person is one kind of person
 use rules.title26.sec7703              # who is married
 use rules.title26.sec63                # taxable income
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partI.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/1"
+document USC26 1
 
 types Taxpayer: party, Child: party, Parent: party, Year: number, Amount: USD, Table: symbol,
     N: number, Rate: number, Which: symbol, Kind: symbol
@@ -1284,7 +1282,7 @@ rule 1(j)(1) "for a taxable year beginning in 2018 through 2025: the tax as the 
 
 rule under-j-4 "but a child to whom (g) applies, in 2018 or 2019, was taxed under paragraph (j)(4), since repealed, unless the repeal was elected for the year"
     overrides 1(j)(1)
-    cites PL116-94.501(c) "to also apply to taxable years of the taxpayer which begin in 2018, 2019, or both"
+    cites PL116-94 501(c) "to also apply to taxable years of the taxpayer which begin in 2018, 2019, or both"
     tax_imposed(C, Y) = unencoded
     when
         child_under_g(C, Y)
@@ -1294,7 +1292,7 @@ rule under-j-4 "but a child to whom (g) applies, in 2018 or 2019, was taxed unde
 
 rule 1-in-1993 "for a taxable year beginning in 1993, with no net capital gain and no child's unearned income in play: the tax the printed table gives"
     overrides not-settled
-    cites PL103-66.13201(c) "shall apply to taxable years beginning after December 31, 1992"
+    cites PL103-66 13201(c) "shall apply to taxable years beginning after December 31, 1992"
     tax_imposed(T, 1993) = Tax
     when
         tax_at_rates(T, 1993, :taxable_income) = Tax

@@ -36,9 +36,7 @@ public sec39 "Carryback and carryforward of unused credits: 26 U.S.C. 39 (United
 
 use rules.title26.sec38
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/39"
+document USC26 39
 
 types Taxpayer: party, Year: number, Vintage: number, Amount: USD, Section: symbol,
     Kind: one of (:general, :specified)
@@ -129,7 +127,7 @@ rule 38(a)(1)-general "the carryforwards to the year: those stated, and those ca
 rule 39(a)(1)-general "the unused credit: what the carryforwards and the current year business credit come to over the limitation, to the extent of the current year business credit"
     cites 39(a)(1) "If the sum of the business credit carryforwards to the taxable year plus the amount of the current year business credit for the taxable year exceeds the amount of the limitation imposed by subsection (c) of section 38"
     cites 39(a)(1) "such excess (to the extent attributable to the amount of the current year business credit) shall be"
-    cites PL105-34.1083(b) "shall apply to credits arising in taxable years beginning after December 31, 1997"
+    cites PL105-34 1083(b) "shall apply to credits arising in taxable years beginning after December 31, 1997"
     unused_general_39(T, Y) = min(Current, max($0, Forward + Current - Limit))
     when
         year_39(T, Y)

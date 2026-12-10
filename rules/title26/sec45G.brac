@@ -15,9 +15,7 @@ public sec45G "Railroad track maintenance credit: 26 U.S.C. 45G (United States C
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45G"
+document USC26 45G
 
 types Taxpayer: party, Year: number, Amount: USD, Miles: number
 
@@ -36,9 +34,9 @@ table 45G(a)-rate "the percentage of the qualified railroad track maintenance ex
 rule 45G(a) "the rate of the expenditures, up to $3,500 a mile"
     cites 45G(b)(1) "The credit allowed under subsection (a) for any taxable year shall not exceed the product of"
     cites 45G(b)(1)(A) "$3,500, multiplied by"
-    cites PL108-357.245(e) "Section applicable to taxable years beginning after Dec. 31, 2004"
-    cites PL116-260.105(a) "paid or incurred during taxable years beginning after December 31, 2004, and before January 1, 2023"
-    cites PL116-260.105(c) "shall apply to taxable years ending after the date of the enactment of this Act"
+    cites PL108-357 245(e) "Section applicable to taxable years beginning after Dec. 31, 2004"
+    cites PL116-260 105(a) "paid or incurred during taxable years beginning after December 31, 2004, and before January 1, 2023"
+    cites PL116-260 105(c) "shall apply to taxable years ending after the date of the enactment of this Act"
     business_credit(T, Y, :sec45G) = min(Spent * rate_45G(Y), $3,500 * Miles)
     when
         track_expenditures(T, Y) = Spent

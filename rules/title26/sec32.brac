@@ -53,9 +53,7 @@ use rules.title26.sec62
 use rules.title26.sec2
 use rules.title26.sec152
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartC.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/32"
+document USC26 32
 
 types Taxpayer: party, Person: party, Year: number, Amount: USD, Rate: number, Children: number,
     Column: symbol, Kind: symbol, Age: number, Credit: number, Phaseout: number, Earned: USD, Threshold: USD
@@ -629,7 +627,7 @@ rule 32-not-settled "for a year this edition does not settle: before 2021, when 
 rule 32(a) "the earned income credit: the lesser of the two, for an eligible individual nothing bars"
     overrides 32-not-settled
     cites 32(a)(1) "In the case of an eligible individual, there shall be allowed as a credit against the tax imposed by this subtitle"
-    cites PL117-2.9621(c) "shall apply to taxable years beginning after December 31, 2020"
+    cites PL117-2 9621(c) "shall apply to taxable years beginning after December 31, 2020"
     credit(T, Y, :sec32) = min(Tentative, Limit)
     when
         eligible_32(T, Y)

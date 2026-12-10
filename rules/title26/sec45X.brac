@@ -29,9 +29,7 @@ public sec45X "Advanced manufacturing production credit: 26 U.S.C. 45X (United S
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45X"
+document USC26 45X
 
 types Taxpayer: party, Lot: symbol, Kind: symbol, Product: symbol, Year: number, Amount: USD, Day: date,
     Quantity: number, Rate: number, Power: number, Area: number, Purity: number, Density: number,
@@ -434,7 +432,7 @@ rule 45X(b)(3)(B)(iv) "and after 2032, nothing"
 rule 45X(a)(1) "the credit: the sum of the credit amounts for the components sold in the year"
     cites "the advanced manufacturing production credit for any taxable year is an amount equal to the sum of the credit amounts determined under subsection (b) with respect to each eligible component which is"
     cites 45X(a)(1)(B) "during the taxable year, sold by such taxpayer to an unrelated person"
-    cites PL117-169.13502(c) "shall apply to components produced and sold after December 31, 2022"
+    cites PL117-169 13502(c) "shall apply to components produced and sold after December 31, 2022"
     business_credit(T, Y, :sec45X) = Total
     when
         lot_credit_45X(T, Y, _) = _

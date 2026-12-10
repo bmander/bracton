@@ -149,16 +149,25 @@ asks each needs an argument that is one of a list.
 
 ## Links to the law
 
-Each rules file says where its rules are published, with `link` lines that turn a label into an
-address: `207(a)(1)` to the U.S. Code at Cornell's LII, `778.113(b)` to the eCFR, `14.22.035.A` to
-the Seattle ordinance as passed (the Municipal Code itself is published only where sections have no
-stable address). A rule whose label says too little has a `source` of its own. Every rule in
-`rules/` is linked, but for `settlement`, which is common sense. `explain --links` prints them.
+A rule cites a place in a document, and nothing about where the document is published: what a
+document is, how its places are written, its editions and where each publishes a place are written
+once, in `documents/` (twelve so far: the Code's titles 26 and 29, their regulations, public laws as
+the Code's notes set them out, Publication 15-T, the RCW and WAC, Oregon's statutes, and Seattle's
+code, rules and Director's Rules). Each rules file says which documents its labels are places in,
+and the place it is about: `document RCW 82.04`, or `document SMC 14.22` and `document SHRR`. So
+`207(a)(1)` goes to the U.S. Code at Cornell's LII, `778.113(b)` to the eCFR, `14.22.035.A` to the
+Seattle ordinance as passed (the Municipal Code itself is published only where sections have no
+stable address), `PL114-113.205(c)` to the notes of the section the file is about at govinfo. A
+rule whose label says too little has a `source` of its own. Every rule in `rules/` is linked, but
+for `settlement`, which is common sense. `explain --links` prints them, and `cargo run --release -p
+tools --bin urls -- rules` prints every rule's and cite's address, to compare before and after a
+change to the documents.
 
 A rule can go further and quote the words it encodes: `cites "6.2 percent of the wages"`, or
-`cites 3102(f)(1) "in excess of $200,000"` for words in another place. A table's row can end with
-`cites 3121(a)(2)(B)`. The address of a cite opens the published page at those words. So far
-`rules/fica.brac`, `rules/fit.brac` and `rules/title26/` cite.
+`cites 3102(f)(1) "in excess of $200,000"` for words in another place, `cites USC26 166 "bad
+debts"` for words in another document, `cites USC26@2014 45P(b)(3)(A)` in another edition. A
+table's row can end with `cites 3121(a)(2)(B)`. The address of a cite opens the published page at
+those words. So far `rules/fica.brac`, `rules/fit.brac`, `rules/title26/` and `rules/wa/` cite.
 
 ## Title 26, from the start
 
@@ -382,6 +391,7 @@ only, and every request must carry a token the page was given.
 | `src/lsp.rs` | The language server, for editors |
 | `src/where_.rs` | A place in a file, and a message about it |
 | `src/project.rs`, `src/fs.rs` | `bracton.toml`, and the files that names after `use` mean |
+| `src/cite.rs` | the documents in `documents/`, how each writes its places, and where each edition publishes them |
 | `src/interview.rs`, `src/form.rs` | Working a term out by asking, and the answers as a ledger |
 | `site/engine/`, `site/builder/` | The interpreter for the browser, and the build of the site |
 | `editors/` | The VS Code extension and the TextMate grammar |
@@ -552,7 +562,8 @@ That was wrong.)
 `bracton.toml` marks the root of a project, and says its name, a description and the version of
 the language its files are written in; all three are required. A file uses another by its name
 from that root: `use rules.fica` is `rules/fica.brac`, from any file in the project, and nothing is
-searched for. A file outside a project is used by its path in quotes.
+searched for. A file outside a project is used by its path in quotes. The documents its files
+cite are in `documents/` beside it, one TOML file each (see Links to the law).
 
 ## Editors
 

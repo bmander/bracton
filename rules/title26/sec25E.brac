@@ -52,9 +52,7 @@ use rules.title26.sec62
 use rules.title26.sec2
 use rules.title26.sec30D               # what a motor vehicle is, and the requirements of 30D(d)(1)
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/25E"
+document USC26 25E
 
 types Taxpayer: party, Year: number, Amount: USD, Vehicle: symbol, Day: date,
     Rule30D: one of (:used_outside_us, :elected_out, :not_compliant)
@@ -164,7 +162,7 @@ rule 25E(c)(3) "a qualified buyer: an individual, buying for use, for whom no ot
 
 rule 25E(a)-vehicle "a previously-owned clean vehicle a qualified buyer places in service during the year, acquired after 2022"
     cites 25E(a) "In the case of a qualified buyer who during a taxable year places in service a previously-owned clean vehicle"
-    cites PL117-169.13402(e)(1) "shall apply to vehicles acquired after December 31, 2022"
+    cites PL117-169 13402(e)(1) "shall apply to vehicles acquired after December 31, 2022"
     cites 25E(d) "No credit shall be allowed under subsection (a) with respect to any vehicle unless the taxpayer includes the vehicle identification number of such vehicle on the return of tax for the taxable year"
     cites 25E(g) "No credit shall be allowed under this section with respect to any vehicle acquired after December 31, 2032"
     qualifies_25E(T, Y, V, Day)
@@ -281,7 +279,7 @@ rule 25E(a) "the lesser of $4,000 and 30 percent of the sale price"
 
 rule 25E(f) "but not to the taxpayer, where he transferred the credit to the dealer, for a vehicle acquired after 2023"
     cites "Rules similar to the rules of section 30D(g) shall apply"
-    cites PL117-169.13402(e)(2) "shall apply to vehicles acquired after December 31, 2023"
+    cites PL117-169 13402(e)(2) "shall apply to vehicles acquired after December 31, 2023"
     disapplies 25E(a) for used_clean_vehicle_credit_25E(T, Y, V)
     when
         used_clean_vehicle_credit_transferred(T, V)

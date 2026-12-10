@@ -16,9 +16,7 @@ public sec45W "Credit for qualified commercial clean vehicles: 26 U.S.C. 45W (Un
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45W"
+document USC26 45W
 
 types Taxpayer: party, Vehicle: symbol, Year: number, Amount: USD, Day: date
 
@@ -103,7 +101,7 @@ rule 45W(b)(1) "for each vehicle, the lesser of the percentage of basis and the 
     cites 45W(b)(1)(B) "the incremental cost of such vehicle"
     cites 45W(e) "No credit shall be determined under subsection (a) with respect to any vehicle unless the taxpayer includes the vehicle identification number"
     cites 45W(g) "No credit shall be determined under this section with respect to any vehicle acquired after December 31, 2032"
-    cites PL117-169.13403(c) "shall apply to vehicles acquired after December 31, 2022"
+    cites PL117-169 13403(c) "shall apply to vehicles acquired after December 31, 2022"
     vehicle_amount_45W(T, Y, V) = min(min(Basis * Rate, Increment), Cap)
     when
         commercial_vehicle_acquired(T, V) = Day

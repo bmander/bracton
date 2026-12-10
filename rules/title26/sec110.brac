@@ -56,9 +56,7 @@ public sec110 "Qualified lessee construction allowances for short-term leases: 2
 
 use rules.title26.sec61                # the items of income
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/110"
+document USC26 110
 
 types Taxpayer: party, Lessor: party, Year: number, Amount: USD, Day: date,
     Source: symbol "the retail lease or construction allowance: any name that tells it apart, such as mall_store_lease",
@@ -154,7 +152,7 @@ rule 110(a) "qualified lessee construction allowance under a short-term retail l
     cites 110(a)(1) "under a short-term lease of retail space, and"
     cites 110(a)(2) "for the purpose of such lessee's constructing or improving qualified long-term real property for use in such lessee's trade or business at such retail space"
     cites "but only to the extent that such amount does not exceed the amount expended by the lessee for such construction or improvement."
-    cites PL105-34.1213(e) "shall apply to leases entered into after the date of the enactment of this Act"
+    cites PL105-34 1213(e) "shall apply to leases entered into after the date of the enactment of this Act"
     excluded_under(T, Y, :other, S, :sec110) = min(Amount, Expended)
     when
         income_item(T, Y, :other, S) = Amount

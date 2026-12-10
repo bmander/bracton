@@ -63,9 +63,7 @@ use rules.title26.sec62
 use rules.title26.sec1
 use rules.title26.sec152             # dependents, qualifying children, the abode, and section 152(e)
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/21"
+document USC26 21
 
 types Taxpayer: party, Person: party, Provider: party, Household: symbol, Year: number, Month: number,
     Amount: USD, Who: one of (:self, :spouse)
@@ -597,10 +595,10 @@ rule not-settled-after-2025 "after 2025, this edition, current to January 2025, 
 
 rule 21(a)(1) "the applicable percentage of the employment-related expenses paid during the year, so far as (c) and (d) let them be taken into account: for 2005 through 2025"
     cites "there shall be allowed as a credit against the tax imposed by this chapter for the taxable year an amount equal to the applicable percentage of the employment-related expenses (as defined in subsection (b)(2)) paid by such individual during the taxable year"
-    cites PL107-16.204(c) "shall apply to taxable years beginning after December 31, 2002"
-    cites PL107-147.418(c) "shall take effect as if included in the provisions of the Economic Growth and Tax Relief Reconciliation Act of 2001"
+    cites PL107-16 204(c) "shall apply to taxable years beginning after December 31, 2002"
+    cites PL107-147 418(c) "shall take effect as if included in the provisions of the Economic Growth and Tax Relief Reconciliation Act of 2001"
     cites PL108-311 "applicable to taxable years beginning after Dec. 31, 2004"
-    cites PL109-135.404(d) "shall take effect as if included in the provisions of the Working Families Tax Relief Act of 2004"
+    cites PL109-135 404(d) "shall take effect as if included in the provisions of the Working Families Tax Relief Act of 2004"
     credit(T, Y, :sec21) = Rate * min(Paid, min(Dollars, Earned))
     when
         claimant_21(T, Y)
@@ -621,7 +619,7 @@ rule 21(e)(2) "married at the close of the year: only on a joint return"
 rule 21(g)(1) "for 2021, with a principal place of abode in the United States for more than half the year: a credit of subpart C"
     cites 21(g) "In the case of any taxable year beginning after December 31, 2020, and before January 1, 2022"
     cites "If the taxpayer (in the case of a joint return, either spouse) has a principal place of abode in the United States (determined as provided in section 32) for more than one-half of the taxable year, the credit allowed under subsection (a) shall be treated as a credit allowed under subpart C (and not allowed under this subpart)"
-    cites PL117-2.9631(d) "shall apply to taxable years beginning after December 31, 2020"
+    cites PL117-2 9631(d) "shall apply to taxable years beginning after December 31, 2020"
     refundable_credit(T, 2021, :sec21) = Credit
     when
         credit(T, 2021, :sec21) = Credit

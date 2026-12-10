@@ -132,9 +132,7 @@ use rules.title26.sec1                 # individual, joint returns
 use rules.title26.sec61                # the items of income
 use rules.title26.sec7703              # marital status under section 7703(a)
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/108"
+document USC26 108
 
 types Taxpayer: party, Year: number, Amount: USD, Day: date,
     Source: symbol "who cancelled or forgave the debt, or paid the loan repayment: a lender, bank, servicer, or State agency; any name that tells it apart",
@@ -736,7 +734,7 @@ rule 108(e)(6) "debtor corporation acquiring its debt from a shareholder as a co
 rule 108(e)(8)-corp "debtor corporation transferring stock in satisfaction of debt (after 1994): treated as satisfied for fair market value of stock"
     cites 108(e)(8)(A) "a debtor corporation transfers stock, or"
     cites 108(e)(8) "such corporation or partnership shall be treated as having satisfied the indebtedness with an amount of money equal to the fair market value of the stock or interest."
-    cites PL103-66.13226(a)(3) "shall apply to stock transferred after December 31, 1994, in satisfaction of any indebtedness."
+    cites PL103-66 13226(a)(3) "shall apply to stock transferred after December 31, 1994, in satisfaction of any indebtedness."
     cod_from_equity_transfer_108e8(T, Y, S) = max($0, AdjDebt - Fmv)
     when
         corporation(T)
@@ -747,7 +745,7 @@ rule 108(e)(8)-corp "debtor corporation transferring stock in satisfaction of de
 rule 108(e)(8)-partnership "debtor partnership transferring a capital or profits interest in satisfaction of debt (on or after Oct. 22, 2004): treated as satisfied for FMV of interest"
     cites 108(e)(8)(B) "a debtor partnership transfers a capital or profits interest in such partnership,"
     cites 108(e)(8) "such corporation or partnership shall be treated as having satisfied the indebtedness with an amount of money equal to the fair market value of the stock or interest."
-    cites PL108-357.896(b) "shall apply with respect to cancellations of indebtedness occurring on or after the date of the enactment of this Act"
+    cites PL108-357 896(b) "shall apply with respect to cancellations of indebtedness occurring on or after the date of the enactment of this Act"
     cod_from_equity_transfer_108e8(T, Y, S) = max($0, AdjDebt - Fmv)
     when
         partnership_108(T, Y)
@@ -758,7 +756,7 @@ rule 108(e)(8)-partnership "debtor partnership transferring a capital or profits
 rule 108(e)(8)-partnership-dated "debtor partnership transferring interest on or after October 22, 2004 (dated)"
     overrides 108(e)(8)-partnership
     cites 108(e)(8)(B) "a debtor partnership transfers a capital or profits interest in such partnership,"
-    cites PL108-357.896(b) "shall apply with respect to cancellations of indebtedness occurring on or after the date of the enactment of this Act"
+    cites PL108-357 896(b) "shall apply with respect to cancellations of indebtedness occurring on or after the date of the enactment of this Act"
     cod_from_equity_transfer_108e8(T, Y, S) = max($0, AdjDebt - Fmv)
     when
         partnership_108(T, Y)
@@ -770,7 +768,7 @@ rule 108(e)(8)-partnership-dated "debtor partnership transferring interest on or
 rule 108(e)(10) "debtor issuing a new debt instrument in satisfaction of indebtedness (after Oct. 9, 1990): treated as satisfied for issue price"
     cites 108(e)(10)(A) "if a debtor issues a debt instrument in satisfaction of indebtedness, such debtor shall be treated as having satisfied the indebtedness with an amount of money equal to the issue price of such debt instrument."
     cites 108(e)(10)(B) "the issue price of any debt instrument shall be determined under sections 1273 and 1274."
-    cites PL101-508.11325(c) "shall apply to debt instruments issued, and stock transferred, after October 9, 1990, in satisfaction of any indebtedness."
+    cites PL101-508 11325(c) "shall apply to debt instruments issued, and stock transferred, after October 9, 1990, in satisfaction of any indebtedness."
     cod_from_debt_exchange_108e10(T, Y, S) = max($0, AdjDebt - IssuePrice)
     when
         adjusted_debt_108e3(T, Y, S) = AdjDebt
@@ -780,7 +778,7 @@ rule 108(e)(10) "debtor issuing a new debt instrument in satisfaction of indebte
 rule 108(e)(10)-dated "debt-for-debt exchange on or after October 10, 1990 (dated)"
     overrides 108(e)(10)
     cites 108(e)(10)(A) "such debtor shall be treated as having satisfied the indebtedness with an amount of money equal to the issue price of such debt instrument."
-    cites PL101-508.11325(c) "shall apply to debt instruments issued, and stock transferred, after October 9, 1990, in satisfaction of any indebtedness."
+    cites PL101-508 11325(c) "shall apply to debt instruments issued, and stock transferred, after October 9, 1990, in satisfaction of any indebtedness."
     cod_from_debt_exchange_108e10(T, Y, S) = max($0, AdjDebt - IssuePrice)
     when
         discharge_date_108(T, Y, S) = Day
@@ -817,7 +815,7 @@ rule 108(f)(2)-classic "student loan made by the U.S., a State or political subd
     cites 108(f)(2)(B) "a State, territory, or possession of the United States, or the District of Columbia, or any political subdivision thereof,"
     cites 108(f)(2)(C) "a public benefit corporation—"
     cites 108(f)(2)(D)(i) "pursuant to an agreement with any entity described in subparagraph (A), (B), or (C) under which the funds from which the loan was made were provided to such educational organization, or"
-    cites PL98-369.1076(b) "shall apply to discharges of indebtedness made on or after January 1, 1983."
+    cites PL98-369 1076(b) "shall apply to discharges of indebtedness made on or after January 1, 1983."
     student_loan_qualifies_108f2(T, Y, S)
     when
         student_loan_lender_108f2(T, Y, S) = Lender
@@ -827,7 +825,7 @@ rule 108(f)(2)-classic "student loan made by the U.S., a State or political subd
 rule 108(f)(2)-unmet "student loan or refinancing loan under an unmet-needs public service program (discharges after Aug. 5, 1997)"
     cites 108(f)(2)(D)(ii) "pursuant to a program of such educational organization which is designed to encourage its students to serve in occupations with unmet needs or in areas with unmet needs"
     cites 108(f)(2) "The term ""student loan"" includes any loan made by an educational organization described in section 170(b)(1)(A)(ii) or by an organization exempt from tax under section 501(a) to refinance a loan"
-    cites PL105-34.225(b) "shall apply to discharges of indebtedness after the date of the enactment of this Act"
+    cites PL105-34 225(b) "shall apply to discharges of indebtedness after the date of the enactment of this Act"
     student_loan_qualifies_108f2(T, Y, S)
     when
         student_loan_lender_108f2(T, Y, S) = Lender
@@ -837,7 +835,7 @@ rule 108(f)(2)-unmet "student loan or refinancing loan under an unmet-needs publ
 
 rule 108(f)(2)-unmet-dated "unmet-needs student loan or refinancing loan discharged after August 5, 1997 (dated)"
     cites 108(f)(2)(D)(ii) "pursuant to a program of such educational organization which is designed to encourage its students to serve in occupations with unmet needs or in areas with unmet needs"
-    cites PL105-34.225(b) "shall apply to discharges of indebtedness after the date of the enactment of this Act"
+    cites PL105-34 225(b) "shall apply to discharges of indebtedness after the date of the enactment of this Act"
     student_loan_qualifies_108f2(T, Y, S)
     when
         student_loan_lender_108f2(T, Y, S) = Lender
@@ -855,7 +853,7 @@ rule 108(f)(1) "individual's student loan discharged under a work-in-profession 
         worked_in_profession_108f1(T, Y, S)
 
 rule 108(f)(2)-unmet-span "taxable year spanning August 5, 1997 for unmet-needs student loan with no discharge date: not encoded"
-    cites PL105-34.225(b) "shall apply to discharges of indebtedness after the date of the enactment of this Act"
+    cites PL105-34 225(b) "shall apply to discharges of indebtedness after the date of the enactment of this Act"
     excluded_108f1(T, Y, S) = unencoded
     when
         is_individual_108(T, Y)
@@ -885,7 +883,7 @@ rule 108(f)(1)-non-a "student loan discharge excluded under section 108(f)(1)"
 
 rule 108(f)(4)-nhsc "payments under the NHSC (section 338B(g)) or State section 338I loan repayment program (from 2004)"
     cites 108(f)(4) "In the case of an individual, gross income shall not include any amount received under section 338B(g) of the Public Health Service Act, under a State program described in section 338I of such Act"
-    cites PL108-357.320(c) "shall apply to amounts received by an individual in taxable years beginning after December 31, 2003."
+    cites PL108-357 320(c) "shall apply to amounts received by an individual in taxable years beginning after December 31, 2003."
     excluded_108f4(T, Y, K, S) = Item
     when
         is_individual_108(T, Y)
@@ -898,7 +896,7 @@ rule 108(f)(4)-nhsc "payments under the NHSC (section 338B(g)) or State section 
 
 rule 108(f)(4)-state "payments under any other State loan repayment or forgiveness program for underserved health care areas (from 2009)"
     cites 108(f)(4) "or under any other State loan repayment or loan forgiveness program that is intended to provide for the increased availability of health care services in underserved or health professional shortage areas (as determined by such State)."
-    cites PL111-148.10908(b) "shall apply to amounts received by an individual in taxable years beginning after December 31, 2008."
+    cites PL111-148 10908(b) "shall apply to amounts received by an individual in taxable years beginning after December 31, 2008."
     excluded_108f4(T, Y, K, S) = Item
     when
         is_individual_108(T, Y)
@@ -926,7 +924,7 @@ rule 108(f)(5) "postsecondary or private education loan discharged after Decembe
     cites "Gross income does not include any amount which (but for this subsection) would be includible in gross income by reason of the discharge (in whole or in part) after December 31, 2020, and before January 1, 2026, of—"
     cites 108(f)(5)(A) "any loan provided expressly for postsecondary educational expenses"
     cites 108(f)(5)(B) "any private education loan (as defined in section 140(a)(7)"
-    cites PL117-2.9675(b) "shall apply to discharges of loans after December 31, 2020."
+    cites PL117-2 9675(b) "shall apply to discharges of loans after December 31, 2020."
     excluded_108f5(T, Y, S) = Realized
     when
         realized_cod_108(T, Y, S) = Realized
@@ -982,7 +980,7 @@ rule 108(f)(5)-non-a "student loan discharge excluded under section 108(f)(5)"
 
 rule former-108(f)(5)-unencoded "former section 108(f)(5) (2018–2020 death or disability student loan discharges): text not reprinted in 2024 edition (not encoded)"
     cites PL117-2 "struck out former par. (5) which related to discharges on account of death or disability."
-    cites PL115-97.11031(b) "shall apply to discharges of indebtedness after December 31, 2017."
+    cites PL115-97 11031(b) "shall apply to discharges of indebtedness after December 31, 2017."
     excluded_108f5(T, Y, S) = unencoded
     when
         realized_cod_108(T, Y, S) = _
@@ -994,7 +992,7 @@ rule former-108(f)(5)-unencoded "former section 108(f)(5) (2018–2020 death or 
 
 rule PL107-134.105(a)(1) "discharge on or after September 11, 2001 and before January 1, 2002 by reason of death from the Sept. 11 terrorist attacks or anthrax attacks"
     cites "gross income shall not include any amount which (but for this section) would be includible in gross income by reason of the discharge (in whole or in part) of indebtedness of any taxpayer if the discharge is by reason of the death of an individual incurred as the result of the terrorist attacks against the United States on September 11, 2001"
-    cites PL107-134.105(b) "This section shall apply to discharges made on or after September 11, 2001, and before January 1, 2002."
+    cites PL107-134 105(b) "This section shall apply to discharges made on or after September 11, 2001, and before January 1, 2002."
     excluded_PL107_134(T, Y, S) = Realized
     when
         realized_cod_108(T, Y, S) = Realized
@@ -1004,7 +1002,7 @@ rule PL107-134.105(a)(1) "discharge on or after September 11, 2001 and before Ja
         Day < 2002-01-01
 
 rule PL107-134-non-a "Sept. 11 or anthrax death discharge excluded under Pub. L. 107-134, section 105"
-    cites PL107-134.105(a)(1) "gross income shall not include any amount which (but for this section) would be includible in gross income by reason of the discharge"
+    cites PL107-134 105(a)(1) "gross income shall not include any amount which (but for this section) would be includible in gross income by reason of the discharge"
     non_a_exclusion_108(T, Y, S, :pl107_134) = Amt
     when
         excluded_PL107_134(T, Y, S) = Amt
@@ -1029,7 +1027,7 @@ rule 108(i)(3)(A)(ii) "applicable debt instrument issued by any other person in 
 
 rule 108(i)(1)-valid-election "valid election to defer COD from a 2009–2010 reacquisition of an applicable debt instrument"
     cites 108(i)(1) "At the election of the taxpayer, income from the discharge of indebtedness in connection with the reacquisition after December 31, 2008, and before January 1, 2011, of an applicable debt instrument shall be includible in gross income ratably over the 5-taxable-year period beginning with—"
-    cites PL111-5.1231(b) "shall apply to discharges in taxable years ending after December 31, 2008."
+    cites PL111-5 1231(b) "shall apply to discharges in taxable years ending after December 31, 2008."
     valid_deferral_election_108i(T, Y, S)
     when
         elects_deferral_108i(T, Y, S)
@@ -1249,7 +1247,7 @@ rule pre-1981-unencoded-dated "dated discharge on or before December 31, 1980: n
 
 rule former-108c-qbi-unencoded "former section 108(a)(1)(C) and (c) (qualified business indebtedness before 1987 repeal): not encoded"
     cites PL99-514 "struck out subpar. (C) relating to exclusion from gross income if the indebtedness discharged is qualified business indebtedness."
-    cites PL99-514.822(c) "shall apply to discharges after December 31, 1986."
+    cites PL99-514 822(c) "shall apply to discharges after December 31, 1986."
     qualifying_108(T, Y, :discharge_of_indebtedness, S, :a1D) = unencoded
     when
         cod_for_108a(T, Y, S) = _
@@ -1328,7 +1326,7 @@ rule 108(a)(1)(E)(i)-dated "QPRI discharged on or after January 1, 2007 and befo
 
 rule 108(a)(1)(E)(ii) "QPRI discharged subject to a written arrangement entered into before January 1, 2026 (discharges after 2015)"
     cites "subject to an arrangement that is entered into and evidenced in writing before January 1, 2026."
-    cites PL114-113.151(c)(2) "shall apply to discharges of indebtedness after December 31, 2015."
+    cites PL114-113 151(c)(2) "shall apply to discharges of indebtedness after December 31, 2015."
     qpri_timely_108a1E(T, Y, S)
     when
         qpri_acquisition_debt_108h(T, Y, S) = _
@@ -1338,7 +1336,7 @@ rule 108(a)(1)(E)(ii) "QPRI discharged subject to a written arrangement entered 
 
 rule 108(h)(2)-post2020-general "after 2020, QPRI limit is $750,000 (not married filing separately)"
     cites 108(h)(2) "applied by substituting ""$750,000 ($375,000"" for ""$1,000,000 ($500,000"" in clause (ii) thereof"
-    cites PL116-260.114(c) "shall apply to discharges of indebtedness after December 31, 2020."
+    cites PL116-260 114(c) "shall apply to discharges of indebtedness after December 31, 2020."
     qpri_limit_108h2(T, Y, S) = $750,000
     when
         qpri_acquisition_debt_108h(T, Y, S) = _
@@ -1350,7 +1348,7 @@ rule 108(h)(2)-post2020-general "after 2020, QPRI limit is $750,000 (not married
 
 rule 108(h)(2)-post2020-general-dated "after 2020, QPRI limit is $750,000 (dated)"
     cites 108(h)(2) "applied by substituting ""$750,000 ($375,000"" for ""$1,000,000 ($500,000"" in clause (ii) thereof"
-    cites PL116-260.114(c) "shall apply to discharges of indebtedness after December 31, 2020."
+    cites PL116-260 114(c) "shall apply to discharges of indebtedness after December 31, 2020."
     qpri_limit_108h2(T, Y, S) = $750,000
     when
         qpri_acquisition_debt_108h(T, Y, S) = _
@@ -1361,7 +1359,7 @@ rule 108(h)(2)-post2020-general-dated "after 2020, QPRI limit is $750,000 (dated
 
 rule 108(h)(2)-post2020-mfs "after 2020, QPRI limit is $375,000 for married filing separately"
     cites 108(h)(2) "applied by substituting ""$750,000 ($375,000"" for ""$1,000,000 ($500,000"" in clause (ii) thereof"
-    cites PL116-260.114(c) "shall apply to discharges of indebtedness after December 31, 2020."
+    cites PL116-260 114(c) "shall apply to discharges of indebtedness after December 31, 2020."
     qpri_limit_108h2(T, Y, S) = $375,000
     when
         qpri_acquisition_debt_108h(T, Y, S) = _
@@ -1373,7 +1371,7 @@ rule 108(h)(2)-post2020-mfs "after 2020, QPRI limit is $375,000 for married fili
 
 rule 108(h)(2)-post2020-mfs-dated "after 2020, QPRI limit is $375,000 for married filing separately (dated)"
     cites 108(h)(2) "applied by substituting ""$750,000 ($375,000"" for ""$1,000,000 ($500,000"" in clause (ii) thereof"
-    cites PL116-260.114(c) "shall apply to discharges of indebtedness after December 31, 2020."
+    cites PL116-260 114(c) "shall apply to discharges of indebtedness after December 31, 2020."
     qpri_limit_108h2(T, Y, S) = $375,000
     when
         qpri_acquisition_debt_108h(T, Y, S) = _
@@ -1384,7 +1382,7 @@ rule 108(h)(2)-post2020-mfs-dated "after 2020, QPRI limit is $375,000 for marrie
 
 rule 108(h)(2)-pre2021-general "in 2007 through 2020, QPRI limit is $2,000,000 (not married filing separately)"
     cites PL116-260 "substituted ""$750,000 ($375,000"" for ""$2,000,000 ($1,000,000""."
-    cites PL116-260.114(c) "shall apply to discharges of indebtedness after December 31, 2020."
+    cites PL116-260 114(c) "shall apply to discharges of indebtedness after December 31, 2020."
     qpri_limit_108h2(T, Y, S) = $2,000,000
     when
         qpri_acquisition_debt_108h(T, Y, S) = _
@@ -1437,7 +1435,7 @@ rule 108(h)(2)-7703b-open "QPRI limit for a married individual living apart whom
         not files_as_married_separately(T, Y)
 
 rule 108(h)(2)-span-cap "fiscal year spanning December 31, 2020 for QPRI with no discharge date: not encoded"
-    cites PL116-260.114(c) "shall apply to discharges of indebtedness after December 31, 2020."
+    cites PL116-260 114(c) "shall apply to discharges of indebtedness after December 31, 2020."
     qpri_limit_108h2(T, Y, S) = unencoded
     when
         qpri_acquisition_debt_108h(T, Y, S) = _
@@ -1637,7 +1635,7 @@ rule b-post-insolvency-rem-c "unabsorbed insolvency exclusion after MTC reductio
         mtc_available_108b(T, Y) = AvailMtc
 
 rule b-post-insolvency-mtc-pre1994 "before 1994, minimum tax credit was not in subsection (b)(2)"
-    cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
+    cites PL103-66 13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
     b_after_insolvency_mtc(T, Y) = $0
     when
         b_insolv_rem_b(T, Y) = _
@@ -1697,7 +1695,7 @@ rule b-post-insolvency-rem-f1 "unabsorbed insolvency exclusion after PAL reducti
         pal_carryover_108b(T, Y) = AvailPal
 
 rule b-post-insolvency-pal-pre1994 "before 1994, passive activity loss was not in subsection (b)(2)"
-    cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
+    cites PL103-66 13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
     b_after_insolvency_pal(T, Y) = $0
     when
         b_insolv_rem_e(T, Y) = _
@@ -1727,7 +1725,7 @@ rule b-post-insolvency-rem-f "unabsorbed insolvency exclusion after PAC reductio
         pac_carryover_108b(T, Y) = AvailPac
 
 rule b-post-insolvency-pac-pre1994 "before 1994, passive activity credit was not in subsection (b)(2)"
-    cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
+    cites PL103-66 13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
     b_after_insolvency_pac(T, Y) = $0
     when
         b_insolv_rem_f1(T, Y) = _
@@ -1750,7 +1748,7 @@ rule b-post-insolvency-ftc "remaining foreign tax credit carryover after insolve
 # ---- (a)(1)(C) and (g): qualified farm indebtedness
 
 rule 108(g)-timely-undated "qualified farm indebtedness applies to discharges after April 9, 1986"
-    cites PL99-514.405(c) "shall apply to discharges of indebtedness occurring after April 9, 1986, in taxable years ending after such date."
+    cites PL99-514 405(c) "shall apply to discharges of indebtedness occurring after April 9, 1986, in taxable years ending after such date."
     farm_timely_108g(T, Y, S)
     when
         incurred_in_farming_108g(T, Y, S)
@@ -1759,7 +1757,7 @@ rule 108(g)-timely-undated "qualified farm indebtedness applies to discharges af
         Start > 1986-04-09
 
 rule 108(g)-timely-dated "qualified farm indebtedness discharged after April 9, 1986 (dated)"
-    cites PL99-514.405(c) "shall apply to discharges of indebtedness occurring after April 9, 1986, in taxable years ending after such date."
+    cites PL99-514 405(c) "shall apply to discharges of indebtedness occurring after April 9, 1986, in taxable years ending after such date."
     farm_timely_108g(T, Y, S)
     when
         incurred_in_farming_108g(T, Y, S)
@@ -1844,7 +1842,7 @@ rule 108(a)(1)(C)-capped "qualified farm indebtedness exclusion capped at the se
         TotalCand > Lim
 
 rule 108(a)(1)(C)-span "taxable year spanning April 9, 1986 for qualified farm debt with no discharge date: not encoded"
-    cites PL99-514.405(c) "shall apply to discharges of indebtedness occurring after April 9, 1986"
+    cites PL99-514 405(c) "shall apply to discharges of indebtedness occurring after April 9, 1986"
     excluded_108a1C(T, Y, S) = unencoded
     when
         cod_for_108a(T, Y, S) = _
@@ -1947,7 +1945,7 @@ rule 108(b)(2)(B) "step 2: general business credit carryovers reduced at 33-1/3 
 
 rule 108(b)(2)(C) "step 3: minimum tax credit (section 53(b)) reduced at 33-1/3 cents per dollar excluded (from 1994)"
     cites "The amount of the minimum tax credit available under section 53(b) as of the beginning of the taxable year immediately following the taxable year of the discharge."
-    cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
+    cites PL103-66 13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
     reduced_mtc_108b(T, Y) = min(AvailMtc, RemB * Rate)
     when
         total_for_108b(T, Y) = TotalB
@@ -1960,7 +1958,7 @@ rule 108(b)(2)(C) "step 3: minimum tax credit (section 53(b)) reduced at 33-1/3 
         mtc_available_108b(T, Y) = AvailMtc
 
 rule 108(b)(2)(C)-pre1994 "before 1994, minimum tax credit was not reduced under subsection (b)(2)"
-    cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
+    cites PL103-66 13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
     reduced_mtc_108b(T, Y) = $0
     when
         total_for_108b(T, Y) = _
@@ -2018,7 +2016,7 @@ rule 108(b)(2)(E)(i) "step 5: basis of the taxpayer's property reduced dollar fo
 
 rule 108(b)(2)(F)-loss "step 6a: passive activity loss carryovers reduced dollar for dollar (from 1994)"
     cites 108(b)(2)(F) "Any passive activity loss or credit carryover of the taxpayer under section 469(b) from the taxable year of the discharge."
-    cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
+    cites PL103-66 13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
     reduced_pal_108b(T, Y) = min(RemE, AvailPal)
     when
         total_for_108b(T, Y) = TotalB
@@ -2034,7 +2032,7 @@ rule 108(b)(2)(F)-loss "step 6a: passive activity loss carryovers reduced dollar
         pal_carryover_108b(T, Y) = AvailPal
 
 rule 108(b)(2)(F)-loss-pre1994 "before 1994, passive activity loss was not reduced under subsection (b)(2)"
-    cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
+    cites PL103-66 13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
     reduced_pal_108b(T, Y) = $0
     when
         total_for_108b(T, Y) = _
@@ -2060,7 +2058,7 @@ rule 108(b)(2)(F)-credit "step 6b: passive activity credit carryovers reduced at
         pac_carryover_108b(T, Y) = AvailPac
 
 rule 108(b)(2)(F)-credit-pre1994 "before 1994, passive activity credit was not reduced under subsection (b)(2)"
-    cites PL103-66.13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
+    cites PL103-66 13226(b)(4) "shall apply to discharges of indebtedness in taxable years beginning after December 31, 1993."
     reduced_pac_108b(T, Y) = $0
     when
         total_for_108b(T, Y) = _
@@ -2104,7 +2102,7 @@ rule 108(b)-unabsorbed "excluded COD remaining after reducing all tax attributes
 # ---- (a)(1)(D) and (c): qualified real property business indebtedness
 
 rule 108(c)-timely-undated "QRPBI applies to discharges after December 31, 1992"
-    cites PL103-66.13150(d) "shall apply to discharges after December 31, 1992, in taxable years ending after such date."
+    cites PL103-66 13150(d) "shall apply to discharges after December 31, 1992, in taxable years ending after such date."
     qrpbi_timely_108c(T, Y, S)
     when
         real_property_business_debt_108c(T, Y, S)
@@ -2113,7 +2111,7 @@ rule 108(c)-timely-undated "QRPBI applies to discharges after December 31, 1992"
         Start > 1992-12-31
 
 rule 108(c)-timely-dated "QRPBI discharged after December 31, 1992 (dated)"
-    cites PL103-66.13150(d) "shall apply to discharges after December 31, 1992, in taxable years ending after such date."
+    cites PL103-66 13150(d) "shall apply to discharges after December 31, 1992, in taxable years ending after such date."
     qrpbi_timely_108c(T, Y, S)
     when
         real_property_business_debt_108c(T, Y, S)
@@ -2221,7 +2219,7 @@ rule 108(a)(1)(D)-capped "QRPBI exclusion capped at the section 108(c)(2)(B) ove
         TotalCand > OverallLim
 
 rule 108(a)(1)(D)-span "fiscal year spanning December 31, 1992 for QRPBI with no discharge date: not encoded"
-    cites PL103-66.13150(d) "shall apply to discharges after December 31, 1992"
+    cites PL103-66 13150(d) "shall apply to discharges after December 31, 1992"
     excluded_108a1D(T, Y, S) = unencoded
     when
         cod_for_108a(T, Y, S) = _

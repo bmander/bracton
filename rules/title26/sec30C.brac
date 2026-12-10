@@ -24,9 +24,7 @@ public sec30C "Alternative fuel vehicle refueling property credit: 26 U.S.C. 30C
 use rules.title26.sec26
 use rules.title26.sec27
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartB.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/30C"
+document USC26 30C
 
 types Taxpayer: party, Item: symbol, Year: number, Amount: USD, Day: date
 
@@ -54,7 +52,7 @@ fact refueling_elects_out(Taxpayer, Item) "the taxpayer elects not to have the s
 rule in-years "an item placed in service in 2023 through 2032, in an eligible census tract"
     cites 30C(c)(3)(A) "Property shall not be treated as qualified alternative fuel vehicle refueling property unless such property is placed in service in an eligible census tract"
     cites 30C(i) "This section shall not apply to any property placed in service after December 31, 2032"
-    cites PL117-169.13404(f) "shall apply to property placed in service after December 31, 2022"
+    cites PL117-169 13404(f) "shall apply to property placed in service after December 31, 2022"
     counted_30C(T, I)
     when
         refueling_property_placed(T, I) = Day

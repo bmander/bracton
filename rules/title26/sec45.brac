@@ -39,9 +39,7 @@ public sec45 "Electricity produced from certain renewable resources, etc.: 26 U.
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45"
+document USC26 45
 
 types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Day: date, Hours: number,
     Rate: number, Kind: symbol
@@ -77,7 +75,7 @@ fact renewable_bonds_45(Taxpayer, Facility) "the facility was financed in part w
     attested by Taxpayer
 
 table halved-before-2023 "the resources whose rate (b)(4)(A) halves, for a facility placed in service before 2023: paragraphs (3), (5), (6), (7), (9) and (11) of subsection (d)"
-    cites PL117-169.13101 "substituted ‘‘or (7)’’ for ‘‘(7), (9), or (11)’’"
+    cites PL117-169 13101 "substituted ‘‘or (7)’’ for ‘‘(7), (9), or (11)’’"
     halved_before_2023_45(Kind)
     row open_loop_biomass
     row small_irrigation
@@ -191,8 +189,8 @@ rule halved-new "one placed in service after 2022"
         Day > day(2022, 12, 31)
 
 rule 45(a)(1)-before-2022 "before 2022: 1.5 cents, adjusted, to the tenth of a cent"
-    cites PL117-169.13101 "substituted ‘‘0.3 cents’’ for ‘‘1.5 cents’’"
-    cites PL117-169.13101 "for ‘‘If any amount as increased under the preceding sentence is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent.’’"
+    cites PL117-169 13101 "substituted ‘‘0.3 cents’’ for ‘‘1.5 cents’’"
+    cites PL117-169 13101 "for ‘‘If any amount as increased under the preceding sentence is not a multiple of 0.1 cent, such amount shall be rounded to the nearest multiple of 0.1 cent.’’"
     rate_45(T, Y, F) = nearest($0.015 * inflation_factor_45(Y), $0.001)
     when
         counted_45(T, Y, F) = _
@@ -210,7 +208,7 @@ rule 45(b)(4)(A)-before-2022 "or half of it, before rounding"
 rule 45(a)(1) "after 2021: 0.3 cents, adjusted, to the nearest 0.05 cent"
     cites 45(a)(1) "0.3 cents, multiplied by"
     cites 45(b)(2) "If the 0.3 cent amount as increased under the preceding sentence is not a multiple of 0.05 cent, such amount shall be rounded to the nearest multiple of 0.05 cent"
-    cites PL117-169.13101(k) "shall apply to facilities placed in service after December 31, 2021"
+    cites PL117-169 13101(k) "shall apply to facilities placed in service after December 31, 2021"
     rate_45(T, Y, F) = nearest($0.003 * inflation_factor_45(Y), $0.0005)
     when
         counted_45(T, Y, F) = _
@@ -379,7 +377,7 @@ rule 45(b)(10)(A) "with one, the applicable percentage"
         payment_percentage_45(T, F) = Rate
 
 rule before-2023 "a facility placed in service before 2023: none of (b)(9) to (b)(11)"
-    cites PL117-169.13101(k) "shall apply to facilities placed in service after December 31, 2022"
+    cites PL117-169 13101(k) "shall apply to facilities placed in service after December 31, 2022"
     facility_credit_45(T, Y, F) = Credit
     when
         multiplied_45(T, Y, F) = Credit

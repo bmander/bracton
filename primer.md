@@ -986,7 +986,7 @@ corner_shop owes slow_vans $135.00 for carriage, 2026-03-01, due 2026-04-15; $13
 
 | Header | Contents | May contain |
 |---|---|---|
-| `public NAME "title"` | rules anyone is bound by | `unit`, `fact`, `term`, `judgment`, `rule`, `table` |
+| `public NAME "title"` | rules anyone is bound by | `document`, `unit`, `fact`, `term`, `judgment`, `rule`, `table` |
 | `contract NAME "title" between a, b` | rules only its parties are bound by, once all have signed | the same |
 | `ledger NAME "title"` | events, answers and challenges | `event`, `events`, `answer`, `challenge`, `assume` |
 | `case NAME "title"` | a ledger with a known outcome | those, and `expect` |
@@ -1009,6 +1009,45 @@ bracton = "0.1"                       # the version of the language the files ar
 ```
 
 A project written for a later version of the language than the interpreter's is refused.
+
+The documents its files cite are written down in `documents/` beside it, one file each, named by
+the document's code: `documents/RCW.toml` is the document `RCW`.
+
+```toml
+name = "Revised Code of Washington"
+system = "rcw"                        # how its provisions are addressed
+default = "2026"                      # the edition meant where none is named
+
+[editions.2026]
+title = "Revised Code of Washington, 2026 edition"
+link = "https://app.leg.wa.gov/RCW/default.aspx?cite={section}"
+
+[editions.2026.links]                 # optional: where some sections or chapters are instead
+"82.04" = "https://..."
+```
+
+A `system` is how the document writes its places, and how a label is read as one:
+
+| System | Places | A label read as one |
+|---|---|---|
+| `usc` | `45AA(b)(1)(A)` | `152(b)(3)(A)-cut` is 152(b)(3)(A) |
+| `rcw` | `84.36.381(5)(b)(ii)`; a chapter, `84.36` | `82.04.4284(1)-bad-debt` |
+| `wac` | `296-128-535(1)(c)` | `192-510-060(1)` |
+| `cfr` | `778.113(b)`; a part, `541` | `541.600(a)-basis` |
+| `treasreg` | `31.3402(f)(3)-1(a)`, `301.7701-4(c)` | `301.7701-4(c)(1)-classes` |
+| `dotted` | `5.38.040.A.4`; a chapter, `5.38` | `8.37.020-engaged` |
+| `numbered` | `70-050(1)(a)`; a chapter, `70` | `5-013(4)(b)` |
+| `plain` | none: the document as a whole | nothing |
+
+A link fills in `{section}`, `{path}` (the subdivisions as written, `(a)(1)`), `{path|_}` (the
+same as `a_1`), and `{1}`, `{2}` ... for the parts of the section between its dots and dashes. A
+fragment that names a subdivision is left off where there is none. Of `links`, the longest whose
+section or chapter the place is in is used before `link`.
+
+A family of documents is one file whose `family` is a pattern for what follows its code in each
+member's: `documents/PL.toml` with `family = '\d+-\d+'` makes `PL114-113` a document. With
+`noted = true`, a member is published as set out in the notes of the section the citing file is
+about, and needs no editions of its own.
 
 ## Values
 
@@ -1139,21 +1178,32 @@ types Arg: type, ...
 - **In a table**, a cell may be a fraction, `1/6`. A `cites` line among the rows applies to every
   row after it, until the next.
 
-A rules file may say where the text it encodes is published, and a rule may give its own address:
+A rules file says which documents its labels are places in, and the place it is about:
 
 ```bracton
-link "(2\d\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/29/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/29/207"
+document USC29 207                    # title 29 of the Code, about section 207
+document CFR29                        # and its regulations, about no place in particular
+
+rule 207(e)(2) "gifts are not regular pay"
+    ...
 
 rule (a)(7) "the optional flat rate of 22 percent"
     source "https://www.ecfr.gov/current/title-26/section-31.3402(g)-1#p-31.3402(g)-1(a)(7)"
     ...
 ```
 
-A rule's label is matched, whole, against each `link` pattern in turn. The first match gives the
-address, with `{1}` for the first group, `{1|_}` for the same with `(a)(1)` written `a_1`, and
-`{label}` for the label. A rule's own `source` takes precedence. `explain --links` prints the
-address under each rule, and `serve` turns each label in a proof into a link.
+`document CODE`, `document CODE@EDITION`, either followed by a place: the document must be one the
+project's `documents/` has, in an edition it has. A label is a place in the first of the file's
+documents whose system reads a place at its start, followed by nothing or by `-` and more:
+`778.113(b)-weekly` is 778.113(b) of CFR29, and `207(e)(2)` is in USC29 because USC29 comes first.
+A label that starts with a document's code, `PL114-113.205(c)` or `PL99-514-before-1987`, is in
+that document. Any other label, `alone`, is about the place the first `document` line gives; one of
+subdivisions alone, `(b)(2)`, is about them in that place. Without a place, it is the whole of the
+first document with none (a `plain` publication), if any.
+
+A rule's own `source` takes precedence. `explain --links` prints the address under each rule, and
+`serve` turns each label in a proof into a link. A file outside a project has no documents, and its
+rules no addresses.
 
 A rule may also quote the words it encodes:
 
@@ -1171,8 +1221,19 @@ table exclusions "3121(a)" otherwise unencoded
 ```
 
 `cites "WORDS"` quotes the provision the rule's label names. `cites PLACE "WORDS"` quotes another
-provision, written as a label is and resolved through the same `link` patterns; `cites PLACE`
-names one without quoting it. A rule may have any number of `cites` lines, before its conclusion.
+provision, read as a label is; `cites PLACE` names one without quoting it. `cites DOCUMENT PLACE`
+names a place in any of the project's documents, whether the file names it or not, and
+`cites DOCUMENT@EDITION PLACE` one in another edition than the file means:
+
+```bracton
+    cites USC26 166 "bad debts"
+    cites RCW@2023 84.36.381(5)
+    cites USC26@2014 "words of the 2014 edition"   # a document with an edition, as a whole
+    cites PL114-113 205(c) "shall apply to"       # a public law, as the notes set it out
+```
+
+A document named without an edition is in the edition the file means, if it names the document,
+and otherwise in its default. A rule may have any number of `cites` lines, before its conclusion.
 A table may have them before its pattern line, for all its rows, and a row may end with its own.
 With `--links`, `explain` prints the address of each, which opens the published page at the quoted
 words in browsers that can link to text. The interpreter does not check the words against the
@@ -1380,7 +1441,13 @@ kind or period; repeatable).
 - `overrides` or `disapplies` naming no rule, or a rule about another predicate;
 - a contradiction with `not` among its premises, or that reads nothing; `exclusive` with fewer than
   two atoms;
-- `cites` with neither a place nor words;
+- `cites` with neither a place nor words; `cites` naming a document the project does not have, an
+  edition it does not have, or a place not written as the document's system writes places;
+- `document` in a file outside a project, naming a document or an edition the project's
+  `documents/` does not have, with a place its system does not read, or twice;
+- a document in `documents/` without a `name`, a known `system` or a `default` edition among its
+  editions, with a field it does not know, or with a link that is not an http or https address or
+  fills in something other than a section, a path or a part;
 - rules that override each other in a circle;
 - a circular definition: a predicate that depends, through other rules, on itself, except terms
   declared `over` an argument, as described under Declarations. Some tax law is deliberately

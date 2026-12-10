@@ -21,9 +21,7 @@ public sec45U "Zero-emission nuclear power production credit: 26 U.S.C. 45U (Uni
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45U"
+document USC26 45U
 
 types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Hours: number
 
@@ -79,7 +77,7 @@ rule 45U(a)(1) "0.3 cents, adjusted, a kilowatt hour produced at a qualified fac
     cites 45U(a)(1)(A) "0.3 cents, multiplied by"
     cites 45U(a)(1)(B)(i) "produced by the taxpayer at a qualified nuclear power facility, and"
     cites 45U(e) "This section shall not apply to taxable years beginning after December 31, 2032"
-    cites PL117-169.13105(c) "shall apply to electricity produced and sold after December 31, 2023, in taxable years beginning after"
+    cites PL117-169 13105(c) "shall apply to electricity produced and sold after December 31, 2023, in taxable years beginning after"
     gross_credit_45U(T, Y, F) = Hours * rate_45U(Y)
     when
         nuclear_facility_45U(T, F)

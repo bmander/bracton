@@ -92,9 +92,7 @@ public sec25 "Interest on certain home mortgages: 26 U.S.C. 25 (United States Co
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/25"
+document USC26 25
 
 types Taxpayer: party, Issuer: party, Lender: party, Person: party, Year: number, Elected: number,
     Unused: number, Amount: USD, Rate: number, Share: number, Certificate: symbol, Program: symbol,
@@ -189,7 +187,7 @@ rule 25(a)(1) "the credit on a certificate: its rate times the interest paid or 
     cites 25(c)(1)(A) "is issued under a qualified mortgage credit certificate program"
     cites 25(c)(1)(C)(i) "the certificate credit rate"
     cites 25(c)(1)(C)(ii) "the certified indebtedness amount"
-    cites PL98-369.612(g) "shall apply to interest paid or accrued after December 31, 1984, on indebtedness incurred after December 31, 1984"
+    cites PL98-369 612(g) "shall apply to interest paid or accrued after December 31, 1984, on indebtedness incurred after December 31, 1984"
     certificate_credit_25(T, C, Y) = Rate * Interest
     when
         mortgage_credit_certificate(Issuer, T, C, Program) = _
@@ -203,7 +201,7 @@ rule 25(a)(1) "the credit on a certificate: its rate times the interest paid or 
 
 rule 25(a)(1)-before-1985 "for a taxable year beginning before 1985, only interest paid or accrued after 1984 counts, and the ledger does not say when it was paid: an open issue"
     overrides 25(a)(1)
-    cites PL98-369.612(g) "shall apply to interest paid or accrued after December 31, 1984"
+    cites PL98-369 612(g) "shall apply to interest paid or accrued after December 31, 1984"
     certificate_credit_25(T, C, Y) = unencoded
     when
         mortgage_credit_certificate(_, T, C, _) = _
@@ -390,7 +388,7 @@ rule 25(a)(2)-several "credit on more than one certificate, one of them at a rat
 # ---- (e)(1): the carryforward of unused credit
 
 rule 25(e)(1)(C)-before-2012 "the applicable tax limit, for a year before (e)(1)(C) took its present form: an open issue"
-    cites PL112-240.104(d) "applicable to taxable years beginning after Dec. 31, 2011"
+    cites PL112-240 104(d) "applicable to taxable years beginning after Dec. 31, 2011"
     applicable_tax_limit(T, Y) = unencoded
     when
         limitation_26a(T, Y) = _
@@ -398,7 +396,7 @@ rule 25(e)(1)(C)-before-2012 "the applicable tax limit, for a year before (e)(1)
 rule 25(e)(1)(C) "the applicable tax limit: the limitation of section 26(a), less the other credits of the subpart but those of sections 23 and 25D"
     overrides 25(e)(1)(C)-before-2012
     cites "the term ""applicable tax limit"" means the limitation imposed by section 26(a) for the taxable year reduced by the sum of the credits allowable under this subpart (other than this section and sections 23 and 25D)"
-    cites PL112-240.104(d) "applicable to taxable years beginning after Dec. 31, 2011"
+    cites PL112-240 104(d) "applicable to taxable years beginning after Dec. 31, 2011"
     applicable_tax_limit(T, Y) = max($0, Limit - Others)
     when
         limitation_26a(T, Y) = Limit
@@ -414,7 +412,7 @@ rule 25(e)(1)(A)-excess "the unused credit of a year: what (a) allows over the a
         applicable_tax_limit(T, Y) = Limit
 
 rule 25(e)(1)(A)-before-2012 "the unused credit of a year before (e)(1)(C) took its present form: an open issue"
-    cites PL112-240.104(d) "applicable to taxable years beginning after Dec. 31, 2011"
+    cites PL112-240 104(d) "applicable to taxable years beginning after Dec. 31, 2011"
     unused_credit(T, Y) = unencoded
     when
         credit_25a(T, Y) = _
@@ -535,7 +533,7 @@ rule 25(f)(2)(B)(i) "the excess credit amount: the credit amount over the 25 per
 
 rule 25(f)(2)(B)(i)-before-1987 "a program elected for 1986 or before: the limit and the divisor were 20 percent until the 1986 amendment, for nonissued bond amounts elected before August 16, 1986, an open issue"
     overrides 25(f)(2)(B)(i)
-    cites PL99-514.1301(f) "applicable to nonissued bond amounts elected after Aug. 15, 1986"
+    cites PL99-514 1301(f) "applicable to nonissued bond amounts elected after Aug. 15, 1986"
     excess_credit_amount(I, P) = unencoded
     when
         program_credit_amount(I, P) = _

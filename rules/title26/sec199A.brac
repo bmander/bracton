@@ -86,9 +86,7 @@ use rules.title26.sec62                # adjusted gross income
 use rules.title26.sec63                # who is an individual, and the deductions section 63 subtracts
 use rules.title26.sec7703              # who is married
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partI.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/199A"
+document USC26 199A
 
 types Taxpayer: party, Year: number, Amount: USD, Business: symbol, Field: symbol, Property: symbol,
     Trust: symbol, Cooperative: party, Day: date, Share: number,
@@ -233,7 +231,7 @@ term deduction_199A(Taxpayer, Year) = Amount
 
 rule taxpayer "an individual, or the two spouses who make a joint return, in a taxable year beginning in 2018 through 2025"
     cites 199A(a) "In the case of a taxpayer other than a corporation"
-    cites PL115-97.11011(e) "shall apply to taxable years beginning after December 31, 2017"
+    cites PL115-97 11011(e) "shall apply to taxable years beginning after December 31, 2017"
     cites 199A(i) "This section shall not apply to taxable years beginning after December 31, 2025"
     taxpayer_199A(T, Y)
     when

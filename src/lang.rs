@@ -292,12 +292,7 @@ pub struct Cite {
 impl Cite {
     /// Where the place is published, opening at the words in a browser that can find them.
     pub fn url(&self, program: &Program) -> String {
-        let url = if self.document.is_empty() { published(&program.sources[self.ruleset], &self.place) } else { String::new() };
-        let url = if url.is_empty() {
-            program.cite_place(self).map(|p| p.url()).unwrap_or_default()
-        } else {
-            url
-        };
+        let url = program.cite_place(self).map(|p| p.url()).unwrap_or_default();
         if url.is_empty() || self.words.is_empty() {
             return url;
         }
@@ -319,16 +314,6 @@ pub fn quote(text: &str) -> String {
     out
 }
 
-/// The address a file's links give for a label or a place: the first pattern it fits.
-pub fn published(source: &Source, label: &str) -> String {
-    for (pattern, template) in &source.links {
-        if let Some(m) = pattern.captures(label) {
-            return fill_link(template, &m, label);
-        }
-    }
-    String::new()
-}
-
 #[derive(Clone, Debug)]
 pub struct Rule {
     pub label: Rc<str>, // ruleset/label
@@ -343,7 +328,7 @@ pub struct Rule {
     pub waivable: bool,
     pub ruleset: usize,
     pub where_: Where,
-    pub source: String,   // where the text it encodes is published, if its file's links miss
+    pub source: String,   // where the text it encodes is published, if its documents do not say
     pub cites: Vec<Cite>, // the words it takes from that text
 }
 
@@ -354,7 +339,7 @@ pub trait Cited {
     fn cites(&self) -> &[Cite];
     fn ruleset(&self) -> usize;
 
-    /// The published text this encodes: its own source, or its file's link for its label.
+    /// The published text this encodes: its own source, or where its label's place is published.
     fn url(&self, program: &Program) -> String {
         if !self.source().is_empty() {
             return self.source().to_string();
@@ -493,7 +478,6 @@ pub struct Source {
     pub title: String,
     pub parties: Vec<Value>,
     pub path: Option<PathBuf>,
-    pub links: Vec<(Regex, String)>,
     /// the documents its labels are places in, its own first
     pub documents: Vec<DocumentLine>,
     /// the root of the project it is in, whose documents it names
@@ -564,13 +548,19 @@ impl Program {
         cite::Place { work, code: code.to_string(), edition: work.edition(&edition), address, host }
     }
 
-    /// The place a file is about: the first place its `document` lines give.
+    /// The place a file is about: the first place its `document` lines give, or else the whole of
+    /// the first document it names that has no places, such as a publication.
     pub fn home(&self, ruleset: usize) -> Option<cite::Place<'_>> {
         let registry = self.registry(ruleset)?;
-        let d = self.sources[ruleset].documents.iter().find(|d| !d.home.is_empty())?;
-        let work = registry.work(&d.code)?;
-        let address = work.system.read_part(&d.home)?;
-        Some(self.place(ruleset, work, &d.code, &d.edition, Some(address)))
+        let documents = &self.sources[ruleset].documents;
+        if let Some(d) = documents.iter().find(|d| !d.home.is_empty()) {
+            let work = registry.work(&d.code)?;
+            let address = work.system.read_part(&d.home)?;
+            return Some(self.place(ruleset, work, &d.code, &d.edition, Some(address)));
+        }
+        let (d, work) = documents.iter().filter_map(|d| registry.work(&d.code).map(|w| (d, w)))
+            .find(|(_, w)| w.system == cite::System::Plain)?;
+        Some(self.place(ruleset, work, &d.code, &d.edition, None))
     }
 
     /// The place a label of a file's is: in the document whose code it starts with (PL108-27.301(c)),
@@ -612,12 +602,8 @@ impl Program {
         self.label_place(c.ruleset, &c.place)
     }
 
-    /// The address a file's links, or else its documents, give for one of its labels.
+    /// Where the place one of a file's labels names is published, or "" where nothing says.
     pub fn published(&self, ruleset: usize, label: &str) -> String {
-        let url = published(&self.sources[ruleset], label);
-        if !url.is_empty() {
-            return url;
-        }
         self.label_place(ruleset, label).map(|p| p.url()).unwrap_or_default()
     }
 }
@@ -629,7 +615,7 @@ pub const AGGREGATES: [&str; 6] = ["sum", "min", "max", "count", "latest", "marg
 /// Words the language uses. None of them can be a name; `:word` is the symbol.
 pub const RESERVED: &[&str] = &[
     "public", "contract", "ledger", "case", "use", "term", "fact", "judgment", "rule", "table", "row", "event",
-    "answer", "challenge", "expect", "unit", "link", "source", "cites", "types", "otherwise", "over", "when",
+    "answer", "challenge", "expect", "unit", "source", "cites", "types", "otherwise", "over", "when",
     "overrides", "disapplies", "waivable", "from", "until", "at", "due", "for", "where", "and", "not", "judged",
     "sum", "of", "unencoded", "yes", "no", "attested", "by", "or", "via", "on", "is", "because", "within", "asks",
     "between", "answered", "open", "to", "settled", "stub", "assume", "contradiction", "exclusive", "events",
@@ -1370,7 +1356,7 @@ fn load_file(path: &Path, program: &mut Program, seen: &mut HashSet<PathBuf>,
             if !BLOCKS.contains(&k) {
                 return Err(LangError::at(&block[0].where_, format!("{} does not start anything", text::repr(k))));
             }
-            let law: &[&str] = &["unit", "link", "document", "types", "term", "fact", "judgment", "rule", "table",
+            let law: &[&str] = &["unit", "document", "types", "term", "fact", "judgment", "rule", "table",
                 "stub", "contradiction", "exclusive"];
             let allowed: &[&str] = match kind.as_str() {
                 "public" | "contract" => law,
@@ -1551,7 +1537,7 @@ fn parse_header(block: &[Line], path: &Path) -> LResult<Source> {
         parties = parse_symbols(&mut t)?;
     }
     t.end()?;
-    Ok(Source { kind, name, title, parties, path: Some(path.to_path_buf()), links: vec![], documents: vec![], root: None,
+    Ok(Source { kind, name, title, parties, path: Some(path.to_path_buf()), documents: vec![], root: None,
                 types: IndexMap::new() })
 }
 
@@ -1961,57 +1947,8 @@ fn parse_judgment(block: &[Line], source: &Source, program: &mut Program) -> LRe
     declare(&mut program.judgments, decl)
 }
 
-/// {1} is a group of the pattern, {1|_} the same with (a)(1) written a_1, {label} the label.
-pub fn fill_link(template: &str, m: &regex::Captures, label: &str) -> String {
-    static R: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let outer = R.get_or_init(|| Regex::new(r"\{([^{}]+)\}").unwrap());
-    static P: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let parens = P.get_or_init(|| Regex::new(r"\(([^)]*)\)").unwrap());
-    outer.replace_all(template, |x: &regex::Captures| {
-        let (name, how) = match x[1].split_once('|') {
-            Some((a, b)) => (a.to_string(), b.to_string()),
-            None => (x[1].to_string(), String::new()),
-        };
-        let mut text = if name == "label" {
-            label.to_string()
-        } else {
-            name.parse::<usize>().ok().and_then(|i| m.get(i)).map(|g| g.as_str().to_string()).unwrap_or_default()
-        };
-        if how == "_" {
-            text = parens.captures_iter(&text).map(|c| c[1].to_string()).collect::<Vec<_>>().join("_");
-        }
-        text
-    }).to_string()
-}
-
 fn is_http(text: &str) -> bool {
     text.starts_with("http://") || text.starts_with("https://")
-}
-
-/// link "PATTERN" "URL": a label matching the pattern is published at the URL. First match wins.
-fn parse_link(block: &[Line], source: &mut Source) -> LResult<()> {
-    let mut t = joined(block, true, false)?;
-    let pattern = parse_string(&mut t)?;
-    let template = parse_string(&mut t)?;
-    t.end()?;
-    let compiled = Regex::new(&format!("^(?:{})$", pattern)).map_err(|e| {
-        let text = e.to_string();
-        let last = text.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
-        t.error(format!("{} is not a pattern: {}", text::repr(&pattern), last.trim_start_matches("error: ")))
-    })?;
-    if !is_http(&template) {
-        return Err(t.error("a link is to an http or https address"));
-    }
-    static G: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let groups = G.get_or_init(|| Regex::new(r"\{(\d+)").unwrap());
-    for g in groups.captures_iter(&template) {
-        let n: usize = g[1].parse().unwrap_or(usize::MAX);
-        if n > compiled.captures_len() - 1 {
-            return Err(t.error(format!("the pattern has no group {}", &g[1])));
-        }
-    }
-    source.links.push((compiled, template));
-    Ok(())
 }
 
 /// cites [DOCUMENT] [PLACE] ["WORDS"]: the words are in the place, or in the place the label
@@ -2099,7 +2036,7 @@ fn parse_labelled(block: &[Line], kind: &str) -> LResult<(String, String)> {
     Ok((names::normal(label), gloss))
 }
 
-/// `source "ADDRESS"`: where the text is published, if its file's links miss.
+/// `source "ADDRESS"`: where the text is published, if its documents do not say.
 fn parse_source(line: &Line) -> LResult<String> {
     let mut t = Tokens::new(rest(&line.text), &line.where_, false)?;
     let address = parse_string(&mut t)?;
@@ -2876,18 +2813,12 @@ pub fn ground(atom: &Atom, place: &Where) -> LResult<Atom> {
     })
 }
 
-const BLOCKS: &[&str] = &["unit", "link", "document", "types", "term", "fact", "judgment", "rule", "table", "event", "events",
+const BLOCKS: &[&str] = &["unit", "document", "types", "term", "fact", "judgment", "rule", "table", "event", "events",
     "answer", "challenge", "stub", "assume", "contradiction", "exclusive", "expect"];
 
 fn parse_block(kind: &str, block: Vec<Line>, index: usize, program: &mut Program) -> LResult<()> {
     match kind {
         "unit" => parse_unit(&block),
-        "link" => {
-            let mut source = program.sources[index].clone();
-            parse_link(&block, &mut source)?;
-            program.sources[index] = source;
-            Ok(())
-        }
         "document" => parse_document(&block, index, program),
         "types" => {
             let mut source = program.sources[index].clone();

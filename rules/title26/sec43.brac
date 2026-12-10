@@ -16,9 +16,7 @@ public sec43 "Enhanced oil recovery credit: 26 U.S.C. 43 (United States Code, 20
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/43"
+document USC26 43
 
 types Taxpayer: party, Year: number, Amount: USD
 
@@ -46,7 +44,7 @@ rule 43(a) "15 percent of the costs, reduced as last year's reference price exce
     cites "an amount equal to 15 percent of the taxpayer's qualified enhanced oil recovery costs for such taxable year"
     cites 43(b)(1) "shall be reduced by an amount which bears the same ratio to the amount of such credit (determined without regard to this paragraph) as"
     cites 43(b)(1)(B) "$6"
-    cites PL101-508.11511(d) "shall apply to costs paid or incurred in taxable years beginning after December 31, 1990"
+    cites PL101-508 11511(d) "shall apply to costs paid or incurred in taxable years beginning after December 31, 1990"
     business_credit(T, Y, :sec43) = Credit - Credit * min(1, max($0, Price - threshold_43(Y)) / $6)
     when
         recovery_costs_43(T, Y) = Costs

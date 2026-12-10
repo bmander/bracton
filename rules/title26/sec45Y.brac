@@ -29,9 +29,7 @@ public sec45Y "Clean electricity production credit: 26 U.S.C. 45Y (United States
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45Y"
+document USC26 45Y
 
 types Taxpayer: party, Facility: symbol, Year: number, Amount: USD, Day: date, Hours: number,
     Rate: number
@@ -139,7 +137,7 @@ rule 45Y(a)(1) "the kilowatt hours produced in the facility's first ten years an
     cites 45Y(a)(1)(A)(i) "produced by the taxpayer at a qualified facility, and"
     cites 45Y(a)(1)(B) "the applicable amount with respect to such qualified facility"
     cites 45Y(b)(1)(B) "a facility shall only be treated as a qualified facility during the 10-year period beginning on the date the facility was originally placed in service"
-    cites PL117-169.13701(c) "shall apply to facilities placed in service after December 31, 2024"
+    cites PL117-169 13701(c) "shall apply to facilities placed in service after December 31, 2024"
     gross_45Y(T, Y, F) = Hours * Amount
     when
         clean_kwh_45Y(T, Y, F) = Hours

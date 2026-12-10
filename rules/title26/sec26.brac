@@ -39,9 +39,7 @@ use rules.title26.sec30D            # the increase in tax of (g)(10)
 use rules.title26.sec36B            # the increase in tax of (f)(2)
 use rules.title26.sec111            # the increase in tax of (b)(1)
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/26"
+document USC26 26
 
 types Taxpayer: party, Year: number, Amount: USD, Section: symbol
 
@@ -124,7 +122,7 @@ rule 26(a) "the limit: the regular tax less the foreign tax credit, plus the tax
     cites "shall not exceed the sum of"
     cites 26(a)(1) "the taxpayer's regular tax liability for the taxable year reduced by the foreign tax credit allowable under section 27"
     cites 26(a)(2) "the tax imposed by section 55(a) for the taxable year"
-    cites PL112-240.104(d) "applicable to taxable years beginning after Dec. 31, 2011"
+    cites PL112-240 104(d) "applicable to taxable years beginning after Dec. 31, 2011"
     limit_26(T, Y) = max($0, Regular - Foreign) + Minimum
     when
         regular_tax_liability(T, Y) = Regular

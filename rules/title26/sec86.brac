@@ -66,9 +66,7 @@ use rules.title26.sec62                # an individual; the deductions of sectio
 use rules.title26.sec7703              # who is married
 use rules.title26.sec85                # unemployment compensation
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partII.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/86"
+document USC26 86
 
 types Taxpayer: party, Year: number, Amount: USD,
     Source: symbol "who paid it: the Social Security Administration, the Railroad Retirement Board; any name that tells it apart, such as ssa"
@@ -175,7 +173,7 @@ rule 86(a)(1) "the lesser of half the benefits and half the excess over the base
 
 rule 86(a)(1)-included "from 1987, what paragraph (1) determines"
     cites 86(a)(1) "includes social security benefits in an amount equal to the lesser of"
-    cites PL98-21.121(g) "shall apply to benefits received after December 31, 1983, in taxable years ending after such date"
+    cites PL98-21 121(g) "shall apply to benefits received after December 31, 1983, in taxable years ending after such date"
     included_86(T, Y) = Amount
     when
         amount_a1_86(T, Y) = Amount
@@ -188,7 +186,7 @@ rule 86(a)(2) "from 1994, over the adjusted base amount: 85 percent of that exce
     cites 86(a)(2)(A)(i) "85 percent of such excess, plus"
     cites 86(a)(2)(A)(ii) "the lesser of the amount determined under paragraph (1) or an amount equal to one-half of the difference between the adjusted base amount and the base amount of the taxpayer, or"
     cites 86(a)(2)(B) "85 percent of the social security benefits received during the taxable year"
-    cites PL103-66.13215(d) "shall apply to taxable years beginning after December 31, 1993"
+    cites PL103-66 13215(d) "shall apply to taxable years beginning after December 31, 1993"
     included_86(T, Y) = min((Combined - Adjusted) * 85% + min(First, (Adjusted - Base) / 2), Benefits * 85%)
     when
         combined_86(T, Y) = Combined
@@ -223,7 +221,7 @@ rule to-gross-income "what this section includes, for section 61"
         included_86(T, Y) = Amount
 
 rule before-1987 "before 1987: adjusted gross income is not worked out"
-    cites PL98-21.121(g) "shall apply to benefits received after December 31, 1983, in taxable years ending after such date"
+    cites PL98-21 121(g) "shall apply to benefits received after December 31, 1983, in taxable years ending after such date"
     included_86(T, Y) = unencoded
     when
         benefits_86(T, Y) = Benefits

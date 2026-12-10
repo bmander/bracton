@@ -36,6 +36,14 @@ pub struct File {
     pub stubs: Vec<String>,
 }
 
+/// Whether a place is in the edition of the document the file is about, the text the site prints.
+fn printed(program: &lang::Program, place: &bracton::cite::Place) -> bool {
+    let main = program.sources.len() - 1;
+    let Some(own) = program.sources[main].documents.first() else { return false };
+    let Some(work) = program.registry(main).and_then(|r| r.work(&own.code)) else { return false };
+    place.code == own.code && place.edition.map(|e| &e.name) == work.edition(&own.edition).map(|e| &e.name)
+}
+
 /// The file's blocks, each with its text and where each cite is written in it.
 pub fn cited(root: &Path, path: &Path) -> Result<File, String> {
     let program = lang::load(path, None).map_err(|e| e.to_string())?;
@@ -65,8 +73,19 @@ pub fn cited(root: &Path, path: &Path) -> Result<File, String> {
         // the last block to start before the cite: blocks start on lines in order
         let i = blocks.partition_point(|b| b.line <= c.where_.line);
         let Some(block) = i.checked_sub(1).map(|i| &mut blocks[i]) else { continue };
-        let cite = Cite { place: c.place.clone(), words: c.words.clone(), line: c.where_.line - block.line,
-                          url: c.url(&program) };
+        // A cite of a law the notes set out is looked for there, as PL114-113.205(c). One of
+        // another document, or another edition, is not in the text the site prints.
+        let place = if c.document.is_empty() {
+            c.place.clone()
+        } else {
+            match program.cite_place(c) {
+                Some(p) if p.work.noted && c.place.is_empty() => p.code.clone(),
+                Some(p) if p.work.noted => format!("{}.{}", p.code, c.place),
+                Some(p) if printed(&program, &p) => c.place.clone(),
+                _ => continue,
+            }
+        };
+        let cite = Cite { place, words: c.words.clone(), line: c.where_.line - block.line, url: c.url(&program) };
         if !block.cites.contains(&cite) {
             block.cites.push(cite);
         }

@@ -33,9 +33,7 @@ public sec45Q "Credit for carbon oxide sequestration: 26 U.S.C. 45Q (United Stat
 
 use rules.title26.elsewhere
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45Q"
+document USC26 45Q
 
 types Taxpayer: party, Equipment: symbol, Year: number, Amount: USD, Day: date, Tons: number,
     Use: one of (:stored, :used), Kind: one of (:other, :direct_air)
@@ -151,7 +149,7 @@ rule 45Q(a)(3)-(4) "the applicable dollar amount a ton, with equipment placed in
     cites 45Q(a)(3)(A) "during the 12-year period beginning on the date the equipment was originally placed in service, and"
     cites 45Q(a)(3)(B) "disposed of by the taxpayer in secure geological storage and not used by the taxpayer as described in paragraph (4)(B), and"
     cites 45Q(a)(4)(B)(ii) "utilized by the taxpayer in a manner described in subsection (f)(5)"
-    cites PL117-169.13104(i) "shall apply to facilities or equipment placed in service after December 31, 2022"
+    cites PL117-169 13104(i) "shall apply to facilities or equipment placed in service after December 31, 2022"
     base_credit_45Q(T, Y, E, U) = Tons * Amount
     when
         carbon_oxide_45Q(T, Y, E, U) = Tons

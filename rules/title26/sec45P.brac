@@ -22,11 +22,7 @@ public sec45P "Employer wage credit for employees who are active duty members of
 
 use rules.title26.elsewhere
 
-link "PL110-245.*" "https://www.govinfo.gov/content/pkg/PLAW-110publ245/html/PLAW-110publ245.htm"
-link "former45P.*" "https://www.govinfo.gov/content/pkg/USCODE-2014-title26/html/USCODE-2014-title26-subtitleA-chap1-subchapA-partIV-subpartD-sec45P.htm"
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartD.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/45P"
+document USC26 45P
 
 types Employer: party, Worker: party, Year: number, Amount: USD
 
@@ -71,7 +67,7 @@ rule 45P-not-settled "a year before 2016: applicability or small-employer eligib
 rule 45P(a) "20 percent of the sum of the eligible payments"
     overrides 45P-not-settled
     cites "an amount equal to 20 percent of the sum of the eligible differential wage payments for each of the qualified employees"
-    cites PL114-113.122(c) "shall apply to taxable years beginning after December 31, 2015"
+    cites PL114-113 122(c) "shall apply to taxable years beginning after December 31, 2015"
     business_credit(E, Y, :sec45P) = Total * 20%
     when
         eligible_payments_45P(E, Y, _) = _
@@ -81,14 +77,15 @@ rule 45P(a) "20 percent of the sum of the eligible payments"
 
 # The small-employer requirement as it stood before the amendments of Pub. L. 114-113, section
 # 122(b), which apply to taxable years beginning after December 31, 2015. The 2024 edition does not
-# print it, only that it was there (the note on page 295); the 2014 edition, which the link goes
-# to, does: an eligible small business employer is one which "(i) employed an average of less
+# print it, only that it was there (the note on page 295); the 2014 edition, which these rules
+# cite as well, does: an eligible small business employer is one which "(i) employed an average of less
 # than 50 employees on business days during such taxable year, and (ii) under a written plan of
 # the employer, provides eligible differential wage payments to every qualified employee of the
 # employer."
 
 rule former45P(b)(3)(A) "an eligible small business employer: fewer than 50 employees on average and a written plan for every qualified employee"
     cites former45P(b)(3) "Prior to amendment, par. (3) defined “eligible small business employer”"
+    cites USC26@2014 45P(b)(3)(A)
     eligible_small_employer_45P(E, Y)
     when
         average_employees_45P(E, Y) = N
@@ -100,8 +97,8 @@ rule former45P(a) "the 20 percent credit for an eligible small business employer
     overrides 45P-not-settled
     cites "in the case of an eligible small business employer"
     cites "20 percent of the sum of the eligible differential wage payments"
-    cites PL110-245.111(e) "Section applicable to amounts paid after June 17, 2008"
-    cites PL114-113.122(c) "shall apply to taxable years beginning after December 31, 2015"
+    cites PL110-245 111(e) "Section applicable to amounts paid after June 17, 2008"
+    cites PL114-113 122(c) "shall apply to taxable years beginning after December 31, 2015"
     business_credit(E, Y, :sec45P) = Total * 20%
     when
         eligible_payments_45P(E, Y, _) = _
@@ -114,6 +111,7 @@ rule former45P(a) "the 20 percent credit for an eligible small business employer
 
 rule former45P(b)(3)(A)(i) "an average of 50 or more employees before 2016: no credit"
     cites former45P(b)(3) "Prior to amendment, par. (3) defined “eligible small business employer”"
+    cites USC26@2014 45P(b)(3)(A)
     disapplies 45P-not-settled for business_credit(E, Y, :sec45P)
     when
         average_employees_45P(E, Y) = N
@@ -122,6 +120,7 @@ rule former45P(b)(3)(A)(i) "an average of 50 or more employees before 2016: no c
 
 rule former45P(b)(3)(A)(ii) "no such written plan before 2016: no credit"
     cites former45P(b)(3) "Prior to amendment, par. (3) defined “eligible small business employer”"
+    cites USC26@2014 45P(b)(3)(A)
     disapplies 45P-not-settled for business_credit(E, Y, :sec45P)
     when
         written_plan_45P(E, Y) = no

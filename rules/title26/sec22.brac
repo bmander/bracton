@@ -46,9 +46,7 @@ use rules.title26.elsewhere
 use rules.title26.sec62
 use rules.title26.sec2
 
-link "PL.*" "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapA-partIV-subpartA.htm"
-link "(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link ".*" "https://www.law.cornell.edu/uscode/text/26/22"
+document USC26 22
 
 types Taxpayer: party, Person: party, Year: number, Amount: USD, Count: number,
     Filing: one of (:single, :joint, :separate),
@@ -279,7 +277,7 @@ rule 22(a)-not-settled "the credit for a year this edition does not settle: befo
 rule 22(a) "15 percent of the section 22 amount, for a taxable year beginning after 1983"
     overrides 22(a)-not-settled
     cites "In the case of a qualified individual, there shall be allowed as a credit against the tax imposed by this chapter for the taxable year an amount equal to 15 percent of such individual's section 22 amount for such taxable year"
-    cites PL98-21.122(d)(1) "shall apply to taxable years beginning after December 31, 1983"
+    cites PL98-21 122(d)(1) "shall apply to taxable years beginning after December 31, 1983"
     credit(T, Y, :sec22) = Amount * 15%
     when
         section_22_amount(T, Y) = Amount

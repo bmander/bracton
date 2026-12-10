@@ -11,10 +11,10 @@ public fit "Federal income tax withholding: 26 U.S.C. 3401, 3402 (2024 edition);
 use rules.withholding
 use rules.title26.elsewhere            # nonresident_alien, which section 7701(b) defines
 
-# Where the text each rule encodes is published. A label matches the first pattern it fits.
-link "(340\d)((?:\([^)]+\))*).*" "https://www.law.cornell.edu/uscode/text/26/{1}#{2|_}"
-link "(31\.\d+(?:\([a-z0-9]+\))*-\d+)((?:\([^)]+\))*).*" "https://www.ecfr.gov/current/title-26/section-{1}#p-{1}{2}"
-link ".*" "https://www.irs.gov/pub/irs-pdf/p15t.pdf"
+# The documents its labels are places in (documents/), and the place it is about.
+document USC26
+document CFR26
+document Pub15T
 
 types Employer: party, Worker: party, From: date, Amount: USD, Year: number, Period: date, Day: date,
     Item: symbol
@@ -243,7 +243,7 @@ rule line-6 "the extra amount on an old form"
 
 # ---- amounts for the year
 
-table 3 "Pub. 15-T (2026), page 10"
+table pay-periods "Pub. 15-T (2026), page 10"
     periods(Frequency) = Number
     row semiannually 2
     row quarterly    4

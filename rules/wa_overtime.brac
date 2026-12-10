@@ -26,9 +26,8 @@ use rules.wa_pfml
 use rules.flsa
 use rules.wa_wage
 
-link "49\.46\.(\d+)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite=49.46.{1}"
-link "296-(\d+-\d+).*" "https://app.leg.wa.gov/WAC/default.aspx?cite=296-{1}"
-link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=49.46.130"
+document RCW 49.46.130
+document WAC
 
 fact wa_employees(Employer: party, Year: number) = Employees: number
     "employees based in Washington when the year began, full-time or part-time"

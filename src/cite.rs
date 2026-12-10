@@ -436,7 +436,7 @@ impl Place<'_> {
 }
 
 /// A link with the address filled in. A link that needs a section has none where there is no
-/// address. An empty fragment at the end is left off.
+/// address; a fragment that points at a subdivision is left off where there is none.
 pub fn fill(link: &str, system: System, address: Option<&Address>) -> String {
     static R: OnceLock<Regex> = OnceLock::new();
     let r = regex(&R, r"\{([^{}]*)\}");
@@ -445,6 +445,10 @@ pub fn fill(link: &str, system: System, address: Option<&Address>) -> String {
     }
     let empty = Address { section: String::new(), path: vec![] };
     let a = address.unwrap_or(&empty);
+    let link = match link.split_once('#') {
+        Some((page, fragment)) if a.path.is_empty() && fragment.contains("{path") => page,
+        _ => link,
+    };
     let parts: Vec<&str> = a.section.split(['.', '-']).collect();
     let out = r.replace_all(link, |m: &regex::Captures| match &m[1] {
         "section" => a.section.clone(),
@@ -515,6 +519,8 @@ mod tests {
         assert_eq!(fill(cornell, System::Usc, Some(&section)), "https://www.law.cornell.edu/uscode/text/26/62");
         assert_eq!(fill(cornell, System::Usc, None), "");
         let ecfr = "https://www.ecfr.gov/current/title-26/section-{section}#p-{section}{path}";
+        let whole = Address { section: "31.6302-1".into(), path: vec![] };
+        assert_eq!(fill(ecfr, System::Treasreg, Some(&whole)), "https://www.ecfr.gov/current/title-26/section-31.6302-1");
         let reg = Address { section: "31.6302-1".into(), path: vec!["b".into(), "2".into()] };
         assert_eq!(fill(ecfr, System::Treasreg, Some(&reg)),
                    "https://www.ecfr.gov/current/title-26/section-31.6302-1#p-31.6302-1(b)(2)");

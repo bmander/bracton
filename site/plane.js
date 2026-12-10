@@ -23,7 +23,7 @@
 
   // ---- Bracton, coloured the way the editor grammar colours it
 
-  const WORDS = new Set(('rule table fact term judgment event answer public use types link document row when where not and or of for by ' +
+  const WORDS = new Set(('rule table fact term judgment event answer public use types document row when where not and or of for by ' +
     'attested defined otherwise unencoded overrides disapplies cites source sum min max count latest marginal over above contradiction exclusive asks each').split(' '));
   const TOKEN = /(#.*$)|("(?:[^"]|"")*")|([A-Za-z_][\w]*)|(\s+)|(.)/g;
 
