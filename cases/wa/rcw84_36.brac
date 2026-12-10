@@ -146,7 +146,10 @@ event prop_ex_current_assessed_value(eva, 2028) = $500,000 on 2027-06-01 atteste
 expect wa_residence_income_threshold_3(eva, 2028) = $85,000
 expect wa_residence_exemption_tier(eva, 2028) = none
 
-# ---- pre-2027 Tier 1/2 regular exemption is unencoded (Laws of 2026 c. 163 applies from 2027)
+# ---- 2020-2026: former RCW 84.36.381(5), Laws of 2019 c. 453 s. 1 and 2023 c. 147 s. 1
+# 2026 Tier 1: 60% of $400,000 = $240,000 exempt; $160,000 taxable.
+# Local regular ($4) + first state school ($1.50) per $1,000 = $880.
+# The additional state school levy, excess levy and ballot-exempted levy are not owed.
 
 event prop_ex_owns_residence(pre27, 2026) on 2025-06-01 attested by pre27
 event prop_ex_months_occupied(pre27, 2026) = 12 on 2025-06-01 attested by pre27
@@ -156,7 +159,119 @@ event prop_ex_county_median_income(pre27, 2026) = $100,000 on 2025-06-01 atteste
 event prop_ex_current_assessed_value(pre27, 2026) = $400,000 on 2025-06-01 attested by pre27
 expect wa_residence_income_threshold_1(pre27, 2026) = $50,000
 expect wa_residence_exemption_tier(pre27, 2026) = tier_1
-expect undecided wa_residence_exempt_regular_value(pre27, 2026) because "unencoded"
+event prop_ex_local_regular_levy_per_1000(pre27, 2026) = 4 on 2025-06-01 attested by pre27
+event prop_ex_state_school_levy_per_1000(pre27, 2026) = 2.5 on 2025-06-01 attested by pre27
+event prop_ex_state_school_part_one_levy_per_1000(pre27, 2026) = 1.5 on 2025-06-01 attested by pre27
+event prop_ex_excess_levy_per_1000(pre27, 2026) = 3 on 2025-06-01 attested by pre27
+event prop_ex_lid_lift_exempt_levy_per_1000(pre27, 2026) = 1 on 2025-06-01 attested by pre27
+expect wa_residence_exempt_regular_value(pre27, 2026) = $240,000
+expect wa_residence_taxable_regular_value(pre27, 2026) = $160,000
+expect wa_residence_property_tax(pre27, 2026) = $880
+
+# Same income and value in 2027: 80% = $320,000 exempt; both state school levies exempt.
+event prop_ex_owns_residence(pre27, 2027) on 2026-06-01 attested by pre27
+event prop_ex_months_occupied(pre27, 2027) = 12 on 2026-06-01 attested by pre27
+event prop_ex_federal_agi(pre27, 2027) = $40,000 on 2026-06-01 attested by pre27
+event prop_ex_county_median_income(pre27, 2027) = $100,000 on 2026-06-01 attested by pre27
+event prop_ex_current_assessed_value(pre27, 2027) = $400,000 on 2026-06-01 attested by pre27
+event prop_ex_local_regular_levy_per_1000(pre27, 2027) = 4 on 2026-06-01 attested by pre27
+event prop_ex_state_school_levy_per_1000(pre27, 2027) = 2.5 on 2026-06-01 attested by pre27
+event prop_ex_state_school_part_one_levy_per_1000(pre27, 2027) = 1.5 on 2026-06-01 attested by pre27
+expect wa_residence_exempt_regular_value(pre27, 2027) = $320,000
+expect wa_residence_property_tax(pre27, 2027) = $320
+
+# 2020 (first encoded year), Tier 1 $60,000 floor exceeds 60% of $80,000.
+event prop_ex_owns_residence(old_tier1_floor, 2020) on 2019-06-01 attested by old_tier1_floor
+event prop_ex_months_occupied(old_tier1_floor, 2020) = 12 on 2019-06-01 attested by old_tier1_floor
+event prop_ex_retired_disabled(old_tier1_floor, 2020) on 2019-06-01 attested by old_tier1_floor
+event prop_ex_federal_agi(old_tier1_floor, 2020) = $40,000 on 2019-06-01 attested by old_tier1_floor
+event prop_ex_current_assessed_value(old_tier1_floor, 2020) = $80,000 on 2019-06-01 attested by old_tier1_floor
+event prop_ex_county_median_income(old_tier1_floor, 2020) = $100,000 on 2019-06-01 attested by old_tier1_floor
+expect wa_residence_exemption_tier(old_tier1_floor, 2020) = tier_1
+expect wa_residence_exempt_regular_value(old_tier1_floor, 2020) = $60,000
+expect wa_residence_taxable_regular_value(old_tier1_floor, 2020) = $20,000
+
+# Tier 1 exemption cannot exceed the $40,000 residence valuation.
+event prop_ex_owns_residence(old_tier1_small, 2026) on 2025-06-01 attested by old_tier1_small
+event prop_ex_months_occupied(old_tier1_small, 2026) = 12 on 2025-06-01 attested by old_tier1_small
+event prop_ex_retired_disabled(old_tier1_small, 2026) on 2025-06-01 attested by old_tier1_small
+event prop_ex_federal_agi(old_tier1_small, 2026) = $40,000 on 2025-06-01 attested by old_tier1_small
+event prop_ex_current_assessed_value(old_tier1_small, 2026) = $40,000 on 2025-06-01 attested by old_tier1_small
+event prop_ex_county_median_income(old_tier1_small, 2026) = $100,000 on 2025-06-01 attested by old_tier1_small
+expect wa_residence_exemption_tier(old_tier1_small, 2026) = tier_1
+expect wa_residence_exempt_regular_value(old_tier1_small, 2026) = $40,000
+expect wa_residence_taxable_regular_value(old_tier1_small, 2026) = $0
+
+# Tier 2 $50,000 floor exceeds 35% of $100,000.
+event prop_ex_owns_residence(old_tier2_floor, 2026) on 2025-06-01 attested by old_tier2_floor
+event prop_ex_months_occupied(old_tier2_floor, 2026) = 12 on 2025-06-01 attested by old_tier2_floor
+event prop_ex_retired_disabled(old_tier2_floor, 2026) on 2025-06-01 attested by old_tier2_floor
+event prop_ex_federal_agi(old_tier2_floor, 2026) = $55,000 on 2025-06-01 attested by old_tier2_floor
+event prop_ex_current_assessed_value(old_tier2_floor, 2026) = $100,000 on 2025-06-01 attested by old_tier2_floor
+event prop_ex_county_median_income(old_tier2_floor, 2026) = $100,000 on 2025-06-01 attested by old_tier2_floor
+expect wa_residence_exemption_tier(old_tier2_floor, 2026) = tier_2
+expect wa_residence_exempt_regular_value(old_tier2_floor, 2026) = $50,000
+expect wa_residence_taxable_regular_value(old_tier2_floor, 2026) = $50,000
+
+# Tier 2 percentage: 35% of $180,000 = $63,000.
+event prop_ex_owns_residence(old_tier2_mid, 2026) on 2025-06-01 attested by old_tier2_mid
+event prop_ex_months_occupied(old_tier2_mid, 2026) = 12 on 2025-06-01 attested by old_tier2_mid
+event prop_ex_retired_disabled(old_tier2_mid, 2026) on 2025-06-01 attested by old_tier2_mid
+event prop_ex_federal_agi(old_tier2_mid, 2026) = $55,000 on 2025-06-01 attested by old_tier2_mid
+event prop_ex_current_assessed_value(old_tier2_mid, 2026) = $180,000 on 2025-06-01 attested by old_tier2_mid
+event prop_ex_county_median_income(old_tier2_mid, 2026) = $100,000 on 2025-06-01 attested by old_tier2_mid
+expect wa_residence_exemption_tier(old_tier2_mid, 2026) = tier_2
+expect wa_residence_exempt_regular_value(old_tier2_mid, 2026) = $63,000
+expect wa_residence_taxable_regular_value(old_tier2_mid, 2026) = $117,000
+
+# Tier 2 $70,000 cap limits 35% of $400,000.
+event prop_ex_owns_residence(old_tier2_cap, 2026) on 2025-06-01 attested by old_tier2_cap
+event prop_ex_months_occupied(old_tier2_cap, 2026) = 12 on 2025-06-01 attested by old_tier2_cap
+event prop_ex_retired_disabled(old_tier2_cap, 2026) on 2025-06-01 attested by old_tier2_cap
+event prop_ex_federal_agi(old_tier2_cap, 2026) = $55,000 on 2025-06-01 attested by old_tier2_cap
+event prop_ex_current_assessed_value(old_tier2_cap, 2026) = $400,000 on 2025-06-01 attested by old_tier2_cap
+event prop_ex_county_median_income(old_tier2_cap, 2026) = $100,000 on 2025-06-01 attested by old_tier2_cap
+event prop_ex_state_school_levy_per_1000(old_tier2_cap, 2026) = 2.5 on 2025-06-01 attested by old_tier2_cap
+expect wa_residence_exemption_tier(old_tier2_cap, 2026) = tier_2
+expect wa_residence_exempt_regular_value(old_tier2_cap, 2026) = $70,000
+expect wa_residence_taxable_regular_value(old_tier2_cap, 2026) = $330,000
+# A combined state school rate is not enough to determine the first levy.
+expect no wa_residence_property_tax(old_tier2_cap, 2026)
+
+# Tier 2 exemption cannot exceed the $30,000 residence valuation.
+event prop_ex_owns_residence(old_tier2_small, 2026) on 2025-06-01 attested by old_tier2_small
+event prop_ex_months_occupied(old_tier2_small, 2026) = 12 on 2025-06-01 attested by old_tier2_small
+event prop_ex_retired_disabled(old_tier2_small, 2026) on 2025-06-01 attested by old_tier2_small
+event prop_ex_federal_agi(old_tier2_small, 2026) = $55,000 on 2025-06-01 attested by old_tier2_small
+event prop_ex_current_assessed_value(old_tier2_small, 2026) = $30,000 on 2025-06-01 attested by old_tier2_small
+event prop_ex_county_median_income(old_tier2_small, 2026) = $100,000 on 2025-06-01 attested by old_tier2_small
+expect wa_residence_exemption_tier(old_tier2_small, 2026) = tier_2
+expect wa_residence_exempt_regular_value(old_tier2_small, 2026) = $30,000
+expect wa_residence_taxable_regular_value(old_tier2_small, 2026) = $0
+
+# Tier 3: no valuation exemption, but only the first state school levy is paid with local regular tax.
+event prop_ex_owns_residence(old_tier3, 2026) on 2025-06-01 attested by old_tier3
+event prop_ex_months_occupied(old_tier3, 2026) = 12 on 2025-06-01 attested by old_tier3
+event prop_ex_retired_disabled(old_tier3, 2026) on 2025-06-01 attested by old_tier3
+event prop_ex_federal_agi(old_tier3, 2026) = $65,000 on 2025-06-01 attested by old_tier3
+event prop_ex_current_assessed_value(old_tier3, 2026) = $400,000 on 2025-06-01 attested by old_tier3
+event prop_ex_county_median_income(old_tier3, 2026) = $100,000 on 2025-06-01 attested by old_tier3
+event prop_ex_local_regular_levy_per_1000(old_tier3, 2026) = 4 on 2025-06-01 attested by old_tier3
+event prop_ex_state_school_levy_per_1000(old_tier3, 2026) = 2.5 on 2025-06-01 attested by old_tier3
+event prop_ex_state_school_part_one_levy_per_1000(old_tier3, 2026) = 1.5 on 2025-06-01 attested by old_tier3
+expect wa_residence_exemption_tier(old_tier3, 2026) = tier_3
+expect wa_residence_exempt_regular_value(old_tier3, 2026) = $0
+expect wa_residence_taxable_regular_value(old_tier3, 2026) = $400,000
+expect wa_residence_property_tax(old_tier3, 2026) = $2,200
+
+# Earlier years remain unencoded.
+event prop_ex_owns_residence(older_unencoded, 2019) on 2018-06-01 attested by older_unencoded
+event prop_ex_months_occupied(older_unencoded, 2019) = 12 on 2018-06-01 attested by older_unencoded
+event prop_ex_retired_disabled(older_unencoded, 2019) on 2018-06-01 attested by older_unencoded
+event prop_ex_federal_agi(older_unencoded, 2019) = $25,000 on 2018-06-01 attested by older_unencoded
+event prop_ex_current_assessed_value(older_unencoded, 2019) = $400,000 on 2018-06-01 attested by older_unencoded
+expect wa_residence_exemption_tier(older_unencoded, 2019) = tier_1
+expect undecided wa_residence_exempt_regular_value(older_unencoded, 2019) because "unencoded"
 
 # ---- the county income thresholds in each period of collection years (RCW 84.36.383(8)-(10), 84.36.385(8))
 

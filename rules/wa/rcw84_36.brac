@@ -38,12 +38,18 @@ public rcw84_36 "Washington senior citizen, disabled person, and veteran propert
 #       greater of $70,000 or 45 percent of frozen residence valuation, up to $200,000;
 #     * Tier 1 (CDI <= threshold 1): also exempt from regular property taxes on the greater of
 #       $80,000 or 80 percent of frozen residence valuation;
+#   - tiered exemptions for 2020-2026 (Laws of 2019 c. 453 s. 1 and 2023 c. 147 s. 1):
+#     * Tier 1: greater of $60,000 or 60 percent of frozen valuation;
+#     * Tier 2: greater of $50,000 or 35 percent of frozen valuation, up to $70,000;
+#     * all three tiers exempt from excess levies, ballot-identified levies and the additional
+#       state school levy (RCW 84.52.065(2)), but not the first state school levy (84.52.065(1))
+#       on the remaining regular taxable valuation;
 #   - resulting residence property tax due when county levy rates (per $1,000) are stated.
 #
-# Not encoded: pre-2027 regular-levy exemption formulas prior to Laws of 2026 c. 163 (marked
-# unencoded for collection years before 2027), the 2024-only Social Security COLA hold-harmless
-# rule (84.36.381(4)(d)), CPI-U fallback adjustment when thresholds are not updated by county
-# median income (84.36.385(9)), and six-year renewal/audit administration (84.36.385(1)-(7)).
+# Not encoded: regular-levy exemption formulas before collection year 2020, the 2024-only
+# Social Security COLA hold-harmless rule (84.36.381(4)(d)), CPI-U fallback adjustment when
+# thresholds are not updated by county median income (84.36.385(9)), and six-year renewal/audit
+# administration (84.36.385(1)-(7)).
 
 link "(\d+[A-Z]?)\.(\d+[A-Z]?)\.(\d+[A-Z]?)((?:\([^)]+\))*).*" "https://app.leg.wa.gov/RCW/default.aspx?cite={1}.{2}.{3}"
 link ".*" "https://app.leg.wa.gov/RCW/default.aspx?cite=84.36.381"
@@ -163,10 +169,14 @@ fact prop_ex_local_regular_levy_per_1000(Claimant, Year) = Rate
     attested by Claimant
     otherwise 0
 fact prop_ex_state_school_levy_per_1000(Claimant, Year) = Rate
-    "state property tax levy rate for support of common schools under RCW 84.52.065 per $1,000 of assessed value (exempt under RCW 84.36.381(5)(a))"
+    "total state property tax levy rate for support of common schools under RCW 84.52.065 per $1,000 of assessed value (fully exempt from collection year 2027 under RCW 84.36.381(5)(a))"
     asks "What is the state school property tax levy rate (RCW 84.52.065, dollars per $1,000) for {Claimant} in {Year}?" or "None"
     attested by Claimant
     otherwise 0
+fact prop_ex_state_school_part_one_levy_per_1000(Claimant, Year) = Rate
+    "state school levy under RCW 84.52.065(1) alone, per $1,000 of assessed value (not fully exempt under RCW 84.36.381(5)(a) before 2027)"
+    asks "What is the first state school levy rate (RCW 84.52.065(1), dollars per $1,000) for {Claimant} in {Year}?"
+    attested by Claimant
 fact prop_ex_excess_levy_per_1000(Claimant, Year) = Rate
     "total excess property tax levy rate per $1,000 of assessed value (exempt under RCW 84.36.381(5)(a))"
     asks "What is the total excess property tax levy rate (dollars per $1,000) for {Claimant} in {Year}?" or "None"
@@ -483,13 +493,36 @@ rule 84.36.381(5)(b)(i) "Tier 2 (from 2027): exempt from regular property taxes 
         wa_residence_frozen_valuation(C, Y) = Val
         Y >= 2027
 
-rule 84.36.381(5)(b)-before-2027 "Tier 1 and Tier 2 regular-tax exemption amounts before 2027 (prior to Laws of 2026 c. 163) are unencoded"
+# Both amounts were unchanged by Laws of 2023 c. 147 s. 1 (SHB 1355), which restates
+# Laws of 2019 c. 453 s. 1 (ESSB 5160, applicable to collection years 2020 onward).
+# https://lawfilesext.leg.wa.gov/biennium/2019-20/Pdf/Bills/Session%20Laws/Senate/5160-S.SL.pdf
+rule 84.36.381(5)(b)(ii)-2020-2026 "Tier 1 (2020-2026): greater of $60,000 or 60 percent of frozen valuation"
+    source "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1355-S.SL.pdf"
+    cites 84.36.381(5)(b)(ii) "is exempt from all regular property taxes on the greater of"
+    wa_residence_exempt_regular_value(C, Y) = min(Val, max($60,000, cents(Val * 60%)))
+    when
+        wa_residence_exemption_tier(C, Y) = :tier_1
+        wa_residence_frozen_valuation(C, Y) = Val
+        Y >= 2020
+        Y < 2027
+
+rule 84.36.381(5)(b)(i)-2020-2026 "Tier 2 (2020-2026): greater of $50,000 or 35 percent of frozen valuation, up to $70,000"
+    source "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1355-S.SL.pdf"
+    cites 84.36.381(5)(b)(i) "is exempt from all regular property taxes on the greater of"
+    wa_residence_exempt_regular_value(C, Y) = min(Val, min($70,000, max($50,000, cents(Val * 35%))))
+    when
+        wa_residence_exemption_tier(C, Y) = :tier_2
+        wa_residence_frozen_valuation(C, Y) = Val
+        Y >= 2020
+        Y < 2027
+
+rule 84.36.381(5)(b)-before-2020 "Tier 1 and Tier 2 regular-tax exemption amounts before 2020 are unencoded"
     cites 84.36.381(5)(b)(i) "is exempt from all regular property taxes"
     wa_residence_exempt_regular_value(C, Y) = unencoded
     when
         wa_residence_exemption_tier(C, Y) = Tier
         Tier = one of (:tier_1, :tier_2)
-        Y < 2027
+        Y < 2020
 
 rule 84.36.381(5)(a)-reg-zero "Tier 3 or no exemption: $0 regular valuation exemption"
     cites 84.36.381(5)(a) "is exempt from all excess property taxes, the state property tax imposed under RCW 84.52.065"
@@ -507,7 +540,7 @@ rule 84.36.381(5)-taxable-value "residence valuation remaining subject to local 
 
 # ---- net residence property tax after exemption (RCW 84.36.381(5))
 
-rule 84.36.381(5)(a)-tax-exempt "qualified claimant: exempt from excess, state school (84.52.065), and ballot-identified 84.55.050 levies; pays local regular levy on remaining frozen valuation"
+rule 84.36.381(5)(a)-tax-exempt "qualified claimant from 2027: exempt from excess, state school (84.52.065), and ballot-identified 84.55.050 levies; pays local regular levy on remaining frozen valuation"
     cites 84.36.381(5)(a) "is exempt from all excess property taxes, the state property tax imposed under RCW 84.52.065, and the portion of the regular property taxes authorized pursuant to RCW 84.55.050"
     wa_residence_property_tax(C, Y) = cents(Taxable * LocalReg / 1000)
     when
@@ -515,6 +548,28 @@ rule 84.36.381(5)(a)-tax-exempt "qualified claimant: exempt from excess, state s
         Tier != :none
         wa_residence_taxable_regular_value(C, Y) = Taxable
         prop_ex_local_regular_levy_per_1000(C, Y) = LocalReg
+        Y >= 2027
+
+rule 84.36.381(5)(a)-tax-exempt-2020-2026 "qualified claimant before 2027: pays remaining regular levies including the first state school levy"
+    source "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1355-S.SL.pdf"
+    cites 84.36.381(5)(a) "is exempt from all excess property taxes"
+    wa_residence_property_tax(C, Y) = cents(Taxable * (LocalReg + SchoolOne) / 1000)
+    when
+        wa_residence_exemption_tier(C, Y) = Tier
+        Tier != :none
+        Y >= 2020
+        Y < 2027
+        wa_residence_taxable_regular_value(C, Y) = Taxable
+        prop_ex_local_regular_levy_per_1000(C, Y) = LocalReg
+        prop_ex_state_school_part_one_levy_per_1000(C, Y) = SchoolOne
+
+rule 84.36.381(5)(a)-tax-exempt-before-2020 "qualified claimant's net property tax before 2020 is unencoded"
+    cites 84.36.381(5)(a) "is exempt from all excess property taxes"
+    wa_residence_property_tax(C, Y) = unencoded
+    when
+        wa_residence_exemption_tier(C, Y) = Tier
+        Tier != :none
+        Y < 2020
 
 rule 84.36.381(5)-tax-unexempt "unqualified claimant: pays all regular, state school, and excess levies on full current assessed value"
     cites 84.36.381(5)(a) "A person who otherwise qualifies under this section"
