@@ -1,0 +1,212 @@
+//! Documents, as a project writes them down, and the places in them labels and cites name.
+
+mod common;
+
+use bracton::lang::{self, Cited, Program};
+use common::*;
+
+const PROJECT: &str = "name = \"law\"\ndescription = \"Some law\"\nbracton = \"0.1\"\n";
+
+const USC29: &str = r#"name = "Title 29, United States Code"
+system = "usc"
+default = "2024"
+
+[editions.2024]
+title = "United States Code, 2024 edition"
+link = "https://www.law.cornell.edu/uscode/text/29/{section}#{path|_}"
+notes = "https://www.govinfo.gov/link/uscode/29/{section}?type=usc&year=2024&link-type=html"
+
+[editions.2018]
+title = "United States Code, 2018 edition"
+link = "https://www.govinfo.gov/link/uscode/29/{section}?type=usc&year=2018&link-type=html"
+"#;
+
+const CFR29: &str = r#"name = "Title 29, Code of Federal Regulations"
+system = "cfr"
+default = "current"
+
+[editions.current]
+title = "Electronic Code of Federal Regulations"
+link = "https://www.ecfr.gov/current/title-29/section-{section}#p-{section}{path}"
+
+[editions.current.links]
+"541" = "https://www.ecfr.gov/current/title-29/part-541"
+"541.600" = "https://www.ecfr.gov/current/title-29/section-541.600"
+"#;
+
+const PL: &str = r#"name = "Public laws, as the notes of the Code set them out"
+system = "usc"
+family = '\d+-\d+'
+noted = true
+"#;
+
+const RULES: &str = r#"public law
+document USC29 207
+document CFR29
+
+fact f(X) = V
+    attested by X
+rule 207(a)(1)-first
+    cites "one and one-half times"
+    cites USC29 213(a)(1) "bona fide executive"
+    cites USC29@2018 207(e)
+    cites CFR29 778.113(b) "weekly"
+    cites USC29@2018 "the old text"
+    cites PL99-150 "amendment by"
+    cites PL99-150 8(c) "effective"
+    p(X) = V
+    when
+        f(X) = V
+rule 778.113(b)-weekly
+    q(X) = V
+    when
+        f(X) = V
+rule 541.602(a)
+    q2(X) = V
+    when
+        f(X) = V
+rule alone
+    r(X) = V
+    when
+        f(X) = V
+rule (e)(2)
+    s(X) = V
+    when
+        f(X) = V
+rule PL99-150.8(c)
+    t(X) = V
+    when
+        f(X) = V
+rule PL99-150-before-1986
+    u(X) = V
+    when
+        f(X) = V
+"#;
+
+fn project(files: &Files) {
+    files.write("bracton.toml", PROJECT);
+    files.write("documents/USC29.toml", USC29);
+    files.write("documents/CFR29.toml", CFR29);
+    files.write("documents/PL.toml", PL);
+}
+
+fn load(files: &Files, rules: &str) -> Result<Program, lang::LangError> {
+    let path = files.write("rules/law.brac", rules);
+    lang::load(&path, None)
+}
+
+fn url(program: &Program, label: &str) -> String {
+    let r = program.rules.iter().find(|r| r.label.split_once('/').unwrap().1 == label).unwrap();
+    r.url(program)
+}
+
+#[test]
+fn labels_are_places_in_the_files_documents() {
+    let files = Files::new();
+    project(&files);
+    let program = load(&files, RULES).unwrap_or_else(|e| panic!("{}", e));
+    assert_eq!(url(&program, "207(a)(1)-first"), "https://www.law.cornell.edu/uscode/text/29/207#a_1");
+    assert_eq!(url(&program, "778.113(b)-weekly"), "https://www.ecfr.gov/current/title-29/section-778.113#p-778.113(b)");
+    // a section's own link, before its part's
+    assert_eq!(url(&program, "541.602(a)"), "https://www.ecfr.gov/current/title-29/part-541");
+    // a label in no document's form is about the place the file is
+    assert_eq!(url(&program, "alone"), "https://www.law.cornell.edu/uscode/text/29/207");
+    assert_eq!(url(&program, "(e)(2)"), "https://www.law.cornell.edu/uscode/text/29/207#e_2");
+    // a public law is as the notes of the section the file is about set it out
+    let notes = "https://www.govinfo.gov/link/uscode/29/207?type=usc&year=2024&link-type=html";
+    assert_eq!(url(&program, "PL99-150.8(c)"), notes);
+    assert_eq!(url(&program, "PL99-150-before-1986"), notes);
+}
+
+#[test]
+fn cites_name_documents_editions_and_places() {
+    let files = Files::new();
+    project(&files);
+    let program = load(&files, RULES).unwrap_or_else(|e| panic!("{}", e));
+    let r = program.rules.iter().find(|r| r.label.ends_with("/207(a)(1)-first")).unwrap();
+    let got: Vec<(String, String, String)> = r.cites.iter().map(|c| (c.document.clone(), c.place.clone(), c.url(&program)))
+        .collect();
+    let notes = "https://www.govinfo.gov/link/uscode/29/207?type=usc&year=2024&link-type=html";
+    let want = [
+        ("", "207(a)(1)-first", "https://www.law.cornell.edu/uscode/text/29/207#a_1:~:text=one%20and%20one%2Dhalf%20times"),
+        ("USC29", "213(a)(1)", "https://www.law.cornell.edu/uscode/text/29/213#a_1:~:text=bona%20fide%20executive"),
+        ("USC29@2018", "207(e)", "https://www.govinfo.gov/link/uscode/29/207?type=usc&year=2018&link-type=html"),
+        ("CFR29", "778.113(b)", "https://www.ecfr.gov/current/title-29/section-778.113#p-778.113(b):~:text=weekly"),
+        ("USC29@2018", "", ""),
+        ("", "PL99-150", &format!("{}#:~:text=amendment%20by", notes)),
+        ("PL99-150", "8(c)", &format!("{}#:~:text=effective", notes)),
+    ];
+    let want: Vec<(String, String, String)> = want.iter().map(|(a, b, c)| (a.to_string(), b.to_string(), c.to_string())).collect();
+    assert_eq!(got, want);
+    let place = program.cite_place(&r.cites[1]).unwrap();
+    assert_eq!(place.written(), "USC29 213(a)(1)");
+    assert_eq!(place.edition.unwrap().name, "2024");
+    assert_eq!(program.cite_place(&r.cites[2]).unwrap().edition.unwrap().name, "2018");
+}
+
+#[test]
+fn a_file_says_which_edition_it_means() {
+    let files = Files::new();
+    project(&files);
+    let rules = RULES.replace("document USC29 207", "document USC29@2018 207");
+    let program = load(&files, &rules).unwrap_or_else(|e| panic!("{}", e));
+    assert_eq!(url(&program, "207(a)(1)-first"), "https://www.govinfo.gov/link/uscode/29/207?type=usc&year=2018&link-type=html");
+    let r = program.rules.iter().find(|r| r.label.ends_with("/207(a)(1)-first")).unwrap();
+    // a cite of the same document without an edition means the file's
+    assert_eq!(program.cite_place(&r.cites[1]).unwrap().edition.unwrap().name, "2018");
+}
+
+#[test]
+fn documents_refused() {
+    let files = Files::new();
+    project(&files);
+    let refused = |rules: &str, saying: &str| match load(&files, rules) {
+        Ok(_) => panic!("not refused, expected {:?}:\n{}", saying, rules),
+        Err(e) => matches(&e, saying),
+    };
+    refused("public law\ndocument USC26\n", "there is no document 'USC26' in .*documents: it has CFR29, PL, USC29");
+    refused("public law\ndocument USC29@1999\n", "USC29 has no edition '1999': it has 2018, 2024");
+    refused("public law\ndocument USC29 not-a-section\n", "'not-a-section' is not a place in USC29");
+    refused("public law\ndocument USC29\ndocument USC29 207\n", "document USC29 is named twice");
+    refused("public law\ndocument USC29 207 213\n", "document takes a document's code");
+    let rule = |cite: &str| format!("public law\ndocument USC29\nfact f(X) = V\n    attested by X\nrule 1\n    {}\n    p(X) = V\n    when\n        f(X) = V\n", cite);
+    refused(&rule("cites USC26 62(a)"), "cites USC26: there is no such document");
+    refused(&rule("cites USC29@1999 207"), "cites USC29@1999: USC29 has no edition '1999'");
+    refused(&rule("cites USC29 seven"), "cites USC29 seven: not a place in USC29");
+    refused(&rule("cites 207(a) 207(b)"), r"cites names a document, then a place in it; '207\(a\)' is not a document's code");
+    // outside a project there are no documents
+    let alone = Files::new();
+    let path = alone.write("law.brac", "public law\ndocument USC29\n");
+    matches(&lang::load(&path, None).err().unwrap(), "document USC29 needs a project");
+    let path = alone.write("law.brac", &rule("cites USC29 207").replace("document USC29\n", ""));
+    matches(&lang::load(&path, None).err().unwrap(), "cites USC29: a file outside a project has no documents");
+}
+
+#[test]
+fn registries_refused() {
+    let refused = |name: &str, text: &str, saying: &str| {
+        let files = Files::new();
+        files.write("bracton.toml", PROJECT);
+        files.write(&format!("documents/{}", name), text);
+        match load(&files, "public law\ndocument USC29\n") {
+            Ok(_) => panic!("not refused, expected {:?}", saying),
+            Err(e) => matches(&e, saying),
+        }
+    };
+    refused("USC29.toml", &format!("colour = \"red\"\n{}", USC29), "colour is not known here");
+    refused("USC29.toml", &USC29.replace("system = \"usc\"", "system = \"roman\""), "system is one of usc, rcw, .*; not 'roman'");
+    refused("USC29.toml", &USC29.replace("default = \"2024\"", "default = \"2025\""), "the default edition, '2025', is not among its editions");
+    refused("USC29.toml", &USC29.replace("{path|_}", "{subsection}"), r"a link fills \{section\}.*; not \{subsection\}");
+    refused("USC29.toml", &USC29.replace("https://www.law.cornell.edu", "ftp://law"), "a link is to an http or https address");
+    refused("USC 29.toml", USC29, "a document's code is letters, digits and _");
+}
+
+#[test]
+fn every_document_in_the_project_is_read() {
+    let program = lang::load(&root().join("rules").join("fica.brac"), None).unwrap_or_else(|e| panic!("{}", e));
+    let _ = program; // the project's own documents load, whatever the rules name
+    let registry = bracton::cite::Registry::read(&root()).unwrap_or_else(|e| panic!("{}", e.0));
+    for (code, work) in &registry.works {
+        assert!(work.noted || work.edition("").is_some(), "{} has no default edition", code);
+    }
+}

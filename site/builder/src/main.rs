@@ -851,7 +851,8 @@ fn compile_wasm(root: &Path) -> PathBuf {
 
 /// What the browser works the ledgers out on: the interpreter, compiled to WebAssembly, and the files
 /// it reads: the rules they ask of, what was published that they rest on, and the project file that
-/// roots them: each file's text by its path, as JSON, which any host serves.
+/// roots them with the documents they cite: each file's text by its path, as JSON, which any host
+/// serves.
 fn engine(site: &Site, wasm: &Path) {
     let root = &site.root;
     let mut files: Vec<PathBuf> = vec![];
@@ -862,6 +863,10 @@ fn engine(site: &Site, wasm: &Path) {
         }
     }
     files.push(root.join("bracton.toml"));
+    let documents = root.join(bracton::cite::DIRECTORY);
+    if documents.exists() {
+        files.extend(sorted_in(&documents, "toml"));
+    }
     if site.id == "irs" {
         let published = root.join("cases").join("title26");
         files.extend(sorted_in(&published.join("price_indexes"), "csv"));

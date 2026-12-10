@@ -25,7 +25,7 @@ pub fn is_site(to: &str) -> bool {
 const WORDS: &[&str] = &[
     "public", "contract", "ledger", "case", "use", "rule", "table", "fact", "term", "judgment", "stub",
     "contradiction", "exclusive", "event", "events", "answer", "challenge", "assume", "expect", "unit",
-    "types", "link", "row", "source", "cites", "sum", "min", "max", "count", "latest", "marginal", "disapplies",
+    "types", "link", "document", "row", "source", "cites", "sum", "min", "max", "count", "latest", "marginal", "disapplies",
     "overrides", "defined", "otherwise", "unencoded", "waivable", "answered", "attested", "because",
     "between", "settled", "judged", "within", "undecided", "until", "where", "when", "from", "above", "asks",
     "each", "open", "over", "due", "for", "and", "not", "via", "of", "or", "by", "on", "is", "yes", "no",

@@ -696,19 +696,22 @@ impl Server {
         let Some(doc) = self.doc_of(params)? else { return Ok(json!([])) };
         let program = doc.program.as_ref().unwrap();
         let mut out = vec![];
-        let mut cites: HashMap<usize, IndexMap<(String, String), String>> = HashMap::new();
-        for r in &program.rules {
-            for c in &r.cites {
-                let url = c.url(program);
-                if c.where_.path.as_deref().map(|p| p.as_path()) == Some(doc.path.as_path()) && !url.is_empty() {
-                    cites.entry(c.where_.line.saturating_sub(1)).or_default().insert((c.place.clone(), c.words.clone()), url);
-                }
+        // each line's cites in the order written, those with no address too, to pair with what
+        // follows each `cites` on it; a table's cites are each row's, and are counted once
+        let mut cites: HashMap<usize, IndexMap<(String, String, String), String>> = HashMap::new();
+        let all = program.rules.iter().flat_map(|r| &r.cites).chain(program.contradictions.iter().flat_map(|c| &c.cites));
+        for c in all {
+            if c.where_.path.as_deref().map(|p| p.as_path()) == Some(doc.path.as_path()) {
+                let key = (c.document.clone(), c.place.clone(), c.words.clone());
+                cites.entry(c.where_.line.saturating_sub(1)).or_default().entry(key).or_insert_with(|| c.url(program));
             }
         }
         for (n, line) in doc.lines().into_iter().enumerate() {
             if let Some(found) = cites.get(&n) {
                 for ((start, end), target) in cited(line).into_iter().zip(found.values()) {
-                    out.push(json!({"range": span(n, line, start, end), "target": target}));
+                    if !target.is_empty() {
+                        out.push(json!({"range": span(n, line, start, end), "target": target}));
+                    }
                 }
             }
             if line.chars().next().map(text::is_space).unwrap_or(false) {

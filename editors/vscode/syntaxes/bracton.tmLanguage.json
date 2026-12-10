@@ -115,13 +115,31 @@
           }
         },
         {
-          "comment": "The place a rule or a row cites, written as a label is",
-          "match": "(?<![\\p{L}\\p{N}_:-])(cites)(?![\\p{L}\\p{N}_-])(?:\\s+([^\\s\\\"#]+))?",
+          "comment": "A document the file's labels are places in, and the place in it the file is about: document RCW@2026 84.36.381",
+          "match": "^(document)\\s+([^\\s\\\"#]+)(?:\\s+([^\\s\\\"#]+))?",
           "captures": {
             "1": {
               "name": "keyword.control.bracton"
             },
             "2": {
+              "name": "entity.name.type.bracton"
+            },
+            "3": {
+              "name": "entity.name.section.bracton"
+            }
+          }
+        },
+        {
+          "comment": "The document a rule or a row cites, and the place in it: USC26 62(a); or a place alone, written as a label is",
+          "match": "(?<![\\p{L}\\p{N}_:-])(cites)(?![\\p{L}\\p{N}_-])(?:\\s+([^\\s\\\"#]+)(?=\\s+[^\\s\\\"#]))?(?:\\s+([^\\s\\\"#]+))?",
+          "captures": {
+            "1": {
+              "name": "keyword.control.bracton"
+            },
+            "2": {
+              "name": "entity.name.type.bracton"
+            },
+            "3": {
               "name": "entity.name.section.bracton"
             }
           }
