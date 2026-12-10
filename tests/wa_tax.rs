@@ -881,6 +881,13 @@ fn wa_site_presets_all_evaluate_to_expected_tax() {
     for p in presets.as_array().unwrap() {
         let name = p["name"].as_str().unwrap();
         let goal = &p["goal"];
+        // the page writes each answer no as its question put it, and cannot draw one without it
+        for d in p["denied"].as_array().unwrap() {
+            let pattern: Vec<String> = d["pattern"].as_array().unwrap().iter()
+                .map(|a| a.as_str().map(String::from).unwrap_or_else(|| "?".into())).collect();
+            let shown = format!("{}({})", d["pred"].as_str().unwrap(), pattern.join(", "));
+            assert_eq!(d["shown"].as_str(), Some(shown.as_str()), "{}: denied {}", name, d);
+        }
         let year: i64 = goal["args"].as_array().unwrap().iter()
             .find_map(|a| a.as_str().and_then(|s| s.parse::<i64>().ok()))
             .unwrap_or(2028);

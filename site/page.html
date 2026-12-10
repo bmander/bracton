@@ -1024,6 +1024,8 @@ Then send a PR back to the project.</textarea>
   /** What a ledger shows: its goal, and what it comes to (or that it is incomplete); the ledger the
       answers make, as Bracton; a bin to delete it,
       and, folded, the answers, each leading by its name to the fact's declaration, with an ✕ to take it back. */
+  /** What a denied answer says, as its question put it: pred(args), ? where any is left open. */
+  const deniedShown = d => d.shown || `${d.pred}(${d.pattern.map(a => a === null ? '?' : a).join(', ')})`;
   function drawLedger(L) {
     const el = L.el;
     if (!el) return;
@@ -1047,7 +1049,7 @@ Then send a PR back to the project.</textarea>
     // each answer as [what it says before the name, the name, after it]: the name leads to its declaration
     const items = [...L.facts.map((f, i) => [['', f.pred, `(${f.args.join(', ')})${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`],
                                              () => L.facts.splice(i, 1), f.stub]),
-                   ...L.denied.map((d, i) => [[`${d.said || 'no'}: `, d.pred, d.shown.slice(d.pred.length)], () => L.denied.splice(i, 1), false])];
+                   ...L.denied.map((d, i) => [[`${d.said || 'no'}: `, d.pred, deniedShown(d).slice(d.pred.length)], () => L.denied.splice(i, 1), false])];
     if (items.length) {
       const said = document.createElement('ul'), d = document.createElement('details');
       said.className = 'told';
