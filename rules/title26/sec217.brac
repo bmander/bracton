@@ -90,47 +90,60 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD, Move: symbol,
 # ---- what the taxpayer states
 
 fact armed_forces_pcs_217(Taxpayer, Move, Year)
-    "a member of the Armed Forces of the United States on active duty moves pursuant to a military order and incident to a permanent change of station, with moving expenses paid or incurred during the taxable year (section 217(g))"
+    "a member of the Armed Forces of the United States on active duty moves pursuant to a military order and incident to a permanent change of station, with moving expenses paid or incurred during the taxable year"
+    cites 217(g)
     asks "In {Year}, did {Taxpayer} move on active duty in the Armed Forces under a military order for a permanent change of station? Each move." or "No"
     attested by Taxpayer
 fact work_move_217(Taxpayer, Move, Year)
-    "a move in connection with the commencement of work by the taxpayer (or, on a joint return, either spouse) as an employee or as a self-employed individual at a new principal place of work, with moving expenses paid or incurred during the taxable year (section 217(a))"
+    "a move in connection with the commencement of work by the taxpayer (or, on a joint return, either spouse) as an employee or as a self-employed individual at a new principal place of work, with moving expenses paid or incurred during the taxable year"
+    cites 217(a)
     asks "In {Year}, did {Taxpayer} move to start work at a new principal place of work? Each move." or "No"
     attested by Taxpayer
 fact retiree_move_217(Taxpayer, Move, Year)
-    "a move to a new residence in the United States (including its possessions) in connection with the bona fide retirement of an individual whose former principal place of work and former residence were outside the United States and its possessions, with moving expenses paid or incurred during the taxable year (section 217(i)(2))"
+    "a move to a new residence in the United States (including its possessions) in connection with the bona fide retirement of an individual whose former principal place of work and former residence were outside the United States and its possessions, with moving expenses paid or incurred during the taxable year"
+    cites 217(i)(2)
     asks "In {Year}, did {Taxpayer} move to the United States from abroad upon bona fide retirement, having lived and worked outside the United States? Each move." or "No"
     attested by Taxpayer
 fact survivor_move_217(Taxpayer, Move, Year)
-    "a move by the spouse or a dependent of a decedent who as of death had a principal place of work outside the United States (including its possessions), to a residence in the United States (including its possessions) from a former residence outside the United States that was the residence of the decedent and the individual at death, with moving expenses paid or incurred during the taxable year (section 217(i)(3))"
+    "a move by the spouse or a dependent of a decedent who as of death had a principal place of work outside the United States (including its possessions), to a residence in the United States (including its possessions) from a former residence outside the United States that was the residence of the decedent and the individual at death, with moving expenses paid or incurred during the taxable year"
+    cites 217(i)(3)
     asks "In {Year}, did {Taxpayer} move to the United States from abroad as the spouse or dependent of a decedent who worked outside the United States? Each move." or "No"
     attested by Taxpayer
 fact decedent_died_217(Taxpayer, Move) = Day
-    "the day the decedent died, for a survivor's move from abroad (section 217(i)(3)(B))"
+    "the day the decedent died, for a survivor's move from abroad"
+    cites 217(i)(3)(B)
     asks "On what day did the decedent die, for {Move}?"
     attested by Taxpayer
 fact move_began_217(Taxpayer, Move) = Day
-    "the day the survivor's move began (section 217(i)(3)(B))"
+    "the day the survivor's move began"
+    cites 217(i)(3)(B)
     asks "On what day did {Move} begin?"
     attested by Taxpayer
 fact foreign_move_217(Taxpayer, Move)
-    "the new principal place of work is located outside the United States and its possessions (section 217(h)(2) and (3))"
+    "the new principal place of work is located outside the United States and its possessions"
+    cites 217(h)(2)
+    cites 217(h)(3)
     asks "Was the new principal place of work for {Move} outside the United States and its possessions?" or "No"
     attested by Taxpayer
 fact moving_expense_217(Taxpayer, Move, Year, Kind) = Amount
-    "reasonable expenses paid or incurred by the taxpayer during the taxable year for the move (for the taxpayer, or on a joint return either spouse), of the kind named: :household_goods, moving household goods and personal effects from the former residence to the new residence; :travel_and_lodging, traveling (including lodging) from the former residence to the new place of residence; :meals, expenses for meals (excluded by subsection (b)(1)); :foreign_storage, moving household goods and personal effects to and from storage and storing them while the foreign place of work continues to be the principal place of work (subsection (h)(1))"
+    "reasonable expenses paid or incurred by the taxpayer during the taxable year for the move (for the taxpayer, or on a joint return either spouse), of the kind named: :household_goods, moving household goods and personal effects from the former residence to the new residence; :travel_and_lodging, traveling (including lodging) from the former residence to the new place of residence; :meals, expenses for meals (excluded by subsection (b)(1)); :foreign_storage, moving household goods and personal effects to and from storage and storing them while the foreign place of work continues to be the principal place of work"
+    cites 217(h)(1)
     asks "In {Year}, what reasonable expenses did {Taxpayer} pay or incur for {Move} for {Kind}?" or "Nothing"
     attested by Taxpayer
 fact other_moving_expense_217(Taxpayer, Move, Person, Year, Kind) = Amount
-    "reasonable expenses of the kind named paid or incurred by the taxpayer during the taxable year for the move of another individual (section 217(b)(2) and (g)(3))"
+    "reasonable expenses of the kind named paid or incurred by the taxpayer during the taxable year for the move of another individual"
+    cites 217(b)(2)
+    cites 217(g)(3)
     asks "In {Year}, did {Taxpayer} pay or incur moving expenses for another person for {Move}? Each person, and how much for {Kind}." or "None"
     attested by Taxpayer
 fact household_member_both_residences_217(Taxpayer, Move, Person)
-    "the individual has both the former residence and the new residence as his principal place of abode and is a member of the taxpayer's household (section 217(b)(2))"
+    "the individual has both the former residence and the new residence as his principal place of abode and is a member of the taxpayer's household"
+    cites 217(b)(2)
     asks "Was {Person} a member of {Taxpayer's} household with both the former and new residences as {Person's} principal place of abode for {Move}?" or "No"
     attested by Taxpayer
 fact pcs_family_separate_move_217(Taxpayer, Move, Person)
-    "moving and storage expenses are furnished in kind, or reimbursement or an allowance is provided, for the active-duty member's spouse or dependent moving to a location other than the one the member moves to, or from a location other than the one the member moves from (section 217(g)(3))"
+    "moving and storage expenses are furnished in kind, or reimbursement or an allowance is provided, for the active-duty member's spouse or dependent moving to a location other than the one the member moves to, or from a location other than the one the member moves from"
+    cites 217(g)(3)
     asks "Was {Person} a spouse or dependent moved to or from a different location with government-furnished or reimbursed moving and storage for {Move}?" or "No"
     attested by Taxpayer
 fact moving_reimbursement_excluded_217(Taxpayer, Move, Year) = Amount
@@ -140,27 +153,34 @@ fact moving_reimbursement_excluded_217(Taxpayer, Move, Year) = Amount
     defined in 217(g)(2), 132(g)
     otherwise $0
 fact distance_to_new_work_217(Taxpayer, Move) = Miles
-    "distance, in miles, by the shortest of the more commonly traveled routes, from the former residence to the new principal place of work (for a retiree or survivor under subsection (i), to the new residence in the United States) (section 217(c)(1))"
+    "distance, in miles, by the shortest of the more commonly traveled routes, from the former residence to the new principal place of work (for a retiree or survivor under subsection (i), to the new residence in the United States)"
+    cites 217(c)(1)
     asks "By the shortest commonly traveled route, how many miles is the new principal place of work from the former residence for {Move}?"
     attested by Taxpayer
 fact distance_to_old_work_217(Taxpayer, Move) = Miles
-    "distance, in miles, by the shortest of the more commonly traveled routes, from the former residence to the former principal place of work, if the taxpayer had one (section 217(c)(1)(A))"
+    "distance, in miles, by the shortest of the more commonly traveled routes, from the former residence to the former principal place of work, if the taxpayer had one"
+    cites 217(c)(1)(A)
     asks "By the shortest commonly traveled route, how many miles was the former principal place of work from the former residence for {Move}?" or "None"
     attested by Taxpayer
 fact work_weeks_217(Taxpayer, Move, Person, Role, Period) = Weeks
-    "weeks in the general location of the new principal place of work during which the person was a full-time employee (:employee) or performed services as a self-employed individual on a full-time basis (:self_employed, section 217(f)), in the first 12 months (:first_12_months) or second 12 months (:second_12_months) immediately following arrival (section 217(c)(2))"
+    "weeks in the general location of the new principal place of work during which the person was a full-time employee (:employee) or performed services as a self-employed individual on a full-time basis (:self_employed), in the first 12 months (:first_12_months) or second 12 months (:second_12_months) immediately following arrival"
+    cites 217(f)
+    cites 217(c)(2)
     asks "For {Move}, how many full-time weeks did {Person} work as {Role} in the new location {Period}?" or "0"
     attested by Taxpayer
 fact time_test_excuse_217(Taxpayer, Move, Person, Excuse)
-    "the person was unable to satisfy the minimum period of employment condition of section 217(c)(2) by reason of the excuse named (section 217(d)(1))"
+    "the person was unable to satisfy the minimum period of employment condition of section 217(c)(2) by reason of the excuse named"
+    cites 217(d)(1)
     asks "For {Move}, was {Person} unable to meet the full-time work period because of {Excuse}?" or "No"
     attested by Taxpayer
 fact elects_early_217(Taxpayer, Move, Year)
-    "the taxpayer has not satisfied section 217(c)(2) before the time prescribed by law (including extensions) for filing the return for the taxable year, may still satisfy it, and elects to deduct the moving expenses for the taxable year (section 217(d)(2))"
+    "the taxpayer has not satisfied section 217(c)(2) before the time prescribed by law (including extensions) for filing the return for the taxable year, may still satisfy it, and elects to deduct the moving expenses for the taxable year"
+    cites 217(d)(2)
     asks "For {Move}, does {Taxpayer} elect under section 217(d)(2) to deduct the expenses for {Year} before the full-time work period is complete, while it can still be met?" or "No"
     attested by Taxpayer
 fact time_test_failed_217(Taxpayer, Move, Year)
-    "the first subsequent taxable year at the close of which the condition of section 217(c)(2) cannot be satisfied for the move (section 217(d)(3)(B))"
+    "the first subsequent taxable year at the close of which the condition of section 217(c)(2) cannot be satisfied for the move"
+    cites 217(d)(3)(B)
     asks "Was {Year} the first subsequent taxable year at the close of which {Taxpayer} could no longer meet the full-time work period for {Move}?" or "No"
     attested by Taxpayer
 
@@ -174,11 +194,16 @@ term meets_distance_217(Taxpayer, Move) "the move meets the 50-mile distance con
 term time_met_217(Taxpayer, Move, Year) "the move satisfies the minimum period of employment condition of section 217(c)(2), or an exception of section 217(d)(1)"
 term meets_time_217(Taxpayer, Move, Year) "the move satisfies section 217(c)(2), an exception of section 217(d)(1), or an early election under section 217(d)(2)"
 term eligible_move_217(Taxpayer, Move, Year) "a move for which section 217 allows a deduction for the taxable year"
-term qualifying_kind_217(Taxpayer, Move, Year, Kind) "a kind of expense that counts as moving expenses for the move (section 217(b)(1) and (h)(1))"
+term qualifying_kind_217(Taxpayer, Move, Year, Kind) "a kind of expense that counts as moving expenses for the move"
+    cites 217(b)(1)
+    cites 217(h)(1)
 term own_expense_217(Taxpayer, Move, Year, Kind) = Amount "qualifying moving expenses paid or incurred for the taxpayer (or spouse on a joint return)"
-term other_expense_217(Taxpayer, Move, Person, Year, Kind) = Amount "qualifying moving expenses paid or incurred for another individual (section 217(b)(2) and (g)(3))"
+term other_expense_217(Taxpayer, Move, Person, Year, Kind) = Amount "qualifying moving expenses paid or incurred for another individual"
+    cites 217(b)(2)
+    cites 217(g)(3)
 term move_deduction_217(Taxpayer, Move, Year) = Amount "the deduction section 217 allows for the move for the taxable year"
-term deduction_217(Taxpayer, Year) = Amount "the deduction section 217 allows, for moving expenses (section 62(a)(15))"
+term deduction_217(Taxpayer, Year) = Amount "the deduction section 217 allows, for moving expenses"
+    cites 62(a)(15)
 term move_recapture_217(Taxpayer, Move, Year) = Amount "the moving expenses previously deducted under section 217(d)(2) for the move that section 217(d)(3) includes in gross income for the taxable year"
 term recapture_217(Taxpayer, Year) = Amount "the amount section 217(d)(3) includes in gross income for the taxable year"
 

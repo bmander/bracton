@@ -189,6 +189,12 @@ fn hover() {
         let said_now = value(e.ask("textDocument/hover", &law, json!({"position": at(LAW, "worked(P, D) = H", 2)})));
         assert!(said_now.contains("fact worked(Person: party, Day: date) = Hours: number"), "{}", said_now);
         assert!(said_now.contains("hours worked that day"), "{}", said_now);
+        // a declaration's cites, as links
+        let text = LAW.replace("    attested by Person\n", "    attested by Person\n    cites 7(b)\n");
+        e.change(&law, &text);
+        let said_now = value(e.ask("textDocument/hover", &law, json!({"position": at(&text, "worked(P, D) = H", 2)})));
+        assert!(said_now.contains("[LAW 7(b)](https://example.org/law#7)"), "{}", said_now);
+        e.change(&law, LAW);
         let said_now = value(e.ask("textDocument/hover", &law, json!({"position": at(LAW, "rule 2", 5)})));
         assert!(said_now.contains("but nothing on a Sunday"), "{}", said_now);
         assert!(said_now.contains("(https://example.org/law#2)"), "{}", said_now);
@@ -367,7 +373,7 @@ fn what_the_text_kept_does_not_bear_out_is_a_warning() {
         let mut e = Editor::new();
         e._files.write("documents/LAW/now/2.json", SECTION);
         let law = e.law.clone();
-        let cites = "    cites 2(a) \"work on a Sunday\"\n    cites 2(b) \"work on a Sunday\"\n    cites 2(c)\n    cites 2(b) \"a fortnight\"\n    cites 3\n";
+        let cites = "    cites 2(a) \"work on a Sunday\"\n    cites 2(b) \"work on a Sunday\"\n    cites 2(c)\n    cites 2(b) \"a fortnight\"\n    cites 3 \"Monday\"\n    cites 4\n";
         let text = LAW.replace("    overrides 1\n", &format!("    overrides 1\n{}", cites));
         let said_now = e.open(&law, Some(&text));
         let found: Vec<(i64, i64, String)> = said_now["law.brac"].as_array().unwrap().iter()
@@ -376,6 +382,7 @@ fn what_the_text_kept_does_not_bear_out_is_a_warning() {
         assert_eq!(found, [(WARNING, 15, "LAW@now 2 says 'work on a Sunday', but not at (b)".to_string()),
                            (WARNING, 16, "LAW@now 2 has no (c)".to_string()),
                            (WARNING, 18, "LAW@now 3 is not kept in documents".to_string())]);
+        // a place named without words points at law whose text need not be kept: line 19 is silent
     })
 }
 

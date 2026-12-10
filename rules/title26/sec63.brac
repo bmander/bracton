@@ -83,9 +83,11 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD, Which: symbol, 
 # ---- what these pages take from the taxpayer, and from sections not yet encoded
 
 stub itemized_deductions(Taxpayer, Year) = Amount
-    "the itemized deductions for the taxable year (section 63(d)): the deductions this chapter allows, other than those allowable in arriving at adjusted gross income and those subsection (b) lists, as sections 67 and 68 limit them"
+    "the itemized deductions for the taxable year: the deductions this chapter allows, other than those allowable in arriving at adjusted gross income and those subsection (b) lists, as sections 67 and 68 limit them"
+    cites 63(d)
 stub deductions_allowed(Taxpayer, Year) = Amount
-    "the deductions this chapter allows a taxpayer that is not an individual for the taxable year (section 63(a))"
+    "the deductions this chapter allows a taxpayer that is not an individual for the taxable year"
+    cites 63(a)
 stub exemptions_151(Taxpayer, Year) = Amount
     "the deduction for personal exemptions provided in section 151, for a taxable year section 151(d)(5) does not reach"
 stub deduction_170p(Taxpayer, Year) = Amount
@@ -110,14 +112,18 @@ fact visual_field(Taxpayer, Person, Year) = Degrees: number
     "the angle, in degrees, that the widest diameter of the person's visual field subtends, at the same time"
     attested by Taxpayer
 
-term taxable_income(Taxpayer, Year) = Amount "taxable income for the taxable year (section 63)"
+term taxable_income(Taxpayer, Year) = Amount "taxable income for the taxable year"
+    cites 63
 term individual_63(Taxpayer, Year) "an individual, or the two spouses who make a joint return"
 term not_individual_63(Taxpayer) "a taxpayer that is not an individual: a corporation, an estate or a trust"
-term standard_deduction(Taxpayer, Year) = Amount "the standard deduction (section 63(c))"
+term standard_deduction(Taxpayer, Year) = Amount "the standard deduction"
+    cites 63(c)
 term basic_by_status(Taxpayer, Year) = Amount
     "the basic standard deduction paragraph (2) of subsection (c) gives, before paragraph (5) limits it"
-term basic_standard_deduction(Taxpayer, Year) = Amount "the basic standard deduction (section 63(c)(2))"
-term additional_standard_deduction(Taxpayer, Year) = Amount "the additional standard deduction (section 63(c)(3))"
+term basic_standard_deduction(Taxpayer, Year) = Amount "the basic standard deduction"
+    cites 63(c)(2)
+term additional_standard_deduction(Taxpayer, Year) = Amount "the additional standard deduction"
+    cites 63(c)(3)
 term additional_amount(Taxpayer, Year, Person, Kind)
     "an additional amount under subsection (f) to which the taxpayer is entitled, for the person's age or blindness"
 term additional_each(Taxpayer, Year) = Amount "each additional amount under subsection (f), as (f)(3) makes it"

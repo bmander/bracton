@@ -82,66 +82,83 @@ types Taxpayer: party, Year: number, Amount: USD, Day: date, Item: symbol,
 # ---- what the taxpayer states
 
 fact deduction_did_not_reduce_tax_111(Taxpayer, Year, Source) = Amount
-    "of an amount deducted in a prior taxable year and recovered in the income item from the source, the portion that did not reduce the tax imposed by chapter 1 for the prior taxable year, before taking into account unexpired carryovers under section 111(c) (section 111(a))"
+    "of an amount deducted in a prior taxable year and recovered in the income item from the source, the portion that did not reduce the tax imposed by chapter 1 for the prior taxable year, before taking into account unexpired carryovers under section 111(c)"
+    cites 111(a)
     asks "Was what {Taxpayer} received in {Year} from {Source} a recovery of an amount deducted in a prior taxable year that did not reduce {Taxpayer's} chapter 1 tax? If so, how much did not reduce tax (before carryovers)." or "No"
     attested by Taxpayer
 fact deduction_carryover_increase_111(Taxpayer, Year, Source, Carryover) = Amount
-    "an increase in a carryover attributable to the recovered prior-year deduction from the source (section 111(c))"
+    "an increase in a carryover attributable to the recovered prior-year deduction from the source"
+    cites 111(c)
     asks "Did the recovered deduction from {Source} in {Year} increase a carryover? Each carryover, and by how much." or "None"
     attested by Taxpayer
 fact deduction_carryover_expires_111(Taxpayer, Source, Carryover) = Day
-    "the day the deduction carryover expires, if it has an expiration date (section 111(c))"
+    "the day the deduction carryover expires, if it has an expiration date"
+    cites 111(c)
     asks "When does the carryover {Carryover} (for {Source}) expire, if it expires?" or "Does not expire"
     attested by Taxpayer
 fact recovery_date_111(Taxpayer, Year, Source) = Day
-    "the day during the taxable year on which the prior-year deduction was recovered (needed only for a fiscal year spanning December 31, 1983; Pub. L. 98-369, section 171(c))"
+    "the day during the taxable year on which the prior-year deduction was recovered (needed only for a fiscal year spanning December 31, 1983)"
+    cites PL98-369 171(c)
     attested by Taxpayer
 
 fact credit_adjustment_111(Taxpayer, Year, Adjustment) = Amount
-    "the amount of a credit allowable for a prior taxable year that is attributable to a downward price adjustment or similar adjustment during the taxable year (section 111(b)(1))"
+    "the amount of a credit allowable for a prior taxable year that is attributable to a downward price adjustment or similar adjustment during the taxable year"
+    cites 111(b)(1)
     asks "In {Year}, did {Taxpayer} have a downward price adjustment or similar adjustment for an amount for which a tax credit was allowable in a prior year? Each adjustment, and the credit attributable to it." or "None"
     attested by Taxpayer
 fact credit_did_not_reduce_tax_111(Taxpayer, Year, Adjustment) = Amount
-    "of the credit allowable for the recovered amount, the portion that did not reduce the tax imposed by chapter 1 for the prior taxable year, before taking into account unexpired carryovers under section 111(c) (section 111(b)(2))"
+    "of the credit allowable for the recovered amount, the portion that did not reduce the tax imposed by chapter 1 for the prior taxable year, before taking into account unexpired carryovers under section 111(c)"
+    cites 111(b)(2)
     asks "Of the credit for {Adjustment} in {Year}, how much did not reduce {Taxpayer's} chapter 1 tax in the prior year (before carryovers)?" or "None"
     attested by Taxpayer
     otherwise $0
 fact credit_carryover_increase_111(Taxpayer, Year, Adjustment, Carryover) = Amount
-    "an increase in a credit carryover attributable to the adjusted prior-year credit (section 111(c))"
+    "an increase in a credit carryover attributable to the adjusted prior-year credit"
+    cites 111(c)
     asks "Did the prior-year credit for {Adjustment} in {Year} increase a carryover? Each carryover, and by how much." or "None"
     attested by Taxpayer
 fact credit_carryover_expires_111(Taxpayer, Adjustment, Carryover) = Day
-    "the day the credit carryover expires, if it has an expiration date (section 111(c))"
+    "the day the credit carryover expires, if it has an expiration date"
+    cites 111(c)
     asks "When does the credit carryover {Carryover} (for {Adjustment}) expire, if it expires?" or "Does not expire"
     attested by Taxpayer
 fact credit_exception_111(Taxpayer, Adjustment) = CreditException
-    "the prior-year credit is the investment tax credit determined under section 46 or the foreign tax credit, to which subsection (b) does not apply (section 111(b)(3))"
+    "the prior-year credit is the investment tax credit determined under section 46 or the foreign tax credit, to which subsection (b) does not apply"
+    cites 111(b)(3)
     asks "Was the prior-year credit for {Adjustment} the section 46 investment tax credit or the foreign tax credit?" or "No"
     attested by Taxpayer
 fact credit_adjustment_date_111(Taxpayer, Year, Adjustment) = Day
-    "the day during the taxable year on which the downward price adjustment or similar adjustment occurred (needed only for a fiscal year spanning December 31, 1983; Pub. L. 98-369, section 171(c))"
+    "the day during the taxable year on which the downward price adjustment or similar adjustment occurred (needed only for a fiscal year spanning December 31, 1983)"
+    cites PL98-369 171(c)
     attested by Taxpayer
 
 fact special_deduction_only_111(Taxpayer, Year, Source, SpecialTax) = Amount
-    "for a recovery of an amount not allowable as a deduction for the prior taxable year for purposes of subtitle A other than section 531 or section 541, but allowable under section 531 or section 541 as named, the portion recovered that did not reduce that tax for the prior taxable year before carryovers (section 111(d)(2))"
+    "for a recovery of an amount not allowable as a deduction for the prior taxable year for purposes of subtitle A other than section 531 or section 541, but allowable under section 531 or section 541 as named, the portion recovered that did not reduce that tax for the prior taxable year before carryovers"
+    cites 111(d)(2)
     attested by Taxpayer
 
 # ---- what the section works out
 
 term after_1983_recovery_111(Taxpayer, Year, Source)
-    "the deduction recovery occurred after December 31, 1983, in a taxable year ending after that date (Pub. L. 98-369, section 171(c))"
+    "the deduction recovery occurred after December 31, 1983, in a taxable year ending after that date"
+    cites PL98-369 171(c)
 term after_1983_adjustment_111(Taxpayer, Year, Adjustment)
-    "the credit adjustment occurred after December 31, 1983, in a taxable year ending after that date (Pub. L. 98-369, section 171(c))"
+    "the credit adjustment occurred after December 31, 1983, in a taxable year ending after that date"
+    cites PL98-369 171(c)
 term unexpired_deduction_carryover_111(Taxpayer, Year, Source, Carryover) = Amount
-    "an increase in a deduction carryover that has not expired before the beginning of the recovery year, treated as reducing chapter 1 tax (section 111(c))"
+    "an increase in a deduction carryover that has not expired before the beginning of the recovery year, treated as reducing chapter 1 tax"
+    cites 111(c)
 term unexpired_credit_carryover_111(Taxpayer, Year, Adjustment, Carryover) = Amount
-    "an increase in a credit carryover that has not expired before the beginning of the adjustment year, treated as reducing chapter 1 tax (section 111(c))"
+    "an increase in a credit carryover that has not expired before the beginning of the adjustment year, treated as reducing chapter 1 tax"
+    cites 111(c)
 term credit_recapture_111(Taxpayer, Year, Adjustment) = Amount
-    "the increase in chapter 1 tax for the taxable year attributable to a downward price adjustment or similar adjustment to a prior-year credit (section 111(b))"
+    "the increase in chapter 1 tax for the taxable year attributable to a downward price adjustment or similar adjustment to a prior-year credit"
+    cites 111(b)
 term credit_tax_increase_111(Taxpayer, Year) = Amount
     "the total increase in chapter 1 tax for the taxable year under section 111(b)"
 term excluded_531_541_111(Taxpayer, Year, Item, Source, SpecialTax) = Amount
-    "the amount excluded under section 111(a) for the purpose of determining the accumulated earnings tax under section 531 or the personal holding company tax under section 541 (section 111(d))"
+    "the amount excluded under section 111(a) for the purpose of determining the accumulated earnings tax under section 531 or the personal holding company tax under section 541"
+    cites 111(d)
 
 table special-taxes-111 "the special corporate taxes section 111(d) governs"
     cites 111(d) "determining the accumulated earnings tax under section 531 or the tax under section 541 (relating to personal holding companies)"

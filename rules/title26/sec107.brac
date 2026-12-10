@@ -61,39 +61,48 @@ types Taxpayer: party, Year: number, Amount: USD, Day: date,
 # ---- what the taxpayer states
 
 fact minister_of_the_gospel_107(Taxpayer, Year, Source)
-    "the recipient of the compensation from the source is a minister of the gospel (section 107)"
+    "the recipient of the compensation from the source is a minister of the gospel"
+    cites 107
     asks "Was {Taxpayer} (for what {Source} paid in {Year}) a minister of the gospel?" or "No"
     attested by Taxpayer
 fact housing_107(Taxpayer, Year, Source) = HousingKind
-    "the item from the source is the rental value of a home furnished, or a rental allowance paid, to the minister as part of compensation (section 107)"
+    "the item from the source is the rental value of a home furnished, or a rental allowance paid, to the minister as part of compensation"
+    cites 107
     asks "Was what {Taxpayer} received in {Year} from {Source} a home furnished as part of compensation, or a rental allowance?" or "No"
     attested by Taxpayer
 fact used_for_home_107(Taxpayer, Year, Source) = Amount
-    "of the rental allowance from the source during the taxable year, the amount used by the minister to rent or provide a home (section 107(2))"
+    "of the rental allowance from the source during the taxable year, the amount used by the minister to rent or provide a home"
+    cites 107(2)
     asks "How much of the rental allowance from {Source} in {Year} was used to rent or provide a home?" or "None"
     attested by Taxpayer
 fact fair_rental_value_107(Taxpayer, Year, Source) = Amount
-    "the fair rental value of the home, including furnishings and appurtenances such as a garage, for the taxable year (section 107(2))"
+    "the fair rental value of the home, including furnishings and appurtenances such as a garage, for the taxable year"
+    cites 107(2)
     asks "What was the fair rental value of the home in {Year} (including furnishings and appurtenances such as a garage)?"
     attested by Taxpayer
 fact utilities_cost_107(Taxpayer, Year, Source) = Amount
-    "the cost of utilities for the home for the taxable year (section 107(2))"
+    "the cost of utilities for the home for the taxable year"
+    cites 107(2)
     asks "What was the cost of utilities for the home in {Year}?" or "None"
     attested by Taxpayer
     otherwise $0
 fact return_filed_107(Taxpayer, Year) = Day
-    "the day the taxpayer filed the return for the pre-2002 taxable year (Pub. L. 107-181, section 2(b)(2))"
+    "the day the taxpayer filed the return for the pre-2002 taxable year"
+    cites PL107-181 2(b)(2)
     attested by Taxpayer
 fact limited_on_return_107(Taxpayer, Year)
-    "on a return filed before April 17, 2002 for the pre-2002 taxable year, the taxpayer limited the exclusion under section 107 to fair rental value plus utilities as provided in Pub. L. 107-181 (section 2(b)(2)(A))"
+    "on a return filed before April 17, 2002 for the pre-2002 taxable year, the taxpayer limited the exclusion under section 107 to fair rental value plus utilities as provided in Pub. L. 107-181"
+    cites 2(b)(2)(A)
     attested by Taxpayer
 
 # ---- what the section works out
 
 term frv_cap_applies_107(Taxpayer, Year)
-    "the fair rental value limitation added by Pub. L. 107-181 applies to the taxable year (section 2(b))"
+    "the fair rental value limitation added by Pub. L. 107-181 applies to the taxable year"
+    cites 2(b)
 term fair_rental_limit_107(Taxpayer, Year, Source) = Amount
-    "the fair rental value of the home (including furnishings and appurtenances such as a garage) plus the cost of utilities (section 107(2))"
+    "the fair rental value of the home (including furnishings and appurtenances such as a garage) plus the cost of utilities"
+    cites 107(2)
 
 # ---- effective date of the 2002 fair rental value limitation (Pub. L. 107-181, section 2(b))
 

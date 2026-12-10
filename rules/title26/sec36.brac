@@ -38,7 +38,9 @@ document USC26 36
 types Taxpayer: party, Residence: symbol, Year: number, Amount: USD, Day: date, Separate: yes_or_no, Long: yes_or_no
 
 fact homebuyer_purchase(Taxpayer, Residence) = Day
-    "the date the taxpayer purchased the principal residence in the United States, as a first-time homebuyer (subsection (c)(1)) or a long-time resident (subsection (c)(6))"
+    "the date the taxpayer purchased the principal residence in the United States, as a first-time homebuyer or a long-time resident"
+    cites 36(c)(1)
+    cites 36(c)(6)
     attested by Taxpayer
     defined in 36(c)(1), 36(c)(2), 36(c)(3), 36(c)(6)
 fact long_time_resident(Taxpayer, Residence) "treated as a first-time homebuyer only by reason of subsection (c)(6)"

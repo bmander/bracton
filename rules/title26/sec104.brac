@@ -114,7 +114,8 @@ fact injury_or_sickness_104(Taxpayer, Year, Source) = Basis
     asks "Was what {Taxpayer} received in {Year} from {Source} compensation for personal injuries or sickness (workmen's compensation, damages, accident or health insurance, active-service disability pay, disability income from a terroristic or military action, or a public safety officer line-of-duty death benefit)?" or "No"
     attested by Taxpayer
 fact prior_medical_deduction_104(Taxpayer, Year, Source) = Amount
-    "of what the taxpayer received during the taxable year from the source, the amount attributable to (and not in excess of) deductions allowed under section 213 for medical expenses for any prior taxable year (section 104(a))"
+    "of what the taxpayer received during the taxable year from the source, the amount attributable to (and not in excess of) deductions allowed under section 213 for medical expenses for any prior taxable year"
+    cites 104(a)
     asks "Is any of what {Taxpayer} received in {Year} from {Source} attributable to medical expenses deducted under section 213 in a prior year? How much?" or "None"
     attested by Taxpayer
     defined in 213
@@ -132,19 +133,24 @@ fact emotional_distress_medical_104a2(Taxpayer, Year, Source) = Amount
     attested by Taxpayer
     defined in 213(d)(1)
 fact grandfathered_1995_104a2(Taxpayer, Source)
-    "the damages were received under a written binding agreement, court decree, or mediation award in effect on (or issued on or before) September 13, 1995 (Pub. L. 104-188, section 1605(d)(2))"
+    "the damages were received under a written binding agreement, court decree, or mediation award in effect on (or issued on or before) September 13, 1995"
+    cites PL104-188 1605(d)(2)
     attested by Taxpayer
 fact wrongful_death_104c(Taxpayer, Source)
-    "the punitive damages were awarded in a civil action which is a wrongful death action (section 104(c)(1))"
+    "the punitive damages were awarded in a civil action which is a wrongful death action"
+    cites 104(c)(1)
     attested by Taxpayer
 fact state_law_punitive_only_104c(Taxpayer, Source)
-    "applicable State law (as in effect on September 13, 1995 and without regard to any modification after that date) provides, or was construed by a court of competent jurisdiction pursuant to a decision issued on or before September 13, 1995 to provide, that only punitive damages may be awarded in such a wrongful death action (section 104(c)(2))"
+    "applicable State law (as in effect on September 13, 1995 and without regard to any modification after that date) provides, or was construed by a court of competent jurisdiction pursuant to a decision issued on or before September 13, 1995 to provide, that only punitive damages may be awarded in such a wrongful death action"
+    cites 104(c)(2)
     attested by Taxpayer
 fact action_filed_104c(Taxpayer, Source) = Day
-    "the day the wrongful death civil action was filed (section 104(c))"
+    "the day the wrongful death civil action was filed"
+    cites 104(c)
     attested by Taxpayer
 fact state_law_ceased_104c(Taxpayer, Source) = Day
-    "the first date on which the applicable State law ceased to provide (or was no longer construed to provide) that only punitive damages may be awarded in such a wrongful death action (section 104(c))"
+    "the first date on which the applicable State law ceased to provide (or was no longer construed to provide) that only punitive damages may be awarded in such a wrongful death action"
+    cites 104(c)
     attested by Taxpayer or :secretary
 
 # ---- (a)(3): accident or health insurance
@@ -153,12 +159,14 @@ fact arrangement_104a3(Taxpayer, Source)
     "the amounts were received not through accident or health insurance itself, but through an arrangement having the effect of accident or health insurance"
     attested by Taxpayer
 fact employer_attributable_104a3(Taxpayer, Year, Source) = Amount
-    "of what an employee received during the taxable year from the source, the part attributable to contributions by the employer which were not includible in the gross income of the employee (section 104(a)(3)(A))"
+    "of what an employee received during the taxable year from the source, the part attributable to contributions by the employer which were not includible in the gross income of the employee"
+    cites 104(a)(3)
     asks "Was {Taxpayer} an employee, and is any of what {Taxpayer} received in {Year} from {Source} attributable to tax-free employer contributions? How much?" or "None"
     attested by Taxpayer
     defined in 106
 fact employer_paid_104a3(Taxpayer, Year, Source) = Amount
-    "of what an employee received during the taxable year from the source, the part paid by the employer (section 104(a)(3)(B))"
+    "of what an employee received during the taxable year from the source, the part paid by the employer"
+    cites 104(a)(3)
     asks "Was {Taxpayer} an employee, and was any of what {Taxpayer} received in {Year} from {Source} paid directly by the employer? How much?" or "None"
     attested by Taxpayer
 fact self_employed_plan_attributable_104a3(Taxpayer, Year, Source) = Amount
@@ -169,28 +177,34 @@ fact self_employed_plan_attributable_104a3(Taxpayer, Year, Source) = Amount
 # ---- (a)(4) and (b): active-service disability
 
 fact service_104a4(Taxpayer, Source) = Service
-    "the active service from which the personal injuries or sickness resulted, or the Foreign Service Act disability annuity (section 104(a)(4))"
+    "the active service from which the personal injuries or sickness resulted, or the Foreign Service Act disability annuity"
+    cites 104(a)(4)
     asks "Which service does {Taxpayer's} disability allowance from {Source} come from?"
     attested by Taxpayer
 fact entitled_by_1975_104b(Taxpayer, Source)
-    "on or before September 24, 1975, the individual receiving the allowance from the source was entitled to receive an amount described in subsection (a)(4) (section 104(b)(2)(A))"
+    "on or before September 24, 1975, the individual receiving the allowance from the source was entitled to receive an amount described in subsection (a)(4)"
+    cites 104(b)(2)(A)
     attested by Taxpayer
 fact member_on_1975_104b(Taxpayer, Source)
-    "on September 24, 1975, the individual receiving the allowance from the source was a member of an organization (or reserve component thereof) referred to in subsection (a)(4), or under a binding written commitment to become such a member (section 104(b)(2)(B))"
+    "on September 24, 1975, the individual receiving the allowance from the source was a member of an organization (or reserve component thereof) referred to in subsection (a)(4), or under a binding written commitment to become such a member"
+    cites 104(b)(2)(B)
     attested by Taxpayer
 fact combat_related_104b(Taxpayer, Source) = CombatCause
     "the allowance from the source is received by reason of a combat-related injury, as subsection (b)(3) defines one"
     asks "Is the allowance from {Source} received by reason of a combat-related injury (direct result of armed conflict, extrahazardous service, conditions simulating war, or caused by an instrumentality of war)?" or "No"
     attested by Taxpayer
 fact va_disability_entitlement_104b(Taxpayer, Year, Source) = Amount
-    "the maximum amount the individual receiving the allowance from the source would, on application therefor, be entitled to receive as disability compensation from the Department of Veterans Affairs (formerly Veterans' Administration) for the taxable year (section 104(b)(2)(D) and (b)(4))"
+    "the maximum amount the individual receiving the allowance from the source would, on application therefor, be entitled to receive as disability compensation from the Department of Veterans Affairs (formerly Veterans' Administration) for the taxable year"
+    cites 104(b)(2)(D)
+    cites 104(b)(4)
     asks "On application, what is the most {Taxpayer} would be entitled to receive for {Year} as disability compensation from the Department of Veterans Affairs?" or "None"
     attested by Taxpayer
 
 # ---- (a)(5): terroristic or military action
 
 fact terroristic_or_military_104a5(Taxpayer, Source)
-    "the disability income is attributable to injuries incurred as a direct result of a terroristic or military action, as section 692(c)(2) defines one (section 104(a)(5))"
+    "the disability income is attributable to injuries incurred as a direct result of a terroristic or military action, as section 692(c)(2) defines one"
+    cites 104(a)(5)
     attested by Taxpayer
     defined in 692(c)(2)
 fact us_employee_terrorist_attack_104a5(Taxpayer, Source)
@@ -200,11 +214,13 @@ fact us_employee_terrorist_attack_104a5(Taxpayer, Source)
 # ---- (a)(6): public safety officer line-of-duty death benefits
 
 fact public_safety_program_104a6(Taxpayer, Source) = SafetyProgram
-    "the federal or State public safety officer death benefit program under which the amount was received (section 104(a)(6))"
+    "the federal or State public safety officer death benefit program under which the amount was received"
+    cites 104(a)(6)
     asks "Under which public safety officer death benefit program was {Source} received?"
     attested by Taxpayer
 fact payable_otherwise_104a6(Taxpayer, Year, Source) = Amount
-    "of the amount received under the State program during the taxable year, the part that would have been payable if death of the public safety officer had occurred other than as the direct and proximate result of a personal injury sustained in the line of duty (section 104(a)(6))"
+    "of the amount received under the State program during the taxable year, the part that would have been payable if death of the public safety officer had occurred other than as the direct and proximate result of a personal injury sustained in the line of duty"
+    cites 104(a)(6)
     asks "Of what {Taxpayer} received in {Year} from {Source} under the State program, how much would have been payable even if the death had not been the direct and proximate result of an injury in the line of duty?" or "None"
     attested by Taxpayer
     otherwise $0
@@ -216,7 +232,8 @@ term qualifying_104(Taxpayer, Year, Kind: symbol, Source, Paragraph) = Amount
 term employer_portion_104a3(Taxpayer, Year, Source, EmployerPart) = Amount
     "a part of accident or health insurance proceeds that subsection (a)(3) does not exclude because it is employer-funded, employer-paid, or attributable to deductible self-employed plan contributions"
 term combat_related_injury_104b(Taxpayer, Source)
-    "the allowance from the source is received by reason of a combat-related injury (section 104(b)(3))"
+    "the allowance from the source is received by reason of a combat-related injury"
+    cites 104(b)(3)
 term grandfathered_104b2(Taxpayer, Source)
     "the individual receiving the allowance is described in subparagraph (A) or (B) of subsection (b)(2)"
 term described_104b2(Taxpayer, Year, Source)

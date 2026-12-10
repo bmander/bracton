@@ -658,6 +658,14 @@ impl Server {
                 if !gloss.is_empty() {
                     parts.push(gloss.clone());
                 }
+                let cited: Vec<String> = decl.cites.iter().filter_map(|c| {
+                    let place = program.cite_place(c)?;
+                    let url = c.url(program);
+                    Some(if url.is_empty() { place.written() } else { format!("[{}]({})", place.written(), url) })
+                }).collect();
+                if !cited.is_empty() {
+                    parts.push(cited.join(", "));
+                }
                 if !decl.defined_in.is_empty() {
                     parts.push(format!("stands in for {}, not encoded yet", decl.defined_in));
                 }

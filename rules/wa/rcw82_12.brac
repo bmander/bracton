@@ -89,60 +89,85 @@ types Use: party, Day: date, Year: number, Amount: USD, Days: number, Count: num
 # ---- what the consumer or business states
 
 fact use_date(Use) = Day
-    "the date of first taxable use within Washington (RCW 82.12.010(6), 82.12.020)"
+    "the date of first taxable use within Washington"
+    cites 82.12.010(6)
+    cites 82.12.020
     asks "On what date was the item first used in Washington for {Use}?"
     attested by Use
 fact use_item_kind(Use) = UseItemKind
-    "the category of tangible personal property, digital product, motor vehicle, vessel, or gas used (RCW 82.12.020, 82.12.0203, 82.12.022, 82.12.818)"
+    "the category of tangible personal property, digital product, motor vehicle, vessel, or gas used"
+    cites 82.12.020
+    cites 82.12.0203
+    cites 82.12.022
+    cites 82.12.818
     asks "What kind of item or gas was used for {Use}?"
     attested by Use
 fact use_purchase_price(Use) = Amount
-    "gross purchase price paid or contracted to be paid (before trade-in, discounts, and import tariffs) (RCW 82.12.010(3), (7)(a))"
+    "gross purchase price paid or contracted to be paid (before trade-in, discounts, and import tariffs)"
+    cites 82.12.010(3)
+    cites 82.12.010(7)(a)
     asks "What was the purchase price (gross consideration) for {Use}?" or "None"
     attested by Use
 fact use_import_tariff(Use) = Amount
-    "tariff or duty paid with respect to importation of the article used (RCW 82.12.010(7)(a))"
+    "tariff or duty paid with respect to importation of the article used"
+    cites 82.12.010(7)(a)
     asks "How much import tariff or duty was paid for {Use}?" or "None"
     attested by Use
     otherwise $0
 fact use_tradein_value(Use) = Amount
-    "separately stated value of like-kind trade-in property accepted by the seller (RCW 82.12.010(3), 82.08.010(1)(a)(i))"
+    "separately stated value of like-kind trade-in property accepted by the seller"
+    cites 82.12.010(3)
+    cites 82.08.010(1)(a)(i)
     asks "What was the separately stated value of like-kind trade-in property for {Use}?" or "None"
     attested by Use
     otherwise $0
 fact use_seller_discount(Use) = Amount
-    "cash, term, or unreimbursed seller coupon discount excluded from purchase price (RCW 82.12.010(3), 82.08.010(1)(b))"
+    "cash, term, or unreimbursed seller coupon discount excluded from purchase price"
+    cites 82.12.010(3)
+    cites 82.08.010(1)(b)
     asks "How much unreimbursed seller discount applied to {Use}?" or "None"
     attested by Use
     otherwise $0
 fact use_comparable_retail_value(Use) = Amount
-    "comparable retail selling price at place of use for gifts, self-manufactured items, leases, or non-arm's-length transfers, or DOR 3-year Henry Hub spot value for refinery fuel gas (RCW 82.12.010(7)(a), (8)-(10), 82.12.0203(1))"
+    "comparable retail selling price at place of use for gifts, self-manufactured items, leases, or non-arm's-length transfers, or DOR 3-year Henry Hub spot value for refinery fuel gas"
+    cites 82.12.010(7)(a)
+    cites 82.12.010(8)
+    cites 82.12.010(9)
+    cites 82.12.010(10)
+    cites 82.12.0203(1)
     asks "If acquired by gift, self-manufacture, or non-arm's-length sale (or refinery fuel gas), what is the comparable retail value for {Use}?" or "None"
     attested by Use
 fact use_reasonable_rental_value(Use) = Amount
-    "reasonable rental value for bailed articles or articles owned by an out-of-state business brought into WA for <= 180 days in 365 consecutive days (RCW 82.12.010(7)(b)-(c))"
+    "reasonable rental value for bailed articles or articles owned by an out-of-state business brought into WA for <= 180 days in 365 consecutive days"
+    cites 82.12.010(7)(b)
+    cites 82.12.010(7)(c)
     asks "If bailed or temporarily used in WA for 180 days or less by an out-of-state business, what is the reasonable rental value for {Use}?" or "None"
     attested by Use
 fact use_temporary_business_days(Use) = Days
-    "number of days in any 365 consecutive days an article owned by an out-of-state business is brought into WA for temporary business use (RCW 82.12.010(7)(c))"
+    "number of days in any 365 consecutive days an article owned by an out-of-state business is brought into WA for temporary business use"
+    cites 82.12.010(7)(c)
     asks "How many days in a 365-day period was the out-of-state business article used in WA for {Use}?" or "None"
     attested by Use
 fact use_public_road_asphalt_cost(Use) = Amount
-    "direct and indirect costs of self-manufactured or extracted asphalt or aggregates used in public road construction under RCW 82.04.280(1)(b) (RCW 82.12.010(7)(g))"
+    "direct and indirect costs of self-manufactured or extracted asphalt or aggregates used in public road construction under RCW 82.04.280(1)(b)"
+    cites 82.12.010(7)(g)
     asks "If self-manufactured asphalt or aggregates for public road construction, what were the direct and indirect costs for {Use}?" or "None"
     attested by Use
 
 fact use_wa_concurrent_users(Use) = Count
-    "number of authorized users in Washington for digital products, software, or services concurrently available inside and outside WA (RCW 82.12.0208(7)(a))"
+    "number of authorized users in Washington for digital products, software, or services concurrently available inside and outside WA"
+    cites 82.12.0208(7)(a)
     asks "For concurrent multi-state business digital/software use, how many users were in Washington for {Use}?" or "None"
     attested by Use
 fact use_total_concurrent_users(Use) = Count
-    "total authorized users everywhere for digital products, software, or services concurrently available inside and outside WA (RCW 82.12.0208(7)(a))"
+    "total authorized users everywhere for digital products, software, or services concurrently available inside and outside WA"
+    cites 82.12.0208(7)(a)
     asks "For concurrent multi-state business digital/software use, how many total users were there everywhere for {Use}?" or "None"
     attested by Use
 
 fact use_prior_out_of_state_days(Use) = Days
-    "days the household goods, personal effects, or private motor vehicle were acquired and used in another state while a bona fide resident thereof before entering WA (RCW 82.12.0251(3))"
+    "days the household goods, personal effects, or private motor vehicle were acquired and used in another state while a bona fide resident thereof before entering WA"
+    cites 82.12.0251(3)
     asks "If moving to WA (or military stationed in WA), how many days before entering WA was the household/personal item or private motor vehicle acquired and used in the prior state for {Use}?" or "None"
     attested by Use
 fact use_exemption(Use) = UseExemptionKind
@@ -150,7 +175,9 @@ fact use_exemption(Use) = UseExemptionKind
     asks "Does a statutory use tax exemption apply to {Use}?" or "No"
     attested by Use
 fact use_other_jurisdiction_tax_paid(Use) = Amount
-    "legally imposed retail sales, use, or (for brokered gas) similar gross receipts/use tax paid to another U.S. state, territory, DC, or foreign jurisdiction (RCW 82.12.035, 82.12.022(8))"
+    "legally imposed retail sales, use, or (for brokered gas) similar gross receipts/use tax paid to another U.S. state, territory, DC, or foreign jurisdiction"
+    cites 82.12.035
+    cites 82.12.022(8)
     asks "How much legally imposed retail sales, use, or comparable tax was paid to another jurisdiction for {Use}?" or "None"
     attested by Use
 
@@ -161,11 +188,18 @@ term use_unconditional_exemption(UseExemptionKind)
 term use_exempt(Use)
     "whether the use is exempt from tax under chapter 82.12 RCW"
 term use_raw_value(Use) = Amount
-    "unapportioned value of the article, digital product, warranty, or service used (RCW 82.12.010(7)-(10))"
+    "unapportioned value of the article, digital product, warranty, or service used"
+    cites 82.12.010(7)
+    cites 82.12.010(8)
+    cites 82.12.010(9)
+    cites 82.12.010(10)
 term use_taxable_value(Use) = Amount
-    "taxable value of the article used after any multi-state concurrent-user apportionment (RCW 82.12.010(7), 82.12.0208(7))"
+    "taxable value of the article used after any multi-state concurrent-user apportionment"
+    cites 82.12.010(7)
+    cites 82.12.0208(7)
 term use_luxury_vehicle_deduction(Day) = Amount
-    "luxury motor vehicle deduction threshold for the fiscal year that includes the day ($100,000 for FY 2026, increased 2% each July 1 rounded to nearest dollar) (RCW 82.12.818(2)(c))"
+    "luxury motor vehicle deduction threshold for the fiscal year that includes the day ($100,000 for FY 2026, increased 2% each July 1 rounded to nearest dollar)"
+    cites 82.12.818(2)(c)
 term use_base_state_tax(Use) = Amount
     "general 6.5% state use tax under RCW 82.12.020(4)(a) and 82.08.020(1)"
 term use_additional_state_tax(Use) = Amount otherwise $0
@@ -177,7 +211,9 @@ term use_refinery_fuel_gas_rate(Year) = Rate
 term use_tax_before_credit(Use) = Amount
     "Washington state use tax before the RCW 82.12.035 or 82.12.022(8) out-of-state tax credit"
 term use_other_jurisdiction_credit(Use) = Amount otherwise $0
-    "credit for retail sales, use, or comparable gas tax paid to another jurisdiction (RCW 82.12.035, 82.12.022(8))"
+    "credit for retail sales, use, or comparable gas tax paid to another jurisdiction"
+    cites 82.12.035
+    cites 82.12.022(8)
 term wa_use_tax(Use) = Amount
     "net Washington state use tax due under chapter 82.12 RCW"
 

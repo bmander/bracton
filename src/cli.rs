@@ -391,12 +391,16 @@ fn cmd_check(files: &[String], out: &mut dyn Write) -> Result<i32, LangError> {
     }
     let mut counts: BTreeMap<Found, usize> = BTreeMap::new();
     let mut said: Vec<(Found, String)> = vec![];
+    let mut glosses: Vec<String> = vec![];
     for path in &paths {
         let blocks = lang::read_blocks(path, None)?;
         if !blocks.first().map(|b| ["public", "contract"].contains(&lang::word(&b[0].text))).unwrap_or(false) {
             continue;
         }
         let program = lang::load(path, None)?;
+        for (d, c) in program.glosses_citing() {
+            glosses.push(format!("{}: the gloss cites {}: write it as cites", d.where_, c));
+        }
         let program = program.check_cites().into_iter().map(|(c, f, text)| (f, format!("{}: {}", c.where_, text)));
         for (f, text) in program {
             *counts.entry(f.clone()).or_default() += 1;
@@ -406,13 +410,17 @@ fn cmd_check(files: &[String], out: &mut dyn Write) -> Result<i32, LangError> {
         }
     }
     said.sort();
-    for (_, text) in &said {
+    for text in said.iter().map(|(_, t)| t).chain(&glosses) {
         let _ = writeln!(out, "{}", text);
     }
     let total: usize = counts.values().sum();
     let _ = writeln!(out, "{} cites in {} files:", total, paths.len());
     for (f, n) in &counts {
         let _ = writeln!(out, "  {:6} {}", n, f.describe());
+    }
+    if !glosses.is_empty() {
+        // counted, not refused: the gloss's words still say where, only not as a link
+        let _ = writeln!(out, "{} glosses end with a citation that a cites line would make a link", glosses.len());
     }
     let refused = counts.keys().any(|f| matches!(f, Found::NoSubdivision | Found::NoSection));
     Ok(if refused { 1 } else { 0 })

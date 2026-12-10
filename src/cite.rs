@@ -64,6 +64,19 @@ pub struct Address {
     pub path: Vec<String>,
 }
 
+/// The citation a gloss ends with, in parentheses, as "net short-term capital loss (section
+/// 1222(6))": where the law says it, which a `cites` line says as a link. Only places, none of the
+/// gloss's own words, as "(RCW 82.04.4284)" or "(section 105(a) and (e))".
+pub fn gloss_cites(gloss: &str) -> Option<&str> {
+    static R: OnceLock<Regex> = OnceLock::new();
+    const NAMED: &str = r"(?:RCW|sections?|subsections?|paragraphs?|IRC sec\.|26 U\.S\.C\. Sec\.|Pub\. L\.|Treas\. Reg\.|WAC|SMC)";
+    const PLACE: &str = r"[0-9A-Za-z.()\-–]+";
+    let pattern = format!(r"\(({n} {p}(?:(?:, |; | and | or | through ){p})*(?:(?:, |; ){n} {p}(?:(?:, | and | or | through ){p})*)*)\)\.?$",
+                          n = NAMED, p = PLACE);
+    let r = regex(&R, &pattern);
+    r.captures(gloss.trim_end()).map(|m| m.get(1).unwrap().as_str())
+}
+
 fn regex(cell: &'static OnceLock<Regex>, pattern: &str) -> &'static Regex {
     cell.get_or_init(|| Regex::new(pattern).unwrap())
 }
@@ -532,7 +545,7 @@ pub enum Found {
     Elsewhere,
     /// the words are not in the section's text as kept: perhaps in a table or a note it does not keep
     NotInText,
-    /// the project keeps no text of that section
+    /// the project keeps no text of the section whose words a cite quotes
     NoSection,
     /// nothing to check against: a document or edition whose text is not kept, a public law as
     /// the notes set it out, a document as a whole
@@ -546,8 +559,8 @@ impl Found {
             Found::NoSubdivision => "cite a subdivision the section does not have",
             Found::Elsewhere => "quote words found in the section, not at the subdivision cited",
             Found::NotInText => "quote words not in the section's text as kept (a table or a note, perhaps)",
-            Found::NoSection => "cite a section whose text is not kept in documents/",
-            Found::Unchecked => "cite what no text is kept of: another edition, another document, a whole document",
+            Found::NoSection => "quote a section whose text is not kept in documents/",
+            Found::Unchecked => "cite what no text is kept of, quoting nothing of it, or another edition or document",
         }
     }
 }
@@ -593,6 +606,10 @@ pub fn check(place: Option<&Place>, root: &Path, words: &str) -> (Found, String)
     let Some(kept) = indexed(root, &p.code, &edition.name, &address.section) else { return unchecked };
     let shown = format!("{}@{} {}", p.code, edition.name, address.section);
     let Some(section) = kept else {
+        // a place named without words points at law; only words quoted from it need its text
+        if norm(words).is_empty() {
+            return unchecked;
+        }
         return (Found::NoSection, format!("{} is not kept in {}", shown, DIRECTORY));
     };
     let at = under(&section, &address.path);

@@ -64,45 +64,56 @@ types Claimant: party, Year: number, Amount: USD, Day: date, Months: number, Rat
 # ---- what the claimant states
 
 fact prop_ex_owns_residence(Claimant, Year)
-    "the claimant owned the residence at the time of filing in fee, as a life estate, by contract purchase, or as a cooperative share, marital community, domestic partner, or cotenant (RCW 84.36.381(2))"
+    "the claimant owned the residence at the time of filing in fee, as a life estate, by contract purchase, or as a cooperative share, marital community, domestic partner, or cotenant"
+    cites 84.36.381(2)
     asks "Did {Claimant} own the residence at the time of filing for the {Year} collection year?" or "No"
     attested by Claimant
 fact prop_ex_months_occupied(Claimant, Year) = Months
-    "number of months during the calendar year the claimant occupied the residence (RCW 84.36.383(11))"
+    "number of months during the calendar year the claimant occupied the residence"
+    cites 84.36.383(11)
     asks "For how many months of the calendar year did {Claimant} occupy the residence for {Year}?" or "None"
     attested by Claimant
 fact prop_ex_long_term_care(Claimant, Year) = CareStatus
-    "claimant is confined to a hospital, nursing home, assisted living facility, adult family home, or relative's home for long-term care with qualifying residence status (RCW 84.36.381(1)(a))"
+    "claimant is confined to a hospital, nursing home, assisted living facility, adult family home, or relative's home for long-term care with qualifying residence status"
+    cites 84.36.381(1)(a)
     asks "Was {Claimant} confined for long-term care with a qualifying residence status for {Year}?" or "No"
     attested by Claimant
 
 fact prop_ex_birth_date(Claimant) = Day
-    "the claimant's date of birth (RCW 84.36.381(3))"
+    "the claimant's date of birth"
+    cites 84.36.381(3)
     asks "What is {Claimant}'s date of birth?"
     attested by Claimant
 fact prop_ex_retired_disabled(Claimant, Year)
-    "the claimant was retired from regular gainful employment by reason of disability at the time of filing (RCW 84.36.381(3)(a)(i))"
+    "the claimant was retired from regular gainful employment by reason of disability at the time of filing"
+    cites 84.36.381(3)(a)(i)
     asks "Was {Claimant} retired from regular gainful employment by reason of disability for {Year}?" or "No"
     attested by Claimant
 fact prop_ex_va_rating(Claimant, Year) = Rate
-    "combined service-connected VA disability evaluation rating for a veteran receiving VA compensation (RCW 84.36.381(3)(a)(ii)(A))"
+    "combined service-connected VA disability evaluation rating for a veteran receiving VA compensation"
+    cites 84.36.381(3)(a)(ii)(A)
     asks "What was {Claimant}'s combined VA service-connected disability rating for {Year}?" or "None"
     attested by Claimant
 fact prop_ex_va_total_disability(Claimant, Year)
-    "armed forces veteran entitled to and receiving VA compensation at a total disability rating for a service-connected disability (RCW 84.36.381(3)(a)(ii)(B))"
+    "armed forces veteran entitled to and receiving VA compensation at a total disability rating for a service-connected disability"
+    cites 84.36.381(3)(a)(ii)(B)
     asks "Did {Claimant} receive VA compensation at a total service-connected disability rating for {Year}?" or "No"
     attested by Claimant
 fact prop_ex_surviving_spouse(Claimant, Year)
-    "surviving spouse or surviving domestic partner of a person who was receiving an RCW 84.36.381 exemption at death (RCW 84.36.381(3)(b))"
+    "surviving spouse or surviving domestic partner of a person who was receiving an RCW 84.36.381 exemption at death"
+    cites 84.36.381(3)(b)
     asks "Is {Claimant} the surviving spouse or domestic partner of a person who was receiving this exemption at death for {Year}?" or "No"
     attested by Claimant
 
 fact prop_ex_has_spouse(Claimant, Year)
-    "the claimant has a spouse or state registered domestic partner (RCW 84.36.383(2), (14))"
+    "the claimant has a spouse or state registered domestic partner"
+    cites 84.36.383(2)
+    cites 84.36.383(14)
     asks "Did {Claimant} have a spouse or domestic partner for {Year}?" or "No"
     attested by Claimant
 fact prop_ex_federal_agi(Claimant, Year) = Amount
-    "federal adjusted gross income of the claimant (and spouse/domestic partner if filing jointly) for the assessment year (RCW 84.36.383(7))"
+    "federal adjusted gross income of the claimant (and spouse/domestic partner if filing jointly) for the assessment year"
+    cites 84.36.383(7)
     asks "What was {Claimant}'s federal adjusted gross income for the {Year} exemption assessment year?" or "None"
     attested by Claimant
     otherwise $0
@@ -112,52 +123,77 @@ fact prop_ex_disposable_addbacks(Claimant, Year) = Amount
     attested by Claimant
     otherwise $0
 fact prop_ex_spouse_cotenant_income(Claimant, Year) = Amount
-    "disposable income of a separate-filing spouse/domestic partner and any cotenants occupying the residence (RCW 84.36.383(2))"
+    "disposable income of a separate-filing spouse/domestic partner and any cotenants occupying the residence"
+    cites 84.36.383(2)
     asks "How much disposable income did any separate spouse, domestic partner, or cotenant occupying the residence have for {Year}?" or "None"
     attested by Claimant
     otherwise $0
 fact prop_ex_itemized_medical(Claimant, Year) = Amount
-    "nonreimbursed qualifying medical, prescription drug, care, Medicare, and long-term care insurance expenses paid during the assessment year (RCW 84.36.383(2)(a)-(m))"
+    "nonreimbursed qualifying medical, prescription drug, care, Medicare, and long-term care insurance expenses paid during the assessment year"
+    cites 84.36.383(2)(a)
+    cites 84.36.383(2)(b)
+    cites 84.36.383(2)(c)
+    cites 84.36.383(2)(d)
+    cites 84.36.383(2)(e)
+    cites 84.36.383(2)(f)
+    cites 84.36.383(2)(g)
+    cites 84.36.383(2)(h)
+    cites 84.36.383(2)(i)
+    cites 84.36.383(2)(j)
+    cites 84.36.383(2)(k)
+    cites 84.36.383(2)(l)
+    cites 84.36.383(2)(m)
     asks "How much qualifying medical, prescription, care, or Medicare expense under RCW 84.36.383(2)(a)-(m) did {Claimant} pay for {Year}?" or "None"
     attested by Claimant
     otherwise $0
 fact prop_ex_residential_rent_received(Claimant, Year) = Amount
-    "non-short-term rental amounts received from renting living space in the principal place of residence, deductible up to $6,000 (RCW 84.36.383(2)(n))"
+    "non-short-term rental amounts received from renting living space in the principal place of residence, deductible up to $6,000"
+    cites 84.36.383(2)(n)
     asks "How much non-short-term rental income from living space in the residence did {Claimant} receive for {Year}?" or "None"
     attested by Claimant
     otherwise $0
 fact prop_ex_avg_monthly_cdi_after_change(Claimant, Year) = Amount
-    "average monthly combined disposable income during retirement or after spouse death or other indefinite substantial income reduction lasting at least two months of the assessment year (RCW 84.36.381(4)(b)-(c))"
+    "average monthly combined disposable income during retirement or after spouse death or other indefinite substantial income reduction lasting at least two months of the assessment year"
+    cites 84.36.381(4)(b)
+    cites 84.36.381(4)(c)
     asks "If {Claimant} retired or had an indefinite income reduction for 2+ months in the assessment year, what was the average monthly combined disposable income afterward?" or "None"
     attested by Claimant
 
 fact prop_ex_county_median_income(Claimant, Year) = Amount
-    "Office of Financial Management estimated county median household income for the residence's county (RCW 84.36.383(4), 84.36.385(8))"
+    "Office of Financial Management estimated county median household income for the residence's county"
+    cites 84.36.383(4)
+    cites 84.36.385(8)
     asks "What was the county median household income published by OFM for {Claimant}'s county for {Year}?"
     attested by Claimant
 fact prop_ex_prior_threshold_1(Claimant, Year) = Amount
-    "the county's income threshold 1 for the previous year, if higher than the current county median percentage (RCW 84.36.383(8))"
+    "the county's income threshold 1 for the previous year, if higher than the current county median percentage"
+    cites 84.36.383(8)
     asks "What was the county's prior-year income threshold 1 for {Year}?" or "None"
     attested by Claimant
 fact prop_ex_prior_threshold_2(Claimant, Year) = Amount
-    "the county's income threshold 2 for the previous year, if higher than the current county median percentage (RCW 84.36.383(9))"
+    "the county's income threshold 2 for the previous year, if higher than the current county median percentage"
+    cites 84.36.383(9)
     asks "What was the county's prior-year income threshold 2 for {Year}?" or "None"
     attested by Claimant
 fact prop_ex_prior_threshold_3(Claimant, Year) = Amount
-    "the county's income threshold 3 for the previous year, if higher than the current county median percentage (RCW 84.36.383(10))"
+    "the county's income threshold 3 for the previous year, if higher than the current county median percentage"
+    cites 84.36.383(10)
     asks "What was the county's prior-year income threshold 3 for {Year}?" or "None"
     attested by Claimant
 
 fact prop_ex_current_assessed_value(Claimant, Year) = Amount
-    "true and fair value of the residence on January 1st of the assessment year (RCW 84.36.381(6)(b))"
+    "true and fair value of the residence on January 1st of the assessment year"
+    cites 84.36.381(6)(b)
     asks "What was the residence's current assessed (true and fair) value on January 1 of the assessment year for {Year}?"
     attested by Claimant
 fact prop_ex_base_frozen_value(Claimant, Year) = Amount
-    "assessed value of the residence on the later of January 1, 1995, or January 1st of the assessment year the claimant first qualified (or requalified/transferred) (RCW 84.36.381(6)(a))"
+    "assessed value of the residence on the later of January 1, 1995, or January 1st of the assessment year the claimant first qualified (or requalified/transferred)"
+    cites 84.36.381(6)(a)
     asks "If {Claimant} qualified in an earlier year, what was the residence's frozen base assessed value?" or "None"
     attested by Claimant
 fact prop_ex_subsequent_improvements(Claimant, Year) = Amount
-    "true and fair value of subsequent improvements added to the residence (RCW 84.36.381(6)(c))"
+    "true and fair value of subsequent improvements added to the residence"
+    cites 84.36.381(6)(c)
     asks "What was the true and fair value of any subsequent improvements added to {Claimant}'s residence for {Year}?" or "None"
     attested by Claimant
     otherwise $0
@@ -182,7 +218,8 @@ fact prop_ex_excess_levy_per_1000(Claimant, Year) = Rate
     attested by Claimant
     otherwise 0
 fact prop_ex_lid_lift_exempt_levy_per_1000(Claimant, Year) = Rate
-    "voter-approved RCW 84.55.050 additional regular levy rate per $1,000 where the ballot ordinance identified the RCW 84.36.381 exemption (RCW 84.36.381(5)(a))"
+    "voter-approved RCW 84.55.050 additional regular levy rate per $1,000 where the ballot ordinance identified the RCW 84.36.381 exemption"
+    cites 84.36.381(5)(a)
     asks "What is any ballot-exempted RCW 84.55.050 regular levy rate (dollars per $1,000) for {Claimant} in {Year}?" or "None"
     attested by Claimant
     otherwise 0
@@ -190,29 +227,57 @@ fact prop_ex_lid_lift_exempt_levy_per_1000(Claimant, Year) = Rate
 # ---- what the sections work out
 
 term prop_ex_principal_residence(Claimant, Year)
-    "whether the occupancy requirement is satisfied (RCW 84.36.381(1), 84.36.383(11))"
+    "whether the occupancy requirement is satisfied"
+    cites 84.36.381(1)
+    cites 84.36.383(11)
 term prop_ex_personally_qualified(Claimant, Year)
-    "whether the claimant satisfies the age, disability, veteran, or surviving-spouse test (RCW 84.36.381(3))"
+    "whether the claimant satisfies the age, disability, veteran, or surviving-spouse test"
+    cites 84.36.381(3)
 term prop_ex_eligible(Claimant, Year)
-    "whether the claimant meets ownership, occupancy, and personal qualification tests before income thresholds (RCW 84.36.381(1)-(3))"
+    "whether the claimant meets ownership, occupancy, and personal qualification tests before income thresholds"
+    cites 84.36.381(1)
+    cites 84.36.381(2)
+    cites 84.36.381(3)
 term prop_ex_cdi_standard_deduction(Claimant, Year) = Amount
-    "the statutory standard deduction from combined disposable income (RCW 84.36.383(14))"
+    "the statutory standard deduction from combined disposable income"
+    cites 84.36.383(14)
 term prop_ex_cdi_itemized_deduction(Claimant, Year) = Amount
-    "total itemized deductions from combined disposable income (RCW 84.36.383(2)(a)-(n))"
+    "total itemized deductions from combined disposable income"
+    cites 84.36.383(2)(a)
+    cites 84.36.383(2)(b)
+    cites 84.36.383(2)(c)
+    cites 84.36.383(2)(d)
+    cites 84.36.383(2)(e)
+    cites 84.36.383(2)(f)
+    cites 84.36.383(2)(g)
+    cites 84.36.383(2)(h)
+    cites 84.36.383(2)(i)
+    cites 84.36.383(2)(j)
+    cites 84.36.383(2)(k)
+    cites 84.36.383(2)(l)
+    cites 84.36.383(2)(m)
+    cites 84.36.383(2)(n)
 term wa_combined_disposable_income(Claimant, Year) = Amount
     "combined disposable income under RCW 84.36.383(2) and 84.36.381(4)"
 term wa_residence_income_threshold_1(Claimant, Year) = Amount
-    "county income threshold 1 (RCW 84.36.383(8), 84.36.385(8))"
+    "county income threshold 1"
+    cites 84.36.383(8)
+    cites 84.36.385(8)
 term wa_residence_income_threshold_2(Claimant, Year) = Amount
-    "county income threshold 2 (RCW 84.36.383(9), 84.36.385(8))"
+    "county income threshold 2"
+    cites 84.36.383(9)
+    cites 84.36.385(8)
 term wa_residence_income_threshold_3(Claimant, Year) = Amount
-    "county income threshold 3 (RCW 84.36.383(10), 84.36.385(8))"
+    "county income threshold 3"
+    cites 84.36.383(10)
+    cites 84.36.385(8)
 term wa_residence_exemption_tier(Claimant, Year) = Tier
     "exemption tier granted under RCW 84.36.381(5): :tier_1, :tier_2, :tier_3, or :none"
 term wa_residence_frozen_valuation(Claimant, Year) = Amount
     "residence valuation frozen under RCW 84.36.381(6)"
 term wa_residence_exempt_regular_value(Claimant, Year) = Amount
-    "assessed valuation of the residence exempt from regular property taxes (RCW 84.36.381(5)(b))"
+    "assessed valuation of the residence exempt from regular property taxes"
+    cites 84.36.381(5)(b)
 term wa_residence_taxable_regular_value(Claimant, Year) = Amount
     "assessed valuation of the residence remaining subject to local regular property taxes"
 term wa_residence_property_tax(Claimant, Year) = Amount

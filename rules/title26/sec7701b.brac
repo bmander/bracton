@@ -56,13 +56,16 @@ fact alien(Person, Year)
     "at some time during the calendar year the individual is not a citizen of the United States"
     attested by Person
 fact lpr_from(Person) = Day
-    "the day the individual was lawfully accorded the privilege of residing permanently in the United States as an immigrant in accordance with the immigration laws (section 7701(b)(6)(A))"
+    "the day the individual was lawfully accorded the privilege of residing permanently in the United States as an immigrant in accordance with the immigration laws"
+    cites 7701(b)(6)(A)
     attested by Person
 fact lpr_until(Person) = Day
-    "the last day the individual is a lawful permanent resident of the United States: the status was revoked, or administratively or judicially determined to have been abandoned, from the day after; or the individual then commenced to be treated as a resident of a foreign country under a tax treaty, did not waive the benefits of the treaty applicable to its residents, and notified the Secretary (section 7701(b)(6))"
+    "the last day the individual is a lawful permanent resident of the United States: the status was revoked, or administratively or judicially determined to have been abandoned, from the day after; or the individual then commenced to be treated as a resident of a foreign country under a tax treaty, did not waive the benefits of the treaty applicable to its residents, and notified the Secretary"
+    cites 7701(b)(6)
     attested by Person
 fact days_present(Person, Year) = Days
-    "the number of days of the calendar year on which the individual was physically present in the United States at any time during the day (section 7701(b)(7)(A))"
+    "the number of days of the calendar year on which the individual was physically present in the United States at any time during the day"
+    cites 7701(b)(7)(A)
     attested by Person
 fact days_present_as(Person, Year, Kind: one of (:foreign_government, :teacher_or_trainee, :student, :athlete, :commuter, :transit, :crew, :medical)) = Days
     "of the days present in the calendar year, the number on which the individual was present only: temporarily, by reason of diplomatic status or a full-time diplomatic or consular visa, full-time employment by an international organization, or as immediate family of one so present (:foreign_government); temporarily, under subparagraph (J) or (Q) of section 101(15) of the Immigration and Nationality Act other than as a student, substantially complying with its requirements (:teacher_or_trainee); temporarily, under its subparagraph (F) or (M), or as a student under (J) or (Q), substantially complying with its requirements (:student); as a professional athlete, temporarily, to compete in a charitable sports event of section 7701(b)(5)(A)(iv) (:athlete); commuting to employment or self-employment from a residence in Canada or Mexico (:commuter); in transit between two points outside the United States, for less than 24 hours (:transit); as a regular member of the crew of a foreign vessel in transportation between the United States and a foreign country or possession, engaged in no other trade or business that day (:crew); unable to leave because of a medical condition that arose while present (:medical)"
@@ -78,19 +81,24 @@ fact claims_closer_connection(Person, Year)
     "the individual claims for the calendar year, by the statement section 7701(b)(8) has the Secretary prescribe, the exception of section 7701(b)(3)(B)"
     attested by Person
 fact first_day_present(Person, Year) = Day
-    "the first day of the calendar year on which the individual is present in the United States, as the substantial presence test counts presence, leaving out days, no more than 10, of a period for which the individual establishes a closer connection to a foreign country (section 7701(b)(2)(C))"
+    "the first day of the calendar year on which the individual is present in the United States, as the substantial presence test counts presence, leaving out days, no more than 10, of a period for which the individual establishes a closer connection to a foreign country"
+    cites 7701(b)(2)(C)
     attested by Person
 fact last_day_present(Person, Year) = Day
-    "the last day of the calendar year on which the individual is present in the United States, as the substantial presence test counts presence, leaving out days, no more than 10, of a period for which the individual establishes a closer connection to a foreign country (section 7701(b)(2)(C))"
+    "the last day of the calendar year on which the individual is present in the United States, as the substantial presence test counts presence, leaving out days, no more than 10, of a period for which the individual establishes a closer connection to a foreign country"
+    cites 7701(b)(2)(C)
     attested by Person
 fact elects_first_year(Person, Year)
-    "on the return for the calendar year, the individual elects to be treated as a resident of the United States for it (section 7701(b)(4)(B))"
+    "on the return for the calendar year, the individual elects to be treated as a resident of the United States for it"
+    cites 7701(b)(4)(B)
     attested by Person
 fact presence_run(Person, Start) = Days
-    "a period of consecutive days that begins on the day, on each of which the individual is present in the United States, not counting a day as an exempt individual (section 7701(b)(4)(D)); the number of days it runs"
+    "a period of consecutive days that begins on the day, on each of which the individual is present in the United States, not counting a day as an exempt individual; the number of days it runs"
+    cites 7701(b)(4)(D)
     attested by Person
 fact days_present_from(Person, Start) = Days
-    "the number of days from the day to the end of its calendar year on which the individual is present in the United States, not counting a day as an exempt individual (section 7701(b)(4)(D))"
+    "the number of days from the day to the end of its calendar year on which the individual is present in the United States, not counting a day as an exempt individual"
+    cites 7701(b)(4)(D)
     attested by Person
 
 judgment closer_connection_3b(Person, Year)
@@ -110,18 +118,25 @@ judgment student_establishes(Person, Year)
     settled by :court
 
 term lawful_permanent_resident(Person, Year) "a lawful permanent resident of the United States at some time during the calendar year"
-term exempt_individual(Person, Year, Kind) over Year "on the days present as the kind, an exempt individual (section 7701(b)(5))"
+term exempt_individual(Person, Year, Kind) over Year "on the days present as the kind, an exempt individual"
+    cites 7701(b)(5)
 term exempt_ii_iii(Person, Year) over Year "an exempt individual as a teacher or trainee, or as a student, for some day of the calendar year"
 term days_not_counted(Person, Year, Kind) = Days "days present the substantial presence test does not count, of a kind"
 term counted_days(Person, Year) = Days otherwise 0 "the days the individual is treated as present in the United States in the calendar year"
-term substantial_presence(Person, Year) "meets the substantial presence test for the calendar year (section 7701(b)(3))"
+term substantial_presence(Person, Year) "meets the substantial presence test for the calendar year"
+    cites 7701(b)(3)
 term excepted_3b(Person, Year) "is not treated as meeting the substantial presence test for the calendar year, under section 7701(b)(3)(B)"
 term testing_period(Person, Year, Start) = First: date "the first day of a testing period in the calendar year that meets section 7701(b)(4)(A)(iv)"
-term elected_resident(Person, Year) over Year "treated as a resident for the calendar year by the first-year election (section 7701(b)(4))"
-term resident_alien(Person, Year) over Year "an alien individual treated as a resident of the United States with respect to the calendar year (section 7701(b)(1)(A))"
-term residency_start(Person, Year) = Day "the residency starting date (section 7701(b)(2)(A))"
-term residency_end(Person, Year) = Day "the last day of residency in the last year of residency (section 7701(b)(2)(B))"
-term nonresident_alien(Person, Year) "a nonresident alien at some time during the calendar year (section 7701(b)(1)(B))"
+term elected_resident(Person, Year) over Year "treated as a resident for the calendar year by the first-year election"
+    cites 7701(b)(4)
+term resident_alien(Person, Year) over Year "an alien individual treated as a resident of the United States with respect to the calendar year"
+    cites 7701(b)(1)(A)
+term residency_start(Person, Year) = Day "the residency starting date"
+    cites 7701(b)(2)(A)
+term residency_end(Person, Year) = Day "the last day of residency in the last year of residency"
+    cites 7701(b)(2)(B)
+term nonresident_alien(Person, Year) "a nonresident alien at some time during the calendar year"
+    cites 7701(b)(1)(B)
 
 # ---- (6): a lawful permanent resident
 

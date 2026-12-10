@@ -97,19 +97,22 @@ fact relationship_152(Taxpayer, Person)
         :brother_or_sister, :stepbrother_or_stepsister, :child_of_brother_or_sister,
         :other_descendant_of_sibling, :father_or_mother, :ancestor_of_parent, :stepparent,
         :brother_or_sister_of_parent, :in_law)
-    "what the person is to the taxpayer: a son or daughter; a child legally adopted by the taxpayer, or lawfully placed with the taxpayer for legal adoption (:adopted_child); a stepson or stepdaughter; an eligible foster child, placed by an authorized placement agency or by order of a court; a grandchild or other descendant of a child; a brother or sister, of the whole or half blood; a stepbrother or stepsister; a son or daughter of a brother or sister; another descendant of a brother, sister, stepbrother or stepsister; the father or mother; a grandparent or other ancestor of either; a stepfather or stepmother; a brother or sister of the father or mother; a son-in-law, daughter-in-law, father-in-law, mother-in-law, brother-in-law or sister-in-law. An adopted individual is a child by blood for the relations of a descendant or a sibling (section 152(f)(1)(B))"
+    "what the person is to the taxpayer: a son or daughter; a child legally adopted by the taxpayer, or lawfully placed with the taxpayer for legal adoption (:adopted_child); a stepson or stepdaughter; an eligible foster child, placed by an authorized placement agency or by order of a court; a grandchild or other descendant of a child; a brother or sister, of the whole or half blood; a stepbrother or stepsister; a son or daughter of a brother or sister; another descendant of a brother, sister, stepbrother or stepsister; the father or mother; a grandparent or other ancestor of either; a stepfather or stepmother; a brother or sister of the father or mother; a son-in-law, daughter-in-law, father-in-law, mother-in-law, brother-in-law or sister-in-law. An adopted individual is a child by blood for the relations of a descendant or a sibling"
+    cites 152(f)(1)(B)
     attested by Taxpayer
 fact nights_with(Taxpayer, Person, Year) = Nights
     "the nights of the taxable year on which the person had the same principal place of abode as the taxpayer, nights of a temporary absence of either counting"
     attested by Taxpayer
 fact provides_own_support(Person, Year)
-    "the individual provided over one-half of his or her own support for the calendar year, scholarships for study at an educational organization not counted where the individual is a student and the child of the taxpayer asking (section 152(f)(5))"
+    "the individual provided over one-half of his or her own support for the calendar year, scholarships for study at an educational organization not counted where the individual is a student and the child of the taxpayer asking"
+    cites 152(f)(5)
     attested by Person
 fact support_total(Taxpayer, Person, Year) = Amount
     "the whole of the person's support for the calendar year, as the taxpayer figures it, scholarships of a student child of the taxpayer left out ((f)(5))"
     attested by Taxpayer
 fact support_furnished(Taxpayer, Person, Year) = Amount
-    "what of that support the taxpayer provided; alimony or separate maintenance payments to a spouse not counted, and support from a parent's new spouse counted as the parent's (section 152(d)(5))"
+    "what of that support the taxpayer provided; alimony or separate maintenance payments to a spouse not counted, and support from a parent's new spouse counted as the parent's"
+    cites 152(d)(5)
     attested by Taxpayer
 fact multiple_support_152d3(Taxpayer, Person, Year)
     "over one-half of the person's support for the calendar year is treated as received from the taxpayer under section 152(d)(3): no one person contributed over one-half; over one-half was received from two or more persons each of whom could otherwise claim the person; the taxpayer contributed over 10 percent; and each other who contributed over 10 percent filed the written declaration that he will not claim the person"
@@ -120,7 +123,8 @@ fact disabled_22e3(Person, Year)
     attested by Person
     defined in 22(e)(3)
 fact sheltered_workshop_income(Person, Year) = Amount
-    "income of a permanently and totally disabled individual from services at a sheltered workshop, where medical care there is the principal reason for being there and the income arises solely from activities incident to it (section 152(d)(4))"
+    "income of a permanently and totally disabled individual from services at a sheltered workshop, where medical care there is the principal reason for being there and the income arises solely from activities incident to it"
+    cites 152(d)(4)
     attested by Person
     otherwise $0
 fact refund_only_return(Taxpayer, Year) "the joint return is filed only as a claim of refund"
@@ -150,8 +154,10 @@ fact attaches_release_152e(Taxpayer, Person, Year)
 
 term qualifying_child(Taxpayer, Person, Year) "a qualifying child of the taxpayer, as section 152(c) defines one, without regard to section 152(e)"
 term qualifying_child_152(Taxpayer, Person, Year) "a qualifying child of the taxpayer, as section 152 has it, (e) included"
-term qualifying_relative(Taxpayer, Person, Year) "a qualifying relative of the taxpayer (section 152(d))"
-term dependent(Taxpayer, Person, Year) "a dependent of the taxpayer (section 152)"
+term qualifying_relative(Taxpayer, Person, Year) "a qualifying relative of the taxpayer"
+    cites 152(d)
+term dependent(Taxpayer, Person, Year) "a dependent of the taxpayer"
+    cites 152
 term dependent_loose(Taxpayer, Person, Year) "a dependent of the taxpayer as section 152 defines one, determined without regard to its subsections (b)(1), (b)(2) and (d)(1)(B)"
 term deduction_151(Taxpayer, Person, Year) "the taxpayer is entitled to a deduction for the person for the taxable year under section 151"
 term dependent_of_another(Person, Year)
@@ -193,7 +199,8 @@ term pool_parent(Taxpayer, Person, Year) "a parent among them"
 term pool_parent_nights(Taxpayer, Person, Year) = Nights "a parent's nights with the child"
 term most_nights_parent(Taxpayer, Person, Year) = Amount "of the parents with the most nights, the adjusted gross income"
 term pool_agi(Taxpayer, Person, Year) = Amount "the adjusted gross income of one of those (c)(4) chooses from"
-term custodial_parent_152e(Taxpayer, Person, Year) "section 152(e) applies to the child, and the taxpayer is the custodial parent (section 152(e)(4)(A))"
+term custodial_parent_152e(Taxpayer, Person, Year) "section 152(e) applies to the child, and the taxpayer is the custodial parent"
+    cites 152(e)(4)(A)
 term noncustodial_parent_152e(Taxpayer, Person, Year) "section 152(e) applies to the child, and the taxpayer is the noncustodial parent"
 term released_to_152e(Taxpayer, Person, Year) "the noncustodial parent, to whom section 152(e) gives the child, the custodial parent having released the claim"
 term e_applies(Person, Year) "section 152(e) gives the child to its noncustodial parent"

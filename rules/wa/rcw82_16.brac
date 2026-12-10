@@ -67,11 +67,15 @@ types Business: party, Year: number, Amount: USD, Months: number, Rate: number, 
 # ---- what the public utility states
 
 fact put_gross(Business, Year, PutSchedule) = Amount
-    "gross income of the public service or transportation business under a chapter 82.16 RCW schedule (RCW 82.16.010(3), 82.16.020)"
+    "gross income of the public service or transportation business under a chapter 82.16 RCW schedule"
+    cites 82.16.010(3)
+    cites 82.16.020
     asks each "In {Year}, what Washington gross operating income did {Business} have under each public utility tax schedule?"
     attested by Business
 fact put_reporting_months(Business, Year) = Months
-    "number of months in the reporting period (1 for monthly, 3 for quarterly, 12 for annual; defaults to 12) (RCW 82.16.040, 82.16.053(4))"
+    "number of months in the reporting period (1 for monthly, 3 for quarterly, 12 for annual; defaults to 12)"
+    cites 82.16.040
+    cites 82.16.053(4)
     asks "How many months are in {Business}'s reporting period for {Year} (1, 3, or 12)?" or "12"
     attested by Business
     otherwise 12
@@ -86,41 +90,51 @@ fact put_deduction_050(Business, Year, PutSchedule) = Amount
     otherwise $0
 
 fact put_wholesale_power_cost(Business, Year) = Amount
-    "wholesale power cost paid during the reporting period by a light and power business (RCW 82.16.053)"
+    "wholesale power cost paid during the reporting period by a light and power business"
+    cites 82.16.053
     asks "What wholesale power cost did {Business} pay in {Year} for the low-density light and power deduction (RCW 82.16.053)?" or "None"
     attested by Business
 fact put_customers_per_mile(Business, Year) = Rate
-    "number of retail customers per mile of line for a light and power business (RCW 82.16.053(2))"
+    "number of retail customers per mile of line for a light and power business"
+    cites 82.16.053(2)
     asks "How many retail customers per mile of line did {Business} have in {Year}?" or "None"
     attested by Business
 fact put_avg_retail_electric_rate(Business, Year) = Rate
-    "average retail electric power rate (e.g., cents per kWh) of the light and power business (RCW 82.16.053(3))"
+    "average retail electric power rate (e.g., cents per kWh) of the light and power business"
+    cites 82.16.053(3)
     asks "What was {Business}'s average retail electric power rate in {Year}?" or "None"
     attested by Business
 fact put_state_avg_electric_rate(Business, Year) = Rate
-    "Department of Revenue state average electric power rate for the year (RCW 82.16.053(3))"
+    "Department of Revenue state average electric power rate for the year"
+    cites 82.16.053(3)
     asks "What was the Department of Revenue state average electric power rate for {Year}?" or "None"
     attested by Business
 
 fact put_smelter_sales_gross(Business, Year, PutSchedule) = Amount
-    "gross income from contract sales of electricity or gas to an aluminum smelter (RCW 82.16.0498) or silicon smelter (RCW 82.16.315) with full price pass-through"
+    "gross income from contract sales of electricity or gas to an aluminum smelter or silicon smelter with full price pass-through"
+    cites 82.16.0498
+    cites 82.16.315
     asks "How much contract gross income from sales to an aluminum or silicon smelter qualifies for credit under {PutSchedule} for {Business} in {Year}?" or "None"
     attested by Business
 fact put_clean_vehicle_incremental_cost(Business, Year) = Amount
-    "incremental cost of a qualifying clean alternative fuel commercial vehicle purchased above a comparable conventional vehicle (RCW 82.16.0496(1)(a)(i))"
+    "incremental cost of a qualifying clean alternative fuel commercial vehicle purchased above a comparable conventional vehicle"
+    cites 82.16.0496(1)(a)(i)
     asks "What was the incremental cost of a qualifying clean alternative fuel commercial vehicle purchased by {Business} in {Year}?" or "None"
     attested by Business
 fact put_clean_vehicle_gvwr(Business, Year) = Weight
-    "gross vehicle weight rating in pounds of the clean alternative fuel commercial vehicle (RCW 82.16.0496(1)(a)(i))"
+    "gross vehicle weight rating in pounds of the clean alternative fuel commercial vehicle"
+    cites 82.16.0496(1)(a)(i)
     asks "What was the gross vehicle weight rating (pounds) of the clean alternative fuel vehicle for {Business} in {Year}?" or "None"
     attested by Business
 fact put_clean_conversion_cost(Business, Year) = Amount
-    "cost of an EPA-certified clean alternative fuel conversion of a commercial vehicle (RCW 82.16.0496(2))"
+    "cost of an EPA-certified clean alternative fuel conversion of a commercial vehicle"
+    cites 82.16.0496(2)
     asks "What qualifying clean alternative fuel commercial vehicle conversion cost did {Business} incur in {Year}?" or "None"
     attested by Business
     otherwise $0
 fact put_clean_infra_cost(Business, Year) = Amount
-    "cost of purchasing, constructing, or installing alternative fuel vehicle infrastructure (RCW 82.16.0496(1)(a)(ii))"
+    "cost of purchasing, constructing, or installing alternative fuel vehicle infrastructure"
+    cites 82.16.0496(1)(a)(ii)
     asks "What qualifying alternative fuel vehicle infrastructure cost did {Business} incur in {Year}?" or "None"
     attested by Business
     otherwise $0
@@ -134,23 +148,31 @@ term put_unconditional_exemption(PutExemptionKind)
 term put_schedule_exempt(Business, Year, PutSchedule)
     "whether a schedule is exempt under chapter 82.16 RCW"
 term put_below_minimum_threshold(Business, Year)
-    "whether total PUT gross income is under the $2,000/month minimum exemption threshold (RCW 82.16.040)"
+    "whether total PUT gross income is under the $2,000/month minimum exemption threshold"
+    cites 82.16.040
 term put_density_tier_pct(CustomersPerMile: number) = Rate
-    "share of wholesale power cost for each customer density tier (RCW 82.16.053(2))"
+    "share of wholesale power cost for each customer density tier"
+    cites 82.16.053(2)
 term put_low_density_pct(Business, Year) = Rate
-    "wholesale power cost percentage allowed by customer density tier (RCW 82.16.053(2))"
+    "wholesale power cost percentage allowed by customer density tier"
+    cites 82.16.053(2)
 term put_clean_vehicle_max_credit(Weight) = Amount
-    "maximum clean alternative fuel commercial vehicle credit per vehicle, by gross vehicle weight rating (RCW 82.16.0496(1)(a)(i))"
+    "maximum clean alternative fuel commercial vehicle credit per vehicle, by gross vehicle weight rating"
+    cites 82.16.0496(1)(a)(i)
 term put_low_density_deduction(Business, Year) = Amount otherwise $0
-    "low-density light and power wholesale power cost deduction (RCW 82.16.053)"
+    "low-density light and power wholesale power cost deduction"
+    cites 82.16.053
 term put_taxable_income(Business, Year, PutSchedule) = Amount
     "taxable gross income under one public utility tax schedule after exemptions and deductions"
 term put_schedule_tax(Business, Year, PutSchedule) = Amount
     "public utility tax including the 7 percent RCW 82.02.030 additional tax for one schedule"
 term put_smelter_credit(Business, Year, PutSchedule) = Amount
-    "credit for electricity or gas sold to an aluminum or silicon smelter (RCW 82.16.0498, 82.16.315)"
+    "credit for electricity or gas sold to an aluminum or silicon smelter"
+    cites 82.16.0498
+    cites 82.16.315
 term put_clean_vehicle_credit(Business, Year) = Amount otherwise $0
-    "credit for clean alternative fuel commercial vehicles, conversions, and infrastructure (RCW 82.16.0496)"
+    "credit for clean alternative fuel commercial vehicles, conversions, and infrastructure"
+    cites 82.16.0496
 term wa_public_utility_tax(Business, Year) = Amount
     "net Washington public utility tax due under chapter 82.16 RCW and RCW 82.02.030"
 

@@ -75,7 +75,8 @@ types Sale: party, Claimant: party, Day: date, Year: number, Amount: USD, Days: 
 # ---- what the buyer or seller states for retail sales tax
 
 fact rst_sale_date(Sale) = Day
-    "the date of the retail sale (RCW 82.08.020)"
+    "the date of the retail sale"
+    cites 82.08.020
     asks "What was the date of the retail sale for {Sale}?"
     attested by Sale
 fact rst_sale_kind(Sale) = RstSaleKind
@@ -83,21 +84,26 @@ fact rst_sale_kind(Sale) = RstSaleKind
     asks "What kind of retail sale was {Sale}?"
     attested by Sale
 fact rst_gross_consideration(Sale) = Amount
-    "total consideration paid or contracted to be paid, including delivery and installation charges and reimbursed third-party coupons (RCW 82.08.010(1)(a), (c))"
+    "total consideration paid or contracted to be paid, including delivery and installation charges and reimbursed third-party coupons"
+    cites 82.08.010(1)(a)
+    cites 82.08.010(1)(c)
     asks "What was the total gross consideration (including delivery/installation) for {Sale}?"
     attested by Sale
 fact rst_tradein_value(Sale) = Amount
-    "separately stated trade-in property of like kind accepted by the seller (RCW 82.08.010(1)(a)(i))"
+    "separately stated trade-in property of like kind accepted by the seller"
+    cites 82.08.010(1)(a)(i)
     asks "What was the separately stated value of like-kind trade-in property in {Sale}?" or "None"
     attested by Sale
     otherwise $0
 fact rst_seller_discount(Sale) = Amount
-    "cash, term, or unreimbursed seller coupon discount taken by the purchaser (RCW 82.08.010(1)(b))"
+    "cash, term, or unreimbursed seller coupon discount taken by the purchaser"
+    cites 82.08.010(1)(b)
     asks "How much unreimbursed seller discount was taken in {Sale}?" or "None"
     attested by Sale
     otherwise $0
 fact rst_separately_stated_exclusions(Sale) = Amount
-    "separately stated credit interest/financing charges and legally imposed direct consumer taxes excluded from selling price (RCW 82.08.010(1)(b))"
+    "separately stated credit interest/financing charges and legally imposed direct consumer taxes excluded from selling price"
+    cites 82.08.010(1)(b)
     asks "How much separately stated financing charge or direct consumer tax was included in {Sale}?" or "None"
     attested by Sale
     otherwise $0
@@ -109,34 +115,45 @@ fact rst_exemption(Sale) = RstExemptionKind
 # ---- what a nonresident states for the RCW 82.08.0273 remittance
 
 fact rst_nonresident_qualifying_jurisdiction(Claimant, Year)
-    "the purchaser is a bona fide resident of a U.S. state, territory, possession, or Canadian province/territory with <3% general sales tax or reciprocal WA exemption (RCW 82.08.0273(1)(b))"
+    "the purchaser is a bona fide resident of a U.S. state, territory, possession, or Canadian province/territory with <3% general sales tax or reciprocal WA exemption"
+    cites 82.08.0273(1)(b)
     asks "Was {Claimant} a bona fide resident of a qualifying nonresident jurisdiction (such as Oregon, Montana, Alaska, Delaware, New Hampshire, or Alberta) in {Year}?" or "No"
     attested by Claimant
 fact rst_nonresident_state_tax_paid(Claimant, Year) = Amount
-    "Washington state portion (6.5%) of retail sales tax paid on qualifying tangible personal property, digital goods, or digital codes (excluding cannabis) purchased for use outside WA (RCW 82.08.0273(1), (7)-(8))"
+    "Washington state portion (6.5%) of retail sales tax paid on qualifying tangible personal property, digital goods, or digital codes (excluding cannabis) purchased for use outside WA"
+    cites 82.08.0273(1)
+    cites 82.08.0273(7)
+    cites 82.08.0273(8)
     asks "How much Washington state retail sales tax did {Claimant} pay on qualifying out-of-state-use purchases in {Year}?" or "None"
     attested by Claimant
 
 # ---- what an individual states for the Working Families' Tax Credit (RCW 82.08.0206)
 
 fact wftc_wa_days(Claimant, Year) = Days
-    "calendar days (or portions thereof) physically present and residing in Washington during the tax year (RCW 82.08.0206(2)(g))"
+    "calendar days (or portions thereof) physically present and residing in Washington during the tax year"
+    cites 82.08.0206(2)(g)
     asks "How many days did {Claimant} live in Washington during {Year}?" or "None"
     attested by Claimant
 fact wftc_spouse_wa_resident(Claimant, Year)
-    "the claimant's spouse was a Washington resident (at least 183 days in WA) during the tax year (RCW 82.08.0206(2)(g))"
+    "the claimant's spouse was a Washington resident (at least 183 days in WA) during the tax year"
+    cites 82.08.0206(2)(g)
     asks "Was {Claimant}'s spouse a Washington resident (183+ days) in {Year}?" or "No"
     attested by Claimant
 fact wftc_filed_federal_return(Claimant, Year)
-    "the claimant properly filed a federal income tax return for the tax year with a valid SSN or ITIN for claimant, spouse if any, and qualifying children (RCW 82.08.0206(2)(a)(i)(B), (ii)(A))"
+    "the claimant properly filed a federal income tax return for the tax year with a valid SSN or ITIN for claimant, spouse if any, and qualifying children"
+    cites 82.08.0206(2)(a)(i)(B)
+    cites 82.08.0206(2)(a)(ii)(A)
     asks "Did {Claimant} properly file a {Year} federal income tax return with a valid SSN or ITIN?" or "No"
     attested by Claimant
 fact wftc_uses_itin(Claimant, Year)
-    "the claimant filed the federal income tax return using a valid ITIN in lieu of an SSN, with valid SSN or ITIN for spouse and qualifying children (RCW 82.08.0206(2)(a)(ii)(A))"
+    "the claimant filed the federal income tax return using a valid ITIN in lieu of an SSN, with valid SSN or ITIN for spouse and qualifying children"
+    cites 82.08.0206(2)(a)(ii)(A)
     asks "Did {Claimant} file the {Year} federal return with a valid ITIN instead of an SSN?" or "No"
     attested by Claimant
 fact wftc_filing_status(Claimant, Year) = WftcFiling
-    "whether the federal return was filed married filing jointly, married filing separately, or single/head of household/qualifying surviving spouse (RCW 82.08.0206(2)(a)(ii)(B), (c))"
+    "whether the federal return was filed married filing jointly, married filing separately, or single/head of household/qualifying surviving spouse"
+    cites 82.08.0206(2)(a)(ii)(B)
+    cites 82.08.0206(2)(c)
     asks "What was {Claimant}'s federal filing status for {Year}?"
     attested by Claimant
 fact wftc_separated_spouse_32d(Claimant, Year)
@@ -144,7 +161,8 @@ fact wftc_separated_spouse_32d(Claimant, Year)
     asks "For 2022, did {Claimant} meet the federal IRC sec. 32(d)(2)(B) separated-spouse rule?" or "No"
     attested by Claimant
 fact wftc_qualifying_children(Claimant, Year) = Count
-    "number of qualifying children under IRC sec. 32 (with valid SSN or ITIN) for the tax year (RCW 82.08.0206(2)(f))"
+    "number of qualifying children under IRC sec. 32 (with valid SSN or ITIN) for the tax year"
+    cites 82.08.0206(2)(f)
     asks "How many qualifying children did {Claimant} have for {Year}?"
     attested by Claimant
 fact wftc_birth_date(Claimant) = Day
@@ -156,11 +174,14 @@ fact wftc_spouse_birth_date(Claimant) = Day
     asks "What is {Claimant}'s spouse's date of birth?" or "None"
     attested by Claimant
 fact wftc_earned_income(Claimant, Year) = Amount
-    "earned income (or federal AGI if greater, for phaseout threshold comparison) for the tax year (RCW 82.08.0206(2)(b), (e))"
+    "earned income (or federal AGI if greater, for phaseout threshold comparison) for the tax year"
+    cites 82.08.0206(2)(b)
+    cites 82.08.0206(2)(e)
     asks "What was {Claimant}'s qualifying income (greater of earned income or federal AGI) for {Year}?"
     attested by Claimant
 fact wftc_investment_income(Claimant, Year) = Amount
-    "disqualified investment income under IRC sec. 32(i) for the tax year (RCW 82.08.0206(2)(a)(i)(A))"
+    "disqualified investment income under IRC sec. 32(i) for the tax year"
+    cites 82.08.0206(2)(a)(i)(A)
     asks "How much investment income (interest, dividends, capital gains, net rents/royalties) did {Claimant} have in {Year}?" or "None"
     attested by Claimant
     otherwise $0
@@ -169,23 +190,29 @@ fact wftc_deceased_claimant(Claimant, Year)
     asks "Is this {Year} claim being made on behalf of a deceased individual?" or "No"
     attested by Claimant
 fact wftc_irc32k_disallowed(Claimant, Year)
-    "the claimant is in an IRC sec. 32(k)(1) fraud/reckless disallowance period or ineligible under IRC sec. 32(k)(2) (RCW 82.08.0206(4)(a)(v))"
+    "the claimant is in an IRC sec. 32(k)(1) fraud/reckless disallowance period or ineligible under IRC sec. 32(k)(2)"
+    cites 82.08.0206(4)(a)(v)
     asks "Is {Claimant} in an IRC sec. 32(k) federal EITC disallowance period for {Year}?" or "No"
     attested by Claimant
 fact wftc_claimed_as_dependent_or_qc(Claimant, Year)
-    "the claimant (or spouse on a joint return) is a qualifying child or dependent of another taxpayer (IRC sec. 32(c)(1)(A)(ii)(III), (B))"
+    "the claimant (or spouse on a joint return) is a qualifying child or dependent of another taxpayer"
+    cites USC26 32(c)(1)(A)(ii)(III)
+    cites USC26 32(c)(1)(B)
     asks "Could {Claimant} (or spouse) be claimed as a qualifying child or dependent of another taxpayer for {Year}?" or "No"
     attested by Claimant
 fact wftc_claims_foreign_earned_income_exclusion(Claimant, Year)
-    "the claimant filed Form 2555 claiming the IRC sec. 911 foreign earned income exclusion (IRC sec. 32(c)(1)(C))"
+    "the claimant filed Form 2555 claiming the IRC sec. 911 foreign earned income exclusion"
+    cites USC26 32(c)(1)(C)
     asks "Did {Claimant} claim the IRC sec. 911 foreign earned income exclusion (Form 2555) for {Year}?" or "No"
     attested by Claimant
 fact wftc_nonresident_alien_not_joint(Claimant, Year)
-    "the claimant was a nonresident alien for any part of the year and did not elect joint resident status under IRC sec. 6013(g) or (h) (IRC sec. 32(c)(1)(D))"
+    "the claimant was a nonresident alien for any part of the year and did not elect joint resident status under IRC sec. 6013(g) or (h)"
+    cites USC26 32(c)(1)(D)
     asks "Was {Claimant} a nonresident alien for any part of {Year} without a joint resident election?" or "No"
     attested by Claimant
 fact wftc_no_sales_use_tax_paid(Claimant, Year)
-    "the rebuttable presumption that a Washington resident paid WA retail sales or use tax is rebutted (RCW 82.08.0206(2)(a)(i)(C))"
+    "the rebuttable presumption that a Washington resident paid WA retail sales or use tax is rebutted"
+    cites 82.08.0206(2)(a)(i)(C)
     asks "Was the presumption that {Claimant} paid WA retail sales or use tax in {Year} rebutted?" or "No"
     attested by Claimant
 
@@ -198,16 +225,21 @@ term rst_selling_price(Sale) = Amount
 term rst_base_state_tax(Sale) = Amount
     "6.5 percent state retail sales tax under RCW 82.08.020(1)"
 term rst_additional_state_tax(Sale) = Amount otherwise $0
-    "additional state retail sales tax on rental cars, peer-to-peer car sharing, motor vehicles, or recreational vessels (RCW 82.08.020(2)-(4))"
+    "additional state retail sales tax on rental cars, peer-to-peer car sharing, motor vehicles, or recreational vessels"
+    cites 82.08.020(2)
+    cites 82.08.020(3)
+    cites 82.08.020(4)
 term wa_retail_sales_tax(Sale) = Amount
     "total Washington state retail sales tax due under RCW 82.08.020"
 term wa_nonresident_sales_tax_remittance(Claimant, Year) = Amount
     "annual nonresident state retail sales tax remittance allowed under RCW 82.08.0273"
 
 term wftc_child_bucket(Claimant, Year) = Count
-    "qualifying children capped at 3 (0, 1, 2, or 3) for Working Families' Tax Credit schedules (RCW 82.08.0206(3)(a))"
+    "qualifying children capped at 3 (0, 1, 2, or 3) for Working Families' Tax Credit schedules"
+    cites 82.08.0206(3)(a)
 term wftc_wa_resident(Claimant, Year)
-    "whether the claimant satisfies the 183-day Washington residency test (RCW 82.08.0206(2)(g))"
+    "whether the claimant satisfies the 183-day Washington residency test"
+    cites 82.08.0206(2)(g)
 term wftc_income_table_filing(Claimant, Year) = WftcFiling
     "filing-status schedule (:married_joint or :single_or_other) for WFTC maximum qualifying income lookup"
 term wftc_filing_status_allowed(Claimant, Year)
@@ -225,9 +257,11 @@ term wftc_eligible(Claimant, Year)
 term wftc_max_credit(Year, Count) = Amount
     "maximum Working Families' Tax Credit refund amount published by DOR under RCW 82.08.0206(3)(a), (d)"
 term wftc_max_income(Year, WftcFiling, Count) = Amount
-    "maximum qualifying income (federal EITC ceiling) for the tax year, filing status, and qualifying children (RCW 82.08.0206(2)(e))"
+    "maximum qualifying income (federal EITC ceiling) for the tax year, filing status, and qualifying children"
+    cites 82.08.0206(2)(e)
 term wftc_phaseout_span(Count) = Amount
-    "income phase-out window below maximum qualifying income ($2,500 for 0 children; $5,000 for 1+ children) (RCW 82.08.0206(3)(b))"
+    "income phase-out window below maximum qualifying income ($2,500 for 0 children; $5,000 for 1+ children)"
+    cites 82.08.0206(3)(b)
 term wa_working_families_tax_credit(Claimant, Year) = Amount
     "Washington Working Families' Tax Credit refundable payment under RCW 82.08.0206"
 

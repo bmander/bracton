@@ -101,20 +101,26 @@ types Business: party, Year: number, Amount: USD, Share: number, Months: number,
 # ---- what the business states
 
 fact bo_wa_resident_or_domiciled(Business, Year)
-    "the taxpayer is a Washington resident/domiciliary individual or an entity organized or commercially domiciled in Washington (RCW 82.04.067(1)(a)-(b))"
+    "the taxpayer is a Washington resident/domiciliary individual or an entity organized or commercially domiciled in Washington"
+    cites 82.04.067(1)(a)
+    cites 82.04.067(1)(b)
     asks "Is {Business} a Washington resident/domiciliary or organized or commercially domiciled in Washington for {Year}?" or "No"
     attested by Business
 fact bo_physical_presence(Business, Year)
-    "a nonresident or out-of-state business has property, employees, or market-establishing activities in Washington (RCW 82.04.067(1)(c)(ii), (3))"
+    "a nonresident or out-of-state business has property, employees, or market-establishing activities in Washington"
+    cites 82.04.067(1)(c)(ii)
+    cites 82.04.067(3)
     asks "Did {Business} have physical presence (property, employees, or market-establishing activities) in Washington in {Year}?" or "No"
     attested by Business
 fact bo_prior_year_wa_gross_receipts(Business, Year) = Amount
-    "cumulative Washington gross receipts in the immediately preceding calendar year for substantial nexus (RCW 82.04.067(1)(c)(i))"
+    "cumulative Washington gross receipts in the immediately preceding calendar year for substantial nexus"
+    cites 82.04.067(1)(c)(i)
     asks "What were {Business}'s cumulative Washington gross receipts in the year before {Year}?" or "None"
     attested by Business
 
 fact bo_gross(Business, Year, BoActivity) = Amount
-    "Washington value of products, gross proceeds of sales, or gross income of the business under a B&O classification (RCW 82.04.220)"
+    "Washington value of products, gross proceeds of sales, or gross income of the business under a B&O classification"
+    cites 82.04.220
     asks each "In {Year}, what Washington gross business income did {Business} have under each B&O classification?"
     attested by Business
 fact bo_exempt_activity(Business, Year, BoActivity) = BoExemptionKind
@@ -135,7 +141,8 @@ fact bo_exempt_investment_entity(Business, Year)
     asks "Is {Business} a nonprofit, collective investment vehicle, retirement account, or family investment vehicle in {Year}?" or "No"
     attested by Business
 fact bo_worldwide_investment_share(Business, Year) = Share
-    "ratio of total worldwide gross income derived from investments to total worldwide gross income of the business (RCW 82.04.4281(1)(a))"
+    "ratio of total worldwide gross income derived from investments to total worldwide gross income of the business"
+    cites 82.04.4281(1)(a)
     asks "What percentage of {Business}'s total worldwide gross income came from investments in {Year}?" or "None"
     attested by Business
     otherwise 0
@@ -149,18 +156,21 @@ fact bo_deduction_cash_discount(Business, Year, BoActivity) = Amount
     asks "How much purchaser cash discount (RCW 82.04.4283) applies to {Business}'s {BoActivity} in {Year}?" or "None"
     attested by Business
 fact bo_deduction_bad_debt(Business, Year, BoActivity) = Amount
-    "bad debts under 26 U.S.C. Sec. 166 on which B&O tax was previously paid (RCW 82.04.4284)"
+    "bad debts under 26 U.S.C. Sec. 166 on which B&O tax was previously paid"
+    cites 82.04.4284
     asks "How much bad debt deduction (RCW 82.04.4284) applies to {Business}'s {BoActivity} in {Year}?" or "None"
     attested by Business
     otherwise $0
     cites USC26 166
 fact bo_deduction_fuel_tax(Business, Year, BoActivity) = Amount
-    "state or federal motor vehicle and special fuel taxes included in fuel sale price (RCW 82.04.4285)"
+    "state or federal motor vehicle and special fuel taxes included in fuel sale price"
+    cites 82.04.4285
     asks "How much state or federal fuel tax deduction (RCW 82.04.4285) applies to {Business}'s {BoActivity} in {Year}?" or "None"
     attested by Business
     otherwise $0
 fact bo_deduction_interstate(Business, Year, BoActivity) = Amount
-    "amounts derived from business Washington is prohibited from taxing under the state or federal constitution or federal law (RCW 82.04.4286)"
+    "amounts derived from business Washington is prohibited from taxing under the state or federal constitution or federal law"
+    cites 82.04.4286
     asks "How much constitutionally exempt interstate or foreign business deduction (RCW 82.04.4286) applies to {Business}'s {BoActivity} in {Year}?" or "None"
     attested by Business
     otherwise $0
@@ -185,25 +195,31 @@ fact bo_financial_institution(Business, Year)
     asks "Is {Business} a financial institution under RCW 82.04.29004 in {Year}?" or "No"
     attested by Business
 fact bo_consolidated_group_net_income(Business, Year) = Amount
-    "annual net income reported on the consolidated financial institution group's prior-year consolidated financial statement (RCW 82.04.29004(2)(e)(i))"
+    "annual net income reported on the consolidated financial institution group's prior-year consolidated financial statement"
+    cites 82.04.29004(2)(e)(i)
     asks "What was the prior-year consolidated annual net income of {Business}'s financial institution group for {Year}?" or "None"
     attested by Business
 
 fact bo_advanced_computing_group(Business, Year)
-    "the taxpayer is a member of an affiliated group (>50% control) with at least one member engaging in advanced computing (RCW 82.04.299(1)(f)(vii))"
+    "the taxpayer is a member of an affiliated group (>50% control) with at least one member engaging in advanced computing"
+    cites 82.04.299(1)(f)(vii)
     asks "Is {Business} a member of an affiliated group with at least one member engaged in advanced computing in {Year}?" or "No"
     attested by Business
 fact bo_group_worldwide_gross_revenue(Business, Year) = Amount
-    "worldwide gross revenue of the affiliated group during the immediately preceding calendar year (RCW 82.04.299(1)(f)(vii))"
+    "worldwide gross revenue of the affiliated group during the immediately preceding calendar year"
+    cites 82.04.299(1)(f)(vii)
     asks "What was the affiliated group's worldwide gross revenue in the year before {Year}?" or "None"
     attested by Business
 fact bo_group_insurance_premium_share(Business, Year) = Share
-    "share of the affiliated group's prior-year worldwide gross revenue from insurance premiums (RCW 82.04.299(1)(b))"
+    "share of the affiliated group's prior-year worldwide gross revenue from insurance premiums"
+    cites 82.04.299(1)(b)
     asks "What percentage of the affiliated group's prior-year worldwide gross revenue came from insurance premiums for {Year}?" or "None"
     attested by Business
     otherwise 0
 fact bo_advanced_computing_excluded(Business, Year)
-    "the taxpayer is excluded from the workforce education investment surcharge as a mobile/wired telecom carrier, financial institution, provider clinic, or premium-taxed insurer (RCW 82.04.299(1)(f)(vii), (2))"
+    "the taxpayer is excluded from the workforce education investment surcharge as a mobile/wired telecom carrier, financial institution, provider clinic, or premium-taxed insurer"
+    cites 82.04.299(1)(f)(vii)
+    cites 82.04.299(2)
     asks "Is {Business} excluded from the RCW 82.04.299 surcharge as a telecom carrier, financial institution, provider clinic, or insurer in {Year}?" or "No"
     attested by Business
 
@@ -218,44 +234,69 @@ fact bo_surcharge_exempt_income(Business, Year) = Amount
     otherwise $0
 
 fact bo_matc_sold_measure(Business, Year, BoActivity) = Amount
-    "taxable selling measure of products sold in Washington under RCW 82.04.250 or 82.04.270 that were also manufactured or extracted (RCW 82.04.440(2))"
+    "taxable selling measure of products sold in Washington under RCW 82.04.250 or 82.04.270 that were also manufactured or extracted"
+    cites 82.04.440(2)
     asks "For {Business}'s {BoActivity} sales in {Year}, what taxable selling amount was for products also manufactured or extracted?" or "None"
     attested by Business
 fact bo_matc_wa_mfg_for_sale(Business, Year, BoActivity) = Amount
-    "Washington manufacturing taxable measure (RCW 82.04.240) of products sold in Washington under this selling classification (RCW 82.04.440(2)(a))"
+    "Washington manufacturing taxable measure of products sold in Washington under this selling classification"
+    cites 82.04.240
+    cites 82.04.440(2)
     asks "What Washington manufacturing taxable amount applies to {Business}'s {BoActivity} sales in {Year}?" or "None"
     attested by Business
     otherwise $0
 fact bo_matc_wa_ext_for_sale(Business, Year, BoActivity) = Amount
-    "Washington extracting taxable measure (RCW 82.04.230) of products or ingredients of products sold in Washington under this selling classification (RCW 82.04.440(2)(b))"
+    "Washington extracting taxable measure of products or ingredients of products sold in Washington under this selling classification"
+    cites 82.04.230
+    cites 82.04.440(2)
     asks "What Washington extracting taxable amount applies to {Business}'s {BoActivity} sales (or their ingredients) in {Year}?" or "None"
     attested by Business
     otherwise $0
 fact bo_matc_other_state_prod_tax_for_sale(Business, Year, BoActivity) = Amount
-    "qualifying manufacturing or extracting gross receipts taxes paid to another state on products sold in Washington under this selling classification (RCW 82.04.440(2), (5)(a)-(d))"
+    "qualifying manufacturing or extracting gross receipts taxes paid to another state on products sold in Washington under this selling classification"
+    cites 82.04.440(2)
+    cites 82.04.440(5)(a)
+    cites 82.04.440(5)(b)
+    cites 82.04.440(5)(c)
+    cites 82.04.440(5)(d)
     asks "How much qualifying out-of-state manufacturing or extracting gross receipts tax did {Business} pay on products sold under {BoActivity} in {Year}?" or "None"
     attested by Business
     otherwise $0
 fact bo_matc_mfg_measure(Business, Year) = Amount
-    "Washington manufacturing taxable measure (RCW 82.04.240) of products manufactured using extracted ingredients (RCW 82.04.440(3))"
+    "Washington manufacturing taxable measure of products manufactured using extracted ingredients"
+    cites 82.04.240
+    cites 82.04.440(3)
     asks "What Washington manufacturing taxable amount in {Year} was for products manufactured by {Business} using extracted ingredients?" or "None"
     attested by Business
 fact bo_matc_wa_ext_for_mfg(Business, Year) = Amount
-    "Washington extracting taxable measure (RCW 82.04.230) of ingredients used in products manufactured in Washington (RCW 82.04.440(3))"
+    "Washington extracting taxable measure of ingredients used in products manufactured in Washington"
+    cites 82.04.230
+    cites 82.04.440(3)
     asks "What Washington extracting taxable amount in {Year} was for ingredients of products manufactured by {Business} in Washington?" or "None"
     attested by Business
     otherwise $0
 fact bo_matc_other_state_ext_tax_for_mfg(Business, Year) = Amount
-    "qualifying extracting gross receipts taxes paid to another state on ingredients of products manufactured in Washington (RCW 82.04.440(3), (5)(a)-(b), (d))"
+    "qualifying extracting gross receipts taxes paid to another state on ingredients of products manufactured in Washington"
+    cites 82.04.440(3)
+    cites 82.04.440(5)(a)
+    cites 82.04.440(5)(b)
+    cites 82.04.440(5)(d)
     asks "How much qualifying out-of-state extracting gross receipts tax did {Business} pay on ingredients manufactured in Washington in {Year}?" or "None"
     attested by Business
     otherwise $0
 fact bo_matc_other_state_measure(Business, Year, BoActivity) = Amount
-    "Washington extracting (RCW 82.04.230) or manufacturing (RCW 82.04.240) taxable measure of products subject to qualifying out-of-state selling or manufacturing gross receipts taxes (RCW 82.04.440(4))"
+    "Washington extracting or manufacturing taxable measure of products subject to qualifying out-of-state selling or manufacturing gross receipts taxes"
+    cites 82.04.230
+    cites 82.04.240
+    cites 82.04.440(4)
     asks "What Washington {BoActivity} taxable amount in {Year} was for products on which {Business} paid qualifying out-of-state gross receipts or manufacturing taxes?" or "None"
     attested by Business
 fact bo_matc_other_state_tax(Business, Year, BoActivity) = Amount
-    "qualifying gross receipts taxes paid to another state on sales of WA-extracted/manufactured products, manufacturing using WA-extracted ingredients, or manufacturing completed in another state (RCW 82.04.440(4)(i)-(iii), (5)(a)-(c))"
+    "qualifying gross receipts taxes paid to another state on sales of WA-extracted/manufactured products, manufacturing using WA-extracted ingredients, or manufacturing completed in another state"
+    cites 82.04.440(4)
+    cites 82.04.440(5)(a)
+    cites 82.04.440(5)(b)
+    cites 82.04.440(5)(c)
     asks "How much qualifying out-of-state gross receipts or manufacturing tax did {Business} pay on WA {BoActivity} products in {Year}?" or "None"
     attested by Business
 fact bo_reporting_months(Business, Year) = Months
@@ -295,23 +336,30 @@ term bo_high_grossing_surcharge(Business, Year) = Amount otherwise $0
 term bo_tax_before_credits(Business, Year) = Amount
     "total Washington B&O tax and surcharges before credits"
 term bo_matc_wa_mfg_tax_for_sale(Business, Year, BoActivity) = Amount otherwise $0
-    "Washington manufacturing B&O tax attributable to products sold under a WA selling classification (RCW 82.04.440(2)(a))"
+    "Washington manufacturing B&O tax attributable to products sold under a WA selling classification"
+    cites 82.04.440(2)
 term bo_matc_wa_ext_tax_for_sale(Business, Year, BoActivity) = Amount otherwise $0
-    "Washington extracting B&O tax attributable to products or ingredients sold under a WA selling classification (RCW 82.04.440(2)(b))"
+    "Washington extracting B&O tax attributable to products or ingredients sold under a WA selling classification"
+    cites 82.04.440(2)
 term bo_matc_selling_credit(Business, Year, BoActivity) = Amount
-    "multiple activities tax credit against a WA selling classification for manufacturing and extracting taxes paid (RCW 82.04.440(2))"
+    "multiple activities tax credit against a WA selling classification for manufacturing and extracting taxes paid"
+    cites 82.04.440(2)
 term bo_matc_wa_ext_tax_for_mfg(Business, Year) = Amount otherwise $0
-    "Washington extracting B&O tax attributable to ingredients of products manufactured in WA (RCW 82.04.440(3))"
+    "Washington extracting B&O tax attributable to ingredients of products manufactured in WA"
+    cites 82.04.440(3)
 term bo_matc_mfg_credit(Business, Year) = Amount otherwise $0
-    "multiple activities tax credit against WA manufacturing tax for extracting taxes paid on ingredients (RCW 82.04.440(3))"
+    "multiple activities tax credit against WA manufacturing tax for extracting taxes paid on ingredients"
+    cites 82.04.440(3)
 term bo_matc_external_credit(Business, Year, BoActivity) = Amount otherwise $0
-    "multiple activities tax credit against WA extracting or manufacturing tax for qualifying out-of-state taxes paid (RCW 82.04.440(4))"
+    "multiple activities tax credit against WA extracting or manufacturing tax for qualifying out-of-state taxes paid"
+    cites 82.04.440(4)
 term bo_matc_mfg_total_credit(Business, Year) = Amount otherwise $0
     "combined multiple activities tax credit against WA manufacturing tax under RCW 82.04.440(3)-(4), capped at WA manufacturing tax"
 term bo_matc_credit(Business, Year) = Amount otherwise $0
     "total multiple activities tax credit allowed under RCW 82.04.440(2)-(4)"
 term bo_small_business_schedule(Business, Year) = CreditSchedule
-    "which maximum small business credit applies: service-type activities at least 50 percent of the taxable amount, or not (RCW 82.04.4451(1))"
+    "which maximum small business credit applies: service-type activities at least 50 percent of the taxable amount, or not"
+    cites 82.04.4451(1)
 term bo_small_business_max_credit(Business, Year) = Amount
     "maximum small business B&O tax credit for the reporting period under RCW 82.04.4451(1)"
 term bo_small_business_credit(Business, Year) = Amount otherwise $0

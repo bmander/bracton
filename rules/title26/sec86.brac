@@ -74,11 +74,14 @@ types Taxpayer: party, Year: number, Amount: USD,
 # ---- what the taxpayer states
 
 fact social_security_benefits_86(Taxpayer, Year, Source) = Amount
-    "the social security benefits the taxpayer received during the taxable year from the payer: amounts received by reason of entitlement to a monthly benefit under title II of the Social Security Act, or to a tier 1 railroad retirement benefit (section 86(d)(1) and (4)); with the part of a workmen's compensation benefit equal to a reduction of a social security benefit by reason of it (d)(3); a check delivered early, before the end of the month it is for, as received in the month after (d)(5); as box 3 of Form SSA-1099, or box 5 of Form RRB-1099, shows them"
+    "the social security benefits the taxpayer received during the taxable year from the payer: amounts received by reason of entitlement to a monthly benefit under title II of the Social Security Act, or to a tier 1 railroad retirement benefit; with the part of a workmen's compensation benefit equal to a reduction of a social security benefit by reason of it (d)(3); a check delivered early, before the end of the month it is for, as received in the month after (d)(5); as box 3 of Form SSA-1099, or box 5 of Form RRB-1099, shows them"
+    cites 86(d)(1)
+    cites 86(d)(4)
     asks "In {Year}, did {Taxpayer} receive social security benefits, or tier 1 railroad retirement benefits? From each payer, how much was paid (box 3 of Form SSA-1099)."
     attested by Taxpayer
 fact benefits_repaid_86(Taxpayer, Year, Source) = Amount
-    "the social security benefits the taxpayer repaid to the payer during the taxable year, whether or not received in it (section 86(d)(2)(A)), as box 4 of Form SSA-1099 shows them"
+    "the social security benefits the taxpayer repaid to the payer during the taxable year, whether or not received in it, as box 4 of Form SSA-1099 shows them"
+    cites 86(d)(2)(A)
     asks "In {Year}, did {Taxpayer} repay any social security benefits to {Source}? How much (box 4 of Form SSA-1099)." or "None"
     attested by Taxpayer
 fact lived_apart_86(Taxpayer, Year) "the taxpayer and his spouse lived apart at all times during the taxable year"
@@ -92,13 +95,17 @@ fact elects_86e(Taxpayer, Year)
 
 term included_86(Taxpayer, Year) = Amount "what this section includes in gross income for the taxable year"
 term benefits_86(Taxpayer, Year) = Amount
-    "the social security benefits received during the taxable year, reduced by those repaid during it (section 86(d))"
-term magi_86(Taxpayer, Year) = Amount "modified adjusted gross income (section 86(b)(2))"
+    "the social security benefits received during the taxable year, reduced by those repaid during it"
+    cites 86(d)
+term magi_86(Taxpayer, Year) = Amount "modified adjusted gross income"
+    cites 86(b)(2)
 term exempt_interest_86(Taxpayer, Year) = Amount "interest received or accrued during the taxable year which is exempt from tax"
 term combined_86(Taxpayer, Year) = Amount
     "the modified adjusted gross income plus one-half of the benefits: the amount determined under subsection (b)(1)(A)"
-term base_86(Taxpayer, Year) = Amount "the base amount (section 86(c)(1))"
-term adjusted_base_86(Taxpayer, Year) = Amount "the adjusted base amount (section 86(c)(2))"
+term base_86(Taxpayer, Year) = Amount "the base amount"
+    cites 86(c)(1)
+term adjusted_base_86(Taxpayer, Year) = Amount "the adjusted base amount"
+    cites 86(c)(2)
 term zero_base_86(Taxpayer, Year)
     "a taxpayer (c)(1)(C) describes: married at the close of the year, not filing a joint return, and not living apart from the spouse all year"
 term amount_a1_86(Taxpayer, Year) = Amount "the amount determined under paragraph (1) of subsection (a)"

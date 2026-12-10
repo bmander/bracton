@@ -6,13 +6,14 @@ use std::path::Path;
 const SHOWN: [&str; 9] = ["unit", "fact", "term", "stub", "judgment", "rule", "table", "contradiction", "exclusive"];
 
 /// A cite written in a block: the place, the words, the line from the block's first, and where
-/// the place is published.
+/// the place is published. One outside the text the site prints is a link to where it is published.
 #[derive(PartialEq)]
 pub struct Cite {
     pub place: String,
     pub words: String,
     pub line: usize,
     pub url: String,
+    pub outside: bool,
 }
 
 pub struct Block {
@@ -79,17 +80,18 @@ pub fn cited(root: &Path, path: &Path) -> Result<File, String> {
         let Some(block) = i.checked_sub(1).map(|i| &mut blocks[i]) else { continue };
         // A cite of a law the notes set out is looked for there, as PL114-113.205(c). One of
         // another document, or another edition, is not in the text the site prints.
-        let place = if c.document.is_empty() {
-            c.place.clone()
+        let (place, outside) = if c.document.is_empty() {
+            (c.place.clone(), false)
         } else {
             match program.cite_place(c) {
-                Some(p) if p.work.noted && c.place.is_empty() => p.code.clone(),
-                Some(p) if p.work.noted => format!("{}.{}", p.code, c.place),
-                Some(p) if printed(&program, &p) => c.place.clone(),
-                _ => continue,
+                Some(p) if p.work.noted && c.place.is_empty() => (p.code.clone(), false),
+                Some(p) if p.work.noted => (format!("{}.{}", p.code, c.place), false),
+                Some(p) if printed(&program, &p) => (c.place.clone(), false),
+                Some(p) => (p.written(), true),
+                None => continue,
             }
         };
-        let cite = Cite { place, words: c.words.clone(), line: c.where_.line - block.line, url: c.url(&program) };
+        let cite = Cite { place, words: c.words.clone(), line: c.where_.line - block.line, url: c.url(&program), outside };
         if !block.cites.contains(&cite) {
             block.cites.push(cite);
         }

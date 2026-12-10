@@ -346,8 +346,22 @@ fn check_sets_each_cite_beside_the_text_kept() {
             "       1 cite a subdivision the section does not have",
             "       1 quote words found in the section, not at the subdivision cited",
             "       1 quote words not in the section's text as kept (a table or a note, perhaps)",
-            "       3 cite a section whose text is not kept in documents/",
-            "       3 cite what no text is kept of: another edition, another document, a whole document",
+            "       3 quote a section whose text is not kept in documents/",
+            "       3 cite what no text is kept of, quoting nothing of it, or another edition or document",
         ], "{}", out);
     })
+}
+
+#[test]
+fn a_gloss_that_ends_with_where_the_law_says_it_is_found() {
+    use bracton::cite::gloss_cites;
+    assert_eq!(gloss_cites("net short-term capital loss (section 1222(6))"), Some("section 1222(6)"));
+    assert_eq!(gloss_cites("the date of death (RCW 83.100.046(1)(a), (4), (8))"), Some("RCW 83.100.046(1)(a), (4), (8)"));
+    assert_eq!(gloss_cites("recovered (Pub. L. 98-369, section 171(c))"), Some("Pub. L. 98-369, section 171(c)"));
+    assert_eq!(gloss_cites("the cost of goods sold (Treas. Reg. 1.61-3(a))."), Some("Treas. Reg. 1.61-3(a)"));
+    // words of the gloss's own, in a parenthesis or after it, are not a citation alone
+    assert_eq!(gloss_cites("medical care (as defined in section 213(d))"), None);
+    assert_eq!(gloss_cites("wages (section 3121(a), without its dollar limit)"), None);
+    assert_eq!(gloss_cites("a section of part II (sections 71 to 91) not yet encoded"), None);
+    assert_eq!(gloss_cites("net short-term capital loss"), None);
 }
