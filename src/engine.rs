@@ -1137,13 +1137,18 @@ impl Model {
                 hits.sort_by_key(|(inst, _)| self.insts[*inst].final_ != Some(IN));
             }
             let mut sure: HashSet<Env> = HashSet::new();
+            let mut tried: HashSet<(Env, Issues)> = HashSet::new();
             for (inst, env) in hits {
-                // One witness is enough: the same bindings again would prove the same thing.
+                // One witness is enough: the same bindings again would prove the same thing. So
+                // would an undecided reading with the same bindings, left open on the same issues;
+                // trying each would multiply, layer upon layer, conclusions all alike.
                 if sure.contains(&env) {
                     continue;
                 }
                 if self.insts[inst].final_ == Some(IN) {
                     sure.insert(env.clone());
+                } else if !tried.insert((env.clone(), self.insts[inst].issues.clone())) {
+                    continue;
                 }
                 let mut nxt = step.clone();
                 nxt.env = env;
