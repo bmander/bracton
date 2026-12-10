@@ -1187,9 +1187,13 @@ types Arg: type, ...
   The places are links, and are checked as cites are.
 - **`cites`** on a fact, a term, a stub or a judgment, any number of them, says where the words of
   its gloss are, as on a rule; but a declaration has no label to be a place, so each names one:
-  `cites 2053(a)(4)`, `cites USC26 166 "bad debts"`.
+  `cites 2053(a)(4)`, `cites USC26 166 "bad debts"`. A gloss says what the thing is, and `cites`
+  says where the law says it, as a link: write `"net short-term capital loss"` and `cites 1222(6)`
+  on the line below, not `"net short-term capital loss (section 1222(6))"`. `bracton check` lists a
+  gloss that still ends with a citation. A place named without words needs no text kept of it.
 - **`stub`** declares something the rules depend on whose law is not encoded yet, such as taxable
-  income before section 63 is: `stub taxable_income(Taxpayer, Year) = Amount "taxable income (section 63)"`.
+  income before section 63 is: `stub taxable_income(Taxpayer, Year) = Amount "taxable income"`, with
+  `cites 63` on the line below.
   No rule may conclude it, and nobody attests it. Instead a ledger or case `assume`s its value, and
   every proof that uses the value says it was assumed. Where nothing is assumed, it has no value,
   like a fact nobody attested. Once its law is encoded, it becomes a `term` with rules, and the
@@ -1438,7 +1442,7 @@ CSV file.
 | `bracton audit FILE` | rechecks each proof and shows how its facts are attested |
 | `bracton reconcile OURS THEIRS` | shows where two ledgers diverge |
 | `bracton cases FILE_OR_DIR ...` | runs the cases; `--jobs N` runs them in parallel |
-| `bracton check FILE_OR_DIR ...` | sets each cite beside the text `documents/` keeps of the place it names; fails where a cite names a subdivision or a section that text does not have |
+| `bracton check FILE_OR_DIR ...` | sets each cite beside the text `documents/` keeps of the place it names; fails where a cite names a subdivision the text does not have, or quotes a section it does not keep; lists each gloss that still ends with a citation |
 | `bracton serve LEDGER` | shows the same in a browser, with forms that record events and answers in the ledger |
 | `bracton lsp` | runs a language server, for editors |
 

@@ -171,9 +171,11 @@ table's row can end with `cites 3121(a)(2)(B)`. The address of a cite opens the 
 those words. So far `rules/fica.brac`, `rules/fit.brac`, `rules/title26/` and `rules/wa/` cite.
 A fact, term, stub or judgment cites as well, naming the place (`cites USC26 2053(a)(4)`), and a
 fact `defined in` law not encoded yet names its places the same way: `defined in 101(d), CFR26
-1.101-4`. Washington's rules cite the sections of the Internal Revenue Code their words rest on, 40
+1.101-4`. Washington's rules cite the sections of the Internal Revenue Code their words rest on, 44
 of them, as `cites USC26 166` beside `cites 82.04.4284(1) "bad debts, as that term is used in 26
-U.S.C. Sec. 166"`.
+U.S.C. Sec. 166"`. A gloss says what a thing is, and its `cites` lines say where: the 680
+citations that ended glosses in parentheses are 880 `cites` lines now, a list of siblings or a
+range written a place at a time, and `bracton check` lists a gloss that still ends with one.
 
 `documents/USC26/2024/` and `documents/RCW/2026/` keep the text of each section the rules cite,
 a paragraph at a time, each with the subdivision it is in: written from the printed code by
@@ -181,11 +183,11 @@ a paragraph at a time, each with the subdivision it is in: written from the prin
 Sections the printed chapters do not hold, such as those Washington's rules and the facts'
 `defined in` lines name, are read from govinfo's page for the section; and the notes under a
 section whose public laws the rules cite are kept, each with the laws it names. `bracton check
-rules` sets every cite beside that text: of 4,375 (rules', declarations' and `defined in`), 4,204
-are found where they cite, the 342 of public laws among them, 7 elsewhere in the section, 146 not
-in the text kept (most quote tables it does not keep), and 18 cite what no text is kept of (other
-editions, WAC, CFR, Seattle). It fails only on a subdivision, a section or a note the text does not
-have; none does. It found two things: section 25C(f)(3) still points at 48(a)(4)(C), which the
+rules` sets every cite beside that text: of 5,260 (rules', declarations' and `defined in`), 5,086
+are found where they cite, the 355 of public laws among them, 7 elsewhere in the section, 146 not
+in the text kept (most quote tables it does not keep), and 21 cite what no text is kept of (other
+editions, WAC, CFR, Seattle, and sections named without words). It fails only on a subdivision or
+a note the text does not have, or on words quoted from a section it does not keep; none does. It found two things: section 25C(f)(3) still points at 48(a)(4)(C), which the
 Inflation Reduction Act struck, so the fact it defines is now `defined in USC26@2014 48(a)(4)(C)`;
 and seven files' public laws are set out under section 38 or 62, not their own, which they now say
 with `document PL 38` (the site read this from `encoded.json` before). In an editor, a cite shows
@@ -301,7 +303,10 @@ indexes or reference prices the Secretary publishes (sections 43, 45, 45I, 45J, 
 where those are on record (`elsewhere.brac`).
 
 The site (<https://bractonlang.org>) opens on this repository's README, and lays the edition
-under `irs/`: every page of Title 26 with the Bracton beside it. `site/builder` writes both into
+under `irs/`: every page of Title 26 with the Bracton beside it. A cite of what the page prints
+lights the words or the paragraph it names, and lays its block beside them, a declaration's as a
+rule's; a cite of another document or edition, or of a section the edition does not print, opens
+the published page in a new tab. `site/builder` writes both into
 `site/build`, the README read from its Markdown at each build; a link from before the edition moved
 (`#example/...`, `#trace/...`, a page or a line) is passed on to it. The edition works out any term
 the rules conclude, the tax section 1 imposes or any other, by asking.
