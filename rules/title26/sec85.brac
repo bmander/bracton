@@ -54,7 +54,8 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD,
 # ---- what the taxpayer states
 
 fact unemployment_compensation_85(Taxpayer, Year, Source) = Amount
-    "unemployment compensation the taxpayer received during the taxable year from the payer, less what of it was repaid in the same year: any amount received under a law of the United States or of a State which is in the nature of unemployment compensation (section 85(b)), as box 1 of Form 1099-G shows it"
+    "unemployment compensation the taxpayer received during the taxable year from the payer, less what of it was repaid in the same year: any amount received under a law of the United States or of a State which is in the nature of unemployment compensation, as box 1 of Form 1099-G shows it"
+    cites 85(b)
     asks "In {Year}, did {Taxpayer} receive unemployment compensation, from a State or under a law of the United States? From each payer, how much, less any of it paid back in {Year}."
     attested by Taxpayer
 fact received_by_85(Taxpayer, Year, Source) = Person

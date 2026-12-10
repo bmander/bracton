@@ -56,7 +56,8 @@ types Taxpayer: party, Year: number, Amount: USD,
 # ---- what the taxpayer states
 
 fact wa_individual_82_87(Taxpayer)
-    "the taxpayer is a natural person subject to chapter 82.87 RCW (RCW 82.87.020(4))"
+    "the taxpayer is a natural person subject to chapter 82.87 RCW"
+    cites 82.87.020(4)
     asks "Is {Taxpayer} an individual (a natural person)?" or "No"
     attested by Taxpayer
 fact federal_net_ltcg(Taxpayer, Year) = Amount
@@ -65,140 +66,185 @@ fact federal_net_ltcg(Taxpayer, Year) = Amount
     attested by Taxpayer
     otherwise $0
 fact cg_sale_asset_kind(Taxpayer, Year, Sale) = CgAssetKind
-    "the kind of capital asset sold or exchanged (RCW 82.87.050, 82.87.100(1))"
+    "the kind of capital asset sold or exchanged"
+    cites 82.87.050
+    cites 82.87.100(1)
     asks "What kind of capital asset was sold or exchanged in {Sale} by {Taxpayer} in {Year}?"
     attested by Taxpayer
 fact cg_sale_gain(Taxpayer, Year, Sale) = Amount
-    "long-term capital gain (positive) or loss (negative) from the sale or exchange included in federal net long-term capital gain (RCW 82.87.020(1))"
+    "long-term capital gain (positive) or loss (negative) from the sale or exchange included in federal net long-term capital gain"
+    cites 82.87.020(1)
     asks "What was {Taxpayer}'s long-term capital gain (or loss, as a negative amount) from {Sale} in {Year}?" or "None"
     attested by Taxpayer
 fact cg_sale_located_in_wa(Taxpayer, Year, Sale)
-    "the tangible personal property was located in Washington at the time of the sale or exchange (RCW 82.87.100(1)(a))"
+    "the tangible personal property was located in Washington at the time of the sale or exchange"
+    cites 82.87.100(1)(a)
     asks "Was the tangible personal property in {Sale} located in Washington at the time of the sale or exchange in {Year}?" or "No"
     attested by Taxpayer
 fact cg_sale_located_in_wa_prior_or_current_year(Taxpayer, Year, Sale)
-    "the tangible personal property was located in Washington at any time during the taxable year of the sale or exchange or the immediately preceding taxable year (RCW 82.87.100(1)(a)(i))"
+    "the tangible personal property was located in Washington at any time during the taxable year of the sale or exchange or the immediately preceding taxable year"
+    cites 82.87.100(1)(a)(i)
     asks "Was the tangible personal property in {Sale} located in Washington at any time during {Year} or the immediately preceding year?" or "No"
     attested by Taxpayer
 fact cg_sale_resident_at_sale(Taxpayer, Year, Sale)
-    "the taxpayer was a Washington resident at the time the sale or exchange occurred (RCW 82.87.100(1)(a)(ii))"
+    "the taxpayer was a Washington resident at the time the sale or exchange occurred"
+    cites 82.87.100(1)(a)(ii)
     asks "Was {Taxpayer} a Washington resident at the time of {Sale} in {Year}?" or "No"
     attested by Taxpayer
 fact cg_sale_taxed_by_other_jurisdiction(Taxpayer, Year, Sale)
-    "the taxpayer was subject to the payment of an income or excise tax legally imposed on the long-term capital gains or losses by another taxing jurisdiction (RCW 82.87.100(1)(a)(iii))"
+    "the taxpayer was subject to the payment of an income or excise tax legally imposed on the long-term capital gains or losses by another taxing jurisdiction"
+    cites 82.87.100(1)(a)(iii)
     asks "Was {Taxpayer} subject to an income or excise tax legally imposed on {Sale} by another taxing jurisdiction in {Year}?" or "No"
     attested by Taxpayer
 fact cg_sale_domiciled_wa_at_sale(Taxpayer, Year, Sale)
-    "the taxpayer was domiciled in Washington at the time the sale or exchange of intangible personal property occurred (RCW 82.87.100(1)(b))"
+    "the taxpayer was domiciled in Washington at the time the sale or exchange of intangible personal property occurred"
+    cites 82.87.100(1)(b)
     asks "Was {Taxpayer} domiciled in Washington at the time of {Sale} in {Year}?" or "No"
     attested by Taxpayer
 fact cg_entity_real_estate_fmv(Taxpayer, Year, Sale) = Amount
-    "fair market value of real estate owned directly by the privately held entity at the time of the sale or exchange (RCW 82.87.050(2)(b)(i), (iii))"
+    "fair market value of real estate owned directly by the privately held entity at the time of the sale or exchange"
+    cites 82.87.050(2)(b)(i)
+    cites 82.87.050(2)(b)(iii)
     asks "What was the fair market value of real estate owned directly by the entity in {Sale} at the time of the {Year} sale?"
     attested by Taxpayer
 fact cg_entity_real_estate_basis(Taxpayer, Year, Sale) = Amount
-    "basis of real estate owned directly by the privately held entity at the time of the sale or exchange (RCW 82.87.050(2)(b)(i), (iii))"
+    "basis of real estate owned directly by the privately held entity at the time of the sale or exchange"
+    cites 82.87.050(2)(b)(i)
+    cites 82.87.050(2)(b)(iii)
     asks "What was the entity's basis in the real estate owned directly in {Sale} at the time of the {Year} sale?"
     attested by Taxpayer
 fact cg_entity_share_sold(Taxpayer, Year, Sale) = Share: number
-    "percentage of the ownership interest in the privately held entity sold or exchanged by the individual (RCW 82.87.050(2)(b)(i))"
+    "percentage of the ownership interest in the privately held entity sold or exchanged by the individual"
+    cites 82.87.050(2)(b)(i)
     asks "What percentage of the ownership interest in the entity did {Taxpayer} sell or exchange in {Sale} in {Year}?"
     attested by Taxpayer
 fact cg_entity_sec751_amount(Taxpayer, Year, Sale) = Amount
-    "amount attributable to real estate owned directly by the entity that is treated as realized from property other than a capital asset under 26 U.S.C. Sec. 751 (RCW 82.87.050(2)(b)(ii))"
+    "amount attributable to real estate owned directly by the entity that is treated as realized from property other than a capital asset under 26 U.S.C. Sec. 751"
+    cites 82.87.050(2)(b)(ii)
     asks "How much of the real estate gain in {Sale} was treated as ordinary income under IRC section 751 in {Year}?" or "None"
     attested by Taxpayer
     cites USC26 751
 fact cg_farming_gross_income(Taxpayer, Year) = Amount
-    "taxpayer's gross income from farming or ranching in Washington for the taxable year (RCW 82.87.050(5))"
+    "taxpayer's gross income from farming or ranching in Washington for the taxable year"
+    cites 82.87.050(5)
     asks "What was {Taxpayer}'s gross income from farming or ranching in Washington in {Year}?" or "None"
     attested by Taxpayer
 fact cg_total_gross_income(Taxpayer, Year) = Amount
-    "taxpayer's total gross income for the taxable year (RCW 82.87.050(5))"
+    "taxpayer's total gross income for the taxable year"
+    cites 82.87.050(5)
     asks "What was {Taxpayer}'s total gross income in {Year}?" or "None"
     attested by Taxpayer
 fact cg_loss_carryover_addback(Taxpayer, Year) = Amount
-    "long-term capital loss carryover from non-Washington, exempt, or pre-2022 sales included in federal net long-term capital gain (RCW 82.87.020(1)(c)-(e))"
+    "long-term capital loss carryover from non-Washington, exempt, or pre-2022 sales included in federal net long-term capital gain"
+    cites 82.87.020(1)(c)
+    cites 82.87.020(1)(d)
+    cites 82.87.020(1)(e)
     asks "How much non-Washington, exempt, or pre-2022 long-term capital loss carryover was included in {Taxpayer}'s {Year} federal net long-term capital gain?" or "None"
     attested by Taxpayer
     otherwise $0
 fact cg_sec1256_adjustment(Taxpayer, Year) = Amount
-    "net long-term capital gain or loss from section 1256 contracts held over one year not included in federal net long-term capital gain (RCW 82.87.020(1)(f))"
+    "net long-term capital gain or loss from section 1256 contracts held over one year not included in federal net long-term capital gain"
+    cites 82.87.020(1)(f)
     asks "What was {Taxpayer}'s section 1256 long-term capital gain or loss adjustment for {Year}?" or "None"
     attested by Taxpayer
     otherwise $0
 fact cg_prohibited_by_constitution(Taxpayer, Year) = Amount
-    "amounts that Washington is prohibited from taxing under the state or federal constitution (RCW 82.87.060(2))"
+    "amounts that Washington is prohibited from taxing under the state or federal constitution"
+    cites 82.87.060(2)
     asks "How much of {Taxpayer}'s {Year} capital gain is Washington constitutionally prohibited from taxing?" or "None"
     attested by Taxpayer
     otherwise $0
 fact cg_business_sale_gain(Taxpayer, Year, Business) = Amount
-    "adjusted capital gain derived in the taxable year from the sale of the assets of, or the transfer of the taxpayer's interest in, a business (RCW 82.87.070(1))"
+    "adjusted capital gain derived in the taxable year from the sale of the assets of, or the transfer of the taxpayer's interest in, a business"
+    cites 82.87.070(1)
     asks "How much of {Taxpayer}'s {Year} adjusted capital gain came from selling the assets of, or {Taxpayer}'s interest in, {Business}?" or "None"
     attested by Taxpayer
 fact cg_business_share_sold(Taxpayer, Year, Business) = Share: number
-    "the share of the fair market value of the business's assets sold, or of the taxpayer's interest in it transferred (RCW 82.87.070(1), (2)(g))"
+    "the share of the fair market value of the business's assets sold, or of the taxpayer's interest in it transferred"
+    cites 82.87.070(1)
+    cites 82.87.070(2)(g)
     asks "What share of the fair market value of {Business}'s assets, or of {Taxpayer}'s interest in it, was sold or transferred in {Year}?"
     attested by Taxpayer
 fact cg_business_sole_proprietorship(Taxpayer, Year, Business)
-    "the taxpayer's interest in the business, before the sale or transfer, was as proprietor of a sole proprietorship (RCW 82.87.070(2)(f)(i))"
+    "the taxpayer's interest in the business, before the sale or transfer, was as proprietor of a sole proprietorship"
+    cites 82.87.070(2)(f)(i)
     asks "Before the sale or transfer in {Year}, was {Business} a sole proprietorship that {Taxpayer} owned?" or "No"
     attested by Taxpayer
 fact cg_business_family_share(Taxpayer, Year, Business) = Share: number
-    "the least share of the business owned, directly or indirectly, by the taxpayer and members of the taxpayer's family, or both, while the taxpayer held the interest (RCW 82.87.070(2)(f)(ii))"
+    "the least share of the business owned, directly or indirectly, by the taxpayer and members of the taxpayer's family, or both, while the taxpayer held the interest"
+    cites 82.87.070(2)(f)(ii)
     asks "While {Taxpayer} held an interest in {Business}, what was the least share of it that {Taxpayer} and members of {Taxpayer}'s family owned, directly or indirectly?" or "None"
     attested by Taxpayer
 fact cg_business_two_families_share(Taxpayer, Year, Business) = Share: number
-    "the least share of the business owned, directly or indirectly, by members of two families, the taxpayer's among them, while the taxpayer held the interest (RCW 82.87.070(2)(f)(ii)(B)(I))"
+    "the least share of the business owned, directly or indirectly, by members of two families, the taxpayer's among them, while the taxpayer held the interest"
+    cites 82.87.070(2)(f)(ii)(B)(I)
     asks "While {Taxpayer} held an interest in {Business}, what was the least share of it that members of two families, {Taxpayer}'s among them, owned, directly or indirectly?" or "None"
     attested by Taxpayer
 fact cg_business_three_families_share(Taxpayer, Year, Business) = Share: number
-    "the least share of the business owned, directly or indirectly, by members of three families, the taxpayer's among them, while the taxpayer held the interest (RCW 82.87.070(2)(f)(ii)(B)(II))"
+    "the least share of the business owned, directly or indirectly, by members of three families, the taxpayer's among them, while the taxpayer held the interest"
+    cites 82.87.070(2)(f)(ii)(B)(II)
     asks "While {Taxpayer} held an interest in {Business}, what was the least share of it that members of three families, {Taxpayer}'s among them, owned, directly or indirectly?" or "None"
     attested by Taxpayer
 fact cg_business_years_held(Taxpayer, Year, Business) = Years: number
-    "the years immediately preceding the sale or transfer for which the taxpayer held the interest, not reset by a change only of entity type or by a nonmaterial change (RCW 82.87.070(2)(d)(i))"
+    "the years immediately preceding the sale or transfer for which the taxpayer held the interest, not reset by a change only of entity type or by a nonmaterial change"
+    cites 82.87.070(2)(d)(i)
     asks "For how many years immediately before the sale or transfer in {Year} had {Taxpayer} held an interest in {Business}?"
     attested by Taxpayer
 fact cg_business_years_participated(Taxpayer, Year, Business) = Years: number
-    "of the 10 years immediately preceding the sale or transfer, those in which the taxpayer or members of the taxpayer's family, or both, materially participated in operating the business: on a basis that is regular, continuous, and substantial (RCW 82.87.070(2)(c), (2)(d)(ii))"
+    "of the 10 years immediately preceding the sale or transfer, those in which the taxpayer or members of the taxpayer's family, or both, materially participated in operating the business: on a basis that is regular, continuous, and substantial"
+    cites 82.87.070(2)(c)
+    cites 82.87.070(2)(d)(ii)
     asks "In how many of the 10 years before the sale or transfer in {Year} did {Taxpayer} or members of {Taxpayer}'s family work in {Business} on a regular, continuous, and substantial basis?" or "None"
     attested by Taxpayer
 fact cg_business_sold_to_family(Taxpayer, Year, Business)
-    "the sale or transfer was to a member of the taxpayer's family, a qualified heir (RCW 82.87.070(2)(d)(ii), (2)(e))"
+    "the sale or transfer was to a member of the taxpayer's family, a qualified heir"
+    cites 82.87.070(2)(d)(ii)
+    cites 82.87.070(2)(e)
     asks "Was {Business} sold or transferred in {Year} to a member of {Taxpayer}'s family?" or "No"
     attested by Taxpayer
 fact cg_business_gross_revenue(Taxpayer, Year, Business) = Amount
-    "the business's worldwide gross revenue in the 12-month period immediately preceding the sale or transfer (RCW 82.87.070(2)(d)(iii))"
+    "the business's worldwide gross revenue in the 12-month period immediately preceding the sale or transfer"
+    cites 82.87.070(2)(d)(iii)
     asks "What was {Business}'s worldwide gross revenue in the 12 months before the sale or transfer in {Year}?"
     attested by Taxpayer
 fact cg_charitable_donations(Taxpayer, Year) = Amount
-    "donations to qualified Washington nonprofit organizations during the taxable year (RCW 82.87.080)"
+    "donations to qualified Washington nonprofit organizations during the taxable year"
+    cites 82.87.080
     asks "How much did {Taxpayer} donate to qualified Washington charitable organizations in {Year}?" or "None"
     attested by Taxpayer
 fact cg_other_jurisdiction_tax_paid(Taxpayer, Year) = Amount
-    "legally imposed income or excise tax paid to another taxing jurisdiction on capital gains included in Washington capital gains (RCW 82.87.100(2)(a))"
+    "legally imposed income or excise tax paid to another taxing jurisdiction on capital gains included in Washington capital gains"
+    cites 82.87.100(2)(a)
     asks "How much tax did {Taxpayer} pay to another taxing jurisdiction on capital gains also taxed by Washington in {Year}?" or "None"
     attested by Taxpayer
 fact cg_other_jurisdiction_wa_tax(Taxpayer, Year) = Amount
-    "the portion of Washington capital gains tax derived from the capital assets taxed by another jurisdiction (RCW 82.87.100(2)(a)(i))"
+    "the portion of Washington capital gains tax derived from the capital assets taxed by another jurisdiction"
+    cites 82.87.100(2)(a)
     asks "How much of {Taxpayer}'s {Year} Washington capital gains tax is attributable to the assets taxed by another jurisdiction?" or "None"
     attested by Taxpayer
 fact cg_bo_tax_paid(Taxpayer, Year) = Amount
-    "business and occupation tax paid under chapter 82.04 RCW on a sale or exchange also subject to chapter 82.87 RCW (RCW 82.87.160)"
+    "business and occupation tax paid under chapter 82.04 RCW on a sale or exchange also subject to chapter 82.87 RCW"
+    cites 82.87.160
     asks "How much Washington B&O tax did {Taxpayer} pay on the same capital asset sales in {Year}?" or "None"
     attested by Taxpayer
 
 # ---- what the chapter works out
 
 term cg_standard_deduction(Year) = Amount
-    "the inflation-adjusted standard deduction for Washington capital gains tax (RCW 82.87.060(1), 82.87.150)"
+    "the inflation-adjusted standard deduction for Washington capital gains tax"
+    cites 82.87.060(1)
+    cites 82.87.150
 term cg_charitable_threshold(Year) = Amount
-    "the inflation-adjusted minimum qualifying charitable donation amount (RCW 82.87.080(1), 82.87.150)"
+    "the inflation-adjusted minimum qualifying charitable donation amount"
+    cites 82.87.080(1)
+    cites 82.87.150
 term cg_charitable_max(Year) = Amount
-    "the inflation-adjusted maximum charitable donation deduction (RCW 82.87.080(2), 82.87.150)"
+    "the inflation-adjusted maximum charitable donation deduction"
+    cites 82.87.080(2)
+    cites 82.87.150
 term cg_unconditional_exempt_kind(CgAssetKind)
-    "whether an asset kind is unconditionally exempt from Washington capital gains tax (RCW 82.87.050)"
+    "whether an asset kind is unconditionally exempt from Washington capital gains tax"
+    cites 82.87.050
 term cg_tangible_kind(CgAssetKind)
     "whether an asset kind is tangible personal property for allocation under RCW 82.87.100(1)(a)"
 term cg_intangible_kind(CgAssetKind)
@@ -206,37 +252,52 @@ term cg_intangible_kind(CgAssetKind)
 term cg_sale_fully_exempt(Taxpayer, Year, Sale)
     "the sale or exchange is fully exempt from Washington capital gains tax under RCW 82.87.050"
 term cg_exempt_gain(Taxpayer, Year, Sale) = Amount
-    "long-term capital gain from the sale or exchange exempt under RCW 82.87.050 (RCW 82.87.020(1)(h))"
+    "long-term capital gain from the sale or exchange exempt under RCW 82.87.050"
+    cites 82.87.020(1)(h)
 term cg_exempt_loss(Taxpayer, Year, Sale) = Amount
-    "long-term capital loss from the sale or exchange exempt under RCW 82.87.050 (RCW 82.87.020(1)(a))"
+    "long-term capital loss from the sale or exchange exempt under RCW 82.87.050"
+    cites 82.87.020(1)(a)
 term cg_sale_allocated_to_wa(Taxpayer, Year, Sale)
     "the sale or exchange is allocated to Washington under RCW 82.87.100(1)"
 term cg_gain_not_wa(Taxpayer, Year, Sale) = Amount
-    "non-exempt long-term capital gain from the sale or exchange not allocated to Washington (RCW 82.87.020(1)(g))"
+    "non-exempt long-term capital gain from the sale or exchange not allocated to Washington"
+    cites 82.87.020(1)(g)
 term cg_loss_not_wa(Taxpayer, Year, Sale) = Amount
-    "non-exempt long-term capital loss from the sale or exchange not allocated to Washington (RCW 82.87.020(1)(b))"
+    "non-exempt long-term capital loss from the sale or exchange not allocated to Washington"
+    cites 82.87.020(1)(b)
 term adjusted_capital_gain(Taxpayer, Year) = Amount
     "adjusted capital gain under RCW 82.87.020(1)"
 term cg_qfosb_revenue_limit(Year) = Amount
-    "the inflation-adjusted worldwide gross revenue amount for a qualified family-owned small business (RCW 82.87.070(2)(d)(iii), 82.87.150)"
+    "the inflation-adjusted worldwide gross revenue amount for a qualified family-owned small business"
+    cites 82.87.070(2)(d)(iii)
+    cites 82.87.150
 term cg_qualifying_interest(Taxpayer, Year, Business)
-    "the taxpayer held a qualifying interest in the business (RCW 82.87.070(2)(f))"
+    "the taxpayer held a qualifying interest in the business"
+    cites 82.87.070(2)(f)
 term cg_qfosb_revenue_within_limit(Taxpayer, Year, Business)
-    "the business's worldwide gross revenue was within the adjusted amount (RCW 82.87.070(2)(d)(iii))"
+    "the business's worldwide gross revenue was within the adjusted amount"
+    cites 82.87.070(2)(d)(iii)
 term cg_qualified_family_owned_small_business(Taxpayer, Year, Business)
-    "the business is a qualified family-owned small business of the taxpayer's (RCW 82.87.070(2)(d))"
+    "the business is a qualified family-owned small business of the taxpayer's"
+    cites 82.87.070(2)(d)
 term cg_qfosb_deduction(Taxpayer, Year, Business) = Amount
-    "the qualified family-owned small business deduction for the sale or transfer of the business (RCW 82.87.070(1))"
+    "the qualified family-owned small business deduction for the sale or transfer of the business"
+    cites 82.87.070(1)
 term cg_charitable_deduction(Taxpayer, Year) = Amount otherwise $0
     "charitable donation deduction allowed under RCW 82.87.080"
 term washington_capital_gains(Taxpayer, Year) = Amount
-    "Washington capital gains after statutory deductions (RCW 82.87.020(16), 82.87.060)"
+    "Washington capital gains after statutory deductions"
+    cites 82.87.020(16)
+    cites 82.87.060
 term wa_capital_gains_tax_before_credits(Taxpayer, Year) = Amount
-    "Washington capital gains excise tax imposed before credits (RCW 82.87.040)"
+    "Washington capital gains excise tax imposed before credits"
+    cites 82.87.040
 term cg_other_jurisdiction_credit(Taxpayer, Year) = Amount otherwise $0
-    "credit for taxes paid to another taxing jurisdiction (RCW 82.87.100(2)(a))"
+    "credit for taxes paid to another taxing jurisdiction"
+    cites 82.87.100(2)(a)
 term cg_bo_credit(Taxpayer, Year) = Amount otherwise $0
-    "credit for B&O tax paid on the same sale or exchange (RCW 82.87.160)"
+    "credit for B&O tax paid on the same sale or exchange"
+    cites 82.87.160
 term wa_capital_gains_tax(Taxpayer, Year) = Amount
     "net Washington capital gains tax due under chapter 82.87 RCW"
 

@@ -78,46 +78,60 @@ types Sale: party, Day: date, Amount: USD, Share: number, Months: number,
 # ---- what the seller states
 
 fact reet_sale_date(Sale) = Day
-    "the date of sale or transfer of the real property or controlling interest (RCW 82.45.060, 82.45.100)"
+    "the date of sale or transfer of the real property or controlling interest"
+    cites 82.45.060
+    cites 82.45.100
     asks "What was the date of the real estate sale for {Sale}?"
     attested by Sale
 fact reet_consideration(Sale) = Amount
-    "total consideration paid or contracted to be paid in money or anything of value (RCW 82.45.030(1), (3))"
+    "total consideration paid or contracted to be paid in money or anything of value"
+    cites 82.45.030(1)
+    cites 82.45.030(3)
     asks "What was the total consideration paid or contracted to be paid for {Sale}?"
     attested by Sale
 fact reet_assumed_encumbrances(Sale) = Amount
-    "unpaid liens, mortgages, contract indebtedness, or other encumbrances given to secure or remaining unpaid on the property, not already included in consideration (RCW 82.45.030(3))"
+    "unpaid liens, mortgages, contract indebtedness, or other encumbrances given to secure or remaining unpaid on the property, not already included in consideration"
+    cites 82.45.030(3)
     asks "How much additional unpaid mortgage, lien, or encumbrance remained on the property in {Sale}?" or "None"
     attested by Sale
     otherwise $0
 fact reet_gov_tax_liens(Sale) = Amount
-    "outstanding lien or encumbrance in favor of the United States, the state, or a municipal corporation for taxes, special benefits, or improvements included in stated consideration (RCW 82.45.030(3))"
+    "outstanding lien or encumbrance in favor of the United States, the state, or a municipal corporation for taxes, special benefits, or improvements included in stated consideration"
+    cites 82.45.030(3)
     asks "How much of the stated consideration for {Sale} was an outstanding government tax or assessment lien?" or "None"
     attested by Sale
     otherwise $0
 fact reet_relocation_assistance(Sale) = Amount
-    "relocation assistance provided to the transferor in a deed in lieu of foreclosure to satisfy a deed of trust, if included in stated consideration (RCW 82.45.030(3))"
+    "relocation assistance provided to the transferor in a deed in lieu of foreclosure to satisfy a deed of trust, if included in stated consideration"
+    cites 82.45.030(3)
     asks "How much relocation assistance in a deed in lieu of foreclosure was included in {Sale}?" or "None"
     attested by Sale
     otherwise $0
 fact reet_true_fair_value(Sale) = Amount
-    "true and fair value of the Washington real property conveyed or owned by the entity (RCW 82.45.030(1)-(2))"
+    "true and fair value of the Washington real property conveyed or owned by the entity"
+    cites 82.45.030(1)
+    cites 82.45.030(2)
     asks "What was the true and fair value of the Washington real property in {Sale}?" or "None"
     attested by Sale
 fact reet_assessed_value(Sale) = Amount
-    "market value assessment maintained on the county property tax rolls at the time of sale when consideration and true and fair value cannot be determined (RCW 82.45.030(4))"
+    "market value assessment maintained on the county property tax rolls at the time of sale when consideration and true and fair value cannot be determined"
+    cites 82.45.030(4)
     asks "If neither consideration nor true and fair value can be determined, what was the county tax roll market value assessment for {Sale}?" or "None"
     attested by Sale
 fact reet_controlling_interest_transfer(Sale)
-    "the transaction is a transfer or acquisition of an ownership interest in an entity owning Washington real property (RCW 82.45.010(2), 82.45.033)"
+    "the transaction is a transfer or acquisition of an ownership interest in an entity owning Washington real property"
+    cites 82.45.010(2)
+    cites 82.45.033
     asks "Was {Sale} a transfer of an ownership interest in an entity owning Washington real property rather than a direct deeded transfer?" or "No"
     attested by Sale
 fact reet_entity_share_transferred(Sale) = Share
-    "percentage of voting power or capital, profits, or beneficial interest transferred or acquired in the entity (RCW 82.45.033(1))"
+    "percentage of voting power or capital, profits, or beneficial interest transferred or acquired in the entity"
+    cites 82.45.033(1)
     asks "What percentage of voting power or capital, profits, or beneficial interest in the entity was transferred for {Sale}?"
     attested by Sale
 fact reet_transfer_span_months(Sale) = Months
-    "number of months over which the aggregated ownership interest transfers occurred (RCW 82.45.010(2)(a))"
+    "number of months over which the aggregated ownership interest transfers occurred"
+    cites 82.45.010(2)(a)
     asks "Over how many months did the ownership interest transfers occur for {Sale}?"
     attested by Sale
 fact reet_property_classification(Sale) = LandClassification
@@ -125,7 +139,8 @@ fact reet_property_classification(Sale) = LandClassification
     asks "What is the predominant land classification of the real property in {Sale}?" or "General real property"
     attested by Sale
 fact reet_gov_entity_complies_timber(Sale)
-    "the governmental entity complies with the requirements under RCW 84.33.140(13)(j) or 84.34.108(6)(m) (RCW 82.45.060(5)(d)(iii))"
+    "the governmental entity complies with the requirements under RCW 84.33.140(13)(j) or 84.34.108(6)(m)"
+    cites 82.45.060(5)(d)(iii)
     asks "Does the governmental entity receiving the land in {Sale} comply with RCW 84.33.140(13)(j) or 84.34.108(6)(m)?" or "No"
     attested by Sale
 fact reet_exclusion(Sale) = ExclusionKind
@@ -133,40 +148,53 @@ fact reet_exclusion(Sale) = ExclusionKind
     asks "Does a statutory exclusion or exemption apply to {Sale}?" or "No"
     attested by Sale
 fact reet_prior_tradein_tax_paid(Sale) = Amount
-    "REET paid on the prior transfer of single-family residential property accepted as consideration for another single-family residence (RCW 82.45.105)"
+    "REET paid on the prior transfer of single-family residential property accepted as consideration for another single-family residence"
+    cites 82.45.105
     asks "How much REET was paid on a qualifying prior single-family residential trade-in transfer for {Sale}?" or "None"
     attested by Sale
 fact reet_prior_tradein_date(Sale) = Day
-    "the date of the prior single-family residential trade-in transfer to the broker or party (RCW 82.45.105)"
+    "the date of the prior single-family residential trade-in transfer to the broker or party"
+    cites 82.45.105
     asks "What was the date of the prior single-family residential trade-in transfer for {Sale}?"
     attested by Sale
 fact reet_payment_date(Sale) = Day
-    "the date payment of the real estate excise tax was received by the county treasurer or department of revenue (RCW 82.45.100(2))"
+    "the date payment of the real estate excise tax was received by the county treasurer or department of revenue"
+    cites 82.45.100(2)
     asks "On what date was the real estate excise tax paid for {Sale}?"
     attested by Sale
 
 # ---- what the chapter works out
 
 term reet_unconditional_exclusion(ExclusionKind)
-    "whether an exclusion or exemption kind applies without a statutory date boundary (RCW 82.45.010(3), 82.45.190, 82.45.195)"
+    "whether an exclusion or exemption kind applies without a statutory date boundary"
+    cites 82.45.010(3)
+    cites 82.45.190
+    cites 82.45.195
 term reet_exempt(Sale)
     "whether the transfer is excluded from 'sale' or exempt from real estate excise tax"
 term reet_taxable_sale(Sale)
     "whether the transaction is a taxable sale of real property under chapter 82.45 RCW"
 term reet_selling_price(Sale) = Amount
-    "the selling price on which real estate excise tax is measured (RCW 82.45.030)"
+    "the selling price on which real estate excise tax is measured"
+    cites 82.45.030
 term reet_graduated_rate(Sale, Over: USD) = Rate: number
-    "a graduated rate, on the part of the selling price above Over, on the date of sale (RCW 82.45.060(1)(b), (2))"
+    "a graduated rate, on the part of the selling price above Over, on the date of sale"
+    cites 82.45.060(1)(b)
+    cites 82.45.060(2)
 term reet_agricultural_land(Sale)
     "whether the real property is predominantly classified as agricultural land under RCW 82.45.060(5)(a)"
 term reet_timberland(Sale)
     "whether the real property is predominantly classified as timberland under RCW 82.45.060(5)(d)"
 term reet_agricultural_or_timberland(Sale)
-    "whether the real property is classified as agricultural land or timberland for the flat 1.28 percent rate (RCW 82.45.060(1)(c), (5))"
+    "whether the real property is classified as agricultural land or timberland for the flat 1.28 percent rate"
+    cites 82.45.060(1)(c)
+    cites 82.45.060(5)
 term reet_tax_before_credits(Sale) = Amount
-    "state real estate excise tax imposed before credits (RCW 82.45.060)"
+    "state real estate excise tax imposed before credits"
+    cites 82.45.060
 term reet_tradein_credit(Sale) = Amount otherwise $0
-    "single-family residential trade-in tax credit within nine months (RCW 82.45.105)"
+    "single-family residential trade-in tax credit within nine months"
+    cites 82.45.105
 term wa_real_estate_excise_tax(Sale) = Amount
     "net Washington state real estate excise tax due under chapter 82.45 RCW"
 term reet_delinquency_penalty(Sale) = Amount

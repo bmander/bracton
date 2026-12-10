@@ -36,11 +36,13 @@ types Taxpayer: party, Year: number, Amount: USD,
 # ---- what the taxpayer states
 
 fact lessee_improvements_109(Taxpayer, Year, Source)
-    "the :other income item from the source is derived by the taxpayer as lessor of real property on the termination of a lease and represents the value of that real property attributable to buildings erected or other improvements made by the lessee (section 109)"
+    "the :other income item from the source is derived by the taxpayer as lessor of real property on the termination of a lease and represents the value of that real property attributable to buildings erected or other improvements made by the lessee"
+    cites 109
     asks "Was what {Taxpayer} received in {Year} from {Source} the value of buildings erected or other improvements made by a lessee, derived as lessor of real property on the termination of a lease?" or "No"
     attested by Taxpayer
 fact improvement_rent_109(Taxpayer, Year, Source) = Amount
-    "the part of the value of the lessee's buildings or improvements from the source that represents rent, such as improvements made in lieu of rent (section 109)"
+    "the part of the value of the lessee's buildings or improvements from the source that represents rent, such as improvements made in lieu of rent"
+    cites 109
     asks "Did any part of the value of the lessee's improvements from {Source} in {Year} represent rent? How much." or "None"
     attested by Taxpayer
     otherwise $0

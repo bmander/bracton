@@ -648,6 +648,19 @@ impl Program {
         out
     }
 
+    /// Each declaration of the main file whose gloss ends with a citation, and the citation: a
+    /// `cites` line says that, as a link.
+    pub fn glosses_citing(&self) -> Vec<(&Decl, &str)> {
+        let main = self.main();
+        let decls = self.terms.values().chain(self.facts.values()).chain(self.judgments.values());
+        let mut out: Vec<(&Decl, &str)> = decls
+            .filter(|d| d.where_.path.as_deref() == main.path.as_ref())
+            .filter_map(|d| cite::gloss_cites(&d.gloss).map(|c| (d, c)))
+            .collect();
+        out.sort_by_key(|(d, _)| d.where_.line);
+        out
+    }
+
     /// Where the place one of a file's labels names is published, or "" where nothing says.
     pub fn published(&self, ruleset: usize, label: &str) -> String {
         self.label_place(ruleset, label).map(|p| p.url()).unwrap_or_default()

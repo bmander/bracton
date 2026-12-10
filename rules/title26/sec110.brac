@@ -70,55 +70,70 @@ types Taxpayer: party, Lessor: party, Year: number, Amount: USD, Day: date,
 # ---- what the taxpayer states
 
 fact allowance_form_110(Taxpayer, Year, Source) = AllowanceForm
-    "the :other income item from the source is an amount received by the taxpayer as lessee from a lessor in cash or treated as a rent reduction (section 110(a))"
+    "the :other income item from the source is an amount received by the taxpayer as lessee from a lessor in cash or treated as a rent reduction"
+    cites 110(a)
     asks "Was what {Taxpayer} received in {Year} from {Source} a construction allowance received by a lessee from a lessor, in cash or as a rent reduction?" or "No"
     attested by Taxpayer
 fact lease_entered_110(Taxpayer, Source) = Day
-    "the day the lease (or other agreement for occupancy or use) was entered into (Pub. L. 105-34, section 1213(e))"
+    "the day the lease (or other agreement for occupancy or use) was entered into"
+    cites PL105-34 1213(e)
     asks "When was the lease for {Source} entered into?"
     attested by Taxpayer
 fact retail_space_use_110(Taxpayer, Source) = RetailSale
-    "the real property leased, occupied, or otherwise used under the lease is used by the lessee in its trade or business of selling tangible personal property or services to the general public (section 110(c)(3))"
+    "the real property leased, occupied, or otherwise used under the lease is used by the lessee in its trade or business of selling tangible personal property or services to the general public"
+    cites 110(c)(3)
     asks "Is the leased real property for {Source} used in {Taxpayer's} trade or business of selling tangible personal property or services to the general public? Which?" or "No"
     attested by Taxpayer
 fact lease_term_years_110(Taxpayer, Source) = Years: number
-    "the term of the lease (or other agreement for occupancy or use), in years, as determined under the rules of section 168(i)(3) (section 110(c)(2))"
+    "the term of the lease (or other agreement for occupancy or use), in years, as determined under the rules of section 168(i)(3)"
+    cites 110(c)(2)
     asks "What is the term of the lease for {Source}, in years (as determined under section 168(i)(3))?"
     attested by Taxpayer
     defined in 168(i)(3)
 fact nonresidential_real_property_110(Taxpayer, Source)
-    "the property constructed or improved is nonresidential real property that is part of, or otherwise present at, the retail space (section 110(c)(1))"
+    "the property constructed or improved is nonresidential real property that is part of, or otherwise present at, the retail space"
+    cites 110(c)(1)
     asks "Is the property constructed or improved for {Source} nonresidential real property that is part of, or otherwise present at, the retail space?" or "No"
     attested by Taxpayer
     defined in 168(e)(2)(B)
 fact reverts_to_lessor_110(Taxpayer, Source)
-    "the property constructed or improved reverts to the lessor at the termination of the lease (section 110(c)(1))"
+    "the property constructed or improved reverts to the lessor at the termination of the lease"
+    cites 110(c)(1)
     asks "Does the constructed or improved property for {Source} revert to the lessor at the termination of the lease?" or "No"
     attested by Taxpayer
 fact for_business_construction_110(Taxpayer, Year, Source)
-    "the amount from the source was received for the purpose of the lessee's constructing or improving the qualified long-term real property for use in the lessee's trade or business at the retail space (section 110(a)(2))"
+    "the amount from the source was received for the purpose of the lessee's constructing or improving the qualified long-term real property for use in the lessee's trade or business at the retail space"
+    cites 110(a)(2)
     asks "Was the allowance from {Source} in {Year} received for constructing or improving that property for use in {Taxpayer's} trade or business at the retail space?" or "No"
     attested by Taxpayer
 fact amount_expended_110(Taxpayer, Year, Source) = Amount
-    "the amount expended by the lessee for constructing or improving the qualified long-term real property for use in the lessee's trade or business at the retail space (section 110(a))"
+    "the amount expended by the lessee for constructing or improving the qualified long-term real property for use in the lessee's trade or business at the retail space"
+    cites 110(a)
     asks "How much did {Taxpayer} expend for constructing or improving that property for {Source} in {Year}?" or "None"
     attested by Taxpayer
 fact lease_lessor_110(Taxpayer, Lessor, Source)
-    "the lessor of the retail space under the lease, for subsection (b) consistent treatment and subsection (d) information reporting (section 110(b), (d))"
+    "the lessor of the retail space under the lease, for subsection (b) consistent treatment and subsection (d) information reporting"
+    cites 110(b)
+    cites 110(d)
     attested by Taxpayer or Lessor
 
 # ---- what the section works out
 
 term retail_space_110(Taxpayer, Source)
-    "real property leased, occupied, or otherwise used by the lessee in its trade or business of selling tangible personal property or services to the general public (section 110(c)(3))"
+    "real property leased, occupied, or otherwise used by the lessee in its trade or business of selling tangible personal property or services to the general public"
+    cites 110(c)(3)
 term short_term_lease_110(Taxpayer, Source)
-    "a lease (or other agreement for occupancy or use) of retail space for 15 years or less (section 110(c)(2))"
+    "a lease (or other agreement for occupancy or use) of retail space for 15 years or less"
+    cites 110(c)(2)
 term qualified_long_term_real_property_110(Taxpayer, Source)
-    "nonresidential real property which is part of, or otherwise present at, the retail space and which reverts to the lessor at the termination of the lease (section 110(c)(1))"
+    "nonresidential real property which is part of, or otherwise present at, the retail space and which reverts to the lessor at the termination of the lease"
+    cites 110(c)(1)
 term lessor_nonresidential_real_property_110(Lessor, Taxpayer, Year, Source)
-    "qualified long-term real property constructed or improved in connection with an amount excluded from the lessee's income under section 110(a), treated as nonresidential real property of the lessor (section 110(b))"
+    "qualified long-term real property constructed or improved in connection with an amount excluded from the lessee's income under section 110(a), treated as nonresidential real property of the lessor"
+    cites 110(b)
 term information_required_110(Taxpayer, Year, Source)
-    "party required under regulations to furnish information to the Secretary concerning the construction allowance and expenditures (section 110(d))"
+    "party required under regulations to furnish information to the Secretary concerning the construction allowance and expenditures"
+    cites 110(d)
 
 # ---- (c): definitions
 

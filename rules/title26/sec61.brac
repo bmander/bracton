@@ -103,9 +103,12 @@ stub excluded_by(Taxpayer, Year, Item, Source, Section) = Amount
     "the part of the item that a section of this subtitle not yet encoded excludes from gross income or does not recognize, the section named as :sec112, :sec121, :sec72, :sec1001c and so on: the rest of part III (sections 112 to 140), section 72's exclusion of part of an annuity, section 1001(c)'s nonrecognition and the like; not sections 101 to 111, which are encoded, and not what sections 911, 931 and 933 exclude, which is stated as excluded_911_931_933"
     asks "Of the {Item} {Taxpayer} received in {Year} from {Source}, does the tax law exclude any from gross income, or not recognize it, under a section other than 101 to 111 (section 112 to 140 of part III, section 72 for an annuity, section 121 for a home, and the like)? Each section, and how much. Not what sections 911, 931 and 933 exclude for income earned abroad."
 stub cost_of_goods_sold(Taxpayer, Year, Business) = Amount
-    "the cost of goods sold in the business, with its returns and allowances, for the taxable year (Treas. Reg. 1.61-3(a))"
+    "the cost of goods sold in the business, with its returns and allowances, for the taxable year"
+    cites CFR26 1.61-3(a)
 stub adjusted_basis(Taxpayer, Year, Property) = Amount
-    "the adjusted basis of the property, for determining the gain on its sale or other disposition (sections 1001(a) and 1011)"
+    "the adjusted basis of the property, for determining the gain on its sale or other disposition"
+    cites 1001(a)
+    cites 1011
 stub included_by(Taxpayer, Year, Section) = Amount
     "an amount a section of part II (sections 71 to 91) not yet encoded includes in gross income by a computation of its own, that no item states, the section named as :sec72, :sec79, :sec83, :sec87 and so on; not sections 85 and 86, which are encoded"
     asks "In {Year}, does a section of part II of the income tax other than 85 and 86 (section 72 for an annuity, 79 for group-term life insurance, 83 for property received for services, and the like) include an amount in {Taxpayer's} gross income that no item of income states? Each section, and how much."
@@ -120,7 +123,8 @@ fact gross_receipts(Taxpayer, Year, Business) = Amount "the gross receipts of a 
     asks "In {Year}, did {Taxpayer} carry on a business? Each business, and its gross receipts for the year."
     attested by Taxpayer
 fact amount_realized(Taxpayer, Year, Property) = Amount
-    "what the sale or other disposition of the property during the taxable year realized: the money received and the fair market value of property received (section 1001(b))"
+    "what the sale or other disposition of the property during the taxable year realized: the money received and the fair market value of property received"
+    cites 1001(b)
     asks "In {Year}, did {Taxpayer} sell or otherwise dispose of property? Each, and what it realized: the money received, and the fair market value of any property received."
     attested by Taxpayer
     defined in 1001(b)
@@ -137,7 +141,8 @@ fact modified_for_11051(Taxpayer, Instrument)
 
 # ---- what the section works out
 
-term gross_income(Taxpayer, Year) = Amount "gross income for the taxable year (section 61)"
+term gross_income(Taxpayer, Year) = Amount "gross income for the taxable year"
+    cites 61
 term income_year_61(Taxpayer, Year)
     "the taxpayer received, during the taxable year, something gross income is worked out from: what a paragraph of subsection (a) names, or something a section of part II includes"
 term included_otherwise_61(Taxpayer, Year) = Amount

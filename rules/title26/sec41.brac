@@ -49,7 +49,8 @@ types Taxpayer: party, Year: number, Amount: USD, Kind: one of (:ordinary, :cons
     Index: number, From: number, To: number, Fraction: number, Rate: number, Cap: USD
 
 fact research_wages_41(Taxpayer, Year, Component) = Amount
-    "wages paid or incurred in the taxable year to employees for services engaging in, or directly supervising or supporting, research on a business component, in carrying on a trade or business (in-house research expenses, subsection (b)(2)(A)(i))"
+    "wages paid or incurred in the taxable year to employees for services engaging in, or directly supervising or supporting, research on a business component, in carrying on a trade or business (in-house research expenses)"
+    cites 41(b)(2)(A)(i)
     attested by Taxpayer
     defined in 41(b)(2)(B)
     otherwise $0
@@ -86,7 +87,8 @@ judgment excluded_research_41(Taxpayer, Component)
     open to :secretary
     settled by :court
 
-fact gross_receipts_41(Taxpayer, Year) = Amount "gross receipts for the taxable year, less returns and allowances (subsection (c)(6))"
+fact gross_receipts_41(Taxpayer, Year) = Amount "gross receipts for the taxable year, less returns and allowances"
+    cites 41(c)(6)
     attested by Taxpayer
 fact first_year_both_41(Taxpayer) = Year "the first taxable year in which the taxpayer had both gross receipts and qualified research expenses"
     attested by Taxpayer
@@ -396,7 +398,8 @@ rule cap "the cap for the year"
         Y >= 2016
         Cap = latest of payroll_cap_41(From) by From where From <= Y
 
-term qualified_small_business_41(Taxpayer, Year) "a qualified small business for the taxable year (subsection (h)(3))"
+term qualified_small_business_41(Taxpayer, Year) "a qualified small business for the taxable year"
+    cites 41(h)(3)
 term may_elect_41(Taxpayer, Year) "a qualified small business that may make the election of (h) for the taxable year"
 
 rule 41(h)(3)(A) "a qualified small business: gross receipts under $5,000,000 for the year, and none before the 5 years ending with it"

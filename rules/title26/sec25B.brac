@@ -71,11 +71,13 @@ fact agi_increase_without_911_931_933(Taxpayer, Year) = Amount
     defined in 911, 931, 933
     otherwise $0
 fact retirement_contribution_25B(Taxpayer, Person, Year, Contribution) = Amount
-    "what the person put in for the taxable year: qualified retirement contributions as section 219(e) defines them (:sec219e); elective deferrals as section 402(g)(3) defines them (:sec402g3); elective deferrals of compensation under an eligible deferred compensation plan (section 457(b)) of an eligible employer described in section 457(e)(1)(A) (:sec457b); voluntary employee contributions to a qualified retirement plan as section 4974(c) defines one (:sec4974c)"
+    "what the person put in for the taxable year: qualified retirement contributions as section 219(e) defines them (:sec219e); elective deferrals as section 402(g)(3) defines them (:sec402g3); elective deferrals of compensation under an eligible deferred compensation plan of an eligible employer described in section 457(e)(1)(A) (:sec457b); voluntary employee contributions to a qualified retirement plan as section 4974(c) defines one (:sec4974c)"
+    cites 457(b)
     attested by Taxpayer
     defined in 219(e), 402(g)(3), 457(b), 4974(c)
 fact able_contribution_25B(Taxpayer, Person, Year, Day) = Amount
-    "what the person contributed on the day, in the taxable year, to the ABLE account (section 529A) of which the person is the designated beneficiary"
+    "what the person contributed on the day, in the taxable year, to the ABLE account of which the person is the designated beneficiary"
+    cites 529A
     attested by Taxpayer
 fact retirement_distribution_25B(Taxpayer, Person, Year, Part, Kind) = Amount
     "distributions the person received from any entity of a type to which contributions under section 25B(d)(1) may be made: during the taxable year (:in_year), or after it and before the due date, with extensions, for filing its return (:after_year). By kind: the portion not includible in gross income by reason of a trustee-to-trustee transfer or a rollover distribution (:rollover); one referred to in section 72(p), 401(k)(8), 401(m)(6), 402(g)(2), 404(k) or 408(d)(4) (:sec72p and so on); one to which section 408A(d)(3) applies (:sec408Ad3); any other (:other)"

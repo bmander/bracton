@@ -624,11 +624,12 @@ rule tax-at-rates "each bracket's percentage of the part of the amount over wher
 # ---- (h): the maximum capital gains rate
 
 fact net_capital_gain_1222(Taxpayer, Year) = Amount
-    "net capital gain (section 1222(11)), before paragraph (11) adds dividends to it"
+    "net capital gain, before paragraph (11) adds dividends to it"
+    cites 1222(11)
     attested by Taxpayer
     defined in 1222(11)
     otherwise $0
-fact qualified_dividend_income(Taxpayer, Year) = Amount "qualified dividend income (paragraph (11))"
+fact qualified_dividend_income(Taxpayer, Year) = Amount "qualified dividend income"
     attested by Taxpayer
     defined in 1(h)(11)
     otherwise $0
@@ -641,11 +642,11 @@ fact gain_from_depreciation(Taxpayer, Year) = Amount
     attested by Taxpayer
     defined in 1(h)(6)(A)(i), 1250(b)(1)
     otherwise $0
-fact collectibles_gain(Taxpayer, Year) = Amount "collectibles gain (paragraph (5))"
+fact collectibles_gain(Taxpayer, Year) = Amount "collectibles gain"
     attested by Taxpayer
     defined in 1(h)(5)
     otherwise $0
-fact collectibles_loss(Taxpayer, Year) = Amount "collectibles loss (paragraph (5))"
+fact collectibles_loss(Taxpayer, Year) = Amount "collectibles loss"
     attested by Taxpayer
     defined in 1(h)(5)
     otherwise $0
@@ -658,7 +659,8 @@ fact gain_excluded_1202(Taxpayer, Year) = Amount "the gain section 1202 excludes
     attested by Taxpayer
     defined in 1202
     otherwise $0
-fact net_short_term_capital_loss(Taxpayer, Year) = Amount "net short-term capital loss (section 1222(6))"
+fact net_short_term_capital_loss(Taxpayer, Year) = Amount "net short-term capital loss"
+    cites 1222(6)
     attested by Taxpayer
     defined in 1222(6)
     otherwise $0
@@ -947,7 +949,7 @@ fact support(Child, Year) = Amount
 fact parent_alive_at_close(Child, Year) "either parent is alive at the close of the taxable year"
     attested by Child
 fact income_not_from_earnings(Child, Year) = Amount
-    "the portion of adjusted gross income not attributable to earned income; what a qualified disability trust distributes counts as earned (paragraph (4)(C))"
+    "the portion of adjusted gross income not attributable to earned income; what a qualified disability trust distributes counts as earned"
     attested by Child
     defined in 1(g)(4)(A)(i), 1(g)(4)(C)
 fact deductions_against_it(Child, Year) = Amount
@@ -969,7 +971,8 @@ fact elects_for(Parent, Child, Year) "the parent elects to claim the child's inc
     attested by Parent
 
 fact elects_repeal_for(Child, Year)
-    "elects that the repeal of paragraph (j)(4) apply to a taxable year beginning in 2018 or 2019 (Pub. L. 116-94, div. O, section 501(c)(3), noted on page 37)"
+    "elects that the repeal of paragraph (j)(4) apply to a taxable year beginning in 2018 or 2019"
+    cites PL116-94 501(c)(3)
     attested by Child
 
 term age_at_close(Person, Year) = Age: number "the age attained before the close of the taxable year"

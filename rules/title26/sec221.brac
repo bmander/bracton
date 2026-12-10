@@ -95,7 +95,8 @@ fact owed_to_related_221(Taxpayer, Loan)
     attested by Taxpayer
     defined in 267(b), 707(b)(1)
 fact employer_plan_loan_221(Taxpayer, Loan)
-    "the loan is a loan under a qualified employer plan (section 72(p)(4)), such as a 401(k) plan, or under a contract referred to in section 72(p)(5)"
+    "the loan is a loan under a qualified employer plan, such as a 401(k) plan, or under a contract referred to in section 72(p)(5)"
+    cites 72(p)(4)
     asks "Is {Loan} a loan from a retirement plan of an employer, or from an annuity or endowment contract under such a plan?" or "No"
     attested by Taxpayer
     defined in 72(p)(4), 72(p)(5)
@@ -106,7 +107,8 @@ fact interest_deductible_elsewhere_221(Taxpayer, Year, Loan) = Amount
     defined in 162, 163
     otherwise $0
 fact employer_paid_127_221(Taxpayer, Year, Loan) = Amount
-    "of the interest paid on the loan during the taxable year, the part the taxpayer's employer paid that section 127 excludes from gross income, as a payment of principal or interest on a qualified education loan under an educational assistance program (section 127(c)(1)(B), payments made after March 27, 2020)"
+    "of the interest paid on the loan during the taxable year, the part the taxpayer's employer paid that section 127 excludes from gross income, as a payment of principal or interest on a qualified education loan under an educational assistance program (payments made after March 27, 2020)"
+    cites 127(c)(1)(B)
     asks "Of the interest on {Loan} in {Year}, how much did {Taxpayer's} employer pay under an educational assistance program, left out of wages?" or "Nothing"
     attested by Taxpayer
     defined in 127(c)(1)(B)
@@ -134,7 +136,8 @@ term magi_221(Taxpayer, Year) = Amount "modified adjusted gross income, as subse
 term return_221(Taxpayer, Year) = Return "a joint return, or any other"
 term threshold_221(Year, Return) = Amount
     "the amount of modified adjusted gross income over which (b)(2) reduces the deduction, for the year: $50,000 or $100,000, as (f) adjusts it"
-term deduction_221(Taxpayer, Year) = Amount "the deduction section 221 allows, for interest on education loans (section 62(a)(17))"
+term deduction_221(Taxpayer, Year) = Amount "the deduction section 221 allows, for interest on education loans"
+    cites 62(a)(17)
 
 # ---- (a) and (d)(1): interest on a qualified education loan
 

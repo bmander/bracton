@@ -74,7 +74,8 @@ types Taxpayer: party, Student: party, Person: party, Year: number, Amount: USD,
 # ---- what this section takes from the taxpayer, and from sections not yet encoded
 
 fact expenses_paid_25A(Taxpayer, Student, Period, Year, Kind) = Amount
-    "paid by the taxpayer during the taxable year for the student's education at an eligible educational institution (subsection (f)(2)) in the academic period, by kind: :tuition_and_fees, the tuition and fees required for the student's enrollment or attendance there for courses of instruction; :course_materials, course materials; and, of those tuition and fees, :nonacademic, student activity fees, athletic fees, insurance expenses and other expenses unrelated to the academic course of instruction; :hobby_course, those for any course or other education involving sports, games or hobbies that is not part of the student's degree program; :job_skills_course, of those, for a course taken to acquire or improve the student's job skills; :deducted_elsewhere, those for which a deduction is allowed under another provision of chapter 1"
+    "paid by the taxpayer during the taxable year for the student's education at an eligible educational institution in the academic period, by kind: :tuition_and_fees, the tuition and fees required for the student's enrollment or attendance there for courses of instruction; :course_materials, course materials; and, of those tuition and fees, :nonacademic, student activity fees, athletic fees, insurance expenses and other expenses unrelated to the academic course of instruction; :hobby_course, those for any course or other education involving sports, games or hobbies that is not part of the student's degree program; :job_skills_course, of those, for a course taken to acquire or improve the student's job skills; :deducted_elsewhere, those for which a deduction is allowed under another provision of chapter 1"
+    cites 25A(f)(2)
     attested by Taxpayer
 fact academic_period_begins(Taxpayer, Student, Period) = Day "the day an academic period of the student's education begins"
     attested by Taxpayer
@@ -92,7 +93,8 @@ fact elects_american_opportunity(Taxpayer, Student, Year)
     "the taxpayer elects to have the section apply with respect to the student for the American Opportunity Tax Credit for the taxable year"
     attested by Taxpayer
 fact elects_out_25A(Taxpayer, Student, Year)
-    "the taxpayer elects not to have the section apply with respect to the student's qualified tuition and related expenses for the taxable year (subsection (e))"
+    "the taxpayer elects not to have the section apply with respect to the student's qualified tuition and related expenses for the taxable year"
+    cites 25A(e)
     attested by Taxpayer
 fact completed_four_years(Taxpayer, Student, Year)
     "before the beginning of the taxable year the student has completed the first 4 years of postsecondary education at an eligible educational institution"

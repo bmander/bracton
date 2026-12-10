@@ -64,6 +64,19 @@ pub struct Address {
     pub path: Vec<String>,
 }
 
+/// The citation a gloss ends with, in parentheses, as "net short-term capital loss (section
+/// 1222(6))": where the law says it, which a `cites` line says as a link. Only places, none of the
+/// gloss's own words, as "(RCW 82.04.4284)" or "(section 105(a) and (e))".
+pub fn gloss_cites(gloss: &str) -> Option<&str> {
+    static R: OnceLock<Regex> = OnceLock::new();
+    const NAMED: &str = r"(?:RCW|sections?|subsections?|paragraphs?|IRC sec\.|26 U\.S\.C\. Sec\.|Pub\. L\.|Treas\. Reg\.|WAC|SMC)";
+    const PLACE: &str = r"[0-9A-Za-z.()\-–]+";
+    let pattern = format!(r"\(({n} {p}(?:(?:, |; | and | or | through ){p})*(?:(?:, |; ){n} {p}(?:(?:, | and | or | through ){p})*)*)\)\.?$",
+                          n = NAMED, p = PLACE);
+    let r = regex(&R, &pattern);
+    r.captures(gloss.trim_end()).map(|m| m.get(1).unwrap().as_str())
+}
+
 fn regex(cell: &'static OnceLock<Regex>, pattern: &str) -> &'static Regex {
     cell.get_or_init(|| Regex::new(pattern).unwrap())
 }

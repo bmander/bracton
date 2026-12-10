@@ -79,46 +79,58 @@ types Lease: party, Year: number, Amount: USD, Days: number, Years: number, Rate
 # ---- what the lessee or public lessor states
 
 fact let_cash_rent(Lease, Year) = Amount
-    "annual cash rental payments due to or for the benefit of the lessor under the lease or agreement, including sublessee rents (RCW 82.29A.020(2)(c))"
+    "annual cash rental payments due to or for the benefit of the lessor under the lease or agreement, including sublessee rents"
+    cites 82.29A.020(2)(c)
     asks "What was the annual cash rent payable for {Lease} in {Year}?" or "None"
     attested by Lease
 fact let_protection_expenditures(Lease, Year) = Amount
-    "lessee expenditures for protection of the lessor's interest required by the lease (RCW 82.29A.020(2)(c))"
+    "lessee expenditures for protection of the lessor's interest required by the lease"
+    cites 82.29A.020(2)(c)
     asks "How much required expenditure for protecting the lessor's interest was incurred for {Lease} in {Year}?" or "None"
     attested by Lease
     otherwise $0
 fact let_improvements_cost(Lease, Year) = Amount
-    "lessee expenditure for improvements that become the property of the lessor (RCW 82.29A.020(2)(c), (e))"
+    "lessee expenditure for improvements that become the property of the lessor"
+    cites 82.29A.020(2)(c)
+    cites 82.29A.020(2)(e)
     asks "What lessee improvement expenditure vesting in the lessor applies to {Lease} in {Year}?" or "None"
     attested by Lease
 fact let_improvement_useful_life_years(Lease, Year) = Years
-    "useful life in years of the lessee improvements included in contract rent (RCW 82.29A.020(2)(e))"
+    "useful life in years of the lessee improvements included in contract rent"
+    cites 82.29A.020(2)(e)
     asks "What is the useful life (in years) of the improvements for {Lease} in {Year}?" or "1"
     attested by Lease
 fact let_remaining_lease_term_years(Lease, Year) = Years
-    "remaining term of the lease or agreement in years when improvements are made (RCW 82.29A.020(2)(e))"
+    "remaining term of the lease or agreement in years when improvements are made"
+    cites 82.29A.020(2)(e)
     asks "What is the remaining lease term (in years) for {Lease} in {Year}?" or "1"
     attested by Lease
 fact let_excluded_expenditures(Lease, Year) = Amount
-    "expenditures excluded from contract rent (lessor-reimbursed, casualty repair/insurance, government-mandated post-execution alterations, or improvements taxed as personal property) (RCW 82.29A.020(2)(d))"
+    "expenditures excluded from contract rent (lessor-reimbursed, casualty repair/insurance, government-mandated post-execution alterations, or improvements taxed as personal property)"
+    cites 82.29A.020(2)(d)
     asks "How much of the stated contract payments is excluded under RCW 82.29A.020(2)(d) for {Lease} in {Year}?" or "None"
     attested by Lease
     otherwise $0
 fact let_hanford_sublease(Lease, Year)
-    "lands on the Hanford reservation subleased by the Department of Ecology, where taxable rent is cash rent only (RCW 82.29A.020(2)(b))"
+    "lands on the Hanford reservation subleased by the Department of Ecology, where taxable rent is cash rent only"
+    cites 82.29A.020(2)(b)
     asks "Is {Lease} a Hanford reservation sublease from the Department of Ecology in {Year}?" or "No"
     attested by Lease
 fact let_dor_established_rent(Lease, Year) = Amount
-    "taxable rent established by the Department of Revenue based on comparable rentals or fair rate of return (RCW 82.29A.020(2)(a), (g))"
+    "taxable rent established by the Department of Revenue based on comparable rentals or fair rate of return"
+    cites 82.29A.020(2)(a)
+    cites 82.29A.020(2)(g)
     asks "Has the Department of Revenue established a fair-market taxable rent under RCW 82.29A.020(2)(g) for {Lease} in {Year}?" or "None"
     attested by Lease
 
 fact let_continuous_days(Lease, Year) = Days
-    "continuous period of use or possession in days, aggregating successive leases or renewals (RCW 82.29A.130(9))"
+    "continuous period of use or possession in days, aggregating successive leases or renewals"
+    cites 82.29A.130(9)
     asks "How many continuous days of use or possession did {Lease} grant in {Year}?" or "365"
     attested by Lease
 fact let_indian_trust_land(Lease, Year)
-    "leasehold interest in real property of an Indian or Indian tribe held in U.S. trust or subject to restriction against alienation (RCW 82.29A.130(7))"
+    "leasehold interest in real property of an Indian or Indian tribe held in U.S. trust or subject to restriction against alienation"
+    cites 82.29A.130(7)
     asks "Is {Lease} on Indian trust or restricted-alienation land in {Year}?" or "No"
     attested by Lease
 fact let_fair_market_rental(Lease, Year) = Amount
@@ -126,7 +138,8 @@ fact let_fair_market_rental(Lease, Year) = Amount
     asks "What is the fair market rental value of the Indian trust property for {Lease} in {Year}?" or "None"
     attested by Lease
 fact let_public_lands_affordable_housing(Lease, Year)
-    "leasehold in public lands committed 100 percent to permanently affordable housing for low- and moderate-income households (RCW 82.29A.139(1)(a))"
+    "leasehold in public lands committed 100 percent to permanently affordable housing for low- and moderate-income households"
+    cites 82.29A.139(1)(a)
     asks "Is {Lease} on public lands committed 100% to permanently affordable housing in {Year}?" or "No"
     attested by Lease
 fact let_lease_term_years(Lease, Year) = Years
@@ -150,15 +163,19 @@ fact let_city_rate(Lease, Year) = Rate
     otherwise 0%
 
 fact let_product_lease(Lease, Year)
-    "lease for agricultural or marine product production (excluding cannabis) paid as a stated percentage of production or sale proceeds (RCW 82.29A.020(3), 82.29A.120(1)(a)(ii))"
+    "lease for agricultural or marine product production (excluding cannabis) paid as a stated percentage of production or sale proceeds"
+    cites 82.29A.020(3)
+    cites 82.29A.120(1)(a)(ii)
     asks "Is {Lease} a qualifying agricultural or marine product lease in {Year}?" or "No"
     attested by Lease
 fact let_senior_exemption_reduction_pct(Lease, Year) = Rate
-    "percentage reduction in property tax the lessee would receive under RCW 84.36.381 if the property were privately owned (RCW 82.29A.120(1)(a)(i))"
+    "percentage reduction in property tax the lessee would receive under RCW 84.36.381 if the property were privately owned"
+    cites 82.29A.120(1)(a)(i)
     asks "If {Lease}'s lessee qualifies under RCW 84.36.381, what percentage property tax reduction would apply in {Year}?" or "None"
     attested by Lease
 fact let_state_university_parcel(Lease, Year)
-    "leasehold interest in real property owned by a Washington state university under RCW 28B.10.016 (RCW 82.29A.120(1)(b))"
+    "leasehold interest in real property owned by a Washington state university under RCW 28B.10.016"
+    cites 82.29A.120(1)(b)
     asks "Is {Lease} in real property owned by a Washington state university in {Year}?" or "No"
     attested by Lease
 fact let_parcel_market_value(Lease, Year) = Amount
@@ -166,44 +183,58 @@ fact let_parcel_market_value(Lease, Year) = Amount
     asks "What was the market value of the state university tax parcel for {Lease} in {Year}?" or "None"
     attested by Lease
 fact let_consolidated_levy_per_1000(Lease, Year) = Rate
-    "consolidated property tax levy rate (dollars per $1,000 of assessed value) for the parcel's tax code area (RCW 82.29A.120(1)(b)(iii)(B))"
+    "consolidated property tax levy rate (dollars per $1,000 of assessed value) for the parcel's tax code area"
+    cites 82.29A.120(1)(b)(iii)(B)
     asks "What is the consolidated property tax levy rate (per $1,000) for {Lease}'s tax code area in {Year}?" or "None"
     attested by Lease
 
 # ---- what the chapter works out
 
 term let_annual_improvement_rent(Lease, Year) = Amount otherwise $0
-    "annual prorated portion of lessee improvements included in contract rent (RCW 82.29A.020(2)(e))"
+    "annual prorated portion of lessee improvements included in contract rent"
+    cites 82.29A.020(2)(e)
 term let_taxable_rent(Lease, Year) = Amount
-    "annual taxable rent on which leasehold excise tax is measured (RCW 82.29A.020(2))"
+    "annual taxable rent on which leasehold excise tax is measured"
+    cites 82.29A.020(2)
 term let_unconditional_exemption(LetExemptionKind)
     "whether a chapter 82.29A RCW exclusion or exemption applies unconditionally"
 term let_exempt(Lease, Year)
     "whether the leasehold interest is excluded or exempt from leasehold excise tax"
 term let_dated_exemption(LetExemptionKind, Day)
-    "whether a chapter 82.29A RCW exemption that ends on a date is in force (RCW 82.29A.130(22), (23), 82.29A.137)"
+    "whether a chapter 82.29A RCW exemption that ends on a date is in force"
+    cites 82.29A.130(22)
+    cites 82.29A.130(23)
+    cites 82.29A.137
 term let_gross_tax(Lease, Year) = Amount
     "combined 12.84% leasehold excise tax (12% base + 7% additional tax) before RCW 82.29A.120 credits"
 term let_senior_credit(Lease, Year) = Amount otherwise $0
-    "RCW 84.36.381 equivalent property tax exemption credit (RCW 82.29A.120(1)(a)(i))"
+    "RCW 84.36.381 equivalent property tax exemption credit"
+    cites 82.29A.120(1)(a)(i)
 term let_product_lease_credit(Lease, Year) = Amount otherwise $0
-    "33 percent product lease credit (RCW 82.29A.120(1)(a)(ii))"
+    "33 percent product lease credit"
+    cites 82.29A.120(1)(a)(ii)
 term let_university_property_tax_credit(Lease, Year) = Amount otherwise $0
-    "state university real property excess-over-property-tax credit through 2031 (RCW 82.29A.120(1)(b))"
+    "state university real property excess-over-property-tax credit through 2031"
+    cites 82.29A.120(1)(b)
 term let_total_credits(Lease, Year) = Amount
     "total allowable credits under RCW 82.29A.120"
 term wa_leasehold_excise_tax(Lease, Year) = Amount
     "net combined Washington state and local leasehold excise tax payable under chapter 82.29A RCW"
 term let_city_rate_eff(Lease, Year) = Rate
-    "effective city leasehold excise tax rate, capped at 4% (RCW 82.29A.040(1))"
+    "effective city leasehold excise tax rate, capped at 4%"
+    cites 82.29A.040(1)
 term let_county_rate_eff(Lease, Year) = Rate
-    "effective net county leasehold excise tax rate after crediting city tax, capped at 6% combined (RCW 82.29A.040(1))"
+    "effective net county leasehold excise tax rate after crediting city tax, capped at 6% combined"
+    cites 82.29A.040(1)
 term let_city_tax_share(Lease, Year) = Amount otherwise $0
-    "city portion of leasehold excise tax before RCW 82.29A.120 credits (RCW 82.29A.040(1))"
+    "city portion of leasehold excise tax before RCW 82.29A.120 credits"
+    cites 82.29A.040(1)
 term let_county_tax_share(Lease, Year) = Amount otherwise $0
-    "county portion of leasehold excise tax before RCW 82.29A.120 credits (RCW 82.29A.040(1))"
+    "county portion of leasehold excise tax before RCW 82.29A.120 credits"
+    cites 82.29A.040(1)
 term let_state_tax_share(Lease, Year) = Amount
-    "state portion of leasehold excise tax (12.84% less local credit, before RCW 82.29A.120 credits) (RCW 82.29A.030)"
+    "state portion of leasehold excise tax (12.84% less local credit, before RCW 82.29A.120 credits)"
+    cites 82.29A.030
 
 # ---- taxable rent (RCW 82.29A.020(2))
 

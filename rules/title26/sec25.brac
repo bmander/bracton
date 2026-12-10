@@ -101,7 +101,8 @@ types Taxpayer: party, Issuer: party, Lender: party, Person: party, Year: number
 # ---- what the issuing authority states
 
 fact mcc_program(Issuer, Program) = Elected
-    "a qualified mortgage credit certificate program, as (c)(2)(A) defines one, of a State or political subdivision having the authority to issue qualified mortgage bonds (section 143(a)(1)); the calendar year for which it was established and the authority elected under (c)(2)(A)(ii) not to issue private activity bonds"
+    "a qualified mortgage credit certificate program, as (c)(2)(A) defines one, of a State or political subdivision having the authority to issue qualified mortgage bonds; the calendar year for which it was established and the authority elected under (c)(2)(A)(ii) not to issue private activity bonds"
+    cites 143(a)(1)
     attested by Issuer
     defined in 25(c)(2)(A)
 fact mortgage_credit_certificate(Issuer, Taxpayer, Certificate, Program) = Day
@@ -140,14 +141,17 @@ fact ceiling_reduction_waived_25(Issuer, Program)
 # ---- what the taxpayer states
 
 fact certified_debt_incurred(Taxpayer, Certificate) = Day
-    "the day the taxpayer incurred the indebtedness the certificate specifies: to acquire the taxpayer's principal residence, or as a qualified home improvement loan or a qualified rehabilitation loan with respect to it (section 143(k)(4) and (5))"
+    "the day the taxpayer incurred the indebtedness the certificate specifies: to acquire the taxpayer's principal residence, or as a qualified home improvement loan or a qualified rehabilitation loan with respect to it"
+    cites 143(k)(4)
+    cites 143(k)(5)
     attested by Taxpayer
     defined in 143(k)(4), 143(k)(5)
 fact certified_interest(Taxpayer, Certificate, Year, Lender, From, To) = Amount
     "interest paid or accrued by the taxpayer during the taxable year, to the lender, on the remaining principal of the certified indebtedness amount, attributable to the days From through To"
     attested by Taxpayer or Lender
 fact ceased_principal_residence(Taxpayer, Certificate) = Day
-    "the day the residence to which the certificate relates ceased to be the taxpayer's principal residence (section 121)"
+    "the day the residence to which the certificate relates ceased to be the taxpayer's principal residence"
+    cites 121
     attested by Taxpayer
     defined in 121
 fact related_person_144(Taxpayer, Person, Year)
