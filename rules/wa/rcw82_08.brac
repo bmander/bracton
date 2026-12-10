@@ -32,10 +32,13 @@ public rcw82_08 "Washington retail sales tax and working families' tax credit: c
 #     request is at least $25 (excluding cannabis);
 #   - Working Families' Tax Credit (82.08.0206): refundable sales-and-use-tax credit for eligible
 #     low-income Washington residents (at least 183 days in WA or spouse of a WA resident, properly
-#     filed federal return with SSN or ITIN, otherwise EITC-eligible including married filing
-#     separately from 2023) using DOR's published 2022-2025 maximum credit amounts, federal EITC
-#     income ceilings, annual reduction percentages (ETA 3240.2026), and $50 minimum refund;
-#     2026+ inflation-adjusted tables marked unencoded.
+#     filed federal return with SSN or valid ITIN under (2)(a)(ii)(A), filing status allowing
+#     married filing separately from 2023 under (2)(a)(ii)(B), qualifying child or childless age
+#     25-64 test, IRC sec. 32(i) investment income caps, rebuttable sales/use tax presumption
+#     under (2)(a)(i)(C), and IRC sec. 32(k) / deceased / dependent / Form 2555 / NRA disqualifiers
+#     under (4)(a)(v)) using DOR's published 2022-2025 maximum credit amounts, federal EITC income
+#     ceilings, annual reduction percentages (ETA 3240.2026), and $50 minimum refund; 2026+
+#     inflation-adjusted tables marked unencoded.
 #
 # Not encoded: local retail sales taxes (chapter 82.14 RCW), complementary use tax (chapter 82.12
 # RCW), destination sourcing rules (82.32.730), specialized industry exemptions beyond the core
@@ -65,8 +68,9 @@ types Sale: party, Claimant: party, Day: date, Year: number, Amount: USD, Days: 
         :snap_food "eligible foods purchased with SNAP (food stamp) benefits (RCW 82.08.0297)"
     ),
     WftcFiling: one of (
-        :single_or_other "single, head of household, qualifying surviving spouse, or married filing separately",
-        :married_joint "married filing jointly"
+        :single_or_other "single, head of household, or qualifying surviving spouse",
+        :married_joint "married filing jointly",
+        :married_separate "married filing separately (eligible from 2023 under RCW 82.08.0206(2)(a)(ii)(B), or in 2022 if separated spouse under IRC sec. 32(d)(2)(B))"
     )
 
 # ---- what the buyer or seller states for retail sales tax
@@ -125,25 +129,65 @@ fact wftc_spouse_wa_resident(Claimant, Year)
     asks "Was {Claimant}'s spouse a Washington resident (183+ days) in {Year}?" or "No"
     attested by Claimant
 fact wftc_filed_federal_return(Claimant, Year)
-    "the claimant properly filed a federal income tax return for the tax year with a valid SSN or ITIN (RCW 82.08.0206(2)(a)(i)(B), (ii)(A))"
+    "the claimant properly filed a federal income tax return for the tax year with a valid SSN or ITIN for claimant, spouse if any, and qualifying children (RCW 82.08.0206(2)(a)(i)(B), (ii)(A))"
     asks "Did {Claimant} properly file a {Year} federal income tax return with a valid SSN or ITIN?" or "No"
     attested by Claimant
-fact wftc_eitc_eligible_status(Claimant, Year)
-    "the claimant meets federal EITC requirements (or would meet them except for ITIN or married-filing-separately status from 2023) and is not in an IRC sec. 32(k) disallowance period (RCW 82.08.0206(2)(a), (4)(a)(v))"
-    asks "Did {Claimant} meet federal EITC eligibility requirements (allowing ITIN, and MFS from 2023) for {Year}?" or "No"
+fact wftc_uses_itin(Claimant, Year)
+    "the claimant filed the federal income tax return using a valid ITIN in lieu of an SSN, with valid SSN or ITIN for spouse and qualifying children (RCW 82.08.0206(2)(a)(ii)(A))"
+    asks "Did {Claimant} file the {Year} federal return with a valid ITIN instead of an SSN?" or "No"
     attested by Claimant
-    defined in 82.08.0206(2)(a)
 fact wftc_filing_status(Claimant, Year) = WftcFiling
-    "whether the federal return was filed married filing jointly or single/head of household/married filing separately (RCW 82.08.0206(2)(c))"
-    asks "Did {Claimant} file married filing jointly or single/other for {Year}?"
+    "whether the federal return was filed married filing jointly, married filing separately, or single/head of household/qualifying surviving spouse (RCW 82.08.0206(2)(a)(ii)(B), (c))"
+    asks "What was {Claimant}'s federal filing status for {Year}?"
+    attested by Claimant
+fact wftc_separated_spouse_32d(Claimant, Year)
+    "a married-filing-separately claimant satisfied the federal separated-spouse rule under IRC sec. 32(d)(2)(B) (relevant for 2022 before Laws of 2024 c. 3)"
+    asks "For 2022, did {Claimant} meet the federal IRC sec. 32(d)(2)(B) separated-spouse rule?" or "No"
     attested by Claimant
 fact wftc_qualifying_children(Claimant, Year) = Count
     "number of qualifying children under IRC sec. 32 (with valid SSN or ITIN) for the tax year (RCW 82.08.0206(2)(f))"
     asks "How many qualifying children did {Claimant} have for {Year}?"
     attested by Claimant
+fact wftc_birth_date(Claimant) = Day
+    "the claimant's date of birth (for the age 25-64 test when claiming with no qualifying children under IRC sec. 32(c)(1)(A)(ii))"
+    asks "What is {Claimant}'s date of birth?"
+    attested by Claimant
+fact wftc_spouse_birth_date(Claimant) = Day
+    "the spouse's date of birth on a married filing jointly return (for the age 25-64 test with no qualifying children under IRC sec. 32(c)(1)(A)(ii))"
+    asks "What is {Claimant}'s spouse's date of birth?" or "None"
+    attested by Claimant
 fact wftc_earned_income(Claimant, Year) = Amount
     "earned income (or federal AGI if greater, for phaseout threshold comparison) for the tax year (RCW 82.08.0206(2)(b), (e))"
     asks "What was {Claimant}'s qualifying income (greater of earned income or federal AGI) for {Year}?"
+    attested by Claimant
+fact wftc_investment_income(Claimant, Year) = Amount
+    "disqualified investment income under IRC sec. 32(i) for the tax year (RCW 82.08.0206(2)(a)(i)(A))"
+    asks "How much investment income (interest, dividends, capital gains, net rents/royalties) did {Claimant} have in {Year}?" or "None"
+    attested by Claimant
+    otherwise $0
+fact wftc_deceased_claimant(Claimant, Year)
+    "the claim is made on behalf of a deceased individual, prohibited under RCW 82.08.0206(4)(a)(v)"
+    asks "Is this {Year} claim being made on behalf of a deceased individual?" or "No"
+    attested by Claimant
+fact wftc_irc32k_disallowed(Claimant, Year)
+    "the claimant is in an IRC sec. 32(k)(1) fraud/reckless disallowance period or ineligible under IRC sec. 32(k)(2) (RCW 82.08.0206(4)(a)(v))"
+    asks "Is {Claimant} in an IRC sec. 32(k) federal EITC disallowance period for {Year}?" or "No"
+    attested by Claimant
+fact wftc_claimed_as_dependent_or_qc(Claimant, Year)
+    "the claimant (or spouse on a joint return) is a qualifying child or dependent of another taxpayer (IRC sec. 32(c)(1)(A)(ii)(III), (B))"
+    asks "Could {Claimant} (or spouse) be claimed as a qualifying child or dependent of another taxpayer for {Year}?" or "No"
+    attested by Claimant
+fact wftc_claims_foreign_earned_income_exclusion(Claimant, Year)
+    "the claimant filed Form 2555 claiming the IRC sec. 911 foreign earned income exclusion (IRC sec. 32(c)(1)(C))"
+    asks "Did {Claimant} claim the IRC sec. 911 foreign earned income exclusion (Form 2555) for {Year}?" or "No"
+    attested by Claimant
+fact wftc_nonresident_alien_not_joint(Claimant, Year)
+    "the claimant was a nonresident alien for any part of the year and did not elect joint resident status under IRC sec. 6013(g) or (h) (IRC sec. 32(c)(1)(D))"
+    asks "Was {Claimant} a nonresident alien for any part of {Year} without a joint resident election?" or "No"
+    attested by Claimant
+fact wftc_no_sales_use_tax_paid(Claimant, Year)
+    "the rebuttable presumption that a Washington resident paid WA retail sales or use tax is rebutted (RCW 82.08.0206(2)(a)(i)(C))"
+    asks "Was the presumption that {Claimant} paid WA retail sales or use tax in {Year} rebutted?" or "No"
     attested by Claimant
 
 # ---- what the chapter works out
@@ -165,6 +209,18 @@ term wftc_child_bucket(Claimant, Year) = Count
     "qualifying children capped at 3 (0, 1, 2, or 3) for Working Families' Tax Credit schedules (RCW 82.08.0206(3)(a))"
 term wftc_wa_resident(Claimant, Year)
     "whether the claimant satisfies the 183-day Washington residency test (RCW 82.08.0206(2)(g))"
+term wftc_income_table_filing(Claimant, Year) = WftcFiling
+    "filing-status schedule (:married_joint or :single_or_other) for WFTC maximum qualifying income lookup"
+term wftc_filing_status_allowed(Claimant, Year)
+    "whether the claimant's federal filing status qualifies under RCW 82.08.0206(2)(a)(i)(A) or (ii)(B)"
+term wftc_person_qualified(Claimant, Year)
+    "whether the claimant has at least one qualifying child or satisfies the age 25-64 childless worker test under IRC sec. 32(c)(1)(A)"
+term wftc_max_investment_income(Year) = Amount
+    "federal EITC disqualified investment income limit under IRC sec. 32(i) for the tax year"
+term wftc_investment_income_ok(Claimant, Year)
+    "whether the claimant's investment income is within the IRC sec. 32(i) limit"
+term wftc_disqualified(Claimant, Year)
+    "whether a statutory disqualifier under RCW 82.08.0206(2)(a)(i)(C), (4)(a)(v), or IRC sec. 32(c)(1)(B)-(D) bars eligibility"
 term wftc_eligible(Claimant, Year)
     "whether the claimant is an eligible low-income person under RCW 82.08.0206(2)(a)"
 term wftc_max_credit(Year, Count) = Amount
@@ -399,22 +455,165 @@ rule 82.08.0206(2)(g)-spouse "spouse of a Washington resident qualifies as a Was
     when
         wftc_spouse_wa_resident(C, Y)
 
-rule 82.08.0206(2)(a)-eligible "eligible low-income person: WA resident, filed federal return, EITC-eligible status, from 2022"
+table 82.08.0206(2)(a)-max-investment-income "federal EITC disqualified investment income limit (IRC sec. 32(i), 2022-2025)" otherwise unencoded
+    cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    wftc_max_investment_income(Year) = Amount
+    row 2022 $10,300
+    row 2023 $11,000
+    row 2024 $11,600
+    row 2025 $11,950
+
+rule 82.08.0206(2)(c)-joint-schedule "married filing jointly uses the joint WFTC income schedule"
+    cites 82.08.0206(2)(c) """Individual"" means an individual or an individual and that individual's spouse if they file a federal joint income tax return."
+    wftc_income_table_filing(C, Y) = :married_joint
+    when
+        wftc_filing_status(C, Y) = :married_joint
+
+rule 82.08.0206(2)(c)-single-schedule "single, head of household, qualifying surviving spouse, and married filing separately use the single/other WFTC income schedule"
+    cites 82.08.0206(2)(a)(ii)(B) "The individual filed their federal income tax return for the prior federal tax year under the married filing separately status."
+    wftc_income_table_filing(C, Y) = :single_or_other
+    when
+        wftc_filing_status(C, Y) = Status
+        Status = one of (:single_or_other, :married_separate)
+
+rule 82.08.0206(2)(a)(i)-filing "single, head of household, qualifying surviving spouse, and married filing jointly satisfy filing status"
+    cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    wftc_filing_status_allowed(C, Y)
+    when
+        wftc_filing_status(C, Y) = Status
+        Status = one of (:single_or_other, :married_joint)
+
+rule 82.08.0206(2)(a)(ii)(B)-mfs-2023 "married filing separately qualifies from tax year 2023 without the federal separated-spouse restriction (Laws of 2024 c. 3)"
+    cites 82.08.0206(2)(a)(ii)(B) "The individual filed their federal income tax return for the prior federal tax year under the married filing separately status. For purposes of the refund provided in this section, the special rule for separated spouse under Title 26 U.S.C. Sec. 32(d)(2)(B) of the internal revenue code does not apply."
+    wftc_filing_status_allowed(C, Y)
+    when
+        wftc_filing_status(C, Y) = :married_separate
+        Y >= 2023
+
+rule 82.08.0206(2)(a)(i)-mfs-2022 "in 2022, married filing separately qualifies only if meeting federal IRC sec. 32(d)(2)(B) separated-spouse rule"
+    cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    wftc_filing_status_allowed(C, Y)
+    when
+        wftc_filing_status(C, Y) = :married_separate
+        Y = 2022
+        wftc_separated_spouse_32d(C, Y)
+
+rule 82.08.0206(2)(f)-with-child "claimant with one or more qualifying children (with valid SSN or ITIN) satisfies IRC sec. 32(c)(1)(A)(i)"
+    cites 82.08.0206(2)(f) """Qualifying child"" means a qualifying child as defined by Title 26 U.S.C. Sec. 32 of the internal revenue code, except the child may have a valid individual taxpayer identification number in lieu of a social security number."
+    wftc_person_qualified(C, Y)
+    when
+        wftc_qualifying_children(C, Y) = Kids
+        Kids >= 1
+
+rule 82.08.0206(2)(a)-age-self "childless claimant at least age 25 and under age 65 at close of tax year satisfies IRC sec. 32(c)(1)(A)(ii)"
+    cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    wftc_person_qualified(C, Y)
+    when
+        wftc_qualifying_children(C, Y) = 0
+        wftc_birth_date(C) = Born
+        Born <= day(Y - 25, 12, 31)
+        Born > day(Y - 65, 12, 31)
+
+rule 82.08.0206(2)(a)-age-spouse "childless married-filing-jointly couple where spouse is at least age 25 and under age 65 satisfies IRC sec. 32(c)(1)(A)(ii)"
+    cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    wftc_person_qualified(C, Y)
+    when
+        wftc_qualifying_children(C, Y) = 0
+        wftc_filing_status(C, Y) = :married_joint
+        wftc_spouse_birth_date(C) = SpouseBorn
+        SpouseBorn <= day(Y - 25, 12, 31)
+        SpouseBorn > day(Y - 65, 12, 31)
+
+rule 82.08.0206(2)(a)-inv-zero "no investment income always satisfies the IRC sec. 32(i) limit"
+    cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    wftc_investment_income_ok(C, Y)
+    when
+        wftc_earned_income(C, Y) = _
+        wftc_investment_income(C, Y) = Inv
+        Inv <= $0
+
+rule 82.08.0206(2)(a)-inv-limit "positive investment income at or below the annual IRC sec. 32(i) limit"
+    cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    wftc_investment_income_ok(C, Y)
+    when
+        wftc_earned_income(C, Y) = _
+        wftc_investment_income(C, Y) = Inv
+        Inv > $0
+        wftc_max_investment_income(Y) = MaxInv
+        Inv <= MaxInv
+
+rule 82.08.0206(4)(a)(v)-deceased "cannot claim WFTC on behalf of a deceased individual"
+    cites 82.08.0206(4)(a)(v) "A person may not claim a credit on behalf of a deceased individual."
+    wftc_disqualified(C, Y)
+    when
+        wftc_deceased_claimant(C, Y)
+
+rule 82.08.0206(4)(a)(v)-32k "ineligible during an IRC sec. 32(k)(1) or (2) federal EITC disallowance period"
+    cites 82.08.0206(4)(a)(v) "No individual may claim a credit under this section for any year in a disallowance period under Title 26 U.S.C. Sec. 32(k)(1) of the internal revenue code or for any year for which the individual is ineligible to claim the credit in Title 26 U.S.C. Sec. 32 of the internal revenue code by reason of Title 26 U.S.C. Sec. 32(k)(2) of the internal revenue code."
+    wftc_disqualified(C, Y)
+    when
+        wftc_irc32k_disallowed(C, Y)
+
+rule 82.08.0206(2)(a)(i)-dependent "ineligible if claimed as another taxpayer's qualifying child or dependent (IRC sec. 32(c)(1)(A)(ii)(III), (B))"
+    cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    wftc_disqualified(C, Y)
+    when
+        wftc_claimed_as_dependent_or_qc(C, Y)
+
+rule 82.08.0206(2)(a)(i)-911 "ineligible if claiming the IRC sec. 911 foreign earned income exclusion (IRC sec. 32(c)(1)(C))"
+    cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    wftc_disqualified(C, Y)
+    when
+        wftc_claims_foreign_earned_income_exclusion(C, Y)
+
+rule 82.08.0206(2)(a)(i)-nra "ineligible if nonresident alien for any part of year without joint resident election (IRC sec. 32(c)(1)(D))"
+    cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
+    wftc_disqualified(C, Y)
+    when
+        wftc_nonresident_alien_not_joint(C, Y)
+
+rule 82.08.0206(2)(a)(i)(C)-rebutted "ineligible if rebuttable presumption of paying WA retail sales or use tax is rebutted"
+    cites 82.08.0206(2)(a)(i)(C) "There is a rebuttable presumption that a person paid either retail sales tax under this chapter or use tax under chapter 82.12 RCW, or both, if they were a Washington resident during the year for which the credit is claimed."
+    wftc_disqualified(C, Y)
+    when
+        wftc_no_sales_use_tax_paid(C, Y)
+
+rule 82.08.0206(2)(a)(i)-eligible "eligible low-income person under RCW 82.08.0206(2)(a)(i) (SSN filer)"
     cites 82.08.0206(1) "for calendar years beginning on or after January 1, 2022"
+    cites 82.08.0206(2)(a)(i)(A) "Is eligible for the credit provided in Title 26 U.S.C. Sec. 32 of the internal revenue code"
     cites 82.08.0206(2)(a)(i)(B) "Properly files a federal income tax return for the prior federal tax year, and was a Washington resident during the year for which the credit is claimed"
+    cites 82.08.0206(2)(a)(i)(C) "There is a rebuttable presumption that a person paid either retail sales tax under this chapter or use tax under chapter 82.12 RCW, or both, if they were a Washington resident during the year for which the credit is claimed."
     wftc_eligible(C, Y)
     when
         wftc_wa_resident(C, Y)
         Y >= 2022
         wftc_filed_federal_return(C, Y)
-        wftc_eitc_eligible_status(C, Y)
+        not wftc_uses_itin(C, Y)
+        wftc_filing_status_allowed(C, Y)
+        wftc_person_qualified(C, Y)
+        wftc_investment_income_ok(C, Y)
+        not wftc_disqualified(C, Y)
+
+rule 82.08.0206(2)(a)(ii)-eligible "eligible low-income person under RCW 82.08.0206(2)(a)(ii)(A) (valid ITIN filer)"
+    cites 82.08.0206(1) "for calendar years beginning on or after January 1, 2022"
+    cites 82.08.0206(2)(a)(ii)(A) "The individual filed a federal income tax return for the prior federal tax year using a valid individual taxpayer identification number in lieu of a social security number, and the individual's spouse, if any, and all qualifying children, if any, have a valid individual taxpayer identification number or a social security number"
+    wftc_eligible(C, Y)
+    when
+        wftc_wa_resident(C, Y)
+        Y >= 2022
+        wftc_filed_federal_return(C, Y)
+        wftc_uses_itin(C, Y)
+        wftc_filing_status_allowed(C, Y)
+        wftc_person_qualified(C, Y)
+        wftc_investment_income_ok(C, Y)
+        not wftc_disqualified(C, Y)
 
 rule 82.08.0206(3)(a)-full "Working Families' Tax Credit: full maximum credit when income is at or below the reduced threshold"
     cites 82.08.0206(3)(a) "the working families' tax credit refund amount"
     wa_working_families_tax_credit(C, Y) = MaxCred
     when
         wftc_eligible(C, Y)
-        wftc_filing_status(C, Y) = Status
+        wftc_income_table_filing(C, Y) = Status
         wftc_child_bucket(C, Y) = Kids
         wftc_earned_income(C, Y) = Inc
         Inc > $0
@@ -430,7 +629,7 @@ rule 82.08.0206(3)(b)-phaseout "Working Families' Tax Credit: linearly reduced i
     wa_working_families_tax_credit(C, Y) = max($50, MaxCred - whole((Inc - (MaxInc - Span)) * (MaxCred / Span)))
     when
         wftc_eligible(C, Y)
-        wftc_filing_status(C, Y) = Status
+        wftc_income_table_filing(C, Y) = Status
         wftc_child_bucket(C, Y) = Kids
         wftc_earned_income(C, Y) = Inc
         wftc_max_credit(Y, Kids) = MaxCred
@@ -444,7 +643,7 @@ rule 82.08.0206(3)-over-limit "Working Families' Tax Credit: $0 when income is a
     wa_working_families_tax_credit(C, Y) = $0
     when
         wftc_eligible(C, Y)
-        wftc_filing_status(C, Y) = Status
+        wftc_income_table_filing(C, Y) = Status
         wftc_child_bucket(C, Y) = Kids
         wftc_earned_income(C, Y) = Inc
         wftc_max_income(Y, Status, Kids) = MaxInc

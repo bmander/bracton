@@ -45,15 +45,19 @@ expect wa_income_tax(couple, 2028) = $49,500
 # ---- Nonresident under 30-day domicile exception: prorated standard deduction (RCW 82A.04.010(8)(a)(i), .363)
 
 # Domiciled in WA, no WA abode, permanent abode outside WA all year, 20 days in WA -> nonresident
-# $1,000,000 WA-source / $2,000,000 AGI -> prorated std ded $500,000 -> taxable $500,000 -> tax $49,500
+# Employment $2,000,000 worked 100 of 200 days in WA -> $1,000,000 WA-source / $2,000,000 AGI
+# -> prorated std ded $500,000 -> taxable $500,000 -> tax $49,500
 event wa_taxpayer_kind(bob) = :natural_person on 2029-04-15 attested by bob
 event wa_domiciled(bob, 2028) on 2029-04-15 attested by bob
 event wa_abode_outside_state(bob, 2028) on 2029-04-15 attested by bob
 event wa_days_present(bob, 2028) = 20 on 2029-04-15 attested by bob
 event federal_agi(bob, 2028) = $2,000,000 on 2029-04-15 attested by bob
-event wa_nonresident_base_income(bob, 2028) = $1,000,000 on 2029-04-15 attested by bob
+event nr_employment_compensation(bob, 2028) = $2,000,000 on 2029-04-15 attested by bob
+event nr_wa_work_days(bob, 2028) = 100 on 2029-04-15 attested by bob
+event nr_total_work_days(bob, 2028) = 200 on 2029-04-15 attested by bob
 expect wa_individual_82a(bob)
 expect no wa_resident(bob, 2028)
+expect wa_nonresident_base_income(bob, 2028) = $1,000,000
 expect wa_standard_deduction(bob, 2028) = $500,000
 expect wa_income_tax(bob, 2028) = $49,500
 
@@ -98,14 +102,96 @@ expect no wa_individual_82a(cascade_llc)
 expect no wa_electing_pte(cascade_llc, 2028)
 expect wa_income_tax(cascade_llc, 2028) = $0
 
-# ---- Electing pass-through entity under RCW 82A.04.520: unencoded from 2028, $0 before 2028
+# ---- Electing pass-through entity under RCW 82A.04.520: 9.90% from 2028, $0 before 2028
 
+# Electing LP in 2028: $1,200,000 resident owners' share + $2,000,000 nonresident apportionable share
+# at 25% WA receipts factor ($500,000) + $300,000 nonresident WA real property share = $2,000,000
+# Tax = 9.90% * $2,000,000 = $198,000 (no $1M individual standard deduction); 2027 = $0
 event wa_taxpayer_kind(electing_lp) = :pass_through_entity on 2028-06-01 attested by electing_lp
 event wa_pte_electing(electing_lp, 2028) on 2028-06-01 attested by electing_lp
+event pte_resident_distributive_share(electing_lp, 2028) = $1,200,000 on 2029-03-15 attested by electing_lp
+event pte_nonresident_apportionable_share(electing_lp, 2028) = $2,000,000 on 2029-03-15 attested by electing_lp
+event wa_apportionment_wa_receipts(electing_lp, 2028) = $2,500,000 on 2029-03-15 attested by electing_lp
+event wa_apportionment_total_receipts(electing_lp, 2028) = $10,000,000 on 2029-03-15 attested by electing_lp
+event pte_nonresident_wa_nonapportionable_share(electing_lp, 2028) = $300,000 on 2029-03-15 attested by electing_lp
 expect no wa_individual_82a(electing_lp)
 expect wa_electing_pte(electing_lp, 2028)
-expect undecided wa_income_tax(electing_lp, 2028) because "RCW 82A.04.520"
+expect wa_receipts_factor(electing_lp, 2028) = 25%
+expect wa_pte_taxable_income(electing_lp, 2028) = $2,000,000
+expect wa_income_tax(electing_lp, 2028) = $198,000
 expect wa_income_tax(electing_lp, 2027) = $0
+
+# ---- Nonresident 5-day de minimis safe harbor vs entertainer exception (RCW 82A.04.410(3))
+
+# Regular employee working 4 days in WA out of 200: exempt under 82A.04.410(3) -> $0
+event wa_taxpayer_kind(brief_visitor) = :natural_person on 2029-04-15 attested by brief_visitor
+event federal_agi(brief_visitor, 2028) = $5,000,000 on 2029-04-15 attested by brief_visitor
+event nr_employment_compensation(brief_visitor, 2028) = $5,000,000 on 2029-04-15 attested by brief_visitor
+event nr_wa_work_days(brief_visitor, 2028) = 4 on 2029-04-15 attested by brief_visitor
+event nr_total_work_days(brief_visitor, 2028) = 200 on 2029-04-15 attested by brief_visitor
+expect wa_nonresident_base_income(brief_visitor, 2028) = $0
+expect wa_income_tax(brief_visitor, 2028) = $0
+
+# Nonresident entertainer performing 4 days in WA out of 20 total performance days:
+# 5-day safe harbor does NOT apply -> $10,000,000 * (4/20) = $2,000,000 WA base income
+# Prorated std ded = $1,000,000 * ($2M / $10M) = $200,000 -> taxable $1,800,000 -> tax $178,200
+event wa_taxpayer_kind(tour_star) = :natural_person on 2029-04-15 attested by tour_star
+event federal_agi(tour_star, 2028) = $10,000,000 on 2029-04-15 attested by tour_star
+event nr_employment_compensation(tour_star, 2028) = $10,000,000 on 2029-04-15 attested by tour_star
+event nr_wa_work_days(tour_star, 2028) = 4 on 2029-04-15 attested by tour_star
+event nr_total_work_days(tour_star, 2028) = 20 on 2029-04-15 attested by tour_star
+event nr_entertainer(tour_star, 2028) on 2029-04-15 attested by tour_star
+expect wa_nonresident_base_income(tour_star, 2028) = $2,000,000
+expect wa_standard_deduction(tour_star, 2028) = $200,000
+expect wa_income_tax(tour_star, 2028) = $178,200
+
+# ---- Nonresident professional athlete duty-day apportionment (RCW 82A.04.435)
+
+# Pro athlete earning $20,000,000 with 18 WA duty days out of 180 total duty days:
+# WA base = $2,000,000; prorated std ded = $100,000; taxable = $1,900,000 -> 9.9% = $188,100
+event wa_taxpayer_kind(pro_player) = :natural_person on 2029-04-15 attested by pro_player
+event federal_agi(pro_player, 2028) = $20,000,000 on 2029-04-15 attested by pro_player
+event nr_pro_athlete_compensation(pro_player, 2028) = $20,000,000 on 2029-04-15 attested by pro_player
+event nr_pro_athlete_wa_duty_days(pro_player, 2028) = 18 on 2029-04-15 attested by pro_player
+event nr_pro_athlete_total_duty_days(pro_player, 2028) = 180 on 2029-04-15 attested by pro_player
+expect wa_nr_pro_athlete_income(pro_player, 2028) = $2,000,000
+expect wa_income_tax(pro_player, 2028) = $188,100
+
+# ---- Nonresident business apportionment + WA real property (RCW 82A.04.440)
+
+# $4M apportionable business income at 30% WA receipts ($1.2M) + $400k WA real estate rent = $1.6M WA base
+# Federal AGI $4.4M -> prorated std ded = cents($1M * $1.6M / $4.4M) = $363,636.36
+# Taxable = $1,236,363.64 -> 9.9% = $122,400.00
+event wa_taxpayer_kind(nr_owner) = :natural_person on 2029-04-15 attested by nr_owner
+event federal_agi(nr_owner, 2028) = $4,400,000 on 2029-04-15 attested by nr_owner
+event nr_apportionable_business_income(nr_owner, 2028) = $4,000,000 on 2029-04-15 attested by nr_owner
+event wa_apportionment_wa_receipts(nr_owner, 2028) = $3,000,000 on 2029-04-15 attested by nr_owner
+event wa_apportionment_total_receipts(nr_owner, 2028) = $10,000,000 on 2029-04-15 attested by nr_owner
+event nr_wa_real_property_income(nr_owner, 2028) = $400,000 on 2029-04-15 attested by nr_owner
+expect wa_nr_apportionable_income(nr_owner, 2028) = $1,200,000
+expect wa_nonresident_base_income(nr_owner, 2028) = $1,600,000
+expect wa_income_tax(nr_owner, 2028) = $122,400
+
+# ---- Part-year resident with pass-through entity day-ratio proration (RCW 82A.04.450)
+
+# Resident for 183 of 366 days in leap year 2028 (exact half):
+# $1,000,000 resident-period income + PTE item ($2,000,000 total, $400,000 WA-source)
+# PTE WA share = $2,000,000*(183/366) + $400,000*(183/366) = $1,000,000 + $200,000 = $1,200,000
+# Total WA base = $2,200,000; Federal AGI $4,400,000 -> prorated std ded = $500,000
+# Taxable = $1,700,000 -> 9.9% = $168,300
+event wa_taxpayer_kind(mover) = :natural_person on 2029-04-15 attested by mover
+event wa_part_year_resident(mover, 2028) on 2029-04-15 attested by mover
+event federal_agi(mover, 2028) = $4,400,000 on 2029-04-15 attested by mover
+event part_year_resident_period_income(mover, 2028) = $1,000,000 on 2029-04-15 attested by mover
+event part_year_pte_total_item(mover, 2028) = $2,000,000 on 2029-04-15 attested by mover
+event part_year_pte_wa_item(mover, 2028) = $400,000 on 2029-04-15 attested by mover
+event part_year_resident_days(mover, 2028) = 183 on 2029-04-15 attested by mover
+event part_year_entity_year_days(mover, 2028) = 366 on 2029-04-15 attested by mover
+expect no wa_resident(mover, 2028)
+expect wa_part_year_pte_income(mover, 2028) = $1,200,000
+expect wa_base_income(mover, 2028) = $2,200,000
+expect wa_standard_deduction(mover, 2028) = $500,000
+expect wa_income_tax(mover, 2028) = $168,300
 
 # ---- Pre-2028 individual and resident below $1M standard deduction (RCW 82A.04.030(1), (2))
 

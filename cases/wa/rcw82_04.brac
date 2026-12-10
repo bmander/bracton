@@ -121,17 +121,59 @@ event bo_exempt_activity(util_exempt, 2026, service_and_other) = public_utility_
 expect bo_taxable_amount(util_exempt, 2026, service_and_other) = $0
 expect wa_bo_tax(util_exempt, 2026) = $0
 
-# ---- Multiple Activities Tax Credit (RCW 82.04.440)
+# ---- Multiple Activities Tax Credit (RCW 82.04.440(2)-(5))
 
-# Manufacturer + Wholesaler in WA in 2026 on $1,000,000 of same products:
-# Mfg $4,840 + Wholesale $4,840 = $9,680 before credits; MATC = $4,840 -> net = $4,840
+# Manufacturer + Wholesaler in WA in 2026 on $1,000,000 of same products (82.04.440(2)(a)):
+# Mfg $4,840 + Wholesale $4,840 = $9,680 before credits; MATC = min($4,840, $4,840) = $4,840 -> net = $4,840
 event bo_wa_resident_or_domiciled(mfg_whole, 2026) on 2026-12-31 attested by mfg_whole
 event bo_gross(mfg_whole, 2026, manufacturing) = $1,000,000 on 2026-12-31 attested by mfg_whole
 event bo_gross(mfg_whole, 2026, wholesaling) = $1,000,000 on 2026-12-31 attested by mfg_whole
-event bo_matc_eligible_credit(mfg_whole, 2026) = $4,840 on 2026-12-31 attested by mfg_whole
+event bo_matc_sold_measure(mfg_whole, 2026, wholesaling) = $1,000,000 on 2026-12-31 attested by mfg_whole
+event bo_matc_wa_mfg_for_sale(mfg_whole, 2026, wholesaling) = $1,000,000 on 2026-12-31 attested by mfg_whole
 expect bo_tax_before_credits(mfg_whole, 2026) = $9,680
+expect bo_matc_selling_credit(mfg_whole, 2026, wholesaling) = $4,840
 expect bo_matc_credit(mfg_whole, 2026) = $4,840
 expect wa_bo_tax(mfg_whole, 2026) = $4,840
+
+# Manufacturer + Retailer in WA in 2026 on $1,000,000 (mfg 0.484% = $4,840, retail 0.471% = $4,710):
+# Selling credit capped at retail tax on those products ($4,710) -> net pays higher mfg rate ($4,840)
+event bo_wa_resident_or_domiciled(mfg_retail, 2026) on 2026-12-31 attested by mfg_retail
+event bo_gross(mfg_retail, 2026, manufacturing) = $1,000,000 on 2026-12-31 attested by mfg_retail
+event bo_gross(mfg_retail, 2026, retailing) = $1,000,000 on 2026-12-31 attested by mfg_retail
+event bo_matc_sold_measure(mfg_retail, 2026, retailing) = $1,000,000 on 2026-12-31 attested by mfg_retail
+event bo_matc_wa_mfg_for_sale(mfg_retail, 2026, retailing) = $1,000,000 on 2026-12-31 attested by mfg_retail
+expect bo_tax_before_credits(mfg_retail, 2026) = $9,550
+expect bo_matc_selling_credit(mfg_retail, 2026, retailing) = $4,710
+expect wa_bo_tax(mfg_retail, 2026) = $4,840
+
+# Three-step WA extractor ($400k logs) -> manufacturer ($1M lumber) -> wholesaler ($1M lumber) in 2026:
+# Before credits: Ext $1,936 + Mfg $4,840 + Wholesale $4,840 = $11,616
+# (3) Ext-for-Mfg = min($4,840, $1,936) = $1,936
+# (2) Mfg+Ext-for-Wholesale = min($4,840, $4,840 + $1,936) = $4,840 (extracting tax allowed under both (3) and (2))
+# Total MATC = $6,776 -> net = $4,840 (taxed once on finished value)
+event bo_wa_resident_or_domiciled(timber_co, 2026) on 2026-12-31 attested by timber_co
+event bo_gross(timber_co, 2026, extracting) = $400,000 on 2026-12-31 attested by timber_co
+event bo_gross(timber_co, 2026, manufacturing) = $1,000,000 on 2026-12-31 attested by timber_co
+event bo_gross(timber_co, 2026, wholesaling) = $1,000,000 on 2026-12-31 attested by timber_co
+event bo_matc_mfg_measure(timber_co, 2026) = $1,000,000 on 2026-12-31 attested by timber_co
+event bo_matc_wa_ext_for_mfg(timber_co, 2026) = $400,000 on 2026-12-31 attested by timber_co
+event bo_matc_sold_measure(timber_co, 2026, wholesaling) = $1,000,000 on 2026-12-31 attested by timber_co
+event bo_matc_wa_mfg_for_sale(timber_co, 2026, wholesaling) = $1,000,000 on 2026-12-31 attested by timber_co
+event bo_matc_wa_ext_for_sale(timber_co, 2026, wholesaling) = $400,000 on 2026-12-31 attested by timber_co
+expect bo_matc_mfg_credit(timber_co, 2026) = $1,936
+expect bo_matc_selling_credit(timber_co, 2026, wholesaling) = $4,840
+expect bo_matc_credit(timber_co, 2026) = $6,776
+expect wa_bo_tax(timber_co, 2026) = $4,840
+
+# External credit under 82.04.440(4)(i): WA manufacturer ($1M, tax $4,840) sells out of state and pays
+# $3,000 qualifying other-state gross receipts tax -> MATC = $3,000 -> net WA B&O = $1,840
+event bo_wa_resident_or_domiciled(export_mfg, 2026) on 2026-12-31 attested by export_mfg
+event bo_gross(export_mfg, 2026, manufacturing) = $1,000,000 on 2026-12-31 attested by export_mfg
+event bo_matc_other_state_measure(export_mfg, 2026, manufacturing) = $1,000,000 on 2026-12-31 attested by export_mfg
+event bo_matc_other_state_tax(export_mfg, 2026, manufacturing) = $3,000 on 2026-12-31 attested by export_mfg
+expect bo_matc_external_credit(export_mfg, 2026, manufacturing) = $3,000
+expect bo_matc_credit(export_mfg, 2026) = $3,000
+expect wa_bo_tax(export_mfg, 2026) = $1,840
 
 # ---- Surcharges: Specified Financial Institutions (82.04.29004), Advanced Computing (82.04.299), >$250M (82.04.288)
 
