@@ -65,7 +65,9 @@ pub fn cited(root: &Path, path: &Path) -> Result<File, String> {
             open = false; // a blank line, a comment or another kind of block ends it
         }
     }
-    let all = program.rules.iter().flat_map(|r| &r.cites).chain(program.contradictions.iter().flat_map(|c| &c.cites));
+    let decls = program.terms.values().chain(program.facts.values()).chain(program.judgments.values());
+    let all = program.rules.iter().flat_map(|r| &r.cites).chain(program.contradictions.iter().flat_map(|c| &c.cites))
+        .chain(decls.flat_map(|d| &d.cites));
     for c in all {
         if c.where_.path.as_deref() != main.path.as_ref() {
             continue;

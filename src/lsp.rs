@@ -713,8 +713,7 @@ impl Server {
     /// with what follows each `cites` on it; a table's cites are each row's, and are counted once.
     fn cites_of<'a>(&self, doc: &Document, program: &'a lang::Program) -> HashMap<usize, IndexMap<(String, String, String), &'a lang::Cite>> {
         let mut cites: HashMap<usize, IndexMap<(String, String, String), &lang::Cite>> = HashMap::new();
-        let all = program.rules.iter().flat_map(|r| &r.cites).chain(program.contradictions.iter().flat_map(|c| &c.cites));
-        for c in all {
+        for c in program.all_cites() {
             if c.where_.path.as_deref().map(|p| p.as_path()) == Some(doc.path.as_path()) {
                 let key = (c.document.clone(), c.place.clone(), c.words.clone());
                 cites.entry(c.where_.line.saturating_sub(1)).or_default().entry(key).or_insert(c);

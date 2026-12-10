@@ -1120,6 +1120,8 @@ unit NAME ["gloss"] [minor PLACES] [written SIGN]
 fact NAME(Arg[: type], ...) [= Var[: type]] ["gloss"]
     attested by Party or Party
     [otherwise EXPR]
+    [defined in [DOCUMENT] PLACE, ...]
+    [cites [DOCUMENT] PLACE ["WORDS"]]
 term NAME(Arg[: type], ...) [= Var[: type]] [over Arg] [otherwise EXPR] ["gloss"]
 stub NAME(Arg[: type], ...) [= Var[: type]] "gloss"
 judgment NAME(Arg[: type], ...) [= Var[: type]] "question with {Args}"
@@ -1176,6 +1178,13 @@ types Arg: type, ...
   needed: this applies to a declared term, or to a conclusion some rule reads. Any other rule that
   leaves an argument of its conclusion unbound is refused.
 - **No arguments**: `fact year_found() = Year` is one value, read as `year_found() = F`.
+- **`defined in`** on a fact says where the law that works it out is written, where that law is not
+  encoded yet and the fact stands in for it: `defined in 1222(6)`, or several, a comma between,
+  each after its document where it is not the file's: `defined in 7701(a)(3), CFR26 301.7701-2`.
+  The places are links, and are checked as cites are.
+- **`cites`** on a fact, a term, a stub or a judgment, any number of them, says where the words of
+  its gloss are, as on a rule; but a declaration has no label to be a place, so each names one:
+  `cites 2053(a)(4)`, `cites USC26 166 "bad debts"`.
 - **`stub`** declares something the rules depend on whose law is not encoded yet, such as taxable
   income before section 63 is: `stub taxable_income(Taxpayer, Year) = Amount "taxable income (section 63)"`.
   No rule may conclude it, and nobody attests it. Instead a ledger or case `assume`s its value, and
@@ -1244,8 +1253,9 @@ A document named without an edition is in the edition the file means, if it name
 and otherwise in its default. A rule may have any number of `cites` lines, before its conclusion.
 A table may have them before its pattern line, for all its rows, and a row may end with its own.
 With `--links`, `explain` prints the address of each, which opens the published page at the quoted
-words in browsers that can link to text. The interpreter does not check the words against the
-text, which it does not have.
+words in browsers that can link to text. Where `documents/` keeps the text of the place,
+`bracton check` and an editor check the words against it (see [Documents](#files)); loading a file
+does not.
 
 A type is `party`, `symbol`, `date`, `number`, `text`, `yes_or_no`, `amount` (in any unit), a unit
 or rate (`USD`, `USD/hour`), or `one of (:single, :joint, :head)`. Without one, an argument may be
@@ -1450,8 +1460,10 @@ kind or period; repeatable).
 - `overrides` or `disapplies` naming no rule, or a rule about another predicate;
 - a contradiction with `not` among its premises, or that reads nothing; `exclusive` with fewer than
   two atoms;
-- `cites` with neither a place nor words; `cites` naming a document the project does not have, an
-  edition it does not have, or a place not written as the document's system writes places;
+- `cites` with neither a place nor words, or on a declaration without a place; `cites` or
+  `defined in` naming a document the project does not have, an edition it does not have, or a
+  place not written as the document's system writes places; `defined in` with something other
+  than places, each perhaps after its document, between its commas;
 - `document` in a file outside a project, naming a document or an edition the project's
   `documents/` does not have, with a place its system does not read, or twice;
 - a document in `documents/` without a `name`, a known `system` or a `default` edition among its

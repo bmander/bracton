@@ -318,6 +318,7 @@ rule 84.36.383(2)-itemized "itemized qualifying medical/care expenses plus up to
 rule 84.36.383(2)-cdi "combined disposable income: household disposable income less greater of standard or itemized deduction"
     cites 84.36.383(2) "the disposable income of the person claiming the exemption, plus the disposable income of his or her spouse or domestic partner, and the disposable income of each cotenant occupying the residence"
     cites 84.36.383(7) "adjusted gross income as defined in the federal internal revenue code"
+    cites USC26 62
     wa_combined_disposable_income(C, Y) = max($0, Agi + Add + Other - max(Std, Item))
     when
         prop_ex_current_assessed_value(C, Y) = _

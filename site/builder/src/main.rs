@@ -216,7 +216,7 @@ impl Site {
     }
 
     /// A file from the publisher, kept from one build to the next.
-    fn fetched(&self, name: &str, url: &str) -> PathBuf {
+    pub(crate) fn fetched(&self, name: &str, url: &str) -> PathBuf {
         std::fs::create_dir_all(&self.cache).unwrap();
         let path = self.cache.join(name);
         if path.exists() {
@@ -1064,7 +1064,11 @@ fn main() {
         let mut stale = 0;
         for site in &editions {
             let pdf = if site.source == "rcw" { site.pdf_path() } else { PathBuf::new() };
-            stale += index::write(site, &sections(site, &pdf), &cited, check);
+            let mut text = sections(site, &pdf);
+            if site.source != "rcw" {
+                index::fetch_rest(site, &mut text, &cited);
+            }
+            stale += index::write(site, &text, &cited, check);
         }
         if check && stale > 0 {
             fail(format!("{} sections of documents/ are not as the text has them: \

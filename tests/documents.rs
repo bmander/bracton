@@ -157,6 +157,37 @@ fn a_file_says_which_edition_it_means() {
 }
 
 #[test]
+fn declarations_cite_and_are_defined_in_places() {
+    let files = Files::new();
+    project(&files);
+    let rules = RULES.replace("fact f(X) = V\n    attested by X\n", "fact f(X) = V \"hours worked\"\n    attested by X\n    cites 207(a)(1) \"hours\"\n    cites CFR29 778.113(b)\n    defined in 207(e), CFR29 778.109, USC29@2018 213(a)\n");
+    let program = load(&files, &rules).unwrap_or_else(|e| panic!("{}", e));
+    let f = &program.facts["f"];
+    let urls = |cites: &[lang::Cite]| -> Vec<String> { cites.iter().map(|c| c.url(&program)).collect() };
+    assert_eq!(urls(&f.cites), ["https://www.law.cornell.edu/uscode/text/29/207#a_1:~:text=hours",
+                                "https://www.ecfr.gov/current/title-29/section-778.113#p-778.113(b)"]);
+    assert_eq!(urls(&f.defined_at), ["https://www.law.cornell.edu/uscode/text/29/207#e",
+                                     "https://www.ecfr.gov/current/title-29/section-778.109",
+                                     "https://www.govinfo.gov/link/uscode/29/213?type=usc&year=2018&link-type=html"]);
+    assert_eq!(f.defined_in, "207(e), CFR29 778.109, USC29@2018 213(a)");
+    // a term, a judgment and a stub take cites as well
+    let more = "term t(X) = V \"a term\"\n    cites 207(b)\nstub w(X) \"a stub\"\n    cites USC29 213\n";
+    let program = load(&files, &format!("{}{}", RULES, more)).unwrap_or_else(|e| panic!("{}", e));
+    assert_eq!(urls(&program.terms["t"].cites), ["https://www.law.cornell.edu/uscode/text/29/207#b"]);
+    assert_eq!(urls(&program.terms["w"].cites), ["https://www.law.cornell.edu/uscode/text/29/213"]);
+    // and are refused as a rule's are
+    let refused = |rules: &str, saying: &str| match load(&files, rules) {
+        Ok(_) => panic!("not refused, expected {:?}:\n{}", saying, rules),
+        Err(e) => matches(&e, saying),
+    };
+    let fact = |line: &str| format!("public law\ndocument USC29\nfact f(X) = V\n    attested by X\n    {}\n", line);
+    refused(&fact("cites \"hours\""), "a fact has no label to be a place: cites names the place");
+    refused(&fact("cites USC26 62"), "cites USC26: there is no such document");
+    refused(&fact("defined in USC26 62"), "cites USC26: there is no such document");
+    refused(&fact("defined in 207(a) and 207(b)"), "defined in takes places, .*; not '207\\(a\\) and 207\\(b\\)'");
+}
+
+#[test]
 fn documents_refused() {
     let files = Files::new();
     project(&files);

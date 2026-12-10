@@ -168,15 +168,24 @@ A rule can go further and quote the words it encodes: `cites "6.2 percent of the
 debts"` for words in another document, `cites USC26@2014 45P(b)(3)(A)` in another edition. A
 table's row can end with `cites 3121(a)(2)(B)`. The address of a cite opens the published page at
 those words. So far `rules/fica.brac`, `rules/fit.brac`, `rules/title26/` and `rules/wa/` cite.
+A fact, term, stub or judgment cites as well, naming the place (`cites USC26 2053(a)(4)`), and a
+fact `defined in` law not encoded yet names its places the same way: `defined in 101(d), CFR26
+1.101-4`. Washington's rules cite the sections of the Internal Revenue Code their words rest on, 40
+of them, as `cites USC26 166` beside `cites 82.04.4284(1) "bad debts, as that term is used in 26
+U.S.C. Sec. 166"`.
 
 `documents/USC26/2024/` and `documents/RCW/2026/` keep the text of each section the rules cite,
 a paragraph at a time, each with the subdivision it is in: written from the printed code by
 `cargo run --release -p site-build -- --index`, and compared with it by `--index --check`.
-`bracton check rules` sets every cite beside that text: of 3,990, 3,460 are found where they cite,
-7 elsewhere in the section, 146 not in the text kept (most quote tables and notes it does not keep
-yet), and 377 cite what no text is kept of (public laws, other editions, WAC, Seattle). It fails
-only on a subdivision or a section the text does not have; none does. In an editor, a cite shows
-the text on hover.
+Sections the printed chapters do not hold, such as those Washington's rules and the facts'
+`defined in` lines name, are read from govinfo's page for the section. `bracton check rules` sets
+every cite beside that text: of 4,375 (rules', declarations' and `defined in`), 3,836 are found
+where they cite, 7 elsewhere in the section, 146 not in the text kept (most quote tables and notes
+it does not keep yet), and 386 cite what no text is kept of (public laws, other editions, WAC,
+Seattle). It fails only on a subdivision or a section the text does not have; none does. It found
+one: section 25C(f)(3) still points at 48(a)(4)(C), which the Inflation Reduction Act struck, so the
+fact it defines is now `defined in USC26@2014 48(a)(4)(C)`. In an editor, a cite shows the text on
+hover.
 
 ## Title 26, from the start
 

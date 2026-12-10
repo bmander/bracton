@@ -25,7 +25,7 @@ fn brac_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// The sections every file under rules/ cites, or is about by a label.
+/// The sections every file under rules/ cites, or is about by a label, or defines a fact by.
 pub fn cited(root: &Path) -> Sections {
     let mut paths = vec![];
     brac_files(&root.join("rules"), &mut paths);
@@ -49,9 +49,9 @@ pub fn cited(root: &Path) -> Sections {
         for r in all {
             let own = r.label().split_once('/').map(|x| x.1).unwrap_or("");
             keep(program.label_place(main, own));
-            for c in r.cites() {
-                keep(program.cite_place(c));
-            }
+        }
+        for c in program.all_cites().filter(|c| c.ruleset == main) {
+            keep(program.cite_place(c));
         }
         out
     });
@@ -78,6 +78,27 @@ fn render(number: &str, section: &Json) -> String {
 
 /// Write the sections of the site's document that the rules cite, and take away those they no
 /// longer do; or, with `check`, only say which are not as written. How many are not.
+/// Each section of the Code cited that the chapters read do not hold, from its own page: the one
+/// the edition's `notes` link opens, govinfo's page for the section.
+pub fn fetch_rest(site: &Site, text: &mut BTreeMap<String, Json>, cited: &Sections) {
+    let Some((code, edition)) = site.document.split_once('@') else { return };
+    let Some(wanted) = cited.get(&(code.to_string(), edition.to_string())) else { return };
+    let registry = bracton::cite::Registry::read(&site.root).unwrap_or_else(|e| fail(e.0));
+    let Some(work) = registry.work(code) else { return };
+    let Some(link) = work.edition(edition).map(|e| e.notes.clone()).filter(|n| !n.is_empty()) else { return };
+    let missing: Vec<&String> = wanted.iter().filter(|s| !text.contains_key(*s)).collect();
+    let pages: Vec<(String, PathBuf)> = missing.iter().map(|number| {
+        let address = bracton::cite::Address { section: number.to_string(), path: vec![] };
+        let url = bracton::cite::fill(&link, work.system, Some(&address));
+        (number.to_string(), site.fetched(&format!("{}-{}-sec{}.htm", code, edition, number), &url))
+    }).collect();
+    for (number, page) in pages {
+        if let Some(section) = crate::usc::sections(&read(&page)).remove(&number) {
+            text.insert(number, section);
+        }
+    }
+}
+
 pub fn write(site: &Site, text: &BTreeMap<String, Json>, cited: &Sections, check: bool) -> usize {
     let (code, edition) = site.document.split_once('@').unwrap_or_else(|| fail(format!("{}: the document is written \
         CODE@EDITION, not {}", site.id, site.document)));
@@ -115,7 +136,7 @@ pub fn write(site: &Site, text: &BTreeMap<String, Json>, cited: &Sections, check
             std::fs::remove_file(&path).unwrap_or_else(|e| fail(format!("{}: {}", path.display(), e)));
         }
     }
-    println!("{}: {} sections cited, {} of them in the chapters read{}", site.document, wanted.len(),
+    println!("{}: {} sections cited, {} of them read{}", site.document, wanted.len(),
         wanted.len() - missing.len(), if missing.is_empty() { String::new() } else {
             format!("; not: {}", missing.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")) });
     stale

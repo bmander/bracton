@@ -240,8 +240,12 @@ pub struct Decl {
     // a fact
     pub attesters: Vec<Expr>,
     /// where the law that works it out is written, for a fact that stands in for it until that law
-    /// is encoded: `defined in 1222(6)`
+    /// is encoded, as written: `defined in 1222(6), CFR26 1.101-4`
     pub defined_in: String,
+    /// and each place of it, as a cite with no words
+    pub defined_at: Vec<Cite>,
+    /// `cites`: the places the words of its declaration, or its gloss, are in
+    pub cites: Vec<Cite>,
     /// `otherwise V`: the value read where the arguments are all given and nothing is stated or
     /// concluded for them. A negation or an aggregate does not see it.
     pub otherwise: Option<Expr>,
@@ -260,7 +264,7 @@ impl Decl {
     fn new(atom: Atom, where_: Where, types: Vec<Option<Type>>, value_type: Option<Type>) -> Decl {
         Decl {
             atom, gloss: String::new(), where_, types, value_type, asks: String::new(), asks_none: String::new(), asks_each: false,
-            attesters: vec![], defined_in: String::new(), otherwise: None, over: None, given: false, stub: false, question: String::new(),
+            attesters: vec![], defined_in: String::new(), defined_at: vec![], cites: vec![], otherwise: None, over: None, given: false, stub: false, question: String::new(),
             answered_by: Expr::Wild, open_to: Expr::Wild, settled_by: Expr::Wild,
         }
     }
@@ -602,18 +606,29 @@ impl Program {
         self.label_place(c.ruleset, &c.place)
     }
 
+    /// Every cite: of rules, contradictions and declarations, and each place a fact is defined in.
+    pub fn all_cites(&self) -> impl Iterator<Item = &Cite> {
+        let decls = self.terms.values().chain(self.facts.values()).chain(self.judgments.values());
+        self.rules.iter().flat_map(|r| &r.cites).chain(self.contradictions.iter().flat_map(|c| &c.cites))
+            .chain(decls.flat_map(|d| d.cites.iter().chain(&d.defined_at)))
+    }
+
     /// Each cite of the main file checked against the text the project keeps of the place it
-    /// names: a table's cites, each row's, once.
+    /// names: a table's cites, each row's, once. A fact defined in a section whose text is not
+    /// kept is not checked: that is law not encoded yet, and not read for the site either.
     pub fn check_cites(&self) -> Vec<(&Cite, cite::Found, String)> {
         let main = self.sources.len() - 1;
         let Some(root) = self.sources[main].root.as_ref() else { return vec![] };
-        let cites = self.rules.iter().flat_map(|r| &r.cites).chain(self.contradictions.iter().flat_map(|c| &c.cites))
-            .filter(|c| c.ruleset == main);
+        let defining: HashSet<*const Cite> = self.facts.values().flat_map(|d| &d.defined_at).map(|c| c as *const Cite).collect();
+        let cites = self.all_cites().filter(|c| c.ruleset == main);
         let mut seen = HashSet::new();
         let mut out = vec![];
         for c in cites {
             if seen.insert((c.where_.line, &c.document, &c.place, &c.words)) {
-                let (found, text) = cite::check(self.cite_place(c).as_ref(), root, &c.words);
+                let (mut found, mut text) = cite::check(self.cite_place(c).as_ref(), root, &c.words);
+                if found == cite::Found::NoSection && defining.contains(&(c as *const Cite)) {
+                    (found, text) = (cite::Found::Unchecked, String::new());
+                }
                 out.push((c, found, text));
             }
         }
@@ -1480,8 +1495,7 @@ fn parse_document(block: &[Line], index: usize, program: &mut Program) -> LResul
 /// That each document a file's cites name is one its project has, in an edition it has, and that
 /// the place is written as the document writes its places.
 fn check_cites(program: &mut Program, index: usize) -> LResult<()> {
-    let cites: Vec<Cite> = program.rules.iter().flat_map(|r| &r.cites).chain(program.contradictions.iter().flat_map(|c| &c.cites))
-        .filter(|c| c.ruleset == index && !c.document.is_empty()).cloned().collect();
+    let cites: Vec<Cite> = program.all_cites().filter(|c| c.ruleset == index && !c.document.is_empty()).cloned().collect();
     if cites.is_empty() {
         return Ok(());
     }
@@ -1753,6 +1767,7 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
     let mut attesters: Vec<Expr> = vec![];
     let mut asks = (String::new(), String::new());
     let mut defined_in = String::new();
+    let mut defined_at = vec![];
     let mut otherwise = None;
     let mut each = false;
     for line in &block[1..] {
@@ -1774,6 +1789,17 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
                 return Err(LangError::at(&line.where_, "write where the law that defines it is: defined in 1222(6)"));
             }
             defined_in = place.to_string();
+            for item in place.split(',') {
+                let words: Vec<&str> = text::split(item);
+                let (document, place) = match &words[..] {
+                    [p] => (String::new(), names::normal(p)),
+                    [d, p] if cite::looks_like_code(d) => (names::normal(d), names::normal(p)),
+                    _ => return Err(LangError::at(&line.where_, format!("defined in takes places, each after its \
+                        document where it is not the file's, and a comma between: defined in 1222(6), CFR26 1.101-4; \
+                        not {}", text::repr(text::strip(item))))),
+                };
+                defined_at.push(Cite { document, place, words: String::new(), ruleset: 0, where_: line.where_.clone() });
+            }
             continue;
         }
         if word(&line.text) == "asks" {
@@ -1804,6 +1830,7 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
     decl.gloss = gloss;
     decl.attesters = attesters;
     decl.defined_in = defined_in;
+    decl.defined_at = defined_at;
     decl.otherwise = otherwise;
     decl.asks = asks.0;
     decl.asks_none = asks.1;
@@ -1967,6 +1994,26 @@ fn parse_judgment(block: &[Line], source: &Source, program: &mut Program) -> LRe
 
 fn is_http(text: &str) -> bool {
     text.starts_with("http://") || text.starts_with("https://")
+}
+
+/// A declaration's lines but its `cites`, and those: a declaration has no label to be a place, so
+/// each names one.
+fn declared_cites(block: &[Line], index: usize) -> LResult<(Vec<Line>, Vec<Cite>)> {
+    let mut lines = vec![block[0].clone()];
+    let mut cites = vec![];
+    for line in &block[1..] {
+        if word(&line.text) != "cites" {
+            lines.push(line.clone());
+            continue;
+        }
+        let c = parse_cite(rest(&line.text), "", index, &line.where_)?;
+        if c.document.is_empty() && c.place.is_empty() {
+            return Err(LangError::at(&line.where_, format!("a {} has no label to be a place: cites names the \
+                place its words are in, as cites 62(a) \"words\"", word(&block[0].text))));
+        }
+        cites.push(c);
+    }
+    Ok((lines, cites))
 }
 
 /// cites [DOCUMENT] [PLACE] ["WORDS"]: the words are in the place, or in the place the label
@@ -2844,21 +2891,27 @@ fn parse_block(kind: &str, block: Vec<Line>, index: usize, program: &mut Program
             program.sources[index] = source;
             Ok(())
         }
-        "term" => {
+        "term" | "fact" | "judgment" | "stub" => {
+            let (block, cites) = declared_cites(&block, index)?;
             let source = program.sources[index].clone();
-            parse_term_decl(&block, &source, program)
-        }
-        "fact" => {
-            let source = program.sources[index].clone();
-            parse_fact(&block, &source, program)
-        }
-        "judgment" => {
-            let source = program.sources[index].clone();
-            parse_judgment(&block, &source, program)
-        }
-        "stub" => {
-            let source = program.sources[index].clone();
-            parse_stub(&block, &source, program)
+            match kind {
+                "term" => parse_term_decl(&block, &source, program)?,
+                "fact" => parse_fact(&block, &source, program)?,
+                "judgment" => parse_judgment(&block, &source, program)?,
+                _ => parse_stub(&block, &source, program)?,
+            }
+            let table = match kind {
+                "fact" => &mut program.facts,
+                "judgment" => &mut program.judgments,
+                _ => &mut program.terms,
+            };
+            if let Some((_, decl)) = table.last_mut() {
+                decl.cites = cites;
+                for c in &mut decl.defined_at {
+                    c.ruleset = index; // its places are read as the file's are
+                }
+            }
+            Ok(())
         }
         "rule" => parse_rule(&block, index, program),
         "table" => parse_table(&block, index, program),
