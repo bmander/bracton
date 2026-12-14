@@ -243,6 +243,9 @@ event cg_business_family_share(hal, 2025, foundry) = 100% on 2026-04-15 attested
 event cg_business_years_held(hal, 2025, foundry) = 10 on 2026-04-15 attested by hal
 event cg_business_years_participated(hal, 2025, foundry) = 10 on 2026-04-15 attested by hal
 event cg_business_gross_revenue(hal, 2025, foundry) = $10,600,000 on 2026-04-15 attested by hal
+
+# Beyond the table, an above-floor revenue still requires an annual cap.
+event cg_business_gross_revenue(hal, 2027, foundry) = $10,600,000 on 2028-04-15 attested by hal
 "#);
     // gus: $1,500,000 - $270,000 - $900,000 = $330,000 * 7% = $23,100
     assert!(holds(&mut m, "cg_qualified_family_owned_small_business", &[s("gus"), int(2024), s("mill")]));
@@ -258,7 +261,7 @@ event cg_business_gross_revenue(hal, 2025, foundry) = $10,600,000 on 2026-04-15 
     assert_eq!(value(&mut m, "cg_qfosb_deduction", &[s("hal"), int(2025), s("foundry")]), Holds::Value(usd("500000")));
     assert_eq!(value(&mut m, "wa_capital_gains_tax", &[s("hal"), int(2025)]), Holds::Value(usd("15540")));
     // The annual cap is still unencoded for years without a published row.
-    assert_eq!(value(&mut m, "cg_qfosb_revenue_limit", &[int(2027)]), Holds::Undecided);
+    assert_eq!(value(&mut m, "cg_qfosb_revenue_within_limit", &[s("hal"), int(2027), s("foundry")]), Holds::Undecided);
 }
 
 #[test]
