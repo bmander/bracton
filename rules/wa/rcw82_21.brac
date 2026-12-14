@@ -1,0 +1,325 @@
+public rcw82_21 "Washington hazardous substance tax: chapter 82.21 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.21 RCW, the Washington hazardous substance tax (Model Toxics Control Act), as
+# printed in the 2026 Revised Code of Washington (Title 82, pages 800 to 806).
+#
+# Parameterization: Possession is the first possession of a hazardous substance in Washington.
+#
+# What is decided:
+#   - tax imposition and rates (82.21.030(1)(a)-(b), (d), (3)):
+#     * non-petroleum hazardous substances (CERCLA hazardous substances, FIFRA-registered
+#       pesticides, Ecology-designated substances) and petroleum products on DOR's list of
+#       products not easily measured per barrel: 0.7 percent (seven-tenths of 1 percent) of
+#       wholesale value;
+#     * petroleum products measured per barrel (from July 1, 2019): $1.09 per barrel for FY 2020,
+#       adjusted each July 1 by the BEA implicit price deflator for nonresidential structures
+#       (DOR-published rates encoded for FY 2020 through FY 2027: $1.09, $1.13, $1.14, $1.20,
+#       $1.40, $1.48, $1.48, $1.49; FY 2028+ marked unencoded); before July 1, 2019, taxed by
+#       wholesale value at 0.7 percent;
+#   - statutory exemptions (82.21.040(1)-(6)):
+#     * successive possession of a previously taxed hazardous substance (82.21.040(1)), with a
+#       statutory debt owed by the first taxable possessor if a subsequent possessor pays unpaid
+#       tax;
+#     * personal or domestic use by a natural person, relative, or household member (82.21.040(2));
+#     * minimal amount possessed by a retailer for sale to ultimate consumers (82.21.040(3) —
+#       inapplicable to pesticide or petroleum products);
+#     * alumina or natural gas (82.21.040(4));
+#     * agricultural crop protection products (82.21.020(1)(c) pesticides) warehoused or
+#       transported solely for farmer or certified applicator use without use, manufacture,
+#       packaging for sale, or sale in Washington, until January 1, 2038 (82.21.040(5)(a));
+#     * U.S. Constitution prohibition (82.21.040(6));
+#   - credits (82.21.050(1)-(2)):
+#     * fuel carried from Washington in the fuel tank of an airplane, ship, truck, or other
+#       vehicle (82.21.050(1));
+#     * qualifying hazardous substance tax paid to another state, D.C., or foreign country on the
+#       same substance, capped at Washington liability (82.21.050(2));
+#   - revenue deposits (82.21.030(1)(a)-(b)):
+#     * value-based tax: 100 percent to the model toxics control capital account;
+#     * volumetric petroleum tax (statutory distribution after the statewide biennial $50 million
+#       motor vehicle fund stormwater transfer under 82.21.030(1)(c)): 60 percent operating
+#       account, 25 percent capital account, 15 percent stormwater account.
+#
+# Not encoded: statewide biennial $50 million first-dollar transfer to the motor vehicle fund
+# (82.21.030(1)(c), an aggregate statewide cap rather than a per-possession rule), Director of
+# Ecology rulemaking schedule for adding/deleting substances (82.21.020(1)(d)), and general
+# administrative provisions (chapter 82.32 RCW via 82.21.030(2)).
+
+document RCW 82.21
+
+types Possession: party, Day: date, Amount: USD, Volume: number,
+    HstSubstanceKind: one of (
+        :cercla_hazardous "CERCLA section 101(14) hazardous substance (excluding solid noncompound listed metals > 100 micrometers)" cites 82.21.020(1)(a),
+        :petroleum_barrel "petroleum product measurable on a per-barrel basis (excludes crude oil)" cites 82.21.020(1)(b) cites 82.21.020(2) cites 82.21.030(1)(b),
+        :petroleum_nonbarrel "petroleum product on DOR's list of products not easily measured on a per-barrel basis" cites 82.21.030(1)(d),
+        :pesticide "FIFRA-registered pesticide product" cites 82.21.020(1)(c),
+        :ecology_designated "substance or product designated by the Director of Ecology by rule" cites 82.21.020(1)(d)
+    ),
+    HstExemptionKind: one of (
+        :previously_taxed "successive possession of a previously taxed hazardous substance" cites 82.21.020(4) cites 82.21.040(1),
+        :personal_domestic "possession by a natural person for personal or domestic use (not business)" cites 82.21.040(2),
+        :retailer_minimal "Ecology-determined minimal amount possessed by a retailer for consumer sales (not pesticide or petroleum)" cites 82.21.040(3),
+        :alumina_or_natural_gas "possession of alumina or natural gas" cites 82.21.040(4),
+        :ag_crop_protection_warehouse "agricultural crop protection pesticide warehoused/transported solely for farmer or certified applicator use (until January 1, 2038)" cites 82.21.040(5)(a),
+        :constitutional "person or activity Washington is prohibited from taxing under the U.S. Constitution" cites 82.21.040(6)
+    )
+
+# ---- what the possessor states
+
+fact hst_possession_date(Possession) = Day
+    "date of first taxable possession of the hazardous substance in Washington"
+    cites 82.21.030(1)(b)
+    asks "On what date did first possession of {Possession} occur in Washington?"
+    attested by Possession
+fact hst_substance_kind(Possession) = HstSubstanceKind
+    "category of hazardous substance possessed in Washington"
+    cites 82.21.020(1)
+    cites 82.21.030(1)
+    asks "What category of hazardous substance is {Possession}?"
+    attested by Possession
+fact hst_wholesale_value(Possession) = Amount
+    "fair market wholesale value of the hazardous substance at the place of use"
+    cites 82.21.020(5)
+    cites 82.21.030(1)(a)
+    asks "What is the wholesale value of {Possession}?" or "$0"
+    attested by Possession
+fact hst_barrels(Possession) = Volume
+    "volume of petroleum products possessed, in 42-gallon barrels"
+    cites 82.21.030(1)(b)
+    asks "How many 42-gallon barrels of petroleum product are in {Possession}?" or "0"
+    attested by Possession
+fact hst_exemption(Possession) = HstExemptionKind
+    "statutory exemption claimed under RCW 82.21.040"
+    cites 82.21.040
+    asks "Does an RCW 82.21.040 exemption apply to {Possession}?" or "No"
+    attested by Possession
+fact hst_fuel_tank_credit_claimed(Possession) = Amount
+    "tax paid under chapter 82.21 RCW on fuel carried from Washington in a vehicle, ship, or aircraft fuel tank"
+    cites 82.21.050(1)
+    asks "How much HST fuel-tank export credit applies to {Possession}?" or "$0"
+    attested by Possession
+    otherwise $0
+fact hst_other_state_tax_paid(Possession) = Amount
+    "qualifying hazardous substance tax paid to another state, D.C., or foreign country on the same substance"
+    cites 82.21.050(2)
+    asks "How much qualifying hazardous substance tax was paid to another jurisdiction on {Possession}?" or "$0"
+    attested by Possession
+    otherwise $0
+fact hst_paid_by_subsequent_possessor(Possession)
+    "unpaid HST was collected by DOR from a subsequent possessor rather than the first taxable possessor"
+    cites 82.21.040(1)
+    asks "Was unpaid HST for {Possession} paid by a subsequent possessor rather than the first taxable possessor?" or "No"
+    attested by Possession
+
+# ---- what the chapter works out
+
+term hst_petroleum_barrel_rate(Day) = Amount
+    "volumetric hazardous substance tax rate per barrel of petroleum products by fiscal year"
+    cites 82.21.030(1)(b)
+    cites 82.21.030(3)
+term hst_exempt(Possession)
+    "whether the possession is exempt from hazardous substance tax under RCW 82.21.040"
+    cites 82.21.040
+term hst_gross_tax(Possession) = Amount
+    "hazardous substance tax before RCW 82.21.050 credits"
+    cites 82.21.030(1)
+term hst_fuel_tank_credit(Possession) = Amount otherwise $0
+    "allowed credit for HST paid on fuel carried out of Washington in a fuel tank"
+    cites 82.21.050(1)
+term hst_other_state_credit(Possession) = Amount otherwise $0
+    "allowed credit for qualifying hazardous substance tax paid to another jurisdiction"
+    cites 82.21.050(2)
+term wa_hazardous_substance_tax(Possession) = Amount
+    "net Washington hazardous substance tax payable under chapter 82.21 RCW"
+    cites 82.21.030(1)
+    cites 82.21.050
+term hst_debt_from_first_possessor(Possession) = Amount otherwise $0
+    "statutory debt owed by the first taxable possessor to a subsequent possessor who paid unpaid HST"
+    cites 82.21.040(1)
+term hst_operating_account_deposit(Possession) = Amount otherwise $0
+    "share deposited to the model toxics control operating account (60 percent of volumetric petroleum HST)"
+    cites 82.21.030(1)(b)(i)
+term hst_capital_account_deposit(Possession) = Amount otherwise $0
+    "share deposited to the model toxics control capital account (100 percent of value-based HST; 25 percent of volumetric petroleum HST)"
+    cites 82.21.030(1)(a)
+    cites 82.21.030(1)(b)(ii)
+term hst_stormwater_account_deposit(Possession) = Amount otherwise $0
+    "share deposited to the model toxics control stormwater account (15 percent of volumetric petroleum HST)"
+    cites 82.21.030(1)(b)(iii)
+
+# ---- volumetric petroleum per-barrel rate table (RCW 82.21.030(1)(b), (3); DOR published rates)
+
+table 82.21.030(1)(b)-barrel-rates "volumetric HST rate per barrel of petroleum products (FY 2020 statutory base; FY 2021-FY 2027 DOR IPD-adjusted; FY 2028+ unencoded)" otherwise unencoded
+    hst_petroleum_barrel_rate(from Day) = Amount
+    row 2019-07-01..2020-06-30  $1.09      cites 82.21.030(1)(b) "For the fiscal year beginning July 1, 2019, the rate of the tax on petroleum products is $1.09 per barrel."
+    row 2020-07-01..2021-06-30  $1.13      cites 82.21.030(3) "For fiscal years beginning on or after July 1, 2020, the rate of tax on petroleum products for the previous fiscal year must be adjusted to reflect the percentage change in the implicit price deflator for nonresidential structures"
+    row 2021-07-01..2022-06-30  $1.14
+    row 2022-07-01..2023-06-30  $1.20
+    row 2023-07-01..2024-06-30  $1.40
+    row 2024-07-01..2025-06-30  $1.48
+    row 2025-07-01..2026-06-30  $1.48
+    row 2026-07-01..2027-06-30  $1.49
+    row 2027-07-01              unencoded
+
+# ---- statutory exemptions (RCW 82.21.040)
+
+rule 82.21.040(1)-previously-taxed "successive possession of a previously taxed hazardous substance is exempt"
+    cites 82.21.040(1) "Any successive possession of a previously taxed hazardous substance."
+    hst_exempt(P)
+    when
+        hst_exemption(P) = :previously_taxed
+
+rule 82.21.040(2)-personal-domestic "personal or domestic possession by a natural person is exempt"
+    cites 82.21.040(2) "Any possession of a hazardous substance by a natural person under circumstances where the substance is used, or is to be used, for a personal or domestic purpose (and not for any business purpose)"
+    hst_exempt(P)
+    when
+        hst_exemption(P) = :personal_domestic
+
+rule 82.21.040(3)-retailer-minimal "minimal amount possessed by a retailer for consumer sales is exempt, except pesticides and petroleum products"
+    cites 82.21.040(3) "Any possession of a hazardous substance amount which is determined as minimal by the department of ecology and which is possessed by a retailer for the purpose of making sales to ultimate consumers. This exemption does not apply to pesticide or petroleum products."
+    hst_exempt(P)
+    when
+        hst_exemption(P) = :retailer_minimal
+        hst_substance_kind(P) = Kind
+        Kind = one of (:cercla_hazardous, :ecology_designated)
+
+rule 82.21.040(4)-alumina-natural-gas "possession of alumina or natural gas is exempt"
+    cites 82.21.040(4) "Any possession of alumina or natural gas."
+    hst_exempt(P)
+    when
+        hst_exemption(P) = :alumina_or_natural_gas
+
+rule 82.21.040(5)(a)-ag-crop-protection "warehoused or transported agricultural crop protection pesticide is exempt until January 1, 2038"
+    cites 82.21.040(5)(a) "Until January 1, 2038, any possession of a hazardous substance as defined in RCW 82.21.020(1)(c) that is solely for use by a farmer or certified applicator as an agricultural crop protection product and warehoused in this state or transported to or from this state"
+    hst_exempt(P)
+    when
+        hst_exemption(P) = :ag_crop_protection_warehouse
+        hst_substance_kind(P) = :pesticide
+        hst_possession_date(P) = Day
+        Day < 2038-01-01
+
+rule 82.21.040(6)-constitutional "constitutionally protected persons or activities are exempt"
+    cites 82.21.040(6) "Persons or activities which the state is prohibited from taxing under the United States Constitution."
+    hst_exempt(P)
+    when
+        hst_exemption(P) = :constitutional
+
+# ---- gross tax computation (RCW 82.21.030(1))
+
+rule 82.21.030(1)(a)-value-tax "non-petroleum hazardous substances and non-barrel-listed petroleum products taxed at 0.7 percent of wholesale value"
+    cites 82.21.030(1)(a) "Except as provided in (b) of this subsection, the rate of the tax is seven-tenths of one percent multiplied by the wholesale value of the substance."
+    cites 82.21.030(1)(d) "Petroleum products identified on the list are subject to the rate under (a) of this subsection in lieu of the volumetric rate under (b) of this subsection."
+    hst_gross_tax(P) = cents(max($0, Val) * 0.7%)
+    when
+        hst_possession_date(P) = _
+        hst_substance_kind(P) = Kind
+        Kind = one of (:cercla_hazardous, :petroleum_nonbarrel, :pesticide, :ecology_designated)
+        not hst_exempt(P)
+        hst_wholesale_value(P) = Val
+
+rule 82.21.030(1)(a)-petroleum-pre-fy20 "petroleum products possessed before July 1, 2019 were taxed at 0.7 percent of wholesale value"
+    cites 82.21.030(1)(a) "the rate of the tax is seven-tenths of one percent multiplied by the wholesale value of the substance."
+    hst_gross_tax(P) = cents(max($0, Val) * 0.7%)
+    when
+        hst_possession_date(P) = Day
+        Day < 2019-07-01
+        hst_substance_kind(P) = :petroleum_barrel
+        not hst_exempt(P)
+        hst_wholesale_value(P) = Val
+
+rule 82.21.030(1)(b)-petroleum-barrel-tax "petroleum products measurable per barrel taxed at the fiscal-year volumetric rate from July 1, 2019"
+    cites 82.21.030(1)(b) "For the fiscal year beginning July 1, 2019, the rate of the tax on petroleum products is $1.09 per barrel. For subsequent fiscal years, the rate of tax on petroleum products is determined pursuant to subsection (3) of this section."
+    hst_gross_tax(P) = cents(max(0, Bbl) * Rate)
+    when
+        hst_possession_date(P) = Day
+        Day >= 2019-07-01
+        hst_substance_kind(P) = :petroleum_barrel
+        not hst_exempt(P)
+        hst_barrels(P) = Bbl
+        hst_petroleum_barrel_rate(Day) = Rate
+
+rule 82.21.040-exempt-zero "exempt possession has $0 gross hazardous substance tax"
+    cites 82.21.040 "The following are exempt from the tax imposed in this chapter:"
+    hst_gross_tax(P) = $0
+    when
+        hst_possession_date(P) = _
+        hst_exempt(P)
+
+# ---- credits and net tax (RCW 82.21.050)
+
+rule 82.21.050(1)-fuel-tank-credit "credit for HST paid on fuel carried from Washington in a vehicle, ship, or aircraft fuel tank"
+    cites 82.21.050(1) "Credit shall be allowed in accordance with rules of the department of revenue for taxes paid under this chapter with respect to fuel carried from this state in the fuel tank of any airplane, ship, truck, or other vehicle."
+    hst_fuel_tank_credit(P) = min(Gross, max($0, Claimed))
+    when
+        hst_gross_tax(P) = Gross
+        Gross > $0
+        hst_fuel_tank_credit_claimed(P) = Claimed
+        Claimed > $0
+
+rule 82.21.050(2)-other-state-credit "credit for qualifying hazardous substance tax paid to another state, capped at remaining Washington liability"
+    cites 82.21.050(2) "Credit shall be allowed, in accordance with rules of the department, against the taxes imposed in this chapter for any hazardous substance tax paid to another state with respect to the same hazardous substance. The amount of the credit shall not exceed the tax liability arising under this chapter with respect to that hazardous substance."
+    hst_other_state_credit(P) = min(max($0, Gross - TankCred), max($0, Paid))
+    when
+        hst_gross_tax(P) = Gross
+        Gross > $0
+        hst_fuel_tank_credit(P) = TankCred
+        hst_other_state_tax_paid(P) = Paid
+        Paid > $0
+
+rule 82.21.030-net-tax "net Washington hazardous substance tax payable after statutory credits"
+    cites 82.21.030(1)(a) "A tax is imposed on the privilege of possession of hazardous substances in this state."
+    wa_hazardous_substance_tax(P) = max($0, Gross - TankCred - StateCred)
+    when
+        hst_gross_tax(P) = Gross
+        hst_fuel_tank_credit(P) = TankCred
+        hst_other_state_credit(P) = StateCred
+
+rule 82.21.040(1)-recovery-debt "if unpaid HST is paid by a subsequent possessor, that amount is a debt owed by the first taxable possessor"
+    cites 82.21.040(1) "If the tax is paid by any person other than the first person having taxable possession of a hazardous substance, the amount of tax paid shall constitute a debt owed by the first person having taxable possession to the person who paid the tax."
+    hst_debt_from_first_possessor(P) = Tax
+    when
+        wa_hazardous_substance_tax(P) = Tax
+        Tax > $0
+        hst_paid_by_subsequent_possessor(P)
+
+# ---- revenue deposits (RCW 82.21.030(1)(a)-(b))
+
+rule 82.21.030(1)(a)-capital-deposit "100 percent of value-based HST receipts deposited to the model toxics control capital account"
+    cites 82.21.030(1)(a) "Moneys collected under this subsection (1)(a) must be deposited in the model toxics control capital account."
+    hst_capital_account_deposit(P) = Tax
+    when
+        wa_hazardous_substance_tax(P) = Tax
+        Tax > $0
+        hst_possession_date(P) = Day
+        hst_substance_kind(P) = Kind
+        (Kind != :petroleum_barrel or Day < 2019-07-01)
+
+rule 82.21.030(1)(b)(i)-operating-deposit "60 percent of volumetric petroleum HST deposited to the model toxics control operating account"
+    cites 82.21.030(1)(b)(i) "Sixty percent to the model toxics control operating account created under RCW 70A.305.180;"
+    hst_operating_account_deposit(P) = cents(Tax * 60%)
+    when
+        wa_hazardous_substance_tax(P) = Tax
+        Tax > $0
+        hst_substance_kind(P) = :petroleum_barrel
+        hst_possession_date(P) = Day
+        Day >= 2019-07-01
+
+rule 82.21.030(1)(b)(ii)-petroleum-capital-deposit "25 percent of volumetric petroleum HST deposited to the model toxics control capital account"
+    cites 82.21.030(1)(b)(ii) "Twenty-five percent to the model toxics control capital account created under RCW 70A.305.190; and"
+    hst_capital_account_deposit(P) = cents(Tax * 25%)
+    when
+        wa_hazardous_substance_tax(P) = Tax
+        Tax > $0
+        hst_substance_kind(P) = :petroleum_barrel
+        hst_possession_date(P) = Day
+        Day >= 2019-07-01
+
+rule 82.21.030(1)(b)(iii)-stormwater-deposit "15 percent of volumetric petroleum HST deposited to the model toxics control stormwater account"
+    cites 82.21.030(1)(b)(iii) "Fifteen percent to the model toxics control stormwater account created under RCW 70A.305.200."
+    hst_stormwater_account_deposit(P) = Tax - Op - Cap
+    when
+        wa_hazardous_substance_tax(P) = Tax
+        Tax > $0
+        hst_substance_kind(P) = :petroleum_barrel
+        hst_possession_date(P) = Day
+        Day >= 2019-07-01
+        hst_operating_account_deposit(P) = Op
+        hst_capital_account_deposit(P) = Cap

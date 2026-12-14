@@ -1,0 +1,38 @@
+case rcw82_65a "Chapter 82.65A RCW: Washington ICF/ID provider tax"
+# Hand-worked cases from chapter 82.65A RCW (2026 edition).
+
+use rules.wa.rcw82_65a
+
+# ---- Certified ICF/ID facility: $400,000 business gross income + $100,000 state appropriations = $500,000 * 6% = $30,000
+
+event icf_period_date(pinecrest) = 2026-06-01 on 2026-06-30 attested by pinecrest
+event icf_service_gross_income(pinecrest) = $400,000 on 2026-06-30 attested by pinecrest
+event icf_state_appropriation_income(pinecrest) = $100,000 on 2026-06-30 attested by pinecrest
+expect icf_taxable_gross_income(pinecrest) = $500,000
+expect wa_icf_id_tax(pinecrest) = $30,000
+expect icf_max_return_period_months(pinecrest) = 1
+
+# ---- Non-certified facility -> $0
+
+event icf_period_date(uncert) = 2026-06-01 on 2026-06-30 attested by uncert
+event icf_certified_facility(uncert) = no on 2026-06-30 attested by uncert
+event icf_service_gross_income(uncert) = $250,000 on 2026-06-30 attested by uncert
+expect wa_icf_id_tax(uncert) = $0
+
+# ---- Before effective date (April 1, 1992) -> $0
+
+event icf_period_date(pre_1992) = 1992-03-31 on 1992-03-31 attested by pre_1992
+event icf_service_gross_income(pre_1992) = $100,000 on 1992-03-31 attested by pre_1992
+expect wa_icf_id_tax(pre_1992) = $0
+
+# ---- Contingent expiration: earliest of DSHS certification (2026-09-01) and injunction (2026-07-01) is 2026-07-01
+# Event on 2026-08-01 is expired ($0 tax) and $12,000 already paid is refunded under RCW 82.65A.900(3)
+
+event icf_period_date(expired_fac) = 2026-08-01 on 2026-08-31 attested by expired_fac
+event icf_service_gross_income(expired_fac) = $200,000 on 2026-08-31 attested by expired_fac
+event icf_medicaid_certified_exp_date(expired_fac) = 2026-09-01 on 2026-08-31 attested by expired_fac
+event icf_tax_enjoined_exp_date(expired_fac) = 2026-07-01 on 2026-08-31 attested by expired_fac
+event icf_tax_paid(expired_fac) = $12,000 on 2026-08-31 attested by expired_fac
+expect icf_expiration_date(expired_fac) = 2026-07-01
+expect wa_icf_id_tax(expired_fac) = $0
+expect icf_post_expiration_refund(expired_fac) = $12,000

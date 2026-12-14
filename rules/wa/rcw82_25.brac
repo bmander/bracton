@@ -1,0 +1,251 @@
+public rcw82_25 "Washington vapor products tax: chapter 82.25 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.25 RCW, the Washington tax on vapor products, as printed in the 2026 Revised Code of
+# Washington (Title 82, pages 846 to 857).
+#
+# Parameterization: Batch is a lot, shipment, inventory, or purchase of vapor products sold, used,
+# consumed, handled, possessed, or distributed in Washington.
+#
+# What is decided:
+#   - effective date (82.25.901, 82.25.110(1), (6)): applies beginning October 1, 2019 (including
+#     distributor and retailer preexisting inventories on that date; consumers are not taxed on
+#     vapor products acquired before October 1, 2019);
+#   - two-tier volumetric rate based on manufacturer-listed solution volume (82.25.010(1)(a)-(b)):
+#     * accessible containers (intended to be opened) with volume greater than 5 milliliters:
+#       $0.09 (9 cents) per milliliter of solution, proportionate on fractional milliliters;
+#     * all other vapor products (closed cartridges, disposables, or accessible containers of 5
+#       milliliters or less): $0.27 (27 cents) per milliliter of solution, proportionate on
+#       fractional milliliters;
+#   - statutory exclusions and immunities (82.25.005(9), (15)(a), 82.25.020, 82.25.025):
+#     * FDA-approved tobacco cessation products, medical devices, or therapeutic products marketed
+#       and sold solely for an approved purpose;
+#     * ingredients or components of a vapor product manufactured by a distributor;
+#     * cannabis, cigarette, or tobacco products;
+#     * previously taxed vapor products (single taxation intent under 82.25.020);
+#     * federal preemption and immune persons (U.S. Constitution/laws, U.S. instrumentalities,
+#       federally recognized Indian tribes and enrolled tribal members conducting business within
+#       Indian country);
+#   - distributor tax credit (82.25.105(1)-(2)): credit at the applicable tax rate for tax-paid
+#     vapor products shipped/transported out of state for resale, returned to the manufacturer,
+#     destroyed by the distributor, sold to the United States, or sold to an Indian tribal
+#     organization;
+#   - preexisting inventory late-filing penalty (82.25.110(2)): greater of $250 or 10 percent of
+#     tax due on preexisting inventories if not reported by October 31, 2019;
+#   - revenue deposit split (82.25.010(3)(a)): 50 percent to the Andy Hill cancer research
+#     endowment fund match transfer account and 50 percent to the foundational public health
+#     services account.
+#
+# Not encoded: five-year invoice and recordkeeping rules (82.25.030, 82.25.035, 82.25.040),
+# board enforcement, transportation notices, licensing, and contraband seizure/forfeiture
+# procedures (82.25.055 through 82.25.100), and general administrative provisions (chapter 82.32
+# RCW via 82.25.050).
+
+document RCW 82.25
+
+types Batch: party, Day: date, Amount: USD, Volume: number, Count: number, YesNo: yes_or_no,
+    VaporExclusionKind: one of (
+        :fda_cessation_or_medical "FDA-approved tobacco cessation product, medical device, or therapeutic product marketed and sold solely for that purpose" cites 82.25.005(15)(a)(i),
+        :manufacturing_ingredient "ingredient or component of a vapor product manufactured by a distributor" cites 82.25.005(15)(a)(ii),
+        :cannabis_cigarette_or_tobacco "product meeting the definition of cannabis, cigarette, or tobacco products" cites 82.25.005(15)(a)(iii),
+        :previously_taxed "vapor product on which Washington vapor products tax has already been paid" cites 82.25.020,
+        :federal_preemption_or_immune "vapor product exempt under federal preemption or held by an immune U.S. or tribal person in Indian country" cites 82.25.005(9) cites 82.25.025
+    )
+
+# ---- what the distributor, retailer, or consumer states
+
+fact vapor_event_date(Batch) = Day
+    "date of taxable distribution, handling, possession, or consumer acquisition in Washington"
+    cites 82.25.010(2)(a)
+    cites 82.25.901
+    asks "On what date was {Batch} brought into, manufactured, distributed, or acquired in Washington?"
+    attested by Batch
+fact vapor_container_accessible(Batch) = YesNo
+    "whether each container is an accessible container intended to be opened (as opposed to a closed cartridge or disposable e-cigarette)"
+    cites 82.25.005(1)
+    cites 82.25.010(1)(a)(ii)
+    asks "Is each container in {Batch} an accessible container intended to be opened?" or "No"
+    attested by Batch
+    otherwise no
+fact vapor_ml_per_container(Batch) = Volume
+    "manufacturer-listed volume of solution per container, in milliliters"
+    cites 82.25.010(1)(a)
+    cites 82.25.010(1)(b)
+    asks "What is the manufacturer-listed solution volume (in milliliters) per container in {Batch}?"
+    attested by Batch
+fact vapor_container_count(Batch) = Count
+    "number of containers in the batch"
+    cites 82.25.010(1)(a)
+    asks "How many containers are in {Batch}?" or "1"
+    attested by Batch
+    otherwise 1
+fact vapor_exclusion(Batch) = VaporExclusionKind
+    "statutory exclusion or immunity under chapter 82.25 RCW"
+    cites 82.25.005(15)(a)
+    cites 82.25.025
+    asks "Does a statutory exclusion or federal/tribal immunity apply to {Batch}?" or "No"
+    attested by Batch
+fact vapor_credited_containers(Batch) = Count
+    "number of tax-paid containers shipped outside Washington for resale, returned to manufacturer, destroyed, or sold to the U.S. or an Indian tribal organization"
+    cites 82.25.105(1)(a)
+    asks "How many containers in {Batch} qualify for a distributor tax credit under RCW 82.25.105?" or "0"
+    attested by Batch
+    otherwise 0
+fact vapor_preexisting_late_report(Batch)
+    "preexisting October 1, 2019 distributor/retailer inventory was not reported to DOR by October 31, 2019"
+    cites 82.25.110(2)
+    asks "Was {Batch} a preexisting October 1, 2019 inventory reported after October 31, 2019?" or "No"
+    attested by Batch
+
+# ---- what the chapter works out
+
+term vapor_rate_per_ml(Batch) = Amount
+    "applicable statutory vapor products tax rate per milliliter ($0.09 for accessible containers > 5 mL; $0.27 otherwise)"
+    cites 82.25.010(1)(a)
+term vapor_excluded(Batch)
+    "whether the batch is excluded from or immune to the chapter 82.25 RCW vapor products tax"
+    cites 82.25.005(15)(a)
+    cites 82.25.025
+term vapor_gross_tax(Batch) = Amount
+    "gross vapor products tax before RCW 82.25.105 distributor credits"
+    cites 82.25.010(1)(a)
+term vapor_distributor_credit(Batch) = Amount otherwise $0
+    "distributor tax credit under RCW 82.25.105(1)-(2), capped at gross tax"
+    cites 82.25.105(1)(a)
+    cites 82.25.105(2)
+term wa_vapor_products_tax(Batch) = Amount
+    "net Washington vapor products tax payable under chapter 82.25 RCW"
+    cites 82.25.010(1)(a)
+    cites 82.25.105
+term vapor_preexisting_late_penalty(Batch) = Amount otherwise $0
+    "late-filing penalty for preexisting October 1, 2019 inventory not reported by October 31, 2019 (greater of $250 or 10 percent)"
+    cites 82.25.110(2)
+term vapor_andy_hill_deposit(Batch) = Amount otherwise $0
+    "50 percent deposit to the Andy Hill cancer research endowment fund match transfer account"
+    cites 82.25.010(3)(a)(i)
+term vapor_public_health_deposit(Batch) = Amount otherwise $0
+    "50 percent deposit to the foundational public health services account"
+    cites 82.25.010(3)(a)(ii)
+
+# ---- per-milliliter statutory rate (RCW 82.25.010(1)(a))
+
+rule 82.25.010(1)(a)(ii)-accessible-over-5ml "accessible container greater than 5 mL is taxed at $0.09 per mL"
+    cites 82.25.010(1)(a)(ii) "Any accessible container of solution, regardless of whether it contains nicotine, that is greater than five milliliters, is taxed at a rate equal to nine cents per milliliter of solution and a proportionate tax at the like rate on all fractional parts of a milliliter thereof."
+    vapor_rate_per_ml(B) = $0.09
+    when
+        vapor_container_accessible(B) = yes
+        vapor_ml_per_container(B) = Ml
+        Ml > 5
+
+rule 82.25.010(1)(a)(i)-standard-rate "all other vapor products (closed containers or accessible containers of 5 mL or less) are taxed at $0.27 per mL"
+    cites 82.25.010(1)(a)(i) "All vapor products other than those taxed under (a)(ii) of this subsection are taxed at a rate equal to twenty-seven cents per milliliter of solution, regardless of whether it contains nicotine, and a proportionate tax at the like rate on all fractional parts of a milliliter thereof."
+    vapor_rate_per_ml(B) = $0.27
+    when
+        vapor_ml_per_container(B) = Ml
+        vapor_container_accessible(B) = Acc
+        (Acc = no or Ml <= 5)
+
+# ---- statutory exclusions and immunities
+
+rule 82.25.005(15)(a)(i)-fda "FDA-approved tobacco cessation, medical device, or therapeutic products are excluded"
+    cites 82.25.005(15)(a)(i) "Any product approved by the United States food and drug administration for sale as a tobacco cessation product, medical device, or for other therapeutic purposes when such product is marketed and sold solely for such an approved purpose;"
+    vapor_excluded(B)
+    when
+        vapor_exclusion(B) = :fda_cessation_or_medical
+
+rule 82.25.005(15)(a)(ii)-ingredient "ingredients or components of a vapor product manufactured by a distributor are excluded"
+    cites 82.25.005(15)(a)(ii) "Any product that will become an ingredient or component in a vapor product manufactured by a distributor; or"
+    vapor_excluded(B)
+    when
+        vapor_exclusion(B) = :manufacturing_ingredient
+
+rule 82.25.005(15)(a)(iii)-other-products "cannabis, cigarettes, and tobacco products are excluded"
+    cites 82.25.005(15)(a)(iii) "Any product that meets the definition of cannabis, useable cannabis, cannabis concentrates, cannabis-infused products, cigarette, or tobacco products."
+    vapor_excluded(B)
+    when
+        vapor_exclusion(B) = :cannabis_cigarette_or_tobacco
+
+rule 82.25.020-previously-taxed "previously taxed vapor products are not taxed a second time"
+    cites 82.25.020 "It is the further intent and purpose of this chapter to impose the tax only once on all vapor products in this state."
+    vapor_excluded(B)
+    when
+        vapor_exclusion(B) = :previously_taxed
+
+rule 82.25.025-preemption "vapor products exempt under federal preemption or tribal immunity are not subject to tax"
+    cites 82.25.025 "The tax imposed by RCW 82.25.010 does not apply with respect to any vapor products which under the Constitution and laws of the United States may not be made the subject of taxation by this state."
+    cites 82.25.005(9) "does not include any person immune from state taxation, including the United States or its instrumentalities, and federally recognized Indian tribes and enrolled tribal members, conducting business within Indian country."
+    vapor_excluded(B)
+    when
+        vapor_exclusion(B) = :federal_preemption_or_immune
+
+# ---- tax, distributor credits, penalty, and deposits (RCW 82.25.010, 82.25.105, 82.25.110, 82.25.901)
+
+rule 82.25.010(1)-gross-tax "vapor products tax based on manufacturer-listed solution volume on or after October 1, 2019"
+    cites 82.25.010(1)(b) "The tax in this section must be imposed based on the volume of the solution as listed by the manufacturer."
+    cites 82.25.901 "October 1, 2019."
+    vapor_gross_tax(B) = cents(max(0, Ml) * max(0, Count) * Rate)
+    when
+        vapor_event_date(B) = Day
+        Day >= 2019-10-01
+        not vapor_excluded(B)
+        vapor_ml_per_container(B) = Ml
+        vapor_container_count(B) = Count
+        vapor_rate_per_ml(B) = Rate
+
+rule 82.25.901-before-effective "no vapor products tax applies before October 1, 2019"
+    cites 82.25.901 "October 1, 2019."
+    cites 82.25.110(6) "Taxes may not be collected under RCW 82.25.010 from consumers with respect to any vapor products acquired before October 1, 2019."
+    vapor_gross_tax(B) = $0
+    when
+        vapor_event_date(B) = Day
+        Day < 2019-10-01
+        vapor_ml_per_container(B) = _
+
+rule 82.25.005-excluded-zero "excluded or immune vapor products have $0 gross tax"
+    cites 82.25.005(15)(a) "The term does not include:"
+    vapor_gross_tax(B) = $0
+    when
+        vapor_event_date(B) = Day
+        Day >= 2019-10-01
+        vapor_ml_per_container(B) = _
+        vapor_excluded(B)
+
+rule 82.25.105(1)-credit "distributor credit for out-of-state resale, manufacturer returns, destruction, or sales to the U.S. or Indian tribal organizations"
+    cites 82.25.105(1)(a) "shipped or transported outside this state by the distributor to a person engaged in the business of selling vapor products, to be sold by that person, or are returned to the manufacturer by the distributor or destroyed by the distributor, or are sold by the distributor to the United States or any of its agencies or instrumentalities, or are sold by the distributor to any Indian tribal organization, credit of such tax may be made to the distributor"
+    cites 82.25.105(2) "Credit allowed under this section must be determined based on the tax rate in effect for the period for which the tax imposed by this chapter, for which a credit is sought, was paid."
+    vapor_distributor_credit(B) = min(Gross, cents(max(0, Ml) * max(0, CredCount) * Rate))
+    when
+        vapor_gross_tax(B) = Gross
+        Gross > $0
+        vapor_credited_containers(B) = CredCount
+        CredCount > 0
+        vapor_ml_per_container(B) = Ml
+        vapor_rate_per_ml(B) = Rate
+
+rule 82.25.010-net-tax "net Washington vapor products tax payable after RCW 82.25.105 distributor credits"
+    cites 82.25.010(1)(a) "There is levied and collected a tax upon the sale, use, consumption, handling, possession, or distribution of all vapor products in this state as follows:"
+    wa_vapor_products_tax(B) = max($0, Gross - Cred)
+    when
+        vapor_gross_tax(B) = Gross
+        vapor_distributor_credit(B) = Cred
+
+rule 82.25.110(2)-late-penalty "preexisting inventory not reported by October 31, 2019 incurs a penalty of the greater of $250 or 10 percent of tax due"
+    cites 82.25.110(2) "Reports under subsection (1) of this section not filed with the department by October 31, 2019, are subject to a late filing penalty equal to the greater of two hundred fifty dollars or ten percent of the tax due under RCW 82.25.010 on the taxpayer's preexisting inventories."
+    vapor_preexisting_late_penalty(B) = max($250, cents(Tax * 10%))
+    when
+        wa_vapor_products_tax(B) = Tax
+        Tax > $0
+        vapor_preexisting_late_report(B)
+
+rule 82.25.010(3)(a)(i)-andy-hill "50 percent of vapor products tax deposited into the Andy Hill cancer research endowment fund match transfer account"
+    cites 82.25.010(3)(a)(i) "Fifty percent into the Andy Hill cancer research endowment fund match transfer account created in RCW 43.348.080; and"
+    vapor_andy_hill_deposit(B) = cents(Tax * 50%)
+    when
+        wa_vapor_products_tax(B) = Tax
+        Tax > $0
+
+rule 82.25.010(3)(a)(ii)-public-health "50 percent of vapor products tax deposited into the foundational public health services account"
+    cites 82.25.010(3)(a)(ii) "Fifty percent into the foundational public health services account created in RCW 82.25.015."
+    vapor_public_health_deposit(B) = Tax - Hill
+    when
+        wa_vapor_products_tax(B) = Tax
+        Tax > $0
+        vapor_andy_hill_deposit(B) = Hill

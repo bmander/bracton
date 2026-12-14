@@ -1,0 +1,396 @@
+public rcw82_96 "Washington renewable energy generation and storage tax: chapter 82.96 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.96 RCW, the Washington tax on renewable energy generation or storage, as printed in
+# the 2026 Revised Code of Washington (Title 82, pages 1357 to 1366).
+#
+# Parameterization: (Facility, Year) is a utility-scale solar, wind, or battery electric storage
+# facility for a calendar year.
+#
+# What is decided:
+#   - Pre-2028 production excise tax regime (effective until January 1, 2028; RCW 82.96.010-.020):
+#     * applies to solar or wind facilities of at least 10 MW AC nameplate capacity granted a
+#       10-year or 15-year personal property tax exemption under RCW 84.36.680 (and associated
+#       battery energy storage systems);
+#     * monthly generation rates (82.96.010(1)(a)): solar $80/mo/MW (10-yr) or $75/mo/MW (15-yr);
+#       wind $150/mo/MW (10-yr) or $130/mo/MW (15-yr);
+#     * monthly storage rates (82.96.010(1)(b)): $19/mo/MWh (10-yr) or $14/mo/MWh (15-yr);
+#     * Renewable Energy Local Benefit Account appropriation split (82.96.020(2)): 42.5 percent
+#       qualified county, 15 percent qualified federally recognized Indian tribes, 42.5 percent
+#       qualified school districts;
+#   - 2028+ state, local, and special local renewable energy excise tax regime (effective January
+#     1, 2028; Laws of 2026 c. 260; RCW 82.96.005, 82.96.040-.080):
+#     * covers solar/wind facilities >= 10 MW AC nameplate capacity and battery electric storage
+#       systems >= 10 MW (excluding chapter 84.12 RCW centrally assessed utilities, hydroelectric
+#       storage, and RCW 43.52.460 PILT facilities);
+#     * applicability pathways (82.96.040(1), 82.96.060): new facilities commencing construction or
+#       operation on/after January 1, 2028; repowered facilities; valid opt-in facilities (including
+#       after 25 years of operation); or automatic inclusion after 35+ years of operation;
+#     * annual state and local (RCW 36.29.220) rates (82.96.050(1)-(2), paid monthly):
+#       - solar: $968/yr/MW state + $2,905/yr/MW local;
+#       - wind: $1,200/yr/MW state + $3,600/yr/MW local;
+#       - battery storage: $156/yr/MWh state + $467/yr/MWh local;
+#     * special local renewable energy excise tax beginning January 1, 2031 (82.96.070): local
+#       tax rate multiplied by the excess levy increment (applicable excess levy divided by county
+#       and junior taxing district property levies), where replacement levies count only the
+#       increase over the prior levy, capped at 5 percent for a single excess levy or 10 percent
+#       combined for multiple taxing districts;
+#     * state tax receipts deposited in the local investment distribution account (82.96.040(4),
+#       82.96.080).
+#
+# Not encoded: county assessor notice/registration filings and annual attestations (82.96.010(3)-(5),
+# 82.96.060(1)(a), (2)(a), (3)(b), (4)(b)), multi-district priority allocation of capped special
+# local tax proceeds (82.96.070(5)), chapter 84.55 RCW levy-limit offset (82.96.060(1)(b)(ii)),
+# and general administrative provisions (chapter 82.32 RCW via 82.96.030, 82.96.800).
+
+document RCW 82.96
+
+types Facility: party, Year: number, Amount: USD, Capacity: number, Months: number, Years: number,
+    YesNo: yes_or_no,
+    RenResourceKind: one of (
+        :solar "qualified renewable energy facility generating electricity from solar energy (>= 10 MW AC)" cites 82.96.005(4) cites 82.96.010(1)(a)(i),
+        :wind "qualified renewable energy facility generating electricity from wind energy (>= 10 MW AC)" cites 82.96.005(4) cites 82.96.010(1)(a)(iii),
+        :standalone_battery "standalone battery electric storage system (>= 10 MW, non-hydroelectric)" cites 82.96.005(1)
+    ),
+    RenExemptionTerm: one of (
+        :ten_year "10-year personal property tax exemption granted under RCW 84.36.680" cites 82.96.010(1)(a)(i),
+        :fifteen_year "15-year personal property tax exemption granted under RCW 84.36.680" cites 82.96.010(1)(a)(ii)
+    ),
+    RenStatus2028: one of (
+        :new_2028_plus "facility or storage system beginning construction or operation on or after January 1, 2028" cites 82.96.040(1)(a)(i) cites 82.96.060(3)(a),
+        :repowered "pre-2028 facility or storage system repowered on or after January 1, 2028" cites 82.96.005(7) cites 82.96.040(1)(a)(ii)(A),
+        :opted_in "pre-2028 facility or storage system that validly opted into the renewable energy excise tax under RCW 82.96.060" cites 82.96.040(1)(a)(ii)(B) cites 82.96.060,
+        :pre_2028_unopted "pre-2028 facility or storage system that has not repowered, opted in, or reached 35 years of operation" cites 82.96.040(1)(a)(ii)
+    ),
+    RenExclusionKind: one of (
+        :centrally_assessed_84_12 "facility or storage system subject to central assessment under chapter 84.12 RCW" cites 82.96.005(1) cites 82.96.005(4),
+        :hydroelectric_storage "hydroelectric power storage excluded from battery electric storage systems" cites 82.96.005(1),
+        :pilt_43_52_460 "facility or storage system making payments in lieu of taxes under RCW 43.52.460" cites 82.96.005(1) cites 82.96.005(4)
+    )
+
+# ---- what the developer or operator states
+
+fact ren_resource_kind(Facility, Year) = RenResourceKind
+    "type of renewable energy generating facility (solar or wind) or standalone battery storage system"
+    cites 82.96.005(1)
+    cites 82.96.005(4)
+    asks "What kind of renewable energy facility or battery storage system is {Facility} in {Year}?"
+    attested by Facility
+fact ren_generation_mw(Facility, Year) = Capacity
+    "alternating current nameplate generating capacity, in megawatts (MW)"
+    cites 82.96.005(4)
+    cites 82.96.010(1)(a)
+    cites 82.96.050(1)
+    asks "What is {Facility}'s AC nameplate generating capacity (in MW) in {Year}?" or "0"
+    attested by Facility
+    otherwise 0
+fact ren_storage_mw(Facility, Year) = Capacity
+    "battery electric storage power rating, in megawatts (MW, must be at least 10 MW for standalone 2028+ systems)"
+    cites 82.96.005(1)
+    asks "What is {Facility}'s battery storage power capacity (in MW) in {Year}?" or "0"
+    attested by Facility
+    otherwise 0
+fact ren_storage_mwh(Facility, Year) = Capacity
+    "renewable energy / battery electric storage capacity, in megawatt-hours (MWh)"
+    cites 82.96.010(1)(b)
+    cites 82.96.050(2)
+    asks "What is {Facility}'s battery storage energy capacity (in MWh) in {Year}?" or "0"
+    attested by Facility
+    otherwise 0
+fact ren_months_active(Facility, Year) = Months
+    "number of months during the calendar year in which the pre-2028 production excise tax applies"
+    cites 82.96.010(1)(a)
+    asks "For how many months in {Year} is {Facility} subject to the pre-2028 monthly production excise tax?" or "12"
+    attested by Facility
+    otherwise 12
+fact ren_pre2028_exemption_term(Facility, Year) = RenExemptionTerm
+    "length of RCW 84.36.680 personal property tax exemption granted for pre-2028 production excise tax (10-year or 15-year)"
+    cites 82.96.010(1)(a)
+    asks "Was {Facility} granted a 10-year or 15-year RCW 84.36.680 exemption for {Year}?" or "None"
+    attested by Facility
+fact ren_status_2028(Facility, Year) = RenStatus2028
+    "2028+ applicability status of the facility or battery storage system under RCW 82.96.040 and 82.96.060"
+    cites 82.96.040(1)
+    cites 82.96.060
+    asks "How does {Facility} enter the 2028+ renewable energy excise tax regime in {Year}?" or "New 2028+"
+    attested by Facility
+    otherwise :new_2028_plus
+fact ren_years_in_operation(Facility, Year) = Years
+    "years elapsed since the facility or battery storage system commenced operation or last repowered"
+    cites 82.96.060(4)(a)
+    cites 82.96.060(5)
+    asks "How many years has {Facility} operated since commencement or last repowering as of {Year}?" or "0"
+    attested by Facility
+    otherwise 0
+fact ren_exclusion(Facility, Year) = RenExclusionKind
+    "statutory exclusion under RCW 82.96.005 (chapter 84.12 utility, hydroelectric, or RCW 43.52.460 PILT)"
+    cites 82.96.005(1)
+    cites 82.96.005(4)
+    asks "Does an RCW 82.96.005 statutory exclusion apply to {Facility} in {Year}?" or "No"
+    attested by Facility
+fact ren_county_local_tax_authorized(Facility, Year) = YesNo
+    "whether the county imposes the local renewable energy excise tax under RCW 36.29.220"
+    cites 82.96.050(1)
+    asks "Does the county impose the RCW 36.29.220 local renewable energy excise tax on {Facility} in {Year}?" or "Yes"
+    attested by Facility
+    otherwise yes
+fact ren_special_excess_levy(Facility, Year) = Amount
+    "applicable qualifying excess levy amount (pro rata county share) for the RCW 82.96.070 special local tax (2031+)"
+    cites 82.96.070(1)(b)(i)
+    cites 82.96.070(2)(b)
+    asks "What is the applicable excess levy amount for {Facility}'s county in {Year}?" or "$0"
+    attested by Facility
+    otherwise $0
+fact ren_special_prior_levy(Facility, Year) = Amount
+    "prior levy amount replaced by a replacement excess levy (only the increase counts under RCW 82.96.070(1)(b)(ii))"
+    cites 82.96.070(1)(b)(ii)
+    asks "If the excess levy is a replacement levy, what was the prior levy amount?" or "$0"
+    attested by Facility
+    otherwise $0
+fact ren_special_base_property_levies(Facility, Year) = Amount
+    "total county and junior taxing district property levy amounts in dollars (denominator of the excess levy increment)"
+    cites 82.96.070(2)(b)
+    asks "What is the total county and junior taxing district property levy amount in {Year}?" or "$0"
+    attested by Facility
+    otherwise $0
+fact ren_special_multiple_districts(Facility, Year) = YesNo
+    "whether multiple taxing districts impose excess levies (raising the increment cap from 5 percent to 10 percent)"
+    cites 82.96.070(2)(b)(i)
+    cites 82.96.070(2)(b)(ii)
+    asks "Do multiple taxing districts impose qualifying excess levies for {Facility} in {Year}?" or "No"
+    attested by Facility
+    otherwise no
+
+# ---- what the chapter works out
+
+term ren_pre2028_gen_monthly_rate(RenResourceKind, RenExemptionTerm) = Amount
+    "pre-2028 monthly production excise tax rate per MW AC of solar or wind nameplate capacity"
+    cites 82.96.010(1)(a)
+term ren_pre2028_storage_monthly_rate(RenExemptionTerm) = Amount
+    "pre-2028 monthly production excise tax rate per MWh of renewable energy storage capacity"
+    cites 82.96.010(1)(b)
+term ren_2028_state_gen_rate(RenResourceKind) = Amount
+    "2028+ annual state renewable energy excise tax rate per MW AC of solar or wind nameplate capacity"
+    cites 82.96.050(1)
+term ren_2028_local_gen_rate(RenResourceKind) = Amount
+    "2028+ annual local renewable energy excise tax rate per MW AC of solar or wind nameplate capacity"
+    cites 82.96.050(1)
+term ren_subject_2028(Facility, Year)
+    "whether the facility or storage system is subject to the 2028+ renewable energy excise tax regime"
+    cites 82.96.005
+    cites 82.96.040(1)
+    cites 82.96.060
+term wa_renewable_energy_state_tax(Facility, Year) = Amount otherwise $0
+    "annual Washington state renewable energy excise tax (or pre-2028 production excise tax)"
+    cites 82.96.010(1)
+    cites 82.96.040(1)
+    cites 82.96.050
+term wa_renewable_energy_local_tax(Facility, Year) = Amount otherwise $0
+    "annual local renewable energy excise tax under RCW 82.96.050 and 36.29.220 (2028+)"
+    cites 82.96.050
+term ren_excess_levy_increment(Facility, Year) = Capacity
+    "capped excess levy increment rate for the RCW 82.96.070 special local renewable energy excise tax"
+    cites 82.96.070(2)(b)
+term wa_renewable_energy_special_local_tax(Facility, Year) = Amount otherwise $0
+    "annual special local renewable energy excise tax for qualifying excess levies beginning 2031"
+    cites 82.96.070
+term wa_renewable_energy_tax(Facility, Year) = Amount
+    "total annual Washington state, local, and special local renewable energy excise tax under chapter 82.96 RCW"
+    cites 82.96.010
+    cites 82.96.040
+    cites 82.96.050
+    cites 82.96.070
+term ren_county_benefit_share(Facility, Year) = Amount otherwise $0
+    "42.5 percent qualified county share of pre-2028 production excise tax in the renewable energy local benefit account"
+    cites 82.96.020(2)(a)
+term ren_tribal_benefit_share(Facility, Year) = Amount otherwise $0
+    "15 percent qualified Indian tribe share of pre-2028 production excise tax in the renewable energy local benefit account"
+    cites 82.96.020(2)(b)
+term ren_school_benefit_share(Facility, Year) = Amount otherwise $0
+    "42.5 percent qualified school district share of pre-2028 production excise tax in the renewable energy local benefit account"
+    cites 82.96.020(2)(c)
+term ren_local_investment_deposit(Facility, Year) = Amount otherwise $0
+    "2028+ state renewable energy excise tax deposited into the local investment distribution account"
+    cites 82.96.040(4)
+    cites 82.96.080
+
+# ---- statutory rate tables (RCW 82.96.010, 82.96.050)
+
+table 82.96.010(1)(a)-gen-rates "pre-2028 monthly production excise tax rate per MW AC nameplate capacity"
+    ren_pre2028_gen_monthly_rate(RenResourceKind, RenExemptionTerm) = Amount
+    row solar  ten_year      $80   cites 82.96.010(1)(a)(i) "$80 per month per megawatt of nameplate capacity of alternating current power for a qualified renewable energy generating system that uses solar energy to generate electricity and that was granted an exemption under RCW 84.36.680 for 10 years;"
+    row solar  fifteen_year  $75   cites 82.96.010(1)(a)(ii) "$75 per month per megawatt of nameplate capacity of alternating current power for a qualified renewable energy generating system that uses solar energy to generate electricity and that was granted an exemption under RCW 84.36.680 for 15 years;"
+    row wind   ten_year      $150  cites 82.96.010(1)(a)(iii) "$150 per month per megawatt of nameplate capacity of alternating current power for a qualified renewable energy generating system that uses wind energy to generate electricity and that was granted an exemption under RCW 84.36.680 for 10 years;"
+    row wind   fifteen_year  $130  cites 82.96.010(1)(a)(iv) "$130 per month per megawatt of nameplate capacity of alternating current power for a qualified renewable energy generating system that uses wind energy to generate electricity and that was granted an exemption under RCW 84.36.680 for 15 years."
+
+table 82.96.010(1)(b)-storage-rates "pre-2028 monthly production excise tax rate per MWh of renewable energy storage capacity"
+    ren_pre2028_storage_monthly_rate(RenExemptionTerm) = Amount
+    row ten_year      $19  cites 82.96.010(1)(b)(i) "The rate of the tax is $19 per month per megawatt hour of renewable energy storage capacity for exemptions granted under RCW 84.36.680 for 10 years."
+    row fifteen_year  $14  cites 82.96.010(1)(b)(ii) "The rate of the tax is $14 per month per megawatt hour of renewable energy storage capacity for exemptions granted under RCW 84.36.680 for 15 years."
+
+table 82.96.050(1)-state-rates "2028+ annual state renewable energy excise tax rate per MW AC nameplate capacity"
+    ren_2028_state_gen_rate(RenResourceKind) = Amount
+    row solar               $968    cites 82.96.050(1)(a)(i) "The state renewable energy excise tax rate is $968 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses solar energy to generate electricity."
+    row wind                $1,200  cites 82.96.050(1)(b)(i) "The state renewable excise tax rate is $1,200 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses wind energy to generate electricity."
+    row standalone_battery  $0
+
+table 82.96.050(1)-local-rates "2028+ annual local renewable energy excise tax rate per MW AC nameplate capacity"
+    ren_2028_local_gen_rate(RenResourceKind) = Amount
+    row solar               $2,905  cites 82.96.050(1)(a)(ii) "The local renewable energy excise tax rate is $2,905 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses solar energy to generate electricity."
+    row wind                $3,600  cites 82.96.050(1)(b)(ii) "The local renewable energy excise tax rate is $3,600 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses wind energy to generate electricity."
+    row standalone_battery  $0
+
+# ---- pre-2028 production excise tax (RCW 82.96.010, 82.96.020)
+
+rule 82.96.010(1)-pre2028-tax "pre-2028 production excise tax on RCW 84.36.680-exempt solar/wind systems >= 10 MW AC and associated storage"
+    cites 82.96.010(1)(a) "For taxpayers granted an exemption under RCW 84.36.680, an excise tax is imposed on the privilege of using qualified renewable energy generating systems used as an electric power source in the state."
+    cites 82.96.010(1)(b) "For taxpayers granted an exemption under RCW 84.36.680, a tax is imposed on the capacity of the renewable energy storage system of a qualified renewable energy generating system."
+    cites 82.96.010(6)(b) """Renewable energy"" means energy produced by a solar or wind facility with nameplate capacity sufficient to generate at least 10 megawatts of nameplate capacity of alternating current power."
+    wa_renewable_energy_state_tax(F, Y) = cents(max(0, Mos) * (GenMw * GenRate + max(0, StorMwh) * StorRate))
+    when
+        ren_resource_kind(F, Y) = Kind
+        Kind = one of (:solar, :wind)
+        Y < 2028
+        ren_pre2028_exemption_term(F, Y) = Term
+        ren_generation_mw(F, Y) = GenMw
+        GenMw >= 10
+        ren_storage_mwh(F, Y) = StorMwh
+        ren_months_active(F, Y) = Mos
+        ren_pre2028_gen_monthly_rate(Kind, Term) = GenRate
+        ren_pre2028_storage_monthly_rate(Term) = StorRate
+
+rule 82.96.020(2)(a)-county-share "42.5 percent of pre-2028 production excise tax appropriated to qualified county"
+    cites 82.96.020(2)(a) "Each qualified county must receive an appropriation equal to 42.5 percent of the production excise tax paid by a renewable energy system located in the county."
+    ren_county_benefit_share(F, Y) = cents(Tax * 42.5%)
+    when
+        Y < 2028
+        wa_renewable_energy_state_tax(F, Y) = Tax
+        Tax > $0
+
+rule 82.96.020(2)(b)-tribal-share "15 percent of pre-2028 production excise tax appropriated to qualified federally recognized Indian tribes"
+    cites 82.96.020(2)(b) "Qualified federally recognized Indian tribes must receive an appropriation totaling 15 percent of the production excise tax paid by a renewable energy system impacting the tribes' resources or rights."
+    ren_tribal_benefit_share(F, Y) = cents(Tax * 15%)
+    when
+        Y < 2028
+        wa_renewable_energy_state_tax(F, Y) = Tax
+        Tax > $0
+
+rule 82.96.020(2)(c)-school-share "42.5 percent of pre-2028 production excise tax appropriated to qualified school districts"
+    cites 82.96.020(2)(c) "Each qualified school district must receive an appropriation from the remaining 42.5 percent of the production excise tax paid by a renewable energy system located in the same county in proportion to the number of students being served by that district."
+    ren_school_benefit_share(F, Y) = Tax - County - Tribal
+    when
+        Y < 2028
+        wa_renewable_energy_state_tax(F, Y) = Tax
+        Tax > $0
+        ren_county_benefit_share(F, Y) = County
+        ren_tribal_benefit_share(F, Y) = Tribal
+
+# ---- 2028+ applicability (RCW 82.96.005, 82.96.040, 82.96.060)
+
+rule 82.96.040(1)(a)-gen-subject "solar or wind facility >= 10 MW AC subject to 2028+ renewable energy excise tax"
+    cites 82.96.005(4) """Qualified renewable energy facility"" means an electric generating facility powered by wind or solar energy with alternating current nameplate capacity of at least 10 megawatts that is not subject to the provisions of chapter 84.12 RCW."
+    cites 82.96.040(1)(a) "Beginning January 1, 2028, a state renewable energy excise tax is imposed and collected on the privilege of using a qualified renewable energy facility for an electric power source in the state."
+    cites 82.96.060(5) "automatically apply to a qualified renewable energy facility or a battery electric storage system after the facility or system has operated for 35 years or more"
+    ren_subject_2028(F, Y)
+    when
+        ren_resource_kind(F, Y) = Kind
+        Kind = one of (:solar, :wind)
+        Y >= 2028
+        not ren_exclusion(F, Y) = _
+        ren_generation_mw(F, Y) = GenMw
+        GenMw >= 10
+        ren_status_2028(F, Y) = Status
+        ren_years_in_operation(F, Y) = Age
+        (Status = one of (:new_2028_plus, :repowered, :opted_in) or Age >= 35)
+
+rule 82.96.040(1)(b)-battery-subject "standalone battery electric storage system >= 10 MW subject to 2028+ renewable energy excise tax"
+    cites 82.96.005(1) """Battery electric storage systems"" means commercially available technology that is capable of retaining electricity, storing the energy for a period of time, and delivering the electricity after storage by chemical, thermal, mechanical, or other means that has at least 10 megawatts of storage that is not subject to the provisions of chapter 84.12 RCW."
+    cites 82.96.040(1)(b) "Beginning January 1, 2028, a state renewable energy excise tax is imposed and collected on the privilege of using a battery electric storage system."
+    ren_subject_2028(F, Y)
+    when
+        ren_resource_kind(F, Y) = :standalone_battery
+        Y >= 2028
+        not ren_exclusion(F, Y) = _
+        ren_storage_mw(F, Y) = StorMw
+        StorMw >= 10
+        ren_status_2028(F, Y) = Status
+        ren_years_in_operation(F, Y) = Age
+        (Status = one of (:new_2028_plus, :repowered, :opted_in) or Age >= 35)
+
+# ---- 2028+ state, local, and special local taxes (RCW 82.96.040, 82.96.050, 82.96.070, 82.96.080)
+
+rule 82.96.050-state-tax "2028+ annual state renewable energy excise tax ($968/MW solar, $1,200/MW wind, $156/MWh storage)"
+    cites 82.96.050(2)(a) "The state renewable energy excise tax is $156 per megawatt-hour of battery electric storage system capacity."
+    wa_renewable_energy_state_tax(F, Y) = cents(max(0, GenMw) * GenRate + max(0, StorMwh) * $156)
+    when
+        ren_subject_2028(F, Y)
+        ren_resource_kind(F, Y) = Kind
+        ren_generation_mw(F, Y) = GenMw
+        ren_storage_mwh(F, Y) = StorMwh
+        ren_2028_state_gen_rate(Kind) = GenRate
+
+rule 82.96.050-local-tax "2028+ annual local renewable energy excise tax ($2,905/MW solar, $3,600/MW wind, $467/MWh storage)"
+    cites 82.96.050(2)(b) "The local renewable energy excise tax is $467 per megawatt-hour of battery electric storage system capacity."
+    wa_renewable_energy_local_tax(F, Y) = cents(max(0, GenMw) * GenRate + max(0, StorMwh) * $467)
+    when
+        ren_subject_2028(F, Y)
+        ren_county_local_tax_authorized(F, Y) = yes
+        ren_resource_kind(F, Y) = Kind
+        ren_generation_mw(F, Y) = GenMw
+        ren_storage_mwh(F, Y) = StorMwh
+        ren_2028_local_gen_rate(Kind) = GenRate
+
+rule 82.96.070(2)(b)(i)-single-excess-levy "special local tax excess levy increment capped at 5 percent for a single excess levy (2031+)"
+    cites 82.96.070(1)(a) "beginning January 1, 2031, the legislative authority of a county may impose a special local renewable energy excise tax"
+    cites 82.96.070(1)(b)(ii) "only the increase, if any, levy amount between the existing levy may be used in the calculation of the excess levy increment calculated in subsection (2) of this section."
+    cites 82.96.070(2)(b)(i) "The excess levy increment exceeds five percent and there is only a single excess levy, in which case five percent must be used in the calculation of the special local renewable energy excise tax under this section; or"
+    ren_excess_levy_increment(F, Y) = min(5%, max($0, Excess - Prior) / Base)
+    when
+        ren_subject_2028(F, Y)
+        Y >= 2031
+        ren_special_multiple_districts(F, Y) = no
+        ren_special_excess_levy(F, Y) = Excess
+        ren_special_prior_levy(F, Y) = Prior
+        Excess > Prior
+        ren_special_base_property_levies(F, Y) = Base
+        Base > $0
+
+rule 82.96.070(2)(b)(ii)-multi-excess-levy "special local tax excess levy increment capped at 10 percent for multiple taxing districts (2031+)"
+    cites 82.96.070(2)(b)(ii) "Multiple taxing districts impose excess levies, in which case the excess levy increment for all the multiple taxing districts must be combined and may not exceed 10 percent in total."
+    ren_excess_levy_increment(F, Y) = min(10%, max($0, Excess - Prior) / Base)
+    when
+        ren_subject_2028(F, Y)
+        Y >= 2031
+        ren_special_multiple_districts(F, Y) = yes
+        ren_special_excess_levy(F, Y) = Excess
+        ren_special_prior_levy(F, Y) = Prior
+        Excess > Prior
+        ren_special_base_property_levies(F, Y) = Base
+        Base > $0
+
+rule 82.96.070(2)(a)-special-local-tax "special local renewable energy excise tax equals local tax multiplied by capped excess levy increment (2031+)"
+    cites 82.96.070(2)(a) "The applicable local renewable energy excise tax rate established in RCW 82.96.050 must be multiplied by the excess levy increment as provided in this subsection to determine the special local renewable energy excise tax rate."
+    wa_renewable_energy_special_local_tax(F, Y) = cents(LocalTax * Inc)
+    when
+        wa_renewable_energy_local_tax(F, Y) = LocalTax
+        LocalTax > $0
+        ren_excess_levy_increment(F, Y) = Inc
+        Inc > 0
+
+rule 82.96.040(4)-local-investment-deposit "all 2028+ state renewable energy excise tax receipts deposited into the local investment distribution account"
+    cites 82.96.040(4) "The moneys from this tax must be deposited into the local investment distribution account created in RCW 82.96.080."
+    cites 82.96.080 "All receipts from the state renewable energy excise tax imposed by RCW 82.96.040 must be deposited into the account."
+    ren_local_investment_deposit(F, Y) = StateTax
+    when
+        Y >= 2028
+        wa_renewable_energy_state_tax(F, Y) = StateTax
+        StateTax > $0
+
+# ---- total combined annual chapter 82.96 RCW tax
+
+rule 82.96-total-tax "total annual chapter 82.96 RCW renewable energy excise tax (state + local + special local)"
+    cites 82.96.050(1) "The rates of the state and local renewable energy excise taxes authorized in RCW 82.96.040 and 36.29.220 on qualified renewable energy facilities are as follows:"
+    wa_renewable_energy_tax(F, Y) = StateTax + LocalTax + SpecTax
+    when
+        ren_resource_kind(F, Y) = _
+        wa_renewable_energy_state_tax(F, Y) = StateTax
+        wa_renewable_energy_local_tax(F, Y) = LocalTax
+        wa_renewable_energy_special_local_tax(F, Y) = SpecTax

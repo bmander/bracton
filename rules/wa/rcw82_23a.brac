@@ -1,0 +1,293 @@
+public rcw82_23a "Washington petroleum products tax: chapter 82.23A RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.23A RCW, the Washington petroleum products tax (underground storage tank / pollution
+# liability insurance program funding), as printed in the 2026 Revised Code of Washington (Title
+# 82, pages 807 to 810).
+#
+# Parameterization: Possession is the first possession (or rack removal) of a petroleum product in
+# Washington.
+#
+# What is decided:
+#   - effective and expiration dates (82.23A.900, 82.23A.902): applies from July 1, 1989 until
+#     chapter expiration on July 1, 2030;
+#   - tax imposition and rate (82.23A.020(1)): 0.30 percent (thirty one-hundredths of 1 percent)
+#     of fair market wholesale value; excludes crude oil and liquefiable gases (82.23A.010(1)) and
+#     rack removals to a chapter 82.38 RCW licensed exporter for direct out-of-state delivery
+#     (82.23A.020(1));
+#   - quarterly trust-account balance suspension trigger (82.23A.020(4)): the tax is suspended for
+#     a calendar quarter if (a) it was imposed in the preceding quarter and the most recent
+#     quarterly cash balance (less reserves) exceeds $30,000,000, or (b) it was not imposed in the
+#     preceding quarter and the balance exceeds $15,000,000;
+#   - statutory exemptions (82.23A.030(1)-(7)):
+#     * successive possession of a previously taxed petroleum product (82.23A.030(1)), with a
+#       statutory debt owed by the first taxable possessor if a subsequent possessor pays unpaid
+#       tax;
+#     * personal or domestic use by a natural person, relative, or household member (82.23A.030(2));
+#     * U.S. Constitution prohibition (82.23A.030(3));
+#     * possession first occurring before July 1, 1989 (82.23A.030(4));
+#     * natural gas, petroleum coke, or liquid fuel / fuel gas used in petroleum processing
+#       (82.23A.030(5));
+#     * petroleum products exported for use or sale outside Washington as fuel (82.23A.030(6));
+#     * petroleum products packaged for sale to ultimate consumers (82.23A.030(7));
+#   - credits (82.23A.040(1)-(2)):
+#     * fuel carried from Washington in the fuel tank of an airplane, ship, truck, or other
+#       vehicle (82.23A.040(1));
+#     * qualifying other-state petroleum product tax paid on the same product, capped at Washington
+#       liability (82.23A.040(2));
+#   - revenue deposit (82.23A.020(2)): deposited in the pollution liability insurance program trust
+#     account (except as identified in RCW 70A.345.130).
+#
+# Not encoded: reserve calculation under RCW 70A.325.020(2) and chapter 70A.545 RCW, RCW
+# 70A.345.130 deposit exception, and general administrative provisions (chapter 82.32 RCW via
+# 82.23A.020(3)).
+
+document RCW 82.23A
+
+types Possession: party, Day: date, Amount: USD, YesNo: yes_or_no,
+    PptExemptionKind: one of (
+        :previously_taxed "successive possession of a previously taxed petroleum product" cites 82.23A.010(3) cites 82.23A.030(1),
+        :personal_domestic "possession by a natural person for personal or domestic use (not business)" cites 82.23A.030(2),
+        :constitutional "person or activity Washington is prohibited from taxing under the U.S. Constitution" cites 82.23A.030(3),
+        :pre_july_1989_possession "petroleum product whose first possession occurred before July 1, 1989" cites 82.23A.030(4),
+        :natural_gas_coke_or_refinery_fuel "natural gas, petroleum coke, or liquid fuel or fuel gas used in petroleum processing" cites 82.23A.030(5),
+        :exported_as_fuel "petroleum products exported for use or sale outside Washington as fuel" cites 82.23A.030(6),
+        :packaged_for_consumers "petroleum products packaged for sale to ultimate consumers" cites 82.23A.030(7),
+        :crude_oil_or_liquefiable_gas "crude oil or liquefiable gases excluded from petroleum product definition" cites 82.23A.010(1),
+        :rack_removal_to_licensed_exporter "removal at the rack to a chapter 82.38 RCW licensed exporter for direct out-of-state delivery" cites 82.23A.020(1)
+    )
+
+# ---- what the possessor states
+
+fact ppt_possession_date(Possession) = Day
+    "date of first taxable nonbulk possession or rack removal of the petroleum product in Washington"
+    cites 82.23A.020(1)
+    asks "On what date did first possession or rack removal of {Possession} occur in Washington?"
+    attested by Possession
+fact ppt_wholesale_value(Possession) = Amount
+    "fair market wholesale value of the petroleum product at the rack or upon first nonbulk possession"
+    cites 82.23A.010(5)
+    cites 82.23A.020(1)
+    asks "What is the wholesale value of {Possession}?"
+    attested by Possession
+fact ppt_exemption(Possession) = PptExemptionKind
+    "statutory exclusion or RCW 82.23A.030 exemption claimed"
+    cites 82.23A.030
+    asks "Does a statutory exclusion or RCW 82.23A.030 exemption apply to {Possession}?" or "No"
+    attested by Possession
+fact ppt_quarterly_balance(Possession) = Amount
+    "most recent DOR-determined quarterly cash balance of the pollution liability insurance program trust account (excluding reserves)"
+    cites 82.23A.020(4)
+    asks "What was the most recent quarterly cash balance (excluding reserves) of the pollution liability insurance program trust account for {Possession}?" or "None"
+    attested by Possession
+fact ppt_prior_quarter_taxed(Possession) = YesNo
+    "whether the petroleum products tax was imposed during the immediately preceding calendar quarter"
+    cites 82.23A.020(4)(a)
+    cites 82.23A.020(4)(b)
+    asks "Was the petroleum products tax imposed during the immediately preceding calendar quarter for {Possession}?" or "Yes"
+    attested by Possession
+    otherwise yes
+fact ppt_fuel_tank_credit_claimed(Possession) = Amount
+    "tax paid under chapter 82.23A RCW on fuel carried from Washington in a vehicle, ship, or aircraft fuel tank"
+    cites 82.23A.040(1)
+    asks "How much fuel-tank export credit applies to {Possession}?" or "$0"
+    attested by Possession
+    otherwise $0
+fact ppt_other_state_tax_paid(Possession) = Amount
+    "qualifying petroleum product tax paid to another state, D.C., or foreign country on the same product"
+    cites 82.23A.040(2)
+    asks "How much qualifying petroleum product tax was paid to another jurisdiction on {Possession}?" or "$0"
+    attested by Possession
+    otherwise $0
+fact ppt_paid_by_subsequent_possessor(Possession)
+    "unpaid petroleum products tax was collected by DOR from a subsequent possessor rather than the first taxable possessor"
+    cites 82.23A.030(1)
+    asks "Was unpaid petroleum products tax for {Possession} paid by a subsequent possessor rather than the first taxable possessor?" or "No"
+    attested by Possession
+
+# ---- what the chapter works out
+
+term ppt_suspended(Possession)
+    "whether the petroleum products tax is suspended for the calendar quarter under RCW 82.23A.020(4)"
+    cites 82.23A.020(4)
+term ppt_exempt(Possession)
+    "whether the possession is excluded or exempt under chapter 82.23A RCW"
+    cites 82.23A.030
+term ppt_gross_tax(Possession) = Amount
+    "gross petroleum products tax (0.30 percent of wholesale value) before credits"
+    cites 82.23A.020(1)
+term ppt_fuel_tank_credit(Possession) = Amount otherwise $0
+    "allowed credit for tax paid on fuel carried from Washington in a fuel tank"
+    cites 82.23A.040(1)
+term ppt_other_state_credit(Possession) = Amount otherwise $0
+    "allowed credit for qualifying petroleum product tax paid to another jurisdiction"
+    cites 82.23A.040(2)
+term wa_petroleum_products_tax(Possession) = Amount
+    "net Washington petroleum products tax payable under chapter 82.23A RCW"
+    cites 82.23A.020(1)
+    cites 82.23A.040
+term ppt_debt_from_first_possessor(Possession) = Amount otherwise $0
+    "statutory debt owed by the first taxable possessor to a subsequent possessor who paid unpaid tax"
+    cites 82.23A.030(1)
+term ppt_trust_account_deposit(Possession) = Amount otherwise $0
+    "receipts deposited in the pollution liability insurance program trust account"
+    cites 82.23A.020(2)
+
+# ---- quarterly suspension trigger (RCW 82.23A.020(4))
+
+rule 82.23A.020(4)(a)-suspended-high "suspended when imposed in preceding quarter and trust account balance exceeds $30,000,000"
+    cites 82.23A.020(4)(a) "Tax was imposed under this section during the immediately preceding calendar quarter, and the most recent quarterly balance is more than $30,000,000; or"
+    ppt_suspended(P)
+    when
+        ppt_prior_quarter_taxed(P) = yes
+        ppt_quarterly_balance(P) = Bal
+        Bal > $30,000,000
+
+rule 82.23A.020(4)(b)-suspended-low "remains suspended when not imposed in preceding quarter and trust account balance exceeds $15,000,000"
+    cites 82.23A.020(4)(b) "Tax was not imposed under this section during the immediately preceding calendar quarter, and the most recent quarterly balance is more than $15,000,000."
+    ppt_suspended(P)
+    when
+        ppt_prior_quarter_taxed(P) = no
+        ppt_quarterly_balance(P) = Bal
+        Bal > $15,000,000
+
+# ---- statutory exclusions and exemptions (RCW 82.23A.010(1), 82.23A.020(1), 82.23A.030)
+
+rule 82.23A.010(1)-crude-or-gas "crude oil and liquefiable gases are excluded from petroleum products"
+    cites 82.23A.010(1) "the term does not include crude oil or liquefiable gases."
+    ppt_exempt(P)
+    when
+        ppt_exemption(P) = :crude_oil_or_liquefiable_gas
+
+rule 82.23A.020(1)-rack-export "rack removal to a chapter 82.38 RCW licensed exporter for direct out-of-state delivery is excluded"
+    cites 82.23A.020(1) "unless the removal is to an exporter licensed under chapter 82.38 RCW for direct delivery to a destination outside of the state."
+    ppt_exempt(P)
+    when
+        ppt_exemption(P) = :rack_removal_to_licensed_exporter
+
+rule 82.23A.030(1)-previously-taxed "successive possession of a previously taxed petroleum product is exempt"
+    cites 82.23A.030(1) "Any successive possession of a previously taxed petroleum product."
+    ppt_exempt(P)
+    when
+        ppt_exemption(P) = :previously_taxed
+
+rule 82.23A.030(2)-personal-domestic "personal or domestic possession by a natural person is exempt"
+    cites 82.23A.030(2) "Any possession of a petroleum product by a natural person under circumstances where the substance is used, or is to be used, for a personal or domestic purpose (and not for any business purpose)"
+    ppt_exempt(P)
+    when
+        ppt_exemption(P) = :personal_domestic
+
+rule 82.23A.030(3)-constitutional "constitutionally protected persons or activities are exempt"
+    cites 82.23A.030(3) "Persons or activities which the state is prohibited from taxing under the United States Constitution."
+    ppt_exempt(P)
+    when
+        ppt_exemption(P) = :constitutional
+
+rule 82.23A.030(4)-pre-1989 "petroleum products first possessed before July 1, 1989 are exempt"
+    cites 82.23A.030(4) "Any persons possessing a petroleum product where such possession first occurred before July 1, 1989."
+    ppt_exempt(P)
+    when
+        ppt_exemption(P) = :pre_july_1989_possession
+
+rule 82.23A.030(5)-refinery-and-coke "natural gas, petroleum coke, and refinery processing fuel are exempt"
+    cites 82.23A.030(5) "Any possession of (a) natural gas, (b) petroleum coke, or (c) liquid fuel or fuel gas used in petroleum processing."
+    ppt_exempt(P)
+    when
+        ppt_exemption(P) = :natural_gas_coke_or_refinery_fuel
+
+rule 82.23A.030(6)-exported-fuel "petroleum products exported for use or sale outside Washington as fuel are exempt"
+    cites 82.23A.030(6) "Any possession of petroleum products that are exported for use or sale outside this state as fuel."
+    ppt_exempt(P)
+    when
+        ppt_exemption(P) = :exported_as_fuel
+
+rule 82.23A.030(7)-consumer-packaged "petroleum products packaged for sale to ultimate consumers are exempt"
+    cites 82.23A.030(7) "Any possession of petroleum products packaged for sale to ultimate consumers."
+    ppt_exempt(P)
+    when
+        ppt_exemption(P) = :packaged_for_consumers
+
+# ---- gross tax, credits, net tax, and deposits (RCW 82.23A.020, 82.23A.040, 82.23A.900, 82.23A.902)
+
+rule 82.23A.020(1)-tax "petroleum products tax: 0.30 percent of wholesale value when active and not exempt"
+    cites 82.23A.020(1) "The rate of the tax shall be thirty one-hundredths of one percent multiplied by the wholesale value of the petroleum product."
+    cites 82.23A.900 "except RCW 82.23A.005 through 82.23A.040 shall take effect July 1, 1989."
+    cites 82.23A.902 "This chapter expires July 1, 2030, coinciding with the expiration of chapter 70A.325 RCW."
+    ppt_gross_tax(P) = cents(max($0, Val) * 0.3%)
+    when
+        ppt_possession_date(P) = Day
+        Day >= 1989-07-01
+        Day < 2030-07-01
+        not ppt_suspended(P)
+        not ppt_exempt(P)
+        ppt_wholesale_value(P) = Val
+
+rule 82.23A.020-zero-inactive-or-exempt "petroleum products tax is $0 outside the effective window, when suspended, or when exempt"
+    cites 82.23A.020(4) "For each subsequent calendar quarter, tax shall be imposed under this section during the entire calendar quarter unless:"
+    cites 82.23A.902 "This chapter expires July 1, 2030, coinciding with the expiration of chapter 70A.325 RCW."
+    ppt_gross_tax(P) = $0
+    when
+        ppt_possession_date(P) = Day
+        ppt_wholesale_value(P) = _
+        (Day < 1989-07-01 or Day >= 2030-07-01)
+
+rule 82.23A.020(4)-zero-suspended "petroleum products tax is $0 while suspended under RCW 82.23A.020(4)"
+    cites 82.23A.020(4) "For each subsequent calendar quarter, tax shall be imposed under this section during the entire calendar quarter unless:"
+    ppt_gross_tax(P) = $0
+    when
+        ppt_possession_date(P) = Day
+        Day >= 1989-07-01
+        Day < 2030-07-01
+        ppt_wholesale_value(P) = _
+        ppt_suspended(P)
+
+rule 82.23A.030-zero-exempt "exempt petroleum product possession has $0 gross tax"
+    cites 82.23A.030 "The following are exempt from the tax imposed in this chapter:"
+    ppt_gross_tax(P) = $0
+    when
+        ppt_possession_date(P) = Day
+        Day >= 1989-07-01
+        Day < 2030-07-01
+        ppt_wholesale_value(P) = _
+        not ppt_suspended(P)
+        ppt_exempt(P)
+
+rule 82.23A.040(1)-fuel-tank-credit "credit for petroleum products tax paid on fuel carried from Washington in a fuel tank"
+    cites 82.23A.040(1) "Credit shall be allowed in accordance with rules of the department of revenue for taxes paid under this chapter with respect to fuel carried from this state in the fuel tank of any airplane, ship, truck, or other vehicle."
+    ppt_fuel_tank_credit(P) = min(Gross, max($0, Claimed))
+    when
+        ppt_gross_tax(P) = Gross
+        Gross > $0
+        ppt_fuel_tank_credit_claimed(P) = Claimed
+        Claimed > $0
+
+rule 82.23A.040(2)-other-state-credit "credit for qualifying other-state petroleum product tax paid on the same product, capped at remaining Washington liability"
+    cites 82.23A.040(2) "Credit shall be allowed, in accordance with rules of the department, against the taxes imposed in this chapter for any petroleum product tax paid to another state with respect to the same petroleum product. The amount of the credit shall not exceed the tax liability arising under this chapter with respect to that petroleum product."
+    ppt_other_state_credit(P) = min(max($0, Gross - TankCred), max($0, Paid))
+    when
+        ppt_gross_tax(P) = Gross
+        Gross > $0
+        ppt_fuel_tank_credit(P) = TankCred
+        ppt_other_state_tax_paid(P) = Paid
+        Paid > $0
+
+rule 82.23A.020-net-tax "net Washington petroleum products tax payable after statutory credits"
+    cites 82.23A.020(1) "A tax is imposed on the privilege of possession of petroleum products in this state."
+    wa_petroleum_products_tax(P) = max($0, Gross - TankCred - StateCred)
+    when
+        ppt_gross_tax(P) = Gross
+        ppt_fuel_tank_credit(P) = TankCred
+        ppt_other_state_credit(P) = StateCred
+
+rule 82.23A.030(1)-recovery-debt "if unpaid petroleum products tax is paid by a subsequent possessor, that amount is a debt owed by the first taxable possessor"
+    cites 82.23A.030(1) "If the tax is paid by any person other than the first person having taxable possession of a petroleum product, the amount of tax paid shall constitute a debt owed by the first person having taxable possession to the person who paid the tax."
+    ppt_debt_from_first_possessor(P) = Tax
+    when
+        wa_petroleum_products_tax(P) = Tax
+        Tax > $0
+        ppt_paid_by_subsequent_possessor(P)
+
+rule 82.23A.020(2)-deposit "petroleum products tax receipts deposited in the pollution liability insurance program trust account"
+    cites 82.23A.020(2) "Except as identified in RCW 70A.345.130, moneys collected under this chapter shall be deposited in the pollution liability insurance program trust account under RCW 70A.325.020."
+    ppt_trust_account_deposit(P) = Tax
+    when
+        wa_petroleum_products_tax(P) = Tax
+        Tax > $0
