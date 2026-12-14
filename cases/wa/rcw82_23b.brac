@@ -1,0 +1,79 @@
+case rcw82_23b "Chapter 82.23B RCW: Washington oil spill response and administration taxes"
+# Hand-worked cases from chapter 82.23B RCW (2026 edition).
+
+use rules.wa.rcw82_23b
+
+# ---- Marine terminal crude oil receipt: 100,000 barrels -> $1,000 response + $4,000 admin = $5,000
+
+event oil_spill_receipt_date(tanker) = 2026-06-15 on 2026-06-15 attested by tanker
+event oil_spill_barrels(tanker) = 100,000 on 2026-06-15 attested by tanker
+expect wa_oil_spill_response_tax(tanker) = $1,000
+expect wa_oil_spill_admin_tax(tanker) = $4,000
+expect wa_oil_spill_tax(tanker) = $5,000
+expect oil_spill_due_date(tanker) = 2026-07-25
+
+# ---- Bulk oil terminal petroleum product measured in gallons (420,000 gal = 10,000 bbl),
+#      with 2,000 bbl exported (82.23B.040) and 1,000 bbl nonfuel manufacturing (82.23B.045)
+
+event oil_spill_receipt_date(railcar) = 2026-06-15 on 2026-06-15 attested by railcar
+event oil_spill_substance(railcar) = petroleum_product on 2026-06-15 attested by railcar
+event oil_spill_terminal_kind(railcar) = bulk_oil_terminal on 2026-06-15 attested by railcar
+event oil_spill_gallons(railcar) = 420,000 on 2026-06-15 attested by railcar
+event oil_spill_exported_barrels(railcar) = 2,000 on 2026-06-15 attested by railcar
+event oil_spill_nonfuel_barrels(railcar) = 1,000 on 2026-06-15 attested by railcar
+expect oil_spill_measured_barrels(railcar) = 10,000
+expect oil_spill_export_credit(railcar) = $100
+expect oil_spill_nonfuel_credit(railcar) = $50
+expect wa_oil_spill_response_tax(railcar) = $70
+expect wa_oil_spill_admin_tax(railcar) = $280
+expect wa_oil_spill_tax(railcar) = $350
+
+# ---- Quarterly response-tax suspension thresholds (RCW 82.23B.020(10))
+
+# Prior quarter taxed, OFM balance $9,500,000 (> $9M) -> response tax suspended ($0), admin $2,000
+event oil_spill_receipt_date(suspended_q) = 2026-06-15 on 2026-06-15 attested by suspended_q
+event oil_spill_barrels(suspended_q) = 50,000 on 2026-06-15 attested by suspended_q
+event oil_spill_ofm_quarterly_balance(suspended_q) = $9,500,000 on 2026-06-15 attested by suspended_q
+expect wa_oil_spill_response_tax(suspended_q) = $0
+expect wa_oil_spill_admin_tax(suspended_q) = $2,000
+expect wa_oil_spill_tax(suspended_q) = $2,000
+
+# Prior quarter NOT taxed, OFM balance $8,000,000 (not > $8M) -> response tax resumes ($500)
+event oil_spill_receipt_date(resumed_q) = 2026-06-15 on 2026-06-15 attested by resumed_q
+event oil_spill_barrels(resumed_q) = 50,000 on 2026-06-15 attested by resumed_q
+event oil_spill_ofm_quarterly_balance(resumed_q) = $8,000,000 on 2026-06-15 attested by resumed_q
+event oil_spill_prior_quarter_response_taxed(resumed_q) = no on 2026-06-15 attested by resumed_q
+expect wa_oil_spill_response_tax(resumed_q) = $500
+expect wa_oil_spill_tax(resumed_q) = $2,500
+
+# Prior quarter NOT taxed, OFM balance $8,500,000 (> $8M) -> remains suspended
+event oil_spill_receipt_date(still_off_q) = 2026-06-15 on 2026-06-15 attested by still_off_q
+event oil_spill_barrels(still_off_q) = 50,000 on 2026-06-15 attested by still_off_q
+event oil_spill_ofm_quarterly_balance(still_off_q) = $8,500,000 on 2026-06-15 attested by still_off_q
+event oil_spill_prior_quarter_response_taxed(still_off_q) = no on 2026-06-15 attested by still_off_q
+expect wa_oil_spill_response_tax(still_off_q) = $0
+expect wa_oil_spill_tax(still_off_q) = $2,000
+
+# ---- Subsequent receipt exemption (RCW 82.23B.030) and pre-October 1, 1991 effective date (82.23B.060)
+
+event oil_spill_receipt_date(subseq) = 2026-06-15 on 2026-06-15 attested by subseq
+event oil_spill_barrels(subseq) = 20,000 on 2026-06-15 attested by subseq
+event oil_spill_subsequent_receipt(subseq) on 2026-06-15 attested by subseq
+expect wa_oil_spill_tax(subseq) = $0
+
+event oil_spill_receipt_date(pre1991) = 1991-09-30 on 1991-09-30 attested by pre1991
+event oil_spill_barrels(pre1991) = 20,000 on 1991-09-30 attested by pre1991
+expect wa_oil_spill_tax(pre1991) = $0
+
+# ---- Terminal operator personal liability vs good-faith direct payment certificate (RCW 82.23B.020(3), (8))
+
+event oil_spill_receipt_date(op_liable) = 2026-06-15 on 2026-06-15 attested by op_liable
+event oil_spill_barrels(op_liable) = 10,000 on 2026-06-15 attested by op_liable
+event oil_spill_operator_failed_bill_or_remit(op_liable) on 2026-06-15 attested by op_liable
+expect oil_spill_operator_personal_liability(op_liable) = $500
+
+event oil_spill_receipt_date(op_cert) = 2026-06-15 on 2026-06-15 attested by op_cert
+event oil_spill_barrels(op_cert) = 10,000 on 2026-06-15 attested by op_cert
+event oil_spill_operator_failed_bill_or_remit(op_cert) on 2026-06-15 attested by op_cert
+event oil_spill_direct_payment_certificate(op_cert) on 2026-06-15 attested by op_cert
+expect no oil_spill_operator_personal_liability(op_cert)

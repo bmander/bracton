@@ -1,0 +1,221 @@
+public rcw82_86 "Washington 988 behavioral health crisis response and suicide prevention line tax: chapter 82.86 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.86 RCW, the statewide 988 behavioral health crisis response and suicide prevention
+# line tax, as printed in the 2026 Revised Code of Washington (Title 82, pages 1304 to 1308).
+#
+# Parameterization: Account is the subscriber telephone/VoIP account (for a monthly billing
+# period) or the prepaid wireless retail transaction.
+#
+# What is decided:
+#   - effective date and rate schedule (82.86.020(1)-(3), Laws of 2021 c. 302 s. 405):
+#     * before October 1, 2021: $0;
+#     * October 1, 2021 through December 31, 2022: $0.24 per line / retail transaction;
+#     * beginning January 1, 2023: $0.40 per line / retail transaction;
+#   - covered line and transaction types (82.86.020(1)-(3)):
+#     * radio access lines (per month, place of primary use in Washington);
+#     * prepaid wireless retail transactions (per retail transaction sourced to Washington under
+#       RCW 82.32.520(3)(c));
+#     * interconnected VoIP service lines (place of primary use in Washington, capped at the number
+#       of lines on the account capable of simultaneous unrestricted outward calling to the PSTN);
+#     * switched access lines (place of primary use in Washington, capped at the number of lines on
+#       the account capable of simultaneous unrestricted outward calling to the PSTN);
+#   - out-of-state place of primary use or out-of-state retail sourcing: $0;
+#   - company / seller personal liability (82.86.040(2)): personally liable if failing to collect
+#     or remit, unless holding good-faith buyer documentation stating the buyer is not a subscriber
+#     or consumer or is otherwise not liable;
+#   - direct DOR collection subscriber penalty (82.86.040(4)): 10 percent penalty when the
+#     subscriber fails to pay the company, the company has not paid DOR, and DOR collects directly
+#     from the subscriber;
+#   - account deposit and mobile crisis team dedication (82.86.050(1)-(2)(b)): 100 percent to the
+#     statewide 988 behavioral health crisis response and suicide prevention line account, with
+#     10 percent dedicated to endorsed mobile rapid response and community-based crisis teams.
+#
+# Not encoded: separate billing statement / invoice display requirements (82.86.030(1)(d), (2)(c)),
+# criminal misdemeanor/gross misdemeanor penalties (82.86.040(1)(b), (3)), city/county per-line tax
+# preemption (82.86.060), and expenditure appropriation rules (82.86.050(2)(c), (3)).
+
+document RCW 82.86
+
+types Account: party, Day: date, Amount: USD, Lines: number,
+    LineKind988: one of (
+        :radio_access_line "radio access line billed monthly to a subscriber with Washington place of primary use" cites 82.86.020(1)(a)(i),
+        :prepaid_wireless_retail "prepaid wireless telecommunications retail transaction sourced to Washington" cites 82.86.020(1)(a)(ii),
+        :interconnected_voip "interconnected voice over internet protocol (VoIP) service line with Washington place of primary use" cites 82.86.020(2),
+        :switched_access_line "switched access line with Washington place of primary use" cites 82.86.020(3)
+    )
+
+# ---- what the subscriber, company, or seller states
+
+fact line988_date(Account) = Day
+    "billing period date or prepaid wireless retail transaction date"
+    cites 82.86.020(1)(a)(ii)
+    asks "What is the billing period or transaction date for {Account}?"
+    attested by Account
+fact line988_kind(Account) = LineKind988
+    "type of telecommunications access line or prepaid wireless retail transaction"
+    cites 82.86.020
+    asks "What kind of access line or prepaid wireless transaction is {Account}?"
+    attested by Account
+fact line988_count(Account) = Lines
+    "number of access lines (for a monthly account) or prepaid wireless retail transactions"
+    cites 82.86.020
+    asks "How many access lines (or prepaid wireless retail transactions) are in {Account}?"
+    attested by Account
+fact line988_simultaneous_outward_cap(Account) = Lines
+    "maximum number of VoIP or switched access lines on the account capable of simultaneous unrestricted outward calling to the PSTN"
+    cites 82.86.020(2)
+    cites 82.86.020(3)
+    asks "If {Account} is VoIP or switched access, how many lines are capable of simultaneous unrestricted outward calling to the PSTN?" or "None"
+    attested by Account
+fact line988_outside_wa(Account)
+    "the subscriber's place of primary use (or prepaid wireless retail transaction sourcing) is outside Washington"
+    cites 82.86.020(1)(a)(i)
+    cites 82.86.020(1)(a)(ii)
+    cites 82.86.020(2)
+    cites 82.86.020(3)
+    asks "Is {Account}'s place of primary use (or prepaid wireless sourcing) outside Washington?" or "No"
+    attested by Account
+
+fact line988_company_failed_collect_or_remit(Account)
+    "the telecommunications company or seller failed to collect the 988 tax or failed to remit collected tax to DOR"
+    cites 82.86.040(2)
+    asks "Did the company or seller fail to collect or remit the 988 tax for {Account}?" or "No"
+    attested by Account
+fact line988_good_faith_exempt_doc(Account)
+    "the company or seller accepted good-faith buyer documentation stating the buyer is not a subscriber/consumer or is otherwise not liable"
+    cites 82.86.040(2)
+    asks "Did the company or seller accept good-faith non-liability documentation from the buyer in {Account}?" or "No"
+    attested by Account
+fact line988_dor_direct_collection(Account)
+    "the subscriber failed to pay the company, the company has not paid DOR, and DOR proceeds directly against the subscriber"
+    cites 82.86.040(4)
+    asks "Is DOR proceeding directly against the subscriber for unpaid 988 tax in {Account}?" or "No"
+    attested by Account
+
+# ---- what the chapter works out
+
+term line988_rate(Day) = Amount
+    "statutory statewide 988 tax rate per line or prepaid wireless retail transaction by date"
+    cites 82.86.020
+term line988_taxable_units(Account) = Lines
+    "taxable number of lines (respecting simultaneous outward calling cap for VoIP and switched access) or prepaid wireless transactions"
+    cites 82.86.020
+term wa_988_line_tax(Account) = Amount
+    "Washington statewide 988 behavioral health crisis response and suicide prevention line tax payable"
+    cites 82.86.020
+term line988_company_personal_liability(Account) = Amount otherwise $0
+    "amount of 988 tax for which the telecommunications company or seller is personally liable to the state"
+    cites 82.86.040(2)
+term line988_direct_collection_penalty(Account) = Amount otherwise $0
+    "10 percent penalty when DOR proceeds directly against a nonpaying subscriber or consumer"
+    cites 82.86.040(4)
+term line988_account_deposit(Account) = Amount otherwise $0
+    "receipts deposited into the statewide 988 behavioral health crisis response and suicide prevention line account"
+    cites 82.86.050(1)
+term line988_mobile_crisis_dedication(Account) = Amount otherwise $0
+    "10 percent statutory dedication of 988 tax receipts for endorsed mobile rapid response and community-based crisis teams"
+    cites 82.86.050(2)(b)
+
+# ---- statutory rate schedule (RCW 82.86.020)
+
+table 82.86.020-rates "statewide 988 line tax rate per line or prepaid wireless retail transaction"
+    line988_rate(from Day) = Amount
+    row ..2021-09-30            $0     cites 82.86.020(1)(a)(ii)(A) "Beginning October 1, 2021, through December 31, 2022, the tax rate is 24 cents for each radio access line; and"
+    row 2021-10-01..2022-12-31  $0.24  cites 82.86.020(1)(a)(ii)(A) "Beginning October 1, 2021, through December 31, 2022, the tax rate is 24 cents for each radio access line; and"
+    row 2023-01-01              $0.40  cites 82.86.020(1)(a)(ii)(B) "Beginning January 1, 2023, the tax rate is 40 cents for each radio access line."
+
+# ---- taxable line / transaction count (RCW 82.86.020(1)-(3))
+
+rule 82.86.020(1)-radio-and-prepaid "radio access lines and prepaid wireless retail transactions taxed on full line or transaction count"
+    cites 82.86.020(1)(a)(i) "By subscribers whose place of primary use is located within the state in the amount set forth in (a)(ii) of this subsection (1) per month for each radio access line."
+    cites 82.86.020(1)(a)(ii) "By consumers whose retail transaction occurs within the state in the amount set forth in this subsection (1)(a)(ii) per retail transaction."
+    line988_taxable_units(A) = max(0, Count)
+    when
+        line988_kind(A) = Kind
+        Kind = one of (:radio_access_line, :prepaid_wireless_retail)
+        line988_count(A) = Count
+
+rule 82.86.020(2)-voip-capped "interconnected VoIP lines capped at simultaneous unrestricted outward calling capacity to PSTN"
+    cites 82.86.020(2) "must be levied on no more than the number of voice over internet protocol service lines on an account that is capable of simultaneous unrestricted outward calling to the public switched telephone network."
+    line988_taxable_units(A) = min(max(0, Count), max(0, Cap))
+    when
+        line988_kind(A) = :interconnected_voip
+        line988_count(A) = Count
+        line988_simultaneous_outward_cap(A) = Cap
+
+rule 82.86.020(2)-voip-uncapped "interconnected VoIP lines when no lower simultaneous outward calling cap applies"
+    cites 82.86.020(2) "A statewide 988 behavioral health crisis response and suicide prevention line tax is imposed on all interconnected voice over internet protocol service lines in the state."
+    line988_taxable_units(A) = max(0, Count)
+    when
+        line988_kind(A) = :interconnected_voip
+        line988_count(A) = Count
+        not line988_simultaneous_outward_cap(A) = _
+
+rule 82.86.020(3)-switched-capped "switched access lines capped at simultaneous unrestricted outward calling capacity to PSTN"
+    cites 82.86.020(3) "must be levied on no more than the number of switched access lines on an account that is capable of simultaneous unrestricted outward calling to the public switched telephone network."
+    line988_taxable_units(A) = min(max(0, Count), max(0, Cap))
+    when
+        line988_kind(A) = :switched_access_line
+        line988_count(A) = Count
+        line988_simultaneous_outward_cap(A) = Cap
+
+rule 82.86.020(3)-switched-uncapped "switched access lines when no lower simultaneous outward calling cap applies"
+    cites 82.86.020(3) "A statewide 988 behavioral health crisis response and suicide prevention line tax is imposed on all switched access lines in the state."
+    line988_taxable_units(A) = max(0, Count)
+    when
+        line988_kind(A) = :switched_access_line
+        line988_count(A) = Count
+        not line988_simultaneous_outward_cap(A) = _
+
+# ---- tax computation, out-of-state exclusion, liability, penalty, and deposit (RCW 82.86.020, 82.86.040, 82.86.050)
+
+rule 82.86.020-tax "statewide 988 line tax: taxable lines or prepaid transactions multiplied by the statutory rate"
+    cites 82.86.020(1)(a) "A statewide 988 behavioral health crisis response and suicide prevention line tax is imposed"
+    cites 82.86.020(2)(b) "Beginning January 1, 2023, the tax rate is 40 cents for an interconnected voice over internet protocol service line."
+    cites 82.86.020(3)(b) "Beginning January 1, 2023, the tax rate is 40 cents for each switched access line."
+    wa_988_line_tax(A) = cents(Units * Rate)
+    when
+        not line988_outside_wa(A)
+        line988_date(A) = D
+        line988_rate(D) = Rate
+        line988_taxable_units(A) = Units
+
+rule 82.86.020-outside-wa "lines with place of primary use outside Washington or out-of-state prepaid wireless transactions owe $0"
+    overrides all
+    cites 82.86.020(1)(a)(i) "whose place of primary use is located within the state"
+    cites 82.86.020(1)(a)(ii) "whose retail transaction occurs within the state"
+    wa_988_line_tax(A) = $0
+    when
+        line988_date(A) = _
+        line988_outside_wa(A)
+
+rule 82.86.040(2)-company-liability "company or seller failing to collect or remit is personally liable unless holding good-faith buyer non-liability documentation"
+    cites 82.86.040(2) "fails to collect the statewide 988 behavioral health crisis response and suicide prevention line tax or, after collecting the tax, fails to pay it to the department in the manner prescribed by this chapter"
+    cites 82.86.040(2) "the company or seller is personally liable to the state for the amount of the tax, unless the company or seller has taken from the buyer in good faith documentation, in a form and manner prescribed by the department, stating that the buyer is not a subscriber or consumer or is otherwise not liable for the statewide 988 behavioral health crisis response and suicide prevention line tax."
+    line988_company_personal_liability(A) = Tax
+    when
+        wa_988_line_tax(A) = Tax
+        Tax > $0
+        line988_company_failed_collect_or_remit(A)
+        not line988_good_faith_exempt_doc(A)
+
+rule 82.86.040(4)-direct-penalty "10 percent penalty when DOR proceeds directly against a nonpaying subscriber or consumer"
+    cites 82.86.040(4) "the department may, in its discretion, proceed directly against the subscriber or consumer for collection of the tax, in which case a penalty of 10 percent may be added to the amount of the tax for failure of the subscriber or consumer to pay the tax to the company or seller, regardless of when the tax is collected by the department."
+    line988_direct_collection_penalty(A) = cents(Tax * 10%)
+    when
+        wa_988_line_tax(A) = Tax
+        Tax > $0
+        line988_dor_direct_collection(A)
+
+rule 82.86.050(1)-deposit "all statewide 988 tax receipts are deposited into the statewide 988 behavioral health crisis response and suicide prevention line account"
+    cites 82.86.050(1) "All receipts from the statewide 988 behavioral health crisis response and suicide prevention line tax imposed pursuant to this chapter must be deposited into the account."
+    line988_account_deposit(A) = Tax
+    when
+        wa_988_line_tax(A) = Tax
+        Tax > $0
+
+rule 82.86.050(2)(b)-mobile-crisis "10 percent of annual 988 tax receipts dedicated to endorsed mobile rapid response and community-based crisis teams"
+    cites 82.86.050(2)(b) "Ten percent of the annual receipts from the tax must be dedicated to the establishment grants, performance payments, and supplemental performance payments for mobile rapid response crisis teams and community-based crisis teams endorsed under RCW 71.24.903"
+    line988_mobile_crisis_dedication(A) = cents(Tax * 10%)
+    when
+        wa_988_line_tax(A) = Tax
+        Tax > $0

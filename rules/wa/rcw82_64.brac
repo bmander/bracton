@@ -1,0 +1,183 @@
+public rcw82_64 "Washington syrup tax: chapter 82.64 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.64 RCW, the Washington syrup tax (carbonated beverage syrup), as printed in the 2026
+# Revised Code of Washington (Title 82, pages 1256 to 1259).
+#
+# Parameterization: Sale is the wholesale or retail sale of concentrated carbonated-beverage syrup
+# in Washington.
+#
+# What is decided:
+#   - tax imposition and rate (82.64.020(1)-(2)): $1.00 per gallon of syrup on each sale at
+#     wholesale or at retail in Washington, with fractional gallons taxed proportionally;
+#   - statutory exemptions (82.64.030(1)-(4)):
+#     * successive sales of previously taxed syrup (82.64.030(1));
+#     * syrup transferred to a point outside Washington for use outside Washington (82.64.030(2));
+#     * wholesale sales of trademarked syrup to an appointed bottler (82.64.030(3));
+#     * syrup on which possession tax was paid under chapter 82.64 RCW before June 1, 1991
+#       (82.64.030(4));
+#   - credit for other-state syrup tax (82.64.040): credit for a volume-measured wholesale syrup
+#     tax paid to another state (or political subdivision), the District of Columbia, or a foreign
+#     country (or political subdivision) on the same syrup, capped at Washington liability;
+#   - collection incidence and buyer debt (82.64.050(1), (4)): on wholesale sales, the buyer owes
+#     the tax to the wholesaler as a debt (unless the wholesaler is constitutionally or federally
+#     prohibited from collecting it), while the wholesaler remains liable to the state; on retail
+#     sales, the retailer pays the tax directly;
+#   - revenue deposit (82.64.020(3)): 100 percent deposited in the state general fund.
+#
+# Not encoded: separate invoice statement requirement (82.64.050(2)), misdemeanor penalty for
+# willful refusal to collect (82.64.050(3)), and general administrative provisions (chapter 82.32
+# RCW via 82.64.020(4)).
+
+document RCW 82.64
+
+types Sale: party, Amount: USD, Gallons: number,
+    SyrupSaleLevel: one of (
+        :wholesale "sale at wholesale of syrup in Washington" cites 82.64.020(1),
+        :retail "sale at retail of syrup in Washington" cites 82.64.020(2)
+    ),
+    SyrupExemptionKind: one of (
+        :previously_taxed "successive sale of syrup on which Washington syrup tax has already been paid" cites 82.64.010(2) cites 82.64.030(1),
+        :exported_outside_wa "syrup transferred to a point outside Washington for use outside the state" cites 82.64.030(2),
+        :trademarked_bottler "wholesale sale of trademarked syrup to an appointed bottler" cites 82.64.030(3),
+        :pre_june_1991_possession_taxed "syrup on which possession tax was paid under chapter 82.64 RCW before June 1, 1991" cites 82.64.030(4)
+    )
+
+# ---- what the seller or buyer states
+
+fact syrup_sale_level(Sale) = SyrupSaleLevel
+    "whether the sale of carbonated-beverage syrup is at wholesale or at retail"
+    cites 82.64.020(1)
+    cites 82.64.020(2)
+    asks "Was {Sale} a wholesale sale or a retail sale of syrup?" or "Wholesale"
+    attested by Sale
+    otherwise :wholesale
+fact syrup_gallons(Sale) = Gallons
+    "volume of concentrated carbonated-beverage syrup sold, in gallons (fractional amounts taxed proportionally)"
+    cites 82.64.010(3)
+    cites 82.64.020(1)
+    asks "How many gallons of carbonated-beverage syrup were sold in {Sale}?"
+    attested by Sale
+fact syrup_exemption(Sale) = SyrupExemptionKind
+    "statutory exemption claimed under RCW 82.64.030"
+    cites 82.64.030
+    asks "Does an RCW 82.64.030 exemption apply to {Sale}?" or "No"
+    attested by Sale
+fact syrup_other_state_tax_paid(Sale) = Amount
+    "qualifying volume-measured wholesale syrup tax paid to another state, D.C., or foreign country on the same syrup"
+    cites 82.64.040(1)
+    cites 82.64.040(2)
+    asks "How much qualifying volume-measured wholesale syrup tax was paid to another jurisdiction on {Sale}?" or "None"
+    attested by Sale
+fact syrup_collection_barred_by_constitution(Sale)
+    "the wholesaler is prohibited from collecting the tax from the buyer under the Washington or U.S. Constitution or federal laws"
+    cites 82.64.050(1)
+    asks "Is the wholesaler constitutionally or federally prohibited from collecting the syrup tax from the buyer in {Sale}?" or "No"
+    attested by Sale
+
+# ---- what the chapter works out
+
+term syrup_exempt(Sale)
+    "whether the syrup sale is exempt under RCW 82.64.030"
+    cites 82.64.030
+term syrup_gross_tax(Sale) = Amount
+    "syrup tax before the RCW 82.64.040 credit ($1.00 per gallon, fractional gallons proportional)"
+    cites 82.64.020(1)
+    cites 82.64.020(2)
+term syrup_other_state_credit(Sale) = Amount otherwise $0
+    "credit for qualifying syrup tax paid to another state, capped at Washington syrup tax liability"
+    cites 82.64.040(1)
+term wa_syrup_tax(Sale) = Amount
+    "net Washington syrup tax payable to the state under chapter 82.64 RCW"
+    cites 82.64.020
+    cites 82.64.040
+term syrup_buyer_debt_to_wholesaler(Sale) = Amount otherwise $0
+    "syrup tax owed by the buyer to the wholesaler on a taxable wholesale sale"
+    cites 82.64.050(1)
+    cites 82.64.050(4)
+term syrup_general_fund_deposit(Sale) = Amount otherwise $0
+    "syrup tax receipts deposited in the state general fund"
+    cites 82.64.020(3)
+
+# ---- statutory exemptions (RCW 82.64.030)
+
+rule 82.64.030(1)-previously-taxed "successive sale of previously taxed syrup is exempt"
+    cites 82.64.030(1) "Any successive sale of a previously taxed syrup."
+    syrup_exempt(S)
+    when
+        syrup_exemption(S) = :previously_taxed
+
+rule 82.64.030(2)-exported "syrup transferred outside Washington for out-of-state use is exempt"
+    cites 82.64.030(2) "Any syrup that is transferred to a point outside the state for use outside the state."
+    syrup_exempt(S)
+    when
+        syrup_exemption(S) = :exported_outside_wa
+
+rule 82.64.030(3)-bottler "wholesale sale of trademarked syrup to an appointed bottler is exempt"
+    cites 82.64.030(3) "Any sale at wholesale of a trademarked syrup by any person to a person commonly known as a bottler who is appointed by the owner of the trademark to manufacture, distribute, and sell such trademarked syrup within a specified geographic territory."
+    syrup_exempt(S)
+    when
+        syrup_sale_level(S) = :wholesale
+        syrup_exemption(S) = :trademarked_bottler
+
+rule 82.64.030(4)-pre-1991 "syrup with possession tax paid before June 1, 1991 is exempt"
+    cites 82.64.030(4) "Any sale of syrup in respect to which a tax on the privilege of possession was paid under this chapter before June 1, 1991."
+    syrup_exempt(S)
+    when
+        syrup_exemption(S) = :pre_june_1991_possession_taxed
+
+# ---- tax computation, credit, incidence, and deposit (RCW 82.64.020, 82.64.040, 82.64.050)
+
+rule 82.64.020(1)-wholesale-tax "wholesale syrup tax: $1.00 per gallon, fractional gallons proportional"
+    cites 82.64.020(1) "A tax is imposed on each sale at wholesale of syrup in this state. The rate of the tax shall be equal to one dollar per gallon. Fractional amounts shall be taxed proportionally."
+    syrup_gross_tax(S) = cents(max(0, Gals) * $1)
+    when
+        syrup_sale_level(S) = :wholesale
+        not syrup_exempt(S)
+        syrup_gallons(S) = Gals
+
+rule 82.64.020(2)-retail-tax "retail syrup tax: $1.00 per gallon, fractional gallons proportional"
+    cites 82.64.020(2) "A tax is imposed on each sale at retail of syrup in this state. The rate of the tax shall be equal to the rate imposed under subsection (1) of this section."
+    syrup_gross_tax(S) = cents(max(0, Gals) * $1)
+    when
+        syrup_sale_level(S) = :retail
+        not syrup_exempt(S)
+        syrup_gallons(S) = Gals
+
+rule 82.64.030-exempt-zero "exempt syrup sale has $0 gross tax"
+    cites 82.64.030 "The following are exempt from the taxes imposed in this chapter:"
+    syrup_gross_tax(S) = $0
+    when
+        syrup_gallons(S) = _
+        syrup_exempt(S)
+
+rule 82.64.040(1)-credit "credit for qualifying syrup tax paid to another jurisdiction, capped at Washington liability"
+    cites 82.64.040(1) "Credit shall be allowed, in accordance with rules of the department, against the taxes imposed in this chapter for any syrup tax paid to another state with respect to the same syrup. The amount of the credit shall not exceed the tax liability arising under this chapter with respect to that syrup."
+    syrup_other_state_credit(S) = min(Gross, max($0, Paid))
+    when
+        syrup_gross_tax(S) = Gross
+        Gross > $0
+        syrup_other_state_tax_paid(S) = Paid
+        Paid > $0
+
+rule 82.64.020-net-tax "net Washington syrup tax payable to the state"
+    cites 82.64.050(1) "Regardless of the obligation to collect the tax from the buyer, the wholesaler is liable to the state for the amount of the tax. The tax imposed in RCW 82.64.020(2) shall be paid by the retailer."
+    wa_syrup_tax(S) = max($0, Gross - Cred)
+    when
+        syrup_gross_tax(S) = Gross
+        syrup_other_state_credit(S) = Cred
+
+rule 82.64.050(1)-buyer-debt "on a taxable wholesale sale, buyer owes the syrup tax to the wholesaler unless collection is constitutionally barred"
+    cites 82.64.050(1) "The tax imposed in RCW 82.64.020(1) shall be paid by the buyer to the wholesaler and each wholesaler shall collect from the buyer the full amount of the tax payable in respect to each taxable sale, unless the wholesaler is prohibited from collecting the tax from the buyer under the Constitution of this state or the Constitution or laws of the United States."
+    cites 82.64.050(4) "The amount of tax required to be collected under this section shall constitute a debt from the buyer to the wholesaler until paid by the buyer to the wholesaler."
+    syrup_buyer_debt_to_wholesaler(S) = Tax
+    when
+        syrup_sale_level(S) = :wholesale
+        wa_syrup_tax(S) = Tax
+        Tax > $0
+        not syrup_collection_barred_by_constitution(S)
+
+rule 82.64.020(3)-general-fund "all syrup tax receipts are deposited in the state general fund"
+    cites 82.64.020(3) "Moneys collected under this chapter shall be deposited in the state general fund."
+    syrup_general_fund_deposit(S) = Tax
+    when
+        wa_syrup_tax(S) = Tax
+        Tax > $0

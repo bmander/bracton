@@ -621,5 +621,102 @@
       {"pred": "dp_convicted_of_arson", "pattern": ["you"], "shown": "dp_convicted_of_arson(you)"},
       {"pred": "dp_claim_date", "pattern": ["you"], "shown": "dp_claim_date(you)"}
     ]
+  },
+  {
+    "name": "wa-oil-spill-tanker-100k-2026",
+    "label": "100,000 bbl marine terminal crude oil receipt — 1¢ response + 4¢ admin (2026)",
+    "status": "oil spill taxes (RCW 82.23B)",
+    "tax": "$5,000",
+    "goal": {"pred": "wa_oil_spill_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "oil_spill_receipt_date", "args": ["you"], "value": "2026-06-15", "stub": false, "shown": "oil_spill_receipt_date(you)"},
+      {"pred": "oil_spill_barrels", "args": ["you"], "value": "100000", "stub": false, "shown": "oil_spill_barrels(you)"}
+    ],
+    "denied": [
+      {"pred": "oil_spill_subsequent_receipt", "pattern": ["you"], "shown": "oil_spill_subsequent_receipt(you)"},
+      {"pred": "oil_spill_ofm_quarterly_balance", "pattern": ["you"], "shown": "oil_spill_ofm_quarterly_balance(you)"},
+      {"pred": "oil_spill_exported_barrels", "pattern": ["you"], "shown": "oil_spill_exported_barrels(you)"},
+      {"pred": "oil_spill_substance", "pattern": ["you"], "shown": "oil_spill_substance(you)"},
+      {"pred": "oil_spill_terminal_kind", "pattern": ["you"], "shown": "oil_spill_terminal_kind(you)"}
+    ]
+  },
+  {
+    "name": "wa-food-fish-ocean-salmon-2026",
+    "label": "$100,000 ocean Chinook salmon landing — 6.25% + 7% surtax (2026)",
+    "status": "enhanced food fish tax (RCW 82.27)",
+    "tax": "$6,687.50",
+    "goal": {"pred": "wa_enhanced_food_fish_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "fish_species", "args": ["you"], "value": "ocean_columbia_chinook_coho_chum", "stub": false, "shown": "fish_species(you)"},
+      {"pred": "fish_landing_value", "args": ["you"], "value": "$100,000", "stub": false, "shown": "fish_landing_value(you)"}
+    ],
+    "denied": [
+      {"pred": "fish_non_owner_processor", "pattern": ["you"], "shown": "fish_non_owner_processor(you)"},
+      {"pred": "fish_exemption", "pattern": ["you"], "shown": "fish_exemption(you)"},
+      {"pred": "fish_other_jurisdiction_tax_paid", "pattern": ["you"], "shown": "fish_other_jurisdiction_tax_paid(you)"}
+    ]
+  },
+  {
+    "name": "wa-aircraft-single-engine-2027",
+    "label": "Single-engine fixed wing aircraft — $50 Part 1 + $70 Part 2 (2027)",
+    "status": "aircraft excise tax (RCW 82.48)",
+    "tax": "$120",
+    "goal": {"pred": "wa_aircraft_excise_tax", "args": ["you", "2027"]},
+    "facts": [
+      {"pred": "aircraft_kind", "args": ["you", "2027"], "value": "single_engine_fixed_wing", "stub": false, "shown": "aircraft_kind(you, 2027)"}
+    ],
+    "denied": [
+      {"pred": "aircraft_exemption", "pattern": ["you", "2027"], "shown": "aircraft_exemption(you, 2027)"},
+      {"pred": "aircraft_tax_already_paid_for_year", "pattern": ["you", "2027"], "shown": "aircraft_tax_already_paid_for_year(you, 2027)"},
+      {"pred": "aircraft_first_reg_month", "pattern": ["you", "2027"], "shown": "aircraft_first_reg_month(you, 2027)"}
+    ]
+  },
+  {
+    "name": "wa-luxury-aircraft-sale-2026",
+    "label": "$1.2M noncommercial aircraft sale with $300k trade-in — 10% over $500k (2026)",
+    "status": "noncommercial aircraft luxury tax (RCW 82.48A)",
+    "tax": "$70,000",
+    "goal": {"pred": "wa_noncommercial_aircraft_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "lux_air_date", "args": ["you"], "value": "2026-05-01", "stub": false, "shown": "lux_air_date(you)"},
+      {"pred": "lux_air_selling_price", "args": ["you"], "value": "$1,200,000", "stub": false, "shown": "lux_air_selling_price(you)"},
+      {"pred": "lux_air_tradein_value", "args": ["you"], "value": "$300,000", "stub": false, "shown": "lux_air_tradein_value(you)"}
+    ],
+    "denied": [
+      {"pred": "lux_air_tx_kind", "pattern": ["you"], "shown": "lux_air_tx_kind(you)"},
+      {"pred": "lux_air_exempt_82_48_100", "pattern": ["you"], "shown": "lux_air_exempt_82_48_100(you)"},
+      {"pred": "lux_air_commercial_airplane", "pattern": ["you"], "shown": "lux_air_commercial_airplane(you)"}
+    ]
+  },
+  {
+    "name": "wa-syrup-wholesale-250gal-2026",
+    "label": "250.5 gallons wholesale carbonated-beverage syrup — $1.00/gal (2026)",
+    "status": "syrup tax (RCW 82.64)",
+    "tax": "$250.50",
+    "goal": {"pred": "wa_syrup_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "syrup_gallons", "args": ["you"], "value": "250.5", "stub": false, "shown": "syrup_gallons(you)"}
+    ],
+    "denied": [
+      {"pred": "syrup_sale_level", "pattern": ["you"], "shown": "syrup_sale_level(you)"},
+      {"pred": "syrup_exemption", "pattern": ["you"], "shown": "syrup_exemption(you)"},
+      {"pred": "syrup_other_state_tax_paid", "pattern": ["you"], "shown": "syrup_other_state_tax_paid(you)"}
+    ]
+  },
+  {
+    "name": "wa-988-voip-pbx-2026",
+    "label": "100 VoIP lines capped at 25 simultaneous outward channels — $0.40/line (2026)",
+    "status": "988 crisis line tax (RCW 82.86)",
+    "tax": "$10",
+    "goal": {"pred": "wa_988_line_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "line988_date", "args": ["you"], "value": "2026-06-01", "stub": false, "shown": "line988_date(you)"},
+      {"pred": "line988_kind", "args": ["you"], "value": "interconnected_voip", "stub": false, "shown": "line988_kind(you)"},
+      {"pred": "line988_count", "args": ["you"], "value": "100", "stub": false, "shown": "line988_count(you)"},
+      {"pred": "line988_simultaneous_outward_cap", "args": ["you"], "value": "25", "stub": false, "shown": "line988_simultaneous_outward_cap(you)"}
+    ],
+    "denied": [
+      {"pred": "line988_outside_wa", "pattern": ["you"], "shown": "line988_outside_wa(you)"}
+    ]
   }
 ]

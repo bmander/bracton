@@ -1,0 +1,266 @@
+public rcw82_27 "Washington enhanced food fish tax: chapter 82.27 RCW and RCW 82.02.030 (Revised Code of Washington, 2026 edition)"
+# Chapter 82.27 RCW (Tax on Enhanced Food Fish) and RCW 82.02.030 (7 percent additional tax), as
+# printed in the 2026 Revised Code of Washington (Title 82, pages 12 and 876 to 879).
+#
+# Parameterization: Landing is the commercial first possession in Washington of enhanced food fish
+# after the fish have been landed.
+#
+# What is decided:
+#   - taxable event and non-owner processor/handler exclusion (82.27.020(1)): first commercial
+#     possession in Washington by an owner after landing; processing or handling by a non-owner is
+#     not a taxable event;
+#   - excluded species (82.27.010(1)): all species of tuna, mackerel, and jack are excluded from
+#     enhanced food fish;
+#   - base tax rates (82.27.020(3)-(4)) on value at the point of landing, plus the 7 percent
+#     additional tax (82.27.020(5), 82.02.030):
+#     * Puget Sound Chinook, coho, and chum salmon and anadromous game fish: 5.25% (+ 7% = 5.6175%);
+#     * Ocean waters, Columbia River, Willapa Bay, and Grays Harbor Chinook, coho, and chum salmon
+#       and anadromous game fish: 6.25% (+ 7% = 6.6875%);
+#     * Pink and sockeye salmon: 3.15% (+ 7% = 3.3705%);
+#     * Other food fish and shellfish (except oysters, sea urchins, sea cucumbers): 2.1% (+ 7% = 2.247%);
+#     * Oysters: 0.08% (+ 7% = 0.0856%);
+#     * Sea urchins: 2.1% (+ 7% = 2.247%);
+#     * Sea cucumbers: 2.1% (+ 7% = 2.247%);
+#   - statutory exemptions (82.27.030(1)-(3)):
+#     * out-of-state enhanced food fish entering Washington frozen or packaged for retail sale;
+#     * aquaculture food fish or shellfish raised from eggs, fry, or larvae under continuous
+#       physical control of the grower until sold or harvested;
+#     * out-of-state shipped food fish, shellfish, or anadromous game fish outside RCW 82.27.010
+#       coverage when supported by shipping origination documentation;
+#   - credit for taxes previously paid to another legally established taxing authority on the same
+#     enhanced food fish, with documentation (82.27.040);
+#   - allowable purchaser deduction from the price paid to the seller (82.27.020(2)): one-half the
+#     rate levied in RCW 82.27.020 for all enhanced food fish except oysters;
+#   - deposit allocation (82.27.070): anadromous game fish deposited 100% to the fish, wildlife,
+#     and conservation account; ocean/Columbia/Willapa/Grays Harbor Chinook, coho, and chum salmon
+#     split 5.25/6.25 to the state general fund and 1/6.25 to the fish, wildlife, and conservation
+#     account; all other taxable enhanced food fish 100% to the state general fund.
+#
+# Not encoded: general administrative provisions (chapter 82.32 RCW via 82.27.050).
+
+document RCW 82.27
+
+types Landing: party, Amount: USD, Rate: number,
+    FishSpeciesCategory: one of (
+        :puget_sound_chinook_coho_chum "Puget Sound Chinook, coho, and chum salmon" cites 82.27.020(4)(a),
+        :puget_sound_anadromous_game "Puget Sound anadromous game fish (steelhead, anadromous cutthroat, Dolly Varden char)" cites 82.27.010(4) cites 82.27.020(4)(a),
+        :ocean_columbia_chinook_coho_chum "ocean waters, Columbia River, Willapa Bay, and Grays Harbor Chinook, coho, and chum salmon" cites 82.27.020(4)(b),
+        :ocean_columbia_anadromous_game "ocean waters, Columbia River, Willapa Bay, and Grays Harbor anadromous game fish" cites 82.27.010(4) cites 82.27.020(4)(b),
+        :pink_sockeye_salmon "pink and sockeye salmon" cites 82.27.020(4)(c),
+        :other_food_fish_shellfish "other food fish and shellfish (except oysters, sea urchins, and sea cucumbers)" cites 82.27.020(4)(d),
+        :oysters "oysters" cites 82.27.020(4)(e),
+        :sea_urchins "sea urchins" cites 82.27.020(4)(f),
+        :sea_cucumbers "sea cucumbers" cites 82.27.020(4)(g),
+        :tuna_mackerel_jack "tuna, mackerel, or jack (excluded from enhanced food fish)" cites 82.27.010(1)
+    ),
+    FishExemptionKind: one of (
+        :out_of_state_frozen "enhanced food fish originating outside Washington entering as frozen enhanced food fish" cites 82.27.030,
+        :out_of_state_retail_packaged "enhanced food fish originating outside Washington entering packaged for retail sales" cites 82.27.030,
+        :aquaculture_grower "food fish or shellfish raised from eggs, fry, or larvae under continuous physical control of the grower" cites 82.27.030,
+        :out_of_state_shipped_noncovered "food fish, shellfish, or anadromous game fish shipped from outside Washington outside RCW 82.27.010 coverage" cites 82.27.030
+    )
+
+# ---- what the fish owner or buyer states
+
+fact fish_species(Landing) = FishSpeciesCategory
+    "species and catch-area classification of the enhanced food fish"
+    cites 82.27.020(4)
+    asks "What species and catch area classification applies to {Landing}?"
+    attested by Landing
+fact fish_landing_value(Landing) = Amount
+    "value of the enhanced food fish at the point of landing"
+    cites 82.27.020(3)
+    asks "What was the value of the enhanced food fish at the point of landing for {Landing}?"
+    attested by Landing
+fact fish_non_owner_processor(Landing)
+    "the person is processing or handling the enhanced food fish without being the owner"
+    cites 82.27.020(1)
+    asks "Is {Landing} only processing or handling by a non-owner?" or "No"
+    attested by Landing
+fact fish_exemption(Landing) = FishExemptionKind
+    "statutory exemption claimed under RCW 82.27.030"
+    cites 82.27.030
+    asks "Does an RCW 82.27.030 exemption apply to {Landing}?" or "No"
+    attested by Landing
+fact fish_has_origination_docs(Landing)
+    "the taxpayer holds documentation (fish tickets, bills of lading, or invoices) showing shipping origination for an RCW 82.27.030(3) exemption"
+    cites 82.27.030
+    asks "Does {Landing} have shipping origination documentation for the out-of-state exemption?" or "No"
+    attested by Landing
+fact fish_other_jurisdiction_tax_paid(Landing) = Amount
+    "tax previously paid on the same enhanced food fish to another legally established taxing authority"
+    cites 82.27.040
+    asks "How much tax was previously paid to another taxing authority on the same fish in {Landing}?" or "None"
+    attested by Landing
+fact fish_other_tax_documented(Landing)
+    "the owner has documentation showing tax was paid on the same enhanced food fish in another jurisdiction"
+    cites 82.27.040
+    asks "Does the owner of {Landing} have documentation showing the other-jurisdiction tax was paid?" or "No"
+    attested by Landing
+
+# ---- what the chapter works out
+
+term fish_base_rate(FishSpeciesCategory) = Rate
+    "statutory base rate under RCW 82.27.020(4) before the 7 percent RCW 82.02.030 additional tax"
+    cites 82.27.020(4)
+term fish_exempt(Landing)
+    "whether the landing is outside scope or exempt from enhanced food fish tax"
+    cites 82.27.010(1)
+    cites 82.27.020(1)
+    cites 82.27.030
+term fish_gross_tax(Landing) = Amount
+    "enhanced food fish tax before other-jurisdiction credit, including the 7 percent RCW 82.02.030 additional tax"
+    cites 82.27.020(4)
+    cites 82.27.020(5)
+    cites 82.02.030
+term fish_other_jurisdiction_credit(Landing) = Amount otherwise $0
+    "credit for documented taxes previously paid on the same enhanced food fish to another taxing authority"
+    cites 82.27.040
+term wa_enhanced_food_fish_tax(Landing) = Amount
+    "net Washington enhanced food fish tax payable under chapter 82.27 RCW and RCW 82.02.030"
+    cites 82.27.020
+    cites 82.27.040
+term fish_max_seller_deduction(Landing) = Amount otherwise $0
+    "maximum amount the buyer liable for the tax may deduct from the purchase price paid to the seller (one-half the levied rate, except oysters)"
+    cites 82.27.020(2)
+term fish_general_fund_deposit(Landing) = Amount otherwise $0
+    "portion of net enhanced food fish tax deposited in the state general fund"
+    cites 82.27.070
+term fish_wildlife_account_deposit(Landing) = Amount otherwise $0
+    "portion of net enhanced food fish tax deposited in the fish, wildlife, and conservation account"
+    cites 82.27.070
+
+# ---- statutory base rates (RCW 82.27.020(4))
+
+table 82.27.020(4)-rates "enhanced food fish base tax rates before the 7 percent RCW 82.02.030 additional tax"
+    cites 82.27.020(4) "The tax shall be equal to the measure of the tax multiplied by the rates for enhanced food fish as follows:"
+    fish_base_rate(FishSpeciesCategory) = Rate
+    row puget_sound_chinook_coho_chum     5.25%  cites 82.27.020(4)(a) "Puget Sound Chinook, coho, and chum salmon and anadromous game fish: Five and twenty-five one-hundredths percent;"
+    row puget_sound_anadromous_game       5.25%  cites 82.27.020(4)(a) "Puget Sound Chinook, coho, and chum salmon and anadromous game fish: Five and twenty-five one-hundredths percent;"
+    row ocean_columbia_chinook_coho_chum  6.25%  cites 82.27.020(4)(b) "Ocean waters, Columbia river, Willapa Bay, and Grays Harbor Chinook, coho, and chum salmon and anadromous game fish: Six and twenty-five one-hundredths percent;"
+    row ocean_columbia_anadromous_game    6.25%  cites 82.27.020(4)(b) "Ocean waters, Columbia river, Willapa Bay, and Grays Harbor Chinook, coho, and chum salmon and anadromous game fish: Six and twenty-five one-hundredths percent;"
+    row pink_sockeye_salmon               3.15%  cites 82.27.020(4)(c) "Pink and sockeye salmon: Three and fifteen one-hundredths percent;"
+    row other_food_fish_shellfish         2.1%   cites 82.27.020(4)(d) "Other food fish and shellfish, except oysters, sea urchins, and sea cucumbers: Two and one-tenth percent;"
+    row oysters                           0.08%  cites 82.27.020(4)(e) "Oysters: Eight one-hundredths of one percent;"
+    row sea_urchins                       2.1%   cites 82.27.020(4)(f) "Sea urchins: Two and one-tenth percent; and"
+    row sea_cucumbers                     2.1%   cites 82.27.020(4)(g) "Sea cucumbers: Two and one-tenth percent."
+
+# ---- exclusions and exemptions (RCW 82.27.010(1), 82.27.020(1), 82.27.030)
+
+rule 82.27.010(1)-tuna-mackerel-jack "all species of tuna, mackerel, and jack are excluded from enhanced food fish"
+    cites 82.27.010(1) "all species of food fish, except all species of tuna, mackerel, and jack"
+    fish_exempt(L)
+    when
+        fish_species(L) = :tuna_mackerel_jack
+
+rule 82.27.020(1)-non-owner "processing and handling by a non-owner is not a taxable event"
+    cites 82.27.020(1) "Processing and handling of enhanced food fish by a person who is not the owner is not a taxable event to the processor or handler."
+    fish_exempt(L)
+    when
+        fish_non_owner_processor(L)
+
+rule 82.27.030-out-of-state-frozen-or-retail "out-of-state enhanced food fish entering frozen or packaged for retail sales is exempt"
+    cites 82.27.030 "Enhanced food fish originating outside the state which enters the state as (a) frozen enhanced food fish or (b) enhanced food fish packaged for retail sales;"
+    fish_exempt(L)
+    when
+        fish_exemption(L) = Ex
+        Ex = one of (:out_of_state_frozen, :out_of_state_retail_packaged)
+
+rule 82.27.030-aquaculture "aquaculture food fish or shellfish raised from eggs, fry, or larvae under continuous grower control is exempt"
+    cites 82.27.030 "the growing, processing, or dealing with food fish or shellfish which are raised from eggs, fry, or larvae and which are under the physical control of the grower at all times until being sold or harvested; and"
+    fish_exempt(L)
+    when
+        fish_exemption(L) = :aquaculture_grower
+
+rule 82.27.030-out-of-state-shipped "out-of-state shipped non-covered species exempt when supported by shipping origination documentation"
+    cites 82.27.030 "food fish, shellfish, anadromous game fish, and by-products or parts of food fish shipped from outside the state which enter the state, except as provided in RCW 82.27.010, provided the taxpayer must have documentation showing shipping origination of fish exempt under this subsection to qualify for exemption."
+    fish_exempt(L)
+    when
+        fish_exemption(L) = :out_of_state_shipped_noncovered
+        fish_has_origination_docs(L)
+
+# ---- gross tax, credit, net tax, and purchaser deduction (RCW 82.27.020, 82.27.040, 82.02.030)
+
+rule 82.27.020(5)-gross-tax "enhanced food fish tax: base rate plus 7 percent RCW 82.02.030 additional tax on landing value"
+    cites 82.27.020(3) "The measure of the tax is the value of the enhanced food fish at the point of landing."
+    cites 82.27.020(5) "An additional tax is imposed equal to the rate specified in RCW 82.02.030 multiplied by the tax payable under subsection (4) of this section."
+    cites 82.02.030 "The rate of the additional taxes under RCW 54.28.020(2), 54.28.025(2), 66.24.210(2), 82.16.020(2), 82.27.020(5), and 82.29A.030(2) shall be seven percent."
+    fish_gross_tax(L) = cents(max($0, Val) * Rate * 107 / 100)
+    when
+        not fish_exempt(L)
+        fish_species(L) = Sp
+        fish_base_rate(Sp) = Rate
+        fish_landing_value(L) = Val
+
+rule 82.27.030-gross-zero "exempt or excluded landing has $0 enhanced food fish tax"
+    cites 82.27.030 "The tax imposed by RCW 82.27.020 shall not apply to:"
+    fish_gross_tax(L) = $0
+    when
+        fish_species(L) = _
+        fish_exempt(L)
+
+rule 82.27.040-credit "credit for documented tax previously paid on the same enhanced food fish to another taxing authority"
+    cites 82.27.040 "A credit shall be allowed against the tax imposed by RCW 82.27.020 upon enhanced food fish with respect to any tax previously paid on that same enhanced food fish to any other legally established taxing authority. To qualify for a credit, the owner of the enhanced food fish must have documentation showing a tax was paid in another jurisdiction."
+    fish_other_jurisdiction_credit(L) = min(Gross, max($0, Paid))
+    when
+        fish_gross_tax(L) = Gross
+        Gross > $0
+        fish_other_jurisdiction_tax_paid(L) = Paid
+        Paid > $0
+        fish_other_tax_documented(L)
+
+rule 82.27.020-net-tax "net Washington enhanced food fish tax after RCW 82.27.040 credit"
+    cites 82.27.020(1) "The tax is levied upon and shall be collected from the owner of the enhanced food fish whose possession constitutes the taxable event."
+    wa_enhanced_food_fish_tax(L) = max($0, Gross - Cred)
+    when
+        fish_gross_tax(L) = Gross
+        fish_other_jurisdiction_credit(L) = Cred
+
+rule 82.27.020(2)-seller-deduction "buyer liable for tax may deduct one-half the levied rate from the purchase price (except oysters)"
+    cites 82.27.020(2) "A person in possession of enhanced food fish and liable to this tax may deduct from the price paid to the person from which the enhanced food fish (except oysters) are purchased an amount equal to a tax at one-half the rate levied in this section upon these products."
+    fish_max_seller_deduction(L) = cents(max($0, Val) * Rate * 107 / 200)
+    when
+        not fish_exempt(L)
+        fish_species(L) = Sp
+        Sp != :oysters
+        fish_base_rate(Sp) = Rate
+        fish_landing_value(L) = Val
+        wa_enhanced_food_fish_tax(L) = Tax
+        Tax > $0
+
+# ---- deposit allocation (RCW 82.27.070)
+
+rule 82.27.070(1)-anadromous-wildlife "all excise tax on anadromous game fish is deposited in the fish, wildlife, and conservation account"
+    cites 82.27.070(1) "The excise tax on anadromous game fish is deposited in the fish, wildlife, and conservation account created in RCW 77.12.170(3)."
+    fish_wildlife_account_deposit(L) = Tax
+    when
+        wa_enhanced_food_fish_tax(L) = Tax
+        Tax > $0
+        fish_species(L) = Sp
+        Sp = one of (:puget_sound_anadromous_game, :ocean_columbia_anadromous_game)
+
+rule 82.27.070(2)(a)-ocean-salmon-general "equivalent of 5.25 percent of ocean/Columbia/Willapa/Grays Harbor Chinook, coho, and chum salmon tax deposited in state general fund"
+    cites 82.27.070(2)(a) "The equivalent of five and twenty-five one-hundredths percent shall be deposited in the state general fund."
+    fish_general_fund_deposit(L) = cents(Tax * 525 / 625)
+    when
+        wa_enhanced_food_fish_tax(L) = Tax
+        Tax > $0
+        fish_species(L) = :ocean_columbia_chinook_coho_chum
+
+rule 82.27.070(2)(b)-ocean-salmon-wildlife "equivalent of 1 percent of ocean/Columbia/Willapa/Grays Harbor Chinook, coho, and chum salmon tax deposited in fish, wildlife, and conservation account"
+    cites 82.27.070(2)(b) "The equivalent of one percent shall be deposited in the fish, wildlife, and conservation account created in RCW 77.12.170(3)."
+    fish_wildlife_account_deposit(L) = Tax - GenFund
+    when
+        wa_enhanced_food_fish_tax(L) = Tax
+        Tax > $0
+        fish_species(L) = :ocean_columbia_chinook_coho_chum
+        fish_general_fund_deposit(L) = GenFund
+
+rule 82.27.070-default-general "all other enhanced food fish tax receipts are deposited in the state general fund"
+    cites 82.27.070 "All taxes collected by the department of revenue under this chapter shall be deposited in the state general fund except for the following:"
+    fish_general_fund_deposit(L) = Tax
+    when
+        wa_enhanced_food_fish_tax(L) = Tax
+        Tax > $0
+        fish_species(L) = Sp
+        Sp != one of (:puget_sound_anadromous_game, :ocean_columbia_anadromous_game, :ocean_columbia_chinook_coho_chum)

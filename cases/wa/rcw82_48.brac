@@ -1,0 +1,105 @@
+case rcw82_48 "Chapter 82.48 RCW: Washington aircraft excise tax"
+# Hand-worked cases from chapter 82.48 RCW (2026 edition, including Laws of 2026 c. 255).
+
+use rules.wa.rcw82_48
+
+# ---- Single-engine fixed wing: 2026 ($50) vs 2027 ($50 Part 1 + $70 Part 2 = $120)
+
+event aircraft_kind(cessna26, 2026) = single_engine_fixed_wing on 2026-01-15 attested by cessna26
+expect wa_aircraft_excise_tax(cessna26, 2026) = $50
+expect aircraft_aeronautics_deposit(cessna26, 2026) = $50
+expect no aircraft_saf_deposit(cessna26, 2026)
+
+event aircraft_kind(cessna27, 2027) = single_engine_fixed_wing on 2027-01-15 attested by cessna27
+expect wa_aircraft_excise_tax(cessna27, 2027) = $120
+expect aircraft_aeronautics_deposit(cessna27, 2027) = $50
+expect aircraft_saf_deposit(cessna27, 2027) = $70
+
+# ---- Turbojet and commercial UAS in 2026 vs 2027
+
+event aircraft_kind(jet27, 2027) = turbojet_multi_engine_fixed_wing on 2027-01-15 attested by jet27
+expect wa_aircraft_excise_tax(jet27, 2027) = $1,220
+expect aircraft_aeronautics_deposit(jet27, 2027) = $125
+expect aircraft_saf_deposit(jet27, 2027) = $1,095
+
+event aircraft_kind(drone26, 2026) = commercial_uas on 2026-01-15 attested by drone26
+expect wa_aircraft_excise_tax(drone26, 2026) = $0
+
+event aircraft_kind(drone27, 2027) = commercial_uas on 2027-01-15 attested by drone27
+expect wa_aircraft_excise_tax(drone27, 2027) = $120
+expect aircraft_aeronautics_deposit(drone27, 2027) = $0
+expect aircraft_saf_deposit(drone27, 2027) = $120
+
+# ---- Commuter air carrier (7,000 lbs MTOW): $2,000 in 2026, $4,000 in 2027 ($2k Part 1 + $2k Part 2)
+
+event aircraft_kind(commuter26, 2026) = commuter_air_carrier on 2026-01-15 attested by commuter26
+event aircraft_commuter_mtow_lbs(commuter26, 2026) = 7000 on 2026-01-15 attested by commuter26
+expect wa_aircraft_excise_tax(commuter26, 2026) = $2,000
+
+event aircraft_kind(commuter27, 2027) = commuter_air_carrier on 2027-01-15 attested by commuter27
+event aircraft_commuter_mtow_lbs(commuter27, 2027) = 7000 on 2027-01-15 attested by commuter27
+expect wa_aircraft_excise_tax(commuter27, 2027) = $4,000
+expect aircraft_aeronautics_deposit(commuter27, 2027) = $2,000
+expect aircraft_saf_deposit(commuter27, 2027) = $2,000
+
+# ---- First-time registration monthly proration and $3 minimum (RCW 82.48.030(2))
+
+# July 2027 registration (6 remaining months): 6/12 * $120 = $60 ($25 aeronautics, $35 SAF)
+event aircraft_kind(prorated_jul, 2027) = single_engine_fixed_wing on 2027-07-10 attested by prorated_jul
+event aircraft_first_reg_month(prorated_jul, 2027) = 7 on 2027-07-10 attested by prorated_jul
+expect wa_aircraft_excise_tax(prorated_jul, 2027) = $60
+expect aircraft_aeronautics_deposit(prorated_jul, 2027) = $25
+expect aircraft_saf_deposit(prorated_jul, 2027) = $35
+
+# December 2026 sailplane ($20 / 12 = $1.67) -> $3.00 statutory minimum
+event aircraft_kind(prorated_min, 2026) = sailplane on 2026-12-05 attested by prorated_min
+event aircraft_first_reg_month(prorated_min, 2026) = 12 on 2026-12-05 attested by prorated_min
+expect wa_aircraft_excise_tax(prorated_min, 2026) = $3
+
+# ---- 2028+ annual 2% inflation adjustment marked unencoded
+
+event aircraft_kind(cessna28, 2028) = single_engine_fixed_wing on 2028-01-15 attested by cessna28
+expect undecided wa_aircraft_excise_tax(cessna28, 2028) because "not encoded"
+
+# ---- Exemptions (RCW 82.48.100) and transfer paid rule (RCW 82.48.020(1))
+
+# Nonresident < 90 days exempt; >= 90 days taxable
+event aircraft_kind(nonres_short, 2026) = single_engine_fixed_wing on 2026-06-01 attested by nonres_short
+event aircraft_exemption(nonres_short, 2026) = nonresident_other_state on 2026-06-01 attested by nonres_short
+event aircraft_days_in_wa(nonres_short, 2026) = 60 on 2026-06-01 attested by nonres_short
+expect wa_aircraft_excise_tax(nonres_short, 2026) = $0
+
+event aircraft_kind(nonres_long, 2026) = single_engine_fixed_wing on 2026-06-01 attested by nonres_long
+event aircraft_exemption(nonres_long, 2026) = nonresident_other_state on 2026-06-01 attested by nonres_long
+event aircraft_days_in_wa(nonres_long, 2026) = 90 on 2026-06-01 attested by nonres_long
+expect wa_aircraft_excise_tax(nonres_long, 2026) = $50
+
+# Interstate commercial aircraft in 1+ full calendar year continual storage (82.48.100(4)(b)) -> taxable
+event aircraft_kind(comm_stored, 2026) = turbojet_multi_engine_fixed_wing on 2026-06-01 attested by comm_stored
+event aircraft_exemption(comm_stored, 2026) = interstate_commercial_flying on 2026-06-01 attested by comm_stored
+event aircraft_continual_storage_full_year(comm_stored, 2026) on 2026-06-01 attested by comm_stored
+expect wa_aircraft_excise_tax(comm_stored, 2026) = $125
+
+event aircraft_kind(transfer_paid, 2026) = helicopter on 2026-06-01 attested by transfer_paid
+event aircraft_tax_already_paid_for_year(transfer_paid, 2026) on 2026-06-01 attested by transfer_paid
+expect wa_aircraft_excise_tax(transfer_paid, 2026) = $0
+
+# ---- Excessive payment refund (RCW 82.48.090): within 90 days AND overpayment > $5
+
+event aircraft_kind(refund_ok, 2026) = single_engine_fixed_wing on 2026-02-01 attested by refund_ok
+event aircraft_tax_paid(refund_ok, 2026) = $100 on 2026-02-01 attested by refund_ok
+event aircraft_payment_date(refund_ok, 2026) = 2026-02-01 on 2026-02-01 attested by refund_ok
+event aircraft_refund_claim_date(refund_ok, 2026) = 2026-04-15 on 2026-04-15 attested by refund_ok
+expect aircraft_excise_tax_refund(refund_ok, 2026) = $50
+
+event aircraft_kind(refund_late, 2026) = single_engine_fixed_wing on 2026-02-01 attested by refund_late
+event aircraft_tax_paid(refund_late, 2026) = $100 on 2026-02-01 attested by refund_late
+event aircraft_payment_date(refund_late, 2026) = 2026-02-01 on 2026-02-01 attested by refund_late
+event aircraft_refund_claim_date(refund_late, 2026) = 2026-06-01 on 2026-06-01 attested by refund_late
+expect no aircraft_excise_tax_refund(refund_late, 2026)
+
+event aircraft_kind(refund_small, 2026) = single_engine_fixed_wing on 2026-02-01 attested by refund_small
+event aircraft_tax_paid(refund_small, 2026) = $55 on 2026-02-01 attested by refund_small
+event aircraft_payment_date(refund_small, 2026) = 2026-02-01 on 2026-02-01 attested by refund_small
+event aircraft_refund_claim_date(refund_small, 2026) = 2026-03-01 on 2026-03-01 attested by refund_small
+expect no aircraft_excise_tax_refund(refund_small, 2026)

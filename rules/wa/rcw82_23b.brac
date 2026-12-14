@@ -1,0 +1,395 @@
+public rcw82_23b "Washington oil spill response and administration taxes: chapter 82.23B RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.23B RCW, the Washington oil spill response tax and oil spill administration tax, as
+# printed in the 2026 Revised Code of Washington (Title 82, pages 811 to 817).
+#
+# Parameterization: Receipt is the receipt of crude oil or petroleum products into the storage
+# tanks of a marine or bulk oil terminal in Washington.
+#
+# What is decided:
+#   - effective date (82.23B.060): applies on and after October 1, 1991;
+#   - barrel measurement (82.23B.010(1)): 1 barrel = 42 U.S. gallons (supports stating either
+#     barrels directly or gallons);
+#   - tax imposition and rates (82.23B.020(1)-(2)):
+#     * oil spill response tax: $0.01 (1 cent) per barrel received at a marine terminal from a
+#       waterborne vessel or barge on Washington navigable waters, or at a bulk oil terminal from a
+#       tank car or pipeline;
+#     * oil spill administration tax: $0.04 (4 cents) per barrel on the same receipts;
+#   - quarterly response-tax suspension trigger (82.23B.020(10)): the 1-cent response tax is
+#     suspended for a calendar quarter if (a) it was imposed in the preceding quarter and OFM's
+#     most recent quarterly balance exceeds $9,000,000, or (b) it was not imposed in the preceding
+#     quarter and the balance exceeds $8,000,000; the 4-cent administration tax remains imposed;
+#   - first-receipt exemption (82.23B.030): applies only to the first receipt at a marine or bulk
+#     oil terminal in Washington, not to subsequent receipts even after refining or processing;
+#   - export credit (82.23B.040): credit for crude oil or petroleum products subsequently exported
+#     from or sold for export from Washington;
+#   - nonfuel consumer use or nonfuel manufacturing ingredient refund/credit (82.23B.045): credit
+#     or refund for petroleum products (not crude oil) used by a consumer for a nonfuel purpose or
+#     as a component/ingredient in manufacturing a nonfuel item, capped at tax paid;
+#   - due date (82.23B.020(6)): due from the terminal operator within 25 days after the end of the
+#     month in which the taxable receipt occurs;
+#   - terminal operator personal liability (82.23B.020(3), (8)): personally liable if failing to
+#     bill/notify in writing or failing to remit collected tax, unless relieved by good-faith
+#     acceptance of a DOR direct payment certificate.
+#
+# Not encoded: statewide fiscal-year $200,000 first-dollar deposit split to the military department
+# active state service account under 82.23B.020(9)(b) (an aggregate state-level cap rather than a
+# per-receipt rule), criminal misdemeanor/gross misdemeanor penalties (82.23B.020(4), (7)), DOR
+# discretionary direct collection from a nonpaying owner (82.23B.020(5)), and general
+# administrative provisions (chapter 82.32 RCW via 82.23B.050).
+
+document RCW 82.23B
+
+types Receipt: party, Day: date, Amount: USD, Volume: number, YesNo: yes_or_no,
+    OilSpillSubstance: one of (
+        :crude_oil "crude oil, bitumen, diluted bitumen, synthetic crude oil, or natural gas well condensate" cites 82.23B.010(3),
+        :petroleum_product "liquid hydrocarbon product of refining or processing crude oil usable as fuel or fuel blendstock" cites 82.23B.010(8)
+    ),
+    OilSpillTerminalKind: one of (
+        :marine_terminal "marine terminal receiving from a waterborne vessel or barge on Washington navigable waters" cites 82.23B.010(5) cites 82.23B.020(1),
+        :bulk_oil_terminal "bulk oil terminal receiving from a tank car or pipeline" cites 82.23B.010(2) cites 82.23B.020(1)
+    )
+
+# ---- what the owner or terminal operator states
+
+fact oil_spill_receipt_date(Receipt) = Day
+    "date crude oil or petroleum products are received into marine or bulk oil terminal storage tanks"
+    cites 82.23B.020(1)
+    cites 82.23B.020(6)
+    asks "On what date was {Receipt} received at the marine or bulk oil terminal?"
+    attested by Receipt
+fact oil_spill_substance(Receipt) = OilSpillSubstance
+    "whether the product received is crude oil or a refined petroleum product"
+    cites 82.23B.010(3)
+    cites 82.23B.010(8)
+    asks "Is {Receipt} crude oil or a petroleum product?" or "Crude oil"
+    attested by Receipt
+    otherwise :crude_oil
+fact oil_spill_terminal_kind(Receipt) = OilSpillTerminalKind
+    "type of Washington terminal receiving the crude oil or petroleum product"
+    cites 82.23B.020(1)
+    asks "Was {Receipt} received at a marine terminal (vessel/barge) or bulk oil terminal (tank car/pipeline)?" or "Marine terminal"
+    attested by Receipt
+    otherwise :marine_terminal
+fact oil_spill_barrels(Receipt) = Volume
+    "volume of crude oil or petroleum products received, in 42-gallon barrels"
+    cites 82.23B.010(1)
+    cites 82.23B.020(1)
+    asks "How many 42-gallon barrels were received in {Receipt}?" or "None"
+    attested by Receipt
+fact oil_spill_gallons(Receipt) = Volume
+    "volume of crude oil or petroleum products received, in U.S. gallons (42 gallons per barrel)"
+    cites 82.23B.010(1)
+    asks "If measured in U.S. gallons rather than barrels, how many gallons were received in {Receipt}?" or "None"
+    attested by Receipt
+
+fact oil_spill_subsequent_receipt(Receipt)
+    "the oil or petroleum product was previously received at a marine or bulk oil terminal in Washington (even if refined or processed since)"
+    cites 82.23B.030
+    asks "Is {Receipt} a subsequent receipt of oil or petroleum products already received at a Washington marine or bulk oil terminal?" or "No"
+    attested by Receipt
+fact oil_spill_ofm_quarterly_balance(Receipt) = Amount
+    "most recent OFM-determined quarterly cash balance of the state oil spill response account"
+    cites 82.23B.020(10)
+    asks "What was OFM's most recent quarterly balance of the oil spill response account for {Receipt}?" or "None"
+    attested by Receipt
+fact oil_spill_prior_quarter_response_taxed(Receipt) = YesNo
+    "whether the 1-cent oil spill response tax was imposed during the immediately preceding calendar quarter"
+    cites 82.23B.020(10)(a)
+    cites 82.23B.020(10)(b)
+    asks "Was the oil spill response tax imposed during the immediately preceding calendar quarter for {Receipt}?" or "Yes"
+    attested by Receipt
+    otherwise yes
+
+fact oil_spill_exported_barrels(Receipt) = Volume
+    "barrels of received crude oil or petroleum products subsequently exported from or sold for export from Washington"
+    cites 82.23B.040
+    asks "How many barrels from {Receipt} were exported or sold for export from Washington?" or "0"
+    attested by Receipt
+    otherwise 0
+fact oil_spill_nonfuel_barrels(Receipt) = Volume
+    "barrels of petroleum products used by a consumer for a nonfuel purpose or as an ingredient in manufacturing a nonfuel item"
+    cites 82.23B.045(1)
+    cites 82.23B.045(2)
+    asks "How many barrels of petroleum products from {Receipt} were used for a nonfuel purpose or nonfuel manufacturing?" or "0"
+    attested by Receipt
+    otherwise 0
+
+fact oil_spill_operator_failed_bill_or_remit(Receipt)
+    "the terminal operator failed to bill or notify the owner in writing, or collected the tax and failed to remit it"
+    cites 82.23B.020(3)
+    asks "Did the terminal operator in {Receipt} fail to bill/notify the owner or fail to remit collected taxes?" or "No"
+    attested by Receipt
+fact oil_spill_direct_payment_certificate(Receipt)
+    "the terminal operator accepted a DOR direct payment certificate from the taxpayer in good faith"
+    cites 82.23B.020(8)
+    asks "Did the terminal operator accept a DOR direct payment certificate in good faith for {Receipt}?" or "No"
+    attested by Receipt
+
+# ---- what the chapter works out
+
+term oil_spill_measured_barrels(Receipt) = Volume
+    "volume received expressed in 42-gallon barrels"
+    cites 82.23B.010(1)
+term oil_spill_response_tax_suspended(Receipt)
+    "whether the 1-cent oil spill response tax is suspended for the calendar quarter under RCW 82.23B.020(10)"
+    cites 82.23B.020(10)
+term oil_spill_response_rate(Receipt) = Amount
+    "applicable oil spill response tax rate per barrel ($0.01 when active, $0 when suspended)"
+    cites 82.23B.020(1)
+    cites 82.23B.020(10)
+term oil_spill_gross_response_tax(Receipt) = Amount otherwise $0
+    "gross oil spill response tax before export and nonfuel credits"
+    cites 82.23B.020(1)
+term oil_spill_gross_admin_tax(Receipt) = Amount otherwise $0
+    "gross oil spill administration tax before export and nonfuel credits"
+    cites 82.23B.020(2)
+term oil_spill_export_credit(Receipt) = Amount otherwise $0
+    "credit for crude oil or petroleum products exported or sold for export from Washington"
+    cites 82.23B.040
+term oil_spill_nonfuel_credit(Receipt) = Amount otherwise $0
+    "credit or refund for petroleum products used for a nonfuel purpose or nonfuel manufacturing"
+    cites 82.23B.045
+term wa_oil_spill_response_tax(Receipt) = Amount
+    "net Washington oil spill response tax payable (deposited to state oil spill response account)"
+    cites 82.23B.020(1)
+    cites 82.23B.020(9)(a)
+term wa_oil_spill_admin_tax(Receipt) = Amount
+    "net Washington oil spill administration tax payable"
+    cites 82.23B.020(2)
+term wa_oil_spill_tax(Receipt) = Amount
+    "total combined Washington oil spill response and administration tax payable under chapter 82.23B RCW"
+    cites 82.23B.020
+term oil_spill_due_date(Receipt) = Day
+    "due date for the terminal operator to remit the taxes (25 days after the end of the receipt month)"
+    cites 82.23B.020(6)
+term oil_spill_operator_personal_liability(Receipt) = Amount otherwise $0
+    "amount of chapter 82.23B tax for which the marine or bulk oil terminal operator is personally liable"
+    cites 82.23B.020(3)
+    cites 82.23B.020(8)
+
+# ---- barrel volume measurement (RCW 82.23B.010(1))
+
+rule 82.23B.010(1)-barrels "volume stated directly in 42-gallon barrels"
+    cites 82.23B.010(1) """Barrel"" means a unit of measurement of volume equal to forty-two United States gallons of crude oil or petroleum product."
+    oil_spill_measured_barrels(R) = max(0, Bbls)
+    when
+        oil_spill_barrels(R) = Bbls
+
+rule 82.23B.010(1)-gallons "volume stated in U.S. gallons converted at 42 gallons per barrel"
+    cites 82.23B.010(1) """Barrel"" means a unit of measurement of volume equal to forty-two United States gallons of crude oil or petroleum product."
+    oil_spill_measured_barrels(R) = max(0, Gals) / 42
+    when
+        oil_spill_gallons(R) = Gals
+        not oil_spill_barrels(R) = _
+
+# ---- quarterly response-tax suspension trigger (RCW 82.23B.020(10))
+
+rule 82.23B.020(10)(a)-suspended "response tax suspended when imposed in prior quarter and OFM quarterly balance exceeds $9,000,000"
+    cites 82.23B.020(10)(a) "Tax was imposed under subsection (1) of this section during the immediately preceding calendar quarter, and the most recent quarterly balance is more than nine million dollars; or"
+    oil_spill_response_tax_suspended(R)
+    when
+        oil_spill_ofm_quarterly_balance(R) = Bal
+        oil_spill_prior_quarter_response_taxed(R) = yes
+        Bal > $9,000,000
+
+rule 82.23B.020(10)(b)-suspended "response tax suspended when not imposed in prior quarter and OFM quarterly balance exceeds $8,000,000"
+    cites 82.23B.020(10)(b) "Tax was not imposed under subsection (1) of this section during the immediately preceding calendar quarter, and the most recent quarterly balance is more than eight million dollars."
+    oil_spill_response_tax_suspended(R)
+    when
+        oil_spill_ofm_quarterly_balance(R) = Bal
+        oil_spill_prior_quarter_response_taxed(R) = no
+        Bal > $8,000,000
+
+rule 82.23B.020(1)-rate-active "oil spill response tax rate is $0.01 per barrel when not suspended"
+    cites 82.23B.020(1) "at the rate of one cent per barrel of crude oil or petroleum product received."
+    oil_spill_response_rate(R) = $0.01
+    when
+        oil_spill_receipt_date(R) = _
+        not oil_spill_response_tax_suspended(R)
+
+rule 82.23B.020(10)-rate-suspended "oil spill response tax rate is $0 when suspended for the calendar quarter"
+    cites 82.23B.020(10) "the tax imposed by subsection (1) of this section shall be imposed during the entire calendar quarter unless:"
+    oil_spill_response_rate(R) = $0
+    when
+        oil_spill_receipt_date(R) = _
+        oil_spill_response_tax_suspended(R)
+
+# ---- gross taxes, first-receipt exemption, and effective date (RCW 82.23B.020, 82.23B.030, 82.23B.060)
+
+rule 82.23B.020(1)-response-gross "gross oil spill response tax: $0.01 per barrel (or $0 if suspended) on first terminal receipt"
+    cites 82.23B.020(1) "An oil spill response tax is imposed on the privilege of receiving: (a) Crude oil or petroleum products at a marine terminal within this state from a waterborne vessel or barge operating on the navigable waters of this state; or (b) crude oil or petroleum products at a bulk oil terminal within this state from a tank car or pipeline."
+    cites 82.23B.060 "The taxes imposed in this chapter shall take effect October 1, 1991."
+    oil_spill_gross_response_tax(R) = cents(Bbls * Rate)
+    when
+        oil_spill_receipt_date(R) = D
+        D >= 1991-10-01
+        not oil_spill_subsequent_receipt(R)
+        oil_spill_terminal_kind(R) = Kind
+        Kind = one of (:marine_terminal, :bulk_oil_terminal)
+        oil_spill_measured_barrels(R) = Bbls
+        oil_spill_response_rate(R) = Rate
+
+rule 82.23B.020(2)-admin-gross "gross oil spill administration tax: $0.04 per barrel on first terminal receipt"
+    cites 82.23B.020(2) "In addition to the tax imposed in subsection (1) of this section, an oil spill administration tax is imposed on the privilege of receiving"
+    cites 82.23B.020(2) "at the rate of four cents per barrel of crude oil or petroleum product."
+    cites 82.23B.060 "The taxes imposed in this chapter shall take effect October 1, 1991."
+    oil_spill_gross_admin_tax(R) = cents(Bbls * $0.04)
+    when
+        oil_spill_receipt_date(R) = D
+        D >= 1991-10-01
+        not oil_spill_subsequent_receipt(R)
+        oil_spill_terminal_kind(R) = Kind
+        Kind = one of (:marine_terminal, :bulk_oil_terminal)
+        oil_spill_measured_barrels(R) = Bbls
+
+# ---- export credit and nonfuel credit/refund (RCW 82.23B.040, 82.23B.045)
+
+rule 82.23B.040-export "export credit for crude oil or petroleum products exported or sold for export from Washington"
+    cites 82.23B.040 "Credit must be allowed against the taxes imposed under this chapter for any crude oil or petroleum products received at a marine or bulk oil terminal and subsequently exported from or sold for export from the state."
+    oil_spill_export_credit(R) = cents(min(Bbls, max(0, Exported)) * (RespRate + $0.04))
+    when
+        oil_spill_receipt_date(R) = D
+        D >= 1991-10-01
+        not oil_spill_subsequent_receipt(R)
+        oil_spill_measured_barrels(R) = Bbls
+        oil_spill_exported_barrels(R) = Exported
+        Exported > 0
+        oil_spill_response_rate(R) = RespRate
+
+rule 82.23B.045-nonfuel "credit or refund for petroleum products used by a consumer for a nonfuel purpose or in manufacturing a nonfuel item"
+    cites 82.23B.045(1) "Any person having paid the tax imposed by this chapter who uses petroleum products as a consumer for a purpose other than as a fuel may claim refund or credit against the tax imposed under this chapter."
+    cites 82.23B.045(2) "Any person having paid the tax imposed by this chapter who uses petroleum products as a component or ingredient in the manufacture of an item which is not a fuel may claim a refund or credit against the tax imposed by this chapter."
+    cites 82.23B.045(3) "The amount of refund or credit claimed under this section may not exceed the amount of tax paid by the person making such claim on the petroleum products so consumed or used."
+    oil_spill_nonfuel_credit(R) = min(max($0, GrossResp + GrossAdmin - ExpCred), cents(min(Bbls, max(0, Nonfuel)) * (RespRate + $0.04)))
+    when
+        oil_spill_receipt_date(R) = D
+        D >= 1991-10-01
+        not oil_spill_subsequent_receipt(R)
+        oil_spill_substance(R) = :petroleum_product
+        oil_spill_measured_barrels(R) = Bbls
+        oil_spill_nonfuel_barrels(R) = Nonfuel
+        Nonfuel > 0
+        oil_spill_response_rate(R) = RespRate
+        oil_spill_gross_response_tax(R) = GrossResp
+        oil_spill_gross_admin_tax(R) = GrossAdmin
+        oil_spill_export_credit(R) = ExpCred
+
+# ---- net taxes (RCW 82.23B.020, 82.23B.030, 82.23B.040, 82.23B.045)
+
+rule 82.23B.020(1)-net-response "net oil spill response tax after proportional export and nonfuel credits"
+    cites 82.23B.020(1) "at the rate of one cent per barrel of crude oil or petroleum product received."
+    cites 82.23B.020(9)(a) "All receipts from the tax imposed in subsection (1) of this section must be deposited into the state oil spill response account."
+    wa_oil_spill_response_tax(R) = max($0, GrossResp - cents(min(Bbls, max(0, Exported) + NonfuelEff) * RespRate))
+    when
+        oil_spill_receipt_date(R) = D
+        D >= 1991-10-01
+        not oil_spill_subsequent_receipt(R)
+        oil_spill_measured_barrels(R) = Bbls
+        oil_spill_response_rate(R) = RespRate
+        oil_spill_gross_response_tax(R) = GrossResp
+        oil_spill_exported_barrels(R) = Exported
+        oil_spill_substance(R) = Subst
+        Subst = :petroleum_product
+        oil_spill_nonfuel_barrels(R) = Nonfuel
+        NonfuelEff = max(0, Nonfuel)
+
+rule 82.23B.020(1)-net-response-crude "net oil spill response tax on crude oil after export credit (nonfuel petroleum credit inapplicable)"
+    cites 82.23B.020(1) "at the rate of one cent per barrel of crude oil or petroleum product received."
+    cites 82.23B.020(9)(a) "All receipts from the tax imposed in subsection (1) of this section must be deposited into the state oil spill response account."
+    wa_oil_spill_response_tax(R) = max($0, GrossResp - cents(min(Bbls, max(0, Exported)) * RespRate))
+    when
+        oil_spill_receipt_date(R) = D
+        D >= 1991-10-01
+        not oil_spill_subsequent_receipt(R)
+        oil_spill_measured_barrels(R) = Bbls
+        oil_spill_response_rate(R) = RespRate
+        oil_spill_gross_response_tax(R) = GrossResp
+        oil_spill_exported_barrels(R) = Exported
+        oil_spill_substance(R) = :crude_oil
+
+rule 82.23B.030-response-exempt "subsequent receipt owes $0 oil spill response tax"
+    overrides all
+    cites 82.23B.030 "The taxes imposed under this chapter only apply to the first receipt of crude oil or petroleum products at a marine or bulk oil terminal in this state and not to the later transporting and subsequent receipt of the same oil or petroleum product"
+    wa_oil_spill_response_tax(R) = $0
+    when
+        oil_spill_receipt_date(R) = _
+        oil_spill_subsequent_receipt(R)
+
+rule 82.23B.060-response-pre-1991 "receipt before October 1, 1991 owes $0 oil spill response tax"
+    overrides all
+    cites 82.23B.060 "The taxes imposed in this chapter shall take effect October 1, 1991."
+    wa_oil_spill_response_tax(R) = $0
+    when
+        oil_spill_receipt_date(R) = D
+        D < 1991-10-01
+
+rule 82.23B.020(2)-net-admin "net oil spill administration tax after proportional export and nonfuel credits"
+    cites 82.23B.020(2) "at the rate of four cents per barrel of crude oil or petroleum product."
+    wa_oil_spill_admin_tax(R) = max($0, GrossAdmin - cents(min(Bbls, max(0, Exported) + NonfuelEff) * $0.04))
+    when
+        oil_spill_receipt_date(R) = D
+        D >= 1991-10-01
+        not oil_spill_subsequent_receipt(R)
+        oil_spill_measured_barrels(R) = Bbls
+        oil_spill_gross_admin_tax(R) = GrossAdmin
+        oil_spill_exported_barrels(R) = Exported
+        oil_spill_substance(R) = :petroleum_product
+        oil_spill_nonfuel_barrels(R) = Nonfuel
+        NonfuelEff = max(0, Nonfuel)
+
+rule 82.23B.020(2)-net-admin-crude "net oil spill administration tax on crude oil after export credit"
+    cites 82.23B.020(2) "at the rate of four cents per barrel of crude oil or petroleum product."
+    wa_oil_spill_admin_tax(R) = max($0, GrossAdmin - cents(min(Bbls, max(0, Exported)) * $0.04))
+    when
+        oil_spill_receipt_date(R) = D
+        D >= 1991-10-01
+        not oil_spill_subsequent_receipt(R)
+        oil_spill_measured_barrels(R) = Bbls
+        oil_spill_gross_admin_tax(R) = GrossAdmin
+        oil_spill_exported_barrels(R) = Exported
+        oil_spill_substance(R) = :crude_oil
+
+rule 82.23B.030-admin-exempt "subsequent receipt owes $0 oil spill administration tax"
+    overrides all
+    cites 82.23B.030 "The taxes imposed under this chapter only apply to the first receipt of crude oil or petroleum products at a marine or bulk oil terminal in this state"
+    wa_oil_spill_admin_tax(R) = $0
+    when
+        oil_spill_receipt_date(R) = _
+        oil_spill_subsequent_receipt(R)
+
+rule 82.23B.060-admin-pre-1991 "receipt before October 1, 1991 owes $0 oil spill administration tax"
+    overrides all
+    cites 82.23B.060 "The taxes imposed in this chapter shall take effect October 1, 1991."
+    wa_oil_spill_admin_tax(R) = $0
+    when
+        oil_spill_receipt_date(R) = D
+        D < 1991-10-01
+
+rule 82.23B.020-total "total combined oil spill response and administration tax"
+    cites 82.23B.020(1) "An oil spill response tax is imposed on the privilege of receiving"
+    cites 82.23B.020(2) "an oil spill administration tax is imposed on the privilege of receiving"
+    wa_oil_spill_tax(R) = Resp + Admin
+    when
+        wa_oil_spill_response_tax(R) = Resp
+        wa_oil_spill_admin_tax(R) = Admin
+
+# ---- due date and operator personal liability (RCW 82.23B.020(3), (6), (8))
+
+rule 82.23B.020(6)-due "oil spill taxes are due from the terminal operator within 25 days after the end of the receipt month"
+    cites 82.23B.020(6) "The taxes are due from the marine or bulk oil terminal operator, along with reports and returns on forms prescribed by the department, within twenty-five days after the end of the month in which the taxable activity occurs."
+    oil_spill_due_date(R) = next_month(D, 25)
+    when
+        wa_oil_spill_tax(R) = Tax
+        Tax > $0
+        oil_spill_receipt_date(R) = D
+
+rule 82.23B.020(3)-operator-liability "terminal operator failing to bill, notify, or remit is personally liable unless holding a good-faith direct payment certificate"
+    cites 82.23B.020(3) "If any person charged with collecting the taxes fails to bill the taxpayer for the taxes, or in the alternative has not notified the taxpayer in writing of the taxes imposed, or having collected the taxes, fails to pay them to the department in the manner prescribed by this chapter"
+    cites 82.23B.020(3) "he or she, nevertheless, is personally liable to the state for the amount of the taxes."
+    cites 82.23B.020(8) "Good faith acceptance of a direct payment certificate by a terminal operator relieves the marine or bulk oil terminal operator from any liability for the collection or payment of the taxes imposed under this chapter."
+    oil_spill_operator_personal_liability(R) = Tax
+    when
+        wa_oil_spill_tax(R) = Tax
+        Tax > $0
+        oil_spill_operator_failed_bill_or_remit(R)
+        not oil_spill_direct_payment_certificate(R)
