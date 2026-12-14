@@ -213,7 +213,7 @@ ledger test "WA capital gains: the qualified family-owned small business deducti
 use rules.wa.rcw82_87
 
 # gus: 35% family-owned, 75% by two families, held 6 years, sold to a qualified heir (no material
-# participation needed), revenue $10,600,000 within the 2024 adjusted $10,800,000, 95% transferred
+# participation needed), revenue $10,600,000 within the 2024 adjusted $10,790,000, 95% transferred
 event wa_individual_82_87(gus) on 2025-04-15 attested by gus
 event federal_net_ltcg(gus, 2024) = $1,500,000 on 2025-04-15 attested by gus
 event cg_business_sale_gain(gus, 2024, mill) = $900,000 on 2025-04-15 attested by gus
@@ -234,7 +234,7 @@ event cg_business_years_held(ivy, 2026, shop) = 20 on 2027-04-15 attested by ivy
 event cg_business_years_participated(ivy, 2026, shop) = 10 on 2027-04-15 attested by ivy
 event cg_business_gross_revenue(ivy, 2026, shop) = $2,000,000 on 2027-04-15 attested by ivy
 
-# hal: revenue over $10,000,000 in 2025, for which no adjusted amount is encoded
+# hal: revenue over $10,000,000, but within the 2025 adjusted cap
 event wa_individual_82_87(hal) on 2026-04-15 attested by hal
 event federal_net_ltcg(hal, 2025) = $1,000,000 on 2026-04-15 attested by hal
 event cg_business_sale_gain(hal, 2025, foundry) = $500,000 on 2026-04-15 attested by hal
@@ -243,6 +243,9 @@ event cg_business_family_share(hal, 2025, foundry) = 100% on 2026-04-15 attested
 event cg_business_years_held(hal, 2025, foundry) = 10 on 2026-04-15 attested by hal
 event cg_business_years_participated(hal, 2025, foundry) = 10 on 2026-04-15 attested by hal
 event cg_business_gross_revenue(hal, 2025, foundry) = $10,600,000 on 2026-04-15 attested by hal
+
+# Beyond the table, an above-floor revenue still requires an annual cap.
+event cg_business_gross_revenue(hal, 2027, foundry) = $10,600,000 on 2028-04-15 attested by hal
 "#);
     // gus: $1,500,000 - $270,000 - $900,000 = $330,000 * 7% = $23,100
     assert!(holds(&mut m, "cg_qualified_family_owned_small_business", &[s("gus"), int(2024), s("mill")]));
@@ -254,8 +257,11 @@ event cg_business_gross_revenue(hal, 2025, foundry) = $10,600,000 on 2026-04-15 
     assert_eq!(value(&mut m, "cg_qfosb_deduction", &[s("ivy"), int(2026), s("shop")]), Holds::Nothing);
     assert_eq!(value(&mut m, "wa_capital_gains_tax", &[s("ivy"), int(2026)]), Holds::Value(usd("21700")));
 
-    // hal: waits on the 2025 worldwide gross revenue amount
-    assert_eq!(value(&mut m, "wa_capital_gains_tax", &[s("hal"), int(2025)]), Holds::Undecided);
+    // hal: $1,000,000 - $278,000 - $500,000 = $222,000 * 7% = $15,540
+    assert_eq!(value(&mut m, "cg_qfosb_deduction", &[s("hal"), int(2025), s("foundry")]), Holds::Value(usd("500000")));
+    assert_eq!(value(&mut m, "wa_capital_gains_tax", &[s("hal"), int(2025)]), Holds::Value(usd("15540")));
+    // The annual cap is still unencoded for years without a published row.
+    assert_eq!(value(&mut m, "cg_qfosb_revenue_within_limit", &[s("hal"), int(2027), s("foundry")]), Holds::Undecided);
 }
 
 #[test]

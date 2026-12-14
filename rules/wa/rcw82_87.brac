@@ -32,7 +32,7 @@ public rcw82_87 "Washington capital gains tax: chapter 82.87 RCW (Revised Code o
 #   - nonrefundable credits: tax paid to another taxing jurisdiction (82.87.100(2)(a)) and B&O tax
 #     paid on the same sale or exchange from 2025 (82.87.160(1)).
 #
-# Not encoded: the QFOSB worldwide gross revenue amount for 2025 and later (82.87.070(2)(d)(iii),
+# Not encoded: the QFOSB worldwide gross revenue amount after 2026 (82.87.070(2)(d)(iii),
 # 82.87.150), CPI computation itself (82.87.150), grantor trust / pass-through attribution rules
 # (82.87.040(4)), and filing/late-payment penalties (82.87.110).
 
@@ -496,13 +496,17 @@ rule 82.87.020(1) "federal net long-term capital gain adjusted for Washington al
 
 # ---- qualified family-owned small business deduction (RCW 82.87.070)
 
+# Washington Department of Revenue, Updated Amounts (QFOSB Max Income):
+# https://dor.wa.gov/taxes-rates/other-taxes/capital-gains-tax/do-you-owe-capital-gains-tax
 table 82.87.070(2)(d)(iii)-amounts "worldwide gross revenue amount, as adjusted under RCW 82.87.150" otherwise unencoded
     cites 82.87.070(2)(d)(iii) "That had worldwide gross revenue of $10,000,000 or less in the 12-month period immediately preceding the sale or transfer"
     cites 82.87.150(2)(a)(iii) "The worldwide gross revenue amount under RCW 82.87.070"
     cg_qfosb_revenue_limit(Year) = Amount
     row 2022 $10,000,000
     row 2023 $10,480,000
-    row 2024 $10,800,000
+    row 2024 $10,790,000
+    row 2025 $11,095,000
+    row 2026 $11,578,000
 
 rule 82.87.070(2)(f)(i) "an interest as proprietor of a sole proprietorship"
     cites "An interest as a proprietor in a business carried on as a sole proprietorship"
