@@ -1,0 +1,79 @@
+case rcw84_70 "Chapter 84.70 RCW: Washington destroyed property tax abatement or refund"
+# Hand-worked cases from chapter 84.70 RCW (2026 edition).
+
+use rules.wa.rcw84_70
+
+# ---- Accidental house fire in non-leap year 2026 (RCW 84.70.010(1)-(2))
+
+# Destroyed 2026-07-02 (182 days remaining of 365):
+# Before $500,000, after $135,000 -> reduction $365,000.
+# Levy $10/$1,000 -> full-year tax on reduction = $3,650 -> $10/day * 182 days = $1,820 abatement.
+# Taxpayer already paid $5,000 -> $1,820 refund under RCW 84.69.020.
+event dp_destruction_date(fire26) = 2026-07-02 on 2026-07-10 attested by fire26
+event dp_value_before(fire26) = $500,000 on 2026-07-10 attested by fire26
+event dp_value_after(fire26) = $135,000 on 2026-07-10 attested by fire26
+event dp_levy_rate_per_1000(fire26) = 10 on 2026-07-10 attested by fire26
+event dp_taxes_paid(fire26) = $5,000 on 2026-04-30 attested by fire26
+expect wa_destroyed_property_value_reduction(fire26) = $365,000
+expect wa_destroyed_property_tax_abatement(fire26) = $1,820
+expect wa_destroyed_property_tax_refund(fire26) = $1,820
+
+# ---- Natural disaster in declared disaster area: > 20% threshold and 3-year improvement exemption
+
+# 2024 leap year (366 days), flood on 2024-07-01 (183 days remaining):
+# Before $400,000, after $200,000 -> 50% (> 20%) reduction = $200,000.
+# Levy $12/$1,000 -> $2,400 * 183 / 366 = $1,200 abatement.
+# Qualifying single-family dwelling rebuild of $250,000 applied before construction and before 2026-06-30:
+# Improvement exemption capped at $200,000 reduction (RCW 84.70.010(7)(b)).
+event dp_destruction_date(flood24) = 2024-07-01 on 2024-08-01 attested by flood24
+event dp_cause(flood24) = natural_disaster_declared_area on 2024-08-01 attested by flood24
+event dp_value_before(flood24) = $400,000 on 2024-08-01 attested by flood24
+event dp_value_after(flood24) = $200,000 on 2024-08-01 attested by flood24
+event dp_levy_rate_per_1000(flood24) = 12 on 2024-08-01 attested by flood24
+event dp_single_family_dwelling(flood24) on 2024-08-01 attested by flood24
+event dp_same_owner_or_relative(flood24) on 2024-08-01 attested by flood24
+event dp_improvement_value(flood24) = $250,000 on 2025-01-15 attested by flood24
+event dp_improvement_app_date(flood24) = 2025-01-15 on 2025-01-15 attested by flood24
+event dp_construction_start_date(flood24) = 2025-02-01 on 2025-02-01 attested by flood24
+expect wa_destroyed_property_value_reduction(flood24) = $200,000
+expect wa_destroyed_property_tax_abatement(flood24) = $1,200
+expect wa_disaster_improvement_exemption(flood24) = $200,000
+
+# Exactly 20% natural disaster reduction does NOT qualify (must be MORE than 20%)
+event dp_destruction_date(minor_storm) = 2026-03-01 on 2026-04-01 attested by minor_storm
+event dp_cause(minor_storm) = natural_disaster_declared_area on 2026-04-01 attested by minor_storm
+event dp_value_before(minor_storm) = $500,000 on 2026-04-01 attested by minor_storm
+event dp_value_after(minor_storm) = $400,000 on 2026-04-01 attested by minor_storm
+event dp_levy_rate_per_1000(minor_storm) = 10 on 2026-04-01 attested by minor_storm
+expect wa_destroyed_property_value_reduction(minor_storm) = $0
+expect wa_destroyed_property_tax_abatement(minor_storm) = $0
+
+# ---- Voluntary demolition: value reduced on roll, but $0 tax-year abatement (RCW 84.70.010(2))
+
+event dp_destruction_date(demo) = 2026-06-01 on 2026-06-15 attested by demo
+event dp_value_before(demo) = $400,000 on 2026-06-15 attested by demo
+event dp_value_after(demo) = $150,000 on 2026-06-15 attested by demo
+event dp_levy_rate_per_1000(demo) = 10 on 2026-06-15 attested by demo
+event dp_voluntary_destruction(demo) on 2026-06-15 attested by demo
+expect wa_destroyed_property_value_reduction(demo) = $250,000
+expect wa_destroyed_property_tax_abatement(demo) = $0
+
+# ---- Arson conviction bars all relief (RCW 84.70.040)
+
+event dp_destruction_date(arson) = 2026-06-01 on 2026-06-15 attested by arson
+event dp_value_before(arson) = $400,000 on 2026-06-15 attested by arson
+event dp_value_after(arson) = $100,000 on 2026-06-15 attested by arson
+event dp_levy_rate_per_1000(arson) = 10 on 2026-06-15 attested by arson
+event dp_convicted_of_arson(arson) on 2026-06-15 attested by arson
+expect wa_destroyed_property_value_reduction(arson) = $0
+expect wa_destroyed_property_tax_abatement(arson) = $0
+
+# ---- Three-year time limit bars late claim (RCW 84.70.010(3))
+
+event dp_destruction_date(late_claim) = 2022-05-01 on 2025-05-02 attested by late_claim
+event dp_claim_date(late_claim) = 2025-05-02 on 2025-05-02 attested by late_claim
+event dp_value_before(late_claim) = $300,000 on 2025-05-02 attested by late_claim
+event dp_value_after(late_claim) = $50,000 on 2025-05-02 attested by late_claim
+event dp_levy_rate_per_1000(late_claim) = 10 on 2025-05-02 attested by late_claim
+expect wa_destroyed_property_value_reduction(late_claim) = $0
+expect wa_destroyed_property_tax_abatement(late_claim) = $0

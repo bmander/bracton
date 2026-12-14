@@ -975,3 +975,116 @@ event use_purchase_price(car) = $150,000 on 2026-08-15 attested by car
     let lines = trimmed_proof(&mut m, "use_luxury_vehicle_tax", &[s("car")]);
     assert!(lines.iter().any(|l| l.starts_with("use_luxury_vehicle_deduction(2026-07-01..2027-06-30) = $102,000.00")), "{:#?}", lines);
 }
+
+#[test]
+fn wa_solid_waste_and_litter_taxes() {
+    let mut m = eval(r#"
+ledger test "WA solid waste collection tax (ch. 82.18) and litter tax (ch. 82.19)"
+use rules.wa.rcw82_18
+use rules.wa.rcw82_19
+
+# Solid waste: $500 service billed 2026-06-01 -> $18 tax, due 2026-06-26, $10 partial payment goes to tax
+event swct_consideration(bin) = $500 on 2026-06-01 attested by bin
+event swct_billing_date(bin) = 2026-06-01 on 2026-06-01 attested by bin
+event swct_partial_remittance(bin) = $10 on 2026-06-15 attested by bin
+event swct_state_receipt_date(bin) = 2026-07-15 on 2026-07-15 attested by bin
+
+# Certified inter-collector transfer -> $0; recycling -> $0
+event swct_consideration(xfer) = $5,000 on 2026-06-01 attested by xfer
+event swct_inter_collector_transfer(xfer) on 2026-06-01 attested by xfer
+event swct_dor_certified_collector(xfer) on 2026-06-01 attested by xfer
+
+# Litter tax: winery $10M manufactured, $6M exported -> $4M * 0.015% = $600; caterer disposable -> taxable
+event litter_gross(winery, 2026, manufacturer, wine) = $10,000,000 on 2026-12-31 attested by winery
+event litter_exempt_amount(winery, 2026, manufacturer, wine, out_of_state) = $6,000,000 on 2026-12-31 attested by winery
+event litter_gross(pizza, 2026, retailer, food) = $400,000 on 2026-12-31 attested by pizza
+event litter_exempt_amount(pizza, 2026, retailer, food, caterer_nonsingle_use) = $400,000 on 2026-12-31 attested by pizza
+event litter_caterer_uses_disposable_or_delivery_bag(pizza, 2026, food) on 2026-12-31 attested by pizza
+"#);
+    assert_eq!(value(&mut m, "wa_solid_waste_collection_tax", &[s("bin")]), Holds::Value(usd("18")));
+    assert_eq!(value(&mut m, "swct_tax_applied_from_remittance", &[s("bin")]), Holds::Value(usd("10")));
+    assert_eq!(value(&mut m, "swct_deposit_public_works", &[s("bin")]), Holds::Value(usd("18")));
+    assert_eq!(value(&mut m, "wa_solid_waste_collection_tax", &[s("xfer")]), Holds::Value(usd("0")));
+    assert_eq!(value(&mut m, "wa_litter_tax", &[s("winery"), int(2026)]), Holds::Value(usd("600")));
+    assert_eq!(value(&mut m, "wa_litter_tax", &[s("pizza"), int(2026)]), Holds::Value(usd("60")));
+    checked_proof(&mut m, "wa_solid_waste_collection_tax", &[s("bin")]);
+    checked_proof(&mut m, "wa_litter_tax", &[s("winery"), int(2026)]);
+}
+
+#[test]
+fn wa_watercraft_and_heavy_equipment_rental_taxes() {
+    let mut m = eval(r#"
+ledger test "WA watercraft excise tax (ch. 82.49) and heavy equipment rental tax (ch. 82.51)"
+use rules.wa.rcw82_49
+use rules.wa.rcw82_51
+
+# 35-foot yacht: DOR appraisal ($240k) overrides purchase price ($50k) -> $1,200 ($300 derelict / $900 general)
+event vessel_length_feet(yacht) = 35 on 2026-06-01 attested by yacht
+event vessel_purchase_price(yacht) = $50,000 on 2026-06-01 attested by yacht
+event vessel_dor_appraised_value(yacht) = $240,000 on 2026-06-01 attested by yacht
+event vessel_unregistered_violation_number(yacht) = 3 on 2026-06-01 attested by yacht
+
+# 15-foot dinghy exempt under 82.49.020(3)
+event vessel_length_feet(dinghy) = 15 on 2026-06-01 attested by dinghy
+event vessel_purchase_price(dinghy) = $25,000 on 2026-06-01 attested by dinghy
+
+# Heavy equipment rental: $20k WA rental -> $250 ($125 MVF / $125 multimodal); interstate delivery -> $0
+event hert_contract_date(excavator) = 2026-05-01 on 2026-05-01 attested by excavator
+event hert_rental_price(excavator) = $20,000 on 2026-05-01 attested by excavator
+event hert_contract_date(export) = 2026-05-01 on 2026-05-01 attested by export
+event hert_rental_price(export) = $20,000 on 2026-05-01 attested by export
+event hert_sourcing(export) = wa_location_out_of_state_delivery on 2026-05-01 attested by export
+"#);
+    assert_eq!(value(&mut m, "wa_watercraft_excise_tax", &[s("yacht")]), Holds::Value(usd("1200")));
+    assert_eq!(value(&mut m, "vessel_derelict_account_deposit", &[s("yacht")]), Holds::Value(usd("300")));
+    assert_eq!(value(&mut m, "vessel_general_fund_deposit", &[s("yacht")]), Holds::Value(usd("900")));
+    assert_eq!(value(&mut m, "vessel_unregistered_penalty", &[s("yacht")]), Holds::Value(usd("400")));
+    assert_eq!(value(&mut m, "wa_watercraft_excise_tax", &[s("dinghy")]), Holds::Value(usd("0")));
+    assert_eq!(value(&mut m, "wa_heavy_equipment_rental_tax", &[s("excavator")]), Holds::Value(usd("250")));
+    assert_eq!(value(&mut m, "hert_motor_vehicle_fund_deposit", &[s("excavator")]), Holds::Value(usd("125")));
+    assert_eq!(value(&mut m, "hert_multimodal_account_deposit", &[s("excavator")]), Holds::Value(usd("125")));
+    assert_eq!(value(&mut m, "wa_heavy_equipment_rental_tax", &[s("export")]), Holds::Value(usd("0")));
+    let lines = checked_proof(&mut m, "vessel_fair_market_value", &[s("yacht")]);
+    assert!(lines.iter().any(|l| l.contains("prevails over")), "{:#?}", lines);
+    checked_proof(&mut m, "wa_heavy_equipment_rental_tax", &[s("excavator")]);
+}
+
+#[test]
+fn wa_veteran_widow_grant_and_destroyed_property_abatement() {
+    let mut m = eval(r#"
+ledger test "WA veteran widow grant (ch. 84.39) and destroyed property abatement (ch. 84.70)"
+use rules.wa.rcw84_39
+use rules.wa.rcw84_70
+
+# 2026 Tier 2 veteran widow: $250k home, $70k exempt under 84.36 -> $80k assisted under 84.39 @ $7/$1k = $560 grant
+event prop_ex_owns_residence(helen, 2026) on 2026-03-01 attested by helen
+event prop_ex_months_occupied(helen, 2026) = 12 on 2026-03-01 attested by helen
+event prop_ex_birth_date(helen) = 1960-05-01 on 2026-03-01 attested by helen
+event prop_ex_federal_agi(helen, 2026) = $55,000 on 2026-03-01 attested by helen
+event prop_ex_county_median_income(helen, 2026) = $100,000 on 2026-03-01 attested by helen
+event prop_ex_current_assessed_value(helen, 2026) = $250,000 on 2026-03-01 attested by helen
+event prop_ex_local_regular_levy_per_1000(helen, 2026) = 5 on 2026-03-01 attested by helen
+event prop_ex_state_school_part_one_levy_per_1000(helen, 2026) = 2 on 2026-03-01 attested by helen
+event vet_widow_qualifying_cause(helen, 2026) = service_connected_death on 2026-03-01 attested by helen
+
+# Destroyed property: leap-year 2024 flood on July 1 (183/366 days), $200k loss @ $12/$1k = $1,200 abatement
+event dp_destruction_date(flood) = 2024-07-01 on 2024-08-01 attested by flood
+event dp_cause(flood) = natural_disaster_declared_area on 2024-08-01 attested by flood
+event dp_value_before(flood) = $400,000 on 2024-08-01 attested by flood
+event dp_value_after(flood) = $200,000 on 2024-08-01 attested by flood
+event dp_levy_rate_per_1000(flood) = 12 on 2024-08-01 attested by flood
+event dp_single_family_dwelling(flood) on 2024-08-01 attested by flood
+event dp_same_owner_or_relative(flood) on 2024-08-01 attested by flood
+event dp_improvement_value(flood) = $250,000 on 2025-01-15 attested by flood
+event dp_improvement_app_date(flood) = 2025-01-15 on 2025-01-15 attested by flood
+event dp_construction_start_date(flood) = 2025-02-01 on 2025-02-01 attested by flood
+"#);
+    assert_eq!(value(&mut m, "vet_widow_assisted_valuation", &[s("helen"), int(2026)]), Holds::Value(usd("80000")));
+    assert_eq!(value(&mut m, "wa_veteran_widow_property_tax_grant", &[s("helen"), int(2026)]), Holds::Value(usd("560")));
+    assert_eq!(value(&mut m, "wa_veteran_widow_net_property_tax", &[s("helen"), int(2026)]), Holds::Value(usd("700")));
+    assert_eq!(value(&mut m, "wa_destroyed_property_value_reduction", &[s("flood")]), Holds::Value(usd("200000")));
+    assert_eq!(value(&mut m, "wa_destroyed_property_tax_abatement", &[s("flood")]), Holds::Value(usd("1200")));
+    assert_eq!(value(&mut m, "wa_disaster_improvement_exemption", &[s("flood")]), Holds::Value(usd("200000")));
+    checked_proof(&mut m, "wa_veteran_widow_property_tax_grant", &[s("helen"), int(2026)]);
+    checked_proof(&mut m, "wa_destroyed_property_tax_abatement", &[s("flood")]);
+}

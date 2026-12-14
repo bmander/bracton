@@ -1,0 +1,99 @@
+case rcw84_39 "Chapter 84.39 RCW: Washington veteran widow or widower property tax grant assistance"
+# Hand-worked cases from chapter 84.39 RCW (2026 edition), composing with rules.wa.rcw84_36.
+
+use rules.wa.rcw84_39
+
+# ---- 2026 Tier 2 veteran widow: $250,000 frozen home, local regular $5 + state school part 1 $2 = $7/$1,000
+
+# County median $100,000 -> 2026 thresholds: T1 $50k, T2 $60k, T3 $70k.
+# CDI = $55,000 -> Tier 2.
+# Under 84.36.381(5)(b)(i) (2020-2026): regular exempt value = min($70k, max($50k, 35% * $250k)) = $70,000.
+# Net 84.36 property tax = ($250k - $70k) * $7/$1k = $180k * 0.007 = $1,260.
+# Under 84.39.010(5)(b) (2025+): cap = $150,000 -> assisted valuation = $150,000 - $70,000 = $80,000.
+# Grant = $80,000 * $7/$1k = $560; net tax after grant = $1,260 - $560 = $700.
+event prop_ex_owns_residence(helen, 2026) on 2026-03-01 attested by helen
+event prop_ex_months_occupied(helen, 2026) = 12 on 2026-03-01 attested by helen
+event prop_ex_birth_date(helen) = 1960-05-01 on 2026-03-01 attested by helen
+event prop_ex_federal_agi(helen, 2026) = $55,000 on 2026-03-01 attested by helen
+event prop_ex_county_median_income(helen, 2026) = $100,000 on 2026-03-01 attested by helen
+event prop_ex_current_assessed_value(helen, 2026) = $250,000 on 2026-03-01 attested by helen
+event prop_ex_local_regular_levy_per_1000(helen, 2026) = 5 on 2026-03-01 attested by helen
+event prop_ex_state_school_part_one_levy_per_1000(helen, 2026) = 2 on 2026-03-01 attested by helen
+event vet_widow_qualifying_cause(helen, 2026) = service_connected_death on 2026-03-01 attested by helen
+expect wa_residence_exemption_tier(helen, 2026) = tier_2
+expect wa_residence_exempt_regular_value(helen, 2026) = $70,000
+expect vet_widow_assisted_valuation(helen, 2026) = $80,000
+expect wa_veteran_widow_property_tax_grant(helen, 2026) = $560
+expect wa_veteran_widow_net_property_tax(helen, 2026) = $700
+
+# ---- 2028 Tier 3 veteran widow: $300,000 home, local regular $6/$1,000 (2027+ school levy fully exempt)
+
+# County median $100,000 -> 2028 thresholds: T1 $60k, T2 $70k, T3 $80k.
+# Federal AGI $82,500 - $7,500 std ded = $75,000 -> Tier 3.
+# 84.36 regular exempt = $0 -> 84.36 property tax = $300k * $6/$1k = $1,800.
+# 84.39 Tier 3 cap = $100,000 -> assisted valuation = $100,000 -> grant = $600 -> net tax = $1,200.
+event prop_ex_owns_residence(clara, 2028) on 2028-03-01 attested by clara
+event prop_ex_months_occupied(clara, 2028) = 12 on 2028-03-01 attested by clara
+event prop_ex_birth_date(clara) = 1964-08-15 on 2028-03-01 attested by clara
+event prop_ex_federal_agi(clara, 2028) = $82,500 on 2028-03-01 attested by clara
+event prop_ex_county_median_income(clara, 2028) = $100,000 on 2028-03-01 attested by clara
+event prop_ex_current_assessed_value(clara, 2028) = $300,000 on 2028-03-01 attested by clara
+event prop_ex_local_regular_levy_per_1000(clara, 2028) = 6 on 2028-03-01 attested by clara
+event vet_widow_qualifying_cause(clara, 2028) = va_100_pct_10_years on 2028-03-01 attested by clara
+expect wa_residence_exemption_tier(clara, 2028) = tier_3
+expect vet_widow_assisted_valuation(clara, 2028) = $100,000
+expect wa_veteran_widow_property_tax_grant(clara, 2028) = $600
+expect wa_veteran_widow_net_property_tax(clara, 2028) = $1,200
+
+# ---- Ceasing permanent residency before Dec 15 triggers pro-rata repayment (RCW 84.39.050)
+
+# Same as Clara in 2028 (leap year, 366 days), ceases residing on 2028-07-01 (183 days remaining):
+# Full grant = $600; repayment = $600 * 183 / 366 = $300; net grant = $300.
+event prop_ex_owns_residence(moved, 2028) on 2028-03-01 attested by moved
+event prop_ex_months_occupied(moved, 2028) = 7 on 2028-03-01 attested by moved
+event prop_ex_birth_date(moved) = 1964-08-15 on 2028-03-01 attested by moved
+event prop_ex_federal_agi(moved, 2028) = $82,500 on 2028-03-01 attested by moved
+event prop_ex_county_median_income(moved, 2028) = $100,000 on 2028-03-01 attested by moved
+event prop_ex_current_assessed_value(moved, 2028) = $300,000 on 2028-03-01 attested by moved
+event prop_ex_local_regular_levy_per_1000(moved, 2028) = 6 on 2028-03-01 attested by moved
+event vet_widow_qualifying_cause(moved, 2028) = active_duty_death on 2028-03-01 attested by moved
+event vet_widow_ceased_residing_date(moved, 2028) = 2028-07-01 on 2028-07-05 attested by moved
+expect vet_widow_repayment_lien(moved, 2028) = $300
+expect wa_veteran_widow_property_tax_grant(moved, 2028) = $300
+
+# ---- Disqualified ownership (life estate) and remarriage bars (RCW 84.39.010(2)(b), (4))
+
+event prop_ex_owns_residence(life_est, 2028) on 2028-03-01 attested by life_est
+event prop_ex_months_occupied(life_est, 2028) = 12 on 2028-03-01 attested by life_est
+event prop_ex_birth_date(life_est) = 1960-01-01 on 2028-03-01 attested by life_est
+event prop_ex_federal_agi(life_est, 2028) = $82,500 on 2028-03-01 attested by life_est
+event prop_ex_county_median_income(life_est, 2028) = $100,000 on 2028-03-01 attested by life_est
+event prop_ex_current_assessed_value(life_est, 2028) = $300,000 on 2028-03-01 attested by life_est
+event prop_ex_local_regular_levy_per_1000(life_est, 2028) = 6 on 2028-03-01 attested by life_est
+event vet_widow_qualifying_cause(life_est, 2028) = service_connected_death on 2028-03-01 attested by life_est
+event vet_widow_disqualified_ownership(life_est, 2028) = life_estate on 2028-03-01 attested by life_est
+expect wa_veteran_widow_property_tax_grant(life_est, 2028) = $0
+
+event prop_ex_owns_residence(remarried, 2028) on 2028-03-01 attested by remarried
+event prop_ex_months_occupied(remarried, 2028) = 12 on 2028-03-01 attested by remarried
+event prop_ex_birth_date(remarried) = 1960-01-01 on 2028-03-01 attested by remarried
+event prop_ex_federal_agi(remarried, 2028) = $82,500 on 2028-03-01 attested by remarried
+event prop_ex_county_median_income(remarried, 2028) = $100,000 on 2028-03-01 attested by remarried
+event prop_ex_current_assessed_value(remarried, 2028) = $300,000 on 2028-03-01 attested by remarried
+event prop_ex_local_regular_levy_per_1000(remarried, 2028) = 6 on 2028-03-01 attested by remarried
+event vet_widow_qualifying_cause(remarried, 2028) = pow_va_100_pct_1_year on 2028-03-01 attested by remarried
+event vet_widow_remarried(remarried, 2028) on 2028-03-01 attested by remarried
+expect wa_veteran_widow_property_tax_grant(remarried, 2028) = $0
+
+# ---- Pre-2025 grant caps are unencoded (Laws of 2024 c. 334 effective 2025+)
+
+event prop_ex_owns_residence(pre25, 2024) on 2024-03-01 attested by pre25
+event prop_ex_months_occupied(pre25, 2024) = 12 on 2024-03-01 attested by pre25
+event prop_ex_birth_date(pre25) = 1958-01-01 on 2024-03-01 attested by pre25
+event prop_ex_federal_agi(pre25, 2024) = $65,000 on 2024-03-01 attested by pre25
+event prop_ex_county_median_income(pre25, 2024) = $100,000 on 2024-03-01 attested by pre25
+event prop_ex_current_assessed_value(pre25, 2024) = $300,000 on 2024-03-01 attested by pre25
+event prop_ex_local_regular_levy_per_1000(pre25, 2024) = 6 on 2024-03-01 attested by pre25
+event prop_ex_state_school_part_one_levy_per_1000(pre25, 2024) = 2 on 2024-03-01 attested by pre25
+event vet_widow_qualifying_cause(pre25, 2024) = service_connected_death on 2024-03-01 attested by pre25
+expect undecided wa_veteran_widow_property_tax_grant(pre25, 2024) because "before 2025"

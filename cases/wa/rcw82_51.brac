@@ -1,0 +1,52 @@
+case rcw82_51 "Chapter 82.51 RCW: Washington heavy equipment rental tax"
+# Hand-worked cases from chapter 82.51 RCW (2026 edition).
+
+use rules.wa.rcw82_51
+
+# ---- Standard WA dealer rental picked up/delivered in WA at 1.25% (RCW 82.51.010, 82.51.020)
+
+# $20,000 excavator rental on 2026-05-01 -> 1.25% = $250.00 ($125 motor vehicle fund, $125 multimodal)
+event hert_contract_date(excavator) = 2026-05-01 on 2026-05-01 attested by excavator
+event hert_rental_price(excavator) = $20,000 on 2026-05-01 attested by excavator
+expect wa_heavy_equipment_rental_tax(excavator) = $250
+expect hert_motor_vehicle_fund_deposit(excavator) = $125
+expect hert_multimodal_account_deposit(excavator) = $125
+
+# ---- Pre-2022 contract exempt (RCW 82.51.010(1), Laws of 2020 c. 301 s. 9)
+
+event hert_contract_date(pre2022) = 2021-12-31 on 2021-12-31 attested by pre2022
+event hert_rental_price(pre2022) = $10,000 on 2021-12-31 attested by pre2022
+expect wa_heavy_equipment_rental_tax(pre2022) = $0
+
+# ---- Territorial sourcing rules (RCW 82.51.030(2))
+
+# WA location delivered outside WA -> $0
+event hert_contract_date(export_crane) = 2026-06-01 on 2026-06-01 attested by export_crane
+event hert_rental_price(export_crane) = $30,000 on 2026-06-01 attested by export_crane
+event hert_sourcing(export_crane) = wa_location_out_of_state_delivery on 2026-06-01 attested by export_crane
+expect wa_heavy_equipment_rental_tax(export_crane) = $0
+
+# Out-of-state location delivered into WA -> $0
+event hert_contract_date(import_loader) = 2026-06-01 on 2026-06-01 attested by import_loader
+event hert_rental_price(import_loader) = $30,000 on 2026-06-01 attested by import_loader
+event hert_sourcing(import_loader) = out_of_state_location_wa_delivery on 2026-06-01 attested by import_loader
+expect wa_heavy_equipment_rental_tax(import_loader) = $0
+
+# ---- Government and constitutional exemptions (RCW 82.51.030(1))
+
+event hert_contract_date(city_grader) = 2026-06-01 on 2026-06-01 attested by city_grader
+event hert_rental_price(city_grader) = $15,000 on 2026-06-01 attested by city_grader
+event hert_exemption(city_grader) = state_or_local_government on 2026-06-01 attested by city_grader
+expect wa_heavy_equipment_rental_tax(city_grader) = $0
+
+event hert_contract_date(fed_dozer) = 2026-06-01 on 2026-06-01 attested by fed_dozer
+event hert_rental_price(fed_dozer) = $15,000 on 2026-06-01 attested by fed_dozer
+event hert_exemption(fed_dozer) = constitutional_or_federal on 2026-06-01 attested by fed_dozer
+expect wa_heavy_equipment_rental_tax(fed_dozer) = $0
+
+# ---- Rental for re-rental (not to a consumer) outside scope (RCW 82.51.010(1))
+
+event hert_contract_date(rerent) = 2026-06-01 on 2026-06-01 attested by rerent
+event hert_rental_price(rerent) = $12,000 on 2026-06-01 attested by rerent
+event hert_non_dealer_or_resale(rerent) on 2026-06-01 attested by rerent
+expect wa_heavy_equipment_rental_tax(rerent) = $0

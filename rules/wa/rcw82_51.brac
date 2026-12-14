@@ -1,0 +1,162 @@
+public rcw82_51 "Washington heavy equipment rental tax: chapter 82.51 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.51 RCW, the Washington heavy equipment rental tax, as printed in the 2026 Revised
+# Code of Washington (Title 82, pages 1204 to 1205).
+#
+# Parameterization: Rental is the heavy equipment rental transaction.
+#
+# What is decided:
+#   - effective date and tax imposition (82.51.010(1), Laws of 2020 c. 301 s. 9): beginning
+#     January 1, 2022, 1.25 percent of the rental price on each qualifying rental of heavy
+#     equipment rental property to a consumer by a heavy equipment rental property dealer
+#     (applies only to rental contracts entered into on or after January 1, 2022);
+#   - territorial sourcing (82.51.030(2)): applies only to rentals made from a Washington rental
+#     location where the customer picks up the equipment in Washington or it is delivered to the
+#     consumer in Washington; does not apply to rentals from a Washington location delivered out
+#     of state, nor from an out-of-state location delivered into Washington;
+#   - exclusive statutory exemptions (82.51.030(1), (3)): transactions the state is prohibited
+#     from taxing under the Washington or United States Constitution or federal laws, and rentals
+#     to the state of Washington, its political subdivisions, or municipal corporations; no other
+#     exemptions apply;
+#   - revenue deposit split (82.51.020(1)-(2)): 50 percent to the motor vehicle fund and 50
+#     percent to the multimodal transportation account.
+#
+# Not encoded: criminal gross misdemeanor penalties for dealer conversion of collected tax
+# (82.51.010(2)(b)), property tax exemption definitions in RCW 84.36.597 (82.51.010(3)(b)), and
+# general administrative provisions (chapter 82.32 RCW via 82.51.040).
+
+document RCW 82.51
+
+types Rental: party, Day: date, Amount: USD,
+    HertSourcing: one of (
+        :wa_location_wa_delivery_or_pickup "rented from a Washington location and picked up in Washington or delivered in Washington (RCW 82.51.030(2))",
+        :wa_location_out_of_state_delivery "rented from a Washington location and delivered to the consumer outside Washington (RCW 82.51.030(2))",
+        :out_of_state_location_wa_delivery "rented from an out-of-state location and delivered to the consumer in Washington (RCW 82.51.030(2))"
+    ),
+    HertExemptionKind: one of (
+        :constitutional_or_federal "transaction the state is prohibited from taxing under the Washington or U.S. Constitution or federal laws (RCW 82.51.030(1))",
+        :state_or_local_government "rental to the state of Washington, a political subdivision, or a municipal corporation (RCW 82.51.030(1))"
+    )
+
+# ---- what the dealer or consumer states
+
+fact hert_contract_date(Rental) = Day
+    "the date the heavy equipment rental contract or agreement was entered into"
+    cites 82.51.010(1)
+    asks "On what date was the rental contract entered into for {Rental}?"
+    attested by Rental
+fact hert_rental_price(Rental) = Amount
+    "rental price of the heavy equipment rental property (same meaning as sales price under RCW 82.08.010)"
+    cites 82.51.010(1)
+    cites 82.51.010(3)(c)
+    cites 82.08.010
+    asks "What was the rental price of the heavy equipment in {Rental}?"
+    attested by Rental
+fact hert_sourcing(Rental) = HertSourcing
+    "rental location and pickup or delivery destination for the heavy equipment"
+    cites 82.51.030(2)
+    asks "Where was the rental location and delivery or pickup for {Rental}?" or "WA location, WA pickup/delivery"
+    attested by Rental
+    otherwise :wa_location_wa_delivery_or_pickup
+fact hert_exemption(Rental) = HertExemptionKind
+    "constitutional, federal-law, or Washington state/local government exemption"
+    cites 82.51.030(1)
+    asks "Does a constitutional/federal or Washington state/local government exemption apply to {Rental}?" or "No"
+    attested by Rental
+fact hert_non_dealer_or_resale(Rental)
+    "the lessor is not a heavy equipment rental property dealer or the lessee is not a consumer (e.g., rental for re-rental)"
+    cites 82.51.010(1)
+    cites 82.51.010(3)(a)
+    cites 82.51.010(3)(b)
+    asks "Is {Rental} outside dealer-to-consumer scope (not by a heavy equipment dealer or rented for re-rental)?" or "No"
+    attested by Rental
+
+# ---- what the chapter works out
+
+term hert_exempt(Rental)
+    "whether the rental is exempt or excluded from the heavy equipment rental tax"
+    cites 82.51.030
+term wa_heavy_equipment_rental_tax(Rental) = Amount
+    "Washington heavy equipment rental tax payable at 1.25 percent of the rental price"
+    cites 82.51.010(1)
+term hert_motor_vehicle_fund_deposit(Rental) = Amount otherwise $0
+    "50 percent share deposited in the motor vehicle fund"
+    cites 82.51.020(1)
+term hert_multimodal_account_deposit(Rental) = Amount otherwise $0
+    "50 percent share deposited in the multimodal transportation account"
+    cites 82.51.020(2)
+
+# ---- exemptions and territorial scope (RCW 82.51.010, 82.51.030)
+
+rule 82.51.010(1)-before-2022 "heavy equipment rental tax applies only to rental contracts entered into on or after January 1, 2022"
+    cites 82.51.010(1) "Beginning January 1, 2022, there is levied and collected a heavy equipment rental tax"
+    hert_exempt(R)
+    when
+        hert_contract_date(R) = D
+        D < 2022-01-01
+
+rule 82.51.010(1)-scope "rentals not made by a heavy equipment dealer to a consumer are outside the tax"
+    cites 82.51.010(1) "on each rental in this state of heavy equipment rental property to a consumer by a heavy equipment rental property dealer."
+    hert_exempt(R)
+    when
+        hert_non_dealer_or_resale(R)
+
+rule 82.51.030(1)-constitutional "transactions barred from taxation by the state or U.S. Constitution or federal laws are exempt"
+    cites 82.51.030(1) "The heavy equipment rental tax does not apply to any transaction that the state is prohibited from taxing under the Constitution of this state or the Constitution or laws of the United States"
+    hert_exempt(R)
+    when
+        hert_exemption(R) = :constitutional_or_federal
+
+rule 82.51.030(1)-government "rentals to the state of Washington, its political subdivisions, or municipal corporations are exempt"
+    cites 82.51.030(1) "or to the rental of heavy equipment rental property to the state or any of its political subdivisions, or to any municipal corporation."
+    hert_exempt(R)
+    when
+        hert_exemption(R) = :state_or_local_government
+
+rule 82.51.030(2)-interstate-out "rentals from a Washington location delivered outside Washington are exempt"
+    cites 82.51.030(2) "The heavy equipment rental tax does not apply to rentals of heavy equipment rental property made from a rental location in this state and delivered to the consumer outside this state"
+    hert_exempt(R)
+    when
+        hert_sourcing(R) = :wa_location_out_of_state_delivery
+
+rule 82.51.030(2)-interstate-in "rentals from an out-of-state location delivered into Washington are exempt"
+    cites 82.51.030(2) "or made from a rental location outside of this state and delivered to the consumer in this state."
+    hert_exempt(R)
+    when
+        hert_sourcing(R) = :out_of_state_location_wa_delivery
+
+# ---- tax computation (RCW 82.51.010(1))
+
+rule 82.51.010(1)-tax "heavy equipment rental tax: 1.25 percent of the rental price"
+    cites 82.51.010(1) "equal to one and one-quarter percent of the rental price on each rental in this state of heavy equipment rental property"
+    cites 82.51.030(2) "applies to all rentals of heavy equipment rental property made from a rental location in this state where the customer picks up the heavy equipment rental property or from where the heavy equipment rental property is delivered to the consumer in this state."
+    cites 82.51.030(3) "There are no other exemptions from this tax."
+    wa_heavy_equipment_rental_tax(R) = cents(max($0, Price) * 1.25%)
+    when
+        hert_contract_date(R) = D
+        D >= 2022-01-01
+        hert_rental_price(R) = Price
+        not hert_exempt(R)
+
+rule 82.51.030-exempt "exempt or out-of-scope rental owes $0 heavy equipment rental tax"
+    cites 82.51.030(1) "The heavy equipment rental tax does not apply to"
+    wa_heavy_equipment_rental_tax(R) = $0
+    when
+        hert_rental_price(R) = _
+        hert_exempt(R)
+
+# ---- revenue deposits (RCW 82.51.020)
+
+rule 82.51.020(1)-motor-vehicle-fund "50 percent of heavy equipment rental tax receipts deposited in motor vehicle fund"
+    cites 82.51.020(1) "Fifty percent of the receipts from the tax imposed in RCW 82.51.010 must be deposited in the motor vehicle fund created in RCW 46.68.070; and"
+    hert_motor_vehicle_fund_deposit(R) = cents(Tax * 50%)
+    when
+        wa_heavy_equipment_rental_tax(R) = Tax
+        Tax > $0
+
+rule 82.51.020(2)-multimodal "50 percent of heavy equipment rental tax receipts deposited in multimodal transportation account"
+    cites 82.51.020(2) "Fifty percent of the receipts from the tax imposed in RCW 82.51.010 must be deposited in the multimodal transportation account created in RCW 47.66.070."
+    hert_multimodal_account_deposit(R) = Tax - Mvf
+    when
+        wa_heavy_equipment_rental_tax(R) = Tax
+        Tax > $0
+        hert_motor_vehicle_fund_deposit(R) = Mvf

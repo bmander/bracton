@@ -1,0 +1,59 @@
+case rcw82_19 "Chapter 82.19 RCW: Washington litter tax"
+# Hand-worked cases from chapter 82.19 RCW (2026 edition).
+
+use rules.wa.rcw82_19
+
+# ---- Grocery retailer with multiple covered categories plus non-listed products (RCW 82.19.010, 82.19.020)
+
+# Groceries $2,000,000 -> $300; soft drinks $500,000 -> $75; household paper $300,000 -> $45;
+# non-listed hardware $1,000,000 -> $0. Total = $420.00.
+event litter_gross(market, 2026, retailer, groceries) = $2,000,000 on 2026-12-31 attested by market
+event litter_gross(market, 2026, retailer, soft_drinks) = $500,000 on 2026-12-31 attested by market
+event litter_gross(market, 2026, retailer, household_paper) = $300,000 on 2026-12-31 attested by market
+event litter_gross(market, 2026, retailer, nonlisted) = $1,000,000 on 2026-12-31 attested by market
+expect litter_category_tax(market, 2026, retailer, groceries) = $300
+expect litter_category_tax(market, 2026, retailer, soft_drinks) = $75
+expect litter_category_tax(market, 2026, retailer, household_paper) = $45
+expect litter_category_tax(market, 2026, retailer, nonlisted) = $0
+expect wa_litter_tax(market, 2026) = $420
+
+# ---- Manufacturer with out-of-state export exemption (RCW 82.19.010(1), 82.19.050(1))
+
+# $10,000,000 wine manufactured in WA, $6,000,000 for out-of-state consumption -> $4,000,000 * 0.015% = $600
+event litter_gross(winery, 2026, manufacturer, wine) = $10,000,000 on 2026-12-31 attested by winery
+event litter_exempt_amount(winery, 2026, manufacturer, wine, out_of_state) = $6,000,000 on 2026-12-31 attested by winery
+expect litter_taxable_measure(winery, 2026, manufacturer, wine) = $4,000,000
+expect wa_litter_tax(winery, 2026) = $600
+
+# ---- Restaurant with on-premises dining exemption (RCW 82.19.050(4))
+
+# $1,000,000 retail food sales: $800,000 dine-in/patio exempt, $200,000 takeout taxable -> $200k * 0.015% = $30
+event litter_gross(bistro, 2026, retailer, food) = $1,000,000 on 2026-12-31 attested by bistro
+event litter_exempt_amount(bistro, 2026, retailer, food, retail_immediate_consumption) = $800,000 on 2026-12-31 attested by bistro
+expect litter_taxable_measure(bistro, 2026, retailer, food) = $200,000
+expect wa_litter_tax(bistro, 2026) = $30
+
+# ---- Caterer exemption: reusable vs disposable containers (RCW 82.19.050(5))
+
+# Reusable china at customer venue -> exempt ($0)
+event litter_gross(cater_china, 2026, retailer, food) = $400,000 on 2026-12-31 attested by cater_china
+event litter_exempt_amount(cater_china, 2026, retailer, food, caterer_nonsingle_use) = $400,000 on 2026-12-31 attested by cater_china
+expect wa_litter_tax(cater_china, 2026) = $0
+
+# Disposable plates or pizza delivery bags -> NOT exempt ($400,000 * 0.015% = $60)
+event litter_gross(cater_disp, 2026, retailer, food) = $400,000 on 2026-12-31 attested by cater_disp
+event litter_exempt_amount(cater_disp, 2026, retailer, food, caterer_nonsingle_use) = $400,000 on 2026-12-31 attested by cater_disp
+event litter_caterer_uses_disposable_or_delivery_bag(cater_disp, 2026, food) on 2026-12-31 attested by cater_disp
+expect wa_litter_tax(cater_disp, 2026) = $60
+
+# ---- Grocery distribution cooperative wholesale resale exemption (RCW 82.19.050(3))
+
+event litter_gross(coop, 2026, wholesaler, groceries) = $5,000,000 on 2026-12-31 attested by coop
+event litter_exempt_amount(coop, 2026, wholesaler, groceries, grocery_coop_resale) = $5,000,000 on 2026-12-31 attested by coop
+expect wa_litter_tax(coop, 2026) = $0
+
+# ---- Agricultural wholesale sales exempt under RCW 82.04.330 (RCW 82.19.050(2))
+
+event litter_gross(orchard, 2026, wholesaler, food) = $1,200,000 on 2026-12-31 attested by orchard
+event litter_exempt_amount(orchard, 2026, wholesaler, food, agricultural_rcw_82_04_330) = $1,200,000 on 2026-12-31 attested by orchard
+expect wa_litter_tax(orchard, 2026) = $0

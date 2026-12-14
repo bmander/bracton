@@ -1,0 +1,238 @@
+public rcw82_18 "Washington solid waste collection tax: chapter 82.18 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.18 RCW, the solid waste collection tax, as printed in the 2026 Revised Code of
+# Washington (Title 82, pages 793 to 795).
+#
+# Parameterization: Service is the solid waste collection transaction or billing account.
+#
+# What is decided:
+#   - material scope (82.18.010(3)): applies to garbage, trash, rubbish, or other material
+#     discarded as worthless or not economically viable for further use; excludes hazardous or
+#     toxic waste and material collected primarily for recycling or salvage;
+#   - tax imposition (82.18.020): 3.6 percent of the consideration charged for solid waste
+#     collection services;
+#   - exemptions:
+#     * federal government agencies, divisions, branches, and services rendered under a federal
+#       contract (82.18.050);
+#     * no multiple taxation / pyramiding (82.18.060): a DOR-certified solid waste collection
+#       business using another solid waste collection business for transfer, storage, processing,
+#       or disposal of collected waste;
+#   - billing due date (82.18.040(2)): due from the taxpayer within 25 days from the billing date;
+#   - partial remittance priority (82.18.040(3)): any partial payment of a combined bill is applied
+#     first to the solid waste collection tax;
+#   - collector personal liability (82.18.030): collector is personally liable for the tax if it
+#     fails to bill or notify the taxpayer in writing, or collects the tax and fails to remit it;
+#   - fund deposit allocation by receipt date (82.18.040(1)): general fund for FY 2012-2015,
+#     50% general fund / 50% education legacy trust account for FY 2016-2018, education legacy
+#     trust account for FY 2019-2023, and public works assistance account otherwise.
+#
+# Not encoded: criminal gross misdemeanor penalties for conversion of collected tax (82.18.040(1)),
+# DOR discretionary direct collection against a nonpaying taxpayer (82.18.040(1)), and general
+# administrative provisions (chapter 82.32 RCW via 82.18.070).
+
+document RCW 82.18
+
+types Service: party, Day: date, Amount: USD, Share: number,
+    SwctMaterialKind: one of (
+        :solid_waste "garbage, trash, rubbish, or other material discarded as worthless or not economically viable for further use",
+        :hazardous_or_toxic "hazardous or toxic waste, excluded from solid waste",
+        :recycling_or_salvage "material collected primarily for recycling or salvage, excluded from solid waste"
+    )
+
+# ---- what the taxpayer or collector states
+
+fact swct_consideration(Service) = Amount
+    "consideration charged for using the solid waste services of a solid waste collection business"
+    cites 82.18.020
+    asks "What consideration was charged for solid waste collection services in {Service}?"
+    attested by Service
+fact swct_material_kind(Service) = SwctMaterialKind
+    "kind of material collected under the service"
+    cites 82.18.010(3)
+    asks "What kind of material was collected in {Service}?" or "Solid waste"
+    attested by Service
+    otherwise :solid_waste
+fact swct_federal_exempt(Service)
+    "the customer is an agency, division, or branch of the federal government, or the services are rendered under a federal contract"
+    cites 82.18.050
+    asks "Is {Service} provided to a federal agency or under a contract with the federal government?" or "No"
+    attested by Service
+fact swct_inter_collector_transfer(Service)
+    "a solid waste collection business uses another solid waste collection business for transfer, storage, processing, or disposal of collected waste"
+    cites 82.18.060
+    asks "Is {Service} a solid waste collection business using another solid waste business for transfer, storage, processing, or disposal?" or "No"
+    attested by Service
+fact swct_dor_certified_collector(Service)
+    "the using solid waste collection business is certified by the Department of Revenue as a solid waste collection business"
+    cites 82.18.060
+    asks "Is the customer in {Service} certified by DOR as a solid waste collection business?" or "No"
+    attested by Service
+
+fact swct_billing_date(Service) = Day
+    "the date the taxpayer is billed by the person collecting the solid waste charges"
+    cites 82.18.040(2)
+    asks "On what date was {Service} billed to the taxpayer?" or "None"
+    attested by Service
+fact swct_partial_remittance(Service) = Amount
+    "partial payment remitted by the taxpayer toward a bill for taxes, consideration, and related charges"
+    cites 82.18.040(3)
+    asks "What partial amount, if any, did the taxpayer remit on the bill for {Service}?" or "None"
+    attested by Service
+fact swct_collector_failed_bill_or_notify(Service)
+    "the person charged with collecting the tax failed to bill the taxpayer for the tax and failed to notify the taxpayer in writing"
+    cites 82.18.030
+    asks "Did the collector in {Service} fail to bill or notify the taxpayer in writing of the tax?" or "No"
+    attested by Service
+fact swct_collector_failed_remit(Service)
+    "the collector collected the solid waste collection tax but failed to pay it to the Department of Revenue"
+    cites 82.18.030
+    asks "Did the collector in {Service} collect the tax and fail to remit it to DOR?" or "No"
+    attested by Service
+fact swct_state_receipt_date(Service) = Day
+    "the date the solid waste collection tax is received by the state, for account deposit allocation"
+    cites 82.18.040(1)
+    asks "On what date did the state receive the solid waste collection tax for {Service}?" or "None"
+    attested by Service
+
+# ---- what the chapter works out
+
+term swct_exempt(Service)
+    "whether the service is excluded from solid waste or exempt from the solid waste collection tax"
+term wa_solid_waste_collection_tax(Service) = Amount
+    "Washington solid waste collection tax payable at 3.6 percent of consideration"
+    cites 82.18.020
+term swct_due_date(Service) = Day
+    "due date for the taxpayer to pay the solid waste collection tax (25 days from billing)"
+    cites 82.18.040(2)
+term swct_tax_applied_from_remittance(Service) = Amount
+    "portion of a partial remittance applied first to the solid waste collection tax"
+    cites 82.18.040(3)
+term swct_collector_personal_liability(Service) = Amount otherwise $0
+    "amount of solid waste collection tax for which the collector is personally liable to the state"
+    cites 82.18.030
+term swct_fund_share(Account, Day) = Share
+    "share of state-received solid waste collection tax deposited in a statutory account by receipt date"
+    cites 82.18.040(1)
+term swct_deposit_public_works(Service) = Amount otherwise $0
+    "portion deposited in the public works assistance account"
+    cites 82.18.040(1)
+term swct_deposit_general_fund(Service) = Amount otherwise $0
+    "portion deposited in the general fund"
+    cites 82.18.040(1)
+term swct_deposit_education_legacy(Service) = Amount otherwise $0
+    "portion deposited in the education legacy trust account"
+    cites 82.18.040(1)
+
+# ---- exclusions and exemptions (RCW 82.18.010(3), 82.18.050, 82.18.060)
+
+rule 82.18.010(3)-non-solid-waste "hazardous or toxic waste and material collected primarily for recycling or salvage are not solid waste"
+    cites 82.18.010(3) "The term does not include hazardous or toxic waste nor does it include material collected primarily for recycling or salvage."
+    swct_exempt(S)
+    when
+        swct_material_kind(S) = Kind
+        Kind = one of (:hazardous_or_toxic, :recycling_or_salvage)
+
+rule 82.18.050-federal "federal government agencies and services under federal contracts are exempt"
+    cites 82.18.050 "The solid waste collection taxes imposed in this chapter shall not apply to any agency, division, or branch of the federal government or to services rendered under a contract therewith."
+    swct_exempt(S)
+    when
+        swct_federal_exempt(S)
+
+rule 82.18.060-pyramiding "certified solid waste collection business using another for transfer, storage, processing, or disposal is exempt"
+    cites 82.18.060 "the solid waste collection taxes imposed in this chapter shall not apply to any solid waste collection business using the services of another solid waste collection business for the transfer, storage, processing, or disposal of the waste collected during the transaction."
+    cites 82.18.060 "To be eligible for this exemption, a person first must be certified by the department of revenue as a solid waste collection business."
+    swct_exempt(S)
+    when
+        swct_inter_collector_transfer(S)
+        swct_dor_certified_collector(S)
+
+# ---- tax computation (RCW 82.18.020)
+
+rule 82.18.020-tax "solid waste collection tax: 3.6 percent of the consideration charged"
+    cites 82.18.020 "a solid waste collection tax equal to three and six-tenths percent of the consideration charged for the services."
+    wa_solid_waste_collection_tax(S) = cents(max($0, Charge) * 3.6%)
+    when
+        swct_consideration(S) = Charge
+        not swct_exempt(S)
+
+rule 82.18.020-exempt "exempt or non-solid-waste service owes $0 solid waste collection tax"
+    cites 82.18.020 "There is imposed on each person using the solid waste services of a solid waste collection business"
+    wa_solid_waste_collection_tax(S) = $0
+    when
+        swct_consideration(S) = _
+        swct_exempt(S)
+
+# ---- due date, partial remittance priority, and collector personal liability (RCW 82.18.030, 82.18.040)
+
+rule 82.18.040(2)-due "solid waste collection tax is due within 25 days from the billing date"
+    cites 82.18.040(2) "The tax is due from the taxpayer within twenty-five days from the date the taxpayer is billed by the person collecting the tax."
+    swct_due_date(S) = Billed + 25
+    when
+        wa_solid_waste_collection_tax(S) = Tax
+        Tax > $0
+        swct_billing_date(S) = Billed
+
+rule 82.18.040(3)-priority "partial remittance is applied first to the solid waste collection tax"
+    cites 82.18.040(3) "If the taxpayer remits only a portion of the total amount billed for taxes, consideration, and related charges, the amount remitted must be applied first to payment of the solid waste collection tax"
+    swct_tax_applied_from_remittance(S) = min(Tax, max($0, Paid))
+    when
+        wa_solid_waste_collection_tax(S) = Tax
+        swct_partial_remittance(S) = Paid
+
+rule 82.18.030-liability-unbilled "collector failing to bill or notify in writing is personally liable for the tax"
+    cites 82.18.030 "fails to bill the taxpayer for the tax, or in the alternative has not notified the taxpayer in writing of the imposition of the tax"
+    cites 82.18.030 "he or she shall, nevertheless, be personally liable to the state for the amount of the tax."
+    swct_collector_personal_liability(S) = Tax
+    when
+        wa_solid_waste_collection_tax(S) = Tax
+        Tax > $0
+        swct_collector_failed_bill_or_notify(S)
+
+rule 82.18.030-liability-unremitted "collector failing to remit collected tax is personally liable for the tax"
+    cites 82.18.030 "having collected the tax, fails to pay it to the department in the manner prescribed by this chapter"
+    cites 82.18.030 "he or she shall, nevertheless, be personally liable to the state for the amount of the tax."
+    swct_collector_personal_liability(S) = Tax
+    when
+        wa_solid_waste_collection_tax(S) = Tax
+        Tax > $0
+        not swct_collector_failed_bill_or_notify(S)
+        swct_collector_failed_remit(S)
+
+# ---- fund deposit allocation (RCW 82.18.040(1))
+
+table 82.18.040(1)-funds "statutory account shares for state-received solid waste collection tax by receipt date"
+    swct_fund_share(Account, from Day) = Share
+    row public_works     ..2011-06-30            100%  cites 82.18.040(1) "taxes received by the state must be deposited in the public works assistance account"
+    row public_works     2011-07-01..2023-06-30  0%    cites 82.18.040(1) "Except as otherwise provided in this subsection (1)"
+    row public_works     2023-07-01              100%  cites 82.18.040(1) "taxes received by the state must be deposited in the public works assistance account"
+    row general_fund     ..2011-06-30            0%    cites 82.18.040(1) "taxes received by the state must be deposited in the public works assistance account"
+    row general_fund     2011-07-01..2015-06-30  100%  cites 82.18.040(1) "For the period beginning July 1, 2011, and ending June 30, 2015, taxes received by the state under this chapter must be deposited in the general fund"
+    row general_fund     2015-07-01..2018-06-30  50%   cites 82.18.040(1) "For fiscal years 2016, 2017, and 2018, one-half of the taxes received by the state under this chapter must be deposited in the general fund"
+    row general_fund     2018-07-01              0%    cites 82.18.040(1) "For fiscal years 2019 through 2023, taxes received by the state under this chapter must be deposited in the education legacy trust account"
+    row education_legacy ..2015-06-30            0%    cites 82.18.040(1) "Except as otherwise provided in this subsection (1)"
+    row education_legacy 2015-07-01..2018-06-30  50%   cites 82.18.040(1) "and the remainder deposited in the education legacy trust account created in RCW 83.100.230."
+    row education_legacy 2018-07-01..2023-06-30  100%  cites 82.18.040(1) "For fiscal years 2019 through 2023, taxes received by the state under this chapter must be deposited in the education legacy trust account"
+    row education_legacy 2023-07-01              0%    cites 82.18.040(1) "taxes received by the state must be deposited in the public works assistance account"
+
+rule 82.18.040(1)-public-works "deposit to public works assistance account"
+    cites 82.18.040(1) "deposited in the public works assistance account created in RCW 43.155.050."
+    swct_deposit_public_works(S) = cents(Tax * Share)
+    when
+        wa_solid_waste_collection_tax(S) = Tax
+        swct_state_receipt_date(S) = Recv
+        swct_fund_share(:public_works, Recv) = Share
+
+rule 82.18.040(1)-general-fund "deposit to state general fund"
+    cites 82.18.040(1) "deposited in the general fund for general purpose expenditures"
+    swct_deposit_general_fund(S) = cents(Tax * Share)
+    when
+        wa_solid_waste_collection_tax(S) = Tax
+        swct_state_receipt_date(S) = Recv
+        swct_fund_share(:general_fund, Recv) = Share
+
+rule 82.18.040(1)-education-legacy "deposit to education legacy trust account"
+    cites 82.18.040(1) "deposited in the education legacy trust account created in RCW 83.100.230."
+    swct_deposit_education_legacy(S) = cents(Tax * Share)
+    when
+        wa_solid_waste_collection_tax(S) = Tax
+        swct_state_receipt_date(S) = Recv
+        swct_fund_share(:education_legacy, Recv) = Share
