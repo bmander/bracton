@@ -42,7 +42,7 @@ public rcw82_23a "Washington petroleum products tax: chapter 82.23A RCW (Revised
 
 document RCW 82.23A
 
-types Possession: party, Day: date, Amount: USD, YesNo: yes_or_no,
+types Possession: party, Day: date, Amount: USD,
     PptExemptionKind: one of (
         :previously_taxed "successive possession of a previously taxed petroleum product" cites 82.23A.010(3) cites 82.23A.030(1),
         :personal_domestic "possession by a natural person for personal or domestic use (not business)" cites 82.23A.030(2),
@@ -78,7 +78,7 @@ fact ppt_quarterly_balance(Possession) = Amount
     cites 82.23A.020(4)
     asks "What was the most recent quarterly cash balance (excluding reserves) of the pollution liability insurance program trust account for {Possession}?" or "None"
     attested by Possession
-fact ppt_prior_quarter_taxed(Possession) = YesNo
+fact ppt_prior_quarter_taxed(Possession)
     "whether the petroleum products tax was imposed during the immediately preceding calendar quarter"
     cites 82.23A.020(4)(a)
     cites 82.23A.020(4)(b)
@@ -120,7 +120,7 @@ term ppt_fuel_tank_credit(Possession) = Amount otherwise $0
 term ppt_other_state_credit(Possession) = Amount otherwise $0
     "allowed credit for qualifying petroleum product tax paid to another jurisdiction"
     cites 82.23A.040(2)
-term wa_petroleum_products_tax(Possession) = Amount
+term wa_petroleum_products_tax(Possession) = Amount otherwise $0
     "net Washington petroleum products tax payable under chapter 82.23A RCW"
     cites 82.23A.020(1)
     cites 82.23A.040
@@ -137,7 +137,7 @@ rule 82.23A.020(4)(a)-suspended-high "suspended when imposed in preceding quarte
     cites 82.23A.020(4)(a) "Tax was imposed under this section during the immediately preceding calendar quarter, and the most recent quarterly balance is more than $30,000,000; or"
     ppt_suspended(P)
     when
-        ppt_prior_quarter_taxed(P) = yes
+        ppt_prior_quarter_taxed(P)
         ppt_quarterly_balance(P) = Bal
         Bal > $30,000,000
 
@@ -145,7 +145,7 @@ rule 82.23A.020(4)(b)-suspended-low "remains suspended when not imposed in prece
     cites 82.23A.020(4)(b) "Tax was not imposed under this section during the immediately preceding calendar quarter, and the most recent quarterly balance is more than $15,000,000."
     ppt_suspended(P)
     when
-        ppt_prior_quarter_taxed(P) = no
+        not ppt_prior_quarter_taxed(P)
         ppt_quarterly_balance(P) = Bal
         Bal > $15,000,000
 
@@ -209,6 +209,7 @@ rule 82.23A.030(7)-consumer-packaged "petroleum products packaged for sale to ul
 
 rule 82.23A.020(1)-tax "petroleum products tax: 0.30 percent of wholesale value when active and not exempt"
     cites 82.23A.020(1) "The rate of the tax shall be thirty one-hundredths of one percent multiplied by the wholesale value of the petroleum product."
+    cites 82.23A.020(4) "For each subsequent calendar quarter, tax shall be imposed under this section during the entire calendar quarter unless:"
     cites 82.23A.900 "except RCW 82.23A.005 through 82.23A.040 shall take effect July 1, 1989."
     cites 82.23A.902 "This chapter expires July 1, 2030, coinciding with the expiration of chapter 70A.325 RCW."
     ppt_gross_tax(P) = cents(max($0, Val) * 0.3%)
@@ -219,36 +220,6 @@ rule 82.23A.020(1)-tax "petroleum products tax: 0.30 percent of wholesale value 
         not ppt_suspended(P)
         not ppt_exempt(P)
         ppt_wholesale_value(P) = Val
-
-rule 82.23A.020-zero-inactive-or-exempt "petroleum products tax is $0 outside the effective window, when suspended, or when exempt"
-    cites 82.23A.020(4) "For each subsequent calendar quarter, tax shall be imposed under this section during the entire calendar quarter unless:"
-    cites 82.23A.902 "This chapter expires July 1, 2030, coinciding with the expiration of chapter 70A.325 RCW."
-    ppt_gross_tax(P) = $0
-    when
-        ppt_possession_date(P) = Day
-        ppt_wholesale_value(P) = _
-        (Day < 1989-07-01 or Day >= 2030-07-01)
-
-rule 82.23A.020(4)-zero-suspended "petroleum products tax is $0 while suspended under RCW 82.23A.020(4)"
-    cites 82.23A.020(4) "For each subsequent calendar quarter, tax shall be imposed under this section during the entire calendar quarter unless:"
-    ppt_gross_tax(P) = $0
-    when
-        ppt_possession_date(P) = Day
-        Day >= 1989-07-01
-        Day < 2030-07-01
-        ppt_wholesale_value(P) = _
-        ppt_suspended(P)
-
-rule 82.23A.030-zero-exempt "exempt petroleum product possession has $0 gross tax"
-    cites 82.23A.030 "The following are exempt from the tax imposed in this chapter:"
-    ppt_gross_tax(P) = $0
-    when
-        ppt_possession_date(P) = Day
-        Day >= 1989-07-01
-        Day < 2030-07-01
-        ppt_wholesale_value(P) = _
-        not ppt_suspended(P)
-        ppt_exempt(P)
 
 rule 82.23A.040(1)-fuel-tank-credit "credit for petroleum products tax paid on fuel carried from Washington in a fuel tank"
     cites 82.23A.040(1) "Credit shall be allowed in accordance with rules of the department of revenue for taxes paid under this chapter with respect to fuel carried from this state in the fuel tank of any airplane, ship, truck, or other vehicle."

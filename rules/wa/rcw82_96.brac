@@ -44,7 +44,6 @@ public rcw82_96 "Washington renewable energy generation and storage tax: chapter
 document RCW 82.96
 
 types Facility: party, Year: number, Amount: USD, Capacity: number, Months: number, Years: number,
-    YesNo: yes_or_no,
     RenResourceKind: one of (
         :solar "qualified renewable energy facility generating electricity from solar energy (>= 10 MW AC)" cites 82.96.005(4) cites 82.96.010(1)(a)(i),
         :wind "qualified renewable energy facility generating electricity from wind energy (>= 10 MW AC)" cites 82.96.005(4) cites 82.96.010(1)(a)(iii),
@@ -126,7 +125,7 @@ fact ren_exclusion(Facility, Year) = RenExclusionKind
     cites 82.96.005(4)
     asks "Does an RCW 82.96.005 statutory exclusion apply to {Facility} in {Year}?" or "No"
     attested by Facility
-fact ren_county_local_tax_authorized(Facility, Year) = YesNo
+fact ren_county_local_tax_authorized(Facility, Year)
     "whether the county imposes the local renewable energy excise tax under RCW 36.29.220"
     cites 82.96.050(1)
     asks "Does the county impose the RCW 36.29.220 local renewable energy excise tax on {Facility} in {Year}?" or "Yes"
@@ -151,13 +150,12 @@ fact ren_special_base_property_levies(Facility, Year) = Amount
     asks "What is the total county and junior taxing district property levy amount in {Year}?" or "$0"
     attested by Facility
     otherwise $0
-fact ren_special_multiple_districts(Facility, Year) = YesNo
+fact ren_special_multiple_districts(Facility, Year)
     "whether multiple taxing districts impose excess levies (raising the increment cap from 5 percent to 10 percent)"
     cites 82.96.070(2)(b)(i)
     cites 82.96.070(2)(b)(ii)
     asks "Do multiple taxing districts impose qualifying excess levies for {Facility} in {Year}?" or "No"
     attested by Facility
-    otherwise no
 
 # ---- what the chapter works out
 
@@ -228,15 +226,15 @@ table 82.96.010(1)(b)-storage-rates "pre-2028 monthly production excise tax rate
 
 table 82.96.050(1)-state-rates "2028+ annual state renewable energy excise tax rate per MW AC nameplate capacity"
     ren_2028_state_gen_rate(RenResourceKind) = Amount
-    row solar               $968    cites 82.96.050(1)(a)(i) "The state renewable energy excise tax rate is $968 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses solar energy to generate electricity."
-    row wind                $1,200  cites 82.96.050(1)(b)(i) "The state renewable excise tax rate is $1,200 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses wind energy to generate electricity."
-    row standalone_battery  $0
+    row solar  $968    cites 82.96.050(1)(a)(i) "The state renewable energy excise tax rate is $968 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses solar energy to generate electricity."
+    row wind   $1,200  cites 82.96.050(1)(b)(i) "The state renewable excise tax rate is $1,200 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses wind energy to generate electricity."
+    otherwise $0
 
 table 82.96.050(1)-local-rates "2028+ annual local renewable energy excise tax rate per MW AC nameplate capacity"
     ren_2028_local_gen_rate(RenResourceKind) = Amount
-    row solar               $2,905  cites 82.96.050(1)(a)(ii) "The local renewable energy excise tax rate is $2,905 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses solar energy to generate electricity."
-    row wind                $3,600  cites 82.96.050(1)(b)(ii) "The local renewable energy excise tax rate is $3,600 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses wind energy to generate electricity."
-    row standalone_battery  $0
+    row solar  $2,905  cites 82.96.050(1)(a)(ii) "The local renewable energy excise tax rate is $2,905 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses solar energy to generate electricity."
+    row wind   $3,600  cites 82.96.050(1)(b)(ii) "The local renewable energy excise tax rate is $3,600 per year per megawatt of nameplate capacity of alternating current power for a qualified renewable energy facility that uses wind energy to generate electricity."
+    otherwise $0
 
 # ---- pre-2028 production excise tax (RCW 82.96.010, 82.96.020)
 
@@ -332,7 +330,7 @@ rule 82.96.050-local-tax "2028+ annual local renewable energy excise tax ($2,905
     wa_renewable_energy_local_tax(F, Y) = cents(max(0, GenMw) * GenRate + max(0, StorMwh) * $467)
     when
         ren_subject_2028(F, Y)
-        ren_county_local_tax_authorized(F, Y) = yes
+        ren_county_local_tax_authorized(F, Y)
         ren_resource_kind(F, Y) = Kind
         ren_generation_mw(F, Y) = GenMw
         ren_storage_mwh(F, Y) = StorMwh
@@ -346,7 +344,7 @@ rule 82.96.070(2)(b)(i)-single-excess-levy "special local tax excess levy increm
     when
         ren_subject_2028(F, Y)
         Y >= 2031
-        ren_special_multiple_districts(F, Y) = no
+        not ren_special_multiple_districts(F, Y)
         ren_special_excess_levy(F, Y) = Excess
         ren_special_prior_levy(F, Y) = Prior
         Excess > Prior
@@ -359,7 +357,7 @@ rule 82.96.070(2)(b)(ii)-multi-excess-levy "special local tax excess levy increm
     when
         ren_subject_2028(F, Y)
         Y >= 2031
-        ren_special_multiple_districts(F, Y) = yes
+        ren_special_multiple_districts(F, Y)
         ren_special_excess_levy(F, Y) = Excess
         ren_special_prior_levy(F, Y) = Prior
         Excess > Prior

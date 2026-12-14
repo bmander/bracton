@@ -78,7 +78,7 @@ pub enum Holds {
 }
 
 pub fn value(m: &mut Model, pred: &str, args: &[Value]) -> Holds {
-    match m.cell(pred, args) {
+    match m.cell_or_otherwise(pred, args) {
         None => Holds::Nothing,
         Some(c) if c.holding.is_empty() => Holds::Nothing,
         Some(c) => match m.winner(&c) {

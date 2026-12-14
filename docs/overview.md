@@ -97,15 +97,19 @@ ledger, where nothing is a variable, a bare name is a symbol. Case means nothing
 written only once is refused, names that mix scripts or look like other names are warned of, and
 characters that reorder displayed text are refused.
 
-A table may say where its law stops (`otherwise unencoded`: no row is a gap, not silence), have
+A table may say where its law stops (`otherwise unencoded`: no row is a gap, not silence), give a
+default for unmatched rows (`otherwise $0`), have
 rows for any value of an argument (`row 2026 _ 2.25`), and put a column of choices in its pattern
 line (`share(one of (1, 2, 3), from Year) = Share`) so each row fills one value cell per choice. A
 column may hold ranges (`rate(from Day) = R`, `row ..2024-06-30 0.2%`), and a column of dates may
 be read for a month, a quarter or a year: where the rate changes within it, that is a gap that
-names the day. A fact or term may say what it is when nothing says otherwise (`otherwise 12`), and
-a term whose concluding rules are all taken out by `disapplies` (or `disapplies all for ...`)
-resolves to that `otherwise` value. Premises take `sum`, `min`, `max`,
-`count` and `latest … by` of what matches, and `marginal of rate(Over) by Over at X` applies each
+names the day. A fact, term, or table may say what it is when nothing says otherwise (`otherwise 12`,
+`otherwise $0`, or `otherwise yes` on a yes/no or presence-only predicate), applying to rule lookups,
+top-level goals, `expect`, and terms whose concluding rules are all taken out by `disapplies` (or
+`disapplies all for ...`). Premises and expressions take `sum`, `min`, `max`,
+`count` and `latest … by` of what matches — or `sum`/`min`/`max`/`count of (e1, e2, ...)` over an
+explicit list of optional expressions, skipping any that have no value — and
+`marginal of rate(Over) by Over at X` applies each
 rate to its slice of `X`, as tax brackets do. A judgment may be answered with an amount, not only yes
 or no: "the fair value of board and lodging". A term declared `over` an argument may rest on itself
 at earlier values of it, as a balance does from year to year. Months and quarters are values

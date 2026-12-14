@@ -99,7 +99,7 @@ term line988_rate(Day) = Amount
 term line988_taxable_units(Account) = Lines
     "taxable number of lines (respecting simultaneous outward calling cap for VoIP and switched access) or prepaid wireless transactions"
     cites 82.86.020
-term wa_988_line_tax(Account) = Amount
+term wa_988_line_tax(Account) = Amount otherwise $0
     "Washington statewide 988 behavioral health crisis response and suicide prevention line tax payable"
     cites 82.86.020
 term line988_company_personal_liability(Account) = Amount otherwise $0
@@ -119,9 +119,9 @@ term line988_mobile_crisis_dedication(Account) = Amount otherwise $0
 
 table 82.86.020-rates "statewide 988 line tax rate per line or prepaid wireless retail transaction"
     line988_rate(from Day) = Amount
-    row ..2021-09-30            $0     cites 82.86.020(1)(a)(ii)(A) "Beginning October 1, 2021, through December 31, 2022, the tax rate is 24 cents for each radio access line; and"
     row 2021-10-01..2022-12-31  $0.24  cites 82.86.020(1)(a)(ii)(A) "Beginning October 1, 2021, through December 31, 2022, the tax rate is 24 cents for each radio access line; and"
     row 2023-01-01              $0.40  cites 82.86.020(1)(a)(ii)(B) "Beginning January 1, 2023, the tax rate is 40 cents for each radio access line."
+    otherwise $0
 
 # ---- taxable line / transaction count (RCW 82.86.020(1)-(3))
 
@@ -134,42 +134,28 @@ rule 82.86.020(1)-radio-and-prepaid "radio access lines and prepaid wireless ret
         Kind = one of (:radio_access_line, :prepaid_wireless_retail)
         line988_count(A) = Count
 
-rule 82.86.020(2)-voip-capped "interconnected VoIP lines capped at simultaneous unrestricted outward calling capacity to PSTN"
-    cites 82.86.020(2) "must be levied on no more than the number of voice over internet protocol service lines on an account that is capable of simultaneous unrestricted outward calling to the public switched telephone network."
-    line988_taxable_units(A) = min(max(0, Count), max(0, Cap))
-    when
-        line988_kind(A) = :interconnected_voip
-        line988_count(A) = Count
-        line988_simultaneous_outward_cap(A) = Cap
-
-rule 82.86.020(2)-voip-uncapped "interconnected VoIP lines when no lower simultaneous outward calling cap applies"
+rule 82.86.020(2)-voip "interconnected VoIP lines, capped at simultaneous unrestricted outward calling capacity to PSTN when stated"
     cites 82.86.020(2) "A statewide 988 behavioral health crisis response and suicide prevention line tax is imposed on all interconnected voice over internet protocol service lines in the state."
-    line988_taxable_units(A) = max(0, Count)
+    cites 82.86.020(2) "must be levied on no more than the number of voice over internet protocol service lines on an account that is capable of simultaneous unrestricted outward calling to the public switched telephone network."
+    line988_taxable_units(A) = min of (max(0, Count), max(0, line988_simultaneous_outward_cap(A)))
     when
         line988_kind(A) = :interconnected_voip
         line988_count(A) = Count
-        not line988_simultaneous_outward_cap(A) = _
 
-rule 82.86.020(3)-switched-capped "switched access lines capped at simultaneous unrestricted outward calling capacity to PSTN"
-    cites 82.86.020(3) "must be levied on no more than the number of switched access lines on an account that is capable of simultaneous unrestricted outward calling to the public switched telephone network."
-    line988_taxable_units(A) = min(max(0, Count), max(0, Cap))
-    when
-        line988_kind(A) = :switched_access_line
-        line988_count(A) = Count
-        line988_simultaneous_outward_cap(A) = Cap
-
-rule 82.86.020(3)-switched-uncapped "switched access lines when no lower simultaneous outward calling cap applies"
+rule 82.86.020(3)-switched "switched access lines, capped at simultaneous unrestricted outward calling capacity to PSTN when stated"
     cites 82.86.020(3) "A statewide 988 behavioral health crisis response and suicide prevention line tax is imposed on all switched access lines in the state."
-    line988_taxable_units(A) = max(0, Count)
+    cites 82.86.020(3) "must be levied on no more than the number of switched access lines on an account that is capable of simultaneous unrestricted outward calling to the public switched telephone network."
+    line988_taxable_units(A) = min of (max(0, Count), max(0, line988_simultaneous_outward_cap(A)))
     when
         line988_kind(A) = :switched_access_line
         line988_count(A) = Count
-        not line988_simultaneous_outward_cap(A) = _
 
 # ---- tax computation, out-of-state exclusion, liability, penalty, and deposit (RCW 82.86.020, 82.86.040, 82.86.050)
 
 rule 82.86.020-tax "statewide 988 line tax: taxable lines or prepaid transactions multiplied by the statutory rate"
     cites 82.86.020(1)(a) "A statewide 988 behavioral health crisis response and suicide prevention line tax is imposed"
+    cites 82.86.020(1)(a)(i) "whose place of primary use is located within the state"
+    cites 82.86.020(1)(a)(ii) "whose retail transaction occurs within the state"
     cites 82.86.020(2)(b) "Beginning January 1, 2023, the tax rate is 40 cents for an interconnected voice over internet protocol service line."
     cites 82.86.020(3)(b) "Beginning January 1, 2023, the tax rate is 40 cents for each switched access line."
     wa_988_line_tax(A) = cents(Units * Rate)
@@ -178,15 +164,6 @@ rule 82.86.020-tax "statewide 988 line tax: taxable lines or prepaid transaction
         line988_date(A) = D
         line988_rate(D) = Rate
         line988_taxable_units(A) = Units
-
-rule 82.86.020-outside-wa "lines with place of primary use outside Washington or out-of-state prepaid wireless transactions owe $0"
-    overrides all
-    cites 82.86.020(1)(a)(i) "whose place of primary use is located within the state"
-    cites 82.86.020(1)(a)(ii) "whose retail transaction occurs within the state"
-    wa_988_line_tax(A) = $0
-    when
-        line988_date(A) = _
-        line988_outside_wa(A)
 
 rule 82.86.040(2)-company-liability "company or seller failing to collect or remit is personally liable unless holding good-faith buyer non-liability documentation"
     cites 82.86.040(2) "fails to collect the statewide 988 behavioral health crisis response and suicide prevention line tax or, after collecting the tax, fails to pay it to the department in the manner prescribed by this chapter"

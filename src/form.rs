@@ -528,7 +528,14 @@ fn question(root: &Path, program: &Program, q: &Question, why: Option<usize>, ch
     Ok(json!({
         "pred": &*q.pred, "text": wording(program, &q.pred, &q.pattern), "gloss": decl.gloss, "args": args,
         "none": if none.is_empty() { Json::Null } else { json!(none) }, // what "none" means, if anything
-        "value": match &decl.atom.value { Expr::Var(n) => field(n, decl.value_type.as_ref(), None), _ => Json::Null },
+        "value": match &decl.atom.value {
+            Expr::Var(n) => field(n, decl.value_type.as_ref(), None),
+            _ if matches!(decl.otherwise, Some(Expr::Lit(Value::Bool(true)))) => {
+                let yn = Type::of("yes_or_no");
+                field("yes_or_no", Some(&yn), None)
+            }
+            _ => Json::Null,
+        },
         "key": key,
         "more": q.more, "given": if q.more { given } else { vec![] },
         "declared": declared(root, program, &q.pred),
@@ -623,11 +630,16 @@ fn answered(program: &Program, a: &Json) -> Result<Json, String> {
         let text = text_of(text);
         args.push(read(if month { month_number(&text).unwrap_or(&text) } else { &text }, typ)?);
     }
+    let yn = Type::of("yes_or_no");
+    let vtype = match &decl.atom.value {
+        Expr::Var(_) => decl.value_type.as_ref(),
+        _ => Some(&yn),
+    };
     let v = a.get("value");
     let value = match v {
         None | Some(Json::Null) => Json::Null,
         Some(Json::String(s)) if s.is_empty() => Json::Null,
-        Some(v) => json!(read(&text_of(v), decl.value_type.as_ref())?),
+        Some(v) => json!(read(&text_of(v), vtype)?),
     };
     let mut out = Map::new();
     out.insert("pred".into(), json!(pred));
@@ -911,12 +923,17 @@ fn premises_held(model: &mut Model, rule: usize, env: &Env, upto: usize) -> Vec<
     for (i, p) in program.rules[rule].body.iter().enumerate().take(upto) {
         let holds = match p {
             lang::Premise::Atom(a) => match model.lookup(a, env) {
-                Ok(hits) => hits.iter().any(|(inst, _)| model.insts[*inst].final_ == Some(IN)),
+                Ok(hits) if !hits.is_empty() => hits.iter().any(|(inst, _)| model.insts[*inst].final_ == Some(IN)),
+                Ok(_) => matches!(model.by_default(a, &Step::new(env.clone())), Ok(Some(_))),
                 Err(_) => false,
             },
             lang::Premise::Not(a, where_) => match model.lookup(a, env) {
-                Ok(hits) => !hits.into_iter().any(|(inst, nxt)| model.insts[inst].final_ == Some(IN)
+                Ok(hits) if !hits.is_empty() => !hits.into_iter().any(|(inst, nxt)| model.insts[inst].final_ == Some(IN)
                     && !matches!(model.verdicts(where_, &nxt), Ok(v) if v.contains(&Tri::False))),
+                Ok(_) => !(matches!(a.value, Expr::Implicit)
+                    && matches!(model.by_default(a, &Step::new(env.clone())), Ok(Some(def))
+                        if matches!(def.premises.last(), Some(Ground::Otherwise { .. }))
+                            && !matches!(model.verdicts(where_, &def.env), Ok(v) if v.contains(&Tri::False)))),
                 Err(_) => false,
             },
             lang::Premise::Cond(c) => matches!(model.condition(c, &mut Step::new(env.clone())), Ok(Tri::True)),
@@ -935,23 +952,28 @@ fn concluded(root: &Path, model: &mut Model, pred: &str, args: &[Value]) -> Json
     let cell = model.cell(pred, args);
     let mut proof = vec![];
     let (mut decided, mut holds, mut amount, mut issues) = (false, false, Json::Null, vec![]);
-    match &cell {
-        Some(cell) => {
-            for &inst in &cell.holding {
-                proof.extend(steps(root, model, inst));
-            }
-            if let Some(w) = model.winner(cell) {
-                decided = true;
-                holds = !matches!(model.insts[w].value, Some(Value::Bool(false)));
-                amount = model.insts[w].value.as_ref().filter(|v| !matches!(v, Value::Bool(_)))
-                    .map(|v| json!(show(v))).unwrap_or(Json::Null);
-            } else if cell.holding.is_empty() {
-                decided = true; // nothing concludes it: it does not hold
-            }
-            let texts: BTreeSet<String> = model.cell_issues(cell).iter().map(|i| i.text.clone()).collect();
-            issues = texts.into_iter().collect();
+    let held = cell.as_ref().map(|c| !c.holding.is_empty()).unwrap_or(false);
+    if held {
+        let cell = cell.as_ref().unwrap();
+        for &inst in &cell.holding {
+            proof.extend(steps(root, model, inst));
         }
-        None => decided = true,
+        if let Some(w) = model.winner(cell) {
+            decided = true;
+            holds = !matches!(model.insts[w].value, Some(Value::Bool(false)));
+            amount = model.insts[w].value.as_ref().filter(|v| !matches!(v, Value::Bool(_)))
+                .map(|v| json!(show(v))).unwrap_or(Json::Null);
+        }
+        let texts: BTreeSet<String> = model.cell_issues(cell).iter().map(|i| i.text.clone()).collect();
+        issues = texts.into_iter().collect();
+    } else if let Ok(Some(w)) = model.otherwise_instance(pred, args) {
+        proof.extend(steps(root, model, w));
+        decided = true;
+        holds = !matches!(model.insts[w].value, Some(Value::Bool(false)));
+        amount = model.insts[w].value.as_ref().filter(|v| !matches!(v, Value::Bool(_)))
+            .map(|v| json!(show(v))).unwrap_or(Json::Null);
+    } else {
+        decided = true; // nothing concludes it: it does not hold
     }
     // what it rests on that is assumed, because the law that would work it out is not encoded
     let mut assumed: Vec<String> = vec![];

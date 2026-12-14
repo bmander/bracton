@@ -87,7 +87,7 @@ term zev_banking_tax(Mfr, Year) = Amount otherwise $0
     "10 percent excise tax on surplus ZEV credits banked for use in a future model year"
     cites 82.17.030(1)(b)
     cites 82.17.030(2)
-term wa_zev_credit_tax(Mfr, Year) = Amount
+term wa_zev_credit_tax(Mfr, Year) = Amount otherwise $0
     "total Washington excise tax on the banking and sale of surplus ZEV credits under chapter 82.17 RCW"
     cites 82.17.030(1)
 term zev_dor_notice_deadline(Mfr, Year) = Day
@@ -107,6 +107,7 @@ term zev_climate_account_deposit(Mfr, Year) = Amount otherwise $0
 
 rule 82.17.030(1)-subject "manufacturer banking or selling credits for at least 25,000 vehicles from MY 2024 on/after May 20, 2025 is subject to tax"
     cites 82.17.030(1) "Beginning May 20, 2025, for purposes of model year 2024 program implementation, an excise tax is imposed on the banking and sale of surplus ZEV credits as verified by the department of ecology for each model year."
+    cites 82.17.030(1) "The excise tax imposed under this section does not apply to pooled surplus ZEV credits."
     cites 82.17.050 "A manufacturer that banks or sells ZEV credits, in total, for a model year of zero-emission vehicle program implementation in an amount equal to or exceeding the ZEV credits associated with 25,000 zero-emission vehicles or plug-in hybrid zero-emission vehicles must pay the tax imposed under this chapter on each credit banked or sold by the manufacturer for that model year."
     zev_subject_to_tax(M, Y)
     when
@@ -147,33 +148,6 @@ rule 82.17.030(1)-total-tax "total surplus ZEV credit tax is the sum of sale tax
         zev_subject_to_tax(M, Y)
         zev_sale_tax(M, Y) = SaleTax
         zev_banking_tax(M, Y) = BankTax
-
-rule 82.17.050-below-threshold "manufacturers below the 25,000-vehicle threshold owe $0"
-    cites 82.17.050 "The tax imposed under RCW 82.17.030 does not apply to a manufacturer that banks or sells credits associated with zero-emission vehicles or qualifying plug-in hybrid zero-emission vehicles in an amount below a total of 25,000 zero-emission vehicles or plug-in hybrid zero-emission vehicles that are banked or sold for a model year by the manufacturer."
-    wa_zev_credit_tax(M, Y) = $0
-    when
-        zev_activity_date(M, Y) = _
-        zev_vehicles_associated(M, Y) = Vehicles
-        Vehicles < 25,000
-
-rule 82.17.030(1)-pooled-exempt "pooled surplus ZEV credits transferred to another section 177 state are exempt"
-    cites 82.17.030(1) "The excise tax imposed under this section does not apply to pooled surplus ZEV credits."
-    wa_zev_credit_tax(M, Y) = $0
-    when
-        zev_activity_date(M, Y) = _
-        zev_vehicles_associated(M, Y) = Vehicles
-        Vehicles >= 25,000
-        zev_pooled_credits_only(M, Y)
-
-rule 82.17.030(1)-before-effective "no surplus ZEV credit tax applies before May 20, 2025 or prior to model year 2024"
-    cites 82.17.030(1) "Beginning May 20, 2025, for purposes of model year 2024 program implementation, an excise tax is imposed on the banking and sale of surplus ZEV credits"
-    wa_zev_credit_tax(M, Y) = $0
-    when
-        zev_activity_date(M, Y) = Day
-        zev_vehicles_associated(M, Y) = Vehicles
-        Vehicles >= 25,000
-        not zev_pooled_credits_only(M, Y)
-        (Y < 2024 or Day < 2025-05-20)
 
 # ---- DOR notice deadlines (RCW 82.17.030(3)(b))
 

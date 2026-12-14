@@ -504,6 +504,24 @@ impl Verifier<'_> {
                 }
                 Ok(aggregate(s.kind, &values, &keys, "")?)
             }
+            Expr::AggList(kind, items) => {
+                let mut values = vec![];
+                for item in items {
+                    let saved = c.premises.clone();
+                    match self.value_of(c, item, direct) {
+                        Ok(v) => values.push(v),
+                        Err(VErr::NoValue) => {
+                            c.premises = saved;
+                            if !direct && self.value_of(c, item, true).is_ok() {
+                                return Err(VErr::Bad(format!("{}: omitted an existing value from {} of (...)",
+                                    c.shown, kind)));
+                            }
+                        }
+                        Err(e) => return Err(e),
+                    }
+                }
+                Ok(aggregate(kind, &values, &[], "")?)
+            }
             other => Err(VErr::Bad(format!("{}: cannot evaluate {}", c.shown, describe_expr(other)))),
         }
     }
@@ -600,7 +618,7 @@ impl Verifier<'_> {
     }
 
     fn resolve_atom_exprs(&mut self, c: &mut Checking, atom: &Atom) -> VResult<Atom> {
-        let needs = |e: &Expr| !lookups(e).is_empty() || !sums(e).is_empty();
+        let needs = |e: &Expr| inside(e).into_iter().any(|y| matches!(y, Expr::Lookup(..) | Expr::Sum(_) | Expr::AggList(..)));
         if !atom.args.iter().chain([&atom.value]).any(needs) {
             return Ok(atom.clone());
         }
@@ -623,6 +641,17 @@ impl Verifier<'_> {
         }
         let Some(rule) = i.rule else {
             let value = i.value.clone().unwrap();
+            if i.event.is_none() && i.premises.is_empty() && i.reason.ends_with(": the value otherwise") {
+                if self.model.holds_any(&i.pred, &i.args)? {
+                    return Err(VErr::Bad(format!("{}: {} has a value, not the one it takes otherwise",
+                        shown, show_key(&i.pred, &i.args, None))));
+                }
+                match self.model.otherwise_of(&i.pred, &i.args)? {
+                    Some(v) if is_true(compare("=", &v, &value))? => return Ok(()),
+                    _ => return Err(VErr::Bad(format!("{}: {} is not what {} takes otherwise", shown,
+                        show(&value), show_key(&i.pred, &i.args, None)))),
+                }
+            }
             if i.event.is_none() && i.premises.len() == 1 {
                 if let Ground::Read(d) = i.premises[0] {
                     self.step(d)?;
@@ -723,6 +752,18 @@ impl Verifier<'_> {
                                 && self.meets(&mut c, where_, &patterns, &values)? {
                                 return Err(VErr::Bad(format!("{}: {} needs there to be no {}", shown, r.label,
                                     show_key(&resolved.pred, &args, None))));
+                            }
+                        }
+                    }
+                    if matches!(resolved.value, Expr::Implicit) {
+                        if let Some(def) = self.model.by_default(&resolved, &Step::new(known))? {
+                            if let Some(Ground::Otherwise { pred, args, value }) = def.premises.last() {
+                                let mut values: Vec<Value> = args.to_vec();
+                                values.push(value.clone());
+                                if self.meets(&mut c, where_, &patterns, &values)? {
+                                    return Err(VErr::Bad(format!("{}: {} needs there to be no {} (otherwise {})",
+                                        shown, r.label, show_key(pred, args, None), show(value))));
+                                }
                             }
                         }
                     }
@@ -961,19 +1002,30 @@ fn shortfall(model: &mut Model, e: &Expect, args: &[Value], ledger: &mut Option<
         return None;
     }
     if e.kind == "none" {
-        if !held {
-            return None;
+        if held {
+            if undecided.is_empty() && matches!(model.insts[winner.unwrap()].value, Some(Value::Bool(false))) {
+                return None;
+            }
+            return Some(format!("expected nothing, derived {}", if undecided.is_empty() { winner_value() } else { undecided }));
         }
-        return Some(format!("expected nothing, derived {}", if undecided.is_empty() { winner_value() } else { undecided }));
+        if let Ok(Some(w)) = model.otherwise_instance(&e.atom.pred, args) {
+            if matches!(model.insts[w].value, Some(Value::Bool(true))) {
+                return Some(format!("expected nothing, derived {}", show(model.insts[w].value.as_ref().unwrap())));
+            }
+        }
+        return None;
     }
     let want = e.atom.value.lit_value().cloned().unwrap_or(Value::Bool(true));
-    if !held {
+    let w = if held {
+        if !undecided.is_empty() {
+            return Some(format!("settled at {}, but {}", show(&want), undecided));
+        }
+        winner.unwrap()
+    } else if let Ok(Some(w)) = model.otherwise_instance(&e.atom.pred, args) {
+        w
+    } else {
         return Some(format!("settled at {}, derived nothing", show(&want)));
-    }
-    if !undecided.is_empty() {
-        return Some(format!("settled at {}, but {}", show(&want), undecided));
-    }
-    let w = winner.unwrap();
+    };
     let got = model.insts[w].value.clone().unwrap();
     let close = || -> Result<bool, crate::values::ValueProblem> {
         if compare("=", &got, &want)? != Tri::False {
@@ -1014,7 +1066,7 @@ enum Standing {
 }
 
 fn standing(model: &mut Model, pred: &str, args: &[Value]) -> Standing {
-    match model.cell(pred, args) {
+    match model.cell_or_otherwise(pred, args) {
         Some(c) if !c.holding.is_empty() => match model.winner(&c) {
             Some(w) => Standing::Value(model.insts[w].value.clone().unwrap()),
             None => Standing::Value(Value::Unknown),
