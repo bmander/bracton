@@ -72,7 +72,7 @@ fact hert_non_dealer_or_resale(Rental)
 
 # ---- what the chapter works out
 
-term wa_heavy_equipment_rental_tax(Rental) = Amount otherwise $0
+term wa_heavy_equipment_rental_tax(Rental) = Amount
     "Washington heavy equipment rental tax payable at 1.25 percent of the rental price"
     cites 82.51.010(1)
 term hert_motor_vehicle_fund_deposit(Rental) = Amount otherwise $0
@@ -95,39 +95,45 @@ rule 82.51.010(1)-tax "heavy equipment rental tax: 1.25 percent of the rental pr
         hert_rental_price(R) = Price
 
 rule 82.51.010(1)-before-2022 "heavy equipment rental tax applies only to rental contracts entered into on or after January 1, 2022"
-    disapplies all for wa_heavy_equipment_rental_tax(R)
+    overrides all
     cites 82.51.010(1) "Beginning January 1, 2022, there is levied and collected a heavy equipment rental tax"
+    wa_heavy_equipment_rental_tax(R) = $0
     when
         hert_contract_date(R) = D
         D < 2022-01-01
 
 rule 82.51.010(1)-scope "rentals not made by a heavy equipment dealer to a consumer are outside the tax"
-    disapplies all for wa_heavy_equipment_rental_tax(R)
+    overrides all
     cites 82.51.010(1) "on each rental in this state of heavy equipment rental property to a consumer by a heavy equipment rental property dealer."
+    wa_heavy_equipment_rental_tax(R) = $0
     when
         hert_non_dealer_or_resale(R)
 
 rule 82.51.030(1)-constitutional "transactions barred from taxation by the state or U.S. Constitution or federal laws are exempt"
-    disapplies all for wa_heavy_equipment_rental_tax(R)
+    overrides all
     cites 82.51.030(1) "The heavy equipment rental tax does not apply to any transaction that the state is prohibited from taxing under the Constitution of this state or the Constitution or laws of the United States"
+    wa_heavy_equipment_rental_tax(R) = $0
     when
         hert_exemption(R) = :constitutional_or_federal
 
 rule 82.51.030(1)-government "rentals to the state of Washington, its political subdivisions, or municipal corporations are exempt"
-    disapplies all for wa_heavy_equipment_rental_tax(R)
+    overrides all
     cites 82.51.030(1) "or to the rental of heavy equipment rental property to the state or any of its political subdivisions, or to any municipal corporation."
+    wa_heavy_equipment_rental_tax(R) = $0
     when
         hert_exemption(R) = :state_or_local_government
 
 rule 82.51.030(2)-interstate-out "rentals from a Washington location delivered outside Washington are exempt"
-    disapplies all for wa_heavy_equipment_rental_tax(R)
+    overrides all
     cites 82.51.030(2) "The heavy equipment rental tax does not apply to rentals of heavy equipment rental property made from a rental location in this state and delivered to the consumer outside this state"
+    wa_heavy_equipment_rental_tax(R) = $0
     when
         hert_sourcing(R) = :wa_location_out_of_state_delivery
 
 rule 82.51.030(2)-interstate-in "rentals from an out-of-state location delivered into Washington are exempt"
-    disapplies all for wa_heavy_equipment_rental_tax(R)
+    overrides all
     cites 82.51.030(2) "or made from a rental location outside of this state and delivered to the consumer in this state."
+    wa_heavy_equipment_rental_tax(R) = $0
     when
         hert_sourcing(R) = :out_of_state_location_wa_delivery
 

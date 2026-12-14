@@ -333,13 +333,14 @@ fn overrides_all_and_disapplies_all_with_otherwise() {
         f.refuses(concat!("fact x(P)\n    attested by P\nrule 1\n    p(P) = $1\n    when\n        x(P)\n",
                           "rule 2\n    overrides all 1\n    p(P) = $0\n    when\n        x(P)\n"),
                   "overrides all");
-        // Refusal: contract cannot `overrides all` on non-waivable public rule
+        // A contract's `overrides all` leaves out public rules not marked waivable
         let pub_path = f.write("law.brac", "public law\nfact signed(C, P)\n    attested by P\nfact x(A, B)\n    attested by A\nrule 1\n    p(A, B) = $1\n    when\n        x(A, B)\n");
         let contract = format!("contract deal between a, b\nuse \"{}\"\nrule 2\n    overrides all\n    p(:a, :b) = $0\n    when\n        x(:a, :b)\n",
                                pub_path.display());
         let cpath = f.write("deal.brac", &contract);
-        let err = bracton::lang::load(&cpath, None).unwrap_err().to_string();
-        assert!(err.contains("not marked waivable"), "{}", err);
+        let program = bracton::lang::load(&cpath, None).unwrap();
+        let deal = program.rules.iter().find(|r| &*r.label == "deal/2").unwrap();
+        assert!(deal.targets.is_empty(), "{:?}", deal.targets);
     })
 }
 

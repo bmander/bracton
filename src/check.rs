@@ -1018,6 +1018,9 @@ fn expand_overrides_all(program: &mut Program, by_label: &IndexMap<Rc<str>, Vec<
                 }
                 let mine = &program.sources[mine_rs];
                 let theirs = &program.sources[t.ruleset];
+                if mine.kind == "contract" && theirs.kind == "public" && !t.waivable {
+                    return false;
+                }
                 if mine.kind == "contract" && theirs.kind == "contract" && t.ruleset != mine_rs {
                     let a: std::collections::HashSet<&Value> = theirs.parties.iter().collect();
                     let b: std::collections::HashSet<&Value> = mine.parties.iter().collect();

@@ -299,7 +299,7 @@ pub fn facts_in(model: &Model, inst: InstId) -> Vec<InstId> {
             return;
         }
         let i = &model.insts[inst];
-        if i.rule.is_none() {
+        if i.rule.is_none() && i.event.is_some() {
             out.push(inst);
         }
         for p in &i.premises {

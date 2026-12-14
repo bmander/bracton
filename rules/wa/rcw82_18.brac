@@ -95,7 +95,7 @@ fact swct_state_receipt_date(Service) = Day
 
 # ---- what the chapter works out
 
-term wa_solid_waste_collection_tax(Service) = Amount otherwise $0
+term wa_solid_waste_collection_tax(Service) = Amount
     "Washington solid waste collection tax payable at 3.6 percent of consideration"
     cites 82.18.020
 term swct_due_date(Service) = Day
@@ -129,22 +129,25 @@ rule 82.18.020-tax "solid waste collection tax: 3.6 percent of the consideration
         swct_consideration(S) = Charge
 
 rule 82.18.010(3)-non-solid-waste "hazardous or toxic waste and material collected primarily for recycling or salvage are not solid waste"
-    disapplies all for wa_solid_waste_collection_tax(S)
+    overrides all
     cites 82.18.010(3) "The term does not include hazardous or toxic waste nor does it include material collected primarily for recycling or salvage."
+    wa_solid_waste_collection_tax(S) = $0
     when
         swct_material_kind(S) = Kind
         Kind = one of (:hazardous_or_toxic, :recycling_or_salvage)
 
 rule 82.18.050-federal "federal government agencies and services under federal contracts are exempt"
-    disapplies all for wa_solid_waste_collection_tax(S)
+    overrides all
     cites 82.18.050 "The solid waste collection taxes imposed in this chapter shall not apply to any agency, division, or branch of the federal government or to services rendered under a contract therewith."
+    wa_solid_waste_collection_tax(S) = $0
     when
         swct_federal_exempt(S)
 
 rule 82.18.060-pyramiding "certified solid waste collection business using another for transfer, storage, processing, or disposal is exempt"
-    disapplies all for wa_solid_waste_collection_tax(S)
+    overrides all
     cites 82.18.060 "the solid waste collection taxes imposed in this chapter shall not apply to any solid waste collection business using the services of another solid waste collection business for the transfer, storage, processing, or disposal of the waste collected during the transaction."
     cites 82.18.060 "To be eligible for this exemption, a person first must be certified by the department of revenue as a solid waste collection business."
+    wa_solid_waste_collection_tax(S) = $0
     when
         swct_inter_collector_transfer(S)
         swct_dor_certified_collector(S)

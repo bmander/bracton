@@ -441,7 +441,6 @@ pub struct Model {
     time: Option<Time>,           // for a group of them: what is still to do at that time
     given: HashMap<Rc<str>, Vec<usize>>, // a term worked out for the arguments given: its rules
     worked_given: HashSet<(Rc<str>, Args)>,
-    in_given: bool,
     pub answers: IndexMap<Key, usize>,
     settled: HashSet<Key>,
     pub contested: IndexMap<Key, Vec<usize>>,
@@ -461,7 +460,7 @@ impl Model {
             warnings: program.warnings.clone(),
             program, as_of, suppose, asked: BTreeSet::new(), tables: IndexMap::new(), insts: vec![],
             indexes: HashMap::new(), now: HashMap::new(), time: None, given: HashMap::new(),
-            worked_given: HashSet::new(), in_given: false,
+            worked_given: HashSet::new(),
             answers: IndexMap::new(), settled: HashSet::new(), contested: IndexMap::new(),
             forced: HashMap::new(), violations: vec![], straddles: HashMap::new(),
         };
@@ -497,7 +496,6 @@ impl Model {
             m.time = None;
             m.given = HashMap::new();
             m.worked_given = HashSet::new();
-            m.in_given = false;
         }
         m
     }
@@ -710,10 +708,13 @@ impl Model {
                 let cell = self.settle(pred, &k, v);
                 table.insert(k, cell);
             }
-            self.tables.insert(pred.clone(), table);
             if program.hybrid.contains(pred) {
+                for k in table.keys() {
+                    self.worked_given.insert((pred.clone(), k.clone()));
+                }
                 self.given.insert(pred.clone(), ordered);
             }
+            self.tables.insert(pred.clone(), table);
         }
         Ok(())
     }
@@ -862,35 +863,30 @@ impl Model {
         let program = self.program.clone();
         let mut found: IndexMap<Args, Vec<InstId>> = IndexMap::new();
         let rules = self.given[pred].clone();
-        let prev = self.in_given;
-        self.in_given = true;
-        let result = (|| -> EResult<()> {
-            for rule in rules {
-                let r = &program.rules[rule];
-                let mut env = Env::default();
-                let mut all = true;
-                for (p, a) in r.key.args.iter().zip(args.iter()) {
-                    if !self.unify(p, a, &mut env)? {
-                        all = false;
-                        break;
-                    }
+        for rule in rules {
+            let r = &program.rules[rule];
+            let mut env = Env::default();
+            let mut all = true;
+            for (p, a) in r.key.args.iter().zip(args.iter()) {
+                if !self.unify(p, a, &mut env)? {
+                    all = false;
+                    break;
                 }
-                if !all {
-                    continue;
-                }
-                self.match_body(&r.body, 0, Step::new(env), &mut |m, step, failed| {
-                    for inst in m.fire_matched(rule, step, failed, &found)? {
-                        if *m.insts[inst].args == *args {
-                            found.entry(args.clone()).or_default().push(inst);
-                        }
-                    }
-                    Ok(false)
-                })?;
             }
-            Ok(())
-        })();
-        self.in_given = prev;
-        result?;
+            if !all {
+                continue;
+            }
+            self.match_body(&r.body, 0, Step::new(env), &mut |m, step, failed| {
+                for inst in m.fire_matched(rule, step, failed, &found)? {
+                    // worked out for these arguments: its key was given, not bound by its body
+                    m.insts[inst].given = true;
+                    if *m.insts[inst].args == *args {
+                        found.entry(args.clone()).or_default().push(inst);
+                    }
+                }
+                Ok(false)
+            })?;
+        }
         if let Some(insts) = found.swap_remove(&args) {
             let cell = self.settle(pred, &args, insts);
             self.tables.get_mut(pred).unwrap().insert(args, cell);
@@ -1099,7 +1095,7 @@ impl Model {
         Ok(self.new_instance(Instance {
             pred: r.key.pred.clone(), args, value, rule: Some(rule), status, premises: step.premises,
             issues: step.issues, reason, env: step.env, due, event: None, defeated_by: None, final_: None,
-            given: self.in_given,
+            given: false,
         }))
     }
 

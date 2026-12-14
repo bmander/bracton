@@ -376,6 +376,7 @@ rule 84.36.383(2)-itemized "itemized qualifying medical/care expenses plus up to
     cites 84.36.383(2)(n) "Rental amounts up to $6,000 per year received from the renting of living space in the person's principal place of residence."
     prop_ex_cdi_itemized_deduction(C, Y) = Med + min($6,000, Rent)
     when
+        prop_ex_current_assessed_value(C, Y) = _
         prop_ex_itemized_medical(C, Y) = Med
         prop_ex_residential_rent_received(C, Y) = Rent
 

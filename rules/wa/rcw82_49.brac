@@ -103,7 +103,7 @@ term vessel_fair_market_value(Vessel) = Amount
     "fair market value of the vessel determined under RCW 82.49.040 and 82.49.050"
     cites 82.49.040
     cites 82.49.050
-term wa_watercraft_excise_tax(Vessel) = Amount otherwise $0
+term wa_watercraft_excise_tax(Vessel) = Amount
     "annual Washington watercraft excise tax payable under chapter 82.49 RCW"
     cites 82.49.010(1)
 term vessel_derelict_account_deposit(Vessel) = Amount otherwise $0
@@ -152,15 +152,17 @@ rule 82.49.010(1)-tax "annual watercraft excise tax: greater of 0.5 percent of f
         vessel_fair_market_value(V) = Fmv
 
 rule 82.49.020(3)-length "vessels under 16 feet in overall length are exempt"
-    disapplies all for wa_watercraft_excise_tax(V)
+    overrides all
     cites 82.49.020(3) "Vessels under sixteen feet in overall length;"
+    wa_watercraft_excise_tax(V) = $0
     when
         vessel_length_feet(V) = Len
         Len < 16
 
 rule 82.49.020-enumerated "vessel falling under an enumerated RCW 82.49.020 exemption is exempt"
-    disapplies all for wa_watercraft_excise_tax(V)
+    overrides all
     cites 82.49.020 "The following are exempt from the tax imposed under this chapter:"
+    wa_watercraft_excise_tax(V) = $0
     when
         vessel_exemption(V) = _
 
