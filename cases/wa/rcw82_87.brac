@@ -67,7 +67,7 @@ expect wa_capital_gains_tax(fay, 2025) = $14,440
 # but within the 2024 adjusted amount (RCW 82.87.070(2)(d)(ii), (2)(f)(ii)(B)(I), (2)(d)(iii))
 
 # 35% family-owned and 75% by two families; held 6 years; never participated, but sold to his
-# daughter; revenue $10,600,000 <= $10,800,000; 95% of the interest transferred
+# daughter; revenue exactly at the $10,790,000 cap; 95% of the interest transferred
 # $1,500,000 - $270,000 - $900,000 = $330,000 * 7% = $23,100
 event wa_individual_82_87(gus) on 2025-04-15 attested by gus
 event federal_net_ltcg(gus, 2024) = $1,500,000 on 2025-04-15 attested by gus
@@ -77,7 +77,7 @@ event cg_business_family_share(gus, 2024, mill) = 35% on 2025-04-15 attested by 
 event cg_business_two_families_share(gus, 2024, mill) = 75% on 2025-04-15 attested by gus
 event cg_business_years_held(gus, 2024, mill) = 6 on 2025-04-15 attested by gus
 event cg_business_sold_to_family(gus, 2024, mill) on 2025-04-15 attested by gus
-event cg_business_gross_revenue(gus, 2024, mill) = $10,600,000 on 2025-04-15 attested by gus
+event cg_business_gross_revenue(gus, 2024, mill) = $10,790,000 on 2025-04-15 attested by gus
 expect cg_qfosb_revenue_within_limit(gus, 2024, mill)
 expect cg_qfosb_deduction(gus, 2024, mill) = $900,000
 expect washington_capital_gains(gus, 2024) = $330,000
@@ -85,7 +85,7 @@ expect wa_capital_gains_tax(gus, 2024) = $23,100
 
 # ---- Three-family ownership at every threshold exactly (RCW 82.87.070(2)(f)(ii)(B)(II), (2)(g))
 
-# 30% family, 90% three families, 5 years held, 5 of 10 participated, 90% sold, $10,000,000 revenue
+# 30% family, 90% three families, 5 years held, 5 of 10 participated, 90% sold, revenue exactly at the $11,578,000 cap
 # $700,000 - $290,000 - $300,000 = $110,000 * 7% = $7,700
 event wa_individual_82_87(quinn) on 2027-04-15 attested by quinn
 event federal_net_ltcg(quinn, 2026) = $700,000 on 2027-04-15 attested by quinn
@@ -95,7 +95,7 @@ event cg_business_family_share(quinn, 2026, cannery) = 30% on 2027-04-15 atteste
 event cg_business_three_families_share(quinn, 2026, cannery) = 90% on 2027-04-15 attested by quinn
 event cg_business_years_held(quinn, 2026, cannery) = 5 on 2027-04-15 attested by quinn
 event cg_business_years_participated(quinn, 2026, cannery) = 5 on 2027-04-15 attested by quinn
-event cg_business_gross_revenue(quinn, 2026, cannery) = $10,000,000 on 2027-04-15 attested by quinn
+event cg_business_gross_revenue(quinn, 2026, cannery) = $11,578,000 on 2027-04-15 attested by quinn
 expect cg_qfosb_deduction(quinn, 2026, cannery) = $300,000
 expect wa_capital_gains_tax(quinn, 2026) = $7,700
 
@@ -130,7 +130,9 @@ expect no cg_qualifying_interest(rob, 2026, garage)
 expect no cg_qfosb_deduction(rob, 2026, garage)
 expect wa_capital_gains_tax(rob, 2026) = $21,700
 
-# ---- Revenue over $10,000,000 in 2025: the adjusted amount is not encoded, so the result waits on it
+# ---- Revenue over $10,000,000 but within the 2025 adjusted cap
+
+# $1,000,000 - $278,000 - $500,000 = $222,000 * 7% = $15,540
 
 event wa_individual_82_87(hal) on 2026-04-15 attested by hal
 event federal_net_ltcg(hal, 2025) = $1,000,000 on 2026-04-15 attested by hal
@@ -140,7 +142,19 @@ event cg_business_family_share(hal, 2025, foundry) = 100% on 2026-04-15 attested
 event cg_business_years_held(hal, 2025, foundry) = 10 on 2026-04-15 attested by hal
 event cg_business_years_participated(hal, 2025, foundry) = 10 on 2026-04-15 attested by hal
 event cg_business_gross_revenue(hal, 2025, foundry) = $10,600,000 on 2026-04-15 attested by hal
-expect undecided wa_capital_gains_tax(hal, 2025) because "worldwide gross revenue amount"
+expect cg_qfosb_revenue_within_limit(hal, 2025, foundry)
+expect cg_qfosb_deduction(hal, 2025, foundry) = $500,000
+expect washington_capital_gains(hal, 2025) = $222,000
+expect wa_capital_gains_tax(hal, 2025) = $15,540
+
+# A dollar over the published cap fails the revenue test. The 2024 case also
+# distinguishes the published cap from the former $10,800,000 row.
+event cg_business_gross_revenue(over_cap, 2024, mill) = $10,790,001 on 2025-04-15 attested by over_cap
+expect no cg_qfosb_revenue_within_limit(over_cap, 2024, mill)
+event cg_business_gross_revenue(over_cap, 2025, mill) = $11,095,001 on 2026-04-15 attested by over_cap
+expect no cg_qfosb_revenue_within_limit(over_cap, 2025, mill)
+event cg_business_gross_revenue(over_cap, 2026, mill) = $11,578,001 on 2027-04-15 attested by over_cap
+expect no cg_qfosb_revenue_within_limit(over_cap, 2026, mill)
 
 # ---- The $1,000,000 surtax threshold (RCW 82.87.040(1)(b))
 
