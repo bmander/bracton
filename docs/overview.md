@@ -97,11 +97,14 @@ ledger, where nothing is a variable, a bare name is a symbol. Case means nothing
 written only once is refused, names that mix scripts or look like other names are warned of, and
 characters that reorder displayed text are refused.
 
-A table may say where its law stops (`otherwise unencoded`: no row is a gap, not silence), and
-have rows for any value of an argument (`row 2026 _ 2.25`). A column may hold ranges (`rate(from
-Day) = R`, `row ..2024-06-30 0.2%`), and a column of dates may be read for a month, a quarter or a
-year: where the rate changes within it, that is a gap that names the day. A fact or term may say
-what it is when nothing says otherwise (`otherwise 12`). Premises take `sum`, `min`, `max`,
+A table may say where its law stops (`otherwise unencoded`: no row is a gap, not silence), have
+rows for any value of an argument (`row 2026 _ 2.25`), and put a column of choices in its pattern
+line (`share(one of (1, 2, 3), from Year) = Share`) so each row fills one value cell per choice. A
+column may hold ranges (`rate(from Day) = R`, `row ..2024-06-30 0.2%`), and a column of dates may
+be read for a month, a quarter or a year: where the rate changes within it, that is a gap that
+names the day. A fact or term may say what it is when nothing says otherwise (`otherwise 12`), and
+a term whose concluding rules are all taken out by `disapplies` (or `disapplies all for ...`)
+resolves to that `otherwise` value. Premises take `sum`, `min`, `max`,
 `count` and `latest … by` of what matches, and `marginal of rate(Over) by Over at X` applies each
 rate to its slice of `X`, as tax brackets do. A judgment may be answered with an amount, not only yes
 or no: "the fair value of board and lodging". A term declared `over` an argument may rest on itself
@@ -169,13 +172,14 @@ A rule can go further and quote the words it encodes: `cites "6.2 percent of the
 debts"` for words in another document, `cites USC26@2014 45P(b)(3)(A)` in another edition. A
 table's row can end with `cites 3121(a)(2)(B)`. The address of a cite opens the published page at
 those words. So far `rules/fica.brac`, `rules/fit.brac`, `rules/title26/` and `rules/wa/` cite.
-A fact, term, stub or judgment cites as well, naming the place (`cites USC26 2053(a)(4)`), and a
-fact `defined in` law not encoded yet names its places the same way: `defined in 101(d), CFR26
-1.101-4`. Washington's rules cite the sections of the Internal Revenue Code their words rest on, 44
-of them, as `cites USC26 166` beside `cites 82.04.4284(1) "bad debts, as that term is used in 26
-U.S.C. Sec. 166"`. A gloss says what a thing is, and its `cites` lines say where: the 680
-citations that ended glosses in parentheses are 880 `cites` lines now, a list of siblings or a
-range written a place at a time, and `bracton check` lists a gloss that still ends with one.
+A fact, term, stub, judgment, or choice in `one of (...)` cites as well, naming the place
+(`cites USC26 2053(a)(4)`), and a fact `defined in` law not encoded yet names its places the same
+way: `defined in 101(d), CFR26 1.101-4`. Washington's rules cite the sections of the Internal Revenue
+Code their words rest on, 44 of them, as `cites USC26 166` beside `cites 82.04.4284(1) "bad debts,
+as that term is used in 26 U.S.C. Sec. 166"`. A gloss says what a thing is, and its `cites` lines
+say where: the 680 citations that ended glosses in parentheses are 880 `cites` lines now, a list of
+siblings or a range written a place at a time, and `bracton check` lists a gloss that still ends
+with one.
 
 `documents/USC26/2024/` and `documents/RCW/2026/` keep the text of each section the rules cite,
 a paragraph at a time, each with the subdivision it is in: written from the printed code by

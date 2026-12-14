@@ -325,6 +325,7 @@ pub struct Rule {
     pub head: Option<Atom>, // None: the rule only takes another rule out of play
     pub key: Atom,          // what it speaks about
     pub targets: Vec<Rc<str>>,
+    pub overrides_all: bool,
     pub body: Vec<Premise>,
     pub due: Option<Expr>,
     pub periods: Vec<(Option<Date>, Option<Date>)>,
@@ -423,7 +424,7 @@ impl Contradiction {
     pub fn as_rule(&self) -> Rule {
         Rule {
             label: self.label.clone(), gloss: self.gloss.clone(), head: None, key: nothing(), targets: vec![],
-            body: self.body.clone(), due: None, periods: vec![], at: None, waivable: false,
+            overrides_all: false, body: self.body.clone(), due: None, periods: vec![], at: None, waivable: false,
             ruleset: self.ruleset, where_: self.where_.clone(), source: self.source.clone(), cites: self.cites.clone(),
         }
     }
@@ -520,6 +521,7 @@ pub struct Program {
     pub order: Vec<Rc<str>>,
     pub groups: IndexMap<Rc<str>, Vec<Rc<str>>>,
     pub demand: BTreeSet<Rc<str>>,
+    pub hybrid: BTreeSet<Rc<str>>,
     pub warnings: Vec<Said>,
     pub units: IndexMap<String, Unit>,
     pub gap_tables: IndexMap<Rc<str>, String>,
@@ -627,8 +629,13 @@ impl Program {
     /// Every cite: of rules, contradictions and declarations, and each place a fact is defined in.
     pub fn all_cites(&self) -> impl Iterator<Item = &Cite> {
         let decls = self.terms.values().chain(self.facts.values()).chain(self.judgments.values());
+        let decl_types = self.terms.values().chain(self.facts.values()).chain(self.judgments.values())
+            .flat_map(|d| d.types.iter().filter_map(|t| t.as_ref()).chain(d.value_type.iter()));
+        let type_cites = self.sources.iter().flat_map(|s| s.types.values()).chain(decl_types)
+            .flat_map(|t| t.cites.iter().flatten());
         self.rules.iter().flat_map(|r| &r.cites).chain(self.contradictions.iter().flat_map(|c| &c.cites))
             .chain(decls.flat_map(|d| d.cites.iter().chain(&d.defined_at)))
+            .chain(type_cites)
     }
 
     /// Each cite of the main file checked against the text the project keeps of the place it
@@ -720,8 +727,71 @@ pub fn units_now() -> IndexMap<String, Unit> {
 pub struct Tokens {
     pub where_: Where,
     pub items: Vec<(&'static str, String)>,
+    pub places: Vec<Where>,
     pub pos: usize,
     pub ground: bool,
+}
+
+/// After `cites`, scan the raw cite text until `,`, an unmatched `)`, another `cites`, or the end
+/// of the line (outside quotes and balanced parentheses).
+fn scan_cite_clause(text: &str, start: usize) -> (String, usize) {
+    let mut i = start;
+    while i < text.len() {
+        let c = text[i..].chars().next().unwrap();
+        if text::is_space(c) {
+            i += c.len_utf8();
+        } else {
+            break;
+        }
+    }
+    let body_start = i;
+    let mut quoted = false;
+    let mut depth = 0usize;
+    let edge = |x: Option<char>| x.map(|c| is_word_char(c) || c == '-').unwrap_or(false);
+    while i < text.len() {
+        let c = text[i..].chars().next().unwrap();
+        if quoted {
+            if c == '"' {
+                if text[i + 1..].starts_with('"') {
+                    i += 2;
+                    continue;
+                }
+                quoted = false;
+            }
+            i += c.len_utf8();
+            continue;
+        }
+        if c == '"' {
+            quoted = true;
+            i += 1;
+            continue;
+        }
+        if c == '(' {
+            depth += 1;
+            i += 1;
+            continue;
+        }
+        if c == ')' {
+            if depth == 0 {
+                break;
+            }
+            depth -= 1;
+            i += 1;
+            continue;
+        }
+        if c == ',' && depth == 0 {
+            break;
+        }
+        if depth == 0 && text[i..].starts_with("cites") {
+            let before = text[..i].chars().next_back();
+            let after = text[i + 5..].chars().next();
+            if !edge(before) && !edge(after) {
+                break;
+            }
+        }
+        i += c.len_utf8();
+    }
+    (text::strip(&text[body_start..i]).to_string(), i)
 }
 
 fn is_d(c: u8) -> bool {
@@ -864,6 +934,14 @@ impl Tokens {
                 let start = if sym { i + 1 } else { i };
                 let end = names::scan_name(text, start);
                 let name = names::normal(&text[start..end]);
+                let prev_kind = items.last().map(|x: &(&'static str, String)| x.0);
+                if !sym && !ground && name == "cites" && !text[end..].starts_with('(')
+                    && matches!(prev_kind, None | Some("sym" | "str" | "cite")) {
+                    let (raw, after) = scan_cite_clause(text, end);
+                    items.push(("cite", raw));
+                    i = after;
+                    continue;
+                }
                 seen_at(&name, place);
                 items.push((if sym { "sym" } else { "name" }, name));
                 i = end;
@@ -899,7 +977,12 @@ impl Tokens {
             }
             i += len;
         }
-        Ok(Tokens { where_: place.clone(), items, pos: 0, ground })
+        let places = vec![place.clone(); items.len()];
+        Ok(Tokens { where_: place.clone(), items, places, pos: 0, ground })
+    }
+
+    pub fn here(&self) -> &Where {
+        self.places.get(self.pos).or_else(|| self.places.last()).unwrap_or(&self.where_)
     }
 
     pub fn peek(&self) -> (&'static str, &str) {
@@ -953,7 +1036,7 @@ impl Tokens {
     }
 
     pub fn error(&self, message: impl Into<String>) -> LangError {
-        LangError::at(&self.where_, message)
+        LangError::at(self.here(), message)
     }
 
     pub fn expect(&mut self, text: &str) -> LResult<()> {
@@ -1580,11 +1663,25 @@ fn partition_space(text: &str) -> (&str, &str) {
 }
 
 fn joined(block: &[Line], skip_first_word: bool, ground: bool) -> LResult<Tokens> {
-    let mut texts: Vec<&str> = block.iter().map(|l| l.text.as_str()).collect();
-    if skip_first_word {
-        texts[0] = rest(texts[0]);
+    let mut items = vec![];
+    let mut places = vec![];
+    for (k, line) in block.iter().enumerate() {
+        let text = if k == 0 && skip_first_word { rest(&line.text) } else { line.text.as_str() };
+        let t = Tokens::new(text, &line.where_, ground)?;
+        items.extend(t.items);
+        places.extend(t.places);
     }
-    Tokens::new(&texts.join(" "), &block[0].where_, ground)
+    Ok(Tokens { where_: block[0].where_.clone(), items, places, pos: 0, ground })
+}
+
+fn stamp_type_cites(ty: &mut Type, index: usize) {
+    for group in &mut ty.cites {
+        for c in group {
+            if c.ruleset == usize::MAX {
+                c.ruleset = index;
+            }
+        }
+    }
 }
 
 fn parse_header(block: &[Line], path: &Path) -> LResult<Source> {
@@ -1696,13 +1793,14 @@ fn parse_declared(t: &mut Tokens, source: &Source, valued: bool) -> LResult<Decl
     Ok((Atom { pred: pred.into(), args: args.into_iter().map(Expr::Var).collect(), value }, types, value_type))
 }
 
-fn parse_types(block: &[Line], source: &mut Source) -> LResult<()> {
+fn parse_types(block: &[Line], index: usize, source: &mut Source) -> LResult<()> {
     let mut t = joined(block, true, false)?;
     loop {
         let (name, typ) = parse_typed_name(&mut t, true)?;
-        let Some(typ) = typ else {
+        let Some(mut typ) = typ else {
             return Err(t.error(format!("expected ':' and a type after {}", name)));
         };
+        stamp_type_cites(&mut typ, index);
         if source.types.contains_key(&*name) {
             return Err(t.error(format!("{} is given a type twice", name)));
         }
@@ -1716,14 +1814,38 @@ fn parse_types(block: &[Line], source: &mut Source) -> LResult<()> {
 
 /// A declaration's first line, and any after it that do not start one of its clauses.
 fn head_lines(block: &[Line], clauses: &[&str]) -> LResult<Tokens> {
-    let mut texts = vec![rest(&block[0].text)];
+    let mut end = 1;
+    let mut depth = 0i32;
+    let count = |text: &str, depth: &mut i32| {
+        let mut quoted = false;
+        let mut chars = text.chars().peekable();
+        while let Some(c) = chars.next() {
+            if quoted {
+                if c == '"' {
+                    if chars.peek() == Some(&'"') {
+                        chars.next();
+                    } else {
+                        quoted = false;
+                    }
+                }
+            } else if c == '"' {
+                quoted = true;
+            } else if c == '(' {
+                *depth += 1;
+            } else if c == ')' {
+                *depth -= 1;
+            }
+        }
+    };
+    count(&block[0].text, &mut depth);
     for line in &block[1..] {
-        if clauses.contains(&word(&line.text)) {
+        if depth <= 0 && clauses.contains(&word(&line.text)) {
             break;
         }
-        texts.push(&line.text);
+        count(&line.text, &mut depth);
+        end += 1;
     }
-    Tokens::new(&texts.join(" "), &block[0].where_, false)
+    joined(&block[..end], true, false)
 }
 
 /// An argument that names who may attest or answer is a party.
@@ -2037,8 +2159,32 @@ fn is_http(text: &str) -> bool {
 fn declared_cites(block: &[Line], index: usize) -> LResult<(Vec<Line>, Vec<Cite>)> {
     let mut lines = vec![block[0].clone()];
     let mut cites = vec![];
+    let mut depth = 0i32;
+    let count = |text: &str, depth: &mut i32| {
+        let mut quoted = false;
+        let mut chars = text.chars().peekable();
+        while let Some(c) = chars.next() {
+            if quoted {
+                if c == '"' {
+                    if chars.peek() == Some(&'"') {
+                        chars.next();
+                    } else {
+                        quoted = false;
+                    }
+                }
+            } else if c == '"' {
+                quoted = true;
+            } else if c == '(' {
+                *depth += 1;
+            } else if c == ')' {
+                *depth -= 1;
+            }
+        }
+    };
+    count(&block[0].text, &mut depth);
     for line in &block[1..] {
-        if word(&line.text) != "cites" {
+        if depth > 0 || word(&line.text) != "cites" {
+            count(&line.text, &mut depth);
             lines.push(line.clone());
             continue;
         }
@@ -2054,7 +2200,7 @@ fn declared_cites(block: &[Line], index: usize) -> LResult<(Vec<Line>, Vec<Cite>
 
 /// cites [DOCUMENT] [PLACE] ["WORDS"]: the words are in the place, or in the place the label
 /// names. A place alone is read as the file's labels are; a word with an @ is a document alone.
-fn parse_cite(text: &str, own: &str, source: usize, place_: &Where) -> LResult<Cite> {
+pub(crate) fn parse_cite(text: &str, own: &str, source: usize, place_: &Where) -> LResult<Cite> {
     let mut bare: Vec<String> = vec![];
     let mut text = text;
     while !text.is_empty() && !text.starts_with('"') && bare.len() < 2 {
@@ -2176,6 +2322,7 @@ fn parse_rule(block: &[Line], index: usize, program: &mut Program) -> LResult<()
     let (mut head, mut key, mut due, mut at): (Option<Atom>, Option<Atom>, Option<Expr>, Option<Expr>) =
         (None, None, None, None);
     let mut targets: Vec<Rc<str>> = vec![];
+    let mut overrides_all = false;
     let mut body: Vec<Premise> = signatures(source);
     let mut periods = vec![];
     let (mut waivable, mut in_body) = (false, false);
@@ -2198,8 +2345,16 @@ fn parse_rule(block: &[Line], index: usize, program: &mut Program) -> LResult<()
             in_body = true;
             under = line.indent;
         } else if kw == "overrides" {
-            for x in text::split(rest(&line.text)) {
-                targets.push(qualify(&names::normal(x), source));
+            let words = text::split(rest(&line.text));
+            if words == ["all"] {
+                overrides_all = true;
+            } else {
+                if words.contains(&"all") {
+                    return Err(LangError::at(&line.where_, "write `overrides all` on its own, or name the rules it overrides"));
+                }
+                for x in words {
+                    targets.push(qualify(&names::normal(x), source));
+                }
             }
         } else if kw == "waivable" {
             waivable = true;
@@ -2209,11 +2364,15 @@ fn parse_rule(block: &[Line], index: usize, program: &mut Program) -> LResult<()
             cited = parse_source(line)?;
         } else if kw == "disapplies" {
             let (label_text, tail) = partition_space(rest(&line.text));
-            targets.push(qualify(&names::normal(label_text), source));
             let mut t = Tokens::new(tail, &line.where_, false)?;
             t.expect("for")?;
             key = Some(parse_atom(&mut t)?);
             t.end()?;
+            if label_text == "all" {
+                overrides_all = true;
+            } else {
+                targets.push(qualify(&names::normal(label_text), source));
+            }
         } else if kw == "from" || kw == "until" {
             // in force:  from DATE [until DATE] [at WHEN]
             let mut t = Tokens::new(&line.text, &line.where_, false)?;
@@ -2246,14 +2405,14 @@ fn parse_rule(block: &[Line], index: usize, program: &mut Program) -> LResult<()
     let Some(key) = key else {
         return Err(LangError::at(&place, format!("rule {} concludes nothing", label)));
     };
-    if head.is_none() && targets.is_empty() {
+    if head.is_none() && targets.is_empty() && !overrides_all {
         return Err(LangError::at(&place, format!("rule {} concludes nothing", label)));
     }
     if &*key.pred == "owes" && head.is_some() && due.is_none() {
         return Err(LangError::at(&place, "an obligation needs a due date"));
     }
     program.rules.push(Rule {
-        label: qualified, gloss, head, key, targets, body, due, periods, at, waivable, ruleset: index,
+        label: qualified, gloss, head, key, targets, overrides_all, body, due, periods, at, waivable, ruleset: index,
         where_: place, source: cited, cites,
     });
     Ok(())
@@ -2365,30 +2524,80 @@ fn parse_table(block: &[Line], index: usize, program: &mut Program) -> LResult<(
     if block.len() < 2 {
         return Err(LangError::at(&place, "a table needs a line saying what its rows mean"));
     }
-    // a column of ranges: `from Col`, each row from its value on, or `above Col`, each above it
-    static RANGE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let range_re = RANGE.get_or_init(|| Regex::new(r"(?:^|[(,\s])(from|above)\s+([\p{L}_][\p{L}\p{N}_]*)").unwrap());
-    let pattern_text = block[1].text.clone();
-    let head_part = pattern_text.split('=').next().unwrap_or("");
-    let found: Vec<(String, String)> = range_re.captures_iter(head_part).map(|c| (c[1].to_string(), c[2].to_string())).collect();
-    if found.len() > 1 {
-        return Err(LangError::at(&block[1].where_, "a table has one column of ranges"));
+    // Pattern line: pred(arg1, ...) [= Val], with at most one `from`/`above Col` range column
+    // and at most one `one of (v1, v2, ...)` column whose choices each take a value cell per row.
+    let mut t = Tokens::new(&block[1].text, &block[1].where_, false)?;
+    let pred = t.expect_kind("name")?;
+    if reserved(&pred) {
+        return Err(t.error(format!("{} is a word of the language, not a predicate", pred)));
     }
-    let range: Option<(bool, Rc<str>)> = found.first().map(|(w, n)| (w == "above", Rc::from(names::normal(n).as_str())));
-    let pattern_text = if found.is_empty() {
-        pattern_text
-    } else {
-        let cleaned = range_re.replace(head_part, |c: &regex::Captures| {
-            let whole = c.get(0).unwrap();
-            c[0][..c.get(1).unwrap().start() - whole.start()].to_string() + &c[2]
-        }).trim_end().to_string();
-        format!("{}{}", cleaned, &pattern_text[head_part.trim_end().len()..])
-    };
-    let mut t = Tokens::new(&pattern_text, &block[1].where_, false)?;
-    let meaning = parse_valued_atom(&mut t)?;
+    t.expect("(")?;
+    let mut meaning_args: Vec<Expr> = vec![];
+    let mut range: Option<(bool, Rc<str>)> = None;
+    let mut pivot: Option<(usize, Vec<Value>)> = None;
+    if !t.at(&[")"]) {
+        loop {
+            if t.peek() == ("name", "one") && t.peek_at(1) == ("name", "of") {
+                if pivot.is_some() {
+                    return Err(LangError::at(&block[1].where_, "a table has at most one column of choices"));
+                }
+                t.next();
+                t.expect("of")?;
+                t.expect("(")?;
+                let mut choices: Vec<Value> = vec![];
+                if !t.at(&[")"]) {
+                    loop {
+                        let e = parse_expr(&mut t)?;
+                        let v = ground_term(&e, &block[1].where_)?;
+                        if choices.contains(&v) {
+                            return Err(LangError::at(&block[1].where_, "a choice is named twice"));
+                        }
+                        choices.push(v);
+                        if !t.accept(",") {
+                            break;
+                        }
+                    }
+                }
+                t.expect(")")?;
+                if choices.len() < 2 {
+                    return Err(LangError::at(&block[1].where_, "one of (...) needs at least two choices"));
+                }
+                pivot = Some((meaning_args.len(), choices));
+                meaning_args.push(Expr::Lit(Value::Any));
+            } else if t.at(&["from", "above"]) {
+                let above = t.next().1 == "above";
+                if range.is_some() {
+                    return Err(LangError::at(&block[1].where_, "a table has one column of ranges"));
+                }
+                let col = t.expect_kind("name")?;
+                if reserved(&col) || col == "_" {
+                    return Err(t.error(format!("expected a column name, found {}", text::repr(&col))));
+                }
+                let name: Rc<str> = col.into();
+                range = Some((above, name.clone()));
+                meaning_args.push(Expr::Var(name));
+            } else {
+                meaning_args.push(parse_expr(&mut t)?);
+            }
+            if !t.accept(",") {
+                break;
+            }
+        }
+    }
+    t.expect(")")?;
+    let meaning_value = if t.accept("=") { parse_expr(&mut t)? } else { Expr::Implicit };
     t.end()?;
+    let meaning = Atom { pred: pred.into(), args: meaning_args, value: meaning_value };
+    if pivot.is_some() && !matches!(meaning.value, Expr::Var(_)) {
+        return Err(LangError::at(&block[1].where_, "a table with a column of choices needs a value column, such as `= V`"));
+    }
     let columns: Vec<Rc<str>> = meaning.args.iter().chain([&meaning.value])
         .filter_map(|x| x.var_name().cloned()).collect();
+    let key_cols = if matches!(meaning.value, Expr::Var(_)) { columns.len() - 1 } else { columns.len() };
+    let expected_cells = match &pivot {
+        Some((_, choices)) => key_cols + choices.len(),
+        None => columns.len(),
+    };
     // the column of ranges: its place among the cells, and among the arguments
     let range_col: Option<(usize, usize, bool)> = match &range {
         None => None,
@@ -2438,7 +2647,8 @@ fn parse_table(block: &[Line], index: usize, program: &mut Program) -> LResult<(
         let mut values = vec![];
         let mut end: Option<Value> = None;
         while t.peek_kind() != "end" {
-            if values.len() + 1 == columns.len() && matches!(meaning.value, Expr::Var(_)) && t.accept("unencoded") {
+            let in_value_cell = matches!(meaning.value, Expr::Var(_)) && values.len() >= key_cols;
+            if in_value_cell && t.accept("unencoded") {
                 values.push(Expr::Unencoded); // the value for these is law not encoded yet
                 continue;
             }
@@ -2472,40 +2682,61 @@ fn parse_table(block: &[Line], index: usize, program: &mut Program) -> LResult<(
             }
             values.push(if cell.is_wild() { Expr::Lit(Value::Any) } else { Expr::Lit(ground_term(&cell, &line.where_)?) });
         }
-        if values.len() != columns.len() {
-            return Err(LangError::at(&line.where_, format!("{} value(s) for {} column(s)", values.len(), columns.len())));
+        if values.len() != expected_cells {
+            return Err(LangError::at(&line.where_, format!("{} value(s) for {} column(s)", values.len(), expected_cells)));
         }
-        let fill = |x: &Expr| -> LResult<Expr> {
+        let fill_key = |x: &Expr| -> LResult<Expr> {
             match x {
                 Expr::Var(n) => Ok(values[columns.iter().position(|c| c == n).unwrap()].clone()),
                 Expr::Unencoded => Ok(Expr::Unencoded),
                 other => Ok(Expr::Lit(ground_term(other, &line.where_)?)),
             }
         };
-        let args: Vec<Expr> = meaning.args.iter().map(fill).collect::<LResult<_>>()?;
-        let value = fill(&meaning.value)?;
-        if value == Expr::Lit(Value::Any) {
-            return Err(LangError::at(&line.where_, "_ stands for any value of an argument, not of the value"));
+        let mut entries: Vec<(Vec<Expr>, Expr)> = vec![];
+        match &pivot {
+            None => {
+                let args: Vec<Expr> = meaning.args.iter().map(fill_key).collect::<LResult<_>>()?;
+                let value = fill_key(&meaning.value)?;
+                entries.push((args, value));
+            }
+            Some((pivot_arg, choices)) => {
+                for (k, choice) in choices.iter().enumerate() {
+                    let mut args = Vec::with_capacity(meaning.args.len());
+                    for (j, a) in meaning.args.iter().enumerate() {
+                        if j == *pivot_arg {
+                            args.push(Expr::Lit(choice.clone()));
+                        } else {
+                            args.push(fill_key(a)?);
+                        }
+                    }
+                    entries.push((args, values[key_cols + k].clone()));
+                }
+            }
         }
-        if let Some((_, w)) = seen.iter().find(|(a, _)| *a == args) {
-            return Err(LangError::at(&line.where_, format!("the same row as {}", w)));
-        }
-        seen.push((args.clone(), line.where_.clone()));
-        if let Some((_, a, _)) = range_col {
-            let mut others = args.clone();
-            let Expr::Lit(start) = others.remove(a) else { unreachable!() };
-            let start = if start.is_any() { None } else { Some(start) };
-            ranged.push((program.rules.len(), others, start, end.clone(), line.where_.clone()));
-        }
-        let head = Atom { pred: meaning.pred.clone(), args: args.clone(), value };
         let mut all = whole.clone();
         all.extend(cites);
-        program.rules.push(Rule {
-            label: format!("{}/{}", source_name, label).into(), gloss: gloss.clone(),
-            key: Atom { pred: meaning.pred.clone(), args, value: Expr::Implicit }, head: Some(head),
-            targets: vec![], body: sigs.clone(), due: None, periods: vec![], at: None, waivable: false,
-            ruleset: index, where_: line.where_.clone(), source: String::new(), cites: all,
-        });
+        for (args, value) in entries {
+            if value == Expr::Lit(Value::Any) {
+                return Err(LangError::at(&line.where_, "_ stands for any value of an argument, not of the value"));
+            }
+            if let Some((_, w)) = seen.iter().find(|(a, _)| *a == args) {
+                return Err(LangError::at(&line.where_, format!("the same row as {}", w)));
+            }
+            seen.push((args.clone(), line.where_.clone()));
+            if let Some((_, a, _)) = range_col {
+                let mut others = args.clone();
+                let Expr::Lit(start) = others.remove(a) else { unreachable!() };
+                let start = if start.is_any() { None } else { Some(start) };
+                ranged.push((program.rules.len(), others, start, end.clone(), line.where_.clone()));
+            }
+            let head = Atom { pred: meaning.pred.clone(), args: args.clone(), value };
+            program.rules.push(Rule {
+                label: format!("{}/{}", source_name, label).into(), gloss: gloss.clone(),
+                key: Atom { pred: meaning.pred.clone(), args, value: Expr::Implicit }, head: Some(head),
+                targets: vec![], overrides_all: false, body: sigs.clone(), due: None, periods: vec![], at: None,
+                waivable: false, ruleset: index, where_: line.where_.clone(), source: String::new(), cites: all.clone(),
+            });
+        }
     }
     if let Some((_, col, above)) = range_col {
         let ranges = program.ranges.entry(meaning.pred.clone()).or_insert_with(|| Ranges { col, above, ..Default::default() });
@@ -2943,7 +3174,7 @@ fn parse_block(kind: &str, block: Vec<Line>, index: usize, program: &mut Program
         "document" => parse_document(&block, index, program),
         "types" => {
             let mut source = program.sources[index].clone();
-            parse_types(&block, &mut source)?;
+            parse_types(&block, index, &mut source)?;
             program.sources[index] = source;
             Ok(())
         }
@@ -2965,6 +3196,9 @@ fn parse_block(kind: &str, block: Vec<Line>, index: usize, program: &mut Program
                 decl.cites = cites;
                 for c in &mut decl.defined_at {
                     c.ruleset = index; // its places are read as the file's are
+                }
+                for ty in decl.types.iter_mut().flatten().chain(decl.value_type.iter_mut()) {
+                    stamp_type_cites(ty, index);
                 }
             }
             Ok(())

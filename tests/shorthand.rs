@@ -276,3 +276,228 @@ fn marginal_by_rules() {
         proof(&mut m, "tax", &[s("a"), int(2026)]);
     })
 }
+
+// ---------------------------------------------------------------- overrides all / disapplies all + otherwise
+
+#[test]
+fn overrides_all_and_disapplies_all_with_otherwise() {
+    deep(|| {
+        let f = Files::new();
+        let rules = concat!(
+            "fact sale(P) = A\n    attested by P\n",
+            "fact kind(P) = K\n    attested by P\n",
+            "fact gov(P)\n    attested by P\n",
+            "fact recycle(P)\n    attested by P\n",
+            "fact clawback(P)\n    attested by P\n",
+            "term tax(P) = A otherwise $0\n",
+            "rule standard \"3% on general sales\"\n    tax(P) = cents(A * 3%)\n    when\n        sale(P) = A\n        kind(P) = :general\n",
+            "rule luxury \"10% on luxury sales\"\n    tax(P) = cents(A * 10%)\n    when\n        sale(P) = A\n        kind(P) = :luxury\n",
+            "rule exempt-gov \"government sales are exempt\"\n    overrides all\n    tax(P) = $0\n    when\n        gov(P)\n",
+            "rule exempt-recycle \"recycling sales are exempt\"\n    overrides all\n    tax(P) = $0\n    when\n        recycle(P)\n",
+            "rule clawback-override \"clawback overrides the recycling exemption\"\n    overrides exempt-recycle\n    tax(P) = cents(A * 5%)\n    when\n        sale(P) = A\n        recycle(P)\n        clawback(P)\n",
+            // Separate term using `disapplies all for` + `otherwise $0`
+            "term fee(P) = A otherwise $0\n",
+            "rule fee-a\n    fee(P) = $10\n    when\n        sale(P) = _\n        kind(P) = :general\n",
+            "rule fee-b\n    fee(P) = $25\n    when\n        sale(P) = _\n        kind(P) = :luxury\n",
+            "rule fee-waived \"government is exempt from fees\"\n    disapplies all for fee(P)\n    when\n        gov(P)\n",
+        );
+        let events = concat!(
+            "event sale(a) = $100 on 2026-01-01 attested by a\nevent kind(a) = :luxury on 2026-01-01 attested by a\n",
+            "event sale(b) = $100 on 2026-01-01 attested by b\nevent kind(b) = :luxury on 2026-01-01 attested by b\n",
+            "event gov(b) on 2026-01-01 attested by b\nevent recycle(b) on 2026-01-01 attested by b\n",
+            "event sale(c) = $100 on 2026-01-01 attested by c\nevent kind(c) = :general on 2026-01-01 attested by c\n",
+            "event recycle(c) on 2026-01-01 attested by c\nevent clawback(c) on 2026-01-01 attested by c\n",
+        );
+        let mut m = f.model(rules, events, None);
+        // Normal luxury sale
+        assert_eq!(shown(value(&mut m, "tax", &[s("a")])), "$10.00");
+        assert_eq!(shown(value(&mut m, "fee", &[s("a")])), "$25.00");
+        // Both `overrides all` exemptions fire for `b` without cycle or conflict -> $0
+        assert_eq!(shown(value(&mut m, "tax", &[s("b")])), "$0.00");
+        proof(&mut m, "tax", &[s("b")]);
+        // `disapplies all for fee(P)` resolves to `fee`'s `otherwise $0` with verified proof
+        assert_eq!(shown(value(&mut m, "fee", &[s("b")])), "$0.00");
+        let lines = proof(&mut m, "fee", &[s("b")]);
+        assert!(lines.iter().any(|l| l.contains("set aside: the value otherwise")), "{:#?}", lines);
+        assert!(lines.iter().any(|l| l.contains("fee-waived")), "{:#?}", lines);
+        // An exception that overrides an `overrides all` rule prevails without cycle
+        assert_eq!(shown(value(&mut m, "tax", &[s("c")])), "$5.00");
+        proof(&mut m, "tax", &[s("c")]);
+        // Missing inputs leave `fee(d)` unset rather than vacuously $0
+        assert_eq!(value(&mut m, "fee", &[s("d")]), Holds::Nothing);
+        // Interview asks about the disapplier's fact too
+        let mut iv = bracton::interview::Interview::new(&mut m, vec![]);
+        let qs = iv.questions("fee", &[Some(s("d"))]);
+        assert!(qs.iter().any(|q| &*q.pred == "gov"), "expected gov in questions: {:?}", qs);
+        // Refusal: mixing `all` with named rules
+        f.refuses(concat!("fact x(P)\n    attested by P\nrule 1\n    p(P) = $1\n    when\n        x(P)\n",
+                          "rule 2\n    overrides all 1\n    p(P) = $0\n    when\n        x(P)\n"),
+                  "overrides all");
+        // Refusal: contract cannot `overrides all` on non-waivable public rule
+        let pub_path = f.write("law.brac", "public law\nfact signed(C, P)\n    attested by P\nfact x(A, B)\n    attested by A\nrule 1\n    p(A, B) = $1\n    when\n        x(A, B)\n");
+        let contract = format!("contract deal between a, b\nuse \"{}\"\nrule 2\n    overrides all\n    p(:a, :b) = $0\n    when\n        x(:a, :b)\n",
+                               pub_path.display());
+        let cpath = f.write("deal.brac", &contract);
+        let err = bracton::lang::load(&cpath, None).unwrap_err().to_string();
+        assert!(err.contains("not marked waivable"), "{}", err);
+    })
+}
+
+// ---------------------------------------------------------------- generalized on-demand evaluation
+
+#[test]
+fn on_demand_without_anchor_premises() {
+    deep(|| {
+        let f = Files::new();
+        let rules = concat!(
+            "fact agi(P, Y) = A\n    attested by P\n    otherwise $0\n",
+            "fact interest(P, Y) = A\n    attested by P\n    otherwise $0\n",
+            "fact special(P, Y) = A\n    attested by P\n",
+            "term income(P, Y) = A\n",
+            // Hybrid: every premise reads an `otherwise`-defaulted fact, with NO fake anchor premise
+            "rule sum-defaulted\n    income(P, Y) = A + I\n    when\n        agi(P, Y) = A\n        interest(P, Y) = I\n",
+            // Also read with open variable (eager rows still populated for stated facts!)
+            "rule total-all\n    all_income(Y) = sum of income(_, Y)\n    when\n        agi(_, Y) = _\n",
+            // Demand rule whose first premise is `not`, followed by `otherwise` facts (no anchor!)
+            "term cdi(P, Y) = A\n",
+            "rule cdi-normal\n    cdi(P, Y) = A + I\n    when\n        not special(P, Y) = _\n        agi(P, Y) = A\n        interest(P, Y) = I\n",
+            "rule cdi-special\n    cdi(P, Y) = S\n    when\n        special(P, Y) = S\n",
+            // Existence check `= _` on an `otherwise`-defaulted fact must not fall back to `otherwise`
+            "term has_agi(P, Y)\n",
+            "rule has-agi-explicit\n    has_agi(P, Y)\n    when\n        agi(P, Y) = _\n",
+            "rule has-agi-positive\n    has_agi(P, Y)\n    when\n        interest(P, Y) = I\n        I > $0\n",
+        );
+        let events = concat!(
+            "event agi(a, 2025) = $100 on 2026-01-01 attested by a\n",
+            "event interest(b, 2025) = $50 on 2026-01-01 attested by b\n",
+            "event special(d, 2025) = $999 on 2026-01-01 attested by d\n",
+        );
+        let mut m = f.model(rules, events, None);
+        // `a` stated agi (interest defaults to $0)
+        assert_eq!(shown(value(&mut m, "income", &[s("a"), int(2025)])), "$100.00");
+        proof(&mut m, "income", &[s("a"), int(2025)]);
+        // `b` only stated interest (agi is first premise and defaults to $0!)
+        assert_eq!(shown(value(&mut m, "income", &[s("b"), int(2025)])), "$50.00");
+        proof(&mut m, "income", &[s("b"), int(2025)]);
+        // `c` stated nothing at all (both default to $0 on demand!)
+        assert_eq!(shown(value(&mut m, "income", &[s("c"), int(2025)])), "$0.00");
+        proof(&mut m, "income", &[s("c"), int(2025)]);
+        // Open-variable sum of hybrid predicate still works (sees eagerly derived `a`)
+        assert_eq!(shown(value(&mut m, "all_income", &[int(2025)])), "$100.00");
+        proof(&mut m, "all_income", &[int(2025)]);
+        // `not`-first rule without anchor works for `b`, `c`, and overridden `d`
+        assert_eq!(shown(value(&mut m, "cdi", &[s("b"), int(2025)])), "$50.00");
+        assert_eq!(shown(value(&mut m, "cdi", &[s("c"), int(2025)])), "$0.00");
+        assert_eq!(shown(value(&mut m, "cdi", &[s("d"), int(2025)])), "$999.00");
+        proof(&mut m, "cdi", &[s("b"), int(2025)]);
+        proof(&mut m, "cdi", &[s("c"), int(2025)]);
+        proof(&mut m, "cdi", &[s("d"), int(2025)]);
+        // `= _` existence check must hold for `a` and `b`, NOT vacuously for `c`
+        assert_eq!(shown(value(&mut m, "has_agi", &[s("a"), int(2025)])), "True");
+        assert_eq!(shown(value(&mut m, "has_agi", &[s("b"), int(2025)])), "True");
+        assert_eq!(value(&mut m, "has_agi", &[s("c"), int(2025)]), Holds::Nothing);
+    })
+}
+
+// ---------------------------------------------------------------- one_of binding & nested premise lookups
+
+#[test]
+fn one_of_binds_and_nested_premise_lookups() {
+    deep(|| {
+        let f = Files::new();
+        let rules = concat!(
+            "fact sales(P, Kind) = A\n    attested by P\n",
+            "fact status(P) = S\n    attested by P\n",
+            "fact banned(S)\n    attested by :state\n",
+            "judgment fair(S) \"Is {S} fair?\"\n    answered by :state\n    open to :state\n    settled by :state\n",
+            "table rates\n    rate_for(S) = R\n    row single 5%\n    row married 3%\n",
+            // 4a: `K = one of (...)` binds `K` BEFORE reading `sales(P, K)`
+            "rule total-taxable\n    taxable_sale(P, K) = A\n    when\n        K = one of (:food, :drink)\n        sales(P, K) = A\n",
+            // 4a: `K = one of (...)` still tests membership when `K` is already bound
+            "rule check-bound\n    is_food_or_drink(P, K)\n    when\n        sales(P, K) = _\n        K = one of (:food, :drink)\n",
+            // 4b: nested `Expr::Lookup` in Premise::Atom, Premise::Not, and Premise::Judged
+            "rule nested-atom\n    applied_rate(P) = R\n    when\n        status(P) = _\n        rate_for(status(P)) = R\n",
+            "rule nested-not\n    allowed(P)\n    when\n        status(P) = _\n        not banned(status(P))\n",
+            "rule nested-judged\n    approved(P)\n    when\n        status(P) = _\n        judged fair(status(P))\n",
+        );
+        let events = concat!(
+            "event sales(a, :food) = $100 on 2026-01-01 attested by a\n",
+            "event sales(a, :drink) = $50 on 2026-01-01 attested by a\n",
+            "event sales(a, :other) = $200 on 2026-01-01 attested by a\n",
+            "event status(a) = :single on 2026-01-01 attested by a\n",
+            "event status(b) = :married on 2026-01-01 attested by b\n",
+            "event banned(:married) on 2026-01-01 attested by state\n",
+            "answer fair(:single) is yes on 2026-01-01 by judge for state because \"ok\"\n",
+        );
+        let mut m = f.model(rules, events, None);
+        assert_eq!(shown(value(&mut m, "taxable_sale", &[s("a"), s("food")])), "$100.00");
+        assert_eq!(shown(value(&mut m, "taxable_sale", &[s("a"), s("drink")])), "$50.00");
+        assert_eq!(value(&mut m, "taxable_sale", &[s("a"), s("other")]), Holds::Nothing);
+        proof(&mut m, "taxable_sale", &[s("a"), s("food")]);
+        assert_eq!(value(&mut m, "is_food_or_drink", &[s("a"), s("food")]), Holds::Value(Value::Bool(true)));
+        assert_eq!(value(&mut m, "is_food_or_drink", &[s("a"), s("other")]), Holds::Nothing);
+        proof(&mut m, "is_food_or_drink", &[s("a"), s("food")]);
+        // Nested lookups in Atom, Not, and Judged + proof verification
+        assert_eq!(shown(value(&mut m, "applied_rate", &[s("a")])), "1/20");
+        assert_eq!(shown(value(&mut m, "applied_rate", &[s("b")])), "3/100");
+        proof(&mut m, "applied_rate", &[s("a")]);
+        assert_eq!(value(&mut m, "allowed", &[s("a")]), Holds::Value(Value::Bool(true)));
+        assert_eq!(value(&mut m, "allowed", &[s("b")]), Holds::Nothing);
+        proof(&mut m, "allowed", &[s("a")]);
+        assert_eq!(value(&mut m, "approved", &[s("a")]), Holds::Value(Value::Bool(true)));
+        proof(&mut m, "approved", &[s("a")]);
+        // Wildcard inside nested premise lookup is still refused
+        f.refuses(concat!("fact f(X) = V\n    attested by X\nfact g(V) = R\n    attested by :s\n",
+                          "rule 1\n    p(X) = R\n    when\n        f(X) = _\n        g(f(_)) = R\n"),
+                  "with all its arguments");
+    })
+}
+
+// ---------------------------------------------------------------- multi-column table rows
+
+#[test]
+fn multi_column_table_rows() {
+    deep(|| {
+        let f = Files::new();
+        let rules = concat!(
+            "table shares \"threshold shares by tier and year\"\n",
+            "    threshold_share(one of (1, 2, 3), from Year) = Share\n",
+            "    row 2020..2023  45%  55%  65%\n",
+            "    row 2024..2026  50%  60%  70%\n",
+            "    row 2027        60%  70%  80%\n",
+            "table funds \"fund shares by effective date\"\n",
+            "    fund_share(one of (:public_works, :general, :education), from Day) = Share\n",
+            "    row 2013-07-01..2023-06-30  0%    0%  100%\n",
+            "    row 2023-07-01              70%  30%    0%\n",
+            "table flat \"no extra key columns\"\n",
+            "    flat_rate(one of (:a, :b)) = R\n",
+            "    row 1%  unencoded\n",
+            "fact yr(P) = Y\n    attested by P\n",
+            "fact recv(P) = D\n    attested by P\n",
+            "rule 1\n    tier_share(P, T) = Share\n    when\n        yr(P) = Y\n        T = one of (1, 2, 3)\n        threshold_share(T, Y) = Share\n",
+            "rule 2\n    acct_share(P, A) = Share\n    when\n        recv(P) = D\n        A = one of (:public_works, :general, :education)\n        fund_share(A, D) = Share\n",
+        );
+        let events = concat!(
+            "event yr(a) = 2025 on 2026-01-01 attested by a\n",
+            "event recv(a) = 2025-01-01 on 2026-01-01 attested by a\n",
+            "event recv(b) = 2020-01-01 on 2026-01-01 attested by b\n",
+        );
+        let mut m = f.model(rules, events, None);
+        assert_eq!(shown(value(&mut m, "tier_share", &[s("a"), int(1)])), "1/2");
+        assert_eq!(shown(value(&mut m, "tier_share", &[s("a"), int(2)])), "3/5");
+        assert_eq!(shown(value(&mut m, "tier_share", &[s("a"), int(3)])), "7/10");
+        proof(&mut m, "tier_share", &[s("a"), int(2)]);
+        assert_eq!(shown(value(&mut m, "acct_share", &[s("a"), s("public_works")])), "7/10");
+        assert_eq!(shown(value(&mut m, "acct_share", &[s("b"), s("education")])), "1");
+        proof(&mut m, "acct_share", &[s("a"), s("public_works")]);
+        assert_eq!(shown(value(&mut m, "flat_rate", &[s("a")])), "1/100");
+        assert_eq!(value(&mut m, "flat_rate", &[s("b")]), Holds::Undecided);
+        // Refusals
+        f.refuses("table t\n    p(one of (:a)) = R\n    row 1%\n", "at least two choices");
+        f.refuses("table t\n    p(one of (:a, :a)) = R\n    row 1% 2%\n", "named twice");
+        f.refuses("table t\n    p(one of (:a, :b), one of (1, 2)) = R\n    row 1% 2%\n", "at most one column of choices");
+        f.refuses("table t\n    p(one of (:a, :b))\n    row 1% 2%\n", "needs a value column");
+        f.refuses("table t\n    p(one of (:a, :b), Y) = R\n    row 2025 1%\n", r"2 value\(s\) for 3 column\(s\)");
+        f.refuses("table t\n    p(one of (:a, :b)) = R\n    row 1% _\n", "not of the value");
+    })
+}

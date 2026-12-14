@@ -116,6 +116,7 @@ pub struct Interview<'m> {
     pub program: Rc<Program>,
     pub denied: Vec<(Rc<str>, Pattern)>,
     rules: HashMap<Rc<str>, Vec<usize>>,
+    disappliers: HashMap<Rc<str>, Vec<usize>>,
     memo: HashMap<MemoKey, Vec<Question>>,
     pub why: IndexMap<Question, usize>, // the rule each question was first asked for
     /// The rules each question was first come to by, from the goal down: the first concludes the
@@ -133,13 +134,16 @@ impl<'m> Interview<'m> {
     pub fn new(model: &'m mut Model, denied: Vec<(Rc<str>, Pattern)>) -> Interview<'m> {
         let program = model.program.clone();
         let mut rules: HashMap<Rc<str>, Vec<usize>> = HashMap::new();
+        let mut disappliers: HashMap<Rc<str>, Vec<usize>> = HashMap::new();
         for (i, r) in program.rules.iter().enumerate() {
             if r.head.is_some() {
                 rules.entry(r.key.pred.clone()).or_default().push(i);
+            } else {
+                disappliers.entry(r.key.pred.clone()).or_default().push(i);
             }
         }
-        Interview { model, program, denied, rules, memo: HashMap::new(), why: IndexMap::new(), chain: IndexMap::new(),
-                    sums: HashMap::new(), walking: vec![], reached: IndexMap::new() }
+        Interview { model, program, denied, rules, disappliers, memo: HashMap::new(), why: IndexMap::new(),
+                    chain: IndexMap::new(), sums: HashMap::new(), walking: vec![], reached: IndexMap::new() }
     }
 
     /// A word whose law is not encoded: what it comes to is asked, and assumed.
@@ -284,6 +288,22 @@ impl<'m> Interview<'m> {
                         return self.could_walk(rule, i + 1, env, without, memo, depth);
                     }
                 }
+                if let Some((n, choices)) = one_of_binding(c) {
+                    if !env.contains(n) {
+                        for rhs in choices {
+                            if let Ok(v) = self.model.eval(rhs, &mut Step::new(env.clone())) {
+                                let mut more = env.clone();
+                                more.insert(n, v);
+                                if self.could_walk(rule, i + 1, more, without, memo, depth) {
+                                    return true;
+                                }
+                            } else if self.could_walk(rule, i + 1, env.clone(), without, memo, depth) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    }
+                }
                 if let Expr::Cmp(op, left, right) = c {
                     let attempt = (|| -> Result<Option<Env>, EvalErr> {
                         let r = self.model.eval(right, &mut Step::new(env.clone()))?;
@@ -342,7 +362,11 @@ impl<'m> Interview<'m> {
         visiting.insert(key.clone());
         let mut found: Vec<Question> = vec![];
         let program = self.program.clone();
-        for &rule in self.rules.get(pred).cloned().unwrap_or_default().iter() {
+        let mut list = self.rules.get(pred).cloned().unwrap_or_default();
+        if let Some(d) = self.disappliers.get(pred) {
+            list.extend(d.iter().copied());
+        }
+        for &rule in &list {
             let r = &program.rules[rule];
             if let Some(env) = bind(&r.key.args, &pattern) {
                 // what is counted, in this rule: the variables of its conclusion left open
@@ -465,6 +489,14 @@ impl<'m> Interview<'m> {
         }
         match &body[i] {
             Premise::Atom(lit) => {
+                for expr in lit.args.iter().chain([&lit.value]) {
+                    for (atom, aggregated) in reads(expr) {
+                        let asked = self.needs(&atom, &env, visiting, counted, aggregated)?;
+                        if self.ask(asked, found, rule, i, &env) {
+                            return Ok(());
+                        }
+                    }
+                }
                 let summed = self.summed(rule, lit);
                 let asked = self.needs(lit, &env, visiting, counted, summed)?;
                 // left blank, a fact with a value otherwise takes it: the walk goes on with that
@@ -492,6 +524,14 @@ impl<'m> Interview<'m> {
                 Ok(())
             }
             Premise::Not(atom, where_) => {
+                for expr in atom.args.iter().chain([&atom.value]) {
+                    for (inner, aggregated) in reads(expr) {
+                        let asked = self.needs(&inner, &env, visiting, counted, aggregated)?;
+                        if self.ask(asked, found, rule, i, &env) {
+                            return Ok(());
+                        }
+                    }
+                }
                 let pattern = self.pattern(&atom.args, &env);
                 let asked = self.need(&atom.pred, pattern, visiting, false)?;
                 if self.ask(asked, found, rule, i, &env) {
@@ -510,12 +550,34 @@ impl<'m> Interview<'m> {
                 }
                 self.walk(rule, i + 1, env, found, visiting, counted)
             }
-            Premise::Judged(..) => self.walk(rule, i + 1, env, found, visiting, counted),
+            Premise::Judged(atom, _) => {
+                for expr in atom.args.iter().chain([&atom.value]) {
+                    for (inner, aggregated) in reads(expr) {
+                        let asked = self.needs(&inner, &env, visiting, counted, aggregated)?;
+                        if self.ask(asked, found, rule, i, &env) {
+                            return Ok(());
+                        }
+                    }
+                }
+                self.walk(rule, i + 1, env, found, visiting, counted)
+            }
             Premise::Cond(c) => {
                 // what it aggregates, and the terms whose values it reads, come first
                 for (atom, aggregated) in reads(c) {
                     let asked = self.needs(&atom, &env, visiting, counted, aggregated)?;
                     if self.ask(asked, found, rule, i, &env) {
+                        return Ok(());
+                    }
+                }
+                if let Some((n, choices)) = one_of_binding(c) {
+                    if !env.contains(n) {
+                        for rhs in choices {
+                            if let Ok(v) = self.model.eval(rhs, &mut Step::new(env.clone())) {
+                                let mut more = env.clone();
+                                more.insert(n, v);
+                                self.walk(rule, i + 1, more, found, visiting, counted)?;
+                            }
+                        }
                         return Ok(());
                     }
                 }

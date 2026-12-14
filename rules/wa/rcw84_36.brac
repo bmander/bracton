@@ -376,7 +376,6 @@ rule 84.36.383(2)-itemized "itemized qualifying medical/care expenses plus up to
     cites 84.36.383(2)(n) "Rental amounts up to $6,000 per year received from the renting of living space in the person's principal place of residence."
     prop_ex_cdi_itemized_deduction(C, Y) = Med + min($6,000, Rent)
     when
-        prop_ex_current_assessed_value(C, Y) = _
         prop_ex_itemized_medical(C, Y) = Med
         prop_ex_residential_rent_received(C, Y) = Rent
 
@@ -386,7 +385,6 @@ rule 84.36.383(2)-cdi "combined disposable income: household disposable income l
     cites USC26 62
     wa_combined_disposable_income(C, Y) = max($0, Agi + Add + Other - max(Std, Item))
     when
-        prop_ex_current_assessed_value(C, Y) = _
         not prop_ex_avg_monthly_cdi_after_change(C, Y) = _
         prop_ex_federal_agi(C, Y) = Agi
         prop_ex_disposable_addbacks(C, Y) = Add
@@ -405,36 +403,27 @@ rule 84.36.381(4)(b) "annualized combined disposable income when retired or inco
 
 rule 84.36.383(8)(a) "income threshold 1 before 2020: $30,000"
     cites "For taxes levied for collection in calendar years prior to 2020, a combined disposable income equal to $30,000"
-    wa_residence_income_threshold_1(C, Y) = $30,000
+    wa_residence_income_threshold_1(_C, Y) = $30,000
     when
-        prop_ex_current_assessed_value(C, Y) = _
         Y < 2020
 
 rule 84.36.383(9)(a) "income threshold 2 before 2020: $35,000"
     cites "For taxes levied for collection in calendar years prior to 2020, a combined disposable income equal to $35,000"
-    wa_residence_income_threshold_2(C, Y) = $35,000
+    wa_residence_income_threshold_2(_C, Y) = $35,000
     when
-        prop_ex_current_assessed_value(C, Y) = _
         Y < 2020
 
 rule 84.36.383(10)(a) "income threshold 3 before 2020: $40,000"
     cites "For taxes levied for collection in calendar years prior to 2020, a combined disposable income equal to $40,000"
-    wa_residence_income_threshold_3(C, Y) = $40,000
+    wa_residence_income_threshold_3(_C, Y) = $40,000
     when
-        prop_ex_current_assessed_value(C, Y) = _
         Y < 2020
 
 table 84.36.383-shares "the share of the county median household income an income threshold is at least, by collection year"
-    prop_ex_threshold_share(Threshold, from Year) = Share
-    row 1  2020..2023  45%   cites 84.36.383(8)(b) "equal to the greater of ""income threshold 1"" for the previous year or 45 percent of the county median household income"
-    row 1  2024..2026  50%   cites 84.36.383(8)(c) "equal to the greater of ""income threshold 1"" for the previous year or 50 percent of the county median household income"
-    row 1  2027        60%   cites 84.36.383(8)(d) "equal to the greater of ""income threshold 1"" for the previous year or 60 percent of the county median household income"
-    row 2  2020..2023  55%   cites 84.36.383(9)(b) "equal to the greater of ""income threshold 2"" for the previous year or 55 percent of the county median household income"
-    row 2  2024..2026  60%   cites 84.36.383(9)(c) "equal to the greater of ""income threshold 2"" for the previous year or 60 percent of the county median household income"
-    row 2  2027        70%   cites 84.36.383(9)(d) "equal to the greater of ""income threshold 2"" for the previous year or 70 percent of the county median household income"
-    row 3  2020..2023  65%   cites 84.36.383(10)(b) "65 percent of the county median household income"
-    row 3  2024..2026  70%   cites 84.36.383(10)(c) "70 percent of the county median household income"
-    row 3  2027        80%   cites 84.36.383(10)(d) "80 percent of the county median household income"
+    prop_ex_threshold_share(one of (1, 2, 3), from Year) = Share
+    row 2020..2023  45%  55%  65%  cites 84.36.383(8)(b) "equal to the greater of ""income threshold 1"" for the previous year or 45 percent of the county median household income" cites 84.36.383(9)(b) "equal to the greater of ""income threshold 2"" for the previous year or 55 percent of the county median household income" cites 84.36.383(10)(b) "65 percent of the county median household income"
+    row 2024..2026  50%  60%  70%  cites 84.36.383(8)(c) "equal to the greater of ""income threshold 1"" for the previous year or 50 percent of the county median household income" cites 84.36.383(9)(c) "equal to the greater of ""income threshold 2"" for the previous year or 60 percent of the county median household income" cites 84.36.383(10)(c) "70 percent of the county median household income"
+    row 2027        60%  70%  80%  cites 84.36.383(8)(d) "equal to the greater of ""income threshold 1"" for the previous year or 60 percent of the county median household income" cites 84.36.383(9)(d) "equal to the greater of ""income threshold 2"" for the previous year or 70 percent of the county median household income" cites 84.36.383(10)(d) "80 percent of the county median household income"
 
 rule 84.36.383(8) "income threshold 1 from 2020: greater of prior threshold or the year's share of county median income rounded up to $1,000"
     cites 84.36.385(8) "The adjusted thresholds must be rounded up to the nearest one thousand dollars."

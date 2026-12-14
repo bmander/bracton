@@ -106,6 +106,7 @@ pub struct Instance {
     pub event: Option<Rc<Event>>,
     pub defeated_by: Option<InstId>,
     pub final_: Option<Status>,
+    pub given: bool,
 }
 
 impl fmt::Display for Instance {
@@ -439,6 +440,8 @@ pub struct Model {
     now: HashMap<Rc<str>, Value>, // a predicate resting on itself: the time being worked out
     time: Option<Time>,           // for a group of them: what is still to do at that time
     given: HashMap<Rc<str>, Vec<usize>>, // a term worked out for the arguments given: its rules
+    worked_given: HashSet<(Rc<str>, Args)>,
+    in_given: bool,
     pub answers: IndexMap<Key, usize>,
     settled: HashSet<Key>,
     pub contested: IndexMap<Key, Vec<usize>>,
@@ -458,6 +461,7 @@ impl Model {
             warnings: program.warnings.clone(),
             program, as_of, suppose, asked: BTreeSet::new(), tables: IndexMap::new(), insts: vec![],
             indexes: HashMap::new(), now: HashMap::new(), time: None, given: HashMap::new(),
+            worked_given: HashSet::new(), in_given: false,
             answers: IndexMap::new(), settled: HashSet::new(), contested: IndexMap::new(),
             forced: HashMap::new(), violations: vec![], straddles: HashMap::new(),
         };
@@ -492,6 +496,8 @@ impl Model {
             m.now = HashMap::new();
             m.time = None;
             m.given = HashMap::new();
+            m.worked_given = HashSet::new();
+            m.in_given = false;
         }
         m
     }
@@ -657,7 +663,7 @@ impl Model {
             let id = self.new_instance(Instance {
                 pred: pred.clone(), args: args.clone(), value: Some(value), rule: None, status: IN, premises: vec![],
                 issues: Issues::new(), reason: String::new(), env: Env::default(), due: None, event: Some(e),
-                defeated_by: None, final_: None,
+                defeated_by: None, final_: None, given: false,
             });
             by_key.entry(pred).or_default().entry(args).or_default().push(id);
         }
@@ -667,7 +673,7 @@ impl Model {
             let id = self.new_instance(Instance {
                 pred: a.atom.pred.clone(), args: args.clone(), value: a.atom.value.lit_value().cloned(), rule: None,
                 status: IN, premises: vec![], issues: Issues::new(), reason: String::new(), env: Env::default(),
-                due: None, event: Some(Rc::new(a.clone())), defeated_by: None, final_: None,
+                due: None, event: Some(Rc::new(a.clone())), defeated_by: None, final_: None, given: false,
             });
             by_key.entry(a.atom.pred.clone()).or_default().entry(args).or_default().push(id);
         }
@@ -688,7 +694,8 @@ impl Model {
                 }
                 continue;
             }
-            for rule in self.targets_first(rules) {
+            let ordered = self.targets_first(rules);
+            for &rule in &ordered {
                 let body = &program.rules[rule].body;
                 self.match_body(body, 0, Step::default(), &mut |m, step, failed| {
                     for inst in m.fire_matched(rule, step, failed, &found)? {
@@ -704,6 +711,9 @@ impl Model {
                 table.insert(k, cell);
             }
             self.tables.insert(pred.clone(), table);
+            if program.hybrid.contains(pred) {
+                self.given.insert(pred.clone(), ordered);
+            }
         }
         Ok(())
     }
@@ -842,45 +852,52 @@ impl Model {
 
     /// A term worked out for the arguments it is read with, the first time it is.
     fn work_out_given(&mut self, pred: &Rc<str>, args: &[Value]) -> EResult<()> {
-        {
-            let table = &self.tables[pred];
-            if table.contains_key(args) || args.iter().any(|a| a.is_unknown() || a.is_any()) {
-                return Ok(());
-            }
+        if args.iter().any(|a| a.is_unknown() || a.is_any()) {
+            return Ok(());
+        }
+        let args: Args = args.into();
+        if !self.worked_given.insert((pred.clone(), args.clone())) {
+            return Ok(());
         }
         let program = self.program.clone();
-        let args: Args = args.into();
         let mut found: IndexMap<Args, Vec<InstId>> = IndexMap::new();
-        self.tables.get_mut(pred).unwrap().insert(args.clone(), Cell::default()); // not yet anything
         let rules = self.given[pred].clone();
-        for rule in rules {
-            let r = &program.rules[rule];
-            let mut env = Env::default();
-            let mut all = true;
-            for (p, a) in r.key.args.iter().zip(args.iter()) {
-                if !self.unify(p, a, &mut env)? {
-                    all = false;
-                    break;
-                }
-            }
-            if !all {
-                continue;
-            }
-            self.match_body(&r.body, 0, Step::new(env), &mut |m, step, failed| {
-                for inst in m.fire_matched(rule, step, failed, &found)? {
-                    if *m.insts[inst].args == *args {
-                        found.entry(args.clone()).or_default().push(inst);
+        let prev = self.in_given;
+        self.in_given = true;
+        let result = (|| -> EResult<()> {
+            for rule in rules {
+                let r = &program.rules[rule];
+                let mut env = Env::default();
+                let mut all = true;
+                for (p, a) in r.key.args.iter().zip(args.iter()) {
+                    if !self.unify(p, a, &mut env)? {
+                        all = false;
+                        break;
                     }
                 }
-                Ok(false)
-            })?;
-        }
+                if !all {
+                    continue;
+                }
+                self.match_body(&r.body, 0, Step::new(env), &mut |m, step, failed| {
+                    for inst in m.fire_matched(rule, step, failed, &found)? {
+                        if *m.insts[inst].args == *args {
+                            found.entry(args.clone()).or_default().push(inst);
+                        }
+                    }
+                    Ok(false)
+                })?;
+            }
+            Ok(())
+        })();
+        self.in_given = prev;
+        result?;
         if let Some(insts) = found.swap_remove(&args) {
             let cell = self.settle(pred, &args, insts);
             self.tables.get_mut(pred).unwrap().insert(args, cell);
         } else {
             self.tables.get_mut(pred).unwrap().shift_remove(&args);
         }
+        self.indexes.retain(|w, _| &w.0 != pred);
         Ok(())
     }
 
@@ -1082,6 +1099,7 @@ impl Model {
         Ok(self.new_instance(Instance {
             pred: r.key.pred.clone(), args, value, rule: Some(rule), status, premises: step.premises,
             issues: step.issues, reason, env: step.env, due, event: None, defeated_by: None, final_: None,
+            given: self.in_given,
         }))
     }
 
@@ -1106,6 +1124,21 @@ impl Model {
         Ok(false)
     }
 
+    /// Evaluate any nested lookups or aggregates inside an atom's arguments or value into literals,
+    /// recording their premises and issues in `step`.
+    fn resolve_atom_exprs(&mut self, atom: &Atom, step: &mut Step) -> EResult<Atom> {
+        let needs = |e: &Expr| !lookups(e).is_empty() || !sums(e).is_empty();
+        if !atom.args.iter().chain([&atom.value]).any(needs) {
+            return Ok(atom.clone());
+        }
+        let mut args = Vec::with_capacity(atom.args.len());
+        for a in &atom.args {
+            args.push(if needs(a) { Expr::Lit(self.eval(a, step)?) } else { a.clone() });
+        }
+        let value = if needs(&atom.value) { Expr::Lit(self.eval(&atom.value, step)?) } else { atom.value.clone() };
+        Ok(Atom { pred: atom.pred.clone(), args, value })
+    }
+
     /// Call f with (step, None) for each way the body holds or may hold, and (step, reason) for
     /// each way it got as far as a test and failed it. f answers whether to stop; so does this.
     pub fn match_body(&mut self, body: &[Premise], i: usize, step: Step, f: &mut Callback) -> EResult<bool> {
@@ -1114,8 +1147,9 @@ impl Model {
         }
         let lit = &body[i];
         if let Premise::Atom(atom) = lit {
-            let mut hits = match self.lookup(atom, &step.env) {
-                Ok(h) => h,
+            let mut step = step;
+            let resolved = match self.resolve_atom_exprs(atom, &mut step) {
+                Ok(a) => a,
                 Err(EvalErr::Nothing(e)) => return f(self, step, Some(e).filter(|e| !e.is_empty())),
                 Err(EvalErr::Problem(e)) => {
                     self.warnings.push(Said::plain(format!("{}: {}", atom.pred, e)));
@@ -1123,17 +1157,25 @@ impl Model {
                 }
                 Err(k) => return Err(k),
             };
+            let mut hits = match self.lookup(&resolved, &step.env) {
+                Ok(h) => h,
+                Err(EvalErr::Nothing(e)) => return f(self, step, Some(e).filter(|e| !e.is_empty())),
+                Err(EvalErr::Problem(e)) => {
+                    self.warnings.push(Said::plain(format!("{}: {}", resolved.pred, e)));
+                    return f(self, step, Some(e).filter(|e| !e.is_empty()));
+                }
+                Err(k) => return Err(k),
+            };
             if hits.is_empty() {
-                let mut step = step;
-                if let Some(default) = self.by_default(atom, &step)? {
+                if let Some(default) = self.by_default(&resolved, &step)? {
                     return self.match_body(body, i + 1, default, f);
                 }
-                if let Some(missing) = self.missing_row(atom, &mut step)? {
+                if let Some(missing) = self.missing_row(&resolved, &mut step)? {
                     return self.match_body(body, i + 1, missing, f);
                 }
                 return Ok(false);
             }
-            if atom.args.iter().chain([&atom.value]).any(|a| a.is_wild()) {
+            if resolved.args.iter().chain([&resolved.value]).any(|a| a.is_wild()) {
                 hits.sort_by_key(|(inst, _)| self.insts[*inst].final_ != Some(IN));
             }
             let mut sure: HashSet<Env> = HashSet::new();
@@ -1159,6 +1201,29 @@ impl Model {
                 }
             }
             return Ok(false);
+        }
+        if let Premise::Cond(c) = lit {
+            if let Some((n, choices)) = one_of_binding(c) {
+                if !step.env.contains(n) {
+                    for rhs in choices {
+                        let mut nxt = step.clone();
+                        let v = match self.eval(rhs, &mut nxt) {
+                            Ok(v) => v,
+                            Err(EvalErr::Nothing(_)) => continue,
+                            Err(EvalErr::Problem(e)) => {
+                                nxt.issues.insert(Issue::new("error", "", &[], e));
+                                Value::Unknown
+                            }
+                            Err(k) => return Err(k),
+                        };
+                        nxt.env.insert(n, v);
+                        if self.match_body(body, i + 1, nxt, f)? {
+                            return Ok(true);
+                        }
+                    }
+                    return Ok(false);
+                }
+            }
         }
         let mut step = step;
         let mut failure: Option<String> = None;
@@ -1187,32 +1252,33 @@ impl Model {
     fn test(&mut self, lit: &Premise, step: &mut Step, failure: &mut Option<String>) -> EResult<()> {
         match lit {
             Premise::Judged(atom, wanted) => {
+                let resolved = self.resolve_atom_exprs(atom, step)?;
                 let mut args = vec![];
-                for a in &atom.args {
+                for a in &resolved.args {
                     args.push(self.eval(a, step)?);
                 }
                 let args: Args = args.into();
-                let (got, answer) = self.answer_to(&atom.pred, &args);
-                step.premises.push(Ground::Decision { pred: atom.pred.clone(), args: args.clone(), wanted: *wanted, answer });
-                let valued = !matches!(atom.value, Expr::Implicit);
+                let (got, answer) = self.answer_to(&resolved.pred, &args);
+                step.premises.push(Ground::Decision { pred: resolved.pred.clone(), args: args.clone(), wanted: *wanted, answer });
+                let valued = !matches!(resolved.value, Expr::Implicit);
                 match got {
                     None => {
-                        let issue = Issue::new("judgment", &atom.pred, &args, self.question(&atom.pred, &args));
+                        let issue = Issue::new("judgment", &resolved.pred, &args, self.question(&resolved.pred, &args));
                         self.asked.insert(issue.clone());
                         step.issues.insert(issue);
                         if valued {
-                            if let Expr::Var(n) = &atom.value {
+                            if let Expr::Var(n) = &resolved.value {
                                 step.env.setdefault(n, Value::Unknown);
                             }
                         }
                     }
                     Some(got) => {
                         if valued {
-                            if !self.unify(&atom.value, &got, &mut step.env)? {
-                                *failure = Some(format!("{} was judged {}", show_key(&atom.pred, &args, None), show(&got)));
+                            if !self.unify(&resolved.value, &got, &mut step.env)? {
+                                *failure = Some(format!("{} was judged {}", show_key(&resolved.pred, &args, None), show(&got)));
                             }
                         } else if got != Value::Bool(*wanted) {
-                            *failure = Some(format!("{} was judged {}", show_key(&atom.pred, &args, None), show(&got)));
+                            *failure = Some(format!("{} was judged {}", show_key(&resolved.pred, &args, None), show(&got)));
                         }
                     }
                 }
@@ -1230,21 +1296,22 @@ impl Model {
                 }
             }
             Premise::Not(atom, where_) => {
+                let resolved = self.resolve_atom_exprs(atom, step)?;
                 let mut hits: Vec<(InstId, bool)> = vec![];
-                for (inst, env) in self.lookup(atom, &step.env)? {
+                for (inst, env) in self.lookup(&resolved, &step.env)? {
                     let verdicts = self.verdicts(where_, &env)?;
                     if !verdicts.contains(&Tri::False) {
                         hits.push((inst, verdicts.contains(&Tri::Unknown)));
                     }
                 }
                 let mut pattern = vec![];
-                for a in &atom.args {
+                for a in &resolved.args {
                     let open = a.is_wild() || matches!(a, Expr::Var(n) if !step.env.contains(n));
                     pattern.push(if open { None } else { Some(self.eval(a, step)?) });
                 }
                 let sure: Vec<InstId> = hits.iter()
                     .filter(|(i, unsure)| self.insts[*i].final_ == Some(IN) && !unsure).map(|(i, _)| *i).collect();
-                let gap = if hits.is_empty() { self.missing_row(atom, step)? } else { None };
+                let gap = if hits.is_empty() { self.missing_row(&resolved, step)? } else { None };
                 if let Some(g) = gap {
                     *step = g;
                 } else if let Some(first) = sure.first() {
@@ -1257,7 +1324,7 @@ impl Model {
                     }
                     let lookup = step.env.lookup();
                     let text = where_.iter().map(|w| show_expr(w, &lookup)).collect::<Vec<_>>().join(" and ");
-                    step.premises.push(Ground::Absent { pred: atom.pred.clone(), pattern, where_: text });
+                    step.premises.push(Ground::Absent { pred: resolved.pred.clone(), pattern, where_: text });
                 }
             }
             Premise::Cond(Expr::Cmp(op, left, right)) => {
@@ -1375,6 +1442,10 @@ impl Model {
             let mut args = vec![];
             let mut known = true;
             for a in &atom.args {
+                if a.is_wild() {
+                    known = false;
+                    break;
+                }
                 match self.eval_in(a, env) {
                     Ok(v) => args.push(v),
                     Err(EvalErr::Key(_)) => {
@@ -1636,7 +1707,7 @@ impl Model {
         let inst = self.new_instance(Instance {
             pred: atom.pred.clone(), args: args.into(), value: Some(Value::Unknown), rule: None, status: UNDECIDED,
             premises, issues, reason, env: Env::default(), due: None, event: None, defeated_by: None,
-            final_: Some(UNDECIDED),
+            final_: Some(UNDECIDED), given: false,
         });
         self.straddles.insert(key, inst);
         (inst, bound)
@@ -1692,7 +1763,7 @@ impl Model {
         let program = self.program.clone();
         let has = program.facts.get(&atom.pred).or_else(|| program.terms.get(&atom.pred))
             .map(|d| d.otherwise.is_some()).unwrap_or(false);
-        if !has || atom.args.iter().any(|a| a.is_wild()) {
+        if !has || atom.args.iter().any(|a| a.is_wild()) || atom.value.is_wild() {
             return Ok(None);
         }
         let mut nxt = step.clone();
@@ -2004,6 +2075,25 @@ impl Model {
             }
             perhaps = sure;
             perhaps.extend(rivals);
+        }
+        if perhaps.is_empty() {
+            let disapplied = instances.iter().copied().find(|i| {
+                self.insts[*i].final_ == Some(IN)
+                    && self.insts[*i].rule.map(|r| self.program.rules[r].head.is_none()).unwrap_or(false)
+            });
+            if let Some(d) = disapplied {
+                if let Ok(Some(v)) = self.otherwise_of(pred, args) {
+                    let mut instances = instances;
+                    let inst = self.new_instance(Instance {
+                        pred: pred.into(), args: args.clone(), value: Some(v), rule: None, status: IN,
+                        premises: vec![Ground::Read(d)], issues: Issues::new(),
+                        reason: "set aside: the value otherwise".into(), env: Env::default(), due: None,
+                        event: None, defeated_by: None, final_: Some(IN), given: false,
+                    });
+                    instances.push(inst);
+                    return Cell { instances, holding: vec![inst] };
+                }
+            }
         }
         // Whether any one candidate stands turns on its rivals too, so all share the issues.
         let mut issues = Issues::new();
