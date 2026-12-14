@@ -1,0 +1,55 @@
+case rcw82_17 "Chapter 82.17 RCW: Washington surplus ZEV credits tax"
+# Hand-worked cases from chapter 82.17 RCW (2026 edition).
+
+use rules.wa.rcw82_17
+
+# ---- Large manufacturer (30,000 vehicles), MY 2025, sold $10M + banked 5,000 credits @ $2,000 avg
+# Sale tax = $10,000,000 * 2% = $200,000; banking tax = 5,000 * $2,000 * 10% = $1,000,000 -> total $1,200,000
+# Deposits (on 2026-06-01 <= 2027-06-30): 30% ($360,000) EV incentive; 70% ($840,000) general fund
+# Notice deadline for MY 2025: 2027-01-31
+
+event zev_activity_date(ev_giant, 2025) = 2026-06-01 on 2026-06-01 attested by ev_giant
+event zev_vehicles_associated(ev_giant, 2025) = 30,000 on 2026-06-01 attested by ev_giant
+event zev_sold_credits_price(ev_giant, 2025) = $10,000,000 on 2026-06-01 attested by ev_giant
+event zev_banked_credits(ev_giant, 2025) = 5,000 on 2026-06-01 attested by ev_giant
+event zev_avg_credit_price(ev_giant, 2025) = $2,000 on 2026-06-01 attested by ev_giant
+expect zev_sale_tax(ev_giant, 2025) = $200,000
+expect zev_banking_tax(ev_giant, 2025) = $1,000,000
+expect wa_zev_credit_tax(ev_giant, 2025) = $1,200,000
+expect zev_dor_notice_deadline(ev_giant, 2025) = 2027-01-31
+expect zev_ev_incentive_deposit(ev_giant, 2025) = $360,000
+expect zev_general_fund_deposit(ev_giant, 2025) = $840,000
+expect no zev_climate_account_deposit(ev_giant, 2025)
+
+# ---- MY 2026 activity on/after July 1, 2027: 70% shifts to carbon/climate account, notice deadline 2028-01-31
+
+event zev_activity_date(ev_2026, 2026) = 2027-08-01 on 2027-08-01 attested by ev_2026
+event zev_vehicles_associated(ev_2026, 2026) = 25,000 on 2027-08-01 attested by ev_2026
+event zev_sold_credits_price(ev_2026, 2026) = $5,000,000 on 2027-08-01 attested by ev_2026
+expect wa_zev_credit_tax(ev_2026, 2026) = $100,000
+expect zev_dor_notice_deadline(ev_2026, 2026) = 2028-01-31
+expect zev_ev_incentive_deposit(ev_2026, 2026) = $30,000
+expect no zev_general_fund_deposit(ev_2026, 2026)
+expect zev_climate_account_deposit(ev_2026, 2026) = $70,000
+
+# ---- Small manufacturer below 25,000-vehicle threshold (24,999 vehicles) -> $0 (RCW 82.17.050)
+
+event zev_activity_date(small_mfr, 2025) = 2026-06-01 on 2026-06-01 attested by small_mfr
+event zev_vehicles_associated(small_mfr, 2025) = 24,999 on 2026-06-01 attested by small_mfr
+event zev_sold_credits_price(small_mfr, 2025) = $8,000,000 on 2026-06-01 attested by small_mfr
+expect wa_zev_credit_tax(small_mfr, 2025) = $0
+
+# ---- Pooled credits only (transferred to another section 177 state) -> $0 (RCW 82.17.030(1))
+
+event zev_activity_date(pooled_mfr, 2025) = 2026-06-01 on 2026-06-01 attested by pooled_mfr
+event zev_vehicles_associated(pooled_mfr, 2025) = 40,000 on 2026-06-01 attested by pooled_mfr
+event zev_pooled_credits_only(pooled_mfr, 2025) on 2026-06-01 attested by pooled_mfr
+event zev_sold_credits_price(pooled_mfr, 2025) = $4,000,000 on 2026-06-01 attested by pooled_mfr
+expect wa_zev_credit_tax(pooled_mfr, 2025) = $0
+
+# ---- Pre-effective date (before May 20, 2025) -> $0
+
+event zev_activity_date(early_mfr, 2024) = 2025-05-19 on 2025-05-19 attested by early_mfr
+event zev_vehicles_associated(early_mfr, 2024) = 30,000 on 2025-05-19 attested by early_mfr
+event zev_sold_credits_price(early_mfr, 2024) = $4,000,000 on 2025-05-19 attested by early_mfr
+expect wa_zev_credit_tax(early_mfr, 2024) = $0

@@ -1,0 +1,93 @@
+case rcw82_21 "Chapter 82.21 RCW: Washington hazardous substance tax"
+# Hand-worked cases from chapter 82.21 RCW (2026 edition).
+
+use rules.wa.rcw82_21
+
+# ---- Volumetric petroleum product in FY 2027 (Oct 2026): 10,000 barrels @ $1.49/bbl = $14,900
+# Deposits: 60% operating ($8,940), 25% capital ($3,725), 15% stormwater ($2,235)
+
+event hst_possession_date(fuel_fy27) = 2026-10-15 on 2026-10-15 attested by fuel_fy27
+event hst_substance_kind(fuel_fy27) = petroleum_barrel on 2026-10-15 attested by fuel_fy27
+event hst_barrels(fuel_fy27) = 10,000 on 2026-10-15 attested by fuel_fy27
+expect wa_hazardous_substance_tax(fuel_fy27) = $14,900
+expect hst_operating_account_deposit(fuel_fy27) = $8,940
+expect hst_capital_account_deposit(fuel_fy27) = $3,725
+expect hst_stormwater_account_deposit(fuel_fy27) = $2,235
+
+# ---- Volumetric petroleum product in FY 2020 statutory base (2019-07-01): 1,000 bbl @ $1.09 = $1,090
+
+event hst_possession_date(fuel_fy20) = 2019-07-01 on 2019-07-01 attested by fuel_fy20
+event hst_substance_kind(fuel_fy20) = petroleum_barrel on 2019-07-01 attested by fuel_fy20
+event hst_barrels(fuel_fy20) = 1,000 on 2019-07-01 attested by fuel_fy20
+expect wa_hazardous_substance_tax(fuel_fy20) = $1,090
+
+# ---- FY 2028+ petroleum per-barrel rate is unencoded -> undecided
+
+event hst_possession_date(fuel_fy28) = 2027-07-01 on 2027-07-01 attested by fuel_fy28
+event hst_substance_kind(fuel_fy28) = petroleum_barrel on 2027-07-01 attested by fuel_fy28
+event hst_barrels(fuel_fy28) = 1,000 on 2027-07-01 attested by fuel_fy28
+expect undecided wa_hazardous_substance_tax(fuel_fy28) because "not encoded"
+
+# ---- Value-based CERCLA hazardous chemical: $500,000 @ 0.7% = $3,500, 100% capital account
+
+event hst_possession_date(chem_lot) = 2026-08-01 on 2026-08-01 attested by chem_lot
+event hst_substance_kind(chem_lot) = cercla_hazardous on 2026-08-01 attested by chem_lot
+event hst_wholesale_value(chem_lot) = $500,000 on 2026-08-01 attested by chem_lot
+expect wa_hazardous_substance_tax(chem_lot) = $3,500
+expect hst_capital_account_deposit(chem_lot) = $3,500
+expect no hst_operating_account_deposit(chem_lot)
+
+# ---- Petroleum product on DOR non-barrel list (82.21.030(1)(d)): $200,000 @ 0.7% = $1,400
+
+event hst_possession_date(grease) = 2026-08-01 on 2026-08-01 attested by grease
+event hst_substance_kind(grease) = petroleum_nonbarrel on 2026-08-01 attested by grease
+event hst_wholesale_value(grease) = $200,000 on 2026-08-01 attested by grease
+expect wa_hazardous_substance_tax(grease) = $1,400
+
+# ---- Credits (82.21.050): 1,000 bbl @ $1.48 (FY 2026) = $1,480; $300 fuel-tank + $500 other-state -> $680 net
+
+event hst_possession_date(credited) = 2026-05-01 on 2026-05-01 attested by credited
+event hst_substance_kind(credited) = petroleum_barrel on 2026-05-01 attested by credited
+event hst_barrels(credited) = 1,000 on 2026-05-01 attested by credited
+event hst_fuel_tank_credit_claimed(credited) = $300 on 2026-05-01 attested by credited
+event hst_other_state_tax_paid(credited) = $500 on 2026-05-01 attested by credited
+expect hst_fuel_tank_credit(credited) = $300
+expect hst_other_state_credit(credited) = $500
+expect wa_hazardous_substance_tax(credited) = $680
+
+# ---- Retailer minimal exemption (82.21.040(3)): applies to CERCLA chemical, NOT to pesticide
+
+event hst_possession_date(retail_chem) = 2026-08-01 on 2026-08-01 attested by retail_chem
+event hst_substance_kind(retail_chem) = cercla_hazardous on 2026-08-01 attested by retail_chem
+event hst_wholesale_value(retail_chem) = $1,000 on 2026-08-01 attested by retail_chem
+event hst_exemption(retail_chem) = retailer_minimal on 2026-08-01 attested by retail_chem
+expect wa_hazardous_substance_tax(retail_chem) = $0
+
+event hst_possession_date(retail_pest) = 2026-08-01 on 2026-08-01 attested by retail_pest
+event hst_substance_kind(retail_pest) = pesticide on 2026-08-01 attested by retail_pest
+event hst_wholesale_value(retail_pest) = $10,000 on 2026-08-01 attested by retail_pest
+event hst_exemption(retail_pest) = retailer_minimal on 2026-08-01 attested by retail_pest
+expect wa_hazardous_substance_tax(retail_pest) = $70
+
+# ---- Agricultural crop protection warehousing exemption (82.21.040(5)(a)): exempt before 2038-01-01, taxable from 2038-01-01
+
+event hst_possession_date(ag_2037) = 2037-12-31 on 2037-12-31 attested by ag_2037
+event hst_substance_kind(ag_2037) = pesticide on 2037-12-31 attested by ag_2037
+event hst_wholesale_value(ag_2037) = $100,000 on 2037-12-31 attested by ag_2037
+event hst_exemption(ag_2037) = ag_crop_protection_warehouse on 2037-12-31 attested by ag_2037
+expect wa_hazardous_substance_tax(ag_2037) = $0
+
+event hst_possession_date(ag_2038) = 2038-01-01 on 2038-01-01 attested by ag_2038
+event hst_substance_kind(ag_2038) = pesticide on 2038-01-01 attested by ag_2038
+event hst_wholesale_value(ag_2038) = $100,000 on 2038-01-01 attested by ag_2038
+event hst_exemption(ag_2038) = ag_crop_protection_warehouse on 2038-01-01 attested by ag_2038
+expect wa_hazardous_substance_tax(ag_2038) = $700
+
+# ---- Subsequent possessor pays unpaid HST -> debt owed by first possessor (82.21.040(1))
+
+event hst_possession_date(subseq) = 2026-08-01 on 2026-08-01 attested by subseq
+event hst_substance_kind(subseq) = cercla_hazardous on 2026-08-01 attested by subseq
+event hst_wholesale_value(subseq) = $100,000 on 2026-08-01 attested by subseq
+event hst_paid_by_subsequent_possessor(subseq) on 2026-08-01 attested by subseq
+expect wa_hazardous_substance_tax(subseq) = $700
+expect hst_debt_from_first_possessor(subseq) = $700

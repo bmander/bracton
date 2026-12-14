@@ -1187,3 +1187,122 @@ event line988_simultaneous_outward_cap(pbx) = 25 on 2026-06-01 attested by pbx
     checked_proof(&mut m, "wa_syrup_tax", &[s("cola")]);
     checked_proof(&mut m, "wa_988_line_tax", &[s("pbx")]);
 }
+
+#[test]
+fn wa_zev_credits_and_hazardous_substance_taxes() {
+    let mut m = eval(r#"
+ledger test "WA surplus ZEV credits tax (ch. 82.17) and hazardous substance tax (ch. 82.21)"
+use rules.wa.rcw82_17
+use rules.wa.rcw82_21
+
+# ZEV credits: 30,000 vehicles, $10M sold (2% = $200k) + 5,000 banked @ $2,000 (10% = $1M) = $1.2M
+event zev_activity_date(evco, 2025) = 2026-06-01 on 2026-06-01 attested by evco
+event zev_vehicles_associated(evco, 2025) = 30,000 on 2026-06-01 attested by evco
+event zev_sold_credits_price(evco, 2025) = $10,000,000 on 2026-06-01 attested by evco
+event zev_banked_credits(evco, 2025) = 5,000 on 2026-06-01 attested by evco
+event zev_avg_credit_price(evco, 2025) = $2,000 on 2026-06-01 attested by evco
+
+# ZEV credits below 25,000 vehicle threshold -> $0
+event zev_activity_date(smallco, 2025) = 2026-06-01 on 2026-06-01 attested by smallco
+event zev_vehicles_associated(smallco, 2025) = 24,999 on 2026-06-01 attested by smallco
+event zev_sold_credits_price(smallco, 2025) = $5,000,000 on 2026-06-01 attested by smallco
+
+# HST volumetric petroleum (FY 2027 = $1.49/bbl): 10,000 bbl = $14,900 ($8,940 op / $3,725 cap / $2,235 storm)
+event hst_possession_date(refinery) = 2026-10-15 on 2026-10-15 attested by refinery
+event hst_substance_kind(refinery) = petroleum_barrel on 2026-10-15 attested by refinery
+event hst_barrels(refinery) = 10,000 on 2026-10-15 attested by refinery
+
+# HST FY 2028+ per-barrel rate unencoded -> undecided
+event hst_possession_date(future_bbl) = 2027-07-01 on 2027-07-01 attested by future_bbl
+event hst_substance_kind(future_bbl) = petroleum_barrel on 2027-07-01 attested by future_bbl
+event hst_barrels(future_bbl) = 1,000 on 2027-07-01 attested by future_bbl
+"#);
+    assert_eq!(value(&mut m, "zev_sale_tax", &[s("evco"), int(2025)]), Holds::Value(usd("200000")));
+    assert_eq!(value(&mut m, "zev_banking_tax", &[s("evco"), int(2025)]), Holds::Value(usd("1000000")));
+    assert_eq!(value(&mut m, "wa_zev_credit_tax", &[s("evco"), int(2025)]), Holds::Value(usd("1200000")));
+    assert_eq!(value(&mut m, "zev_ev_incentive_deposit", &[s("evco"), int(2025)]), Holds::Value(usd("360000")));
+    assert_eq!(value(&mut m, "zev_general_fund_deposit", &[s("evco"), int(2025)]), Holds::Value(usd("840000")));
+    assert_eq!(value(&mut m, "wa_zev_credit_tax", &[s("smallco"), int(2025)]), Holds::Value(usd("0")));
+    assert_eq!(value(&mut m, "wa_hazardous_substance_tax", &[s("refinery")]), Holds::Value(usd("14900")));
+    assert_eq!(value(&mut m, "hst_operating_account_deposit", &[s("refinery")]), Holds::Value(usd("8940")));
+    assert_eq!(value(&mut m, "hst_capital_account_deposit", &[s("refinery")]), Holds::Value(usd("3725")));
+    assert_eq!(value(&mut m, "hst_stormwater_account_deposit", &[s("refinery")]), Holds::Value(usd("2235")));
+    assert_eq!(value(&mut m, "wa_hazardous_substance_tax", &[s("future_bbl")]), Holds::Undecided);
+    checked_proof(&mut m, "wa_zev_credit_tax", &[s("evco"), int(2025)]);
+    checked_proof(&mut m, "wa_hazardous_substance_tax", &[s("refinery")]);
+}
+
+#[test]
+fn wa_petroleum_products_and_vapor_products_taxes() {
+    let mut m = eval(r#"
+ledger test "WA petroleum products tax (ch. 82.23A) and vapor products tax (ch. 82.25)"
+use rules.wa.rcw82_23a
+use rules.wa.rcw82_25
+
+# PPT: $1M wholesale @ 0.30% = $3,000; suspended above $30M balance -> $0
+event ppt_possession_date(rack) = 2026-06-15 on 2026-06-15 attested by rack
+event ppt_wholesale_value(rack) = $1,000,000 on 2026-06-15 attested by rack
+
+event ppt_possession_date(susp) = 2026-06-15 on 2026-06-15 attested by susp
+event ppt_wholesale_value(susp) = $1,000,000 on 2026-06-15 attested by susp
+event ppt_quarterly_balance(susp) = $31,000,000 on 2026-06-15 attested by susp
+
+# Vapor: 100 accessible 30 mL bottles @ $0.09/mL = $270, 40 credited ($108) -> $162 net ($81 / $81 split)
+event vapor_event_date(bottles) = 2026-06-01 on 2026-06-01 attested by bottles
+event vapor_container_accessible(bottles) = yes on 2026-06-01 attested by bottles
+event vapor_ml_per_container(bottles) = 30 on 2026-06-01 attested by bottles
+event vapor_container_count(bottles) = 100 on 2026-06-01 attested by bottles
+event vapor_credited_containers(bottles) = 40 on 2026-06-01 attested by bottles
+
+# Vapor: closed 2.5 mL pods * 100 @ $0.27/mL = $67.50
+event vapor_event_date(pods) = 2026-06-01 on 2026-06-01 attested by pods
+event vapor_ml_per_container(pods) = 2.5 on 2026-06-01 attested by pods
+event vapor_container_count(pods) = 100 on 2026-06-01 attested by pods
+"#);
+    assert_eq!(value(&mut m, "wa_petroleum_products_tax", &[s("rack")]), Holds::Value(usd("3000")));
+    assert_eq!(value(&mut m, "ppt_trust_account_deposit", &[s("rack")]), Holds::Value(usd("3000")));
+    assert_eq!(value(&mut m, "wa_petroleum_products_tax", &[s("susp")]), Holds::Value(usd("0")));
+    assert_eq!(value(&mut m, "vapor_distributor_credit", &[s("bottles")]), Holds::Value(usd("108")));
+    assert_eq!(value(&mut m, "wa_vapor_products_tax", &[s("bottles")]), Holds::Value(usd("162")));
+    assert_eq!(value(&mut m, "vapor_andy_hill_deposit", &[s("bottles")]), Holds::Value(usd("81")));
+    assert_eq!(value(&mut m, "vapor_public_health_deposit", &[s("bottles")]), Holds::Value(usd("81")));
+    assert_eq!(value(&mut m, "wa_vapor_products_tax", &[s("pods")]), Holds::Value(usd("67.50")));
+    checked_proof(&mut m, "wa_petroleum_products_tax", &[s("rack")]);
+    checked_proof(&mut m, "wa_vapor_products_tax", &[s("bottles")]);
+}
+
+#[test]
+fn wa_icf_id_and_renewable_energy_taxes() {
+    let mut m = eval(r#"
+ledger test "WA ICF/ID provider tax (ch. 82.65A) and renewable energy tax (ch. 82.96)"
+use rules.wa.rcw82_65a
+use rules.wa.rcw82_96
+
+# ICF/ID: $400k business + $100k state appropriations = $500k * 6% = $30,000
+event icf_period_date(care) = 2026-06-01 on 2026-06-30 attested by care
+event icf_service_gross_income(care) = $400,000 on 2026-06-30 attested by care
+event icf_state_appropriation_income(care) = $100,000 on 2026-06-30 attested by care
+
+# Renewable 2028+: 50 MW solar + 100 MWh storage -> $64,000 state + $191,950 local = $255,950
+event ren_resource_kind(solar28, 2028) = solar on 2028-06-01 attested by solar28
+event ren_generation_mw(solar28, 2028) = 50 on 2028-06-01 attested by solar28
+event ren_storage_mwh(solar28, 2028) = 100 on 2028-06-01 attested by solar28
+
+# Renewable 2031+: 100 MW wind ($120k state + $360k local) + 5%-capped single excess levy ($18k) = $498,000
+event ren_resource_kind(wind31, 2031) = wind on 2031-06-01 attested by wind31
+event ren_generation_mw(wind31, 2031) = 100 on 2031-06-01 attested by wind31
+event ren_special_excess_levy(wind31, 2031) = $8,000,000 on 2031-06-01 attested by wind31
+event ren_special_base_property_levies(wind31, 2031) = $100,000,000 on 2031-06-01 attested by wind31
+"#);
+    assert_eq!(value(&mut m, "wa_icf_id_tax", &[s("care")]), Holds::Value(usd("30000")));
+    assert_eq!(value(&mut m, "icf_max_return_period_months", &[s("care")]), Holds::Value(int(1)));
+    assert_eq!(value(&mut m, "wa_renewable_energy_state_tax", &[s("solar28"), int(2028)]), Holds::Value(usd("64000")));
+    assert_eq!(value(&mut m, "wa_renewable_energy_local_tax", &[s("solar28"), int(2028)]), Holds::Value(usd("191950")));
+    assert_eq!(value(&mut m, "wa_renewable_energy_tax", &[s("solar28"), int(2028)]), Holds::Value(usd("255950")));
+    assert_eq!(value(&mut m, "ren_local_investment_deposit", &[s("solar28"), int(2028)]), Holds::Value(usd("64000")));
+    assert_eq!(value(&mut m, "wa_renewable_energy_special_local_tax", &[s("wind31"), int(2031)]), Holds::Value(usd("18000")));
+    assert_eq!(value(&mut m, "wa_renewable_energy_tax", &[s("wind31"), int(2031)]), Holds::Value(usd("498000")));
+    checked_proof(&mut m, "wa_icf_id_tax", &[s("care")]);
+    checked_proof(&mut m, "wa_renewable_energy_tax", &[s("solar28"), int(2028)]);
+    checked_proof(&mut m, "wa_renewable_energy_tax", &[s("wind31"), int(2031)]);
+}

@@ -1,0 +1,205 @@
+public rcw82_65a "Washington ICF/ID provider tax: chapter 82.65A RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.65A RCW, the Washington tax on intermediate care facilities for persons with
+# intellectual disabilities (ICF/ID), as printed in the 2026 Revised Code of Washington (Title 82,
+# pages 1260 to 1261).
+#
+# Parameterization: Facility is a monthly reporting period of an intermediate care facility for
+# persons with intellectual/developmental disabilities operating in Washington.
+#
+# What is decided:
+#   - effective date (82.65A.901): applies beginning April 1, 1992;
+#   - contingent expiration date (82.65A.010, 82.65A.900(1)): expires on the earliest of (1) the
+#     DSHS-certified date federal Medicaid matching funds become unavailable or substantially
+#     reduced, (2) the date of a permanent injunction, court order, or final court decision
+#     finding such unavailability or reduction, or (3) the effective date of a permanent
+#     injunction, court order, or final court decision prohibiting collection of the tax in whole
+#     or in part;
+#   - gross income base (82.65A.020(1)): all gross income attributable to services for persons
+#     with developmental disabilities, including RCW 82.04.080 business gross income and moneys
+#     received from state appropriations;
+#   - tax imposition and rate (82.65A.030): 6 percent of gross income attributable to services
+#     for persons with developmental disabilities, imposed on every certified ICF/ID under 42
+#     U.S.C. Sec. 1396d(d) (82.65A.020(2)), in addition to any other tax;
+#   - post-expiration credit or refund (82.65A.900(3)): taxes paid under chapter 82.65A RCW
+#     attributable to taxable events occurring on or after the contingent expiration date are
+#     credited or refunded;
+#   - monthly reporting period ceiling (82.65A.040): DOR may not permit returns covering periods
+#     longer than one month.
+#
+# Not encoded: general administrative provisions (chapter 82.32 RCW via 82.65A.040) and accrual
+# basis accounting rules under chapter 82.04 RCW.
+
+document RCW 82.65A
+
+types Facility: party, Day: date, Amount: USD, Months: number, YesNo: yes_or_no
+
+# ---- what the facility states
+
+fact icf_period_date(Facility) = Day
+    "reporting period date for the intermediate care facility"
+    cites 82.65A.040
+    cites 82.65A.901
+    asks "What is the reporting period date for {Facility}?"
+    attested by Facility
+fact icf_certified_facility(Facility) = YesNo
+    "whether the facility is an intermediate care facility certified by DSHS and federal HHS under 42 U.S.C. Sec. 1396d(d)"
+    cites 82.65A.020(2)
+    asks "Is {Facility} a DSHS- and HHS-certified intermediate care facility under 42 U.S.C. Sec. 1396d(d)?" or "Yes"
+    attested by Facility
+    otherwise yes
+fact icf_service_gross_income(Facility) = Amount
+    "business gross income (under RCW 82.04.080) attributable to services for persons with developmental disabilities"
+    cites 82.65A.020(1)
+    cites 82.65A.030
+    asks "What is {Facility}'s business gross income attributable to services for persons with developmental disabilities?"
+    attested by Facility
+fact icf_state_appropriation_income(Facility) = Amount
+    "moneys received from state appropriations attributable to services for persons with developmental disabilities"
+    cites 82.65A.020(1)
+    asks "How much did {Facility} receive from state appropriations attributable to services for persons with developmental disabilities?" or "$0"
+    attested by Facility
+    otherwise $0
+fact icf_medicaid_certified_exp_date(Facility) = Day
+    "DSHS-certified effective date that federal Medicaid matching funds become unavailable or substantially reduced"
+    cites 82.65A.010(1)
+    asks "Has the DSHS Secretary certified a federal Medicaid matching-fund expiration date for {Facility}?" or "None"
+    attested by Facility
+fact icf_medicaid_court_exp_date(Facility) = Day
+    "court-determined effective date that federal Medicaid matching funds become unavailable or substantially reduced"
+    cites 82.65A.010(2)
+    asks "Has a court order established a federal Medicaid matching-fund expiration date for {Facility}?" or "None"
+    attested by Facility
+fact icf_tax_enjoined_exp_date(Facility) = Day
+    "effective date of a permanent injunction, court order, or final court decision prohibiting collection of RCW 82.65A.030 tax"
+    cites 82.65A.010(3)
+    asks "Has a court order enjoined collection of the chapter 82.65A RCW tax as of a date for {Facility}?" or "None"
+    attested by Facility
+fact icf_tax_paid(Facility) = Amount
+    "chapter 82.65A RCW tax actually paid for the reporting period"
+    cites 82.65A.900(3)
+    asks "How much chapter 82.65A RCW tax was paid for {Facility}?" or "$0"
+    attested by Facility
+    otherwise $0
+
+# ---- what the chapter works out
+
+term icf_expiration_trigger(Facility, Kind) = Day
+    "individual contingent expiration date triggers under RCW 82.65A.010(1)-(3)"
+    cites 82.65A.010
+term icf_expiration_date(Facility) = Day
+    "earliest contingent expiration date of chapter 82.65A RCW under RCW 82.65A.010"
+    cites 82.65A.010
+term icf_chapter_expired(Facility)
+    "whether RCW 82.65A.020 through 82.65A.040 have expired as of the reporting period date"
+    cites 82.65A.900(1)
+term icf_taxable_gross_income(Facility) = Amount
+    "total gross income attributable to services for persons with developmental disabilities (business gross income plus state appropriations)"
+    cites 82.65A.020(1)
+    cites 82.65A.030
+term wa_icf_id_tax(Facility) = Amount
+    "Washington intermediate care facility for persons with intellectual disabilities tax payable under chapter 82.65A RCW"
+    cites 82.65A.030
+term icf_post_expiration_refund(Facility) = Amount otherwise $0
+    "credit or refund under RCW 82.65A.900(3) for tax paid attributable to events after the contingent expiration date"
+    cites 82.65A.900(3)
+term icf_max_return_period_months(Facility) = Months
+    "maximum permitted return reporting period length under RCW 82.65A.040 (1 month)"
+    cites 82.65A.040
+
+# ---- contingent expiration date (RCW 82.65A.010, 82.65A.900(1))
+
+rule 82.65A.010(1)-trigger "expiration trigger: DSHS Secretary certification of Medicaid matching-fund unavailability"
+    cites 82.65A.010(1) "The effective date that federal medicaid matching funds for the purposes specified in *section 7 of this act become unavailable or are substantially reduced, as such date is certified by the secretary of social and health services;"
+    icf_expiration_trigger(F, :dshs_cert) = D
+    when
+        icf_medicaid_certified_exp_date(F) = D
+
+rule 82.65A.010(2)-trigger "expiration trigger: court decision finding Medicaid matching-fund unavailability"
+    cites 82.65A.010(2) "The effective date that federal medicaid matching funds for the purposes specified in *section 7 of this act become unavailable or are substantially reduced, as determined by a permanent injunction, court order, or final court decision; or"
+    icf_expiration_trigger(F, :medicaid_court) = D
+    when
+        icf_medicaid_court_exp_date(F) = D
+
+rule 82.65A.010(3)-trigger "expiration trigger: court order prohibiting collection of RCW 82.65A.030 taxes"
+    cites 82.65A.010(3) "The effective date of a permanent injunction, court order, or final court decision that prohibits in whole or in part the collection of taxes under RCW 82.65A.030."
+    icf_expiration_trigger(F, :collection_enjoined) = D
+    when
+        icf_tax_enjoined_exp_date(F) = D
+
+rule 82.65A.010-earliest "expiration date is the earliest of the three statutory contingent triggers"
+    cites 82.65A.010 "As used in this chapter, ""expiration date"" means the earliest of:"
+    icf_expiration_date(F) = Earliest
+    when
+        icf_expiration_trigger(F, _) = _
+        Earliest = min of icf_expiration_trigger(F, _)
+
+rule 82.65A.900(1)-expired "chapter 82.65A RCW has expired when the period date is on or after the expiration date"
+    cites 82.65A.900(1) "RCW 82.65A.020 through 82.65A.040 shall expire on the expiration date determined under RCW 82.65A.010."
+    icf_chapter_expired(F)
+    when
+        icf_period_date(F) = Day
+        icf_expiration_date(F) = Exp
+        Day >= Exp
+
+# ---- gross income base, tax computation, refund, and reporting cap (RCW 82.65A.020-.040, .900-.901)
+
+rule 82.65A.020(1)-gross-income "gross income includes RCW 82.04.080 gross income and moneys received from state appropriations"
+    cites 82.65A.020(1) """Gross income"" means all income from whatever source derived, including but not limited to gross income of the business as defined in RCW 82.04.080 and moneys received from state appropriations."
+    icf_taxable_gross_income(F) = max($0, Biz) + max($0, StateApprop)
+    when
+        icf_service_gross_income(F) = Biz
+        icf_state_appropriation_income(F) = StateApprop
+
+rule 82.65A.030-tax "6 percent tax on certified ICF/ID gross income attributable to services for persons with developmental disabilities"
+    cites 82.65A.030 "The tax is equal to the gross income attributable to services for the persons with developmental disabilities, multiplied by the rate of six percent."
+    cites 82.65A.901 "and shall take effect April 1, 1992."
+    wa_icf_id_tax(F) = cents(Gross * 6%)
+    when
+        icf_period_date(F) = Day
+        Day >= 1992-04-01
+        not icf_chapter_expired(F)
+        icf_certified_facility(F) = yes
+        icf_taxable_gross_income(F) = Gross
+
+rule 82.65A.020(2)-non-certified-zero "facility not certified under 42 U.S.C. Sec. 1396d(d) owes $0"
+    cites 82.65A.020(2) "that is certified by the department of social and health services and the federal department of health and human services to provide residential care under 42 U.S.C. Sec. 1396d(d)."
+    wa_icf_id_tax(F) = $0
+    when
+        icf_period_date(F) = Day
+        Day >= 1992-04-01
+        not icf_chapter_expired(F)
+        icf_certified_facility(F) = no
+        icf_service_gross_income(F) = _
+
+rule 82.65A.901-inactive-zero "no chapter 82.65A RCW tax applies before April 1, 1992 or after the contingent expiration date"
+    cites 82.65A.900(1) "RCW 82.65A.020 through 82.65A.040 shall expire on the expiration date determined under RCW 82.65A.010."
+    cites 82.65A.901 "and shall take effect April 1, 1992."
+    wa_icf_id_tax(F) = $0
+    when
+        icf_period_date(F) = Day
+        icf_service_gross_income(F) = _
+        Day < 1992-04-01
+
+rule 82.65A.900(1)-expired-zero "no chapter 82.65A RCW tax applies on or after the contingent expiration date"
+    cites 82.65A.900(1) "RCW 82.65A.020 through 82.65A.040 shall expire on the expiration date determined under RCW 82.65A.010."
+    wa_icf_id_tax(F) = $0
+    when
+        icf_period_date(F) = Day
+        Day >= 1992-04-01
+        icf_service_gross_income(F) = _
+        icf_chapter_expired(F)
+
+rule 82.65A.900(3)-post-expiration-refund "taxes paid for taxable events after the contingent expiration date are credited or refunded"
+    cites 82.65A.900(3) "Taxes that have been paid under RCW 82.65A.020 through 82.65A.040, but are properly attributable to taxable events occurring after the expiration of those sections, shall be credited or refunded as provided in RCW 82.32.060."
+    icf_post_expiration_refund(F) = Paid
+    when
+        icf_chapter_expired(F)
+        icf_tax_paid(F) = Paid
+        Paid > $0
+
+rule 82.65A.040-monthly-max "DOR may not permit chapter 82.65A RCW returns covering periods longer than one month"
+    cites 82.65A.040 "except the department may not permit returns for taxes under this chapter to cover periods longer than one month."
+    icf_max_return_period_months(F) = 1
+    when
+        wa_icf_id_tax(F) = Tax
+        Tax > $0

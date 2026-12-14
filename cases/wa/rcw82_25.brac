@@ -1,0 +1,71 @@
+case rcw82_25 "Chapter 82.25 RCW: Washington vapor products tax"
+# Hand-worked cases from chapter 82.25 RCW (2026 edition).
+
+use rules.wa.rcw82_25
+
+# ---- Closed pods: 100 pods * 2.5 mL @ $0.27/mL = $67.50 (50% Andy Hill $33.75, 50% public health $33.75)
+
+event vapor_event_date(pods) = 2026-06-01 on 2026-06-01 attested by pods
+event vapor_ml_per_container(pods) = 2.5 on 2026-06-01 attested by pods
+event vapor_container_count(pods) = 100 on 2026-06-01 attested by pods
+expect vapor_rate_per_ml(pods) = $0.27
+expect wa_vapor_products_tax(pods) = $67.50
+expect vapor_andy_hill_deposit(pods) = $33.75
+expect vapor_public_health_deposit(pods) = $33.75
+
+# ---- Accessible bottle > 5 mL (60 mL): 50 bottles * 60 mL @ $0.09/mL = $270
+
+event vapor_event_date(bottles) = 2026-06-01 on 2026-06-01 attested by bottles
+event vapor_container_accessible(bottles) = yes on 2026-06-01 attested by bottles
+event vapor_ml_per_container(bottles) = 60 on 2026-06-01 attested by bottles
+event vapor_container_count(bottles) = 50 on 2026-06-01 attested by bottles
+expect vapor_rate_per_ml(bottles) = $0.09
+expect wa_vapor_products_tax(bottles) = $270
+
+# ---- Accessible container at exact 5 mL boundary (NOT > 5 mL) -> $0.27/mL: 10 * 5 mL = $13.50
+
+event vapor_event_date(small_acc) = 2026-06-01 on 2026-06-01 attested by small_acc
+event vapor_container_accessible(small_acc) = yes on 2026-06-01 attested by small_acc
+event vapor_ml_per_container(small_acc) = 5 on 2026-06-01 attested by small_acc
+event vapor_container_count(small_acc) = 10 on 2026-06-01 attested by small_acc
+expect vapor_rate_per_ml(small_acc) = $0.27
+expect wa_vapor_products_tax(small_acc) = $13.50
+
+# ---- Distributor credit (RCW 82.25.105): 100 bottles * 30 mL @ $0.09 = $270; 40 shipped out of state ($108) -> $162 net
+
+event vapor_event_date(credited) = 2026-06-01 on 2026-06-01 attested by credited
+event vapor_container_accessible(credited) = yes on 2026-06-01 attested by credited
+event vapor_ml_per_container(credited) = 30 on 2026-06-01 attested by credited
+event vapor_container_count(credited) = 100 on 2026-06-01 attested by credited
+event vapor_credited_containers(credited) = 40 on 2026-06-01 attested by credited
+expect vapor_distributor_credit(credited) = $108
+expect wa_vapor_products_tax(credited) = $162
+
+# ---- Preexisting inventory late report penalty (RCW 82.25.110(2)): greater of $250 or 10%
+# Small inventory: $500 tax -> $250 minimum penalty; Large inventory: $5,400 tax -> $540 penalty
+
+event vapor_event_date(late_small) = 2019-10-01 on 2019-11-15 attested by late_small
+event vapor_container_accessible(late_small) = yes on 2019-11-15 attested by late_small
+event vapor_ml_per_container(late_small) = 100 on 2019-11-15 attested by late_small
+event vapor_container_count(late_small) = 50 on 2019-11-15 attested by late_small
+event vapor_preexisting_late_report(late_small) on 2019-11-15 attested by late_small
+expect wa_vapor_products_tax(late_small) = $450
+expect vapor_preexisting_late_penalty(late_small) = $250
+
+event vapor_event_date(late_big) = 2019-10-01 on 2019-11-15 attested by late_big
+event vapor_ml_per_container(late_big) = 2 on 2019-11-15 attested by late_big
+event vapor_container_count(late_big) = 10,000 on 2019-11-15 attested by late_big
+event vapor_preexisting_late_report(late_big) on 2019-11-15 attested by late_big
+expect wa_vapor_products_tax(late_big) = $5,400
+expect vapor_preexisting_late_penalty(late_big) = $540
+
+# ---- Exclusions and pre-effective date -> $0
+
+event vapor_event_date(fda_med) = 2026-06-01 on 2026-06-01 attested by fda_med
+event vapor_ml_per_container(fda_med) = 10 on 2026-06-01 attested by fda_med
+event vapor_exclusion(fda_med) = fda_cessation_or_medical on 2026-06-01 attested by fda_med
+expect wa_vapor_products_tax(fda_med) = $0
+
+event vapor_event_date(pre_oct2019) = 2019-09-30 on 2019-09-30 attested by pre_oct2019
+event vapor_ml_per_container(pre_oct2019) = 10 on 2019-09-30 attested by pre_oct2019
+expect wa_vapor_products_tax(pre_oct2019) = $0

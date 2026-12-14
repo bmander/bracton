@@ -1,0 +1,95 @@
+case rcw82_96 "Chapter 82.96 RCW: Washington renewable energy generation and storage tax"
+# Hand-worked cases from chapter 82.96 RCW (2026 edition).
+
+use rules.wa.rcw82_96
+
+# ---- Pre-2028 production excise tax (RCW 82.96.010, 82.96.020):
+# 50 MW solar + 100 MWh storage, 10-year 84.36.680 exemption, 12 months in 2026:
+# Monthly = 50 * $80 + 100 * $19 = $4,000 + $1,900 = $5,900 -> annual = $70,800
+# Local Benefit Account: 42.5% county ($30,090), 15% tribes ($10,620), 42.5% schools ($30,090)
+
+event ren_resource_kind(solar26, 2026) = solar on 2026-06-01 attested by solar26
+event ren_pre2028_exemption_term(solar26, 2026) = ten_year on 2026-06-01 attested by solar26
+event ren_generation_mw(solar26, 2026) = 50 on 2026-06-01 attested by solar26
+event ren_storage_mwh(solar26, 2026) = 100 on 2026-06-01 attested by solar26
+expect wa_renewable_energy_state_tax(solar26, 2026) = $70,800
+expect wa_renewable_energy_tax(solar26, 2026) = $70,800
+expect ren_county_benefit_share(solar26, 2026) = $30,090
+expect ren_tribal_benefit_share(solar26, 2026) = $10,620
+expect ren_school_benefit_share(solar26, 2026) = $30,090
+
+# ---- Pre-2028 wind 15-year exemption: 100 MW wind, 12 months in 2027 -> 12 * 100 * $130 = $156,000
+
+event ren_resource_kind(wind27, 2027) = wind on 2027-06-01 attested by wind27
+event ren_pre2028_exemption_term(wind27, 2027) = fifteen_year on 2027-06-01 attested by wind27
+event ren_generation_mw(wind27, 2027) = 100 on 2027-06-01 attested by wind27
+expect wa_renewable_energy_tax(wind27, 2027) = $156,000
+
+# ---- 2028+ new solar + battery facility (RCW 82.96.040, 82.96.050):
+# 50 MW solar + 100 MWh storage in 2028:
+# State = 50 * $968 + 100 * $156 = $48,400 + $15,600 = $64,000 (to local investment distribution account)
+# Local = 50 * $2,905 + 100 * $467 = $145,250 + $46,700 = $191,950
+# Combined = $255,950
+
+event ren_resource_kind(solar28, 2028) = solar on 2028-06-01 attested by solar28
+event ren_generation_mw(solar28, 2028) = 50 on 2028-06-01 attested by solar28
+event ren_storage_mwh(solar28, 2028) = 100 on 2028-06-01 attested by solar28
+expect wa_renewable_energy_state_tax(solar28, 2028) = $64,000
+expect wa_renewable_energy_local_tax(solar28, 2028) = $191,950
+expect wa_renewable_energy_tax(solar28, 2028) = $255,950
+expect ren_local_investment_deposit(solar28, 2028) = $64,000
+
+# ---- 2031+ wind farm with single excess levy exceeding 5% cap (RCW 82.96.070(2)(b)(i)):
+# 100 MW wind -> State = $120,000, Local = $360,000
+# Excess levy $8M (new) / $100M base = 8%, capped at 5% -> special local = $360,000 * 5% = $18,000
+# Combined = $498,000
+
+event ren_resource_kind(wind31, 2031) = wind on 2031-06-01 attested by wind31
+event ren_generation_mw(wind31, 2031) = 100 on 2031-06-01 attested by wind31
+event ren_special_excess_levy(wind31, 2031) = $8,000,000 on 2031-06-01 attested by wind31
+event ren_special_base_property_levies(wind31, 2031) = $100,000,000 on 2031-06-01 attested by wind31
+expect wa_renewable_energy_state_tax(wind31, 2031) = $120,000
+expect wa_renewable_energy_local_tax(wind31, 2031) = $360,000
+expect wa_renewable_energy_special_local_tax(wind31, 2031) = $18,000
+expect wa_renewable_energy_tax(wind31, 2031) = $498,000
+
+# ---- 2031+ standalone battery with replacement excess levies across multiple districts (10% cap):
+# 20 MW / 80 MWh battery -> State = 80 * $156 = $12,480; Local = 80 * $467 = $37,360
+# Replacement levy $15M replacing $3M prior -> net $12M / $100M = 12%, capped at 10% -> special local = $3,736
+
+event ren_resource_kind(bess31, 2031) = standalone_battery on 2031-06-01 attested by bess31
+event ren_storage_mw(bess31, 2031) = 20 on 2031-06-01 attested by bess31
+event ren_storage_mwh(bess31, 2031) = 80 on 2031-06-01 attested by bess31
+event ren_special_multiple_districts(bess31, 2031) = yes on 2031-06-01 attested by bess31
+event ren_special_excess_levy(bess31, 2031) = $15,000,000 on 2031-06-01 attested by bess31
+event ren_special_prior_levy(bess31, 2031) = $3,000,000 on 2031-06-01 attested by bess31
+event ren_special_base_property_levies(bess31, 2031) = $100,000,000 on 2031-06-01 attested by bess31
+expect wa_renewable_energy_state_tax(bess31, 2031) = $12,480
+expect wa_renewable_energy_local_tax(bess31, 2031) = $37,360
+expect wa_renewable_energy_special_local_tax(bess31, 2031) = $3,736
+expect wa_renewable_energy_tax(bess31, 2031) = $53,576
+
+# ---- Automatic 35-year inclusion (RCW 82.96.060(5)) vs pre-2028 unopted (< 35 yrs) vs sub-10 MW / centrally assessed
+
+event ren_resource_kind(old_wind, 2028) = wind on 2028-06-01 attested by old_wind
+event ren_generation_mw(old_wind, 2028) = 20 on 2028-06-01 attested by old_wind
+event ren_status_2028(old_wind, 2028) = pre_2028_unopted on 2028-06-01 attested by old_wind
+event ren_years_in_operation(old_wind, 2028) = 35 on 2028-06-01 attested by old_wind
+expect wa_renewable_energy_state_tax(old_wind, 2028) = $24,000
+expect wa_renewable_energy_local_tax(old_wind, 2028) = $72,000
+expect wa_renewable_energy_tax(old_wind, 2028) = $96,000
+
+event ren_resource_kind(unopted, 2028) = wind on 2028-06-01 attested by unopted
+event ren_generation_mw(unopted, 2028) = 20 on 2028-06-01 attested by unopted
+event ren_status_2028(unopted, 2028) = pre_2028_unopted on 2028-06-01 attested by unopted
+event ren_years_in_operation(unopted, 2028) = 10 on 2028-06-01 attested by unopted
+expect wa_renewable_energy_tax(unopted, 2028) = $0
+
+event ren_resource_kind(small_solar, 2028) = solar on 2028-06-01 attested by small_solar
+event ren_generation_mw(small_solar, 2028) = 9.5 on 2028-06-01 attested by small_solar
+expect wa_renewable_energy_tax(small_solar, 2028) = $0
+
+event ren_resource_kind(util_solar, 2028) = solar on 2028-06-01 attested by util_solar
+event ren_generation_mw(util_solar, 2028) = 50 on 2028-06-01 attested by util_solar
+event ren_exclusion(util_solar, 2028) = centrally_assessed_84_12 on 2028-06-01 attested by util_solar
+expect wa_renewable_energy_tax(util_solar, 2028) = $0

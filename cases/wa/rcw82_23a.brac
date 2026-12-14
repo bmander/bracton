@@ -1,0 +1,74 @@
+case rcw82_23a "Chapter 82.23A RCW: Washington petroleum products tax"
+# Hand-worked cases from chapter 82.23A RCW (2026 edition).
+
+use rules.wa.rcw82_23a
+
+# ---- Active quarter: $1,000,000 wholesale diesel at rack -> 0.30% = $3,000 to trust account
+
+event ppt_possession_date(diesel_rack) = 2026-06-15 on 2026-06-15 attested by diesel_rack
+event ppt_wholesale_value(diesel_rack) = $1,000,000 on 2026-06-15 attested by diesel_rack
+expect wa_petroleum_products_tax(diesel_rack) = $3,000
+expect ppt_trust_account_deposit(diesel_rack) = $3,000
+
+# ---- Quarterly balance suspension triggers (RCW 82.23A.020(4)):
+# (a) Prior quarter taxed + balance $30,000,001 (> $30M) -> suspended ($0)
+# (b) Prior quarter NOT taxed + balance $16,000,000 (> $15M) -> remains suspended ($0)
+# (c) Prior quarter NOT taxed + balance $15,000,000 (<= $15M) -> resumes ($3,000)
+
+event ppt_possession_date(susp_high) = 2026-06-15 on 2026-06-15 attested by susp_high
+event ppt_wholesale_value(susp_high) = $1,000,000 on 2026-06-15 attested by susp_high
+event ppt_quarterly_balance(susp_high) = $30,000,001 on 2026-06-15 attested by susp_high
+expect wa_petroleum_products_tax(susp_high) = $0
+
+event ppt_possession_date(susp_low) = 2026-06-15 on 2026-06-15 attested by susp_low
+event ppt_wholesale_value(susp_low) = $1,000,000 on 2026-06-15 attested by susp_low
+event ppt_prior_quarter_taxed(susp_low) = no on 2026-06-15 attested by susp_low
+event ppt_quarterly_balance(susp_low) = $16,000,000 on 2026-06-15 attested by susp_low
+expect wa_petroleum_products_tax(susp_low) = $0
+
+event ppt_possession_date(resumed) = 2026-06-15 on 2026-06-15 attested by resumed
+event ppt_wholesale_value(resumed) = $1,000,000 on 2026-06-15 attested by resumed
+event ppt_prior_quarter_taxed(resumed) = no on 2026-06-15 attested by resumed
+event ppt_quarterly_balance(resumed) = $15,000,000 on 2026-06-15 attested by resumed
+expect wa_petroleum_products_tax(resumed) = $3,000
+
+# ---- Credits (RCW 82.23A.040): $500,000 * 0.3% = $1,500; $400 fuel tank + $600 other-state -> $500 net
+
+event ppt_possession_date(credited) = 2026-06-15 on 2026-06-15 attested by credited
+event ppt_wholesale_value(credited) = $500,000 on 2026-06-15 attested by credited
+event ppt_fuel_tank_credit_claimed(credited) = $400 on 2026-06-15 attested by credited
+event ppt_other_state_tax_paid(credited) = $600 on 2026-06-15 attested by credited
+expect ppt_fuel_tank_credit(credited) = $400
+expect ppt_other_state_credit(credited) = $600
+expect wa_petroleum_products_tax(credited) = $500
+
+# ---- Exclusions and exemptions: crude oil, exported fuel, consumer packaged
+
+event ppt_possession_date(crude) = 2026-06-15 on 2026-06-15 attested by crude
+event ppt_wholesale_value(crude) = $500,000 on 2026-06-15 attested by crude
+event ppt_exemption(crude) = crude_oil_or_liquefiable_gas on 2026-06-15 attested by crude
+expect wa_petroleum_products_tax(crude) = $0
+
+event ppt_possession_date(export_fuel) = 2026-06-15 on 2026-06-15 attested by export_fuel
+event ppt_wholesale_value(export_fuel) = $500,000 on 2026-06-15 attested by export_fuel
+event ppt_exemption(export_fuel) = exported_as_fuel on 2026-06-15 attested by export_fuel
+expect wa_petroleum_products_tax(export_fuel) = $0
+
+event ppt_possession_date(packaged) = 2026-06-15 on 2026-06-15 attested by packaged
+event ppt_wholesale_value(packaged) = $100,000 on 2026-06-15 attested by packaged
+event ppt_exemption(packaged) = packaged_for_consumers on 2026-06-15 attested by packaged
+expect wa_petroleum_products_tax(packaged) = $0
+
+# ---- Chapter expiration on July 1, 2030 (RCW 82.23A.902) -> $0
+
+event ppt_possession_date(expired) = 2030-07-01 on 2030-07-01 attested by expired
+event ppt_wholesale_value(expired) = $1,000,000 on 2030-07-01 attested by expired
+expect wa_petroleum_products_tax(expired) = $0
+
+# ---- Subsequent possessor recovery debt (RCW 82.23A.030(1))
+
+event ppt_possession_date(subseq) = 2026-06-15 on 2026-06-15 attested by subseq
+event ppt_wholesale_value(subseq) = $200,000 on 2026-06-15 attested by subseq
+event ppt_paid_by_subsequent_possessor(subseq) on 2026-06-15 attested by subseq
+expect wa_petroleum_products_tax(subseq) = $600
+expect ppt_debt_from_first_possessor(subseq) = $600
