@@ -316,29 +316,51 @@ pub fn sections(pdf: &Path, first: usize, last: usize, foot: f64) -> BTreeMap<St
         crate::fail(format!("pdftotext: {}", String::from_utf8_lossy(&out.stderr)));
     }
     let xml = String::from_utf8_lossy(&out.stdout);
+    let lines = lines_from_bbox_xml(&xml, first, foot);
+    sections_from_lines(&lines)
+}
+
+/// Group pdftotext `-bbox` XML words into lines per page, sorted top-to-bottom by yMin
+/// (grouping within 2.5pt) and left-to-right by xMin, independent of PDF stream order.
+fn lines_from_bbox_xml(xml: &str, first: usize, foot: f64) -> Vec<(usize, f64, String)> {
     let word = re!(r#"<page |<word xMin="[\d.]+" yMin="[\d.]+" xMax="[\d.]+" yMax="[\d.]+">.*?</word>"#);
-    // Group words into lines per page by yMin (within 2.5pt), sorted left-to-right.
     let mut lines: Vec<(usize, f64, String)> = vec![];
-    let mut cur_y: f64 = -100.0;
     let mut cur_page: usize = 0;
-    let mut cur_words: Vec<(f64, String)> = vec![];
-    let flush_line = |lines: &mut Vec<(usize, f64, String)>, page: usize, words: &mut Vec<(f64, String)>| {
+    let mut page_words: Vec<(f64, f64, String)> = vec![];
+    let flush_page = |lines: &mut Vec<(usize, f64, String)>, page: usize, words: &mut Vec<(f64, f64, String)>| {
         if words.is_empty() {
             return;
         }
-        words.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-        let x0 = words[0].0;
-        let text = words.iter().map(|(_, w)| w.as_str()).collect::<Vec<_>>().join(" ");
-        lines.push((page, x0, text));
-        words.clear();
+        words.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
+        let mut line_y = words[0].0;
+        let mut cur: Vec<(f64, String)> = vec![];
+        let flush_line = |lines: &mut Vec<(usize, f64, String)>, cur: &mut Vec<(f64, String)>| {
+            if cur.is_empty() {
+                return;
+            }
+            cur.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let x0 = cur[0].0;
+            let text = cur.iter().map(|(_, w)| w.as_str()).collect::<Vec<_>>().join(" ");
+            lines.push((page, x0, text));
+            cur.clear();
+        };
+        for (y0, x0, w) in words.drain(..) {
+            if !cur.is_empty() && (y0 - line_y).abs() >= 2.5 {
+                flush_line(lines, &mut cur);
+            }
+            if cur.is_empty() {
+                line_y = y0;
+            }
+            cur.push((x0, w));
+        }
+        flush_line(lines, &mut cur);
     };
     let mut page = first - 1;
-    for m in word.find_iter(&xml).map(|m| m.as_str()) {
+    for m in word.find_iter(xml).map(|m| m.as_str()) {
         if m == "<page " {
-            flush_line(&mut lines, cur_page, &mut cur_words);
+            flush_page(&mut lines, cur_page, &mut page_words);
             page += 1;
             cur_page = page;
-            cur_y = -100.0;
             continue;
         }
         let parts: Vec<&str> = m.splitn(9, '"').collect();
@@ -349,16 +371,10 @@ pub fn sections(pdf: &Path, first: usize, last: usize, foot: f64) -> BTreeMap<St
         }
         let raw_w = &parts[8][1..parts[8].len() - "</word>".len()];
         let w = if raw_w.contains('&') { unescape(raw_w) } else { raw_w.to_string() };
-        if !cur_words.is_empty() && (y0 - cur_y).abs() >= 2.5 {
-            flush_line(&mut lines, cur_page, &mut cur_words);
-        }
-        if cur_words.is_empty() {
-            cur_y = y0;
-        }
-        cur_words.push((x0, w));
+        page_words.push((y0, x0, w));
     }
-    flush_line(&mut lines, cur_page, &mut cur_words);
-    sections_from_lines(&lines)
+    flush_page(&mut lines, cur_page, &mut page_words);
+    lines
 }
 
 #[cfg(test)]
@@ -436,5 +452,27 @@ mod tests {
         assert_eq!(s010["title"], "\"Sale\" defined. (Effective until January 1, 2030.)");
         let cites: Vec<&str> = s010["paras"].as_array().unwrap().iter().map(|p| p["c"].as_str().unwrap()).collect();
         assert_eq!(cites, vec!["(1)", "(2)(a)"]);
+    }
+
+    #[test]
+    fn rcw_out_of_order_pdf_stream_words() {
+        // Reproduces RCW 82.25.901 where the PDF stream emits the second line before the first.
+        let xml = r#"<page width="612" height="792">
+<word xMin="51.84" yMin="319.14" xMax="90.0" yMax="329.0">October</word>
+<word xMin="93.0" yMin="319.14" xMax="102.0" yMax="329.0">1,</word>
+<word xMin="105.0" yMin="319.14" xMax="130.0" yMax="329.0">2019.</word>
+<word xMin="135.0" yMin="319.14" xMax="210.0" yMax="329.0">[2019 c 445 s 409.]</word>
+<word xMin="87.84" yMin="307.14" xMax="110.0" yMax="317.0">RCW</word>
+<word xMin="114.0" yMin="307.14" xMax="155.0" yMax="317.0">82.25.901</word>
+<word xMin="160.0" yMin="307.14" xMax="240.0" yMax="317.0">Effective date—2019 c 445.</word>
+<word xMin="245.0" yMin="307.14" xMax="265.0" yMax="317.0">This</word>
+<word xMin="268.0" yMin="307.14" xMax="285.0" yMax="317.0">act</word>
+<word xMin="288.0" yMin="307.14" xMax="312.0" yMax="317.0">takes</word>
+<word xMin="315.0" yMin="307.14" xMax="345.0" yMax="317.0">effect</word>
+</page>"#;
+        let lines = lines_from_bbox_xml(xml, 1, 740.0);
+        let secs = sections_from_lines(&lines);
+        let s = &secs["82.25.901"];
+        assert_eq!(s["paras"][0]["t"], "This act takes effect October 1, 2019.");
     }
 }

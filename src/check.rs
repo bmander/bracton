@@ -19,7 +19,7 @@ pub enum Role {
 pub fn parts_of(x: &Expr) -> Vec<&Expr> {
     match x {
         Expr::Bin(_, l, r) | Expr::Cmp(_, l, r) => vec![l, r],
-        Expr::Call(_, a) | Expr::Lookup(_, a) | Expr::Either(a) | Expr::Both(a) => a.iter().collect(),
+        Expr::Call(_, a) | Expr::Lookup(_, a) | Expr::AggList(_, a) | Expr::Either(a) | Expr::Both(a) => a.iter().collect(),
         _ => vec![],
     }
 }
@@ -149,6 +149,9 @@ pub fn show_expr(x: &Expr, env: &dyn Fn(&str) -> Option<Value>) -> String {
         Expr::Bin(op, l, r) | Expr::Cmp(op, l, r) => format!("{} {} {}", show_expr(l, env), op, show_expr(r, env)),
         Expr::Call(f, a) | Expr::Lookup(f, a) => {
             format!("{}({})", f, a.iter().map(|x| show_expr(x, env)).collect::<Vec<_>>().join(", "))
+        }
+        Expr::AggList(kind, a) => {
+            format!("{} of ({})", kind, a.iter().map(|x| show_expr(x, env)).collect::<Vec<_>>().join(", "))
         }
         Expr::Either(o) => o.iter().map(|c| show_expr(c, env)).collect::<Vec<_>>().join(" or "),
         Expr::Both(p) => p.iter().map(|c| match c {
@@ -556,6 +559,18 @@ fn check_types(program: &Program) -> LResult<()> {
             }
         }
     }
+    for (pred, (_, expr, place)) in &program.table_otherwise {
+        if program.gap_tables.contains_key(pred)
+            || program.terms.get(pred).map(|d| d.otherwise.is_some()).unwrap_or(false) {
+            return Err(LangError::at(place, format!("{} is given a value otherwise twice", pred)));
+        }
+        if let (Some(d), Expr::Lit(v)) = (program.terms.get(pred), expr) {
+            let name = d.atom.value.var_name().map(|n| n.to_string()).unwrap_or_default();
+            if let Some(why) = crate::types::mismatch(&name, d.value_type.as_ref(), v) {
+                return Err(LangError::at(place, format!("otherwise: {}", why)));
+            }
+        }
+    }
     for a in &program.assumptions {
         need(&a.where_, program.terms.get(&a.atom.pred), &a.atom, true)?;
     }
@@ -734,6 +749,9 @@ pub fn infer_hybrid(program: &Program, demand: &BTreeSet<Rc<str>>) -> BTreeSet<R
         if d.otherwise.is_some() {
             soft.insert(p.clone());
         }
+    }
+    for p in program.table_otherwise.keys() {
+        soft.insert(p.clone());
     }
     let mut hybrid: BTreeSet<Rc<str>> = BTreeSet::new();
     loop {

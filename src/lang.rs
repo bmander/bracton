@@ -81,6 +81,8 @@ pub enum Expr {
     /// A term's value, read in an expression.
     Lookup(Rc<str>, Vec<Expr>),
     Sum(Rc<Agg>),
+    /// Aggregate over an explicit list of optional expressions: `min of (a(X), b(X))`.
+    AggList(&'static str, Vec<Expr>),
     Cmp(&'static str, Box<Expr>, Box<Expr>),
     /// Conditions joined by `or`.
     Either(Vec<Expr>),
@@ -99,6 +101,7 @@ impl PartialEq for Expr {
             (Bin(p, a, b), Bin(q, c, d)) | (Cmp(p, a, b), Cmp(q, c, d)) => p == q && a == c && b == d,
             (Call(f, a), Call(g, b)) | (Lookup(f, a), Lookup(g, b)) => f == g && a == b,
             (Sum(a), Sum(b)) => a == b,
+            (AggList(k, a), AggList(l, b)) => k == l && a == b,
             (Either(a), Either(b)) | (Both(a), Both(b)) => a == b,
             _ => false,
         }
@@ -525,6 +528,8 @@ pub struct Program {
     pub warnings: Vec<Said>,
     pub units: IndexMap<String, Unit>,
     pub gap_tables: IndexMap<Rc<str>, String>,
+    /// Tables with `otherwise EXPR`: fallback value when no row matches a ground lookup.
+    pub table_otherwise: IndexMap<Rc<str>, (Atom, Expr, Where)>,
     /// Tables with a column of ranges: each row holds for a value within its range.
     pub ranges: IndexMap<Rc<str>, Ranges>,
     pub projects: IndexMap<PathBuf, project::Project>,
@@ -537,6 +542,16 @@ impl Program {
 
     pub fn declared(&self, pred: &str) -> Option<&Decl> {
         self.facts.get(pred).or_else(|| self.terms.get(pred)).or_else(|| self.judgments.get(pred))
+    }
+
+    /// The `(pattern atom, otherwise expression)` for a fact, term, or table that takes a value otherwise.
+    pub fn otherwise_expr(&self, pred: &str) -> Option<(&Atom, &Expr)> {
+        if let Some(d) = self.facts.get(pred).or_else(|| self.terms.get(pred)) {
+            if let Some(e) = &d.otherwise {
+                return Some((&d.atom, e));
+            }
+        }
+        self.table_otherwise.get(pred).map(|(a, e, _)| (a, e))
     }
 
     /// The documents of the project a file is in, if it names any.
@@ -1189,6 +1204,16 @@ pub fn parse_factor(t: &mut Tokens) -> LResult<Expr> {
             }
             if let Some(kind) = AGGREGATES.iter().find(|a| **a == text) {
                 if t.accept("of") {
+                    if t.at(&["("]) {
+                        if !matches!(*kind, "sum" | "min" | "max" | "count") {
+                            return Err(t.error(format!("{} of (...) is not supported: list aggregates work with sum, min, max, or count", kind)));
+                        }
+                        let items = parse_args(t)?;
+                        if items.is_empty() {
+                            return Err(t.error(format!("{} of (...) needs at least one expression", kind)));
+                        }
+                        return Ok(Expr::AggList(kind, items));
+                    }
                     let atom = parse_atom(t)?;
                     // whatever its value is, unless it says: count of p(X) = V where V > 0
                     let value = if t.accept("=") { parse_factor(t)? } else { Expr::Wild };
@@ -1892,28 +1917,36 @@ fn parse_asks(t: &mut Tokens, atom: &Atom) -> LResult<(String, String)> {
     Ok((texts.swap_remove(0), second))
 }
 
-/// otherwise EXPR: a value for a declaration with one, worked out from its arguments alone.
-fn parse_otherwise(t: &mut Tokens, atom: &Atom) -> LResult<Expr> {
+/// Validate an `otherwise EXPR` expression against the declaration or table pattern it belongs to.
+fn validate_otherwise(e: &Expr, atom: &Atom, place: &Where) -> LResult<()> {
     if !matches!(atom.value, Expr::Var(_)) {
-        return Err(t.error(format!("{} has no value to take otherwise: it is so or it is not", atom.pred)));
+        return match e {
+            Expr::Lit(Value::Bool(_)) => Ok(()),
+            _ => Err(LangError::at(place, format!("otherwise: {} is yes or no", atom.pred))),
+        };
     }
-    let e = parse_expr(t)?;
-    fn plain(e: &Expr, atom: &Atom, t: &Tokens) -> LResult<()> {
+    fn plain(e: &Expr, atom: &Atom, place: &Where) -> LResult<()> {
         match e {
             Expr::Lit(_) => Ok(()),
             Expr::Var(n) if atom.args.iter().any(|a| a.var_name() == Some(n)) => Ok(()),
-            Expr::Var(n) => Err(t.error(format!("{} has no argument {}: a value otherwise is worked out from \
+            Expr::Var(n) => Err(LangError::at(place, format!("{} has no argument {}: a value otherwise is worked out from \
                 its arguments alone", atom.pred, n))),
             Expr::Bin(_, l, r) => {
-                plain(l, atom, t)?;
-                plain(r, atom, t)
+                plain(l, atom, place)?;
+                plain(r, atom, place)
             }
-            Expr::Call(_, args) => args.iter().try_for_each(|a| plain(a, atom, t)),
-            _ => Err(t.error(format!("a value otherwise for {} is worked out from its arguments alone, \
+            Expr::Call(_, args) => args.iter().try_for_each(|a| plain(a, atom, place)),
+            _ => Err(LangError::at(place, format!("a value otherwise for {} is worked out from its arguments alone, \
                 reading nothing", atom.pred))),
         }
     }
-    plain(&e, atom, t)?;
+    plain(e, atom, place)
+}
+
+/// otherwise EXPR: a value for a declaration, worked out from its arguments alone (or yes/no for a boolean one).
+fn parse_otherwise(t: &mut Tokens, atom: &Atom) -> LResult<Expr> {
+    let e = parse_expr(t)?;
+    validate_otherwise(&e, atom, &t.where_)?;
     Ok(e)
 }
 
@@ -2511,9 +2544,14 @@ fn parse_table(block: &[Line], index: usize, program: &mut Program) -> LResult<(
     let label = names::normal(label);
     let mut gloss_t = Tokens::new(gloss, &place, false)?;
     let gloss = parse_optional_string(&mut gloss_t)?;
-    let otherwise = gloss_t.accept("otherwise");
-    if otherwise {
-        gloss_t.expect("unencoded")?;
+    let mut table_gap = false;
+    let mut table_otherwise: Option<Expr> = None;
+    if gloss_t.accept("otherwise") {
+        if gloss_t.accept("unencoded") {
+            table_gap = true;
+        } else {
+            table_otherwise = Some(parse_expr(&mut gloss_t)?);
+        }
     }
     gloss_t.end()?;
     let mut whole = vec![]; // what the table as a whole cites
@@ -2625,8 +2663,21 @@ fn parse_table(block: &[Line], index: usize, program: &mut Program) -> LResult<(
             }
             continue;
         }
+        if word(&line.text) == "otherwise" {
+            if table_gap || table_otherwise.is_some() {
+                return Err(LangError::at(&line.where_, format!("{} is given a value otherwise twice", meaning.pred)));
+            }
+            let mut ot = Tokens::new(rest(&line.text), &line.where_, false)?;
+            if ot.accept("unencoded") {
+                table_gap = true;
+            } else {
+                table_otherwise = Some(parse_expr(&mut ot)?);
+            }
+            ot.end()?;
+            continue;
+        }
         if word(&line.text) != "row" {
-            return Err(LangError::at(&line.where_, "expected a row, or cites for the rows after it"));
+            return Err(LangError::at(&line.where_, "expected a row, otherwise, or cites for the rows after it"));
         }
         if let Some(last) = shared.last_mut() {
             if last.1.is_none() {
@@ -2745,8 +2796,15 @@ fn parse_table(block: &[Line], index: usize, program: &mut Program) -> LResult<(
         }
         bound_rows(ranges, &ranged)?;
     }
-    if otherwise {
+    if table_gap {
         program.gap_tables.insert(meaning.pred.clone(), if gloss.is_empty() { label } else { gloss });
+    }
+    if let Some(expr) = table_otherwise {
+        validate_otherwise(&expr, &meaning, &place)?;
+        if program.table_otherwise.contains_key(&meaning.pred) {
+            return Err(LangError::at(&place, format!("{} is given a value otherwise twice", meaning.pred)));
+        }
+        program.table_otherwise.insert(meaning.pred.clone(), (meaning.clone(), expr, place));
     }
     Ok(())
 }

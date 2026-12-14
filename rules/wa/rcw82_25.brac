@@ -41,7 +41,7 @@ public rcw82_25 "Washington vapor products tax: chapter 82.25 RCW (Revised Code 
 
 document RCW 82.25
 
-types Batch: party, Day: date, Amount: USD, Volume: number, Count: number, YesNo: yes_or_no,
+types Batch: party, Day: date, Amount: USD, Volume: number, Count: number,
     VaporExclusionKind: one of (
         :fda_cessation_or_medical "FDA-approved tobacco cessation product, medical device, or therapeutic product marketed and sold solely for that purpose" cites 82.25.005(15)(a)(i),
         :manufacturing_ingredient "ingredient or component of a vapor product manufactured by a distributor" cites 82.25.005(15)(a)(ii),
@@ -58,13 +58,12 @@ fact vapor_event_date(Batch) = Day
     cites 82.25.901
     asks "On what date was {Batch} brought into, manufactured, distributed, or acquired in Washington?"
     attested by Batch
-fact vapor_container_accessible(Batch) = YesNo
+fact vapor_container_accessible(Batch)
     "whether each container is an accessible container intended to be opened (as opposed to a closed cartridge or disposable e-cigarette)"
     cites 82.25.005(1)
     cites 82.25.010(1)(a)(ii)
     asks "Is each container in {Batch} an accessible container intended to be opened?" or "No"
     attested by Batch
-    otherwise no
 fact vapor_ml_per_container(Batch) = Volume
     "manufacturer-listed volume of solution per container, in milliliters"
     cites 82.25.010(1)(a)
@@ -111,7 +110,7 @@ term vapor_distributor_credit(Batch) = Amount otherwise $0
     "distributor tax credit under RCW 82.25.105(1)-(2), capped at gross tax"
     cites 82.25.105(1)(a)
     cites 82.25.105(2)
-term wa_vapor_products_tax(Batch) = Amount
+term wa_vapor_products_tax(Batch) = Amount otherwise $0
     "net Washington vapor products tax payable under chapter 82.25 RCW"
     cites 82.25.010(1)(a)
     cites 82.25.105
@@ -128,10 +127,11 @@ term vapor_public_health_deposit(Batch) = Amount otherwise $0
 # ---- per-milliliter statutory rate (RCW 82.25.010(1)(a))
 
 rule 82.25.010(1)(a)(ii)-accessible-over-5ml "accessible container greater than 5 mL is taxed at $0.09 per mL"
+    overrides 82.25.010(1)(a)(i)-standard-rate
     cites 82.25.010(1)(a)(ii) "Any accessible container of solution, regardless of whether it contains nicotine, that is greater than five milliliters, is taxed at a rate equal to nine cents per milliliter of solution and a proportionate tax at the like rate on all fractional parts of a milliliter thereof."
     vapor_rate_per_ml(B) = $0.09
     when
-        vapor_container_accessible(B) = yes
+        vapor_container_accessible(B)
         vapor_ml_per_container(B) = Ml
         Ml > 5
 
@@ -139,9 +139,7 @@ rule 82.25.010(1)(a)(i)-standard-rate "all other vapor products (closed containe
     cites 82.25.010(1)(a)(i) "All vapor products other than those taxed under (a)(ii) of this subsection are taxed at a rate equal to twenty-seven cents per milliliter of solution, regardless of whether it contains nicotine, and a proportionate tax at the like rate on all fractional parts of a milliliter thereof."
     vapor_rate_per_ml(B) = $0.27
     when
-        vapor_ml_per_container(B) = Ml
-        vapor_container_accessible(B) = Acc
-        (Acc = no or Ml <= 5)
+        vapor_ml_per_container(B) = _
 
 # ---- statutory exclusions and immunities
 
@@ -180,7 +178,8 @@ rule 82.25.025-preemption "vapor products exempt under federal preemption or tri
 
 rule 82.25.010(1)-gross-tax "vapor products tax based on manufacturer-listed solution volume on or after October 1, 2019"
     cites 82.25.010(1)(b) "The tax in this section must be imposed based on the volume of the solution as listed by the manufacturer."
-    cites 82.25.901 "October 1, 2019."
+    cites 82.25.901 "This act takes effect October 1, 2019."
+    cites 82.25.110(6) "Taxes may not be collected under RCW 82.25.010 from consumers with respect to any vapor products acquired before October 1, 2019."
     vapor_gross_tax(B) = cents(max(0, Ml) * max(0, Count) * Rate)
     when
         vapor_event_date(B) = Day
@@ -189,24 +188,6 @@ rule 82.25.010(1)-gross-tax "vapor products tax based on manufacturer-listed sol
         vapor_ml_per_container(B) = Ml
         vapor_container_count(B) = Count
         vapor_rate_per_ml(B) = Rate
-
-rule 82.25.901-before-effective "no vapor products tax applies before October 1, 2019"
-    cites 82.25.901 "October 1, 2019."
-    cites 82.25.110(6) "Taxes may not be collected under RCW 82.25.010 from consumers with respect to any vapor products acquired before October 1, 2019."
-    vapor_gross_tax(B) = $0
-    when
-        vapor_event_date(B) = Day
-        Day < 2019-10-01
-        vapor_ml_per_container(B) = _
-
-rule 82.25.005-excluded-zero "excluded or immune vapor products have $0 gross tax"
-    cites 82.25.005(15)(a) "The term does not include:"
-    vapor_gross_tax(B) = $0
-    when
-        vapor_event_date(B) = Day
-        Day >= 2019-10-01
-        vapor_ml_per_container(B) = _
-        vapor_excluded(B)
 
 rule 82.25.105(1)-credit "distributor credit for out-of-state resale, manufacturer returns, destruction, or sales to the U.S. or Indian tribal organizations"
     cites 82.25.105(1)(a) "shipped or transported outside this state by the distributor to a person engaged in the business of selling vapor products, to be sold by that person, or are returned to the manufacturer by the distributor or destroyed by the distributor, or are sold by the distributor to the United States or any of its agencies or instrumentalities, or are sold by the distributor to any Indian tribal organization, credit of such tax may be made to the distributor"

@@ -1131,20 +1131,28 @@ judgment NAME(Arg[: type], ...) [= Var[: type]] "question with {Args}"
     answered by Party
     open to Party
     settled by Party
-table LABEL ["gloss"] [otherwise unencoded]
+table LABEL ["gloss"] [otherwise unencoded | otherwise EXPR]
     NAME(Args, [from | above] Arg, Args) [= Var]
     row VALUE ...
+    [otherwise unencoded | otherwise EXPR]
 types Arg: type, ...
 ```
 
-- **`otherwise EXPR`** on a fact or a term with a value: where a premise or an expression reads it
-  with every argument given, and nothing is stated or concluded for those arguments, it has this
-  value. `fact reporting_months(B, Y) = M ... otherwise 12` replaces a rule for when it is stated
-  and another, with `not`, for when it is not. The value may be worked out from the declaration's
-  arguments (`otherwise $100 * Y`) but reads nothing else. It is not stated: `not p(...)` still
-  holds, an aggregate does not count it, and a premise with an argument left open does not find
-  it. The proof says `[nothing stated: the value otherwise]`. An interview still asks for the fact,
-  but a person may leave it blank. On a `term`, if every concluding rule for a key is taken out of
+- **`otherwise EXPR`** on a fact, term, or table: where a premise, an expression, or a top-level
+  goal (`expect`, the interview, or `cell_or_otherwise`) evaluates it with every argument given, and
+  nothing is stated or concluded for those arguments, it has this value.
+  `fact reporting_months(B, Y) = M ... otherwise 12` replaces a rule for when it is stated and
+  another, with `not`, for when it is not; `term wa_tax(P) = Amt otherwise $0` replaces boilerplate
+  `$0` fallback rules for exempt or out-of-window cases. A presence-only fact or term (with no
+  `= Var`) may take `otherwise yes` or `otherwise no`, unifying presence-only and `yes_or_no`
+  predicates: `event certified(a) = no` turns off a `fact certified(P) ... otherwise yes`, and both
+  `certified(P)` and `not certified(P)` respect `otherwise yes`. The value may be worked out from
+  the declaration's arguments (`otherwise $100 * Y`) but reads nothing else. For non-boolean
+  predicates, a value otherwise is not stated: `not p(...)` still holds, an aggregate does not count
+  it, and a premise with an argument left open does not find it. The proof says
+  `[nothing stated: the value otherwise]` or `[nothing concluded: the value otherwise]`. An interview
+  still asks for the fact (requiring any inputs needed by a top-level goal's rules), and a person
+  may leave an optional fact blank. On a `term`, if every concluding rule for a key is taken out of
   play by `disapplies`, the term resolves to its `otherwise` value (`[set aside: the value
   otherwise]`), citing the disapplying rule in the proof.
 - **A column of ranges**: `rate(Kind, from Gross) = R` makes `Gross` a column of ranges, one to a
@@ -1152,10 +1160,11 @@ types Arg: type, ...
   values), or on without end if there is none; `A..B` from `A` to `B`, and `B` too; `..B` for all
   up to `B`. With `above Gross`, a row holds for values above its start, not at it, and up to and
   including the next row's start: `over $10,000 but not over $20,000`. Rows whose ranges overlap
-  are refused. A value no row's range holds has no row: silence, or under `otherwise unencoded` a
-  gap. A row's value may be `unencoded`, for a range whose law is not encoded. The proof names the
-  row as written: `rate(a, $1,000.00..$4,999.99) = 0.02`. With the column's argument left open,
-  a premise finds every row and binds where each starts.
+  are refused. A value no row's range holds has no row: silence, under `otherwise EXPR` that
+  default value, or under `otherwise unencoded` a gap. A row's value may be `unencoded`, for a
+  range whose law is not encoded. The proof names the row as written:
+  `rate(a, $1,000.00..$4,999.99) = 0.02`. With the column's argument left open, a premise finds
+  every row and binds where each starts.
 - **Multi-column rows**: `share(one of (1, 2, 3), from Year) = Share` puts a column of choices in
   the table's pattern line, one to a table, so each `row` gives the other key columns followed by
   one value cell per choice (each of which may be `unencoded`). Each row expands to one rule per
@@ -1165,8 +1174,10 @@ types Arg: type, ...
   value, and so do rows that between them hold all of it and give one value. Where the value
   changes during the period, or the rows leave part of it uncovered, the reading is undecided, with
   a gap that says on which day it changes.
-- **`otherwise unencoded`**: a lookup that gives the table's key and finds no row is a gap, not
-  silence (step 9 does this by hand).
+- **`otherwise unencoded` / `otherwise EXPR` on a table**: written on the `table` line or as an
+  indented line inside the table. `otherwise unencoded` makes a lookup that gives the table's key
+  and finds no row a gap rather than silence (step 9 does this by hand); `otherwise EXPR` gives any
+  unmatched key that default value (replacing dummy `$0` catch-all rows).
 - **`_` in a row** matches any value of that argument. A row with the exact value takes precedence.
 - **`types`** gives an argument name a type in every declaration in the file that does not give
   one.
@@ -1331,6 +1342,7 @@ and then holds for any value of it.
 | `T = sum of p(X, _)` | binds `T` to the sum of the matching values |
 | `T = sum of p(X, D) where D <= Day` | the same, of those for which the conditions hold |
 | `T = min of p(X, _)`, `max of`, `count of` | the least, the greatest, how many. With no matches, min and max do not hold, and count is 0 |
+| `sum of (e1, e2, ...)`, `min of (...)`, `max of (...)`, `count of (...)` | aggregates over an explicit list of optional expressions, skipping any that have no value. With none having a value, min and max do not hold, and sum and count are 0 |
 | `V = latest of p(X, D) by D` | the value of the match with the latest `D`; with no matches, it does not hold |
 | `T = marginal of rate(S, Over) by Over at X` | each rate applied to the part of `X` above its threshold `Over` and not above the next: the sum of those parts. At or below the lowest threshold, 0. The proof lists each part |
 | `N = count of p(X, Y) = V where V > $0` | the aggregate of the matches whose value meets the conditions |

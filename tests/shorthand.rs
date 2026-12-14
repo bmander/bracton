@@ -4,7 +4,8 @@
 mod common;
 
 use bracton::engine::Model;
-use bracton::proof::{render, verify, Of};
+use bracton::interview::Interview;
+use bracton::proof::{render, unmet, verify, Of};
 use bracton::values::Value;
 use common::*;
 
@@ -19,7 +20,7 @@ fn shown(h: Holds) -> String {
 
 /// The proof of what holds for pred(args), which must be checked, as its lines.
 fn proof(m: &mut Model, pred: &str, args: &[Value]) -> Vec<String> {
-    let c = m.cell(pred, args).unwrap_or_else(|| panic!("no cell {}{:?}", pred, args));
+    let c = m.cell_or_otherwise(pred, args).unwrap_or_else(|| panic!("no cell {}{:?}", pred, args));
     let w = m.winner(&c).unwrap_or_else(|| panic!("no winner for {}{:?}", pred, args));
     verify(m, w).unwrap_or_else(|e| panic!("{}{:?}: {}", pred, args, e));
     render(m, Of::Inst(w))
@@ -88,7 +89,7 @@ fn otherwise_from_the_arguments() {
 #[test]
 fn otherwise_refused() {
     let f = Files::new();
-    f.refuses("fact n(X)\n    attested by X\n    otherwise 3\n", "n has no value to take otherwise");
+    f.refuses("fact n(X)\n    attested by X\n    otherwise 3\n", "otherwise: n is yes or no");
     f.refuses("fact n(X) = V\n    attested by X\n    otherwise Y\n", "n has no argument Y");
     f.refuses("fact n(X) = V\n    attested by X\n    otherwise m(X)\n", "from its arguments alone, reading nothing");
     f.refuses("fact n(X) = V: amount\n    attested by X\n    otherwise 3\n", "otherwise: V is an amount");
@@ -323,8 +324,11 @@ fn overrides_all_and_disapplies_all_with_otherwise() {
         // An exception that overrides an `overrides all` rule prevails without cycle
         assert_eq!(shown(value(&mut m, "tax", &[s("c")])), "$5.00");
         proof(&mut m, "tax", &[s("c")]);
-        // Missing inputs leave `fee(d)` unset rather than vacuously $0
-        assert_eq!(value(&mut m, "fee", &[s("d")]), Holds::Nothing);
+        // Without a disapplier or concluding rule, `fee(d)` has no raw cell, and resolves to its `otherwise $0`
+        assert!(m.cell("fee", &[s("d")]).is_none());
+        assert_eq!(shown(value(&mut m, "fee", &[s("d")])), "$0.00");
+        let lines = proof(&mut m, "fee", &[s("d")]);
+        assert!(lines.iter().any(|l| l.contains("nothing concluded: the value otherwise")), "{:#?}", lines);
         // Interview asks about the disapplier's fact too
         let mut iv = bracton::interview::Interview::new(&mut m, vec![]);
         let qs = iv.questions("fee", &[Some(s("d"))]);
@@ -500,5 +504,256 @@ fn multi_column_table_rows() {
         f.refuses("table t\n    p(one of (:a, :b))\n    row 1% 2%\n", "needs a value column");
         f.refuses("table t\n    p(one of (:a, :b), Y) = R\n    row 2025 1%\n", r"2 value\(s\) for 3 column\(s\)");
         f.refuses("table t\n    p(one of (:a, :b)) = R\n    row 1% _\n", "not of the value");
+    })
+}
+
+// ---------------------------------------------------------------- ground otherwise, unified booleans, table otherwise, list aggregates
+
+fn case_model(f: &Files, rules: &str, body: &str) -> Model {
+    let rpath = f.write("rules.brac", &format!("public rules\n{}", rules));
+    let cpath = f.write("case.brac", &format!("case t \"test\"\nuse \"{}\"\n{}", rpath.display(), body));
+    model_of(&cpath)
+}
+
+#[test]
+fn ground_otherwise_on_term_and_interview() {
+    deep(|| {
+        let f = Files::new();
+        let rules = concat!(
+            "fact gross(P) = G: USD\n    attested by P\n",
+            "fact exempt(P)\n    attested by P\n",
+            "term tax(P) = T: USD otherwise $0\n",
+            "rule 1\n    tax(P) = cents(G * 10%)\n    when\n        gross(P) = G\n        not exempt(P)\n",
+        );
+        let events = concat!(
+            "event gross(a) = $100 on 2026-01-01 attested by a\n",
+            "event gross(b) = $100 on 2026-01-01 attested by b\n",
+            "event exempt(b) on 2026-01-01 attested by b\n",
+            "expect tax(a) = $10\n",
+            "expect tax(b) = $0\n",
+            "expect no tax(b)\n",
+        );
+        let mut m = case_model(&f, rules, events);
+        assert_eq!(shown(value(&mut m, "tax", &[s("a")])), "$10.00");
+        assert_eq!(shown(value(&mut m, "tax", &[s("b")])), "$0.00");
+        assert_eq!(unmet(&mut m), vec![]);
+        let lines = proof(&mut m, "tax", &[s("b")]);
+        assert!(lines.iter().any(|l| l.trim() == "tax(b) = $0.00    [nothing concluded: the value otherwise]"),
+            "{:#?}", lines);
+
+        // Interview on a top-level goal with `otherwise $0` still requires the rule's inputs,
+        // and only falls back to `$0` once no rule can fire.
+        let mut empty = f.model(rules, "", None);
+        let mut iv = Interview::new(&mut empty, vec![]);
+        let qs = iv.questions("tax", &[Some(s("you"))]);
+        let gross_q = qs.iter().find(|q| &*q.pred == "gross").expect("gross asked").clone();
+        assert!(iv.required("tax", &[Some(s("you"))], &gross_q),
+            "top-level term with otherwise $0 must still require its rule's inputs");
+    })
+}
+
+#[test]
+fn unified_boolean_facts_and_otherwise_yes() {
+    deep(|| {
+        let f = Files::new();
+        let rules = concat!(
+            "fact certified(P)\n    attested by P\n    otherwise yes\n",
+            "fact opted_in(P)\n    attested by P\n",
+            "fact income(P) = A: USD\n    attested by P\n",
+            "rule 1\n    subject(P)\n    when\n        income(P) = _\n        certified(P)\n",
+            "rule 2\n    uncertified(P)\n    when\n        income(P) = _\n        not certified(P)\n",
+            "rule 3\n    in_program(P)\n    when\n        income(P) = _\n        opted_in(P)\n",
+            "rule 4\n    out_program(P)\n    when\n        income(P) = _\n        not opted_in(P)\n",
+        );
+        let events = concat!(
+            "event income(a) = $100 on 2026-01-01 attested by a\n",
+            "event income(b) = $100 on 2026-01-01 attested by b\n",
+            "event certified(b) = no on 2026-01-01 attested by b\n",
+            "event opted_in(a) = yes on 2026-01-01 attested by a\n",
+            "event opted_in(b) = no on 2026-01-01 attested by b\n",
+            "expect certified(a)\n",
+            "expect certified(b) = no\n",
+            "expect no certified(b)\n",
+            "expect subject(a)\n",
+            "expect no subject(b)\n",
+            "expect no uncertified(a)\n",
+            "expect uncertified(b)\n",
+            "expect in_program(a)\n",
+            "expect out_program(b)\n",
+        );
+        let mut m = case_model(&f, rules, events);
+        assert_eq!(unmet(&mut m), vec![]);
+        assert_eq!(value(&mut m, "subject", &[s("a")]), Holds::Value(Value::Bool(true)));
+        assert_eq!(value(&mut m, "subject", &[s("b")]), Holds::Nothing);
+        assert_eq!(value(&mut m, "uncertified", &[s("a")]), Holds::Nothing);
+        assert_eq!(value(&mut m, "uncertified", &[s("b")]), Holds::Value(Value::Bool(true)));
+        proof(&mut m, "subject", &[s("a")]);
+        proof(&mut m, "uncertified", &[s("b")]);
+        proof(&mut m, "in_program", &[s("a")]);
+        proof(&mut m, "out_program", &[s("b")]);
+
+        // `expect no certified(a)` fails when `certified` defaults to `otherwise yes`
+        let mut fail_m = case_model(&f, rules, "event income(a) = $100 on 2026-01-01 attested by a\nexpect no certified(a)\n");
+        assert_eq!(unmet(&mut fail_m).len(), 1);
+
+        // End-to-end form::ask on WA ICF/ID tax (uses presence-only `otherwise yes` and `term ... otherwise $0`):
+        // Answering icf_certified_facility = no causes wa_icf_id_tax to conclude $0.00 via otherwise.
+        let req = serde_json::json!({
+            "year": 2026,
+            "entry": "rules.wa.rcw82_65a",
+            "rules_dirs": ["rules/wa"],
+            "goal": {"pred": "wa_icf_id_tax", "args": ["you"]},
+            "facts": [
+                {"pred": "icf_period_date", "args": ["you"], "value": "2026-06-30"},
+                {"pred": "icf_service_gross_income", "args": ["you"], "value": "$100,000"},
+                {"pred": "icf_certified_facility", "args": ["you"], "value": "no"},
+            ],
+            "denied": [],
+        });
+        let resp: serde_json::Value = serde_json::from_str(&bracton::form::ask(&root(), &req.to_string()).unwrap()).unwrap();
+        assert_eq!(resp["decided"], true, "{}", resp);
+        assert_eq!(resp["amount"], "$0.00", "{}", resp);
+        // Before answering icf_certified_facility (once expiration dates are denied),
+        // form::ask offers a yes_or_no value field for it.
+        let req_ask = serde_json::json!({
+            "year": 2026,
+            "entry": "rules.wa.rcw82_65a",
+            "rules_dirs": ["rules/wa"],
+            "goal": {"pred": "wa_icf_id_tax", "args": ["you"]},
+            "facts": [
+                {"pred": "icf_period_date", "args": ["you"], "value": "2026-06-30"},
+            ],
+            "denied": [
+                {"pred": "icf_medicaid_certified_exp_date", "pattern": ["you"]},
+                {"pred": "icf_medicaid_court_exp_date", "pattern": ["you"]},
+                {"pred": "icf_tax_enjoined_exp_date", "pattern": ["you"]},
+            ],
+        });
+        let resp_ask: serde_json::Value = serde_json::from_str(&bracton::form::ask(&root(), &req_ask.to_string()).unwrap()).unwrap();
+        let cert_q = resp_ask["questions"].as_array().unwrap().iter()
+            .find(|q| q["pred"] == "icf_certified_facility").expect("icf_certified_facility asked");
+        assert_eq!(cert_q["value"]["kind"], "yes_or_no", "{}", cert_q);
+    })
+}
+
+#[test]
+fn table_otherwise_expr() {
+    deep(|| {
+        let f = Files::new();
+        let rules = concat!(
+            "term rate(Kind) = R: USD\n",
+            "table rates \"rates by kind\"\n",
+            "    rate(Kind) = R\n",
+            "    row solar  $968\n",
+            "    row wind   $1,200\n",
+            "    otherwise $0\n",
+            "table dated \"dated rates\" otherwise $0\n",
+            "    dated_rate(from Day) = R\n",
+            "    row 2021-10-01..2022-12-31  $0.24\n",
+            "    row 2023-01-01              $0.40\n",
+            "table scaled \"argument-dependent fallback\"\n",
+            "    cap(Kind, N) = C\n",
+            "    row special  _  $999\n",
+            "    otherwise $10 * N\n",
+            "fact kind(P) = K\n    attested by P\n",
+            "fact when_day(P) = D\n    attested by P\n",
+            "rule 1\n    due_rate(P) = rate(K)\n    when\n        kind(P) = K\n",
+            "rule 2\n    due_dated(P) = dated_rate(D)\n    when\n        when_day(P) = D\n",
+            "rule 3\n    due_cap(P) = cap(K, 4)\n    when\n        kind(P) = K\n",
+        );
+        let events = concat!(
+            "event kind(a) = :solar on 2026-01-01 attested by a\n",
+            "event kind(b) = :battery on 2026-01-01 attested by b\n",
+            "event when_day(a) = 2025-06-01 on 2026-01-01 attested by a\n",
+            "event when_day(b) = 2021-06-01 on 2026-01-01 attested by b\n",
+            "expect rate(:battery) = $0\n",
+            "expect dated_rate(2021-06-01) = $0\n",
+            "expect due_rate(b) = $0\n",
+            "expect due_dated(b) = $0\n",
+            "expect due_cap(b) = $40\n",
+        );
+        let mut m = case_model(&f, rules, events);
+        assert_eq!(unmet(&mut m), vec![]);
+        assert_eq!(shown(value(&mut m, "due_rate", &[s("a")])), "$968.00");
+        assert_eq!(shown(value(&mut m, "due_rate", &[s("b")])), "$0.00");
+        assert_eq!(shown(value(&mut m, "due_dated", &[s("a")])), "$0.40");
+        assert_eq!(shown(value(&mut m, "due_dated", &[s("b")])), "$0.00");
+        assert_eq!(shown(value(&mut m, "due_cap", &[s("b")])), "$40.00");
+        proof(&mut m, "due_rate", &[s("b")]);
+        proof(&mut m, "due_dated", &[s("b")]);
+        proof(&mut m, "due_cap", &[s("b")]);
+        proof(&mut m, "rate", &[s("battery")]);
+
+        // Refusals: duplicate otherwise, conflict with term otherwise or otherwise unencoded, type mismatch
+        f.refuses("table t otherwise $0\n    p(K) = R\n    row a $1\n    otherwise $2\n", "otherwise twice");
+        f.refuses("term p(K) = R: USD otherwise $0\ntable t\n    p(K) = R\n    row a $1\n    otherwise $2\n", "otherwise twice");
+        f.refuses("table t otherwise unencoded\n    p(K) = R\n    row a $1\n    otherwise $0\n", "otherwise twice");
+        f.refuses("term p(K) = R: USD\ntable t\n    p(K) = R\n    row a $1\n    otherwise 3\n", "otherwise: R is an amount");
+    })
+}
+
+#[test]
+fn list_aggregates_over_optional_expressions() {
+    deep(|| {
+        let f = Files::new();
+        let rules = concat!(
+            "fact anchor(P)\n    attested by P\n",
+            "fact a(P) = V: number\n    attested by P\n",
+            "fact b(P) = V: number\n    attested by P\n",
+            "fact c(P) = V: number\n    attested by P\n",
+            "judgment extra_ok(P) \"does extra count for {P}?\"\n    answered by state\n    open to state\n    settled by court\n",
+            "rule extra\n    extra_val(P) = 5\n    when\n        anchor(P)\n        judged extra_ok(P)\n",
+            "rule r-min\n    least(P) = min of (a(P), b(P), c(P))\n    when\n        anchor(P)\n",
+            "rule r-max\n    most(P) = max of (a(P), b(P), c(P))\n    when\n        anchor(P)\n",
+            "rule r-sum\n    total(P) = sum of (a(P), b(P), c(P))\n    when\n        anchor(P)\n",
+            "rule r-cnt\n    how_many(P) = count of (a(P), b(P), c(P))\n    when\n        anchor(P)\n",
+            "rule r-cap\n    capped(P) = min of (max(0, a(P)), max(0, b(P)))\n    when\n        anchor(P)\n",
+            "rule r-open\n    with_extra(P) = min of (a(P), extra_val(P))\n    when\n        anchor(P)\n",
+        );
+        let events = concat!(
+            "event anchor(none_set) on 2026-01-01 attested by none_set\n",
+            "event anchor(one_set) on 2026-01-01 attested by one_set\n",
+            "event a(one_set) = 20 on 2026-01-01 attested by one_set\n",
+            "event anchor(two_set) on 2026-01-01 attested by two_set\n",
+            "event a(two_set) = 20 on 2026-01-01 attested by two_set\n",
+            "event c(two_set) = 8 on 2026-01-01 attested by two_set\n",
+            "event anchor(all_set) on 2026-01-01 attested by all_set\n",
+            "event a(all_set) = 20 on 2026-01-01 attested by all_set\n",
+            "event b(all_set) = 12 on 2026-01-01 attested by all_set\n",
+            "event c(all_set) = 8 on 2026-01-01 attested by all_set\n",
+            "expect no least(none_set)\n",
+            "expect no most(none_set)\n",
+            "expect total(none_set) = 0\n",
+            "expect how_many(none_set) = 0\n",
+            "expect least(one_set) = 20\n",
+            "expect capped(one_set) = 20\n",
+            "expect least(two_set) = 8\n",
+            "expect most(two_set) = 20\n",
+            "expect total(two_set) = 28\n",
+            "expect how_many(two_set) = 2\n",
+            "expect least(all_set) = 8\n",
+            "expect total(all_set) = 40\n",
+            "expect capped(all_set) = 12\n",
+            "expect undecided with_extra(one_set)\n",
+        );
+        let mut m = case_model(&f, rules, events);
+        assert_eq!(unmet(&mut m), vec![]);
+        proof(&mut m, "least", &[s("two_set")]);
+        proof(&mut m, "most", &[s("two_set")]);
+        proof(&mut m, "total", &[s("none_set")]);
+        proof(&mut m, "how_many", &[s("two_set")]);
+        proof(&mut m, "capped", &[s("one_set")]);
+        proof(&mut m, "capped", &[s("all_set")]);
+
+        // Interview walks optional items inside list aggregates
+        let mut iv_m = f.model(rules, "event anchor(you) on 2026-01-01 attested by you\n", None);
+        let mut iv = Interview::new(&mut iv_m, vec![]);
+        let qs = iv.questions("least", &[Some(s("you"))]);
+        assert!(qs.iter().any(|q| &*q.pred == "a"), "interview should ask items of min of (...): {:?}", qs);
+
+        // Refusals
+        f.refuses("fact p(X)\n    attested by X\nrule 1\n    r(X) = sum of ()\n    when\n        p(X)\n", "at least one expression");
+        f.refuses("fact p(X) = V\n    attested by X\nrule 1\n    r(X) = latest of (p(X))\n    when\n        p(X) = _\n", "latest of .* not supported");
+        f.refuses("fact p(X) = V\n    attested by X\nrule 1\n    r(X) = marginal of (p(X))\n    when\n        p(X) = _\n", "marginal of .* not supported");
     })
 }

@@ -16,7 +16,7 @@
 //! any answer. What is counted is followed down the rules. A premise whose open arguments are not
 //! what is counted is asked once.
 
-use crate::engine::{Env, EvalErr, Model, Step, IN, UNDECIDED};
+use crate::engine::{Env, EvalErr, Ground, Model, Step, IN, UNDECIDED};
 use crate::lang::*;
 use crate::values::{compare, show, Tri, Value};
 use indexmap::IndexMap;
@@ -37,14 +37,34 @@ pub struct Question {
 /// Each (atom, aggregated) an expression or condition reads: what it aggregates, every one of
 /// which counts, and the terms whose values it takes.
 pub fn reads(x: &Expr) -> Vec<(Atom, bool)> {
-    let mut out = vec![];
-    for y in inside(x) {
-        match y {
-            Expr::Sum(s) => out.push((s.atom.clone(), true)),
-            Expr::Lookup(p, a) => out.push((Atom { pred: p.clone(), args: a.clone(), value: Expr::Wild }, false)),
-            _ => {}
+    fn go(x: &Expr, in_list: bool, out: &mut Vec<(Atom, bool)>) {
+        match x {
+            Expr::Sum(s) => {
+                out.push((s.atom.clone(), true));
+                for p in parts_of(x) {
+                    go(p, in_list, out);
+                }
+            }
+            Expr::AggList(_, items) => {
+                for item in items {
+                    go(item, true, out);
+                }
+            }
+            Expr::Lookup(p, a) => {
+                out.push((Atom { pred: p.clone(), args: a.clone(), value: Expr::Wild }, in_list));
+                for arg in a {
+                    go(arg, in_list, out);
+                }
+            }
+            _ => {
+                for p in parts_of(x) {
+                    go(p, in_list, out);
+                }
+            }
         }
     }
+    let mut out = vec![];
+    go(x, false, &mut out);
     out
 }
 
@@ -211,7 +231,8 @@ impl<'m> Interview<'m> {
         };
         let so = matches!(self.model.lookup(&atom, &Env::default()), Ok(hits)
             if hits.iter().any(|(i, _)| matches!(self.model.insts[*i].final_, Some(IN) | Some(UNDECIDED))));
-        let otherwise = decl_of(&self.program, pred).map(|d| d.otherwise.is_some()).unwrap_or(false)
+        let otherwise = (depth > 0 || !self.rules.contains_key(pred))
+            && self.program.otherwise_expr(pred).is_some()
             && pattern.iter().all(|v| v.is_some());
         let could = so || otherwise || if self.program.facts.contains_key(pred) || self.is_stub(pred) {
             self.open(pred, pattern, without)
@@ -263,10 +284,25 @@ impl<'m> Interview<'m> {
             }
             Premise::Not(atom, where_) => {
                 if let Ok(hits) = self.model.lookup(atom, &env) {
+                    let mut found_hit = false;
                     for (inst, nxt) in hits {
+                        found_hit = true;
                         if self.model.insts[inst].final_ == Some(IN)
                             && matches!(self.model.verdicts(where_, &nxt), Ok(v) if !v.contains(&Tri::False)) {
                             return false; // it is so: the rule cannot hold
+                        }
+                    }
+                    if !found_hit && matches!(atom.value, Expr::Implicit) {
+                        if let Ok(Some(def)) = self.model.by_default(atom, &Step::new(env.clone())) {
+                            if matches!(def.premises.last(), Some(Ground::Otherwise { .. }))
+                                && matches!(self.model.verdicts(where_, &def.env), Ok(v) if !v.contains(&Tri::False)) {
+                                let pattern = self.pattern(&atom.args, &env);
+                                let could_deny = (self.program.facts.contains_key(&atom.pred) || self.is_stub(&atom.pred))
+                                    && self.open(&atom.pred, &pattern, without);
+                                if !could_deny {
+                                    return false;
+                                }
+                            }
                         }
                     }
                 }
@@ -538,12 +574,22 @@ impl<'m> Interview<'m> {
                     return Ok(());
                 }
                 if let Ok(hits) = self.model.lookup(atom, &env) {
+                    let mut found_hit = false;
                     for (inst, nxt) in hits {
+                        found_hit = true;
                         if self.model.insts[inst].final_ == Some(IN) {
                             match self.model.verdicts(where_, &nxt) {
                                 Ok(v) if !v.contains(&Tri::False) => return Ok(()), // it is so: the rule cannot hold
                                 Ok(_) => {}
                                 Err(_) => break,
+                            }
+                        }
+                    }
+                    if !found_hit && matches!(atom.value, Expr::Implicit) {
+                        if let Ok(Some(def)) = self.model.by_default(atom, &Step::new(env.clone())) {
+                            if matches!(def.premises.last(), Some(Ground::Otherwise { .. }))
+                                && matches!(self.model.verdicts(where_, &def.env), Ok(v) if !v.contains(&Tri::False)) {
+                                return Ok(());
                             }
                         }
                     }

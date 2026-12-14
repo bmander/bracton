@@ -536,8 +536,8 @@ impl Model {
             let decl = &program.facts[&e.atom.pred];
             let args: Args = e.atom.args.iter().map(|a| a.lit_value().unwrap().clone()).collect();
             let value = e.atom.value.lit_value().cloned().unwrap_or(Value::Bool(true));
-            if !matches!(decl.atom.value, Expr::Var(_)) && value != Value::Bool(true) {
-                self.warnings.push(Said::new(&e.where_, format!("{} does not take a value; ignored", e.atom.pred)));
+            if !matches!(decl.atom.value, Expr::Var(_)) && !matches!(value, Value::Bool(_)) {
+                self.warnings.push(Said::new(&e.where_, format!("{} takes yes or no; ignored", e.atom.pred)));
                 continue;
             }
             let competent: Vec<Option<Value>> = {
@@ -920,6 +920,49 @@ impl Model {
         Ok(self.tables.get(pred).and_then(|t| t.get(args)).cloned())
     }
 
+    /// Where nothing holds for a ground key and its declaration (or table) takes a value otherwise:
+    /// an established instance for that value, with a verifiable proof.
+    pub fn otherwise_instance(&mut self, pred: &str, args: &[Value]) -> EResult<Option<InstId>> {
+        if self.program.otherwise_expr(pred).is_none() || args.iter().any(|a| a.is_unknown() || a.is_any()) {
+            return Ok(None);
+        }
+        if let Some(c) = self.cell_try(pred, args)? {
+            if !c.holding.is_empty() {
+                return Ok(None);
+            }
+        }
+        let pred_rc: Rc<str> = Rc::from(pred);
+        if self.holds_any(&pred_rc, args)? {
+            return Ok(None);
+        }
+        let Some(v) = self.otherwise_of(pred, args)? else { return Ok(None) };
+        let reason = if self.program.facts.contains_key(pred) {
+            "nothing stated: the value otherwise"
+        } else {
+            "nothing concluded: the value otherwise"
+        };
+        let inst = self.new_instance(Instance {
+            pred: pred_rc, args: args.into(), value: Some(v), rule: None, status: IN,
+            premises: vec![], issues: Issues::new(), reason: reason.into(), env: Env::default(),
+            due: None, event: None, defeated_by: None, final_: Some(IN), given: false,
+        });
+        Ok(Some(inst))
+    }
+
+    /// The cell for a key, or a cell holding its `otherwise` value where nothing holds for it.
+    pub fn cell_or_otherwise(&mut self, pred: &str, args: &[Value]) -> Option<Cell> {
+        let cell = self.cell(pred, args);
+        if cell.as_ref().map(|c| !c.holding.is_empty()).unwrap_or(false) {
+            return cell;
+        }
+        if let Ok(Some(inst)) = self.otherwise_instance(pred, args) {
+            let mut instances = cell.map(|c| c.instances).unwrap_or_default();
+            instances.push(inst);
+            return Some(Cell { instances, holding: vec![inst] });
+        }
+        cell
+    }
+
     pub fn winner(&self, cell: &Cell) -> Option<InstId> {
         cell.holding.first().copied().filter(|i| self.insts[*i].final_ == Some(IN))
     }
@@ -1123,7 +1166,7 @@ impl Model {
     /// Evaluate any nested lookups or aggregates inside an atom's arguments or value into literals,
     /// recording their premises and issues in `step`.
     fn resolve_atom_exprs(&mut self, atom: &Atom, step: &mut Step) -> EResult<Atom> {
-        let needs = |e: &Expr| !lookups(e).is_empty() || !sums(e).is_empty();
+        let needs = |e: &Expr| inside(e).into_iter().any(|y| matches!(y, Expr::Lookup(..) | Expr::Sum(_) | Expr::AggList(..)));
         if !atom.args.iter().chain([&atom.value]).any(needs) {
             return Ok(atom.clone());
         }
@@ -1308,11 +1351,29 @@ impl Model {
                 let sure: Vec<InstId> = hits.iter()
                     .filter(|(i, unsure)| self.insts[*i].final_ == Some(IN) && !unsure).map(|(i, _)| *i).collect();
                 let gap = if hits.is_empty() { self.missing_row(&resolved, step)? } else { None };
+                let default_yes = if hits.is_empty() && gap.is_none() && matches!(resolved.value, Expr::Implicit) {
+                    if let Some(def) = self.by_default(&resolved, step)? {
+                        match def.premises.last() {
+                            Some(Ground::Otherwise { pred, args, value })
+                                if !self.verdicts(where_, &def.env)?.contains(&Tri::False) =>
+                            {
+                                Some(format!("{} (the value otherwise)", show_key(pred, args, Some(value))))
+                            }
+                            _ => None,
+                        }
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
                 if let Some(g) = gap {
                     *step = g;
                 } else if let Some(first) = sure.first() {
                     step.premises.push(Ground::Read(*first));
                     *failure = Some(self.insts[*first].to_string());
+                } else if let Some(why) = default_yes {
+                    *failure = Some(why);
                 } else {
                     for (inst, _) in &hits {
                         let more: Vec<Rc<Issue>> = self.insts[*inst].issues.iter().cloned().collect();
@@ -1735,14 +1796,15 @@ impl Model {
             .map(|(_, _, inst, e)| (inst, e)).collect()
     }
 
-    /// The value a fact or term takes otherwise, for these arguments, if its declaration gives one.
+    /// The value a fact, term, or table takes otherwise, for these arguments, if it gives one.
     pub fn otherwise_of(&mut self, pred: &str, args: &[Value]) -> EResult<Option<Value>> {
         let program = self.program.clone();
-        let Some(decl) = program.facts.get(pred).or_else(|| program.terms.get(pred)) else { return Ok(None) };
-        let Some(e) = &decl.otherwise else { return Ok(None) };
+        let Some((atom, e)) = program.otherwise_expr(pred) else { return Ok(None) };
         let mut env = Env::default();
-        for (p, a) in decl.atom.args.iter().zip(args) {
-            env.insert(p.var_name().unwrap(), a.clone());
+        for (p, a) in atom.args.iter().zip(args) {
+            if let Some(name) = p.var_name() {
+                env.insert(name, a.clone());
+            }
         }
         Ok(Some(self.eval(e, &mut Step::new(env))?))
     }
@@ -1753,12 +1815,10 @@ impl Model {
         Ok(!self.lookup(&any, &Env::default())?.is_empty())
     }
 
-    /// Where nothing holds for an atom whose arguments are all given, and its declaration takes a
-    /// value otherwise: the step with that value read.
+    /// Where nothing holds for an atom whose arguments are all given, and its declaration or table
+    /// takes a value otherwise: the step with that value read.
     pub fn by_default(&mut self, atom: &Atom, step: &Step) -> EResult<Option<Step>> {
-        let program = self.program.clone();
-        let has = program.facts.get(&atom.pred).or_else(|| program.terms.get(&atom.pred))
-            .map(|d| d.otherwise.is_some()).unwrap_or(false);
+        let has = self.program.otherwise_expr(&atom.pred).is_some();
         if !has || atom.args.iter().any(|a| a.is_wild()) || atom.value.is_wild() {
             return Ok(None);
         }
@@ -1855,9 +1915,36 @@ impl Model {
                 Ok(call(f, &values)?)
             }
             Expr::Sum(s) => self.sum(s, step),
+            Expr::AggList(kind, items) => self.agg_list(kind, items, step),
             Expr::Lookup(p, a) => self.value_of_term(p, a, step),
             _ => Err(EvalErr::Problem("_ has no value".into())),
         }
+    }
+
+    /// Aggregate over an explicit list of optional expressions, skipping any that have no value.
+    fn agg_list(&mut self, kind: &'static str, items: &[Expr], step: &mut Step) -> EResult<Value> {
+        let mut values = vec![];
+        let mut unsure = false;
+        for item in items {
+            let mut sub = Step::new(step.env.clone());
+            match self.eval(item, &mut sub) {
+                Ok(v) => {
+                    step.premises.extend(sub.premises);
+                    step.issues.extend(sub.issues);
+                    if v.is_unknown() {
+                        unsure = true;
+                    } else {
+                        values.push(v);
+                    }
+                }
+                Err(EvalErr::Nothing(_)) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        if unsure {
+            return Ok(Value::Unknown);
+        }
+        aggregate(kind, &values, &[], "list")
     }
 
     /// A term's value, read in an expression. With none, what reads it does not hold.

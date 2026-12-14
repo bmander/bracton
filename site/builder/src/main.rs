@@ -309,13 +309,52 @@ struct Printed {
 type Run = (usize, usize);
 
 impl Printed {
-    fn new(pdf: &Path, first: usize, last: usize, head: f64, foot: f64) -> Printed {
+    fn new(pdf: &Path, first: usize, last: usize, head: f64, foot: f64, sort_lines: bool) -> Printed {
         let xml = run(Command::new("pdftotext").args(["-bbox", "-f", &first.to_string(), "-l", &last.to_string()]).arg(pdf).arg("-"));
         let word = re!(r#"<page |<word xMin="[\d.]+" yMin="[\d.]+" xMax="[\d.]+" yMax="[\d.]+">.*?</word>"#);
         let (mut words, mut owner, mut text) = (vec![], vec![], String::new());
+        let mut page_items: Vec<(f64, f64, f64, f64, String)> = vec![];
+        let flush_page = |page: usize, items: &mut Vec<(f64, f64, f64, f64, String)>,
+                          words: &mut Vec<(usize, f64, f64, f64, f64)>, owner: &mut Vec<usize>, text: &mut String| {
+            if items.is_empty() {
+                return;
+            }
+            let emit = |items: &[(f64, f64, f64, f64, String)],
+                        words: &mut Vec<(usize, f64, f64, f64, f64)>, owner: &mut Vec<usize>, text: &mut String| {
+                for (x0, y0, x1, y1, n) in items {
+                    owner.extend(std::iter::repeat_n(words.len(), n.len()));
+                    *text += n;
+                    words.push((page, *x0, *y0, *x1, *y1));
+                }
+            };
+            if !sort_lines {
+                emit(items, words, owner, text);
+                items.clear();
+                return;
+            }
+            items.sort_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.0.total_cmp(&b.0)));
+            let mut line_y = items[0].1;
+            let mut line: Vec<(f64, f64, f64, f64, String)> = vec![];
+            for item in items.drain(..) {
+                if !line.is_empty() && (item.1 - line_y).abs() >= 2.5 {
+                    line.sort_by(|a, b| a.0.total_cmp(&b.0));
+                    emit(&line, words, owner, text);
+                    line.clear();
+                }
+                if line.is_empty() {
+                    line_y = item.1;
+                }
+                line.push(item);
+            }
+            if !line.is_empty() {
+                line.sort_by(|a, b| a.0.total_cmp(&b.0));
+                emit(&line, words, owner, text);
+            }
+        };
         let mut page = first - 1;
         for m in word.find_iter(&xml).map(|m| m.as_str()) {
             if m == "<page " {
+                flush_page(page, &mut page_items, &mut words, &mut owner, &mut text);
                 page += 1;
                 continue;
             }
@@ -333,11 +372,10 @@ impl Printed {
                 } else {
                     norm(said)
                 };
-                owner.extend(std::iter::repeat_n(words.len(), n.len()));
-                text += &n;
-                words.push((page, f(1), y0, f(5), y1));
+                page_items.push((f(1), y0, f(5), y1, n));
             }
         }
+        flush_page(page, &mut page_items, &mut words, &mut owner, &mut text);
         Printed { words, owner, text }
     }
 
@@ -552,7 +590,7 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
     let read_printed = parallel(&cited, |number| {
         let page = text[number]["page"].as_u64().unwrap() as usize;
         let after = starts.iter().find(|&&s| s > page).copied().unwrap_or(site.pages);
-        Printed::new(pdf, page, (after + 1).min(page + 40).min(site.pages), site.head, site.foot)
+        Printed::new(pdf, page, (after + 1).min(page + 40).min(site.pages), site.head, site.foot, site.source == "rcw")
     });
     let printed: BTreeMap<String, Printed> = cited.into_iter().zip(read_printed).collect();
     let mut found: IndexMap<String, Passage> = IndexMap::new();
