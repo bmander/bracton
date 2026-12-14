@@ -3,7 +3,7 @@
 use bracton::{fs, lang, text};
 use std::path::Path;
 
-const SHOWN: [&str; 9] = ["unit", "fact", "term", "stub", "judgment", "rule", "table", "contradiction", "exclusive"];
+const SHOWN: [&str; 10] = ["unit", "types", "fact", "term", "stub", "judgment", "rule", "table", "contradiction", "exclusive"];
 
 /// A cite written in a block: the place, the words, the line from the block's first, and where
 /// the place is published. One outside the text the site prints is a link to where it is published.
@@ -69,8 +69,12 @@ pub fn cited(root: &Path, path: &Path) -> Result<File, String> {
         }
     }
     let decls = program.terms.values().chain(program.facts.values()).chain(program.judgments.values());
+    let decl_types = program.terms.values().chain(program.facts.values()).chain(program.judgments.values())
+        .flat_map(|d| d.types.iter().filter_map(|t| t.as_ref()).chain(d.value_type.iter()));
+    let type_cites = program.sources.iter().flat_map(|s| s.types.values()).chain(decl_types)
+        .flat_map(|t| t.cites.iter().flatten());
     let all = program.rules.iter().flat_map(|r| &r.cites).chain(program.contradictions.iter().flat_map(|c| &c.cites))
-        .chain(decls.flat_map(|d| &d.cites));
+        .chain(decls.flat_map(|d| &d.cites)).chain(type_cites);
     for c in all {
         if c.where_.path.as_deref() != main.path.as_ref() {
             continue;

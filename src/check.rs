@@ -227,6 +227,24 @@ pub fn lit_reads(lit: &Premise, preds: &mut dyn FnMut(&str, Role)) {
 /// Called with the predicate, arguments and value of an atom read, and how it is read.
 type AtomParts<'a> = dyn FnMut(&Rc<str>, &[Expr], Option<&Expr>, Role) + 'a;
 
+/// `X = a or X = b` (including `X = one of (a, b)`): the variable and each value it may take.
+pub fn one_of_binding(c: &Expr) -> Option<(&Rc<str>, Vec<&Expr>)> {
+    let Expr::Either(parts) = c else { return None };
+    let mut var: Option<&Rc<str>> = None;
+    let mut choices = vec![];
+    for p in parts {
+        let Expr::Cmp("=", left, right) = p else { return None };
+        let Expr::Var(n) = &**left else { return None };
+        match var {
+            None => var = Some(n),
+            Some(v) if v != n => return None,
+            _ => {}
+        }
+        choices.push(&**right);
+    }
+    var.map(|v| (v, choices))
+}
+
 /// The predicate, arguments and value of each atom a premise reads, and how: what lit_atoms
 /// gives, without copying it. A term read in an expression has no value written.
 fn lit_parts(lit: &Premise, f: &mut AtomParts) {
@@ -240,14 +258,27 @@ fn lit_parts(lit: &Premise, f: &mut AtomParts) {
         }
     };
     match lit {
-        Premise::Atom(a) => f(&a.pred, &a.args, Some(&a.value), Role::Read),
+        Premise::Atom(a) => {
+            for x in a.args.iter().chain([&a.value]) {
+                exprs(x, f);
+            }
+            f(&a.pred, &a.args, Some(&a.value), Role::Read);
+        }
         Premise::Not(a, w) => {
+            for x in a.args.iter().chain([&a.value]) {
+                exprs(x, f);
+            }
             f(&a.pred, &a.args, Some(&a.value), Role::Read);
             for x in w {
                 exprs(x, f);
             }
         }
-        Premise::Judged(a, _) => f(&a.pred, &a.args, Some(&a.value), Role::Judged),
+        Premise::Judged(a, _) => {
+            for x in a.args.iter().chain([&a.value]) {
+                exprs(x, f);
+            }
+            f(&a.pred, &a.args, Some(&a.value), Role::Judged);
+        }
         Premise::Cond(c) => exprs(c, f),
     }
 }
@@ -276,6 +307,10 @@ pub fn binds(lit: &Premise) -> Names {
         Premise::Cond(Expr::Cmp("=", l, _)) => match &**l {
             Expr::Var(n) => [n.clone()].into_iter().collect(),
             _ => Names::new(),
+        },
+        Premise::Cond(c) => match one_of_binding(c) {
+            Some((n, _)) => [n.clone()].into_iter().collect(),
+            None => Names::new(),
         },
         _ => Names::new(),
     }
@@ -365,6 +400,7 @@ pub fn check(program: &mut Program) -> LResult<()> {
     }
 
     let by_label = labels(&program.rules);
+    expand_overrides_all(program, &by_label);
     let denials: Vec<Rule> = program.contradictions.iter().map(|c| c.as_rule()).collect();
     for r in program.rules.iter().chain(&denials) {
         for (atom, role) in rule_atoms(r) {
@@ -405,6 +441,7 @@ pub fn check(program: &mut Program) -> LResult<()> {
 
     program.demand = infer_demand(program);
     let demand = program.demand.clone();
+    program.hybrid = infer_hybrid(program, &demand);
     for p in &demand {
         if let Some(d) = program.terms.get_mut(p) {
             d.given = true;
@@ -558,39 +595,92 @@ fn check_types(program: &Program) -> LResult<()> {
     Ok(())
 }
 
-/// The variables of a rule's key that its premises give no value to.
+/// The variables of a rule's key that its premises give no value to before they are needed.
 pub fn head_unbound(r: &Rule, demand: &BTreeSet<Rc<str>>) -> Names {
+    head_unbound_with(r, demand, &BTreeSet::new())
+}
+
+fn head_unbound_with(r: &Rule, demand: &BTreeSet<Rc<str>>, soft: &BTreeSet<Rc<str>>) -> Names {
     if r.head.is_none() {
         return Names::new();
     }
     let mut bound = Names::new();
     let mut needed = Names::new();
     let key = atom_variables(&r.key);
+    let mut need_from = |vars: Names, bound: &Names| {
+        for v in vars {
+            if !bound.contains(&v) && key.contains(&v) {
+                needed.insert(v);
+            }
+        }
+    };
     for lit in &r.body {
         for (atom, _) in lit_atoms(lit) {
             // reading such a term before its arguments are known
-            if demand.contains(&atom.pred) {
-                for v in args_variables(&atom.args) {
-                    if !bound.contains(&v) && key.contains(&v) {
-                        needed.insert(v);
-                    }
-                }
+            if demand.contains(&atom.pred)
+                || (soft.contains(&atom.pred) && !atom.args.iter().any(|a| a.is_wild()) && !atom.value.is_wild()) {
+                need_from(args_variables(&atom.args), &bound);
             }
         }
-        if let Premise::Atom(a) = lit {
-            if demand.contains(&a.pred) {
-                if let Expr::Var(n) = &a.value {
-                    bound.insert(n.clone());
-                }
-            } else {
-                for x in a.args.iter().chain([&a.value]) {
-                    if let Expr::Var(n) = x {
+        match lit {
+            Premise::Atom(a) => {
+                let no_bind = demand.contains(&a.pred)
+                    || (soft.contains(&a.pred) && !a.args.iter().any(|x| x.is_wild()) && !a.value.is_wild());
+                if no_bind {
+                    if let Expr::Var(n) = &a.value {
                         bound.insert(n.clone());
+                    }
+                } else {
+                    for x in a.args.iter().chain([&a.value]) {
+                        if let Expr::Var(n) = x {
+                            bound.insert(n.clone());
+                        }
                     }
                 }
             }
-        } else {
-            bound.extend(binds(lit));
+            Premise::Not(a, where_) => {
+                if where_.is_empty() {
+                    need_from(atom_variables(a), &bound);
+                } else {
+                    let local = atom_variables(a);
+                    for w in where_ {
+                        need_from(variables(w).difference(&local).cloned().collect(), &bound);
+                    }
+                }
+            }
+            Premise::Judged(a, _) => {
+                need_from(args_variables(&a.args), &bound);
+                if !matches!(a.value, Expr::Var(_)) {
+                    need_from(variables(&a.value), &bound);
+                }
+                bound.extend(binds(lit));
+            }
+            Premise::Cond(Expr::Cmp(_, left, right)) => {
+                need_from(variables(right), &bound);
+                if binds(lit).is_empty() {
+                    need_from(variables(left), &bound);
+                } else if let Expr::Var(n) = &**left {
+                    if bound.contains(n) {
+                        need_from(variables(left), &bound);
+                    }
+                }
+                bound.extend(binds(lit));
+            }
+            Premise::Cond(c) => {
+                if let Some((n, choices)) = one_of_binding(c) {
+                    if !bound.contains(n) {
+                        for rhs in choices {
+                            need_from(variables(rhs), &bound);
+                        }
+                        bound.insert(n.clone());
+                    } else {
+                        need_from(variables(c), &bound);
+                    }
+                } else {
+                    need_from(variables(c), &bound);
+                    bound.extend(binds(lit));
+                }
+            }
         }
     }
     needed.extend(key.difference(&bound).cloned());
@@ -633,6 +723,38 @@ pub fn infer_demand(program: &Program) -> BTreeSet<Rc<str>> {
             return demand;
         }
         demand = more;
+    }
+}
+
+/// Predicates that can be evaluated eagerly (for open reads) AND on demand for ground arguments
+/// because a rule's head variables are only bound by `otherwise`-defaulted or other hybrid premises.
+pub fn infer_hybrid(program: &Program, demand: &BTreeSet<Rc<str>>) -> BTreeSet<Rc<str>> {
+    let mut soft: BTreeSet<Rc<str>> = BTreeSet::new();
+    for (p, d) in program.facts.iter().chain(&program.terms) {
+        if d.otherwise.is_some() {
+            soft.insert(p.clone());
+        }
+    }
+    let mut hybrid: BTreeSet<Rc<str>> = BTreeSet::new();
+    loop {
+        let mut more = hybrid.clone();
+        for r in &program.rules {
+            let p = &r.key.pred;
+            let decl = program.terms.get(p);
+            if demand.contains(p) || more.contains(p) || &**p == "owes"
+                || program.facts.contains_key(p) || program.ranges.contains_key(p)
+                || decl.map(|d| d.over.is_some()).unwrap_or(false) {
+                continue;
+            }
+            if !head_unbound_with(r, demand, &soft).is_empty() {
+                more.insert(p.clone());
+                soft.insert(p.clone());
+            }
+        }
+        if more == hybrid {
+            return hybrid;
+        }
+        hybrid = more;
     }
 }
 
@@ -706,7 +828,7 @@ pub fn check_safety(r: &Rule, demand: &BTreeSet<Rc<str>>) -> LResult<()> {
         match lit {
             Premise::Atom(atom) | Premise::Not(atom, _) | Premise::Judged(atom, _) => {
                 for a in atom.args.iter().chain([&atom.value]) {
-                    no_lookups(Some(a), &format!("the arguments of {}", atom.pred))?;
+                    check_sums(&bound, a)?;
                 }
             }
             _ => {}
@@ -723,6 +845,12 @@ pub fn check_safety(r: &Rule, demand: &BTreeSet<Rc<str>>) -> LResult<()> {
                 let what = format!("not {}", atom.pred);
                 if where_.is_empty() {
                     need(&bound, atom_variables(atom), &what)?;
+                } else {
+                    for a in atom.args.iter().chain([&atom.value]) {
+                        if !lookups(a).is_empty() || !sums(a).is_empty() {
+                            need(&bound, variables(a), &what)?;
+                        }
+                    }
                 }
                 for w in where_ {
                     check_sums(&bound, w)?;
@@ -745,7 +873,17 @@ pub fn check_safety(r: &Rule, demand: &BTreeSet<Rc<str>>) -> LResult<()> {
             }
             Premise::Cond(c) => {
                 check_sums(&bound, c)?;
-                need(&bound, variables(c), "a condition joined by and or or")?;
+                if let Some((n, choices)) = one_of_binding(c) {
+                    if !bound.contains(n) {
+                        for rhs in choices {
+                            need(&bound, variables(rhs), "a choice")?;
+                        }
+                    } else {
+                        need(&bound, variables(c), "a condition joined by and or or")?;
+                    }
+                } else {
+                    need(&bound, variables(c), "a condition joined by and or or")?;
+                }
             }
         }
         bound.extend(binds(lit));
@@ -834,6 +972,70 @@ fn check_parties(program: &Program, r: &Rule) -> LResult<()> {
         return Err(LangError::at(&r.where_, format!("{} does not say which parties it concerns", r.key.pred)));
     }
     Ok(())
+}
+
+/// A rule written with `overrides all` or `disapplies all for ...` targets every other concluding
+/// rule for its predicate that does not itself override all or already override it.
+fn expand_overrides_all(program: &mut Program, by_label: &IndexMap<Rc<str>, Vec<usize>>) {
+    let mut rev: HashMap<Rc<str>, Vec<Rc<str>>> = HashMap::new();
+    for r in &program.rules {
+        for t in &r.targets {
+            rev.entry(t.clone()).or_default().push(r.label.clone());
+        }
+    }
+    let above_of = |label: &Rc<str>| -> BTreeSet<Rc<str>> {
+        let mut seen = BTreeSet::new();
+        let mut stack = vec![label.clone()];
+        while let Some(cur) = stack.pop() {
+            if let Some(parents) = rev.get(&cur) {
+                for p in parents {
+                    if seen.insert(p.clone()) {
+                        stack.push(p.clone());
+                    }
+                }
+            }
+        }
+        seen
+    };
+    let n = program.rules.len();
+    for i in 0..n {
+        if !program.rules[i].overrides_all {
+            continue;
+        }
+        let pred = program.rules[i].key.pred.clone();
+        let my_label = program.rules[i].label.clone();
+        let mine_rs = program.rules[i].ruleset;
+        let above = above_of(&my_label);
+        let mut added: Vec<Rc<str>> = vec![];
+        for (label, idxs) in by_label {
+            if label == &my_label || above.contains(label) {
+                continue;
+            }
+            let fits = idxs.iter().any(|&j| {
+                let t = &program.rules[j];
+                if t.key.pred != pred || t.head.is_none() || t.overrides_all {
+                    return false;
+                }
+                let mine = &program.sources[mine_rs];
+                let theirs = &program.sources[t.ruleset];
+                if mine.kind == "contract" && theirs.kind == "public" && !t.waivable {
+                    return false;
+                }
+                if mine.kind == "contract" && theirs.kind == "contract" && t.ruleset != mine_rs {
+                    let a: std::collections::HashSet<&Value> = theirs.parties.iter().collect();
+                    let b: std::collections::HashSet<&Value> = mine.parties.iter().collect();
+                    if a != b {
+                        return false;
+                    }
+                }
+                true
+            });
+            if fits && !program.rules[i].targets.contains(label) {
+                added.push(label.clone());
+            }
+        }
+        program.rules[i].targets.extend(added);
+    }
 }
 
 fn check_targets(program: &Program, r: &Rule, by_label: &IndexMap<Rc<str>, Vec<usize>>) -> LResult<()> {

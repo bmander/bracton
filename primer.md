@@ -1144,7 +1144,9 @@ types Arg: type, ...
   arguments (`otherwise $100 * Y`) but reads nothing else. It is not stated: `not p(...)` still
   holds, an aggregate does not count it, and a premise with an argument left open does not find
   it. The proof says `[nothing stated: the value otherwise]`. An interview still asks for the fact,
-  but a person may leave it blank.
+  but a person may leave it blank. On a `term`, if every concluding rule for a key is taken out of
+  play by `disapplies`, the term resolves to its `otherwise` value (`[set aside: the value
+  otherwise]`), citing the disapplying rule in the proof.
 - **A column of ranges**: `rate(Kind, from Gross) = R` makes `Gross` a column of ranges, one to a
   table. A cell `A` holds from `A` up to the next row's start (among rows with the same other
   values), or on without end if there is none; `A..B` from `A` to `B`, and `B` too; `..B` for all
@@ -1154,6 +1156,10 @@ types Arg: type, ...
   gap. A row's value may be `unencoded`, for a range whose law is not encoded. The proof names the
   row as written: `rate(a, $1,000.00..$4,999.99) = 0.02`. With the column's argument left open,
   a premise finds every row and binds where each starts.
+- **Multi-column rows**: `share(one of (1, 2, 3), from Year) = Share` puts a column of choices in
+  the table's pattern line, one to a table, so each `row` gives the other key columns followed by
+  one value cell per choice (each of which may be `unencoded`). Each row expands to one rule per
+  choice, with ranges tracked separately for each choice.
 - **A column of dates read for a period**: a table ranged over dates may be read for a month, a
   quarter or a span, `rate(calendar_year(Y))`. A row whose range holds all of the period gives its
   value, and so do rows that between them hold all of it and give one value. Where the value
@@ -1174,23 +1180,27 @@ types Arg: type, ...
   say, each reading the other's value for the year before. They are worked out together, one time
   at a time. One may read another at the same time, which is then worked out first, but not in a
   circle. A rule must bind the time before it reads any of them.
-- **A term may be a function of its arguments.** A rule whose premises leave an argument of its
-  conclusion unbound, such as `factor(B, Y) = index(Y - 1) / index(B)` with no premises at all, is
-  worked out on demand, for whatever arguments it is read with, and every reader must give all of
-  them. This suits a term, like an inflation factor, whose arguments no fact lists. No keyword is
-  needed: this applies to a declared term, or to a conclusion some rule reads. Any other rule that
-  leaves an argument of its conclusion unbound is refused.
+- **A term may be worked out on demand for the arguments it is read with.** A rule whose premises
+  leave an argument of its conclusion unbound before it is needed — such as
+  `factor(B, Y) = index(Y - 1) / index(B)` or a rule that starts with `not` — is worked out on
+  demand for whatever arguments it is read with, and every reader must give all of them. A rule
+  whose head variables appear only in `otherwise`-defaulted premises is also worked out on demand
+  when read with concrete arguments (without needing a dummy anchor premise), while still deriving
+  eager rows from stated facts for open-variable reads. No keyword is needed: this applies to a
+  declared term, or to a conclusion some rule reads. Any other rule that leaves an argument of its
+  conclusion unbound is refused.
 - **No arguments**: `fact year_found() = Year` is one value, read as `year_found() = F`.
 - **`defined in`** on a fact says where the law that works it out is written, where that law is not
   encoded yet and the fact stands in for it: `defined in 1222(6)`, or several, a comma between,
   each after its document where it is not the file's: `defined in 7701(a)(3), CFR26 301.7701-2`.
   The places are links, and are checked as cites are.
-- **`cites`** on a fact, a term, a stub or a judgment, any number of them, says where the words of
-  its gloss are, as on a rule; but a declaration has no label to be a place, so each names one:
-  `cites 2053(a)(4)`, `cites USC26 166 "bad debts"`. A gloss says what the thing is, and `cites`
-  says where the law says it, as a link: write `"net short-term capital loss"` and `cites 1222(6)`
-  on the line below, not `"net short-term capital loss (section 1222(6))"`. `bracton check` lists a
-  gloss that still ends with a citation. A place named without words needs no text kept of it.
+- **`cites`** on a fact, a term, a stub, a judgment, or a choice inside `one of (...)`, any number
+  of them, says where the words of its gloss are, as on a rule; but none of those has a rule label
+  to be a place, so each names one: `cites 2053(a)(4)`, `cites USC26 166 "bad debts"`. A gloss says
+  what the thing is, and `cites` says where the law says it, as a link: write `"net short-term
+  capital loss"` and `cites 1222(6)` on the line below, not `"net short-term capital loss (section
+  1222(6))"`. `bracton check` lists a gloss that still ends with a citation. A place named without
+  words needs no text kept of it.
 - **`stub`** declares something the rules depend on whose law is not encoded yet, such as taxable
   income before section 63 is: `stub taxable_income(Taxpayer, Year) = Amount "taxable income"`, with
   `cites 63` on the line below.
@@ -1267,7 +1277,9 @@ words in browsers that can link to text. Where `documents/` keeps the text of th
 does not.
 
 A type is `party`, `symbol`, `date`, `number`, `text`, `yes_or_no`, `amount` (in any unit), a unit
-or rate (`USD`, `USD/hour`), or `one of (:single, :joint, :head)`. Without one, an argument may be
+or rate (`USD`, `USD/hour`), or `one of (:single, :joint, :head)`. Each choice in `one of (...)`
+may carry a label in quotes and one or more `cites` clauses (`:food "food" cites 82.19.020(1)`).
+Without a type, an argument may be
 anything. An argument named in `attested by`, `answered by`, `open to` or `settled by` is a
 party. A declaration's first line may be split, with the gloss on a line of its own:
 
@@ -1285,8 +1297,8 @@ takes the same number of arguments everywhere. No rule may conclude a fact or a 
 
 ```bracton
 rule LABEL ["gloss"]
-    [overrides LABEL ...]
-    [disapplies LABEL for NAME(Args)]
+    [overrides LABEL ... | overrides all]
+    [disapplies LABEL for NAME(Args) | disapplies all for NAME(Args)]
     [waivable]
     [source "ADDRESS" | source DOCUMENT[@EDITION] PLACE]
     [cites [PLACE] ["WORDS"]]
@@ -1297,9 +1309,13 @@ rule LABEL ["gloss"]
     [from DATE] [until DATE] at EXPR
 ```
 
-A rule that only `disapplies` has no conclusion. Variables in its `for` key that its premises do
-not bind range over the conclusions of the rules it sets aside. A rule that concludes `owes` must
-have `due`. A conclusion may have `_` for an argument, and then holds for any value of it.
+`overrides all` overrides every other concluding rule for the same predicate that does not itself
+use `overrides all` (or already override this rule). `disapplies all for NAME(Args)` does the same
+without concluding a value — and if the predicate is a `term` declared with `otherwise EXPR`, a
+disapplied key resolves to that `otherwise` value. A rule that only `disapplies` has no conclusion.
+Variables in its `for` key that its premises do not bind range over the conclusions of the rules it
+sets aside. A rule that concludes `owes` must have `due`. A conclusion may have `_` for an argument,
+and then holds for any value of it.
 
 | Premise | Holds when |
 |---|---|
@@ -1318,20 +1334,20 @@ have `due`. A conclusion may have `_` for an argument, and then holds for any va
 | `V = latest of p(X, D) by D` | the value of the match with the latest `D`; with no matches, it does not hold |
 | `T = marginal of rate(S, Over) by Over at X` | each rate applied to the part of `X` above its threshold `Over` and not above the next: the sum of those parts. At or below the lowest threshold, 0. The proof lists each part |
 | `N = count of p(X, Y) = V where V > $0` | the aggregate of the matches whose value meets the conditions |
-| `K = one of (:a, :b)`, `K != one of (:a, :b)` | `K` is one of them, none of them: `K = :a or K = :b` |
+| `K = one of (:a, :b)`, `K != one of (:a, :b)` | with `K` bound, tests whether `K` is one of (or none of) them; with `K` unbound, `K = one of (...)` (or `K = a or K = b`) binds `K` to each choice in turn |
 | `A > 1983 or B < 3 and C = 2` | the condition holds; `and` binds closer than `or`, parentheses group. If it cannot be determined, it is undecided |
 | `rate(Y) * Hours > $100` | reads the term's value for those arguments; where it has none, the comparison does not hold |
 
 A condition is one or more comparisons joined by `and` and `or`, grouped with parentheses. It
 can stand on a line of its own, or follow `where` on an aggregate or a `not`. A term's value can be
-read in any expression, as `rate(Y)`, with all its arguments: in a condition, a conclusion's value
-or its due date. Inside another premise's arguments it cannot; read it there as a premise of its
-own. In a condition, a comparison that reads a term with no value is false; in a conclusion's
+read in any expression, as `rate(Y)`, with all its arguments: in a condition, a premise's
+arguments (including `not` and `judged`), a conclusion's value, or its due date. In a condition, a
+comparison that reads a term with no value is false; in a premise's arguments or a conclusion's
 value, the rule does not fire. A line of the form `p(...) = VALUE` is a premise that reads `p`,
 and binds `VALUE` if it is a new variable; anything more on the line makes it a condition.
 
 Premises are read top to bottom; a variable must be bound before it is used anywhere but as a
-bare argument or value of an atom.
+bare argument or value of an atom (or on the left of `V = EXPR` / `V = one of (...)`).
 
 ## Contradictions
 
@@ -1485,8 +1501,8 @@ kind or period; repeatable).
 - a rule for a term declared `over` an argument that reads that term, or one worked out with it,
   before binding the argument;
 - a term worked out for the arguments it is read with, or a term's value in an expression, read
-  without all its arguments; a term's value read inside another premise's arguments, the
-  conclusion's arguments, or the date a rule is in force at;
+  without all its arguments; a term's value read inside the conclusion's arguments, what an
+  aggregate reads, or the date a rule is in force at;
 - a contract that speaks of others, sets aside a public rule not marked `waivable`, or sets aside a
   contract between other parties;
 - an event, answer or challenge about something undeclared, or with the wrong arguments;

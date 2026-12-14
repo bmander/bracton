@@ -14,7 +14,7 @@
 //! words after an argument's type say what the argument is, to whoever is asked for it. Neither
 //! changes what the type admits.
 
-use crate::lang::{LangError, Tokens};
+use crate::lang::{Cite, LangError, Tokens};
 use crate::values::{show, Unit, Value};
 use std::fmt;
 use std::rc::Rc;
@@ -40,6 +40,7 @@ pub struct Type {
     pub units: Vec<(Unit, i32)>,       // for "unit"
     pub choices: Vec<Rc<str>>,         // for "one_of": the symbols allowed
     pub labels: Vec<String>,           // for "one_of": what each choice means, or ""
+    pub cites: Vec<Vec<Cite>>,         // for "one_of": what each choice cites
     pub note: String,                  // what an argument of the type is, in words
 }
 
@@ -52,7 +53,7 @@ impl PartialEq for Type {
 
 impl Type {
     pub fn of(kind: &str) -> Type {
-        Type { kind: kind.into(), units: vec![], choices: vec![], labels: vec![], note: String::new() }
+        Type { kind: kind.into(), units: vec![], choices: vec![], labels: vec![], cites: vec![], note: String::new() }
     }
 
     pub fn party() -> Type {
@@ -114,7 +115,8 @@ impl fmt::Display for Type {
 }
 
 /// After `Name:`, one of the kinds, a unit (USD, hour, USD/hour), or one of (:a, :b), each choice
-/// with what it means in quotes after it, if the file says: one of (:a "the first", :b).
+/// with what it means in quotes after it, and any `cites` clauses, if the file says:
+/// one of (:a "the first" cites 1(a) "words", :b).
 pub fn parse_type(t: &mut Tokens, units: &indexmap::IndexMap<String, Unit>) -> Result<Type, LangError> {
     let (kind, text) = t.next();
     if kind != "name" {
@@ -125,6 +127,7 @@ pub fn parse_type(t: &mut Tokens, units: &indexmap::IndexMap<String, Unit>) -> R
         t.expect("(")?;
         let mut choices: Vec<Rc<str>> = vec![];
         let mut labels = vec![];
+        let mut cites = vec![];
         loop {
             let (kind, text) = t.next();
             if kind != "sym" {
@@ -132,6 +135,18 @@ pub fn parse_type(t: &mut Tokens, units: &indexmap::IndexMap<String, Unit>) -> R
             }
             choices.push(text.as_str().into());
             labels.push(if t.peek().0 == "str" { crate::lang::unquoted(&t.next().1) } else { String::new() });
+            let mut choice_cites = vec![];
+            while t.peek().0 == "cite" {
+                let place = t.here().clone();
+                let (_, raw) = t.next();
+                let c = crate::lang::parse_cite(&raw, "", usize::MAX, &place)?;
+                if c.place.is_empty() && c.document.is_empty() {
+                    return Err(LangError::at(&place, "a choice has no label to be a place: cites names the \
+                        place its words are in, as cites 62(a) \"words\""));
+                }
+                choice_cites.push(c);
+            }
+            cites.push(choice_cites);
             if !t.accept(",") {
                 break;
             }
@@ -141,7 +156,7 @@ pub fn parse_type(t: &mut Tokens, units: &indexmap::IndexMap<String, Unit>) -> R
         if !choices.iter().all(|c| seen.insert(c.clone())) {
             return Err(t.error("a choice is named twice"));
         }
-        return Ok(Type { kind: "one_of".into(), units: vec![], choices, labels, note: String::new() });
+        return Ok(Type { kind: "one_of".into(), units: vec![], choices, labels, cites, note: String::new() });
     }
     if kind_described(&text).is_some() {
         return Ok(Type::of(&text));
@@ -159,7 +174,7 @@ pub fn parse_type(t: &mut Tokens, units: &indexmap::IndexMap<String, Unit>) -> R
         }
     }
     powers.sort_by(|a, b| a.0.name.cmp(&b.0.name));
-    Ok(Type { kind: "unit".into(), units: powers, choices: vec![], labels: vec![], note: String::new() })
+    Ok(Type { kind: "unit".into(), units: powers, choices: vec![], labels: vec![], cites: vec![], note: String::new() })
 }
 
 /// Why v cannot be the value of a declared argument, or None if it can.

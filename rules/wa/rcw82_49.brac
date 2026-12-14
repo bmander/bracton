@@ -40,11 +40,11 @@ document RCW 82.49
 
 types Vessel: party, Amount: USD, Feet: number, Share: number, Count: number,
     VesselExemptionKind: one of (
-        :exempt_ch88_02 "vessel exempt from the registration requirements of chapter 88.02 RCW (RCW 82.49.020(1))",
-        :commercial_fishing "vessel used exclusively for commercial fishing purposes (RCW 82.49.020(2))",
-        :government_owned "vessel owned and operated by the United States, a state, or any municipality or political subdivision (RCW 82.49.020(4))",
-        :nonprofit_youth "vessel owned and solely used by a nonprofit youth character-building organization under RCW 84.36.030 (RCW 82.49.020(5))",
-        :dealer_inventory "vessel owned and held for sale by a dealer, not rented on a regular commercial basis (RCW 82.49.020(6))"
+        :exempt_ch88_02 "vessel exempt from the registration requirements of chapter 88.02 RCW" cites 82.49.020(1) "Vessels exempt from the registration requirements of chapter 88.02 RCW;",
+        :commercial_fishing "vessel used exclusively for commercial fishing purposes" cites 82.49.020(2) "Vessels used exclusively for commercial fishing purposes;",
+        :government_owned "vessel owned and operated by the United States, a state, or any municipality or political subdivision" cites 82.49.020(4) "Vessels owned and operated by the United States, a state of the United States, or any municipality or political subdivision thereof;",
+        :nonprofit_youth "vessel owned and solely used by a nonprofit youth character-building organization under RCW 84.36.030" cites 82.49.020(5) "Vessels owned by a nonprofit organization or association engaged in character building of boys and girls under eighteen years of age and solely used for such purposes",
+        :dealer_inventory "vessel owned and held for sale by a dealer, not rented on a regular commercial basis" cites 82.49.020(6) "Vessels owned and held for sale by a dealer, but not rented on a regular commercial basis."
     )
 
 # ---- what the vessel owner or DOR states
@@ -99,9 +99,6 @@ fact vessel_unregistered_violation_number(Vessel) = Count
 
 # ---- what the chapter works out
 
-term vessel_exempt(Vessel)
-    "whether the vessel is exempt from the watercraft excise tax"
-    cites 82.49.020
 term vessel_fair_market_value(Vessel) = Amount
     "fair market value of the vessel determined under RCW 82.49.040 and 82.49.050"
     cites 82.49.040
@@ -122,30 +119,6 @@ term vessel_unregistered_penalty(Vessel) = Amount otherwise $0
     "penalty for failing to register a vessel subject to watercraft excise tax"
     cites 82.49.080(1)
 
-# ---- exemptions (RCW 82.49.020)
-
-rule 82.49.020(3)-length "vessels under 16 feet in overall length are exempt"
-    cites 82.49.020(3) "Vessels under sixteen feet in overall length;"
-    vessel_exempt(V)
-    when
-        vessel_length_feet(V) = Len
-        Len < 16
-
-table 82.49.020-exemptions "enumerated watercraft excise tax exemptions"
-    vessel_exempt_kind(VesselExemptionKind)
-    row exempt_ch88_02     cites 82.49.020(1) "Vessels exempt from the registration requirements of chapter 88.02 RCW;"
-    row commercial_fishing cites 82.49.020(2) "Vessels used exclusively for commercial fishing purposes;"
-    row government_owned   cites 82.49.020(4) "Vessels owned and operated by the United States, a state of the United States, or any municipality or political subdivision thereof;"
-    row nonprofit_youth    cites 82.49.020(5) "Vessels owned by a nonprofit organization or association engaged in character building of boys and girls under eighteen years of age and solely used for such purposes"
-    row dealer_inventory   cites 82.49.020(6) "Vessels owned and held for sale by a dealer, but not rented on a regular commercial basis."
-
-rule 82.49.020-enumerated "vessel falling under an enumerated RCW 82.49.020 exemption is exempt"
-    cites 82.49.020 "The following are exempt from the tax imposed under this chapter:"
-    vessel_exempt(V)
-    when
-        vessel_exemption(V) = Kind
-        vessel_exempt_kind(Kind)
-
 # ---- fair market value (RCW 82.49.040, 82.49.050)
 
 rule 82.49.040-depreciated "fair market value from most recent purchase price depreciated by the DOR schedule"
@@ -163,27 +136,35 @@ rule 82.49.050(3)-homemade "homemade vessel uses the owner's notarized declared 
         vessel_homemade_declared_value(V) = Declared
 
 rule 82.49.050(4)-appraised "DOR appraised value prevails as fair market value when DOR appraises the vessel"
-    overrides 82.49.040-depreciated 82.49.050(3)-homemade
+    overrides all
     cites 82.49.050(4) "If the department of revenue appraises a vessel, the fair market value of the vessel for the purposes of this chapter shall be the appraised value."
     vessel_fair_market_value(V) = max($0, Appraised)
     when
         vessel_dor_appraised_value(V) = Appraised
 
-# ---- annual watercraft excise tax (RCW 82.49.010(1))
+# ---- annual watercraft excise tax and exemptions (RCW 82.49.010(1), 82.49.020)
 
 rule 82.49.010(1)-tax "annual watercraft excise tax: greater of 0.5 percent of fair market value or $5.00"
     cites 82.49.010(1) "The annual amount of the excise tax is one-half of one percent of fair market value, as determined under this chapter, or five dollars, whichever is greater."
     wa_watercraft_excise_tax(V) = max($5, cents(Fmv * 0.5%))
     when
         vessel_length_feet(V) = _
-        not vessel_exempt(V)
         vessel_fair_market_value(V) = Fmv
 
-rule 82.49.010(1)-exempt "exempt vessel owes $0 watercraft excise tax"
-    cites 82.49.010(1) "except vessels exempt under RCW 82.49.020."
+rule 82.49.020(3)-length "vessels under 16 feet in overall length are exempt"
+    overrides all
+    cites 82.49.020(3) "Vessels under sixteen feet in overall length;"
     wa_watercraft_excise_tax(V) = $0
     when
-        vessel_exempt(V)
+        vessel_length_feet(V) = Len
+        Len < 16
+
+rule 82.49.020-enumerated "vessel falling under an enumerated RCW 82.49.020 exemption is exempt"
+    overrides all
+    cites 82.49.020 "The following are exempt from the tax imposed under this chapter:"
+    wa_watercraft_excise_tax(V) = $0
+    when
+        vessel_exemption(V) = _
 
 # ---- revenue deposit allocation (RCW 82.49.030(2))
 
@@ -235,5 +216,4 @@ rule 82.49.080(1)-penalty "owner of unregistered vessel owing watercraft excise 
     when
         wa_watercraft_excise_tax(V) = Tax
         Tax > $0
-        vessel_unregistered_violation_number(V) = N
-        vessel_violation_penalty(N) = Pen
+        vessel_violation_penalty(vessel_unregistered_violation_number(V)) = Pen

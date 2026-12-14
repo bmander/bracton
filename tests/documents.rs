@@ -365,3 +365,47 @@ fn a_gloss_that_ends_with_where_the_law_says_it_is_found() {
     assert_eq!(gloss_cites("a section of part II (sections 71 to 91) not yet encoded"), None);
     assert_eq!(gloss_cites("net short-term capital loss"), None);
 }
+
+#[test]
+fn choice_cites_in_types_and_declarations() {
+    deep(|| {
+        let files = Files::new();
+        project(&files);
+        files.write("documents/USC29/2024/207.json", S207);
+        let text = concat!(
+            "public law \"Wages\"\n",
+            "document USC29 207\n",
+            "types\n",
+            "    Kind: one of (\n",
+            "        :overtime \"overtime\" cites 207(a)(1) \"one and one-half\",\n",
+            "        :exec \"executive\" cites 207(b) \"weekly\" cites 207(c)\n",
+            "    )\n",
+            "fact job(W: party) = K: one of (\n",
+            "        :a \"alpha\" cites 207(a) \"interstate commerce\",\n",
+            "        :b \"beta\"\n",
+            "    )\n",
+            "    attested by W\n",
+            "fact claim(W: party, Kind)\n",
+            "    attested by W\n",
+        );
+        let path = files.write("law.brac", text);
+        let program = bracton::lang::load(&path, None).unwrap();
+        let findings = program.check_cites();
+        // 4 cites in total across types (lines 5, 6, 6) and inline decl (line 9):
+        // 3 found where cited, 1 missing subdivision (207(c) at exact line 6!)
+        assert_eq!(findings.len(), 4, "{:?}", findings);
+        let bad: Vec<_> = findings.iter()
+            .filter(|(_, f, _)| !matches!(f, bracton::cite::Found::Bears))
+            .map(|(c, _, msg)| (c.where_.line, msg.as_str())).collect();
+        assert_eq!(bad, vec![(6, "USC29@2024 207 has no (c)")]);
+        // Refusal: choice cite without a place
+        let bad_path = files.write("bad.brac", concat!(
+            "public bad\n",
+            "document USC29 207\n",
+            "types\n",
+            "    Kind: one of (:a \"alpha\" cites \"one and one-half\")\n",
+        ));
+        let err = bracton::lang::load(&bad_path, None).unwrap_err().to_string();
+        assert!(err.contains("a choice has no label to be a place"), "{}", err);
+    })
+}

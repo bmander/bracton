@@ -201,6 +201,9 @@ pub fn labels(line: &str) -> Vec<(&'static str, String, usize, usize)> {
         if first == "disapplies" && text == "for" {
             return out;
         }
+        if (first == "overrides" || first == "disapplies") && text == "all" {
+            continue;
+        }
         out.push((if first == "use" { "use" } else { "label" }, text, offset + start, offset + end));
         if first != "overrides" && first != "disapplies" {
             return out; // only the first word after it
@@ -237,7 +240,35 @@ pub fn cited(line: &str) -> Vec<(usize, usize)> {
     }
     let mut out = vec![];
     for (k, &(_, end)) in marks.iter().enumerate() {
-        let until = marks.get(k + 1).map(|m| m.0).unwrap_or(code.len());
+        let mut until = marks.get(k + 1).map(|m| m.0).unwrap_or(code.len());
+        let (mut quoted, mut depth) = (false, 0usize);
+        let mut j = end;
+        while j < until {
+            let c = code[j];
+            if quoted {
+                if c == '"' {
+                    if j + 1 < until && code[j + 1] == '"' {
+                        j += 2;
+                        continue;
+                    }
+                    quoted = false;
+                }
+            } else if c == '"' {
+                quoted = true;
+            } else if c == '(' {
+                depth += 1;
+            } else if c == ')' {
+                if depth == 0 {
+                    until = j;
+                    break;
+                }
+                depth -= 1;
+            } else if c == ',' && depth == 0 {
+                until = j;
+                break;
+            }
+            j += 1;
+        }
         let text: String = code[end..until].iter().collect();
         if !text::strip(&text).is_empty() {
             let start = end + text.chars().count() - text::lstrip(&text).chars().count();
