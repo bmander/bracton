@@ -1,0 +1,216 @@
+public rcw82_48a "Washington noncommercial aircraft luxury tax: chapter 82.48A RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.48A RCW, the Washington noncommercial aircraft luxury sales and use tax (Laws of
+# 2025, chapter 417, sections 207 to 211, effective April 1, 2026), as printed in the 2026 Revised
+# Code of Washington (Title 82, pages 1190 to 1191).
+#
+# Parameterization: Tx is the sale, periodic-payment lease, or consumer use of an aircraft in
+# Washington.
+#
+# What is decided:
+#   - effective date (Laws of 2025 c. 417 s. 1408, note to 82.48A.010): applies on and after
+#     April 1, 2026;
+#   - noncommercial aircraft exclusions (82.48A.010(2)): excludes aircraft exempt from aircraft
+#     excise tax under RCW 82.48.100 and commercial airplanes as defined in RCW 82.32.550;
+#   - luxury aircraft sales/lease tax (82.48A.010(1)):
+#     * purchase: 10 percent on the portion of the selling price exceeding $500,000 when the
+#       selling price plus trade-in property of like kind exceeds $500,000;
+#     * periodic-payment lease: 10 percent on the portion of the fair market value at the
+#       inception of the lease exceeding $500,000;
+#   - luxury aircraft use tax (82.48A.020):
+#     * 10 percent on the portion of fair market value (or fair market value at lease inception for
+#       a periodic-payment lease) exceeding $500,000 for consumer use in Washington;
+#     * exempt when RCW 82.48A.010 tax was already paid on the sale/use by the present user,
+#       bailor, or donor (82.48A.020(2));
+#     * exempt for use by a Washington nonresident of a noncommercial aircraft registered or
+#       licensed under the laws of the nonresident's state of residence (82.48A.020(3));
+#   - revenue deposit (82.48A.030): deposited in the sustainable aviation fuel account (chapter
+#     406, Laws of 2025 enacted before June 30, 2025, creating RCW 43.31.645).
+#
+# Not encoded: RCW 82.32.550 detailed "commercial airplane" sub-definitions and general
+# administrative provisions (chapter 82.32 RCW via 82.48A.040).
+
+document RCW 82.48A
+
+types Tx: party, Day: date, Amount: USD,
+    LuxAirTxKind: one of (
+        :sale "purchase/sale of a noncommercial aircraft in Washington" cites 82.48A.010(1)(a)(i),
+        :lease "lease of a noncommercial aircraft requiring periodic payments" cites 82.48A.010(1)(a)(ii),
+        :use "consumer use of a noncommercial aircraft in Washington" cites 82.48A.020(1)(a)
+    )
+
+# ---- what the buyer, lessee, or consumer states
+
+fact lux_air_date(Tx) = Day
+    "date of the noncommercial aircraft sale, lease inception, or Washington consumer use"
+    cites 82.48A.010
+    cites 82.48A.020
+    asks "On what date did the noncommercial aircraft transaction or use {Tx} occur?"
+    attested by Tx
+fact lux_air_tx_kind(Tx) = LuxAirTxKind
+    "whether the transaction is a purchase/sale, periodic-payment lease, or consumer use"
+    cites 82.48A.010(1)(a)
+    cites 82.48A.020(1)(a)
+    asks "Is {Tx} a sale, a periodic-payment lease, or consumer use of a noncommercial aircraft?" or "Sale"
+    attested by Tx
+    otherwise :sale
+fact lux_air_selling_price(Tx) = Amount
+    "selling price of the purchased noncommercial aircraft (excluding like-kind trade-in)"
+    cites 82.48A.010(1)(a)(i)
+    cites 82.48A.010(1)(b)
+    asks "What was the selling price of the aircraft in {Tx}?" or "None"
+    attested by Tx
+fact lux_air_tradein_value(Tx) = Amount
+    "value of trade-in property of like kind on a purchased noncommercial aircraft"
+    cites 82.48A.010(1)(a)(i)
+    asks "What was the value of like-kind trade-in property on {Tx}?" or "$0"
+    attested by Tx
+    otherwise $0
+fact lux_air_fmv(Tx) = Amount
+    "fair market value of the noncommercial aircraft (at lease inception for a periodic-payment lease, or for consumer use)"
+    cites 82.48A.010(1)(a)(ii)
+    cites 82.48A.020(4)
+    asks "What was the fair market value of the aircraft (or FMV at lease inception) for {Tx}?" or "None"
+    attested by Tx
+
+fact lux_air_exempt_82_48_100(Tx)
+    "the aircraft is exempt from aircraft excise tax under RCW 82.48.100"
+    cites 82.48A.010(2)(a)
+    cites 82.48.100
+    asks "Is the aircraft in {Tx} exempt from aircraft excise tax under RCW 82.48.100?" or "No"
+    attested by Tx
+fact lux_air_commercial_airplane(Tx)
+    "the aircraft is a commercial airplane as defined in RCW 82.32.550"
+    cites 82.48A.010(2)(b)
+    asks "Is the aircraft in {Tx} a commercial airplane as defined in RCW 82.32.550?" or "No"
+    attested by Tx
+fact lux_air_sales_tax_already_paid(Tx)
+    "the sale to or use by the present user, bailor, or donor was already subjected to and paid RCW 82.48A.010 tax"
+    cites 82.48A.020(2)
+    asks "Was RCW 82.48A.010 luxury aircraft tax already paid by the user, bailor, or donor for {Tx}?" or "No"
+    attested by Tx
+fact lux_air_nonresident_home_registered(Tx)
+    "consumer use by a Washington nonresident of a noncommercial aircraft registered or licensed in the nonresident's state of residence"
+    cites 82.48A.020(3)
+    asks "Is {Tx} use by a Washington nonresident of an aircraft registered/licensed in their state of residence?" or "No"
+    attested by Tx
+
+# ---- what the chapter works out
+
+term lux_air_excluded(Tx)
+    "whether the aircraft is excluded from noncommercial aircraft luxury tax under RCW 82.48A.010(2)"
+    cites 82.48A.010(2)
+term wa_noncommercial_aircraft_tax(Tx) = Amount
+    "Washington 10 percent noncommercial aircraft luxury sales or use tax payable under chapter 82.48A RCW"
+    cites 82.48A.010(1)
+    cites 82.48A.020(1)
+term lux_air_saf_account_deposit(Tx) = Amount otherwise $0
+    "luxury aircraft tax revenue deposited in the sustainable aviation fuel account"
+    cites 82.48A.030
+
+# ---- exclusions (RCW 82.48A.010(2))
+
+rule 82.48A.010(2)(a)-exempt-82-48 "aircraft exempt under RCW 82.48.100 is excluded from noncommercial aircraft tax"
+    cites 82.48A.010(2)(a) "Aircraft exempt from taxes under RCW 82.48.100; and"
+    lux_air_excluded(T)
+    when
+        lux_air_exempt_82_48_100(T)
+
+rule 82.48A.010(2)(b)-commercial "commercial airplane as defined in RCW 82.32.550 is excluded from noncommercial aircraft tax"
+    cites 82.48A.010(2)(b) """Commercial airplane"" as defined in RCW 82.32.550."
+    lux_air_excluded(T)
+    when
+        lux_air_commercial_airplane(T)
+
+# ---- luxury aircraft sales, lease, and use tax (RCW 82.48A.010, 82.48A.020)
+
+rule 82.48A.010(1)-sale "10 percent luxury aircraft sales tax on portion of selling price over $500,000 when selling price plus like-kind trade-in exceeds $500,000"
+    cites 82.48A.010(1)(a) "there is levied and collected an additional 10 percent luxury aircraft tax on the sale of a noncommercial aircraft if:"
+    cites 82.48A.010(1)(a)(i) "The selling price of the noncommercial aircraft plus trade-in property of like kind for purchased aircraft exceeds $500,000; or"
+    cites 82.48A.010(1)(b) "The additional tax imposed in this subsection only applies to the portion of the selling price in excess of $500,000"
+    wa_noncommercial_aircraft_tax(T) = cents(max($0, Price - $500,000) * 10%)
+    when
+        lux_air_date(T) = D
+        D >= 2026-04-01
+        not lux_air_excluded(T)
+        lux_air_tx_kind(T) = :sale
+        lux_air_selling_price(T) = Price
+        lux_air_tradein_value(T) = TradeIn
+        Price + TradeIn > $500,000
+
+rule 82.48A.010(1)-sale-below-threshold "purchased aircraft with selling price plus like-kind trade-in of $500,000 or less owes $0"
+    cites 82.48A.010(1)(a)(i) "The selling price of the noncommercial aircraft plus trade-in property of like kind for purchased aircraft exceeds $500,000; or"
+    wa_noncommercial_aircraft_tax(T) = $0
+    when
+        lux_air_date(T) = D
+        D >= 2026-04-01
+        not lux_air_excluded(T)
+        lux_air_tx_kind(T) = :sale
+        lux_air_selling_price(T) = Price
+        lux_air_tradein_value(T) = TradeIn
+        Price + TradeIn <= $500,000
+
+rule 82.48A.010(1)-lease "10 percent luxury aircraft lease tax on fair market value at lease inception exceeding $500,000"
+    cites 82.48A.010(1)(a)(ii) "In the case of a lease requiring periodic payments, the fair market value of the noncommercial aircraft exceeds $500,000 at the inception of the lease."
+    cites 82.48A.010(1)(b) "or in the case of a lease requiring periodic payments, the fair market value of the noncommercial aircraft in excess of $500,000 at the inception of the lease."
+    wa_noncommercial_aircraft_tax(T) = cents(max($0, Fmv - $500,000) * 10%)
+    when
+        lux_air_date(T) = D
+        D >= 2026-04-01
+        not lux_air_excluded(T)
+        lux_air_tx_kind(T) = :lease
+        lux_air_fmv(T) = Fmv
+
+rule 82.48A.020(1)-use "10 percent luxury aircraft use tax on fair market value exceeding $500,000"
+    cites 82.48A.020(1)(a) "there is levied and collected from every person in this state a tax for the privilege of using within this state as a consumer any noncommercial aircraft if the value of the aircraft exceeds $500,000."
+    cites 82.48A.020(1)(b) "The tax is levied and must be collected in an amount equal to the value of the aircraft that exceeds $500,000, multiplied by 10 percent."
+    cites 82.48A.020(4) "For the purposes of this section, ""value"" means the fair market value of the noncommercial aircraft. In the case of a leased noncommercial aircraft in which the consumer is required to make periodic lease payments, ""value"" of the aircraft means the fair market value of the aircraft at the inception of the lease."
+    wa_noncommercial_aircraft_tax(T) = cents(max($0, Fmv - $500,000) * 10%)
+    when
+        lux_air_date(T) = D
+        D >= 2026-04-01
+        not lux_air_excluded(T)
+        lux_air_tx_kind(T) = :use
+        not lux_air_sales_tax_already_paid(T)
+        not lux_air_nonresident_home_registered(T)
+        lux_air_fmv(T) = Fmv
+
+rule 82.48A.020(2)-use-prior-tax "use tax does not apply where RCW 82.48A.010 tax was already paid by the user, bailor, or donor"
+    overrides all
+    cites 82.48A.020(2) "The tax imposed in this section does not apply if the sale to, or the use by, the present user or his or her bailor or donor has already been subjected to the tax under RCW 82.48A.010 and the tax has been paid by the present user or by his or her bailor or donor."
+    wa_noncommercial_aircraft_tax(T) = $0
+    when
+        lux_air_tx_kind(T) = :use
+        lux_air_sales_tax_already_paid(T)
+
+rule 82.48A.020(3)-use-nonresident "use tax does not apply to a Washington nonresident using a noncommercial aircraft registered or licensed in their state of residence"
+    overrides all
+    cites 82.48A.020(3) "The tax imposed in this section does not apply in respect to the use by a nonresident of Washington of a noncommercial aircraft, which is registered or licensed under the laws of the state of his or her residence."
+    wa_noncommercial_aircraft_tax(T) = $0
+    when
+        lux_air_tx_kind(T) = :use
+        lux_air_nonresident_home_registered(T)
+
+rule 82.48A.010-before-april-2026 "chapter 82.48A RCW applies beginning April 1, 2026"
+    overrides all
+    cites 82.48A.010(1)(a) "there is levied and collected an additional 10 percent luxury aircraft tax"
+    wa_noncommercial_aircraft_tax(T) = $0
+    when
+        lux_air_date(T) = D
+        D < 2026-04-01
+
+rule 82.48A.010(2)-excluded-zero "excluded aircraft (RCW 82.48.100 exempt or RCW 82.32.550 commercial airplane) owes $0"
+    overrides all
+    cites 82.48A.010(2) "does not include:"
+    wa_noncommercial_aircraft_tax(T) = $0
+    when
+        lux_air_date(T) = _
+        lux_air_excluded(T)
+
+# ---- revenue deposit (RCW 82.48A.030)
+
+rule 82.48A.030-deposit "luxury aircraft tax receipts deposited in the sustainable aviation fuel account"
+    cites 82.48A.030 "the revenue collected under this chapter must be deposited in the sustainable aviation fuel account."
+    lux_air_saf_account_deposit(T) = Tax
+    when
+        wa_noncommercial_aircraft_tax(T) = Tax
+        Tax > $0

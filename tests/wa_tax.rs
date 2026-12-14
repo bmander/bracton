@@ -1088,3 +1088,96 @@ event dp_construction_start_date(flood) = 2025-02-01 on 2025-02-01 attested by f
     checked_proof(&mut m, "wa_veteran_widow_property_tax_grant", &[s("helen"), int(2026)]);
     checked_proof(&mut m, "wa_destroyed_property_tax_abatement", &[s("flood")]);
 }
+
+#[test]
+fn wa_oil_spill_and_enhanced_food_fish_taxes() {
+    let mut m = eval(r#"
+ledger test "WA oil spill taxes (ch. 82.23B) and enhanced food fish tax (ch. 82.27)"
+use rules.wa.rcw82_23b
+use rules.wa.rcw82_27
+
+# Oil spill: 420,000 gallons (10,000 bbl) petroleum product at bulk terminal, 2,000 exported, 1,000 nonfuel -> $350
+event oil_spill_receipt_date(rail) = 2026-06-15 on 2026-06-15 attested by rail
+event oil_spill_substance(rail) = petroleum_product on 2026-06-15 attested by rail
+event oil_spill_terminal_kind(rail) = bulk_oil_terminal on 2026-06-15 attested by rail
+event oil_spill_gallons(rail) = 420,000 on 2026-06-15 attested by rail
+event oil_spill_exported_barrels(rail) = 2,000 on 2026-06-15 attested by rail
+event oil_spill_nonfuel_barrels(rail) = 1,000 on 2026-06-15 attested by rail
+
+# Suspended response tax (> $9M balance after taxed prior quarter): 50,000 bbl -> $0 response, $2,000 admin
+event oil_spill_receipt_date(susp) = 2026-06-15 on 2026-06-15 attested by susp
+event oil_spill_barrels(susp) = 50,000 on 2026-06-15 attested by susp
+event oil_spill_ofm_quarterly_balance(susp) = $9,500,000 on 2026-06-15 attested by susp
+
+# Enhanced food fish: $100k ocean Chinook salmon -> 6.25% * 1.07 = $6,687.50 ($5,617.50 general / $1,070 wildlife)
+event fish_species(ocean) = ocean_columbia_chinook_coho_chum on 2026-08-01 attested by ocean
+event fish_landing_value(ocean) = $100,000 on 2026-08-01 attested by ocean
+"#);
+    assert_eq!(value(&mut m, "oil_spill_measured_barrels", &[s("rail")]), Holds::Value(int(10000)));
+    assert_eq!(value(&mut m, "wa_oil_spill_response_tax", &[s("rail")]), Holds::Value(usd("70")));
+    assert_eq!(value(&mut m, "wa_oil_spill_admin_tax", &[s("rail")]), Holds::Value(usd("280")));
+    assert_eq!(value(&mut m, "wa_oil_spill_tax", &[s("rail")]), Holds::Value(usd("350")));
+    assert_eq!(value(&mut m, "wa_oil_spill_response_tax", &[s("susp")]), Holds::Value(usd("0")));
+    assert_eq!(value(&mut m, "wa_oil_spill_tax", &[s("susp")]), Holds::Value(usd("2000")));
+    assert_eq!(value(&mut m, "wa_enhanced_food_fish_tax", &[s("ocean")]), Holds::Value(usd("6687.50")));
+    assert_eq!(value(&mut m, "fish_max_seller_deduction", &[s("ocean")]), Holds::Value(usd("3343.75")));
+    assert_eq!(value(&mut m, "fish_general_fund_deposit", &[s("ocean")]), Holds::Value(usd("5617.50")));
+    assert_eq!(value(&mut m, "fish_wildlife_account_deposit", &[s("ocean")]), Holds::Value(usd("1070")));
+    checked_proof(&mut m, "wa_oil_spill_tax", &[s("rail")]);
+    checked_proof(&mut m, "wa_enhanced_food_fish_tax", &[s("ocean")]);
+}
+
+#[test]
+fn wa_aircraft_and_noncommercial_aircraft_taxes() {
+    let mut m = eval(r#"
+ledger test "WA aircraft excise tax (ch. 82.48) and noncommercial aircraft luxury tax (ch. 82.48A)"
+use rules.wa.rcw82_48
+use rules.wa.rcw82_48a
+
+# 2027 single-engine fixed wing first registered in July (6/12 months): $60 ($25 aeronautics / $35 SAF)
+event aircraft_kind(plane27, 2027) = single_engine_fixed_wing on 2027-07-10 attested by plane27
+event aircraft_first_reg_month(plane27, 2027) = 7 on 2027-07-10 attested by plane27
+
+# 2028 aircraft excise tax: 2% annual inflation adjustment unencoded
+event aircraft_kind(plane28, 2028) = single_engine_fixed_wing on 2028-01-15 attested by plane28
+
+# Luxury aircraft purchase ($1.2M selling price + $300k trade-in) -> 10% of ($1.2M - $500k) = $70,000
+event lux_air_date(jet) = 2026-05-01 on 2026-05-01 attested by jet
+event lux_air_selling_price(jet) = $1,200,000 on 2026-05-01 attested by jet
+event lux_air_tradein_value(jet) = $300,000 on 2026-05-01 attested by jet
+"#);
+    assert_eq!(value(&mut m, "wa_aircraft_excise_tax", &[s("plane27"), int(2027)]), Holds::Value(usd("60")));
+    assert_eq!(value(&mut m, "aircraft_aeronautics_deposit", &[s("plane27"), int(2027)]), Holds::Value(usd("25")));
+    assert_eq!(value(&mut m, "aircraft_saf_deposit", &[s("plane27"), int(2027)]), Holds::Value(usd("35")));
+    assert_eq!(value(&mut m, "wa_aircraft_excise_tax", &[s("plane28"), int(2028)]), Holds::Undecided);
+    assert_eq!(value(&mut m, "wa_noncommercial_aircraft_tax", &[s("jet")]), Holds::Value(usd("70000")));
+    assert_eq!(value(&mut m, "lux_air_saf_account_deposit", &[s("jet")]), Holds::Value(usd("70000")));
+    checked_proof(&mut m, "wa_aircraft_excise_tax", &[s("plane27"), int(2027)]);
+    checked_proof(&mut m, "wa_noncommercial_aircraft_tax", &[s("jet")]);
+}
+
+#[test]
+fn wa_syrup_and_988_line_taxes() {
+    let mut m = eval(r#"
+ledger test "WA syrup tax (ch. 82.64) and 988 behavioral health line tax (ch. 82.86)"
+use rules.wa.rcw82_64
+use rules.wa.rcw82_86
+
+# Syrup: 250.5 gallons wholesale with $50.50 other-state credit -> $200 net tax
+event syrup_gallons(cola) = 250.5 on 2026-06-01 attested by cola
+event syrup_other_state_tax_paid(cola) = $50.50 on 2026-06-01 attested by cola
+
+# 988 line tax: 100 VoIP lines capped at 25 simultaneous outward channels @ $0.40 -> $10 ($1 mobile crisis)
+event line988_date(pbx) = 2026-06-01 on 2026-06-01 attested by pbx
+event line988_kind(pbx) = interconnected_voip on 2026-06-01 attested by pbx
+event line988_count(pbx) = 100 on 2026-06-01 attested by pbx
+event line988_simultaneous_outward_cap(pbx) = 25 on 2026-06-01 attested by pbx
+"#);
+    assert_eq!(value(&mut m, "syrup_other_state_credit", &[s("cola")]), Holds::Value(usd("50.50")));
+    assert_eq!(value(&mut m, "wa_syrup_tax", &[s("cola")]), Holds::Value(usd("200")));
+    assert_eq!(value(&mut m, "syrup_buyer_debt_to_wholesaler", &[s("cola")]), Holds::Value(usd("200")));
+    assert_eq!(value(&mut m, "wa_988_line_tax", &[s("pbx")]), Holds::Value(usd("10")));
+    assert_eq!(value(&mut m, "line988_mobile_crisis_dedication", &[s("pbx")]), Holds::Value(usd("1")));
+    checked_proof(&mut m, "wa_syrup_tax", &[s("cola")]);
+    checked_proof(&mut m, "wa_988_line_tax", &[s("pbx")]);
+}

@@ -1,0 +1,79 @@
+case rcw82_27 "Chapter 82.27 RCW: Washington enhanced food fish tax"
+# Hand-worked cases from chapter 82.27 RCW and RCW 82.02.030 (2026 edition).
+
+use rules.wa.rcw82_27
+
+# ---- Puget Sound Chinook salmon: $100,000 @ 5.25% * 1.07 = 5.6175% -> $5,617.50 (100% general fund)
+
+event fish_species(puget_salmon) = puget_sound_chinook_coho_chum on 2026-08-01 attested by puget_salmon
+event fish_landing_value(puget_salmon) = $100,000 on 2026-08-01 attested by puget_salmon
+expect wa_enhanced_food_fish_tax(puget_salmon) = $5,617.50
+expect fish_max_seller_deduction(puget_salmon) = $2,808.75
+expect fish_general_fund_deposit(puget_salmon) = $5,617.50
+expect no fish_wildlife_account_deposit(puget_salmon)
+
+# ---- Ocean/Columbia River Chinook salmon: $100,000 @ 6.25% * 1.07 = $6,687.50
+#      Deposit split (82.27.070(2)): 5.25/6.25 = $5,617.50 general fund; 1/6.25 = $1,070.00 wildlife account
+
+event fish_species(ocean_salmon) = ocean_columbia_chinook_coho_chum on 2026-08-01 attested by ocean_salmon
+event fish_landing_value(ocean_salmon) = $100,000 on 2026-08-01 attested by ocean_salmon
+expect wa_enhanced_food_fish_tax(ocean_salmon) = $6,687.50
+expect fish_max_seller_deduction(ocean_salmon) = $3,343.75
+expect fish_general_fund_deposit(ocean_salmon) = $5,617.50
+expect fish_wildlife_account_deposit(ocean_salmon) = $1,070
+
+# ---- Anadromous game fish (steelhead): 100% to fish, wildlife, and conservation account (82.27.070(1))
+
+event fish_species(steelhead) = puget_sound_anadromous_game on 2026-08-01 attested by steelhead
+event fish_landing_value(steelhead) = $10,000 on 2026-08-01 attested by steelhead
+expect wa_enhanced_food_fish_tax(steelhead) = $561.75
+expect no fish_general_fund_deposit(steelhead)
+expect fish_wildlife_account_deposit(steelhead) = $561.75
+
+# ---- Pink and sockeye salmon (3.15% * 1.07 = 3.3705%) and oysters (0.08% * 1.07 = 0.0856%, no seller deduction)
+
+event fish_species(pink) = pink_sockeye_salmon on 2026-08-01 attested by pink
+event fish_landing_value(pink) = $20,000 on 2026-08-01 attested by pink
+expect wa_enhanced_food_fish_tax(pink) = $674.10
+
+event fish_species(oyster_lot) = oysters on 2026-08-01 attested by oyster_lot
+event fish_landing_value(oyster_lot) = $100,000 on 2026-08-01 attested by oyster_lot
+expect wa_enhanced_food_fish_tax(oyster_lot) = $85.60
+expect no fish_max_seller_deduction(oyster_lot)
+
+# ---- Other-jurisdiction tax credit (RCW 82.27.040): requires documentation
+
+event fish_species(crab) = other_food_fish_shellfish on 2026-08-01 attested by crab
+event fish_landing_value(crab) = $50,000 on 2026-08-01 attested by crab
+event fish_other_jurisdiction_tax_paid(crab) = $400 on 2026-08-01 attested by crab
+event fish_other_tax_documented(crab) on 2026-08-01 attested by crab
+expect fish_other_jurisdiction_credit(crab) = $400
+expect wa_enhanced_food_fish_tax(crab) = $723.50
+
+event fish_species(crab_nodoc) = other_food_fish_shellfish on 2026-08-01 attested by crab_nodoc
+event fish_landing_value(crab_nodoc) = $50,000 on 2026-08-01 attested by crab_nodoc
+event fish_other_jurisdiction_tax_paid(crab_nodoc) = $400 on 2026-08-01 attested by crab_nodoc
+expect no fish_other_jurisdiction_credit(crab_nodoc)
+expect wa_enhanced_food_fish_tax(crab_nodoc) = $1,123.50
+
+# ---- Exclusions and exemptions (RCW 82.27.010(1), 82.27.020(1), 82.27.030)
+
+event fish_species(tuna) = tuna_mackerel_jack on 2026-08-01 attested by tuna
+event fish_landing_value(tuna) = $50,000 on 2026-08-01 attested by tuna
+expect wa_enhanced_food_fish_tax(tuna) = $0
+
+event fish_species(aqua) = oysters on 2026-08-01 attested by aqua
+event fish_landing_value(aqua) = $50,000 on 2026-08-01 attested by aqua
+event fish_exemption(aqua) = aquaculture_grower on 2026-08-01 attested by aqua
+expect wa_enhanced_food_fish_tax(aqua) = $0
+
+event fish_species(processor) = pink_sockeye_salmon on 2026-08-01 attested by processor
+event fish_landing_value(processor) = $50,000 on 2026-08-01 attested by processor
+event fish_non_owner_processor(processor) on 2026-08-01 attested by processor
+expect wa_enhanced_food_fish_tax(processor) = $0
+
+event fish_species(shipped_ok) = other_food_fish_shellfish on 2026-08-01 attested by shipped_ok
+event fish_landing_value(shipped_ok) = $50,000 on 2026-08-01 attested by shipped_ok
+event fish_exemption(shipped_ok) = out_of_state_shipped_noncovered on 2026-08-01 attested by shipped_ok
+event fish_has_origination_docs(shipped_ok) on 2026-08-01 attested by shipped_ok
+expect wa_enhanced_food_fish_tax(shipped_ok) = $0

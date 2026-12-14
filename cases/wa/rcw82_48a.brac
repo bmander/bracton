@@ -1,0 +1,61 @@
+case rcw82_48a "Chapter 82.48A RCW: Washington noncommercial aircraft luxury tax"
+# Hand-worked cases from chapter 82.48A RCW (2026 edition, effective April 1, 2026).
+
+use rules.wa.rcw82_48a
+
+# ---- Luxury aircraft purchase (RCW 82.48A.010(1)(a)(i), (b)): $1.2M selling price + $300k trade-in -> $70,000
+
+event lux_air_date(jet_sale) = 2026-05-01 on 2026-05-01 attested by jet_sale
+event lux_air_selling_price(jet_sale) = $1,200,000 on 2026-05-01 attested by jet_sale
+event lux_air_tradein_value(jet_sale) = $300,000 on 2026-05-01 attested by jet_sale
+expect wa_noncommercial_aircraft_tax(jet_sale) = $70,000
+expect lux_air_saf_account_deposit(jet_sale) = $70,000
+
+# ---- Purchase at or below $500,000 threshold (including trade-in) -> $0
+
+event lux_air_date(below_cap) = 2026-05-01 on 2026-05-01 attested by below_cap
+event lux_air_selling_price(below_cap) = $400,000 on 2026-05-01 attested by below_cap
+event lux_air_tradein_value(below_cap) = $100,000 on 2026-05-01 attested by below_cap
+expect wa_noncommercial_aircraft_tax(below_cap) = $0
+
+# ---- Periodic-payment lease (RCW 82.48A.010(1)(a)(ii)): $2M FMV at inception -> $150,000
+
+event lux_air_date(lease_jet) = 2026-05-01 on 2026-05-01 attested by lease_jet
+event lux_air_tx_kind(lease_jet) = lease on 2026-05-01 attested by lease_jet
+event lux_air_fmv(lease_jet) = $2,000,000 on 2026-05-01 attested by lease_jet
+expect wa_noncommercial_aircraft_tax(lease_jet) = $150,000
+
+# ---- Consumer use tax (RCW 82.48A.020): $800,000 FMV -> $30,000; prior tax paid / nonresident exempt
+
+event lux_air_date(use_jet) = 2026-05-01 on 2026-05-01 attested by use_jet
+event lux_air_tx_kind(use_jet) = use on 2026-05-01 attested by use_jet
+event lux_air_fmv(use_jet) = $800,000 on 2026-05-01 attested by use_jet
+expect wa_noncommercial_aircraft_tax(use_jet) = $30,000
+
+event lux_air_date(use_paid) = 2026-05-01 on 2026-05-01 attested by use_paid
+event lux_air_tx_kind(use_paid) = use on 2026-05-01 attested by use_paid
+event lux_air_fmv(use_paid) = $800,000 on 2026-05-01 attested by use_paid
+event lux_air_sales_tax_already_paid(use_paid) on 2026-05-01 attested by use_paid
+expect wa_noncommercial_aircraft_tax(use_paid) = $0
+
+event lux_air_date(use_nonres) = 2026-05-01 on 2026-05-01 attested by use_nonres
+event lux_air_tx_kind(use_nonres) = use on 2026-05-01 attested by use_nonres
+event lux_air_fmv(use_nonres) = $800,000 on 2026-05-01 attested by use_nonres
+event lux_air_nonresident_home_registered(use_nonres) on 2026-05-01 attested by use_nonres
+expect wa_noncommercial_aircraft_tax(use_nonres) = $0
+
+# ---- Effective date (before April 1, 2026) and statutory exclusions (RCW 82.48A.010(2))
+
+event lux_air_date(pre_april) = 2026-03-31 on 2026-03-31 attested by pre_april
+event lux_air_selling_price(pre_april) = $1,200,000 on 2026-03-31 attested by pre_april
+expect wa_noncommercial_aircraft_tax(pre_april) = $0
+
+event lux_air_date(commercial_air) = 2026-05-01 on 2026-05-01 attested by commercial_air
+event lux_air_selling_price(commercial_air) = $5,000,000 on 2026-05-01 attested by commercial_air
+event lux_air_commercial_airplane(commercial_air) on 2026-05-01 attested by commercial_air
+expect wa_noncommercial_aircraft_tax(commercial_air) = $0
+
+event lux_air_date(gov_air) = 2026-05-01 on 2026-05-01 attested by gov_air
+event lux_air_selling_price(gov_air) = $5,000,000 on 2026-05-01 attested by gov_air
+event lux_air_exempt_82_48_100(gov_air) on 2026-05-01 attested by gov_air
+expect wa_noncommercial_aircraft_tax(gov_air) = $0

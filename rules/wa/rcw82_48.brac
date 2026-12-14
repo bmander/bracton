@@ -1,0 +1,452 @@
+public rcw82_48 "Washington aircraft excise tax: chapter 82.48 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.48 RCW, the Washington aircraft excise tax, as printed in the 2026 Revised Code of
+# Washington (Title 82, pages 1182 to 1189), incorporating Laws of 2026, chapter 255, sections 406
+# and 407 (effective January 1, 2027).
+#
+# Parameterization: Aircraft is the aircraft registered or used in Washington; Year is the
+# calendar year of registration.
+#
+# What is decided:
+#   - annual excise tax schedule through 2026 (82.48.030(1)(a)-(b), effective until January 1,
+#     2027):
+#     * general aircraft types: single-engine fixed wing ($50), small multi-engine fixed wing
+#       under 7,500 lbs ($65), large multi-engine fixed wing 7,500+ lbs ($80), turboprop
+#       multi-engine ($100), turbojet multi-engine ($125), helicopter ($75), sailplane ($20),
+#       lighter than air ($20), and home built ($20);
+#     * commuter air carriers (not RCW 84.12.200 airplane companies) by gross maximum take-off
+#       weight: < 4,001 lbs ($500), 4,001-6,000 lbs ($1,000), 6,001-8,000 lbs ($2,000),
+#       8,001-9,000 lbs ($3,000), and 9,001-12,500 lbs ($4,000);
+#   - 2027 two-part fee schedule (82.48.030(1)(a)-(b), Laws of 2026 c. 255 s. 406, effective
+#     January 1, 2027): adds Part 2 (sustainable aviation fuel account) and commercial unpiloted
+#     aircraft systems ($120 Part 2); 2028+ annual 2% inflation adjustment marked unencoded pending
+#     published Part 1/Part 2 schedules;
+#   - first-time Washington registration monthly proration (82.48.030(2)): 1/12 per remaining
+#     calendar month including the registration month, with a $3.00 minimum;
+#   - ownership transfer exemption when annual tax was already paid for the year (82.48.020(1));
+#   - all seven statutory exemptions (82.48.100(1)-(7)): government noncommercial, foreign-
+#     registered, nonresident other-state-registered in Washington < 90 days, interstate/foreign
+#     commercial flying (subject to the continual 1-full-calendar-year storage carve-out through
+#     2030 under 82.48.100(4)(b)), manufacturer test/experimental/crew training, Title 14 licensed
+#     dealer stock in trade, and nonresident kept at a jointly owned border airport with proof of
+#     home-state tax payment;
+#   - fund deposit allocation (82.48.080): 100% aeronautics account through 2026; from 2027, Part 1
+#     to aeronautics account and Part 2 to sustainable aviation fuel account;
+#   - overpayment refunds (82.48.090): allowed only when claimed within 90 days of payment and the
+#     overpayment exceeds $5.00.
+#
+# Not encoded: 2028+ annual 2% rounded fee adjustments (Laws of 2026 c. 255 s. 406), staggered
+# collection schedules adopted by WSDOT rule (82.48.020(1)), misdemeanor/gross misdemeanor
+# penalties (82.48.020(1)-(3)), refund interest under RCW 82.32.060 (82.48.090), and ad valorem
+# property tax listing on unpaid aircraft (82.48.110).
+
+document RCW 82.48
+
+types Aircraft: party, Year: number, Amount: USD, Days: number, Month: number, Weight: number, Day: date,
+    AircraftKind: one of (
+        :single_engine_fixed_wing "single engine fixed wing aircraft" cites 82.48.030(1)(a),
+        :small_multi_engine_fixed_wing "piston-driven multi-engine fixed wing aircraft with manufacturer max gross weight under 7,500 lbs" cites 82.48.010(6) cites 82.48.030(1)(a),
+        :large_multi_engine_fixed_wing "piston-driven multi-engine fixed wing aircraft with manufacturer max gross weight of 7,500 lbs or more" cites 82.48.010(3) cites 82.48.030(1)(a),
+        :turboprop_multi_engine_fixed_wing "turboprop multi-engine fixed wing aircraft" cites 82.48.030(1)(a),
+        :turbojet_multi_engine_fixed_wing "turbojet multi-engine fixed wing aircraft" cites 82.48.030(1)(a),
+        :helicopter "helicopter" cites 82.48.030(1)(a),
+        :sailplane "sailplane" cites 82.48.030(1)(a),
+        :lighter_than_air "lighter than air aircraft" cites 82.48.030(1)(a),
+        :home_built "home built aircraft" cites 82.48.030(1)(a),
+        :commercial_uas "commercial unpiloted aircraft system (taxed beginning January 1, 2027)" cites 82.48.030(1)(a),
+        :commuter_air_carrier "aircraft owned and operated by a 14 CFR Part 298 commuter air carrier (not an RCW 84.12.200 airplane company)" cites 82.48.010(2) cites 82.48.030(1)(b)
+    ),
+    AircraftExemptionKind: one of (
+        :government_noncommercial "owned by and used exclusively in the service of a government and not carrying persons or property for commercial purposes" cites 82.48.100(1),
+        :foreign_registered "registered under the laws of a foreign country" cites 82.48.100(2),
+        :nonresident_other_state "owned by a nonresident and registered in another state" cites 82.48.100(3),
+        :interstate_commercial_flying "engaged principally in commercial flying constituting interstate or foreign commerce" cites 82.48.100(4)(a),
+        :manufacturer_test_or_training "owned by the manufacturer while operated for test, experimental, or purchaser crew training purposes" cites 82.48.100(5),
+        :licensed_dealer_stock "held solely as stock in trade of an aircraft dealer licensed under Title 14 RCW" cites 82.48.100(6),
+        :border_joint_airport_nonresident "owned by a nonresident and kept at a Washington airport jointly owned/operated by Washington and another state's municipality" cites 82.48.100(7)
+    )
+
+# ---- what the aircraft owner states
+
+fact aircraft_kind(Aircraft, Year) = AircraftKind
+    "type of aircraft or commuter air carrier classification"
+    cites 82.48.030(1)
+    asks "What type of aircraft is {Aircraft} for {Year}?"
+    attested by Aircraft
+fact aircraft_commuter_mtow_lbs(Aircraft, Year) = Weight
+    "gross maximum take-off weight in pounds for a commuter air carrier aircraft"
+    cites 82.48.030(1)(b)
+    asks "What is the gross maximum take-off weight (in lbs) of commuter aircraft {Aircraft} in {Year}?" or "None"
+    attested by Aircraft
+fact aircraft_first_reg_month(Aircraft, Year) = Month
+    "calendar month (1 to 12) in which an aircraft not registered in Washington in the preceding year is registered for the first time"
+    cites 82.48.030(2)(a)
+    cites 82.48.030(2)(b)
+    asks "If {Aircraft} is being registered in Washington for the first time in {Year}, in which month (1-12)?" or "None"
+    attested by Aircraft
+fact aircraft_tax_already_paid_for_year(Aircraft, Year)
+    "aircraft excise tax has already been paid for this aircraft for the calendar year prior to an ownership transfer"
+    cites 82.48.020(1)
+    asks "Was aircraft excise tax already paid for {Aircraft} for {Year} before a transfer of ownership?" or "No"
+    attested by Aircraft
+
+fact aircraft_exemption(Aircraft, Year) = AircraftExemptionKind
+    "potential statutory exemption under RCW 82.48.100"
+    cites 82.48.100
+    asks "Does an RCW 82.48.100 exemption apply to {Aircraft} in {Year}?" or "No"
+    attested by Aircraft
+fact aircraft_days_in_wa(Aircraft, Year) = Days
+    "number of days a nonresident's out-of-state-registered aircraft remains or is based in Washington during the year"
+    cites 82.48.100(3)
+    asks "How many days did nonresident aircraft {Aircraft} remain or base in Washington in {Year}?" or "0"
+    attested by Aircraft
+    otherwise 0
+fact aircraft_continual_storage_full_year(Aircraft, Year)
+    "interstate/foreign commercial aircraft is in Washington exclusively for continual storage of at least one full calendar year"
+    cites 82.48.100(4)(b)
+    asks "Will commercial aircraft {Aircraft} be in Washington exclusively for continual storage of at least one full calendar year in {Year}?" or "No"
+    attested by Aircraft
+fact aircraft_home_state_tax_proof(Aircraft, Year)
+    "nonresident owner at a jointly owned border airport provides proof that all home-state taxes, license fees, and registration fees were paid"
+    cites 82.48.100(7)
+    asks "Did the owner of {Aircraft} provide proof of paying all home-state taxes and registration fees for {Year}?" or "No"
+    attested by Aircraft
+
+fact aircraft_tax_paid(Aircraft, Year) = Amount
+    "aircraft excise tax actually paid by the taxpayer"
+    cites 82.48.090
+    asks "How much aircraft excise tax was paid for {Aircraft} in {Year}?" or "None"
+    attested by Aircraft
+fact aircraft_payment_date(Aircraft, Year) = Day
+    "date the claimed excessive aircraft excise tax was paid"
+    cites 82.48.090
+    asks "On what date was the aircraft excise tax paid for {Aircraft} in {Year}?" or "None"
+    attested by Aircraft
+fact aircraft_refund_claim_date(Aircraft, Year) = Day
+    "date the refund application was filed with WSDOT"
+    cites 82.48.090
+    asks "On what date was the refund application filed with WSDOT for {Aircraft} in {Year}?" or "None"
+    attested by Aircraft
+
+# ---- what the chapter works out
+
+term aircraft_schedule_part1(AircraftKind, Year) = Amount
+    "Part 1 annual registration fee (aeronautics account) for general aircraft by type and calendar year"
+    cites 82.48.030(1)(a)
+term aircraft_schedule_part2(AircraftKind, Year) = Amount
+    "Part 2 annual registration fee (sustainable aviation fuel account) for general aircraft by type and calendar year"
+    cites 82.48.030(1)(a)
+term commuter_schedule_part1(Weight, Year) = Amount
+    "Part 1 annual registration fee for commuter air carrier aircraft by gross maximum take-off weight and calendar year"
+    cites 82.48.030(1)(b)
+term commuter_schedule_part2(Weight, Year) = Amount
+    "Part 2 annual registration fee for commuter air carrier aircraft by gross maximum take-off weight and calendar year"
+    cites 82.48.030(1)(b)
+term aircraft_annual_part1(Aircraft, Year) = Amount
+    "unprorated Part 1 annual registration fee for the aircraft"
+    cites 82.48.030(1)
+term aircraft_annual_part2(Aircraft, Year) = Amount
+    "unprorated Part 2 annual registration fee for the aircraft"
+    cites 82.48.030(1)
+term aircraft_exempt(Aircraft, Year)
+    "whether the aircraft is exempt from chapter 82.48 RCW excise tax"
+    cites 82.48.100
+term wa_aircraft_excise_tax(Aircraft, Year) = Amount
+    "Washington aircraft excise tax payable for the calendar year under chapter 82.48 RCW"
+    cites 82.48.020(1)
+    cites 82.48.030(1)
+term aircraft_aeronautics_deposit(Aircraft, Year) = Amount otherwise $0
+    "portion of aircraft excise tax credited to the aeronautics account"
+    cites 82.48.080
+term aircraft_saf_deposit(Aircraft, Year) = Amount otherwise $0
+    "portion of aircraft excise tax credited to the sustainable aviation fuel account (from 2027)"
+    cites 82.48.080
+term aircraft_excise_tax_refund(Aircraft, Year) = Amount otherwise $0
+    "allowable refund of excessive aircraft excise tax paid (filed within 90 days and overpayment over $5)"
+    cites 82.48.090
+
+# ---- registration fee schedules (RCW 82.48.030(1)(a)-(b), pre-2027 and 2027; 2028+ unencoded)
+
+table 82.48.030(1)(a)-part1 "general aircraft annual registration fee — Part 1 (aeronautics account; 2028+ 2% adjustment unencoded)" otherwise unencoded
+    cites 82.48.030(1)(a) "the amount of the tax imposed by this chapter for each calendar year is as follows:"
+    aircraft_schedule_part1(AircraftKind, from Year) = Amount
+    row single_engine_fixed_wing           ..2027  $50
+    row single_engine_fixed_wing           2028    unencoded
+    row small_multi_engine_fixed_wing      ..2027  $65
+    row small_multi_engine_fixed_wing      2028    unencoded
+    row large_multi_engine_fixed_wing      ..2027  $80
+    row large_multi_engine_fixed_wing      2028    unencoded
+    row turboprop_multi_engine_fixed_wing  ..2027  $100
+    row turboprop_multi_engine_fixed_wing  2028    unencoded
+    row turbojet_multi_engine_fixed_wing   ..2027  $125
+    row turbojet_multi_engine_fixed_wing   2028    unencoded
+    row helicopter                         ..2027  $75
+    row helicopter                         2028    unencoded
+    row sailplane                          ..2027  $20
+    row sailplane                          2028    unencoded
+    row lighter_than_air                   ..2027  $20
+    row lighter_than_air                   2028    unencoded
+    row home_built                         ..2027  $20
+    row home_built                         2028    unencoded
+    row commercial_uas                     ..2027  $0
+    row commercial_uas                     2028    unencoded
+
+table 82.48.030(1)(a)-part2 "general aircraft annual registration fee — Part 2 (sustainable aviation fuel account from 2027; 2028+ unencoded)" otherwise unencoded
+    cites 82.48.030(1)(a) "the amount of the tax imposed by this chapter for each calendar year is as follows:"
+    aircraft_schedule_part2(AircraftKind, from Year) = Amount
+    row single_engine_fixed_wing           ..2026      $0
+    row single_engine_fixed_wing           2027..2027  $70
+    row single_engine_fixed_wing           2028        unencoded
+    row small_multi_engine_fixed_wing      ..2026      $0
+    row small_multi_engine_fixed_wing      2027..2027  $155
+    row small_multi_engine_fixed_wing      2028        unencoded
+    row large_multi_engine_fixed_wing      ..2026      $0
+    row large_multi_engine_fixed_wing      2027..2027  $140
+    row large_multi_engine_fixed_wing      2028        unencoded
+    row turboprop_multi_engine_fixed_wing  ..2026      $0
+    row turboprop_multi_engine_fixed_wing  2027..2027  $370
+    row turboprop_multi_engine_fixed_wing  2028        unencoded
+    row turbojet_multi_engine_fixed_wing   ..2026      $0
+    row turbojet_multi_engine_fixed_wing   2027..2027  $1,095
+    row turbojet_multi_engine_fixed_wing   2028        unencoded
+    row helicopter                         ..2026      $0
+    row helicopter                         2027..2027  $145
+    row helicopter                         2028        unencoded
+    row sailplane                          ..2026      $0
+    row sailplane                          2027..2027  $100
+    row sailplane                          2028        unencoded
+    row lighter_than_air                   ..2026      $0
+    row lighter_than_air                   2027..2027  $100
+    row lighter_than_air                   2028        unencoded
+    row home_built                         ..2026      $0
+    row home_built                         2027..2027  $100
+    row home_built                         2028        unencoded
+    row commercial_uas                     ..2026      $0
+    row commercial_uas                     2027..2027  $120
+    row commercial_uas                     2028        unencoded
+
+table 82.48.030(1)(b)-commuter-part1 "commuter air carrier annual registration fee — Part 1 by gross maximum take-off weight (lbs)" otherwise unencoded
+    cites 82.48.030(1)(b) "with respect to aircraft owned and operated by a commuter air carrier that is not an airplane company as defined in RCW 84.12.200"
+    commuter_schedule_part1(from Weight, Year) = Amount
+    row ..4000       2026  $500
+    row 4001..6000   2026  $1,000
+    row 6001..8000   2026  $2,000
+    row 8001..9000   2026  $3,000
+    row 9001..12500  2026  $4,000
+    row ..4000       2027  $500
+    row 4001..6000   2027  $1,000
+    row 6001..8000   2027  $2,000
+    row 8001..9000   2027  $3,000
+    row 9001..12500  2027  $4,000
+
+table 82.48.030(1)(b)-commuter-part2 "commuter air carrier annual registration fee — Part 2 by gross maximum take-off weight (lbs)" otherwise unencoded
+    cites 82.48.030(1)(b) "with respect to aircraft owned and operated by a commuter air carrier that is not an airplane company as defined in RCW 84.12.200"
+    commuter_schedule_part2(from Weight, Year) = Amount
+    row ..4000       2026  $0
+    row 4001..6000   2026  $0
+    row 6001..8000   2026  $0
+    row 8001..9000   2026  $0
+    row 9001..12500  2026  $0
+    row ..4000       2027  $500
+    row 4001..6000   2027  $1,000
+    row 6001..8000   2027  $2,000
+    row 8001..9000   2027  $3,000
+    row 9001..12500  2027  $4,000
+
+rule 82.48.030(1)(a)-annual-p1 "annual Part 1 fee for general aircraft"
+    cites 82.48.030(1)(a) "Except as otherwise provided in (b) of this subsection"
+    aircraft_annual_part1(A, Y) = P1
+    when
+        aircraft_kind(A, Y) = Kind
+        Kind != :commuter_air_carrier
+        aircraft_schedule_part1(Kind, Y) = P1
+
+rule 82.48.030(1)(a)-annual-p2 "annual Part 2 fee for general aircraft"
+    cites 82.48.030(1)(a) "Except as otherwise provided in (b) of this subsection"
+    aircraft_annual_part2(A, Y) = P2
+    when
+        aircraft_kind(A, Y) = Kind
+        Kind != :commuter_air_carrier
+        aircraft_schedule_part2(Kind, Y) = P2
+
+rule 82.48.030(1)(b)-commuter-p1 "annual Part 1 fee for commuter air carrier (2026 and 2027)"
+    cites 82.48.030(1)(b) "with respect to aircraft owned and operated by a commuter air carrier that is not an airplane company as defined in RCW 84.12.200"
+    aircraft_annual_part1(A, Y) = P1
+    when
+        aircraft_kind(A, Y) = :commuter_air_carrier
+        aircraft_commuter_mtow_lbs(A, Y) = Wt
+        Y <= 2026
+        commuter_schedule_part1(Wt, 2026) = P1
+
+rule 82.48.030(1)(b)-commuter-p1-2027 "annual Part 1 fee for commuter air carrier in 2027"
+    cites 82.48.030(1)(b) "with respect to aircraft owned and operated by a commuter air carrier that is not an airplane company as defined in RCW 84.12.200"
+    aircraft_annual_part1(A, Y) = P1
+    when
+        aircraft_kind(A, Y) = :commuter_air_carrier
+        aircraft_commuter_mtow_lbs(A, Y) = Wt
+        Y = 2027
+        commuter_schedule_part1(Wt, 2027) = P1
+
+rule 82.48.030(1)(b)-commuter-p1-2028 "commuter air carrier 2028+ 2% inflation adjustment is unencoded"
+    cites 82.48.030(1)(b) "with respect to aircraft owned and operated by a commuter air carrier"
+    aircraft_annual_part1(A, Y) = unencoded
+    when
+        aircraft_kind(A, Y) = :commuter_air_carrier
+        aircraft_commuter_mtow_lbs(A, Y) = _
+        Y >= 2028
+
+rule 82.48.030(1)(b)-commuter-p2 "annual Part 2 fee for commuter air carrier through 2026 ($0)"
+    cites 82.48.030(1)(b) "with respect to aircraft owned and operated by a commuter air carrier that is not an airplane company as defined in RCW 84.12.200"
+    aircraft_annual_part2(A, Y) = P2
+    when
+        aircraft_kind(A, Y) = :commuter_air_carrier
+        aircraft_commuter_mtow_lbs(A, Y) = Wt
+        Y <= 2026
+        commuter_schedule_part2(Wt, 2026) = P2
+
+rule 82.48.030(1)(b)-commuter-p2-2027 "annual Part 2 fee for commuter air carrier in 2027"
+    cites 82.48.030(1)(b) "with respect to aircraft owned and operated by a commuter air carrier that is not an airplane company as defined in RCW 84.12.200"
+    aircraft_annual_part2(A, Y) = P2
+    when
+        aircraft_kind(A, Y) = :commuter_air_carrier
+        aircraft_commuter_mtow_lbs(A, Y) = Wt
+        Y = 2027
+        commuter_schedule_part2(Wt, 2027) = P2
+
+rule 82.48.030(1)(b)-commuter-p2-2028 "commuter air carrier Part 2 2028+ 2% inflation adjustment is unencoded"
+    cites 82.48.030(1)(b) "with respect to aircraft owned and operated by a commuter air carrier"
+    aircraft_annual_part2(A, Y) = unencoded
+    when
+        aircraft_kind(A, Y) = :commuter_air_carrier
+        aircraft_commuter_mtow_lbs(A, Y) = _
+        Y >= 2028
+
+# ---- statutory exemptions (RCW 82.48.100)
+
+rule 82.48.100-unconditional "government noncommercial, foreign-registered, manufacturer test/training, and licensed dealer stock aircraft are exempt"
+    cites 82.48.100(1) "Aircraft owned by and used exclusively in the service of any government or any political subdivision thereof"
+    cites 82.48.100(2) "Aircraft registered under the laws of a foreign country;"
+    cites 82.48.100(5) "Aircraft owned by the manufacturer thereof while being operated for test or experimental purposes, or for the purpose of training crews for purchasers of the aircraft;"
+    cites 82.48.100(6) "Aircraft being held for sale, exchange, delivery, test, or demonstration purposes solely as stock in trade of an aircraft dealer licensed under Title 14 RCW; and"
+    aircraft_exempt(A, Y)
+    when
+        aircraft_exemption(A, Y) = Ex
+        Ex = one of (:government_noncommercial, :foreign_registered, :manufacturer_test_or_training, :licensed_dealer_stock)
+
+rule 82.48.100(3)-nonresident "nonresident aircraft registered in another state is exempt if in Washington less than 90 days"
+    cites 82.48.100(3) "Aircraft that are owned by a nonresident and registered in another state, if the aircraft remains in this state or is based in this state, or both, for a period less than ninety days;"
+    aircraft_exempt(A, Y)
+    when
+        aircraft_exemption(A, Y) = :nonresident_other_state
+        aircraft_days_in_wa(A, Y) = D
+        D < 90
+
+rule 82.48.100(4)(a)-interstate-commercial "interstate/foreign commercial aircraft is exempt unless in Washington exclusively for 1+ full calendar year of continual storage (through 2030)"
+    cites 82.48.100(4)(a) "Aircraft engaged principally in commercial flying that constitutes interstate or foreign commerce, except as provided in (b) of this subsection."
+    cites 82.48.100(4)(b) "The exemption provided by (a) of this subsection does not apply to aircraft engaged principally in commercial flying that constitutes interstate or foreign commerce when such aircraft will be in this state exclusively for the purpose of continual storage of not less than one full calendar year;"
+    aircraft_exempt(A, Y)
+    when
+        aircraft_exemption(A, Y) = :interstate_commercial_flying
+        not aircraft_continual_storage_full_year(A, Y)
+
+rule 82.48.100(4)-interstate-post-2031 "from 2032, continual storage carve-out has expired (effective July 1, 2031) and interstate/foreign commercial aircraft is exempt"
+    cites 82.48.100(4)(a) "Aircraft engaged principally in commercial flying that constitutes interstate or foreign commerce"
+    aircraft_exempt(A, Y)
+    when
+        aircraft_exemption(A, Y) = :interstate_commercial_flying
+        Y >= 2032
+
+rule 82.48.100(7)-border-airport "nonresident aircraft at a jointly owned border airport is exempt with proof of home-state tax and fee payment"
+    cites 82.48.100(7) "Aircraft owned by a nonresident of this state if the aircraft is kept at an airport in this state and that airport is jointly owned or operated by a municipal corporation or other governmental entity of this state and a municipal corporation or other governmental entity of another state, and the owner or operator of the aircraft provides the department with proof that the owner or operator has paid all taxes, license fees, and registration fees required by the state in which the owner or operator resides."
+    aircraft_exempt(A, Y)
+    when
+        aircraft_exemption(A, Y) = :border_joint_airport_nonresident
+        aircraft_home_state_tax_proof(A, Y)
+
+# ---- tax payable, monthly proration, and transfer exemption (RCW 82.48.020, 82.48.030)
+
+rule 82.48.030(1)-full-year "full-year Washington aircraft excise tax (Part 1 + Part 2)"
+    cites 82.48.020(1) "An annual excise tax is hereby imposed for the privilege of using any aircraft in the state."
+    cites 82.48.030(1)(a) "the amount of the tax imposed by this chapter for each calendar year is as follows:"
+    wa_aircraft_excise_tax(A, Y) = P1 + P2
+    when
+        not aircraft_exempt(A, Y)
+        not aircraft_tax_already_paid_for_year(A, Y)
+        not aircraft_first_reg_month(A, Y) = _
+        aircraft_annual_part1(A, Y) = P1
+        aircraft_annual_part2(A, Y) = P2
+
+rule 82.48.030(2)-prorated "first-time Washington registration prorated over remaining calendar months including registration month ($3 minimum)"
+    cites 82.48.030(2)(a) "The amount of tax imposed under subsection (1) of this section for each calendar year must be divided into twelve parts corresponding to the months of the calendar year and the excise tax upon an aircraft registered for the first time in this state after the last day of any month may only be levied for the remaining months of the calendar year including the month in which the aircraft is being registered. However, the minimum amount payable is three dollars."
+    cites 82.48.030(2)(b) "An aircraft is deemed registered for the first time in this state when such aircraft was not previously registered by this state for the year immediately preceding the year in which application for registration is made."
+    wa_aircraft_excise_tax(A, Y) = max($3, cents((P1 + P2) * (13 - M) / 12))
+    when
+        not aircraft_exempt(A, Y)
+        not aircraft_tax_already_paid_for_year(A, Y)
+        aircraft_first_reg_month(A, Y) = M
+        M >= 1
+        M <= 12
+        aircraft_annual_part1(A, Y) = P1
+        aircraft_annual_part2(A, Y) = P2
+        P1 + P2 > $0
+
+rule 82.48.030(2)-prorated-zero-schedule "aircraft with $0 annual schedule (pre-2027 commercial UAS) owes $0 even on first registration"
+    cites 82.48.030(1)(a) "the amount of the tax imposed by this chapter for each calendar year is as follows:"
+    wa_aircraft_excise_tax(A, Y) = $0
+    when
+        not aircraft_exempt(A, Y)
+        not aircraft_tax_already_paid_for_year(A, Y)
+        aircraft_first_reg_month(A, Y) = _
+        aircraft_annual_part1(A, Y) = P1
+        aircraft_annual_part2(A, Y) = P2
+        P1 + P2 = $0
+
+rule 82.48.020(1)-transfer-paid "no additional tax upon transfer of ownership if annual tax was already paid for the year"
+    overrides all
+    cites 82.48.020(1) "No additional tax shall be imposed under this chapter upon any aircraft upon the transfer of ownership thereof, if the tax imposed by this chapter with respect to such aircraft has already been paid for the year in which transfer of ownership occurs."
+    wa_aircraft_excise_tax(A, Y) = $0
+    when
+        aircraft_kind(A, Y) = _
+        aircraft_tax_already_paid_for_year(A, Y)
+
+rule 82.48.100-exempt-zero "exempt aircraft owes $0 aircraft excise tax"
+    overrides all
+    cites 82.48.100 "This chapter does not apply to:"
+    wa_aircraft_excise_tax(A, Y) = $0
+    when
+        aircraft_kind(A, Y) = _
+        aircraft_exempt(A, Y)
+
+# ---- revenue deposits (RCW 82.48.080)
+
+rule 82.48.080-aeronautics "Part 1 share (100% through 2026) credited to the aeronautics account"
+    cites 82.48.080 "which must be credited by the state treasurer to the aeronautics account for state grants to airports and the administrative expenses associated with grant execution and the collection of excise taxes under this chapter."
+    aircraft_aeronautics_deposit(A, Y) = cents(Tax * (P1 / (P1 + P2)))
+    when
+        wa_aircraft_excise_tax(A, Y) = Tax
+        Tax > $0
+        aircraft_annual_part1(A, Y) = P1
+        aircraft_annual_part2(A, Y) = P2
+        P1 + P2 > $0
+
+rule 82.48.080-saf "Part 2 share (from 2027) credited to the sustainable aviation fuel account"
+    cites 82.48.080 "the excise taxes collected under this chapter"
+    aircraft_saf_deposit(A, Y) = Tax - Aero
+    when
+        wa_aircraft_excise_tax(A, Y) = Tax
+        Tax > $0
+        aircraft_aeronautics_deposit(A, Y) = Aero
+        Tax > Aero
+
+# ---- refund of excessive tax payment (RCW 82.48.090)
+
+rule 82.48.090-refund "refund of excessive aircraft excise tax when filed within 90 days of payment and overpayment exceeds $5"
+    cites 82.48.090 "No refund shall be allowed, however, unless application for the refund is filed with the department of transportation within ninety days after the claimed excessive excise tax was paid and the amount of the overpayment exceeds five dollars."
+    aircraft_excise_tax_refund(A, Y) = Paid - Due
+    when
+        wa_aircraft_excise_tax(A, Y) = Due
+        aircraft_tax_paid(A, Y) = Paid
+        Paid - Due > $5
+        aircraft_payment_date(A, Y) = PayDate
+        aircraft_refund_claim_date(A, Y) = ClaimDate
+        ClaimDate >= PayDate
+        ClaimDate <= PayDate + 90

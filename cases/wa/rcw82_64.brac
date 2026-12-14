@@ -1,0 +1,56 @@
+case rcw82_64 "Chapter 82.64 RCW: Washington syrup tax"
+# Hand-worked cases from chapter 82.64 RCW (2026 edition).
+
+use rules.wa.rcw82_64
+
+# ---- Wholesale sale of 250.5 gallons -> $250.50 (proportional fractional gallon, buyer debt to wholesaler)
+
+event syrup_gallons(fountain_ws) = 250.5 on 2026-06-01 attested by fountain_ws
+expect wa_syrup_tax(fountain_ws) = $250.50
+expect syrup_buyer_debt_to_wholesaler(fountain_ws) = $250.50
+expect syrup_general_fund_deposit(fountain_ws) = $250.50
+
+# ---- Retail sale of 12.25 gallons -> $12.25 paid by retailer, $0 buyer debt to wholesaler
+
+event syrup_sale_level(retail_jugs) = retail on 2026-06-01 attested by retail_jugs
+event syrup_gallons(retail_jugs) = 12.25 on 2026-06-01 attested by retail_jugs
+expect wa_syrup_tax(retail_jugs) = $12.25
+expect no syrup_buyer_debt_to_wholesaler(retail_jugs)
+
+# ---- Other-state syrup tax credit (RCW 82.64.040): partial and capped
+
+event syrup_gallons(credit_sale) = 100 on 2026-06-01 attested by credit_sale
+event syrup_other_state_tax_paid(credit_sale) = $40 on 2026-06-01 attested by credit_sale
+expect syrup_other_state_credit(credit_sale) = $40
+expect wa_syrup_tax(credit_sale) = $60
+
+event syrup_gallons(credit_cap) = 100 on 2026-06-01 attested by credit_cap
+event syrup_other_state_tax_paid(credit_cap) = $150 on 2026-06-01 attested by credit_cap
+expect syrup_other_state_credit(credit_cap) = $100
+expect wa_syrup_tax(credit_cap) = $0
+
+# ---- Constitutional bar on collecting from buyer: wholesaler remains liable to state (RCW 82.64.050(1))
+
+event syrup_gallons(const_bar) = 50 on 2026-06-01 attested by const_bar
+event syrup_collection_barred_by_constitution(const_bar) on 2026-06-01 attested by const_bar
+expect wa_syrup_tax(const_bar) = $50
+expect no syrup_buyer_debt_to_wholesaler(const_bar)
+
+# ---- Statutory exemptions (RCW 82.64.030): bottler exemption applies only to wholesale sales
+
+event syrup_gallons(bottler_ws) = 500 on 2026-06-01 attested by bottler_ws
+event syrup_exemption(bottler_ws) = trademarked_bottler on 2026-06-01 attested by bottler_ws
+expect wa_syrup_tax(bottler_ws) = $0
+
+event syrup_sale_level(bottler_retail) = retail on 2026-06-01 attested by bottler_retail
+event syrup_gallons(bottler_retail) = 50 on 2026-06-01 attested by bottler_retail
+event syrup_exemption(bottler_retail) = trademarked_bottler on 2026-06-01 attested by bottler_retail
+expect wa_syrup_tax(bottler_retail) = $50
+
+event syrup_gallons(prev_taxed) = 100 on 2026-06-01 attested by prev_taxed
+event syrup_exemption(prev_taxed) = previously_taxed on 2026-06-01 attested by prev_taxed
+expect wa_syrup_tax(prev_taxed) = $0
+
+event syrup_gallons(exported) = 100 on 2026-06-01 attested by exported
+event syrup_exemption(exported) = exported_outside_wa on 2026-06-01 attested by exported
+expect wa_syrup_tax(exported) = $0

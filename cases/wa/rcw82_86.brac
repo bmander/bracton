@@ -1,0 +1,74 @@
+case rcw82_86 "Chapter 82.86 RCW: Washington 988 behavioral health crisis response and suicide prevention line tax"
+# Hand-worked cases from chapter 82.86 RCW (2026 edition).
+
+use rules.wa.rcw82_86
+
+# ---- Radio access lines across rate periods (pre-Oct 2021 $0, 2021-2022 $0.24, 2023+ $0.40)
+
+event line988_date(wireless26) = 2026-06-01 on 2026-06-01 attested by wireless26
+event line988_kind(wireless26) = radio_access_line on 2026-06-01 attested by wireless26
+event line988_count(wireless26) = 5 on 2026-06-01 attested by wireless26
+expect wa_988_line_tax(wireless26) = $2
+expect line988_account_deposit(wireless26) = $2
+expect line988_mobile_crisis_dedication(wireless26) = $0.20
+
+event line988_date(wireless22) = 2022-06-01 on 2022-06-01 attested by wireless22
+event line988_kind(wireless22) = radio_access_line on 2022-06-01 attested by wireless22
+event line988_count(wireless22) = 5 on 2022-06-01 attested by wireless22
+expect wa_988_line_tax(wireless22) = $1.20
+
+event line988_date(pre_oct21) = 2021-09-30 on 2021-09-30 attested by pre_oct21
+event line988_kind(pre_oct21) = radio_access_line on 2021-09-30 attested by pre_oct21
+event line988_count(pre_oct21) = 5 on 2021-09-30 attested by pre_oct21
+expect wa_988_line_tax(pre_oct21) = $0
+
+# ---- Prepaid wireless retail transactions (RCW 82.86.020(1)(a)(ii))
+
+event line988_date(prepaid) = 2026-06-01 on 2026-06-01 attested by prepaid
+event line988_kind(prepaid) = prepaid_wireless_retail on 2026-06-01 attested by prepaid
+event line988_count(prepaid) = 3 on 2026-06-01 attested by prepaid
+expect wa_988_line_tax(prepaid) = $1.20
+
+# ---- VoIP and switched access simultaneous outward calling cap (RCW 82.86.020(2)-(3))
+
+event line988_date(voip_pbx) = 2026-06-01 on 2026-06-01 attested by voip_pbx
+event line988_kind(voip_pbx) = interconnected_voip on 2026-06-01 attested by voip_pbx
+event line988_count(voip_pbx) = 100 on 2026-06-01 attested by voip_pbx
+event line988_simultaneous_outward_cap(voip_pbx) = 25 on 2026-06-01 attested by voip_pbx
+expect line988_taxable_units(voip_pbx) = 25
+expect wa_988_line_tax(voip_pbx) = $10
+
+event line988_date(switched_trunk) = 2026-06-01 on 2026-06-01 attested by switched_trunk
+event line988_kind(switched_trunk) = switched_access_line on 2026-06-01 attested by switched_trunk
+event line988_count(switched_trunk) = 50 on 2026-06-01 attested by switched_trunk
+event line988_simultaneous_outward_cap(switched_trunk) = 10 on 2026-06-01 attested by switched_trunk
+expect wa_988_line_tax(switched_trunk) = $4
+
+# ---- Outside Washington place of primary use -> $0
+
+event line988_date(out_of_state) = 2026-06-01 on 2026-06-01 attested by out_of_state
+event line988_kind(out_of_state) = radio_access_line on 2026-06-01 attested by out_of_state
+event line988_count(out_of_state) = 10 on 2026-06-01 attested by out_of_state
+event line988_outside_wa(out_of_state) on 2026-06-01 attested by out_of_state
+expect wa_988_line_tax(out_of_state) = $0
+
+# ---- Company personal liability vs good-faith documentation (RCW 82.86.040(2)) & 10% direct penalty (82.86.040(4))
+
+event line988_date(uncollected) = 2026-06-01 on 2026-06-01 attested by uncollected
+event line988_kind(uncollected) = radio_access_line on 2026-06-01 attested by uncollected
+event line988_count(uncollected) = 5 on 2026-06-01 attested by uncollected
+event line988_company_failed_collect_or_remit(uncollected) on 2026-06-01 attested by uncollected
+expect line988_company_personal_liability(uncollected) = $2
+
+event line988_date(good_faith) = 2026-06-01 on 2026-06-01 attested by good_faith
+event line988_kind(good_faith) = radio_access_line on 2026-06-01 attested by good_faith
+event line988_count(good_faith) = 5 on 2026-06-01 attested by good_faith
+event line988_company_failed_collect_or_remit(good_faith) on 2026-06-01 attested by good_faith
+event line988_good_faith_exempt_doc(good_faith) on 2026-06-01 attested by good_faith
+expect no line988_company_personal_liability(good_faith)
+
+event line988_date(dor_direct) = 2026-06-01 on 2026-06-01 attested by dor_direct
+event line988_kind(dor_direct) = interconnected_voip on 2026-06-01 attested by dor_direct
+event line988_count(dor_direct) = 25 on 2026-06-01 attested by dor_direct
+event line988_dor_direct_collection(dor_direct) on 2026-06-01 attested by dor_direct
+expect line988_direct_collection_penalty(dor_direct) = $1
