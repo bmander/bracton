@@ -1,0 +1,204 @@
+public rcw82_19 "Washington litter tax: chapter 82.19 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.19 RCW, the Washington litter tax, as printed in the 2026 Revised Code of
+# Washington (Title 82, pages 796 to 799).
+#
+# Parameterization: Year is the calendar year of the litter tax reporting period.
+#
+# What is decided:
+#   - tax imposition and rate (82.19.010(1)): 0.015 percent (fifteen one-thousandths of one
+#     percent) on the value of covered products (including by-products) manufactured in Washington
+#     for manufacturers, and on the gross proceeds of sales within Washington for wholesalers and
+#     retailers;
+#   - covered product categories (82.19.020(1)-(13)): all thirteen statutory categories (food for
+#     human or pet consumption, groceries, cigarettes and tobacco products, soft drinks and
+#     carbonated waters, beer and other malt beverages, wine, newspapers and magazines, household
+#     paper and paper products, glass containers, metal containers, plastic or fiber containers
+#     made of synthetic material, cleaning agents and toiletries, and nondrug drugstore sundry
+#     products), excluding non-listed products;
+#   - statutory exemptions (82.19.050(1)-(5)):
+#     * products manufactured or sold for use and consumption outside Washington (82.19.050(1));
+#     * products or sales exempt from B&O tax under RCW 82.04.330 (farmers selling agricultural
+#       products at wholesale) (82.19.050(2));
+#     * sales for resale by a qualified grocery distribution cooperative to customer-owners
+#       (82.19.050(3));
+#     * retail sales of food or beverages solely for immediate consumption indoors at the seller's
+#       place of business, at a deck or patio at the seller's place of business, or indoors at a
+#       contiguous eating area (82.19.050(4));
+#     * caterer sales of prepared food or beverages served for immediate consumption in individual
+#       nonsingle use containers at customer-occupied or controlled premises (excluding disposable
+#       plates/containers and pizza delivery bags) (82.19.050(5)).
+#
+# Not encoded: DOR industry-wide approximate-percentage reporting elections by rule (82.19.030(2)),
+# expired pre-June 30, 2020 state parks account deposit split (82.19.040(2)), and general
+# administrative provisions (chapter 82.32 RCW via 82.19.040(1)).
+
+document RCW 82.19
+
+types Business: party, Year: number, Amount: USD,
+    LitterActivity: one of (
+        :manufacturer "value of covered products, including by-products, manufactured within Washington",
+        :wholesaler "gross proceeds of wholesale sales of covered products sold within Washington",
+        :retailer "gross proceeds of retail sales of covered products sold within Washington"
+    ),
+    LitterCategory: one of (
+        :food "food for human or pet consumption (RCW 82.19.020(1))",
+        :groceries "groceries (RCW 82.19.020(2))",
+        :cigarettes_and_tobacco "cigarettes and tobacco products (RCW 82.19.020(3))",
+        :soft_drinks "soft drinks and carbonated waters (RCW 82.19.020(4))",
+        :beer_and_malt "beer and other malt beverages (RCW 82.19.020(5))",
+        :wine "wine (RCW 82.19.020(6))",
+        :newspapers_and_magazines "newspapers and magazines (RCW 82.19.020(7))",
+        :household_paper "household paper and paper products (RCW 82.19.020(8))",
+        :glass_containers "glass containers (RCW 82.19.020(9))",
+        :metal_containers "metal containers (RCW 82.19.020(10))",
+        :plastic_or_fiber_containers "plastic or fiber containers made of synthetic material (RCW 82.19.020(11))",
+        :cleaning_and_toiletries "cleaning agents and toiletries (RCW 82.19.020(12))",
+        :nondrug_drugstore_sundries "nondrug drugstore sundry products (RCW 82.19.020(13))",
+        :nonlisted "products not falling into any of the thirteen RCW 82.19.020 categories"
+    ),
+    LitterExemptionKind: one of (
+        :out_of_state "manufacture or sale of products for use and consumption outside Washington (RCW 82.19.050(1))",
+        :agricultural_rcw_82_04_330 "value of products or gross proceeds exempt from B&O tax under RCW 82.04.330 (RCW 82.19.050(2))",
+        :grocery_coop_resale "sale for resale by a qualified grocery distribution cooperative to customer-owners (RCW 82.19.050(3))",
+        :retail_immediate_consumption "retail sale of food or beverages solely for immediate consumption indoors, on a deck/patio, or in a contiguous indoor eating area (RCW 82.19.050(4))",
+        :caterer_nonsingle_use "caterer sale of prepared food or beverages served for immediate consumption in individual nonsingle use containers at customer premises (RCW 82.19.050(5))"
+    )
+
+# ---- what the business states
+
+fact litter_gross(Business, Year, LitterActivity, LitterCategory) = Amount
+    "value of products manufactured in Washington or gross proceeds of sales within Washington for a litter tax activity and product category"
+    cites 82.19.010(1)
+    cites 82.19.020
+    asks each "In {Year}, what value of products manufactured or gross proceeds of sales in Washington did {Business} have by activity and product category?"
+    attested by Business
+fact litter_exempt_amount(Business, Year, LitterActivity, LitterCategory, LitterExemptionKind) = Amount
+    "portion of gross value or proceeds qualifying for a statutory litter tax exemption"
+    cites 82.19.050
+    asks each "In {Year}, what exempt amount under RCW 82.19.050 did {Business} have for each activity, category, and exemption?"
+    attested by Business
+fact litter_caterer_uses_disposable_or_delivery_bag(Business, Year, LitterCategory)
+    "the caterer serves food or beverages in disposable plates/containers or pizza delivery bags rather than individual nonsingle use containers"
+    cites 82.19.050(5)(b)(ii)
+    asks "Did {Business}'s catering in {Year} for {LitterCategory} use disposable containers or pizza delivery bags?" or "No"
+    attested by Business
+
+# ---- what the chapter works out
+
+term litter_covered_category(LitterCategory)
+    "whether a product category is one of the thirteen litter-related categories subject to tax"
+    cites 82.19.020
+term litter_allowed_exemption(Business, Year, LitterActivity, LitterCategory, LitterExemptionKind) = Amount
+    "allowable exempt value or gross proceeds under RCW 82.19.050"
+    cites 82.19.050
+term litter_taxable_measure(Business, Year, LitterActivity, LitterCategory) = Amount
+    "net taxable value of products or gross proceeds of sales subject to litter tax"
+    cites 82.19.010(1)
+term litter_category_tax(Business, Year, LitterActivity, LitterCategory) = Amount
+    "litter tax on a specific activity and product category at 0.015 percent"
+    cites 82.19.010(1)
+term wa_litter_tax(Business, Year) = Amount
+    "total Washington litter tax payable under chapter 82.19 RCW"
+    cites 82.19.010(1)
+
+# ---- covered product categories (RCW 82.19.020)
+
+table 82.19.020-categories "the thirteen product categories subject to the Washington litter tax"
+    cites 82.19.020 "the tax imposed in this chapter shall only apply to the value of products or the gross proceeds of sales of products falling into the following categories:"
+    litter_covered_category(LitterCategory)
+    row food                        cites 82.19.020(1) "Food for human or pet consumption."
+    row groceries                   cites 82.19.020(2) "Groceries."
+    row cigarettes_and_tobacco      cites 82.19.020(3) "Cigarettes and tobacco products."
+    row soft_drinks                 cites 82.19.020(4) "Soft drinks and carbonated waters."
+    row beer_and_malt               cites 82.19.020(5) "Beer and other malt beverages."
+    row wine                        cites 82.19.020(6) "Wine."
+    row newspapers_and_magazines    cites 82.19.020(7) "Newspapers and magazines."
+    row household_paper             cites 82.19.020(8) "Household paper and paper products."
+    row glass_containers            cites 82.19.020(9) "Glass containers."
+    row metal_containers            cites 82.19.020(10) "Metal containers."
+    row plastic_or_fiber_containers cites 82.19.020(11) "Plastic or fiber containers made of synthetic material."
+    row cleaning_and_toiletries     cites 82.19.020(12) "Cleaning agents and toiletries."
+    row nondrug_drugstore_sundries  cites 82.19.020(13) "Nondrug drugstore sundry products."
+
+# ---- statutory exemptions (RCW 82.19.050)
+
+rule 82.19.050(1)-out-of-state "products manufactured or sold for use and consumption outside Washington are exempt"
+    cites 82.19.050(1) "The manufacture or sale of products for use and consumption outside the state;"
+    litter_allowed_exemption(B, Y, Act, Cat, :out_of_state) = max($0, Ex)
+    when
+        litter_covered_category(Cat)
+        litter_exempt_amount(B, Y, Act, Cat, :out_of_state) = Ex
+        Ex > $0
+
+rule 82.19.050(2)-agricultural "products or sales exempt from B&O tax under RCW 82.04.330 are exempt"
+    cites 82.19.050(2) "The value of products or gross proceeds of the sales exempt from tax under RCW 82.04.330;"
+    cites 82.04.330
+    litter_allowed_exemption(B, Y, Act, Cat, :agricultural_rcw_82_04_330) = max($0, Ex)
+    when
+        litter_covered_category(Cat)
+        litter_exempt_amount(B, Y, Act, Cat, :agricultural_rcw_82_04_330) = Ex
+        Ex > $0
+
+rule 82.19.050(3)-grocery-coop "sales for resale by a qualified grocery distribution cooperative to customer-owners are exempt"
+    cites 82.19.050(3) "The sale of products for resale by a qualified grocery distribution cooperative to customer-owners of the grocery distribution cooperative."
+    litter_allowed_exemption(B, Y, :wholesaler, Cat, :grocery_coop_resale) = max($0, Ex)
+    when
+        litter_covered_category(Cat)
+        litter_exempt_amount(B, Y, :wholesaler, Cat, :grocery_coop_resale) = Ex
+        Ex > $0
+
+rule 82.19.050(4)-retail-dining "retail sales of food or beverages solely for immediate consumption on premises or contiguous indoor eating area are exempt"
+    cites 82.19.050(4) "The sale of food or beverages by retailers that are sold solely for immediate consumption indoors at the seller's place of business or at a deck or patio at the seller's place of business, or indoors at an eating area that is contiguous to the seller's place of business"
+    litter_allowed_exemption(B, Y, :retailer, Cat, :retail_immediate_consumption) = max($0, Ex)
+    when
+        litter_exempt_amount(B, Y, :retailer, Cat, :retail_immediate_consumption) = Ex
+        Cat = one of (:food, :groceries, :soft_drinks, :beer_and_malt, :wine)
+        Ex > $0
+
+rule 82.19.050(5)-caterer "caterer sales of prepared food or beverages served in individual nonsingle use containers at customer premises are exempt"
+    cites 82.19.050(5)(a) "The sale of prepared food or beverages by caterers where the food or beverages are to be served for immediate consumption in or on individual nonsingle use containers at premises occupied or controlled by the customer."
+    cites 82.19.050(5)(b)(ii) "Nonsingle use containers do not include pizza delivery bags and similar insulated containers that do not directly contact the food. Nonsingle use containers do not include plastic or paper plates or other containers that are disposable."
+    litter_allowed_exemption(B, Y, :retailer, Cat, :caterer_nonsingle_use) = max($0, Ex)
+    when
+        litter_exempt_amount(B, Y, :retailer, Cat, :caterer_nonsingle_use) = Ex
+        Cat = one of (:food, :groceries, :soft_drinks, :beer_and_malt, :wine)
+        not litter_caterer_uses_disposable_or_delivery_bag(B, Y, Cat)
+        Ex > $0
+
+# ---- taxable measure and tax computation (RCW 82.19.010(1))
+
+rule 82.19.010(1)-measure "taxable measure for a covered category: gross value or proceeds less allowable RCW 82.19.050 exemptions"
+    cites 82.19.010(1) "the value of products listed in RCW 82.19.020, including by-products, manufactured within this state"
+    cites 82.19.010(1) "the gross proceeds of sales of the products listed in RCW 82.19.020 that are sold within this state"
+    litter_taxable_measure(B, Y, Act, Cat) = max($0, Gross - Exempt)
+    when
+        litter_gross(B, Y, Act, Cat) = Gross
+        litter_covered_category(Cat)
+        Exempt = sum of litter_allowed_exemption(B, Y, Act, Cat, _)
+
+rule 82.19.020-nonlisted "products outside the thirteen RCW 82.19.020 categories have $0 taxable measure"
+    cites 82.19.020 "the tax imposed in this chapter shall only apply to the value of products or the gross proceeds of sales of products falling into the following categories:"
+    litter_taxable_measure(B, Y, Act, Cat) = $0
+    when
+        litter_gross(B, Y, Act, Cat) = _
+        not litter_covered_category(Cat)
+
+rule 82.19.010(1)-manufacturer-tax "litter tax on manufacturers: 0.015 percent of value of covered products manufactured in Washington"
+    cites 82.19.010(1) "multiplied by fifteen one-thousandths of one percent in the case of manufacturers"
+    litter_category_tax(B, Y, :manufacturer, Cat) = cents(Measure * 0.015%)
+    when
+        litter_taxable_measure(B, Y, :manufacturer, Cat) = Measure
+
+rule 82.19.010(1)-seller-tax "litter tax on wholesalers and retailers: 0.015 percent of gross proceeds of covered products sold in Washington"
+    cites 82.19.010(1) "multiplied by fifteen one-thousandths of one percent in the case of wholesalers and retailers."
+    litter_category_tax(B, Y, Act, Cat) = cents(Measure * 0.015%)
+    when
+        litter_taxable_measure(B, Y, Act, Cat) = Measure
+        Act = one of (:wholesaler, :retailer)
+
+rule 82.19.010(1)-total "total Washington litter tax across all activities and covered categories"
+    cites 82.19.010(1) "there is hereby levied and there shall be collected by the department of revenue from every person for the privilege of engaging within this state in business as a manufacturer, as a wholesaler, or as a retailer, a litter tax"
+    wa_litter_tax(B, Y) = Total
+    when
+        litter_gross(B, Y, _, _) = _
+        Total = sum of litter_category_tax(B, Y, _, _)

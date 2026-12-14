@@ -1,0 +1,226 @@
+public rcw84_39 "Washington veteran widow or widower property tax grant assistance: chapter 84.39 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 84.39 RCW, property tax exemption in the form of grant assistance for widows or widowers
+# of veterans, as printed in the 2026 Revised Code of Washington (Title 84, pages 1696 to 1699),
+# incorporating Laws of 2024, chapter 334 (effective for taxes levied for collection in 2025 and
+# thereafter).
+#
+# Per RCW 84.39.010(1) and (6)(b), chapter 84.39 RCW composes directly with RCW 84.36.381 and
+# 84.36.383 (rules.wa.rcw84_36) for residence exemption qualification, combined disposable income,
+# income thresholds 1-3, frozen valuation, and RCW 84.36.381(5) exempt value.
+#
+# Parameterization: Year is the calendar year in which property taxes are levied for collection
+# and in which the chapter 84.39 claim is filed.
+#
+# What is decided:
+#   - underlying RCW 84.36.381 qualification and income threshold 3 ceiling (84.39.010(1), (3));
+#   - claimant personal qualifications (84.39.010(2)):
+#     * age 62 or older on December 31 of the claim year, or retired from regular gainful
+#       employment by reason of disability (84.39.010(2)(a)(i));
+#     * widow or widower of a veteran who died from a service-connected disability, was rated
+#       100% disabled by the VA for 10 years prior to death, was a former POW rated 100%
+#       disabled by the VA for 1+ years prior to death, or died on active duty or active training
+#       status (84.39.010(2)(a)(ii)(A)-(D));
+#     * has not remarried (84.39.010(2)(b));
+#   - stricter ownership test (84.39.010(4)): cotenants satisfy ownership, but cooperative housing
+#     shares, life estates, leases for life, and revocable trusts do not;
+#   - tiered grant assistance from collection year 2025 (84.39.010(5), Laws of 2024 c. 334):
+#     property taxes imposed on the difference between the valuation exempt under RCW 84.36.381(5)
+#     and the first $200,000 (Tier 1), $150,000 (Tier 2), or $100,000 (Tier 3) of residence
+#     assessed valuation (pre-2025 statutory grant caps marked unencoded);
+#   - failure to reside permanently between filing and December 15 (84.39.050): pro-rata
+#     disallowance and state lien repayment for the portion of the year after ceasing residency;
+#   - net residence property tax after both the RCW 84.36.381 exemption and RCW 84.39 grant.
+#
+# Not encoded: pre-2025 valuation caps prior to Laws of 2024 c. 334, claim filing documentation
+# and 30-day filing deadline / good-cause waiver (84.39.020), annual renewal forms (84.39.030),
+# agent/guardian filings (84.39.040), and biennial legislative appropriations (84.39.060).
+
+use rules.wa.rcw84_36
+
+document RCW 84.39
+
+types Claimant: party, Year: number, Amount: USD, Day: date,
+    VetWidowCause: one of (
+        :service_connected_death "veteran died as a result of a service-connected disability (RCW 84.39.010(2)(a)(ii)(A))",
+        :va_100_pct_10_years "veteran was rated 100% disabled by the VA for the 10 years prior to death (RCW 84.39.010(2)(a)(ii)(B))",
+        :pow_va_100_pct_1_year "veteran was a former POW rated 100% disabled by the VA for 1+ years prior to death (RCW 84.39.010(2)(a)(ii)(C))",
+        :active_duty_death "veteran died on active duty or in active training status in the U.S. uniformed services, reserves, or national guard (RCW 84.39.010(2)(a)(ii)(D))"
+    ),
+    VetWidowDisqualifiedOwnership: one of (
+        :cooperative_share "share ownership in cooperative housing (RCW 84.39.010(4))",
+        :life_estate "life estate (RCW 84.39.010(4))",
+        :lease_for_life "lease for life (RCW 84.39.010(4))",
+        :revocable_trust "revocable trust (RCW 84.39.010(4))"
+    )
+
+# ---- what the claimant states
+
+fact vet_widow_qualifying_cause(Claimant, Year) = VetWidowCause
+    "qualifying veteran death or VA 100% disability status of the claimant's deceased spouse"
+    cites 84.39.010(2)(a)(ii)
+    asks "Which RCW 84.39.010(2)(a)(ii) veteran qualification applies to {Claimant}'s deceased spouse for {Year}?" or "None"
+    attested by Claimant
+fact vet_widow_remarried(Claimant, Year)
+    "the widow or widower has remarried"
+    cites 84.39.010(2)(b)
+    asks "Has {Claimant} remarried as of {Year}?" or "No"
+    attested by Claimant
+fact vet_widow_disqualified_ownership(Claimant, Year) = VetWidowDisqualifiedOwnership
+    "ownership form excluded under RCW 84.39.010(4) (cooperative share, life estate, lease for life, or revocable trust)"
+    cites 84.39.010(4)
+    asks "Does {Claimant} hold only a cooperative share, life estate, lease for life, or revocable trust in {Year}?" or "No"
+    attested by Claimant
+fact vet_widow_ceased_residing_date(Claimant, Year) = Day
+    "date on which the claimant ceased to reside permanently on the residence between filing and December 15"
+    cites 84.39.050
+    asks "If {Claimant} ceased residing permanently on the property before December 15, {Year}, on what date?" or "None"
+    attested by Claimant
+
+# ---- what the chapter works out
+
+term vet_widow_age_or_disabled(Claimant, Year)
+    "whether the claimant is 62 or older on December 31 of the claim year or retired by reason of disability"
+    cites 84.39.010(2)(a)(i)
+term vet_widow_eligible(Claimant, Year)
+    "whether the claimant satisfies all eligibility requirements for chapter 84.39 RCW grant assistance"
+    cites 84.39.010
+term vet_widow_valuation_cap(Tier, Year) = Amount
+    "assessed valuation ceiling eligible for chapter 84.39 RCW grant assistance by income tier and collection year"
+    cites 84.39.010(5)
+term vet_widow_assisted_valuation(Claimant, Year) = Amount
+    "incremental residence valuation covered by the chapter 84.39 RCW grant above the RCW 84.36.381(5) exempt value"
+    cites 84.39.010(5)
+term vet_widow_full_year_grant(Claimant, Year) = Amount
+    "full-year property tax grant assistance before any RCW 84.39.050 residency-cessation repayment"
+    cites 84.39.010(5)
+term vet_widow_repayment_lien(Claimant, Year) = Amount otherwise $0
+    "pro-rata portion of grant disallowed and subject to state lien when claimant ceases permanent residency before December 15"
+    cites 84.39.050
+term wa_veteran_widow_property_tax_grant(Claimant, Year) = Amount
+    "net Washington property tax grant assistance payable under chapter 84.39 RCW"
+    cites 84.39.010
+term wa_veteran_widow_net_property_tax(Claimant, Year) = Amount
+    "net residence property tax remaining payable after both the RCW 84.36.381 exemption and RCW 84.39 grant"
+    cites 84.39.010
+
+# ---- eligibility (RCW 84.39.010(1)-(4))
+
+rule 84.39.010(2)(a)(i)-age "claimant is 62 years of age or older on December 31 of the claim year"
+    cites 84.39.010(2)(a)(i) "62 years of age or older on December 31st of the year in which the claim is filed"
+    vet_widow_age_or_disabled(C, Y)
+    when
+        vet_widow_qualifying_cause(C, Y) = _
+        prop_ex_birth_date(C) = Born
+        Born <= day(Y - 62, 12, 31)
+
+rule 84.39.010(2)(a)(i)-disabled "claimant is retired from regular gainful employment by reason of disability"
+    cites 84.39.010(2)(a)(i) "or must have been, at the time of filing, retired from regular gainful employment by reason of disability"
+    vet_widow_age_or_disabled(C, Y)
+    when
+        vet_widow_qualifying_cause(C, Y) = _
+        prop_ex_retired_disabled(C, Y)
+
+rule 84.39.010-eligible "eligible veteran widow or widower meeting RCW 84.36.381, age/disability, veteran cause, unremarried, and fee/cotenant ownership tests"
+    cites 84.39.010(1) "The claimant must meet all requirements for an exemption for the residence under RCW 84.36.381."
+    cites 84.39.010(2)(a)(ii) "A widow or widower of a veteran who:"
+    cites 84.39.010(2)(b) "The person making the claim must not have remarried."
+    cites 84.39.010(3) "The claimant must have a combined disposable income of equal to or less than income threshold 3."
+    cites 84.39.010(4) "A claimant who has only a share ownership in cooperative housing, a life estate, a lease for life, or a revocable trust does not satisfy the ownership requirement."
+    vet_widow_eligible(C, Y)
+    when
+        wa_residence_exemption_tier(C, Y) = Tier
+        Tier != :none
+        vet_widow_age_or_disabled(C, Y)
+        vet_widow_qualifying_cause(C, Y) = _
+        not vet_widow_remarried(C, Y)
+        not vet_widow_disqualified_ownership(C, Y) = _
+
+# ---- valuation caps and incremental assisted value (RCW 84.39.010(5))
+
+table 84.39.010(5)-caps "assessed valuation ceilings for chapter 84.39 RCW grant assistance (Laws of 2024 c. 334 from 2025; pre-2025 unencoded)"
+    vet_widow_valuation_cap(Tier, from Year) = Amount
+    row tier_1  ..2024  unencoded  cites 84.39.010(5)(a) "The first $200,000 of assessed value of the residence for a person who has a combined disposable income of equal to or less than income threshold 1;"
+    row tier_1  2025    $200,000   cites 84.39.010(5)(a) "The first $200,000 of assessed value of the residence for a person who has a combined disposable income of equal to or less than income threshold 1;"
+    row tier_2  ..2024  unencoded  cites 84.39.010(5)(b) "The first $150,000 of assessed value of the residence for a person who has a combined disposable income equal to or less than income threshold 2 but greater than income threshold 1; or"
+    row tier_2  2025    $150,000   cites 84.39.010(5)(b) "The first $150,000 of assessed value of the residence for a person who has a combined disposable income equal to or less than income threshold 2 but greater than income threshold 1; or"
+    row tier_3  ..2024  unencoded  cites 84.39.010(5)(c) "The first $100,000 of assessed value of the residence for a person who has a combined disposable income equal to or less than income threshold 3 but greater than income threshold 2."
+    row tier_3  2025    $100,000   cites 84.39.010(5)(c) "The first $100,000 of assessed value of the residence for a person who has a combined disposable income equal to or less than income threshold 3 but greater than income threshold 2."
+
+rule 84.39.010(5)-assisted-value "incremental assessed value eligible for grant assistance above RCW 84.36.381(5) regular exemption"
+    cites 84.39.010(5) "the difference between the value of the residence eligible for exemption under RCW 84.36.381(5) and:"
+    vet_widow_assisted_valuation(C, Y) = max($0, min(Val, Cap) - ExemptReg)
+    when
+        vet_widow_eligible(C, Y)
+        wa_residence_exemption_tier(C, Y) = Tier
+        vet_widow_valuation_cap(Tier, Y) = Cap
+        wa_residence_frozen_valuation(C, Y) = Val
+        wa_residence_exempt_regular_value(C, Y) = ExemptReg
+
+rule 84.39.010(5)-assisted-zero "ineligible claimant has $0 assisted valuation"
+    cites 84.39.010(5) "A person who otherwise qualifies under this section is entitled to assistance"
+    vet_widow_assisted_valuation(C, Y) = $0
+    when
+        prop_ex_current_assessed_value(C, Y) = _
+        not vet_widow_eligible(C, Y)
+
+# ---- full-year grant amount (RCW 84.39.010(5))
+
+rule 84.39.010(5)-grant-2027 "grant assistance from 2027: local regular property taxes on the incremental assisted valuation"
+    cites 84.39.010(5) "is entitled to assistance in an amount equal to regular and excess property taxes imposed on the difference between the value of the residence eligible for exemption under RCW 84.36.381(5) and:"
+    vet_widow_full_year_grant(C, Y) = cents(Assisted * LocalReg / 1000)
+    when
+        vet_widow_eligible(C, Y)
+        Y >= 2027
+        vet_widow_assisted_valuation(C, Y) = Assisted
+        prop_ex_local_regular_levy_per_1000(C, Y) = LocalReg
+
+rule 84.39.010(5)-grant-2025-2026 "grant assistance for 2025-2026: local regular plus first state school levy on the incremental assisted valuation"
+    cites 84.39.010(5) "is entitled to assistance in an amount equal to regular and excess property taxes imposed on the difference between the value of the residence eligible for exemption under RCW 84.36.381(5) and:"
+    vet_widow_full_year_grant(C, Y) = cents(Assisted * (LocalReg + SchoolOne) / 1000)
+    when
+        vet_widow_eligible(C, Y)
+        Y >= 2025
+        Y < 2027
+        vet_widow_assisted_valuation(C, Y) = Assisted
+        prop_ex_local_regular_levy_per_1000(C, Y) = LocalReg
+        prop_ex_state_school_part_one_levy_per_1000(C, Y) = SchoolOne
+
+rule 84.39.010(5)-grant-before-2025 "eligible veteran widow grant before 2025 is unencoded"
+    cites 84.39.010(5) "is entitled to assistance in an amount equal to regular and excess property taxes"
+    vet_widow_full_year_grant(C, Y) = unencoded
+    when
+        vet_widow_eligible(C, Y)
+        Y < 2025
+
+rule 84.39.010(5)-grant-zero "ineligible claimant receives $0 grant assistance"
+    cites 84.39.010(5) "A person who otherwise qualifies under this section is entitled to assistance"
+    vet_widow_full_year_grant(C, Y) = $0
+    when
+        prop_ex_current_assessed_value(C, Y) = _
+        not vet_widow_eligible(C, Y)
+
+# ---- failure to reside permanently and repayment (RCW 84.39.050)
+
+rule 84.39.050-repayment "pro-rata disallowance and state lien when claimant ceases permanent residency on or before December 15"
+    cites 84.39.050 "ceases to reside permanently on the property for which the claim is made between the date of filing the declaration and December 15th of that year, the amount of assistance otherwise allowable under RCW 84.39.010 shall not be allowed for that portion of the year in which the claimant was not qualified"
+    vet_widow_repayment_lien(C, Y) = cents(Grant * (day(Y, 12, 31) - Ceased) / days(calendar_year(Y)))
+    when
+        vet_widow_full_year_grant(C, Y) = Grant
+        Grant > $0
+        vet_widow_ceased_residing_date(C, Y) = Ceased
+        Ceased >= day(Y, 1, 1)
+        Ceased <= day(Y, 12, 15)
+
+rule 84.39.010-net-grant "net Washington veteran widow or widower property tax grant assistance"
+    cites 84.39.010 "A person is entitled to a property tax exemption in the form of a grant as provided in this chapter."
+    wa_veteran_widow_property_tax_grant(C, Y) = max($0, Grant - Repay)
+    when
+        vet_widow_full_year_grant(C, Y) = Grant
+        vet_widow_repayment_lien(C, Y) = Repay
+
+rule 84.39.010-net-tax "net residence property tax remaining after RCW 84.36.381 exemption and RCW 84.39 grant"
+    cites 84.39.010 "The person is entitled to assistance for the payment of all or a portion of the amount of excess and regular real property taxes imposed on the person's residence"
+    wa_veteran_widow_net_property_tax(C, Y) = max($0, Tax - Grant)
+    when
+        wa_residence_property_tax(C, Y) = Tax
+        wa_veteran_widow_property_tax_grant(C, Y) = Grant

@@ -1,0 +1,272 @@
+public rcw84_70 "Washington destroyed property tax abatement or refund: chapter 84.70 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 84.70 RCW, abatement or refund of property taxes on destroyed or natural-disaster-damaged
+# real or personal property, as printed in the 2026 Revised Code of Washington (Title 84, pages
+# 1869 to 1871).
+#
+# Parameterization: Property is the real or personal property parcel/account affected by
+# destruction or natural-disaster value reduction in an assessment and tax year.
+#
+# What is decided:
+#   - qualifying valuation reduction (84.70.010(1)):
+#     * property destroyed in whole or in part on or before December 31 reduces true and fair value
+#       by (value before destruction - value remaining after destruction);
+#     * property in a governor- or county-declared disaster area (including areas within a
+#       governor's federal major disaster request under 84.70.010(8)) reduced in value by more than
+#       20 percent as a result of a natural disaster receives the same reduction;
+#   - three-year statute of limitations (84.70.010(3)): no value reduction or abatement may be made
+#     more than three years after the date of destruction or reduction in value;
+#   - arson disqualification (84.70.040): no relief under chapter 84.70 RCW for any person
+#     convicted of arson with regard to the property;
+#   - pro-rata tax abatement and refund (84.70.010(2)): reduction in value multiplied by the
+#     applicable levy rate (per $1,000), divided by the number of days in the calendar year
+#     (365 or 366), multiplied by the number of days remaining in the calendar year after the date
+#     of destruction or reduction in value; refunded to the extent already paid; unavailable for
+#     property damaged or destroyed voluntarily;
+#   - three-year improvement exemption for qualifying single-family dwellings (84.70.010(7)):
+#     exempts physical improvements (including total replacement) to a single-family dwelling
+#     damaged > 20% by a natural disaster in a declared disaster area on or after August 31, 2020,
+#     held by the same owner(s) or their relatives, up to the subsection (1) value reduction, for
+#     applications submitted before initiating construction (or by October 1, 2021 if construction
+#     began before July 25, 2021) and received on or before June 30, 2026.
+#
+# Not encoded: valuation cap when destroyed property is replaced before RCW 36.21.080/090
+# valuation dates (84.70.010(5)), county board of equalization appeals (84.70.010(6)), and
+# chapter 84.55 new-construction levy treatment of exempt improvements (84.70.010(7)(d)).
+
+document RCW 84.70
+
+types Property: party, Day: date, Amount: USD, Rate: number,
+    DestructionCause: one of (
+        :destroyed "property destroyed in whole or in part (RCW 84.70.010(1))",
+        :natural_disaster_declared_area "property in a governor- or county-declared disaster area reduced in value by a natural disaster (RCW 84.70.010(1), (8))"
+    )
+
+# ---- what the taxpayer or assessor states
+
+fact dp_destruction_date(Property) = Day
+    "date of destruction or natural-disaster reduction in value of the property"
+    cites 84.70.010(1)
+    cites 84.70.010(2)
+    asks "On what date was {Property} destroyed or reduced in value?"
+    attested by Property
+fact dp_cause(Property) = DestructionCause
+    "whether the property was physically destroyed in whole or in part, or reduced in value by a natural disaster in a declared disaster area"
+    cites 84.70.010(1)
+    asks "Was {Property} physically destroyed, or reduced in value by a natural disaster in a declared disaster area?" or "Physically destroyed"
+    attested by Property
+    otherwise :destroyed
+fact dp_value_before(Property) = Amount
+    "true and fair value of the taxable property before destruction or reduction in value"
+    cites 84.70.010(1)
+    asks "What was the true and fair value of {Property} before the destruction or reduction?"
+    attested by Property
+fact dp_value_after(Property) = Amount
+    "true and fair value of the remaining property after destruction or reduction in value"
+    cites 84.70.010(1)
+    asks "What was the true and fair value of {Property} remaining after the destruction or reduction?"
+    attested by Property
+fact dp_levy_rate_per_1000(Property) = Rate
+    "rate of property tax levy applicable to the property in the tax year (dollars per $1,000 of value)"
+    cites 84.70.010(2)
+    asks "What property tax levy rate (dollars per $1,000 of assessed value) applied to {Property}?"
+    attested by Property
+fact dp_taxes_paid(Property) = Amount
+    "property taxes for the year already paid by the taxpayer before abatement"
+    cites 84.70.010(2)
+    asks "How much of the tax-year property tax on {Property} was already paid?" or "None"
+    attested by Property
+    otherwise $0
+
+fact dp_voluntary_destruction(Property)
+    "the property was damaged or destroyed voluntarily"
+    cites 84.70.010(2)
+    asks "Was {Property} damaged or destroyed voluntarily?" or "No"
+    attested by Property
+fact dp_convicted_of_arson(Property)
+    "the taxpayer was convicted of arson with regard to the property"
+    cites 84.70.040
+    asks "Was the claimant convicted of arson with regard to {Property}?" or "No"
+    attested by Property
+fact dp_claim_date(Property) = Day
+    "date on which the reduction or abatement application or assessor motion is made (must be within 3 years)"
+    cites 84.70.010(3)
+    asks "On what date was the reduction or abatement sought for {Property}?" or "None"
+    attested by Property
+
+fact dp_single_family_dwelling(Property)
+    "the property is a single-family dwelling on real property"
+    cites 84.70.010(7)(f)(ii)
+    asks "Is {Property} a single-family dwelling?" or "No"
+    attested by Property
+fact dp_same_owner_or_relative(Property)
+    "legal or beneficial ownership is held by the same individual(s) who owned the dwelling at reduction or their relatives by blood, marriage, or adoption"
+    cites 84.70.010(7)(f)(ii)(C)
+    asks "Is {Property} owned by the same individual(s) who owned it at the disaster or their relatives?" or "No"
+    attested by Property
+fact dp_improvement_value(Property) = Amount
+    "value of physical improvements (or replacement dwelling) to the qualifying single-family dwelling"
+    cites 84.70.010(7)(a)
+    cites 84.70.010(7)(f)(i)
+    asks "What is the value of physical improvements or replacement construction for {Property}?" or "None"
+    attested by Property
+fact dp_improvement_app_date(Property) = Day
+    "date the improvement exemption application was received by the county assessor"
+    cites 84.70.010(7)(c)(i)
+    asks "On what date did the county assessor receive the improvement exemption application for {Property}?" or "None"
+    attested by Property
+fact dp_construction_start_date(Property) = Day
+    "date construction of the physical improvements was initiated"
+    cites 84.70.010(7)(c)(i)
+    cites 84.70.010(7)(c)(ii)
+    asks "On what date was construction of the improvements initiated for {Property}?" or "None"
+    attested by Property
+
+# ---- what the chapter works out
+
+term dp_barred(Property)
+    "whether relief under chapter 84.70 RCW is barred by arson conviction or the three-year time limit"
+    cites 84.70.010(3)
+    cites 84.70.040
+term wa_destroyed_property_value_reduction(Property) = Amount
+    "reduction in true and fair value of destroyed or disaster-damaged property for the assessment year"
+    cites 84.70.010(1)
+term wa_destroyed_property_tax_abatement(Property) = Amount
+    "pro-rata property tax abatement for the remaining days of the calendar year after destruction or reduction"
+    cites 84.70.010(2)
+term wa_destroyed_property_tax_refund(Property) = Amount otherwise $0
+    "property tax refund due under RCW 84.69.020 where abated taxes have already been paid"
+    cites 84.70.010(2)
+term dp_improvement_app_timely(Property)
+    "whether the improvement exemption application met RCW 84.70.010(7)(c) timing deadlines"
+    cites 84.70.010(7)(c)(i)
+    cites 84.70.010(7)(c)(ii)
+term wa_disaster_improvement_exemption(Property) = Amount otherwise $0
+    "three-year exempt valuation for physical improvements to a qualifying single-family dwelling"
+    cites 84.70.010(7)(a)
+    cites 84.70.010(7)(b)
+
+# ---- statutory bars (RCW 84.70.010(3), 84.70.040)
+
+rule 84.70.040-arson "no chapter 84.70 relief for any person convicted of arson with regard to the property"
+    cites 84.70.040 "No relief under this chapter shall be given to any person who is convicted of arson with regard to the property for which relief is sought."
+    dp_barred(P)
+    when
+        dp_convicted_of_arson(P)
+
+rule 84.70.010(3)-three-year-bar "no reduction or abatement may be made more than three years after destruction or reduction in value"
+    cites 84.70.010(3) "No reduction in the true and fair value or abatements shall be made more than three years after the date of destruction or reduction in value."
+    dp_barred(P)
+    when
+        dp_destruction_date(P) = D
+        dp_claim_date(P) = Claim
+        Claim > add_months(D, 36)
+
+# ---- reduction in true and fair value (RCW 84.70.010(1))
+
+rule 84.70.010(1)-destroyed "value reduction for property destroyed in whole or in part: value before minus value remaining"
+    cites 84.70.010(1) "destroyed in whole or in part"
+    cites 84.70.010(1) "taking the true and fair value of such taxable property before destruction or reduction in value and deduct therefrom the true and fair value of the remaining property after destruction or reduction in value."
+    wa_destroyed_property_value_reduction(P) = max($0, Before - After)
+    when
+        dp_destruction_date(P) = _
+        dp_cause(P) = :destroyed
+        not dp_barred(P)
+        dp_value_before(P) = Before
+        dp_value_after(P) = After
+
+rule 84.70.010(1)-natural-disaster "value reduction for natural disaster in declared disaster area when value is reduced by more than 20 percent"
+    cites 84.70.010(1) "in an area that has been declared a disaster area by the governor or the county legislative authority and has been reduced in value by more than twenty percent as a result of a natural disaster"
+    cites 84.70.010(8) "an area that has been declared a disaster area by the governor includes areas within the scope of the governor's request to the president of the United States for a major disaster declaration."
+    wa_destroyed_property_value_reduction(P) = Before - After
+    when
+        dp_destruction_date(P) = _
+        dp_cause(P) = :natural_disaster_declared_area
+        not dp_barred(P)
+        dp_value_before(P) = Before
+        dp_value_after(P) = After
+        Before > $0
+        Before - After > Before * 20%
+
+rule 84.70.010(1)-disaster-under-20pct "natural disaster reduction of 20 percent or less in a declared disaster area does not qualify"
+    cites 84.70.010(1) "reduced in value by more than twenty percent as a result of a natural disaster"
+    wa_destroyed_property_value_reduction(P) = $0
+    when
+        dp_destruction_date(P) = _
+        dp_cause(P) = :natural_disaster_declared_area
+        not dp_barred(P)
+        dp_value_before(P) = Before
+        dp_value_after(P) = After
+        Before - After <= Before * 20%
+
+rule 84.70.010(1)-barred-zero "barred property receives $0 reduction in value"
+    cites 84.70.040 "No relief under this chapter shall be given"
+    wa_destroyed_property_value_reduction(P) = $0
+    when
+        dp_value_before(P) = _
+        dp_barred(P)
+
+# ---- pro-rata tax abatement and refund (RCW 84.70.010(2))
+
+rule 84.70.010(2)-abatement "pro-rata abatement: (reduction * levy rate / days in year) * days remaining after destruction"
+    cites 84.70.010(2) "first multiplying the amount deducted from the true and fair value under subsection (1) of this section by the rate of levy applicable to the property in the tax year. Then divide the product by the number of days in the year and multiply the quotient by the number of days remaining in the calendar year after the date of the destruction or reduction in value of the property."
+    wa_destroyed_property_tax_abatement(P) = cents((Red * Levy / 1000) / days(calendar_year(year(D))) * (day(year(D), 12, 31) - D))
+    when
+        dp_destruction_date(P) = D
+        not dp_voluntary_destruction(P)
+        wa_destroyed_property_value_reduction(P) = Red
+        dp_levy_rate_per_1000(P) = Levy
+
+rule 84.70.010(2)-voluntary "no tax-year abatement for property damaged or destroyed voluntarily"
+    cites 84.70.010(2) "The tax relief provided for in this section for the tax year in which the damage or destruction occurred does not apply to property damaged or destroyed voluntarily."
+    wa_destroyed_property_tax_abatement(P) = $0
+    when
+        dp_destruction_date(P) = _
+        dp_voluntary_destruction(P)
+
+rule 84.70.010(2)-refund "abated property taxes already paid are refunded under RCW 84.69.020"
+    cites 84.70.010(2) "If taxes abated under this section have been paid, the amount paid shall be refunded under RCW 84.69.020."
+    wa_destroyed_property_tax_refund(P) = min(Abate, max($0, Paid))
+    when
+        wa_destroyed_property_tax_abatement(P) = Abate
+        Abate > $0
+        dp_taxes_paid(P) = Paid
+        Paid > $0
+
+# ---- 3-year single-family dwelling disaster improvement exemption (RCW 84.70.010(7))
+
+rule 84.70.010(7)(c)(i)-timely "application submitted before initiating construction and received on or before June 30, 2026"
+    cites 84.70.010(7)(c)(i) "the application must be submitted by the taxpayer before initiating construction of the improvement. County assessors may not approve any application for exemption received after June 30, 2026."
+    dp_improvement_app_timely(P)
+    when
+        dp_improvement_app_date(P) = AppDate
+        AppDate <= 2026-06-30
+        dp_construction_start_date(P) = StartDate
+        AppDate < StartDate
+
+rule 84.70.010(7)(c)(ii)-timely "transition rule: construction initiated before July 25, 2021 with application by October 1, 2021"
+    cites 84.70.010(7)(c)(ii) "If a taxpayer has, before July 25, 2021, initiated construction of physical improvements to a qualifying single-family dwelling, the taxpayer may apply for the exemption under this subsection (7) by October 1, 2021."
+    dp_improvement_app_timely(P)
+    when
+        dp_construction_start_date(P) = StartDate
+        StartDate < 2021-07-25
+        dp_improvement_app_date(P) = AppDate
+        AppDate <= 2021-10-01
+
+rule 84.70.010(7)-exemption "three-year exemption for physical improvements to a qualifying disaster-damaged single-family dwelling, capped at the subsection (1) value reduction"
+    cites 84.70.010(7)(a) "Physical improvements to qualifying single-family dwellings are exempt from taxation for three assessment years subsequent to the completion of the improvement"
+    cites 84.70.010(7)(b) "The amount of the exemption provided in this subsection (7) is limited to the amount of the reduction in value determined in subsection (1) of this section with respect to the qualifying single-family dwelling."
+    cites 84.70.010(7)(f)(ii)(A) "natural disaster that occurred on or after August 31, 2020;"
+    cites 84.70.010(7)(f)(ii)(B) "That has received a reduction in the true and fair value under subsection (1) of this section; and"
+    cites 84.70.010(7)(f)(ii)(C) "In which the legal or beneficial ownership is held by the same individual or individuals who owned the property at the time that it was reduced in value as a result of a natural disaster, or their relatives."
+    wa_disaster_improvement_exemption(P) = min(max($0, Impr), Red)
+    when
+        dp_cause(P) = :natural_disaster_declared_area
+        dp_destruction_date(P) = D
+        D >= 2020-08-31
+        dp_single_family_dwelling(P)
+        dp_same_owner_or_relative(P)
+        dp_improvement_app_timely(P)
+        wa_destroyed_property_value_reduction(P) = Red
+        Red > $0
+        dp_improvement_value(P) = Impr
+        Impr > $0

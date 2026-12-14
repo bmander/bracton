@@ -1,0 +1,82 @@
+case rcw82_18 "Chapter 82.18 RCW: Washington solid waste collection tax"
+# Hand-worked cases from chapter 82.18 RCW (2026 edition).
+
+use rules.wa.rcw82_18
+
+# ---- Standard residential / commercial garbage collection at 3.6% (RCW 82.18.020)
+
+# $500 monthly commercial garbage service billed 2026-06-01:
+# Tax = 3.6% * $500 = $18.00; due 25 days later (2026-06-26);
+# state receipt 2026-07-15 -> 100% public works assistance account.
+event swct_consideration(acme_bin) = $500 on 2026-06-01 attested by acme_bin
+event swct_billing_date(acme_bin) = 2026-06-01 on 2026-06-01 attested by acme_bin
+event swct_state_receipt_date(acme_bin) = 2026-07-15 on 2026-07-15 attested by acme_bin
+expect wa_solid_waste_collection_tax(acme_bin) = $18
+expect swct_due_date(acme_bin) = 2026-06-26
+expect swct_deposit_public_works(acme_bin) = $18
+expect swct_deposit_general_fund(acme_bin) = $0
+expect swct_deposit_education_legacy(acme_bin) = $0
+
+# ---- Partial remittance priority rule (RCW 82.18.040(3))
+
+# $1,000 service -> $36.00 tax; taxpayer pays only $25 -> all $25 applied first to tax
+event swct_consideration(partial_low) = $1,000 on 2026-06-01 attested by partial_low
+event swct_partial_remittance(partial_low) = $25 on 2026-06-15 attested by partial_low
+expect wa_solid_waste_collection_tax(partial_low) = $36
+expect swct_tax_applied_from_remittance(partial_low) = $25
+
+# $1,000 service -> $36.00 tax; taxpayer pays $200 -> full $36.00 applied to tax
+event swct_consideration(partial_high) = $1,000 on 2026-06-01 attested by partial_high
+event swct_partial_remittance(partial_high) = $200 on 2026-06-15 attested by partial_high
+expect swct_tax_applied_from_remittance(partial_high) = $36
+
+# ---- Material exclusions (RCW 82.18.010(3)): recycling/salvage and hazardous waste
+
+event swct_consideration(curb_recycle) = $200 on 2026-06-01 attested by curb_recycle
+event swct_material_kind(curb_recycle) = recycling_or_salvage on 2026-06-01 attested by curb_recycle
+expect wa_solid_waste_collection_tax(curb_recycle) = $0
+
+event swct_consideration(hazmat) = $4,000 on 2026-06-01 attested by hazmat
+event swct_material_kind(hazmat) = hazardous_or_toxic on 2026-06-01 attested by hazmat
+expect wa_solid_waste_collection_tax(hazmat) = $0
+
+# ---- Federal government exemption (RCW 82.18.050)
+
+event swct_consideration(fed_base) = $10,000 on 2026-06-01 attested by fed_base
+event swct_federal_exempt(fed_base) on 2026-06-01 attested by fed_base
+expect wa_solid_waste_collection_tax(fed_base) = $0
+
+# ---- No multiple taxation / pyramiding (RCW 82.18.060): requires DOR certification
+
+# Certified hauler using transfer station -> exempt
+event swct_consideration(hauler_cert) = $8,000 on 2026-06-01 attested by hauler_cert
+event swct_inter_collector_transfer(hauler_cert) on 2026-06-01 attested by hauler_cert
+event swct_dor_certified_collector(hauler_cert) on 2026-06-01 attested by hauler_cert
+expect wa_solid_waste_collection_tax(hauler_cert) = $0
+
+# Uncertified hauler using transfer station -> NOT exempt ($8,000 * 3.6% = $288)
+event swct_consideration(hauler_uncert) = $8,000 on 2026-06-01 attested by hauler_uncert
+event swct_inter_collector_transfer(hauler_uncert) on 2026-06-01 attested by hauler_uncert
+expect wa_solid_waste_collection_tax(hauler_uncert) = $288
+
+# ---- Collector personal liability (RCW 82.18.030)
+
+event swct_consideration(unbilled) = $2,500 on 2026-06-01 attested by unbilled
+event swct_collector_failed_bill_or_notify(unbilled) on 2026-06-01 attested by unbilled
+expect wa_solid_waste_collection_tax(unbilled) = $90
+expect swct_collector_personal_liability(unbilled) = $90
+
+# ---- Historical fund deposit splits (RCW 82.18.040(1))
+
+# FY 2017 (2016-10-01): 50% general fund, 50% education legacy trust account
+event swct_consideration(fy2017) = $1,000 on 2016-10-01 attested by fy2017
+event swct_state_receipt_date(fy2017) = 2016-10-01 on 2016-10-01 attested by fy2017
+expect swct_deposit_general_fund(fy2017) = $18
+expect swct_deposit_education_legacy(fy2017) = $18
+expect swct_deposit_public_works(fy2017) = $0
+
+# FY 2022 (2022-03-01): 100% education legacy trust account
+event swct_consideration(fy2022) = $1,000 on 2022-03-01 attested by fy2022
+event swct_state_receipt_date(fy2022) = 2022-03-01 on 2022-03-01 attested by fy2022
+expect swct_deposit_education_legacy(fy2022) = $36
+expect swct_deposit_public_works(fy2022) = $0

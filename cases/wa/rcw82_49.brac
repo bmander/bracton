@@ -1,0 +1,83 @@
+case rcw82_49 "Chapter 82.49 RCW: Washington watercraft excise tax"
+# Hand-worked cases from chapter 82.49 RCW (2026 edition).
+
+use rules.wa.rcw82_49
+
+# ---- Standard recreational boat with DOR depreciation schedule (RCW 82.49.010, 82.49.030, 82.49.040)
+
+# 28-foot cruiser purchased for $100,000, 80% DOR depreciation -> $80,000 FMV
+# Tax = 0.5% * $80,000 = $400; 25% derelict vessel account ($100), 75% general fund ($300)
+event vessel_length_feet(cruiser) = 28 on 2026-06-01 attested by cruiser
+event vessel_purchase_price(cruiser) = $100,000 on 2026-06-01 attested by cruiser
+event vessel_depreciation_pct(cruiser) = 80% on 2026-06-01 attested by cruiser
+expect vessel_fair_market_value(cruiser) = $80,000
+expect wa_watercraft_excise_tax(cruiser) = $400
+expect vessel_derelict_account_deposit(cruiser) = $100
+expect vessel_general_fund_deposit(cruiser) = $300
+
+# ---- $5 minimum annual tax (RCW 82.49.010(1))
+
+# 17-foot aging sailboat with $600 depreciated value -> 0.5% = $3 -> $5 minimum
+event vessel_length_feet(old_skiff) = 17 on 2026-06-01 attested by old_skiff
+event vessel_purchase_price(old_skiff) = $1,000 on 2026-06-01 attested by old_skiff
+event vessel_depreciation_pct(old_skiff) = 60% on 2026-06-01 attested by old_skiff
+expect wa_watercraft_excise_tax(old_skiff) = $5
+
+# ---- Vessels under 16 feet exempt (RCW 82.49.020(3))
+
+event vessel_length_feet(dinghy) = 15.5 on 2026-06-01 attested by dinghy
+event vessel_purchase_price(dinghy) = $20,000 on 2026-06-01 attested by dinghy
+expect wa_watercraft_excise_tax(dinghy) = $0
+
+# ---- Commercial fishing vessel exempt (RCW 82.49.020(2))
+
+event vessel_length_feet(trawler) = 42 on 2026-06-01 attested by trawler
+event vessel_exemption(trawler) = commercial_fishing on 2026-06-01 attested by trawler
+event vessel_purchase_price(trawler) = $500,000 on 2026-06-01 attested by trawler
+expect wa_watercraft_excise_tax(trawler) = $0
+
+# ---- Homemade vessel and DOR appraisal override (RCW 82.49.050(3)-(4))
+
+# Homemade 20-foot dory with $12,000 declared value -> 0.5% = $60
+event vessel_length_feet(dory) = 20 on 2026-06-01 attested by dory
+event vessel_homemade_declared_value(dory) = $12,000 on 2026-06-01 attested by dory
+expect wa_watercraft_excise_tax(dory) = $60
+
+# Gifted/understated 35-foot yacht: purchase price $50,000, DOR appraisal $240,000 -> 0.5% = $1,200
+event vessel_length_feet(yacht) = 35 on 2026-06-01 attested by yacht
+event vessel_purchase_price(yacht) = $50,000 on 2026-06-01 attested by yacht
+event vessel_dor_appraised_value(yacht) = $240,000 on 2026-06-01 attested by yacht
+expect vessel_fair_market_value(yacht) = $240,000
+expect wa_watercraft_excise_tax(yacht) = $1,200
+
+# ---- Refunds (RCW 82.49.065(2))
+
+# Overpayment refund: paid $500 on $80,000 vessel ($400 due) -> $100 refund
+event vessel_length_feet(overpaid) = 26 on 2026-06-01 attested by overpaid
+event vessel_purchase_price(overpaid) = $80,000 on 2026-06-01 attested by overpaid
+event vessel_tax_paid(overpaid) = $500 on 2026-06-01 attested by overpaid
+expect vessel_excise_tax_refund(overpaid) = $100
+
+# Full refund when entire registration fee is refunded
+event vessel_length_feet(cancelled) = 26 on 2026-06-01 attested by cancelled
+event vessel_purchase_price(cancelled) = $80,000 on 2026-06-01 attested by cancelled
+event vessel_tax_paid(cancelled) = $400 on 2026-06-01 attested by cancelled
+event vessel_registration_fee_refunded(cancelled) on 2026-06-05 attested by cancelled
+expect vessel_excise_tax_refund(cancelled) = $400
+
+# ---- Unregistered vessel penalties (RCW 82.49.080(1)): $100, $200, $400
+
+event vessel_length_feet(unreg1) = 24 on 2026-06-01 attested by unreg1
+event vessel_purchase_price(unreg1) = $40,000 on 2026-06-01 attested by unreg1
+event vessel_unregistered_violation_number(unreg1) = 1 on 2026-06-01 attested by unreg1
+expect vessel_unregistered_penalty(unreg1) = $100
+
+event vessel_length_feet(unreg2) = 24 on 2026-06-01 attested by unreg2
+event vessel_purchase_price(unreg2) = $40,000 on 2026-06-01 attested by unreg2
+event vessel_unregistered_violation_number(unreg2) = 2 on 2026-06-01 attested by unreg2
+expect vessel_unregistered_penalty(unreg2) = $200
+
+event vessel_length_feet(unreg4) = 24 on 2026-06-01 attested by unreg4
+event vessel_purchase_price(unreg4) = $40,000 on 2026-06-01 attested by unreg4
+event vessel_unregistered_violation_number(unreg4) = 4 on 2026-06-01 attested by unreg4
+expect vessel_unregistered_penalty(unreg4) = $400
