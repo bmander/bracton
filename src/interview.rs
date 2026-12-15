@@ -16,7 +16,7 @@
 //! any answer. What is counted is followed down the rules. A premise whose open arguments are not
 //! what is counted is asked once.
 
-use crate::engine::{Env, EvalErr, Ground, Model, Step, IN, UNDECIDED};
+use crate::engine::{Context, Env, EvalErr, Ground, Model, Step, IN, UNDECIDED};
 use crate::lang::*;
 use crate::values::{compare, show, Tri, Value};
 use indexmap::IndexMap;
@@ -156,6 +156,9 @@ impl<'m> Interview<'m> {
         let mut rules: HashMap<Rc<str>, Vec<usize>> = HashMap::new();
         let mut disappliers: HashMap<Rc<str>, Vec<usize>> = HashMap::new();
         for (i, r) in program.rules.iter().enumerate() {
+            if model.without.excludes(r) {
+                continue;
+            }
             if r.head.is_some() {
                 rules.entry(r.key.pred.clone()).or_default().push(i);
             } else {
@@ -251,7 +254,7 @@ impl<'m> Interview<'m> {
     /// A fact that could yet be stated: one the person is asked, not answered no, and not the
     /// question left blank.
     fn open(&self, pred: &Rc<str>, pattern: &Pattern, without: &Question) -> bool {
-        self.asked_of_person(pred)
+        !self.model.without.predicates.contains(pred) && self.asked_of_person(pred)
             && !self.denied.iter().any(|(p, d)| p == pred && covers(d, pattern))
             && !(&without.pred == pred && covers(&without.pattern, pattern))
     }
@@ -266,6 +269,16 @@ impl<'m> Interview<'m> {
             return true;
         }
         match &body[i] {
+            Premise::Scoped(lit, scope) => {
+                let mut step = Step::new(env.clone());
+                let Ok(context) = Context::resolve(&lit.pred, scope, |e| self.model.eval(e, &mut step)) else {
+                    return self.could_walk(rule, i + 1, env, without, memo, depth);
+                };
+                let pattern = self.pattern(&lit.args, &env);
+                let mut inner = Interview::new(self.model.child(Rc::new(context)), self.denied.clone());
+                inner.could(&lit.pred, &pattern, without, &mut HashMap::new(), depth + 1)
+                    && self.could_walk(rule, i + 1, env, without, memo, depth)
+            }
             Premise::Atom(lit) => {
                 if let Ok(hits) = self.model.lookup(lit, &env) {
                     let open: Vec<Env> = hits.into_iter()
@@ -384,8 +397,9 @@ impl<'m> Interview<'m> {
         }
         if pattern.iter().all(|v| v.is_some()) {
             let args: Vec<Value> = pattern.iter().map(|v| v.clone().unwrap()).collect();
-            if self.model.ruled_out(pred, &args) {
-                self.memo.insert(key, vec![]); // it cannot be so: nothing to ask
+            if (!self.model.bindings.is_empty() && self.model.bindings.contains_key(&(pred.clone(), args.clone().into())))
+                || self.model.ruled_out(pred, &args) {
+                self.memo.insert(key, vec![]); // already assumed or ruled out
                 return Ok(vec![]);
             }
         }
@@ -431,7 +445,7 @@ impl<'m> Interview<'m> {
     }
 
     fn fact(&mut self, pred: &Rc<str>, pattern: &Pattern, every: bool) -> Result<Vec<Question>, EvalErr> {
-        if !self.asked_of_person(pred) {
+        if self.model.without.predicates.contains(pred) || !self.asked_of_person(pred) {
             return Ok(vec![]); // as the record has it
         }
         if self.denied.iter().any(|(p, d)| p == pred && covers(d, pattern)) {
@@ -524,6 +538,33 @@ impl<'m> Interview<'m> {
             return Ok(());
         }
         match &body[i] {
+            Premise::Scoped(lit, scope) => {
+                for b in scope.assuming.iter().chain([lit]) {
+                    for x in b.args.iter().chain([&b.value]) {
+                        for (atom, aggregated) in reads(x) {
+                            let asked = self.needs(&atom, &env, visiting, counted, aggregated)?;
+                            if self.ask(asked, found, rule, i, &env) {
+                                return Ok(());
+                            }
+                        }
+                    }
+                }
+                let mut step = Step::new(env.clone());
+                let Ok(context) = Context::resolve(&lit.pred, scope, |e| self.model.eval(e, &mut step)) else {
+                    return Ok(());
+                };
+                let mut inner = Interview::new(self.model.child(Rc::new(context)), self.denied.clone());
+                let asked = inner.needs(lit, &env, &HashSet::new(), counted, false)?;
+                if self.ask(asked, found, rule, i, &env) {
+                    return Ok(());
+                }
+                for (next, failed) in self.model.scoped_steps(lit, scope, Step::new(env))?.into_iter().take(BRANCHES) {
+                    if failed.is_none() {
+                        self.walk(rule, i + 1, next.env, found, visiting, counted)?;
+                    }
+                }
+                Ok(())
+            }
             Premise::Atom(lit) => {
                 for expr in lit.args.iter().chain([&lit.value]) {
                     for (atom, aggregated) in reads(expr) {

@@ -937,6 +937,8 @@ fn premises_held(model: &mut Model, rule: usize, env: &Env, upto: usize) -> Vec<
                 Err(_) => false,
             },
             lang::Premise::Cond(c) => matches!(model.condition(c, &mut Step::new(env.clone())), Ok(Tri::True)),
+            lang::Premise::Scoped(a, scope) => model.scoped_steps(a, scope, Step::new(env.clone()))
+                .is_ok_and(|steps| steps.iter().any(|(s, fail)| fail.is_none() && s.issues.is_empty())),
             lang::Premise::Judged(..) => false,
         };
         if holds {

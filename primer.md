@@ -1333,6 +1333,8 @@ and then holds for any value of it.
 | `p(X, Y) = V` | there is such an atom; unbound variables are bound, once for each match |
 | `p(X, Y)` | the atom holds (its value is yes); for a predicate with values, it has a value |
 | `p(X, _) = _` | there is such an atom, whatever its value |
+| `p(X) = V without "label"` | the value is V when that rule is suspended |
+| `p(X) = V assuming q(X) = 0` | the value is V with that one key of q set to zero |
 | `not p(X)` | there is none |
 | `not p(X, Z) where Z < D` | there is none for which the conditions hold |
 | `judged j(X)`, `judged not j(X)` | the judgment was answered yes, no |
@@ -1356,10 +1358,46 @@ read in any expression, as `rate(Y)`, with all its arguments: in a condition, a 
 arguments (including `not` and `judged`), a conclusion's value, or its due date. In a condition, a
 comparison that reads a term with no value is false; in a premise's arguments or a conclusion's
 value, the rule does not fire. A line of the form `p(...) = VALUE` is a premise that reads `p`,
-and binds `VALUE` if it is a new variable; anything more on the line makes it a condition.
+and binds `VALUE` if it is a new variable. It may end with `without` or `assuming` clauses.
 
 Premises are read top to bottom; a variable must be bound before it is used anywhere but as a
 bare argument or value of an atom (or on the left of `V = EXPR` / `V = one of (...)`).
+
+### Reading a term under different assumptions
+
+Section 62(b)(1)(C) tests a performing artist's income before allowing the deduction. The
+premise below uses the ordinary calculation of adjusted gross income, suspending just the rule
+that allows those expenses.
+
+```bracton
+adjusted_gross_income(T, Y) = Income without "62(a)(2)(B)"
+```
+
+Quote a rule label, using `"ruleset/label"` for a rule in another file. An unquoted predicate
+name suspends all its rules and recorded values. Its declaration still applies, including any
+`otherwise` value. A sum of the suspended rows has nothing to add.
+
+Use `assuming` to give one key a value for this calculation. For example, Washington's test
+for qualified family-owned business interests needs the estate before the business deduction
+and with the applicable exclusion set to zero.
+
+```bracton
+wa_taxable_estate(E) = Base without wa_estate_qfobi_deduction assuming wa_estate_exclusion(E) = $0
+```
+
+- Add these clauses to a positive atom under a rule's `when`. They apply to that read and
+  everything it depends on. The next premise sees the original rules and record.
+- Give the arguments and value of each assumption using literals or expressions whose
+  variables are already bound. They are evaluated in the enclosing scope. For a yes-or-no
+  fact or judgment, `assuming elected(T)` means yes and `assuming elected(T) = no` means no.
+- An assumption replaces the value of a declared fact, stub, term or judgment at that key,
+  leaving other keys alone. Terms declared `over` and tables of ranges cannot be overridden
+  by key. Clauses can be repeated. The last binding of a key wins. Nested reads inherit
+  the enclosing changes and can supply their own.
+- The proof shows the changes above the calculation they govern. The auditor checks the
+  changes against the rule and checks the calculation in that scope. A rule can read a
+  result that ordinarily depends on it if the exclusions break the cycle. A binding for one
+  key alone cannot break a dependency between whole predicates.
 
 ## Contradictions
 
@@ -1508,8 +1546,8 @@ kind or period; repeatable).
   fills in something other than a section, a path or a part;
 - rules that override each other in a circle;
 - a circular definition: a predicate that depends, through other rules, on itself, except terms
-  declared `over` an argument, as described under Declarations. Some tax law is deliberately
-  circular within a single year; it cannot be written here yet;
+  declared `over` an argument, as described under Declarations. In a scoped read the check
+  follows only the rules still in effect after applying `without`;
 - a rule for a term declared `over` an argument that reads that term, or one worked out with it,
   before binding the argument;
 - a term worked out for the arguments it is read with, or a term's value in an expression, read

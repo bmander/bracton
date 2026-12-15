@@ -152,10 +152,34 @@ impl Atom {
     }
 }
 
+/// A scoped read suspends labels or whole predicates, and can replace individual keys.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Exclusions {
+    pub rules: BTreeSet<Rc<str>>,
+    pub predicates: BTreeSet<Rc<str>>,
+}
+
+impl Exclusions {
+    pub fn excludes(&self, rule: &Rule) -> bool {
+        self.rules.contains(&rule.label) || self.predicates.contains(&rule.key.pred)
+    }
+
+    pub fn including(&self, other: &Self) -> Self {
+        Self { rules: &self.rules | &other.rules, predicates: &self.predicates | &other.predicates }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Scope<T> {
+    pub without: Exclusions,
+    pub assuming: Vec<T>,
+}
+
 /// A premise of a rule.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Premise {
     Atom(Atom),
+    Scoped(Atom, Box<Scope<Atom>>),
     /// not p(...) [where condition]: with conditions, unbound variables are the negation's own.
     Not(Atom, Vec<Expr>),
     Judged(Atom, bool),
@@ -522,6 +546,7 @@ pub struct Program {
     pub assumptions: Vec<Event>,
     pub contradictions: Vec<Contradiction>,
     pub order: Vec<Rc<str>>,
+    pub scopes: HashMap<(Rc<str>, Exclusions), ScopePlan>,
     pub groups: IndexMap<Rc<str>, Vec<Rc<str>>>,
     pub demand: BTreeSet<Rc<str>>,
     pub hybrid: BTreeSet<Rc<str>>,
@@ -700,7 +725,7 @@ pub const RESERVED: &[&str] = &[
     "overrides", "disapplies", "waivable", "from", "until", "at", "due", "for", "where", "and", "not", "judged",
     "sum", "of", "unencoded", "yes", "no", "attested", "by", "or", "via", "on", "is", "because", "within", "asks",
     "between", "answered", "open", "to", "settled", "stub", "assume", "contradiction", "exclusive", "events",
-    "document",
+    "document", "without", "assuming",
 ];
 
 pub fn reserved(word: &str) -> bool {
@@ -1378,7 +1403,22 @@ pub fn parse_literal(t: &mut Tokens) -> LResult<Premise> {
         && function_arity(t.peek_text()).is_none() {
         let start = t.pos;
         let atom = parse_valued_atom(t)?;
-        if t.peek_kind() != "end" {
+        if t.at(&["without", "assuming"]) {
+            let mut scope = Scope { without: Exclusions::default(), assuming: vec![] };
+            while t.at(&["without", "assuming"]) {
+                if t.accept("assuming") {
+                    scope.assuming.push(parse_valued_atom(t)?);
+                } else {
+                    t.expect("without")?;
+                    if t.peek_kind() == "str" {
+                        scope.without.rules.insert(names::normal(&parse_string(t)?).into());
+                    } else {
+                        scope.without.predicates.insert(t.expect_kind("name")?.into());
+                    }
+                }
+            }
+            Premise::Scoped(atom, Box::new(scope))
+        } else if t.peek_kind() != "end" {
             // not an atom after all: a condition that reads a term
             t.pos = start;
             Premise::Cond(parse_condition(t)?)
@@ -2368,7 +2408,11 @@ fn parse_rule(block: &[Line], index: usize, program: &mut Program) -> LResult<()
             if line.indent <= under {
                 return Err(LangError::at(&line.where_, "a condition is indented under `when`"));
             }
-            body.push(parse_literal(&mut Tokens::new(&line.text, &line.where_, false)?)?);
+            let mut lit = parse_literal(&mut Tokens::new(&line.text, &line.where_, false)?)?;
+            if let Premise::Scoped(_, scope) = &mut lit {
+                scope.without.rules = scope.without.rules.iter().map(|l| qualify(l, source)).collect();
+            }
+            body.push(lit);
             conditions += 1;
         } else if kw == "when" {
             if !rest(&line.text).is_empty() {
@@ -2484,6 +2528,9 @@ fn parse_contradiction(block: &[Line], index: usize, program: &mut Program) -> L
             return Err(LangError::at(&line.where_, "a premise is indented under `when`"));
         }
         let lit = parse_literal(&mut Tokens::new(&line.text, &line.where_, false)?)?;
+        if let Premise::Scoped(..) = lit {
+            return Err(LangError::at(&line.where_, "a contradiction must refer to the actual premises"));
+        }
         if let Premise::Not(..) = lit {
             return Err(LangError::at(&line.where_, format!("contradiction {} rests on what is not so: a \
                 contradiction is of what is so, and `not` would make one of what nobody has said yet", label)));
