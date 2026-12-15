@@ -821,5 +821,110 @@
       {"pred": "ren_status_2028", "pattern": ["you", "2028"], "shown": "ren_status_2028(you, 2028)"},
       {"pred": "ren_county_local_tax_authorized", "pattern": ["you", "2028"], "shown": "ren_county_local_tax_authorized(you, 2028)"}
     ]
+  },
+  {
+    "name": "wa-911-voip-pbx-2026",
+    "label": "100 interconnected VoIP lines capped at 25 outward channels — $0.25 state + $0.70 county (2026)",
+    "status": "911 excise tax (RCW 82.14B)",
+    "tax": "$23.75",
+    "goal": {"pred": "wa_911_excise_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "e911_date", "args": ["you"], "value": "2026-06-01", "stub": false, "shown": "e911_date(you)"},
+      {"pred": "e911_kind", "args": ["you"], "value": "interconnected_voip", "stub": false, "shown": "e911_kind(you)"},
+      {"pred": "e911_count", "args": ["you"], "value": "100", "stub": false, "shown": "e911_count(you)"},
+      {"pred": "e911_voip_outward_cap", "args": ["you"], "value": "25", "stub": false, "shown": "e911_voip_outward_cap(you)"}
+    ],
+    "denied": [
+      {"pred": "e911_outside_wa", "pattern": ["you"], "shown": "e911_outside_wa(you)"},
+      {"pred": "e911_constitutionally_immune", "pattern": ["you"], "shown": "e911_constitutionally_immune(you)"},
+      {"pred": "e911_bad_debt_state_tax", "pattern": ["you"], "shown": "e911_bad_debt_state_tax(you)"},
+      {"pred": "e911_bad_debt_county_tax", "pattern": ["you"], "shown": "e911_bad_debt_county_tax(you)"}
+    ]
+  },
+  {
+    "name": "wa-cigarette-1000-packs-2026",
+    "label": "1,000 packs (20,000 cigarettes) with 1,000 stamps affixed — $3.025/pack less $6/1,000 comp (2026)",
+    "status": "cigarette tax (RCW 82.24)",
+    "tax": "$3,019",
+    "goal": {"pred": "wa_cigarette_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "cig_count", "args": ["you"], "value": "20000", "stub": false, "shown": "cig_count(you)"},
+      {"pred": "cig_stamps_affixed", "args": ["you"], "value": "1000", "stub": false, "shown": "cig_stamps_affixed(you)"}
+    ],
+    "denied": [
+      {"pred": "cig_exemption", "pattern": ["you"], "shown": "cig_exemption(you)"},
+      {"pred": "cig_roll_your_own", "pattern": ["you"], "shown": "cig_roll_your_own(you)"}
+    ]
+  },
+  {
+    "name": "wa-tobacco-moist-snuff-2026",
+    "label": "100 cans (1.2 oz each) of moist snuff — $2.526/can statutory unit rate (2026)",
+    "status": "tobacco products tax (RCW 82.26)",
+    "tax": "$252.60",
+    "goal": {"pred": "wa_tobacco_products_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "tob_product_kind", "args": ["you"], "value": "moist_snuff", "stub": false, "shown": "tob_product_kind(you)"},
+      {"pred": "tob_snuff_oz_per_unit", "args": ["you"], "value": "1.2", "stub": false, "shown": "tob_snuff_oz_per_unit(you)"},
+      {"pred": "tob_unit_count", "args": ["you"], "value": "100", "stub": false, "shown": "tob_unit_count(you)"}
+    ],
+    "denied": [
+      {"pred": "tob_exclusion", "pattern": ["you"], "shown": "tob_exclusion(you)"},
+      {"pred": "tob_credited_tax", "pattern": ["you"], "shown": "tob_credited_tax(you)"}
+    ]
+  },
+  {
+    "name": "wa-aircraft-fuel-nov2026",
+    "label": "200,000 gallons aircraft fuel — $0.25/gal effective Nov 1, 2026 (72% aeronautics / 28% SAF)",
+    "status": "aircraft fuel tax (RCW 82.42)",
+    "tax": "$50,000",
+    "goal": {"pred": "wa_aircraft_fuel_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "avfuel_date", "args": ["you"], "value": "2026-11-01", "stub": false, "shown": "avfuel_date(you)"},
+      {"pred": "avfuel_gallons", "args": ["you"], "value": "200000", "stub": false, "shown": "avfuel_gallons(you)"}
+    ],
+    "denied": [
+      {"pred": "avfuel_exemption", "pattern": ["you"], "shown": "avfuel_exemption(you)"}
+    ]
+  },
+  {
+    "name": "wa-timber-private-200k-2026",
+    "label": "$200,000 private timber stumpage — 4% county ($8k) + 1% state ($2k) (2026)",
+    "status": "timber excise tax (RCW 84.33)",
+    "tax": "$10,000",
+    "goal": {"pred": "wa_timber_excise_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "timber_harvest_year", "args": ["you"], "value": "2026", "stub": false, "shown": "timber_harvest_year(you)"},
+      {"pred": "timber_land_kind", "args": ["you"], "value": "private_land", "stub": false, "shown": "timber_land_kind(you)"},
+      {"pred": "timber_stumpage_value", "args": ["you"], "value": "$200,000", "stub": false, "shown": "timber_stumpage_value(you)"}
+    ],
+    "denied": [
+      {"pred": "timber_exemption", "pattern": ["you"], "shown": "timber_exemption(you)"},
+      {"pred": "timber_aquatic_resources_qualified", "pattern": ["you"], "shown": "timber_aquatic_resources_qualified(you)"},
+      {"pred": "timber_tribal_agreement_tax", "pattern": ["you"], "shown": "timber_tribal_agreement_tax(you)"}
+    ]
+  },
+  {
+    "name": "wa-senior-prop-deferral-2027",
+    "label": "Senior (age 60), $500k home, $100k mortgage — $6,000 tax + $1,500 special assessment deferred (2027)",
+    "status": "property tax deferral (RCW 84.38)",
+    "tax": "$7,500",
+    "goal": {"pred": "wa_property_tax_deferral", "args": ["you", "2027"]},
+    "facts": [
+      {"pred": "prop_ex_owns_residence", "args": ["you", "2027"], "value": null, "stub": false, "shown": "prop_ex_owns_residence(you, 2027)"},
+      {"pred": "prop_ex_months_occupied", "args": ["you", "2027"], "value": "12", "stub": false, "shown": "prop_ex_months_occupied(you, 2027)"},
+      {"pred": "prop_ex_birth_date", "args": ["you"], "value": "1967-08-15", "stub": false, "shown": "prop_ex_birth_date(you)"},
+      {"pred": "prop_ex_federal_agi", "args": ["you", "2027"], "value": "$90,000", "stub": false, "shown": "prop_ex_federal_agi(you, 2027)"},
+      {"pred": "prop_ex_county_median_income", "args": ["you", "2027"], "value": "$120,000", "stub": false, "shown": "prop_ex_county_median_income(you, 2027)"},
+      {"pred": "prop_ex_current_assessed_value", "args": ["you", "2027"], "value": "$500,000", "stub": false, "shown": "prop_ex_current_assessed_value(you, 2027)"},
+      {"pred": "defer_existing_liens", "args": ["you", "2027"], "value": "$100,000", "stub": false, "shown": "defer_existing_liens(you, 2027)"},
+      {"pred": "defer_real_property_taxes", "args": ["you", "2027"], "value": "$6,000", "stub": false, "shown": "defer_real_property_taxes(you, 2027)"},
+      {"pred": "defer_special_assessments", "args": ["you", "2027"], "value": "$1,500", "stub": false, "shown": "defer_special_assessments(you, 2027)"}
+    ],
+    "denied": [
+      {"pred": "defer_disqualified_ownership", "pattern": ["you", "2027"], "shown": "defer_disqualified_ownership(you, 2027)"},
+      {"pred": "defer_ceased_residing_before_dec15", "pattern": ["you", "2027"], "shown": "defer_ceased_residing_before_dec15(you, 2027)"},
+      {"pred": "prop_ex_avg_monthly_cdi_after_change", "pattern": ["you", "2027"], "shown": "prop_ex_avg_monthly_cdi_after_change(you, 2027)"},
+      {"pred": "prop_ex_has_spouse", "pattern": ["you", "2027"], "shown": "prop_ex_has_spouse(you, 2027)"}
+    ]
   }
 ]

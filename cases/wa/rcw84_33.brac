@@ -1,0 +1,74 @@
+case rcw84_33 "Chapter 84.33 RCW: Washington timber excise tax"
+# Hand-worked cases from chapter 84.33 RCW (2026 edition).
+
+use rules.wa.rcw84_33
+
+# ---- Standard private timber harvest: $200,000 stumpage -> 5% total ($10,000): 4% county ($8,000) + 1% state ($2,000)
+
+event timber_harvest_year(priv26) = 2026 on 2026-06-30 attested by priv26
+event timber_land_kind(priv26) = private_land on 2026-06-30 attested by priv26
+event timber_stumpage_value(priv26) = $200,000 on 2026-06-30 attested by priv26
+expect wa_timber_county_tax(priv26) = $8,000
+expect wa_timber_state_tax(priv26) = $2,000
+expect wa_timber_excise_tax(priv26) = $10,000
+
+# ---- Public timber harvest in 2010 (county phase-in 2.7% vs state 2.3%): $100,000 stumpage
+
+event timber_harvest_year(pub10) = 2010 on 2010-06-30 attested by pub10
+event timber_land_kind(pub10) = public_land on 2010-06-30 attested by pub10
+event timber_stumpage_value(pub10) = $100,000 on 2010-06-30 attested by pub10
+expect wa_timber_county_tax(pub10) = $2,700
+expect wa_timber_state_tax(pub10) = $2,300
+expect wa_timber_excise_tax(pub10) = $5,000
+
+# ---- Small harvester post-harvest sale without documented costs (25% default deduction)
+# 500,000 board feet (<= 2M), $80,000 gross -> $60,000 taxable -> 5% = $3,000 ($2,400 county + $600 state)
+# With enhanced aquatic resources credit (16% of chapter tax = $480) -> state $120, total $2,520
+
+event timber_harvest_year(small_aq) = 2026 on 2026-06-30 attested by small_aq
+event timber_land_kind(small_aq) = private_land on 2026-06-30 attested by small_aq
+event timber_valuation_method(small_aq) = small_harvester_post_harvest on 2026-06-30 attested by small_aq
+event timber_annual_board_feet(small_aq) = 500,000 on 2026-06-30 attested by small_aq
+event timber_small_gross_receipts(small_aq) = $80,000 on 2026-06-30 attested by small_aq
+event timber_aquatic_resources_qualified(small_aq) on 2026-06-30 attested by small_aq
+event timber_aquatic_federal_compensation(small_aq) = $1,000 on 2026-06-30 attested by small_aq
+expect timber_taxable_value(small_aq) = $60,000
+expect timber_aquatic_credit(small_aq) = $480
+expect wa_timber_county_tax(small_aq) = $2,400
+expect wa_timber_state_tax(small_aq) = $120
+expect wa_timber_excise_tax(small_aq) = $2,520
+
+# ---- Standard harvester enhanced aquatic credit (0.8% = $1,600) reduced by $600 federal compensation = $1,000
+
+event timber_harvest_year(std_aq) = 2026 on 2026-06-30 attested by std_aq
+event timber_land_kind(std_aq) = private_land on 2026-06-30 attested by std_aq
+event timber_stumpage_value(std_aq) = $200,000 on 2026-06-30 attested by std_aq
+event timber_aquatic_resources_qualified(std_aq) on 2026-06-30 attested by std_aq
+event timber_aquatic_federal_compensation(std_aq) = $600 on 2026-06-30 attested by std_aq
+expect timber_aquatic_credit(std_aq) = $1,000
+expect wa_timber_state_tax(std_aq) = $1,000
+expect wa_timber_excise_tax(std_aq) = $9,000
+
+# ---- Quarterly $50 de minimis excuse (RCW 84.33.086(3)): $900 stumpage -> $45 (< $50) -> $0 payable
+
+event timber_harvest_year(tiny) = 2026 on 2026-06-30 attested by tiny
+event timber_land_kind(tiny) = private_land on 2026-06-30 attested by tiny
+event timber_stumpage_value(tiny) = $900 on 2026-06-30 attested by tiny
+expect timber_tax_before_de_minimis(tiny) = $45
+expect wa_timber_excise_tax(tiny) = $0
+
+# ---- Exemptions: Christmas trees & nonprofit youth program -> $0
+
+event timber_harvest_year(xmas) = 2026 on 2026-12-15 attested by xmas
+event timber_land_kind(xmas) = private_land on 2026-12-15 attested by xmas
+event timber_stumpage_value(xmas) = $50,000 on 2026-12-15 attested by xmas
+event timber_exemption(xmas) = christmas_trees on 2026-12-15 attested by xmas
+expect wa_timber_excise_tax(xmas) = $0
+
+# ---- Designated forestland removal compensating tax (RCW 84.33.140(11)): capped at 9 years
+# ($3,500 new tax - $500 forestland tax) * min(9, 12) = $3,000 * 9 = $27,000
+
+event timber_forestland_prior_tax(removed) = $500 on 2026-06-01 attested by removed
+event timber_forestland_new_assessed_tax(removed) = $3,500 on 2026-06-01 attested by removed
+event timber_forestland_years_designated(removed) = 12 on 2026-06-01 attested by removed
+expect timber_forestland_compensating_tax(removed) = $27,000

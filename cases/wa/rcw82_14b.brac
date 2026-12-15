@@ -1,0 +1,87 @@
+case rcw82_14b "Chapter 82.14B RCW: Washington state and county 911 excise taxes"
+# Hand-worked cases from chapter 82.14B RCW (2026 edition).
+
+use rules.wa.rcw82_14b
+
+# ---- Radio access lines (10 lines, default $0.25 state + $0.70 county = $0.95/line -> $9.50)
+
+event e911_date(cell) = 2026-06-01 on 2026-06-01 attested by cell
+event e911_kind(cell) = radio_access_line on 2026-06-01 attested by cell
+event e911_count(cell) = 10 on 2026-06-01 attested by cell
+expect wa_911_state_tax(cell) = $2.50
+expect wa_911_county_tax(cell) = $7.00
+expect wa_911_excise_tax(cell) = $9.50
+
+# ---- Interconnected VoIP PBX: 100 lines capped at 25 simultaneous outward channels
+# State $0.25 * 25 = $6.25; County $0.70 * 25 = $17.50 -> $23.75; 2% DOR admin fee ($0.35) -> $17.15 county dist
+
+event e911_date(pbx) = 2026-06-01 on 2026-06-01 attested by pbx
+event e911_kind(pbx) = interconnected_voip on 2026-06-01 attested by pbx
+event e911_count(pbx) = 100 on 2026-06-01 attested by pbx
+event e911_voip_outward_cap(pbx) = 25 on 2026-06-01 attested by pbx
+event e911_dor_admin_fee_rate(pbx) = 2% on 2026-06-01 attested by pbx
+expect e911_taxable_units(pbx) = 25
+expect wa_911_state_tax(pbx) = $6.25
+expect wa_911_county_tax(pbx) = $17.50
+expect wa_911_excise_tax(pbx) = $23.75
+expect e911_dor_admin_fee(pbx) = $0.35
+expect e911_county_account_distribution(pbx) = $17.15
+
+# ---- County ordinance exceeding $0.70 cap (RCW 82.14B.065(2)): void only as to excess ($0.85 -> $0.70)
+
+event e911_date(overcap) = 2026-06-01 on 2026-06-01 attested by overcap
+event e911_kind(overcap) = switched_access_line on 2026-06-01 attested by overcap
+event e911_count(overcap) = 10 on 2026-06-01 attested by overcap
+event e911_county_ordinance_rate(overcap) = $0.85 on 2026-06-01 attested by overcap
+expect e911_county_rate(overcap) = $0.70
+expect wa_911_county_tax(overcap) = $7.00
+expect wa_911_excise_tax(overcap) = $9.50
+
+# ---- Bad debt credit (RCW 82.14B.150(2)) on switched access lines (not allowed for prepaid wireless)
+
+event e911_date(bad_debt) = 2026-06-01 on 2026-06-01 attested by bad_debt
+event e911_kind(bad_debt) = switched_access_line on 2026-06-01 attested by bad_debt
+event e911_count(bad_debt) = 100 on 2026-06-01 attested by bad_debt
+event e911_bad_debt_state_tax(bad_debt) = $5 on 2026-06-01 attested by bad_debt
+event e911_bad_debt_county_tax(bad_debt) = $14 on 2026-06-01 attested by bad_debt
+expect wa_911_state_tax(bad_debt) = $20
+expect wa_911_county_tax(bad_debt) = $56
+expect wa_911_excise_tax(bad_debt) = $76
+
+# ---- Prepaid wireless pre-July 2018 seller compensation ($0.05/tx) vs post-July 2018 ($0)
+
+event e911_date(pre18) = 2018-06-15 on 2018-06-15 attested by pre18
+event e911_kind(pre18) = prepaid_wireless_retail on 2018-06-15 attested by pre18
+event e911_count(pre18) = 20 on 2018-06-15 attested by pre18
+expect wa_911_excise_tax(pre18) = $19
+expect e911_prepaid_seller_compensation(pre18) = $1
+
+event e911_date(post18) = 2018-07-01 on 2018-07-01 attested by post18
+event e911_kind(post18) = prepaid_wireless_retail on 2018-07-01 attested by post18
+event e911_count(post18) = 20 on 2018-07-01 attested by post18
+expect wa_911_excise_tax(post18) = $19
+expect e911_prepaid_seller_compensation(post18) = $0
+
+# ---- Company personal liability and 10% direct collection penalty (RCW 82.14B.042(2), (4))
+
+event e911_date(unpaid) = 2026-06-01 on 2026-06-01 attested by unpaid
+event e911_kind(unpaid) = radio_access_line on 2026-06-01 attested by unpaid
+event e911_count(unpaid) = 100 on 2026-06-01 attested by unpaid
+event e911_company_failed_collect_or_remit(unpaid) on 2026-06-01 attested by unpaid
+event e911_dor_direct_collection(unpaid) on 2026-06-01 attested by unpaid
+expect e911_company_personal_liability(unpaid) = $95
+expect e911_direct_collection_penalty(unpaid) = $9.50
+
+# ---- Constitutional immunity and out-of-state place of primary use -> $0
+
+event e911_date(immune) = 2026-06-01 on 2026-06-01 attested by immune
+event e911_kind(immune) = radio_access_line on 2026-06-01 attested by immune
+event e911_count(immune) = 50 on 2026-06-01 attested by immune
+event e911_constitutionally_immune(immune) on 2026-06-01 attested by immune
+expect wa_911_excise_tax(immune) = $0
+
+event e911_date(out_state) = 2026-06-01 on 2026-06-01 attested by out_state
+event e911_kind(out_state) = radio_access_line on 2026-06-01 attested by out_state
+event e911_count(out_state) = 50 on 2026-06-01 attested by out_state
+event e911_outside_wa(out_state) on 2026-06-01 attested by out_state
+expect wa_911_excise_tax(out_state) = $0

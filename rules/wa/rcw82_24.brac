@@ -1,0 +1,251 @@
+public rcw82_24 "Washington cigarette tax: chapter 82.24 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.24 RCW, the Washington excise tax on cigarettes (including roll-your-own cigarettes
+# made on commercial cigarette-making machines), as printed in the 2026 Revised Code of Washington
+# (Title 82, pages 818 to 845).
+#
+# Parameterization: Batch is a lot, shipment, or sale of cigarettes (or roll-your-own cigarettes)
+# sold, used, consumed, handled, possessed, or distributed in Washington.
+#
+# What is decided:
+#   - statutory per-cigarette tax rates (82.24.020(1), 82.24.026):
+#     * base cigarette tax (82.24.020(1)): $0.12125 (12.125 cents) per cigarette;
+#     * additional cigarette tax (82.24.026): $0.03 (3 cents) per cigarette, deposited into the
+#       state general fund;
+#     * combined statutory rate: $0.15125 (15.125 cents) per cigarette ($3.025 per 20-cigarette
+#       pack); applies equally to roll-your-own cigarettes produced on commercial machines
+#       (82.24.010(2), (10), 82.24.030(6));
+#   - wholesaler optional tax absorption limit (82.24.020(2)): up to $0.0005 (0.05 cents) per
+#     cigarette;
+#   - statutory exemptions and exceptions (82.24.020(4)-(5), 82.24.040(2)(b), 82.24.290,
+#     82.24.295(1), 82.24.300, 82.24.302, 82.24.900):
+#     * enrolled tribal member purchasing from an Indian tribal organization under the member's
+#       tribe's jurisdiction for personal use;
+#     * Indian retailer operating under a state-tribal cigarette tax contract (RCW 43.06.455);
+#     * Puyallup Tribe cigarette tax agreement (RCW 43.06.465);
+#     * Yakama Nation cigarette tax agreement (RCW 43.06.466);
+#     * sales to U.S. military exchanges/commissaries/ships' stores, Veterans Administration, or
+#       authorized purchasers from them;
+#     * bonded wholesaler unstamped stock set aside for out-of-state or foreign sales;
+#     * activities constitutionally immune under state or federal law;
+#   - stamp affixing compensation (82.24.295(2)-(3)):
+#     * $6.00 per 1,000 stamps ($0.006 per stamp) purchased or affixed by wholesalers/retailers;
+#     * additional $0.05 (5 cents) per roll-your-own cigarette to offset chapter 82.26 RCW tax;
+#   - stamp redemption refund (82.24.210): refund of stamps affixed to damaged/returned/exported/
+#     directory-removed packages or unused stamps, less the $6 per 1,000 affixing discount;
+#   - remedial penalty for unstamped cigarettes (82.24.120(1), 82.24.180(2)): greater of $10 per
+#     unstamped package (or $10 per 20 roll-your-own cigarettes) or $250.
+#
+# Not encoded: five-year recordkeeping and monthly drop-shipment reporting (82.24.090), federal
+# labeling restrictions (82.24.035), criminal felony/misdemeanor offenses and counterfeit cigarette
+# fines (82.24.100, 82.24.110, 82.24.570), contraband seizure and forfeiture procedures (82.24.130
+# through 82.24.190), advance transportation notices (82.24.250), and wholesaler/retailer licensing
+# fees and suspension procedures (82.24.500 through 82.24.550).
+
+document RCW 82.24
+
+types Batch: party, Amount: USD, Count: number,
+    CigaretteExemptionKind: one of (
+        :enrolled_tribal_member "enrolled tribal member purchasing from an Indian tribal organization under the member's tribe's jurisdiction for personal use" cites 82.24.020(4),
+        :tribal_compact "sale, use, possession, or distribution by an Indian retailer under a cigarette tax contract (RCW 43.06.455)" cites 82.24.020(5) cites 82.24.295(1),
+        :puyallup_agreement "sale, use, possession, or distribution by an Indian retailer under the Puyallup Tribe agreement (RCW 43.06.465)" cites 82.24.300,
+        :yakama_agreement "sale, use, possession, or distribution by a tribal retailer under the Yakama Nation agreement (RCW 43.06.466)" cites 82.24.302,
+        :federal_instrumentality "sale to U.S. military exchanges, commissaries, ships' stores, Veterans Administration, or authorized purchasers" cites 82.24.290,
+        :out_of_state_export "bonded wholesaler unstamped stock set aside for sales to persons in another state or foreign country" cites 82.24.040(2)(b),
+        :constitutionally_immune "activity the state is prohibited from taxing under the state or federal Constitution or federal law" cites 82.24.900
+    )
+
+# ---- what the wholesaler, retailer, or taxpayer states
+
+fact cig_count(Batch) = Count
+    "total number of cigarettes (or roll-your-own cigarette tubes/papers) in the batch"
+    cites 82.24.020(1)
+    cites 82.24.030(6)
+    asks "How many cigarettes (or roll-your-own cigarette tubes/papers) are in {Batch}?"
+    attested by Batch
+fact cig_roll_your_own(Batch)
+    "the cigarettes are roll-your-own cigarettes produced on a commercial cigarette-making machine"
+    cites 82.24.010(10)
+    cites 82.24.030(6)
+    cites 82.24.295(3)
+    asks "Are the cigarettes in {Batch} roll-your-own cigarettes produced on a commercial cigarette-making machine?" or "No"
+    attested by Batch
+fact cig_stamps_affixed(Batch) = Count
+    "number of cigarette tax stamps purchased or affixed for the batch (typically 1 per 20-cigarette pack)"
+    cites 82.24.030(2)
+    cites 82.24.295(2)
+    asks "How many cigarette tax stamps were purchased or affixed for {Batch}?" or "0"
+    attested by Batch
+    otherwise 0
+fact cig_exemption(Batch) = CigaretteExemptionKind
+    "statutory exemption or tribal compact exception under chapter 82.24 RCW"
+    cites 82.24.290
+    cites 82.24.295(1)
+    asks "Does a statutory exemption or tribal tax agreement apply to {Batch}?" or "No"
+    attested by Batch
+fact cig_redeemed_stamps(Batch) = Count
+    "number of tax stamps redeemed for refund (unused stamps, or stamps on damaged, returned, exported, or directory-removed packs)"
+    cites 82.24.210
+    asks "How many tax stamps in {Batch} are being redeemed for refund under RCW 82.24.210?" or "0"
+    attested by Batch
+    otherwise 0
+fact cig_cigarettes_per_stamp(Batch) = Count
+    "number of cigarettes represented by each stamp (standard pack is 20 cigarettes)"
+    cites 82.24.030(6)
+    cites 82.24.210
+    asks "How many cigarettes does each stamp in {Batch} cover?" or "20"
+    attested by Batch
+    otherwise 20
+fact cig_unstamped_packs(Batch) = Count
+    "number of unstamped packages (or 20-cigarette roll-your-own units) found in violation of stamping requirements"
+    cites 82.24.120(1)
+    asks "How many unstamped packages (or 20-unit roll-your-own lots) in {Batch} are subject to the RCW 82.24.120 remedial penalty?" or "0"
+    attested by Batch
+    otherwise 0
+
+# ---- what the chapter works out
+
+term cig_base_rate() = Amount
+    "base Washington cigarette tax rate per cigarette ($0.12125)"
+    cites 82.24.020(1)
+term cig_additional_rate() = Amount
+    "additional Washington cigarette tax rate per cigarette ($0.03)"
+    cites 82.24.026
+term cig_rate_per_cigarette() = Amount
+    "combined statutory Washington cigarette tax rate per cigarette ($0.15125, or $3.025 per 20-cigarette pack)"
+    cites 82.24.020(1)
+    cites 82.24.026
+term cig_base_tax(Batch) = Amount otherwise $0
+    "base cigarette tax under RCW 82.24.020(1) at 12.125 cents per cigarette"
+    cites 82.24.020(1)
+term cig_additional_tax(Batch) = Amount otherwise $0
+    "additional cigarette tax under RCW 82.24.026 at 3 cents per cigarette (general fund)"
+    cites 82.24.026
+term cig_gross_tax(Batch) = Amount otherwise $0
+    "gross combined cigarette tax before stamp-affixing compensation"
+    cites 82.24.020(1)
+    cites 82.24.026
+term cig_stamp_compensation(Batch) = Amount otherwise $0
+    "wholesaler/retailer stamp-affixing compensation ($6 per 1,000 stamps, plus $0.05/cigarette for roll-your-own)"
+    cites 82.24.295(2)
+    cites 82.24.295(3)
+term wa_cigarette_tax(Batch) = Amount otherwise $0
+    "net Washington cigarette tax payable under chapter 82.24 RCW after stamp-affixing compensation"
+    cites 82.24.020(1)
+    cites 82.24.026
+    cites 82.24.295(2)
+term cig_max_absorbable(Batch) = Amount otherwise $0
+    "maximum portion of cigarette tax a wholesaler may absorb without passing on ($0.0005 per cigarette)"
+    cites 82.24.020(2)
+term cig_stamp_redemption_refund(Batch) = Amount otherwise $0
+    "refund for redeemed cigarette stamps at face value less the $6 per 1,000 affixing discount"
+    cites 82.24.210
+term cig_unstamped_remedial_penalty(Batch) = Amount otherwise $0
+    "remedial penalty for unstamped cigarettes: greater of $10 per package (or per 20 RYO cigarettes) or $250"
+    cites 82.24.120(1)
+
+# ---- statutory rates (RCW 82.24.020(1), 82.24.026)
+
+rule 82.24.020(1)-base-rate "base cigarette tax rate is 12.125 cents per cigarette"
+    cites 82.24.020(1) "There is levied and collected as provided in this chapter, a tax upon the sale, use, consumption, handling, possession, or distribution of all cigarettes, in an amount equal to 12.125 cents per cigarette."
+    cig_base_rate() = $0.12125
+
+rule 82.24.026-additional-rate "additional cigarette tax rate is 3 cents per cigarette, deposited into the general fund"
+    cites 82.24.026 "there is imposed a tax in an amount equal to three cents per cigarette."
+    cig_additional_rate() = $0.03
+
+rule 82.24.020-combined-rate "combined Washington cigarette tax rate is 15.125 cents per cigarette ($3.025 per 20-cigarette pack)"
+    cites 82.24.020(1) "in an amount equal to 12.125 cents per cigarette."
+    cites 82.24.026 "there is imposed a tax in an amount equal to three cents per cigarette."
+    cig_rate_per_cigarette() = Base + Add
+    when
+        cig_base_rate() = Base
+        cig_additional_rate() = Add
+
+# ---- tax computation (RCW 82.24.020, 82.24.026, 82.24.030(6), 82.24.080)
+
+rule 82.24.020(1)-base-tax "base cigarette tax on non-exempt cigarettes"
+    cites 82.24.020(1) "a tax upon the sale, use, consumption, handling, possession, or distribution of all cigarettes, in an amount equal to 12.125 cents per cigarette."
+    cites 82.24.030(6) "Each cigarette tube or paper provided to the consumer is deemed a cigarette for purposes of imposing and collecting taxes under this chapter."
+    cites 82.24.080(1) "to collect the tax from the person who first sells, uses, consumes, handles, possesses (either physically or constructively, in accordance with RCW 82.24.020) or distributes them in the state."
+    cig_base_tax(B) = cents(max(0, N) * Rate)
+    when
+        not cig_exemption(B) = _
+        cig_count(B) = N
+        cig_base_rate() = Rate
+
+rule 82.24.026-additional-tax "additional 3 cents per cigarette tax deposited into the general fund"
+    cites 82.24.026 "Beginning July 1, 2010, the revenue collected under this section must be deposited into the general fund."
+    cig_additional_tax(B) = cents(max(0, N) * Rate)
+    when
+        not cig_exemption(B) = _
+        cig_count(B) = N
+        cig_additional_rate() = Rate
+
+rule 82.24.020-gross-tax "gross combined cigarette tax before stamp-affixing compensation"
+    cites 82.24.020(1) "in an amount equal to 12.125 cents per cigarette."
+    cites 82.24.026 "there is imposed a tax in an amount equal to three cents per cigarette."
+    cig_gross_tax(B) = cents(max(0, N) * Rate)
+    when
+        not cig_exemption(B) = _
+        cig_count(B) = N
+        cig_rate_per_cigarette() = Rate
+
+# ---- stamp compensation and net tax (RCW 82.24.295(2)-(3), 82.24.260(2))
+
+rule 82.24.295(2)-standard-comp "wholesaler and retailer stamp-affixing compensation of $6 per 1,000 stamps"
+    cites 82.24.295(2) "wholesalers and retailers subject to the provisions of this chapter are allowed compensation for their services in affixing the stamps required under this chapter a sum computed at the rate of six dollars per one thousand stamps purchased or affixed by them."
+    cites 82.24.260(2) "When stamps are required to be affixed, the person may deduct from the tax collected the compensation allowable under this chapter."
+    cig_stamp_compensation(B) = min(Gross, cents(max(0, Stamps) * $0.006))
+    when
+        cig_gross_tax(B) = Gross
+        Gross > $0
+        not cig_roll_your_own(B)
+        cig_stamps_affixed(B) = Stamps
+        Stamps > 0
+
+rule 82.24.295(3)-ryo-comp "roll-your-own retailers receive $6 per 1,000 stamps plus $0.05 per cigarette to offset chapter 82.26 RCW tax"
+    cites 82.24.295(2) "a sum computed at the rate of six dollars per one thousand stamps purchased or affixed by them."
+    cites 82.24.295(3) "In addition to the compensation allowed under subsection (2) of this section, retailers purchasing stamps for roll-your-own cigarettes are allowed additional compensation to offset the cost of the tax under chapter 82.26 RCW. The amount equals five cents per cigarette."
+    cig_stamp_compensation(B) = min(Gross, cents(max(0, Stamps) * $0.006 + max(0, N) * $0.05))
+    when
+        cig_gross_tax(B) = Gross
+        Gross > $0
+        cig_roll_your_own(B)
+        cig_count(B) = N
+        cig_stamps_affixed(B) = Stamps
+
+rule 82.24.020-net-tax "net Washington cigarette tax payable after stamp-affixing compensation"
+    cites 82.24.020(1) "There is levied and collected as provided in this chapter, a tax upon the sale, use, consumption, handling, possession, or distribution of all cigarettes"
+    wa_cigarette_tax(B) = max($0, Gross - Comp)
+    when
+        cig_gross_tax(B) = Gross
+        cig_stamp_compensation(B) = Comp
+
+# ---- absorption ceiling, stamp redemption, and unstamped remedial penalty
+
+rule 82.24.020(2)-absorption "wholesaler may absorb up to 0.05 cents per cigarette without passing it on"
+    cites 82.24.020(2) "Wholesalers subject to the payment of this tax may, if they wish, absorb five one-hundredths cents per cigarette of the tax and not pass it on to purchasers"
+    cig_max_absorbable(B) = cents(max(0, N) * $0.0005)
+    when
+        not cig_exemption(B) = _
+        cig_count(B) = N
+        N > 0
+
+rule 82.24.210-redemption "refund for redeemed cigarette stamps at face value less the $6 per 1,000 affixing discount"
+    cites 82.24.210 "the seller in this state shall be entitled to a refund of the actual amount of the stamps so affixed, less the affixing discount"
+    cites 82.24.210 "The department of revenue may redeem any unused stamps purchased from it at the face value thereof less the affixing discount."
+    cig_stamp_redemption_refund(B) = max($0, cents(Stamps * (PerStamp * Rate - $0.006)))
+    when
+        cig_redeemed_stamps(B) = Stamps
+        Stamps > 0
+        cig_cigarettes_per_stamp(B) = PerStamp
+        PerStamp > 0
+        cig_rate_per_cigarette() = Rate
+
+rule 82.24.120(1)-remedial-penalty "remedial penalty for unstamped cigarettes: greater of $10 per package (or per 20 RYO) or $250"
+    cites 82.24.120(1) "a remedial penalty equal to the greater of ten dollars per package of unstamped cigarettes or ten dollars per twenty roll-your-own cigarettes, or two hundred fifty dollars"
+    cites 82.24.180(2) "pay to the department as penalty an amount equal to the greater of ten dollars per package of unstamped cigarettes or ten dollars per twenty roll-your-own cigarettes, or two hundred fifty dollars"
+    cig_unstamped_remedial_penalty(B) = max($250, cents(Packs * $10))
+    when
+        cig_unstamped_packs(B) = Packs
+        Packs > 0

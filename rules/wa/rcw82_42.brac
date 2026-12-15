@@ -1,0 +1,274 @@
+public rcw82_42 "Washington aircraft fuel tax: chapter 82.42 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.42 RCW, the Washington aircraft fuel excise tax administered by the Department of
+# Licensing, as printed in the 2026 Revised Code of Washington (Title 82, pages 1101 to 1119).
+#
+# Parameterization: Sale is a sale, delivery, acquisition, importation, or use of aircraft fuel in
+# Washington by a licensed distributor or a nonlicensee acquiring untaxed fuel.
+#
+# What is decided:
+#   - statutory per-gallon tax rate (82.42.020, 82.42.055(1), 82.42.068, 82.42.110):
+#     * until November 1, 2026: $0.18 (18 cents) per gallon;
+#     * beginning November 1, 2026 (2026 c. 255 s. 402): $0.25 (25 cents) per gallon;
+#   - single taxation and ten statutory exemptions (82.42.020, 82.42.030(1)-(10)):
+#     * export from Washington;
+#     * interstate or foreign commerce import/sale;
+#     * sales to U.S. government agencies;
+#     * direct fuel-tank delivery to certified air carriers or supplemental air carriers;
+#     * direct fuel-tank delivery to local service commuters;
+#     * sales to emergency medical air transport entities;
+#     * sales to licensed aircraft fuel distributors;
+#     * delivery into bulk storage tank of a certified user;
+#     * fuel used for testing or experimental purposes;
+#     * fuel used for training crews in Washington for certified air carrier purchasers;
+#     * fuel on which Washington aircraft fuel tax was previously paid;
+#   - refunds for tax-paid fuel (82.42.220(1), 82.42.230(1)-(3)):
+#     * agricultural chemical application aircraft operating >= 95% from a private nonstate-funded
+#       airfield, testing/experimental use, or certified air carrier crew training in WA;
+#     * subject to the $20 minimum refund claim threshold under RCW 82.42.220(1);
+#   - mandatory electronic funds transfer when tax due is $50,000 or more (82.42.055(4));
+#   - distributor surety bond (82.42.075(3)): 3x estimated monthly liability, floor $5,000, cap
+#     $100,000;
+#   - civil penalties (82.42.118(1), (2), (5), (6)): 10% late payment/deficiency, additional 25%
+#     fraudulent deficiency penalty, 100% unlicensed operation penalty;
+#   - revenue disposition (82.42.090):
+#     * until November 1, 2026: 100% aeronautics account;
+#     * beginning November 1, 2026 (2026 c. 255 s. 403): 72% aeronautics account and 28%
+#       sustainable aviation fuel airport infrastructure account.
+#
+# Not encoded: licensing procedures and revocation/suspension (82.42.040, 82.42.210), monthly
+# 1% delinquency/refund interest accrual schedules (82.42.118(7), 82.42.220(7)-(8)), seizure and
+# public auction procedures (82.42.065, 82.42.067), criminal evasion penalties (82.42.085),
+# recordkeeping (82.42.145), and warrants/liens/subpoenas (82.42.115, 82.42.250, 82.42.270).
+
+document RCW 82.42
+
+types Sale: party, Day: date, Amount: USD, Gallons: number, Share: number,
+    AircraftFuelExemption: one of (
+        :export "aircraft fuel sold for export and exported from Washington" cites 82.42.030(1),
+        :interstate_foreign_commerce "aircraft fuel imported and intended to be sold in interstate or foreign commerce" cites 82.42.030(2),
+        :us_government "aircraft fuel sold to an agency of the United States government" cites 82.42.030(3),
+        :certified_air_carrier "aircraft fuel delivered directly into fuel tanks of a certified air carrier or supplemental air carrier" cites 82.42.030(4),
+        :local_service_commuter "aircraft fuel delivered directly into fuel tanks of a local service commuter" cites 82.42.010(9) cites 82.42.030(5),
+        :emergency_medical_transport "aircraft fuel sold to emergency medical air transport entities" cites 82.42.030(6),
+        :licensed_distributor "aircraft fuel sold to a licensed aircraft fuel distributor" cites 82.42.030(7),
+        :certified_user_bulk "aircraft fuel delivered into the bulk storage tank of a certified user" cites 82.42.030(8),
+        :testing_or_experimental "aircraft fuel used in aircraft for testing or experimental purposes" cites 82.42.030(9),
+        :air_carrier_crew_training "aircraft fuel used in aircraft for training crews in Washington for certified air carrier purchasers" cites 82.42.030(10),
+        :previously_taxed "aircraft fuel on which Washington aircraft fuel tax has already been paid" cites 82.42.020
+    ),
+    AircraftFuelRefundUse: one of (
+        :ag_private_airfield "agricultural chemical application aircraft operating at least 95 percent from a private nonstate-funded airfield" cites 82.42.230(1),
+        :testing_or_experimental "aircraft operated for testing or experimental purposes" cites 82.42.230(2),
+        :air_carrier_crew_training "aircraft operated for training crews in Washington for certified air carrier purchasers" cites 82.42.230(3)
+    )
+
+# ---- what the distributor, nonlicensee, or refund claimant states
+
+fact avfuel_date(Sale) = Day
+    "date of aircraft fuel sale, delivery, acquisition, or use in Washington"
+    cites 82.42.020
+    asks "On what date was the aircraft fuel in {Sale} sold, delivered, or used in Washington?"
+    attested by Sale
+fact avfuel_gallons(Sale) = Gallons
+    "number of gallons of aircraft fuel sold, delivered, or used in Washington"
+    cites 82.42.020
+    cites 82.42.055(1)
+    asks "How many gallons of aircraft fuel were sold, delivered, or used in {Sale}?"
+    attested by Sale
+fact avfuel_exemption(Sale) = AircraftFuelExemption
+    "applicable statutory exemption or single-taxation exclusion under RCW 82.42.020 or 82.42.030"
+    cites 82.42.030
+    asks "Does a statutory exemption under RCW 82.42.030 (or prior tax payment) apply to {Sale}?" or "No"
+    attested by Sale
+fact avfuel_refund_use(Sale) = AircraftFuelRefundUse
+    "qualifying refundable use of tax-paid aircraft fuel under RCW 82.42.230"
+    cites 82.42.230
+    asks "Does a qualifying refundable use under RCW 82.42.230 apply to {Sale}?" or "No"
+    attested by Sale
+fact avfuel_refund_gallons(Sale) = Gallons
+    "gallons of tax-paid aircraft fuel put to a qualifying refundable use under RCW 82.42.230"
+    cites 82.42.230
+    asks "How many gallons of tax-paid fuel in {Sale} qualify for a refund?" or "0"
+    attested by Sale
+    otherwise 0
+fact avfuel_ag_private_airfield_share(Sale) = Share
+    "share of normal aircraft use operated from a private, nonstate-funded airfield (must be at least 95 percent for agricultural refund)"
+    cites 82.42.230(1)
+    asks "What percentage of normal use was operated from a private, nonstate-funded airfield in {Sale}?" or "100%"
+    attested by Sale
+    otherwise 100%
+fact avfuel_late_payment(Sale)
+    "licensee failed to pay aircraft fuel tax within the time prescribed (25th or 26th of following month)"
+    cites 82.42.118(1)
+    asks "Was the aircraft fuel tax in {Sale} paid late?" or "No"
+    attested by Sale
+fact avfuel_fraudulent_report(Sale)
+    "licensee filed a false or fraudulent report with intent to evade the aircraft fuel tax"
+    cites 82.42.118(5)
+    asks "Did {Sale} involve a false or fraudulent report with intent to evade tax?" or "No"
+    attested by Sale
+fact avfuel_unlicensed_activity(Sale)
+    "person acted as a licensee without first securing the required aircraft fuel license"
+    cites 82.42.118(6)
+    asks "Did the person in {Sale} act as an aircraft fuel licensee without a license?" or "No"
+    attested by Sale
+
+# ---- what the chapter works out
+
+term avfuel_rate_per_gallon(Day) = Amount
+    "statutory Washington aircraft fuel tax rate per gallon ($0.18 before Nov. 1, 2026; $0.25 from Nov. 1, 2026)"
+    cites 82.42.020
+term wa_aircraft_fuel_tax(Sale) = Amount otherwise $0
+    "Washington aircraft fuel excise tax payable under chapter 82.42 RCW"
+    cites 82.42.020
+    cites 82.42.055(1)
+term avfuel_refund_qualifies(Sale)
+    "whether the refund use meets statutory requirements under RCW 82.42.230"
+    cites 82.42.230
+term avfuel_refund(Sale) = Amount otherwise $0
+    "refundable aircraft fuel tax under RCW 82.42.220(1) and 82.42.230 (subject to $20 minimum claim)"
+    cites 82.42.220(1)
+    cites 82.42.230
+term avfuel_eft_required(Sale)
+    "whether payment must be made by electronic funds transfer (tax due $50,000 or more)"
+    cites 82.42.055(4)
+term avfuel_required_bond(Sale) = Amount otherwise $0
+    "distributor surety bond amount (3x monthly liability, minimum $5,000, maximum $100,000)"
+    cites 82.42.075(3)
+term avfuel_late_penalty(Sale) = Amount otherwise $0
+    "10 percent late payment or deficiency penalty under RCW 82.42.118(1)-(2)"
+    cites 82.42.118(1)
+term avfuel_fraud_penalty(Sale) = Amount otherwise $0
+    "additional 25 percent fraud penalty under RCW 82.42.118(5)"
+    cites 82.42.118(5)
+term avfuel_unlicensed_penalty(Sale) = Amount otherwise $0
+    "100 percent penalty for acting without a required license under RCW 82.42.118(6)"
+    cites 82.42.118(6)
+term avfuel_aeronautics_deposit(Sale) = Amount otherwise $0
+    "deposit to the aeronautics account (100 percent before Nov. 1, 2026; 72 percent from Nov. 1, 2026)"
+    cites 82.42.090
+term avfuel_saf_infrastructure_deposit(Sale) = Amount otherwise $0
+    "deposit to the sustainable aviation fuel airport infrastructure account (28 percent from Nov. 1, 2026)"
+    cites 82.42.090
+
+# ---- per-gallon rate schedule (RCW 82.42.020)
+
+table 82.42.020-rates "aircraft fuel excise tax rate per gallon"
+    cites 82.42.020 "an excise tax at the rate of 18 cents on each gallon of aircraft fuel sold, delivered, or used in this state."
+    avfuel_rate_per_gallon(from Day) = Amount
+    row ..2026-10-31  $0.18
+    row 2026-11-01    $0.25
+
+# ---- tax computation (RCW 82.42.020, 82.42.030, 82.42.055, 82.42.068, 82.42.110)
+
+rule 82.42.020-tax "aircraft fuel excise tax: taxable gallons multiplied by the per-gallon rate"
+    cites 82.42.020 "There is levied upon every distributor of aircraft fuel, an excise tax"
+    cites 82.42.030 "The provision of RCW 82.42.020 imposing the payment of an excise tax on each gallon of aircraft fuel sold, delivered or used in this state does not apply to:"
+    cites 82.42.055(1) "The tax must be computed by multiplying the tax rate per gallon by the number of gallons of fuel subject to the fuel tax."
+    cites 82.42.068 "Every person, other than a licensee, who acquires fuel upon which payment of tax is required, if the tax has not been paid, must comply with the provisions of this chapter, and pay tax at the rate provided in RCW 82.42.020."
+    cites 82.42.110 "must pay a tax at the rate computed under RCW 82.42.020 for each gallon thereof so sold, delivered, or used in the manner provided for distributors."
+    wa_aircraft_fuel_tax(S) = cents(max(0, Gal) * Rate)
+    when
+        not avfuel_exemption(S) = _
+        avfuel_date(S) = D
+        avfuel_gallons(S) = Gal
+        avfuel_rate_per_gallon(D) = Rate
+
+# ---- refunds (RCW 82.42.220(1), 82.42.230(1)-(3))
+
+rule 82.42.230(1)-refund-ag "agricultural chemical application aircraft operating at least 95 percent from a private nonstate-funded airfield"
+    cites 82.42.230(1) "Aircraft fuel used in aircraft that both operate from a private, nonstate-funded airfield during at least ninety-five percent of the aircraft's normal use and are used principally for the application of pesticides, herbicides, or other agricultural chemicals;"
+    avfuel_refund_qualifies(S)
+    when
+        avfuel_refund_use(S) = :ag_private_airfield
+        avfuel_ag_private_airfield_share(S) = Share
+        Share >= 95%
+
+rule 82.42.230(2)-refund-testing-training "aircraft operated for testing, experimental purposes, or certified air carrier crew training in Washington"
+    cites 82.42.230(2) "Aircraft fuel used in the operation of aircraft for testing or experimental purposes; and"
+    cites 82.42.230(3) "Aircraft fuel used in the operation of aircraft when the operation is for the training of crews in Washington state for purchasers of aircraft who are certified air carriers."
+    avfuel_refund_qualifies(S)
+    when
+        avfuel_refund_use(S) = Use
+        Use = one of (:testing_or_experimental, :air_carrier_crew_training)
+
+rule 82.42.220(1)-refund-amount "aircraft fuel tax refund for qualifying use when claim is at least $20"
+    cites 82.42.220(1) "Claims for refund of aircraft fuel taxes must be for at least twenty dollars."
+    cites 82.42.230 "Any person who has purchased aircraft fuel on which tax has been paid may file a claim with the department for a refund of the tax for:"
+    avfuel_refund(S) = Amt
+    when
+        avfuel_refund_qualifies(S)
+        avfuel_date(S) = D
+        avfuel_rate_per_gallon(D) = Rate
+        avfuel_refund_gallons(S) = Gal
+        Gal > 0
+        Amt = cents(Gal * Rate)
+        Amt >= $20
+
+# ---- EFT threshold, distributor bond, civil penalties, and revenue disposition
+
+rule 82.42.055(4)-eft "electronic funds transfer is required whenever aircraft fuel tax due is $50,000 or more"
+    cites 82.42.055(4) "The tax must be paid by electronic funds transfer whenever the amount due is fifty thousand dollars or more."
+    avfuel_eft_required(S)
+    when
+        wa_aircraft_fuel_tax(S) = Tax
+        Tax >= $50,000
+
+rule 82.42.075(3)-bond "distributor surety bond equals 3x monthly tax liability, not less than $5,000 nor more than $100,000"
+    cites 82.42.075(3) "The total amount of the bond or bonds is three times the estimated monthly aircraft fuel tax liability. The total bonding amount may never be less than five thousand dollars nor more than one hundred thousand dollars."
+    avfuel_required_bond(S) = min($100,000, max($5,000, cents(Tax * 3)))
+    when
+        wa_aircraft_fuel_tax(S) = Tax
+        Tax > $0
+
+rule 82.42.118(1)-late-penalty "10 percent penalty for late payment or tax deficiency"
+    cites 82.42.118(1) "If any licensee fails to pay any taxes due the state of Washington within the time prescribed in this chapter, the licensee must pay a penalty of 10 percent of the tax due."
+    avfuel_late_penalty(S) = cents(Tax * 10%)
+    when
+        wa_aircraft_fuel_tax(S) = Tax
+        Tax > $0
+        avfuel_late_payment(S)
+
+rule 82.42.118(5)-fraud-penalty "additional 25 percent penalty for filing a false or fraudulent report with intent to evade"
+    cites 82.42.118(5) "If any licensee files a false or fraudulent report with intent to evade the tax imposed by this chapter, a penalty of 25 percent of the deficiency must be added to the amount of deficiency, which is in addition to all other penalties prescribed by law."
+    avfuel_fraud_penalty(S) = cents(Tax * 25%)
+    when
+        wa_aircraft_fuel_tax(S) = Tax
+        Tax > $0
+        avfuel_fraudulent_report(S)
+
+rule 82.42.118(6)-unlicensed-penalty "100 percent penalty for acting as an aircraft fuel licensee without a license"
+    cites 82.42.118(6) "The department must determine the amount of the tax liability and must assess the person along with a penalty of 100 percent of the tax."
+    avfuel_unlicensed_penalty(S) = Tax
+    when
+        wa_aircraft_fuel_tax(S) = Tax
+        Tax > $0
+        avfuel_unlicensed_activity(S)
+
+rule 82.42.090-aeronautics-pre-nov2026 "before November 1, 2026, 100 percent of aircraft fuel tax credited to the aeronautics account"
+    cites 82.42.090 "All moneys collected by the director from the aircraft fuel excise tax as provided in RCW 82.42.020 shall be transmitted to the state treasurer and shall be credited to the aeronautics account hereby created in the state treasury."
+    avfuel_aeronautics_deposit(S) = Tax
+    when
+        wa_aircraft_fuel_tax(S) = Tax
+        Tax > $0
+        avfuel_date(S) = D
+        D < 2026-11-01
+
+rule 82.42.090-aeronautics-post-nov2026 "beginning November 1, 2026, 72 percent of aircraft fuel tax credited to the aeronautics account"
+    cites 82.42.090
+    avfuel_aeronautics_deposit(S) = cents(Tax * 72%)
+    when
+        wa_aircraft_fuel_tax(S) = Tax
+        Tax > $0
+        avfuel_date(S) = D
+        D >= 2026-11-01
+
+rule 82.42.090-saf-post-nov2026 "beginning November 1, 2026, 28 percent of aircraft fuel tax credited to the sustainable aviation fuel airport infrastructure account"
+    cites 82.42.090
+    avfuel_saf_infrastructure_deposit(S) = Tax - Aero
+    when
+        wa_aircraft_fuel_tax(S) = Tax
+        Tax > $0
+        avfuel_date(S) = D
+        D >= 2026-11-01
+        avfuel_aeronautics_deposit(S) = Aero

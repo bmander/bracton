@@ -1,0 +1,80 @@
+case rcw84_38 "Chapter 84.38 RCW: Washington senior, disabled, and veteran property tax deferral"
+# Hand-worked cases from chapter 84.38 RCW (2026 edition, incl. 2026 c. 163 s. 103).
+
+use rules.wa.rcw84_38
+
+# ---- 2027 senior (age 60, qualifies under 2026 c. 163 90% county median threshold: $108,000)
+# CDI $82,500 ($90k AGI - $7,500 standard deduction <= $108k); $500k FMV - $100k mortgage = $400k equity
+# Max lien 80% = $320k; $6,000 tax + $1,500 special assessment = $7,500 deferred; 5% interest = $375
+
+event prop_ex_owns_residence(alice, 2027) on 2027-03-01 attested by alice
+event prop_ex_months_occupied(alice, 2027) = 12 on 2027-03-01 attested by alice
+event prop_ex_birth_date(alice) = 1967-08-15 on 2027-03-01 attested by alice
+event prop_ex_federal_agi(alice, 2027) = $90,000 on 2027-03-01 attested by alice
+event prop_ex_county_median_income(alice, 2027) = $120,000 on 2027-03-01 attested by alice
+event prop_ex_current_assessed_value(alice, 2027) = $500,000 on 2027-03-01 attested by alice
+event defer_existing_liens(alice, 2027) = $100,000 on 2027-03-01 attested by alice
+event defer_real_property_taxes(alice, 2027) = $6,000 on 2027-03-01 attested by alice
+event defer_special_assessments(alice, 2027) = $1,500 on 2027-03-01 attested by alice
+expect defer_income_threshold(alice, 2027) = $108,000
+expect defer_equity_value(alice, 2027) = $400,000
+expect defer_max_cumulative_lien(alice, 2027) = $320,000
+expect wa_property_tax_deferral(alice, 2027) = $7,500
+expect defer_annual_lien_interest(alice, 2027) = $375
+
+# ---- 2026 senior (75% county median = $90k): CDI $82,500 <= $90k; equity cap binding
+# $300k FMV - $250k mortgage = $50k equity -> 80% = $40k max lien; $37k prior lien -> $3,000 remaining
+
+event prop_ex_owns_residence(bob, 2026) on 2026-03-01 attested by bob
+event prop_ex_months_occupied(bob, 2026) = 12 on 2026-03-01 attested by bob
+event prop_ex_birth_date(bob) = 1960-05-01 on 2026-03-01 attested by bob
+event prop_ex_federal_agi(bob, 2026) = $90,000 on 2026-03-01 attested by bob
+event prop_ex_county_median_income(bob, 2026) = $120,000 on 2026-03-01 attested by bob
+event prop_ex_current_assessed_value(bob, 2026) = $300,000 on 2026-03-01 attested by bob
+event defer_existing_liens(bob, 2026) = $250,000 on 2026-03-01 attested by bob
+event defer_prior_deferred_lien(bob, 2026) = $37,000 on 2026-03-01 attested by bob
+event defer_real_property_taxes(bob, 2026) = $5,000 on 2026-03-01 attested by bob
+expect defer_income_threshold(bob, 2026) = $90,000
+expect defer_remaining_capacity(bob, 2026) = $3,000
+expect wa_property_tax_deferral(bob, 2026) = $3,000
+expect defer_annual_lien_interest(bob, 2026) = $150
+
+# ---- Lapsed fire and casualty insurance (RCW 84.38.030(5)): capped at 100% of land-only equity
+# $400k residence FMV, $150k land-only FMV, $146k mortgage -> $4,000 land equity cap (vs $6,000 tax)
+
+event prop_ex_owns_residence(carol, 2026) on 2026-03-01 attested by carol
+event prop_ex_months_occupied(carol, 2026) = 12 on 2026-03-01 attested by carol
+event prop_ex_retired_disabled(carol, 2026) on 2026-03-01 attested by carol
+event prop_ex_federal_agi(carol, 2026) = $50,000 on 2026-03-01 attested by carol
+event prop_ex_county_median_income(carol, 2026) = $100,000 on 2026-03-01 attested by carol
+event defer_has_fire_insurance(carol, 2026) = no on 2026-03-01 attested by carol
+event prop_ex_current_assessed_value(carol, 2026) = $400,000 on 2026-03-01 attested by carol
+event defer_land_only_fmv(carol, 2026) = $150,000 on 2026-03-01 attested by carol
+event defer_existing_liens(carol, 2026) = $146,000 on 2026-03-01 attested by carol
+event defer_real_property_taxes(carol, 2026) = $6,000 on 2026-03-01 attested by carol
+expect defer_max_cumulative_lien(carol, 2026) = $4,000
+expect wa_property_tax_deferral(carol, 2026) = $4,000
+
+# ---- Age 58 surviving spouse continuing deferral (qualifies at >= 57)
+
+event prop_ex_owns_residence(dan, 2027) on 2027-03-01 attested by dan
+event prop_ex_months_occupied(dan, 2027) = 12 on 2027-03-01 attested by dan
+event defer_surviving_claimant(dan, 2027) on 2027-03-01 attested by dan
+event prop_ex_birth_date(dan) = 1969-04-01 on 2027-03-01 attested by dan
+event prop_ex_federal_agi(dan, 2027) = $60,000 on 2027-03-01 attested by dan
+event prop_ex_county_median_income(dan, 2027) = $100,000 on 2027-03-01 attested by dan
+event prop_ex_current_assessed_value(dan, 2027) = $300,000 on 2027-03-01 attested by dan
+event defer_real_property_taxes(dan, 2027) = $4,000 on 2027-03-01 attested by dan
+expect wa_property_tax_deferral(dan, 2027) = $4,000
+
+# ---- Revocable trust ownership disqualified (RCW 84.38.030(4)) -> $0
+
+event prop_ex_owns_residence(eve, 2027) on 2027-03-01 attested by eve
+event prop_ex_months_occupied(eve, 2027) = 12 on 2027-03-01 attested by eve
+event prop_ex_birth_date(eve) = 1955-01-01 on 2027-03-01 attested by eve
+event defer_disqualified_ownership(eve, 2027) = revocable_trust on 2027-03-01 attested by eve
+event prop_ex_federal_agi(eve, 2027) = $40,000 on 2027-03-01 attested by eve
+event prop_ex_county_median_income(eve, 2027) = $100,000 on 2027-03-01 attested by eve
+event prop_ex_current_assessed_value(eve, 2027) = $400,000 on 2027-03-01 attested by eve
+event defer_real_property_taxes(eve, 2027) = $5,000 on 2027-03-01 attested by eve
+expect wa_property_tax_deferral(eve, 2027) = $0

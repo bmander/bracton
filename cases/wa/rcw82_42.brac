@@ -1,0 +1,70 @@
+case rcw82_42 "Chapter 82.42 RCW: Washington aircraft fuel tax"
+# Hand-worked cases from chapter 82.42 RCW (2026 edition).
+
+use rules.wa.rcw82_42
+
+# ---- Pre-Nov 1, 2026 rate ($0.18/gal): 10,000 gallons = $1,800 (100% aeronautics, $5,400 bond)
+
+event avfuel_date(oct26) = 2026-10-31 on 2026-10-31 attested by oct26
+event avfuel_gallons(oct26) = 10,000 on 2026-10-31 attested by oct26
+expect wa_aircraft_fuel_tax(oct26) = $1,800
+expect avfuel_aeronautics_deposit(oct26) = $1,800
+expect avfuel_saf_infrastructure_deposit(oct26) = $0
+expect avfuel_required_bond(oct26) = $5,400
+
+# ---- Beginning Nov 1, 2026 rate ($0.25/gal, 2026 c. 255): 200,000 gallons = $50,000
+# 72% aeronautics ($36,000), 28% SAF infrastructure ($14,000); EFT required (>= $50k); bond capped at $100k
+
+event avfuel_date(nov26) = 2026-11-01 on 2026-11-01 attested by nov26
+event avfuel_gallons(nov26) = 200,000 on 2026-11-01 attested by nov26
+expect wa_aircraft_fuel_tax(nov26) = $50,000
+expect avfuel_aeronautics_deposit(nov26) = $36,000
+expect avfuel_saf_infrastructure_deposit(nov26) = $14,000
+expect avfuel_eft_required(nov26) = yes
+expect avfuel_required_bond(nov26) = $100,000
+
+# ---- Small distributor hits $5,000 bond floor (1,000 gal @ $0.25 = $250 -> 3x = $750 -> floor $5,000)
+
+event avfuel_date(small_dist) = 2026-12-01 on 2026-12-01 attested by small_dist
+event avfuel_gallons(small_dist) = 1,000 on 2026-12-01 attested by small_dist
+expect wa_aircraft_fuel_tax(small_dist) = $250
+expect avfuel_required_bond(small_dist) = $5,000
+expect no avfuel_eft_required(small_dist)
+
+# ---- Certified air carrier exemption (RCW 82.42.030(4)) -> $0
+
+event avfuel_date(airline) = 2026-11-15 on 2026-11-15 attested by airline
+event avfuel_gallons(airline) = 500,000 on 2026-11-15 attested by airline
+event avfuel_exemption(airline) = certified_air_carrier on 2026-11-15 attested by airline
+expect wa_aircraft_fuel_tax(airline) = $0
+
+# ---- Refunds (RCW 82.42.220(1), 82.42.230): ag crop duster >= 95% private airfield & $20 threshold
+
+event avfuel_date(duster_ok) = 2026-11-15 on 2026-11-15 attested by duster_ok
+event avfuel_refund_use(duster_ok) = ag_private_airfield on 2026-11-15 attested by duster_ok
+event avfuel_ag_private_airfield_share(duster_ok) = 95% on 2026-11-15 attested by duster_ok
+event avfuel_refund_gallons(duster_ok) = 400 on 2026-11-15 attested by duster_ok
+expect avfuel_refund(duster_ok) = $100
+
+event avfuel_date(duster_tiny) = 2026-11-15 on 2026-11-15 attested by duster_tiny
+event avfuel_refund_use(duster_tiny) = ag_private_airfield on 2026-11-15 attested by duster_tiny
+event avfuel_refund_gallons(duster_tiny) = 50 on 2026-11-15 attested by duster_tiny
+expect avfuel_refund(duster_tiny) = $0
+
+event avfuel_date(duster_pub) = 2026-11-15 on 2026-11-15 attested by duster_pub
+event avfuel_refund_use(duster_pub) = ag_private_airfield on 2026-11-15 attested by duster_pub
+event avfuel_ag_private_airfield_share(duster_pub) = 90% on 2026-11-15 attested by duster_pub
+event avfuel_refund_gallons(duster_pub) = 400 on 2026-11-15 attested by duster_pub
+expect avfuel_refund(duster_pub) = $0
+
+# ---- Civil penalties (RCW 82.42.118): 10% late, 25% fraud, 100% unlicensed
+
+event avfuel_date(pen) = 2026-11-15 on 2026-11-15 attested by pen
+event avfuel_gallons(pen) = 4,000 on 2026-11-15 attested by pen
+event avfuel_late_payment(pen) on 2026-11-15 attested by pen
+event avfuel_fraudulent_report(pen) on 2026-11-15 attested by pen
+event avfuel_unlicensed_activity(pen) on 2026-11-15 attested by pen
+expect wa_aircraft_fuel_tax(pen) = $1,000
+expect avfuel_late_penalty(pen) = $100
+expect avfuel_fraud_penalty(pen) = $250
+expect avfuel_unlicensed_penalty(pen) = $1,000

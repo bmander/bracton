@@ -1,0 +1,67 @@
+case rcw82_26 "Chapter 82.26 RCW: Washington tobacco products tax"
+# Hand-worked cases from chapter 82.26 RCW (2026 edition).
+
+use rules.wa.rcw82_26
+
+# ---- Premium cigars hitting $0.65/cigar cap: 100 cigars, $500 price -> min($475, $65) = $65
+
+event tob_product_kind(premium_cigars) = cigar on 2026-06-01 attested by premium_cigars
+event tob_taxable_sales_price(premium_cigars) = $500 on 2026-06-01 attested by premium_cigars
+event tob_unit_count(premium_cigars) = 100 on 2026-06-01 attested by premium_cigars
+expect wa_tobacco_products_tax(premium_cigars) = $65
+expect tob_general_fund_deposit(premium_cigars) = $65
+
+# ---- Inexpensive cigars below $0.65 cap: 100 cigars, $40 price -> min($38, $65) = $38
+
+event tob_product_kind(cheap_cigars) = cigar on 2026-06-01 attested by cheap_cigars
+event tob_taxable_sales_price(cheap_cigars) = $40 on 2026-06-01 attested by cheap_cigars
+event tob_unit_count(cheap_cigars) = 100 on 2026-06-01 attested by cheap_cigars
+expect wa_tobacco_products_tax(cheap_cigars) = $38
+
+# ---- Moist snuff <= 1.2 oz: 100 cans of 1.2 oz @ $2.526/can = $252.60
+
+event tob_product_kind(snuff_can) = moist_snuff on 2026-06-01 attested by snuff_can
+event tob_snuff_oz_per_unit(snuff_can) = 1.2 on 2026-06-01 attested by snuff_can
+event tob_unit_count(snuff_can) = 100 on 2026-06-01 attested by snuff_can
+expect wa_tobacco_products_tax(snuff_can) = $252.60
+
+# ---- Moist snuff > 1.2 oz: 10 tubs of 12 oz -> 10 * (12 / 1.2) * $2.526 = $252.60
+
+event tob_product_kind(snuff_tub) = moist_snuff on 2026-06-01 attested by snuff_tub
+event tob_snuff_oz_per_unit(snuff_tub) = 12 on 2026-06-01 attested by snuff_tub
+event tob_unit_count(snuff_tub) = 10 on 2026-06-01 attested by snuff_tub
+expect wa_tobacco_products_tax(snuff_tub) = $252.60
+
+# ---- Little cigars (ch. 82.24 cigarette rate): 2,000 little cigars * $0.15125 = $302.50
+
+event tob_product_kind(little) = little_cigar on 2026-06-01 attested by little
+event tob_unit_count(little) = 2,000 on 2026-06-01 attested by little
+expect wa_tobacco_products_tax(little) = $302.50
+
+# ---- Synthetic nicotine pouches (2025 c. 422, eff. Jan. 1, 2026): $1,000 @ 95% = $950, $150 credit -> $800
+
+event tob_product_kind(pouches) = other_tobacco_or_nicotine on 2026-06-01 attested by pouches
+event tob_taxable_sales_price(pouches) = $1,000 on 2026-06-01 attested by pouches
+event tob_credited_tax(pouches) = $150 on 2026-06-01 attested by pouches
+expect tob_gross_tax(pouches) = $950
+expect tob_distributor_credit(pouches) = $150
+expect wa_tobacco_products_tax(pouches) = $800
+
+# ---- Modified risk tobacco product orders: 387k(g)(1) (-50% -> 47.5%) and 387k(g)(2) (-25% -> 71.25%)
+
+event tob_product_kind(mrtp1) = other_tobacco_or_nicotine on 2026-06-01 attested by mrtp1
+event tob_taxable_sales_price(mrtp1) = $1,000 on 2026-06-01 attested by mrtp1
+event tob_mrtp_order(mrtp1) = sec_387k_g1 on 2026-06-01 attested by mrtp1
+expect wa_tobacco_products_tax(mrtp1) = $475
+
+event tob_product_kind(mrtp2) = other_tobacco_or_nicotine on 2026-06-01 attested by mrtp2
+event tob_taxable_sales_price(mrtp2) = $1,000 on 2026-06-01 attested by mrtp2
+event tob_mrtp_order(mrtp2) = sec_387k_g2 on 2026-06-01 attested by mrtp2
+expect wa_tobacco_products_tax(mrtp2) = $712.50
+
+# ---- FDA-approved cessation drug excluded -> $0
+
+event tob_product_kind(patch) = other_tobacco_or_nicotine on 2026-06-01 attested by patch
+event tob_taxable_sales_price(patch) = $1,000 on 2026-06-01 attested by patch
+event tob_exclusion(patch) = fda_approved_product on 2026-06-01 attested by patch
+expect wa_tobacco_products_tax(patch) = $0

@@ -1,0 +1,242 @@
+public rcw82_26 "Washington tobacco products tax: chapter 82.26 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.26 RCW, the Washington excise tax on tobacco and nicotine products (other than
+# cigarettes), as printed in the 2026 Revised Code of Washington (Title 82, pages 858 to 875),
+# including the January 1, 2026 expansion to synthetic nicotine products (2025 c. 422 s. 301).
+#
+# Parameterization: Batch is a lot, shipment, or sale of tobacco or nicotine products brought into,
+# manufactured, stored, shipped, handled, or distributed in Washington.
+#
+# What is decided:
+#   - four statutory product categories and tax bases (82.26.020(1)(a)-(d), cross-referencing
+#     chapter 82.24 RCW via rules.wa.rcw82_24):
+#     * cigars (except little cigars): 95 percent of taxable sales price, capped at $0.65 per cigar;
+#     * moist snuff (computed on manufacturer-listed net weight):
+#       - consumer-sized single unit of 1.2 oz or less: greater of $2.526 or 83.5 percent of 20x
+#         the chapter 82.24 RCW cigarette tax per unit (= $2.526 under current 15.125¢/cig rate);
+#       - consumer-sized single unit over 1.2 oz: proportionate tax per ounce or fractional ounce
+#         at that rate ($2.526 / 1.2 oz = $2.105/oz);
+#     * little cigars (cigars with a cellulose acetate integrated filter): per-cigar tax equal to
+#       the chapter 82.24 RCW cigarette tax ($0.15125 per little cigar);
+#     * all other tobacco and nicotine products (chewing, pipe, synthetic nicotine pouches, etc.):
+#       95 percent of taxable sales price, reduced by 50 percent under an HHS modified risk tobacco
+#       product (MRTP) order pursuant to 21 U.S.C. sec. 387k(g)(1) (47.5 percent effective rate),
+#       or reduced by 25 percent under an MRTP order pursuant to 21 U.S.C. sec. 387k(g)(2)
+#       (71.25 percent effective rate);
+#   - statutory exclusions and federal/tribal immunities (82.26.010(14), (21), 82.26.030,
+#     82.26.040):
+#     * cigarettes taxed under chapter 82.24 RCW;
+#     * FDA-approved drugs, devices, or combination products as of December 31, 2024;
+#     * previously taxed tobacco products (single taxation under 82.26.030);
+#     * federal preemption and immune persons (U.S. instrumentalities, federally recognized Indian
+#       tribes and enrolled tribal members conducting business within Indian country);
+#   - distributor tax credit (82.26.110(1)-(2)): credit for tax-paid tobacco products shipped out
+#     of state for resale, returned to the manufacturer, destroyed by the distributor, sold to the
+#     United States, or sold to an Indian tribal organization;
+#   - state general fund deposit (82.26.020(3)): 100 percent deposited into the state general fund.
+#
+# Not encoded: five-year recordkeeping and invoice inspection rules (82.26.060 through 82.26.090,
+# 82.26.105), transporter advance notice and vehicle inspection (82.26.140), distributor/retailer
+# licensing fees and suspension/revocation procedures (82.26.150 through 82.26.220), contraband
+# seizure/forfeiture (82.26.230 through 82.26.250), and general administrative provisions (chapter
+# 82.32 RCW via 82.26.120).
+
+document RCW 82.26
+
+use rules.wa.rcw82_24
+
+types Batch: party, Amount: USD, Count: number, Weight: number, Rate: number,
+    TobaccoProductKind: one of (
+        :cigar "cigar (other than a little cigar with a cellulose acetate integrated filter)" cites 82.26.010(5) cites 82.26.020(1)(a),
+        :moist_snuff "moist snuff (finely cut, ground, or powdered oral non-smoking tobacco)" cites 82.26.010(13) cites 82.26.020(1)(c),
+        :little_cigar "little cigar (cigar having a cellulose acetate integrated filter)" cites 82.26.010(10) cites 82.26.020(1)(d),
+        :other_tobacco_or_nicotine "other tobacco or synthetic nicotine product (chewing, pipe, nicotine pouches, etc.)" cites 82.26.010(21) cites 82.26.020(1)(b)
+    ),
+    TobaccoMrtpOrder: one of (
+        :sec_387k_g1 "HHS modified risk tobacco product order under 21 U.S.C. sec. 387k(g)(1) (50 percent tax reduction)" cites 82.26.020(1)(b),
+        :sec_387k_g2 "HHS modified risk tobacco product order under 21 U.S.C. sec. 387k(g)(2) (25 percent tax reduction)" cites 82.26.020(1)(b)
+    ),
+    TobaccoExclusionKind: one of (
+        :cigarettes "cigarettes subject to chapter 82.24 RCW rather than chapter 82.26 RCW" cites 82.26.010(21),
+        :fda_approved_product "drug, device, or combination product approved by the FDA as of December 31, 2024" cites 82.26.010(21),
+        :previously_taxed "tobacco product on which Washington chapter 82.26 RCW tax has already been paid" cites 82.26.030,
+        :federal_preemption_or_immune "tobacco product exempt under federal law or held by an immune U.S. or tribal person in Indian country" cites 82.26.010(14) cites 82.26.040
+    )
+
+# ---- what the distributor or taxpayer states
+
+fact tob_product_kind(Batch) = TobaccoProductKind
+    "category of tobacco or nicotine product under RCW 82.26.020(1)"
+    cites 82.26.020(1)
+    asks "What kind of tobacco or nicotine product is in {Batch}?"
+    attested by Batch
+fact tob_taxable_sales_price(Batch) = Amount
+    "taxable sales price of cigars or other tobacco/nicotine products (actual purchase price for unaffiliated distributors, or unaffiliated selling price for affiliated distributors)"
+    cites 82.26.010(1)
+    cites 82.26.010(19)(a)
+    asks "What is the taxable sales price of {Batch}?"
+    attested by Batch
+fact tob_unit_count(Batch) = Count
+    "number of cigars, little cigars, or consumer-sized moist snuff cans/packages in the batch"
+    cites 82.26.020(1)(a)
+    cites 82.26.020(1)(c)
+    cites 82.26.020(1)(d)
+    asks "How many cigars, little cigars, or moist snuff cans/packages are in {Batch}?" or "1"
+    attested by Batch
+    otherwise 1
+fact tob_snuff_oz_per_unit(Batch) = Weight
+    "manufacturer-listed net weight in ounces per consumer-sized can or package of moist snuff"
+    cites 82.26.020(1)(c)
+    cites 82.26.030
+    asks "What is the manufacturer-listed net weight (in ounces) per can or package of moist snuff in {Batch}?"
+    attested by Batch
+fact tob_mrtp_order(Batch) = TobaccoMrtpOrder
+    "active HHS modified risk tobacco product (MRTP) order reducing the RCW 82.26.020(1)(b) tax"
+    cites 82.26.020(1)(b)
+    asks "Does an active HHS modified risk tobacco product (MRTP) order apply to {Batch}?" or "No"
+    attested by Batch
+fact tob_exclusion(Batch) = TobaccoExclusionKind
+    "statutory exclusion or federal/tribal immunity under chapter 82.26 RCW"
+    cites 82.26.010(21)
+    cites 82.26.040
+    asks "Does a statutory exclusion or federal/tribal immunity apply to {Batch}?" or "No"
+    attested by Batch
+fact tob_credited_tax(Batch) = Amount
+    "tax previously paid on tobacco products shipped out of state for resale, returned to manufacturer, destroyed, or sold to the U.S. or an Indian tribal organization"
+    cites 82.26.110(1)(a)
+    cites 82.26.110(2)
+    asks "How much tax in {Batch} qualifies for a distributor credit under RCW 82.26.110?" or "$0"
+    attested by Batch
+    otherwise $0
+
+# ---- what the chapter works out
+
+term tob_moist_snuff_unit_rate() = Amount
+    "statutory single-unit moist snuff tax rate for cans/packages of 1.2 oz or less (greater of $2.526 or 83.5 percent of 20x cigarette tax)"
+    cites 82.26.020(1)(c)(i)
+term tob_other_effective_rate(Batch) = Rate
+    "effective ad valorem rate for other tobacco/nicotine products (95 percent, reduced by 50 percent or 25 percent under an MRTP order)"
+    cites 82.26.020(1)(b)
+term tob_gross_tax(Batch) = Amount otherwise $0
+    "gross Washington tobacco products tax before RCW 82.26.110 distributor credits"
+    cites 82.26.020(1)
+term tob_distributor_credit(Batch) = Amount otherwise $0
+    "distributor tax credit under RCW 82.26.110(1)-(2), capped at gross tax"
+    cites 82.26.110(1)(a)
+    cites 82.26.110(2)
+term wa_tobacco_products_tax(Batch) = Amount otherwise $0
+    "net Washington tobacco products tax payable under chapter 82.26 RCW"
+    cites 82.26.020(1)
+    cites 82.26.110
+term tob_general_fund_deposit(Batch) = Amount otherwise $0
+    "100 percent deposit of tobacco products tax collections into the state general fund"
+    cites 82.26.020(3)
+
+# ---- statutory moist snuff base rate & MRTP effective rate (RCW 82.26.020(1)(b)-(c))
+
+rule 82.26.020(1)(c)(i)-snuff-rate "single-unit moist snuff rate (<= 1.2 oz) is the greater of $2.526 or 83.5 percent of 20x the chapter 82.24 RCW cigarette tax"
+    cites 82.26.020(1)(c)(i) "a rate per single unit that is equal to the greater of 2.526 dollars or eighty-three and one-half percent of the cigarette tax under chapter 82.24 RCW multiplied by twenty; or"
+    tob_moist_snuff_unit_rate() = max($2.526, CigRate * 20 * 83.5%)
+    when
+        cig_rate_per_cigarette() = CigRate
+
+rule 82.26.020(1)(b)-mrtp-g1 "HHS modified risk tobacco product order under 21 U.S.C. sec. 387k(g)(1) reduces the 95 percent tax by 50 percent"
+    overrides 82.26.020(1)(b)-standard-rate
+    cites 82.26.020(1)(b) "The tax imposed on a product under this subsection must be reduced by fifty percent if that same product is issued a modified risk tobacco product order by the secretary of the United States department of health and human services pursuant to Title 21 U.S.C. Sec. 387k(g)(1)"
+    tob_other_effective_rate(B) = 95% * 50%
+    when
+        tob_product_kind(B) = :other_tobacco_or_nicotine
+        tob_mrtp_order(B) = :sec_387k_g1
+
+rule 82.26.020(1)(b)-mrtp-g2 "HHS modified risk tobacco product order under 21 U.S.C. sec. 387k(g)(2) reduces the 95 percent tax by 25 percent"
+    overrides 82.26.020(1)(b)-standard-rate
+    cites 82.26.020(1)(b) "or by twenty-five percent if that same product is issued a modified risk tobacco product order by the secretary of the United States department of health and human services pursuant to Title 21 U.S.C. Sec. 387k(g)(2)."
+    tob_other_effective_rate(B) = 95% * 75%
+    when
+        tob_product_kind(B) = :other_tobacco_or_nicotine
+        tob_mrtp_order(B) = :sec_387k_g2
+
+rule 82.26.020(1)(b)-standard-rate "standard rate for other tobacco and nicotine products is 95 percent of taxable sales price"
+    cites 82.26.020(1)(b) "For all tobacco products except those covered under separate provisions of this subsection, ninety-five percent of the taxable sales price."
+    tob_other_effective_rate(B) = 95%
+    when
+        tob_product_kind(B) = :other_tobacco_or_nicotine
+
+# ---- gross tax by product category (RCW 82.26.020(1)(a)-(d))
+
+rule 82.26.020(1)(a)-cigars "cigars (except little cigars): 95 percent of taxable sales price, capped at $0.65 per cigar"
+    cites 82.26.020(1)(a) "For cigars except little cigars, ninety-five percent of the taxable sales price of cigars, not to exceed sixty-five cents per cigar;"
+    cites 82.26.040 "The tax imposed by RCW 82.26.020 shall not apply with respect to any tobacco products which under the Constitution and laws of the United States may not be made the subject of taxation by this state."
+    tob_gross_tax(B) = min(cents(max($0, Price) * 95%), cents(max(0, Count) * $0.65))
+    when
+        not tob_exclusion(B) = _
+        tob_product_kind(B) = :cigar
+        tob_taxable_sales_price(B) = Price
+        tob_unit_count(B) = Count
+
+rule 82.26.020(1)(b)-other "other tobacco and synthetic nicotine products: 95 percent of taxable sales price (with MRTP reduction if applicable)"
+    cites 82.26.020(1)(b) "For all tobacco products except those covered under separate provisions of this subsection, ninety-five percent of the taxable sales price."
+    cites 82.26.010(21) "and any other product, regardless of form, that contains tobacco or nicotine, whether derived from tobacco or created synthetically, and is intended for human consumption or placement in the oral or nasal cavity or absorption into the human body by any other means"
+    tob_gross_tax(B) = cents(max($0, Price) * EffRate)
+    when
+        not tob_exclusion(B) = _
+        tob_product_kind(B) = :other_tobacco_or_nicotine
+        tob_taxable_sales_price(B) = Price
+        tob_other_effective_rate(B) = EffRate
+
+rule 82.26.020(1)(c)(i)-snuff-small "moist snuff cans/packages of 1.2 oz or less taxed at the flat single-unit rate ($2.526 per unit)"
+    cites 82.26.020(1)(c)(i) "On each single unit consumer-sized can or package whose net weight is one and two-tenths ounces or less, a rate per single unit that is equal to the greater of 2.526 dollars or eighty-three and one-half percent of the cigarette tax under chapter 82.24 RCW multiplied by twenty; or"
+    tob_gross_tax(B) = cents(max(0, Count) * UnitRate)
+    when
+        not tob_exclusion(B) = _
+        tob_product_kind(B) = :moist_snuff
+        tob_snuff_oz_per_unit(B) = Oz
+        Oz > 0
+        Oz <= 1.2
+        tob_unit_count(B) = Count
+        tob_moist_snuff_unit_rate() = UnitRate
+
+rule 82.26.020(1)(c)(ii)-snuff-large "moist snuff cans/packages over 1.2 oz taxed proportionately per ounce ($2.526 / 1.2 oz = $2.105/oz)"
+    cites 82.26.020(1)(c)(ii) "On each single unit consumer-sized can or package whose net weight is more than one and two-tenths ounces, a proportionate tax at the rate established in (c)(i) of this subsection (1) on each ounce or fractional part of an ounce; and"
+    tob_gross_tax(B) = cents(max(0, Count) * (Oz / 1.2) * UnitRate)
+    when
+        not tob_exclusion(B) = _
+        tob_product_kind(B) = :moist_snuff
+        tob_snuff_oz_per_unit(B) = Oz
+        Oz > 1.2
+        tob_unit_count(B) = Count
+        tob_moist_snuff_unit_rate() = UnitRate
+
+rule 82.26.020(1)(d)-little-cigars "little cigars taxed per cigar at the chapter 82.24 RCW cigarette tax rate ($0.15125 per little cigar)"
+    cites 82.26.020(1)(d) "For little cigars, an amount per cigar equal to the cigarette tax under chapter 82.24 RCW."
+    tob_gross_tax(B) = cents(max(0, Count) * CigRate)
+    when
+        not tob_exclusion(B) = _
+        tob_product_kind(B) = :little_cigar
+        tob_unit_count(B) = Count
+        cig_rate_per_cigarette() = CigRate
+
+# ---- distributor credit, net tax, and general fund deposit (RCW 82.26.110, 82.26.020(3))
+
+rule 82.26.110(1)-credit "distributor credit for tax-paid tobacco products shipped out of state for resale, returned, destroyed, or sold to the U.S. or an Indian tribal organization"
+    cites 82.26.110(1)(a) "shipped or transported outside this state by the distributor to a person engaged in the business of selling tobacco products, to be sold by that person, or are returned to the manufacturer by the distributor or destroyed by the distributor, or are sold by the distributor to the United States or any of its agencies or instrumentalities, or are sold by the distributor to any Indian tribal organization, credit of such tax may be made to the distributor"
+    cites 82.26.110(2) "Credit allowed under this section shall be determined based on the tax rate in effect for the period for which the tax imposed by this chapter, for which a credit is sought, was paid."
+    tob_distributor_credit(B) = min(Gross, max($0, Cred))
+    when
+        tob_gross_tax(B) = Gross
+        Gross > $0
+        tob_credited_tax(B) = Cred
+        Cred > $0
+
+rule 82.26.020-net-tax "net Washington tobacco products tax payable after RCW 82.26.110 distributor credits"
+    cites 82.26.020(1) "There is levied and collected a tax upon the sale, handling, or distribution of all tobacco products in this state at the following rate:"
+    wa_tobacco_products_tax(B) = max($0, Gross - Cred)
+    when
+        tob_gross_tax(B) = Gross
+        tob_distributor_credit(B) = Cred
+
+rule 82.26.020(3)-general-fund "all tobacco products tax moneys deposited into the state general fund"
+    cites 82.26.020(3) "The moneys collected under this section must be deposited into the state general fund."
+    tob_general_fund_deposit(B) = Tax
+    when
+        wa_tobacco_products_tax(B) = Tax
+        Tax > $0
