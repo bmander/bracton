@@ -653,28 +653,18 @@ rule 82.04.288(1)-surcharge "0.5% surcharge on non-exempt Washington taxable inc
         Y <= 2029
         not bo_select_advanced_computing(B, Y)
         not bo_primarily_farmer(B, Y)
-        not bo_specified_financial_institution(B, Y)
         TotalTaxable = sum of bo_taxable_amount(B, Y, _)
         bo_taxable_amount(B, Y, :manufacturing) = Mfg
         bo_surcharge_exempt_income(B, Y) = OtherExempt
         TotalTaxable - Mfg - OtherExempt > $250,000,000
 
 rule 82.04.288(3)(a)-fin "0.5% surcharge for specified financial institutions excludes 82.04.290(2) and (4) income taxed under 82.04.29004"
+    overrides 82.04.288(1)-surcharge
     cites 82.04.288(3)(a) "Any Washington taxable income subject to the tax in RCW 82.04.29004 is exempt from the surcharge imposed in this section."
-    bo_high_grossing_surcharge(B, Y) = cents(max($0, TotalTaxable - Mfg - Svc - Card - OtherExempt - $250,000,000) * 0.5%)
+    bo_high_grossing_surcharge(B, Y) = Surcharge
     when
-        bo_substantial_nexus(B, Y)
-        Y >= 2026
-        Y <= 2029
-        not bo_select_advanced_computing(B, Y)
-        not bo_primarily_farmer(B, Y)
         bo_specified_financial_institution(B, Y)
-        TotalTaxable = sum of bo_taxable_amount(B, Y, _)
-        bo_taxable_amount(B, Y, :manufacturing) = Mfg
-        bo_taxable_amount(B, Y, :service_and_other) = Svc
-        bo_taxable_amount(B, Y, :payment_card_processing) = Card
-        bo_surcharge_exempt_income(B, Y) = OtherExempt
-        TotalTaxable - Mfg - Svc - Card - OtherExempt > $250,000,000
+        bo_high_grossing_surcharge(B, Y) = Surcharge without "82.04.288(3)(a)-fin" assuming bo_taxable_amount(B, Y, :service_and_other) = $0 assuming bo_taxable_amount(B, Y, :payment_card_processing) = $0
 
 # ---- total tax before credits
 
@@ -833,9 +823,7 @@ rule 82.04.4451(2) "tax at or below maximum small business credit: credit equals
     cites "When the amount of tax otherwise due under this chapter is equal to or less than the maximum credit, a credit is allowed equal to the amount of tax otherwise due under this chapter."
     bo_small_business_credit(B, Y) = TaxDue
     when
-        bo_tax_before_credits(B, Y) = BeforeCredits
-        bo_matc_credit(B, Y) = Matc
-        TaxDue = max($0, BeforeCredits - Matc)
+        wa_bo_tax(B, Y) = TaxDue without bo_small_business_credit
         bo_small_business_max_credit(B, Y) = MaxCred
         TaxDue <= MaxCred
 
@@ -843,9 +831,7 @@ rule 82.04.4451(3) "tax exceeding maximum small business credit: reduced credit 
     cites "a reduced credit is allowed equal to twice the maximum credit, minus the tax otherwise due under this chapter, but not less than zero."
     bo_small_business_credit(B, Y) = max($0, 2 * MaxCred - TaxDue)
     when
-        bo_tax_before_credits(B, Y) = BeforeCredits
-        bo_matc_credit(B, Y) = Matc
-        TaxDue = max($0, BeforeCredits - Matc)
+        wa_bo_tax(B, Y) = TaxDue without bo_small_business_credit
         bo_small_business_max_credit(B, Y) = MaxCred
         TaxDue > MaxCred
 

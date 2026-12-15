@@ -350,11 +350,10 @@ rule 84.33.0775(2)(b)-aquatic-small "enhanced aquatic resources credit for elect
 
 rule 84.33.0776-tribal-credit "credit against state and county timber taxes for tribal tax under RCW 43.06.480 agreement"
     cites 84.33.0776 "A credit is allowed against the tax imposed under RCW 84.33.041 and 84.33.051 for a tribal tax imposed under an agreement authorized by RCW 43.06.480."
-    timber_tribal_credit(H) = min(max($0, Gross - Aq), max($0, Tribal))
+    timber_tribal_credit(H) = min(TaxDue, Tribal)
     when
-        timber_gross_tax(H) = Gross
-        Gross > $0
-        timber_aquatic_credit(H) = Aq
+        timber_tax_before_de_minimis(H) = TaxDue without timber_tribal_credit
+        TaxDue > $0
         timber_tribal_agreement_tax(H) = Tribal
         Tribal > $0
 

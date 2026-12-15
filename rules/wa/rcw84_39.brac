@@ -165,25 +165,14 @@ rule 84.39.010(5)-assisted-zero "ineligible claimant has $0 assisted valuation"
 
 # ---- full-year grant amount (RCW 84.39.010(5))
 
-rule 84.39.010(5)-grant-2027 "grant assistance from 2027: local regular property taxes on the incremental assisted valuation"
+rule 84.39.010(5)-grant "grant assistance: regular property taxes imposed under RCW 84.36.381(5) on the incremental assisted valuation"
     cites 84.39.010(5) "is entitled to assistance in an amount equal to regular and excess property taxes imposed on the difference between the value of the residence eligible for exemption under RCW 84.36.381(5) and:"
-    vet_widow_full_year_grant(C, Y) = cents(Assisted * LocalReg / 1000)
-    when
-        vet_widow_eligible(C, Y)
-        Y >= 2027
-        vet_widow_assisted_valuation(C, Y) = Assisted
-        prop_ex_local_regular_levy_per_1000(C, Y) = LocalReg
-
-rule 84.39.010(5)-grant-2025-2026 "grant assistance for 2025-2026: local regular plus first state school levy on the incremental assisted valuation"
-    cites 84.39.010(5) "is entitled to assistance in an amount equal to regular and excess property taxes imposed on the difference between the value of the residence eligible for exemption under RCW 84.36.381(5) and:"
-    vet_widow_full_year_grant(C, Y) = cents(Assisted * (LocalReg + SchoolOne) / 1000)
+    vet_widow_full_year_grant(C, Y) = Tax
     when
         vet_widow_eligible(C, Y)
         Y >= 2025
-        Y < 2027
         vet_widow_assisted_valuation(C, Y) = Assisted
-        prop_ex_local_regular_levy_per_1000(C, Y) = LocalReg
-        prop_ex_state_school_part_one_levy_per_1000(C, Y) = SchoolOne
+        wa_residence_property_tax(C, Y) = Tax assuming wa_residence_taxable_regular_value(C, Y) = Assisted
 
 rule 84.39.010(5)-grant-before-2025 "eligible veteran widow grant before 2025 is unencoded"
     cites 84.39.010(5) "is entitled to assistance in an amount equal to regular and excess property taxes"
