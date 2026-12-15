@@ -288,8 +288,8 @@ fn overrides_all_and_disapplies_all_with_otherwise() {
             "fact sale(P) = A\n    attested by P\n",
             "fact kind(P) = K\n    attested by P\n",
             "fact gov(P)\n    attested by P\n",
-            "fact recycle(P)\n    attested by P\n",
-            "fact clawback(P)\n    attested by P\n",
+            "fact recycle(P)\n    attested by P\n    otherwise absent\n",
+            "fact clawback(P)\n    attested by P\n    otherwise absent\n",
             "term tax(P) = A otherwise $0\n",
             "rule standard \"3% on general sales\"\n    tax(P) = cents(A * 3%)\n    when\n        sale(P) = A\n        kind(P) = :general\n",
             "rule luxury \"10% on luxury sales\"\n    tax(P) = cents(A * 10%)\n    when\n        sale(P) = A\n        kind(P) = :luxury\n",
@@ -330,7 +330,7 @@ fn overrides_all_and_disapplies_all_with_otherwise() {
         let lines = proof(&mut m, "fee", &[s("d")]);
         assert!(lines.iter().any(|l| l.contains("nothing concluded: the value otherwise")), "{:#?}", lines);
         // Interview asks about the disapplier's fact too
-        let mut iv = bracton::interview::Interview::new(&mut m, vec![]);
+        let mut iv = bracton::interview::Interview::new(&mut m);
         let qs = iv.questions("fee", &[Some(s("d"))]);
         assert!(qs.iter().any(|q| &*q.pred == "gov"), "expected gov in questions: {:?}", qs);
         // Refusal: mixing `all` with named rules
@@ -357,7 +357,7 @@ fn on_demand_without_anchor_premises() {
         let rules = concat!(
             "fact agi(P, Y) = A\n    attested by P\n    otherwise $0\n",
             "fact interest(P, Y) = A\n    attested by P\n    otherwise $0\n",
-            "fact special(P, Y) = A\n    attested by P\n",
+            "fact special(P, Y) = A\n    attested by P\n    otherwise absent\n",
             "term income(P, Y) = A\n",
             // Hybrid: every premise reads an `otherwise`-defaulted fact, with NO fake anchor premise
             "rule sum-defaulted\n    income(P, Y) = A + I\n    when\n        agi(P, Y) = A\n        interest(P, Y) = I\n",
@@ -431,6 +431,7 @@ fn one_of_binds_and_nested_premise_lookups() {
             "event sales(a, :other) = $200 on 2026-01-01 attested by a\n",
             "event status(a) = :single on 2026-01-01 attested by a\n",
             "event status(b) = :married on 2026-01-01 attested by b\n",
+            "event not banned(:single) on 2026-01-01 attested by state\n",
             "event banned(:married) on 2026-01-01 attested by state\n",
             "answer fair(:single) is yes on 2026-01-01 by judge for state because \"ok\"\n",
         );
@@ -528,6 +529,7 @@ fn ground_otherwise_on_term_and_interview() {
         let events = concat!(
             "event gross(a) = $100 on 2026-01-01 attested by a\n",
             "event gross(b) = $100 on 2026-01-01 attested by b\n",
+            "event not exempt(a) on 2026-01-01 attested by a\n",
             "event exempt(b) on 2026-01-01 attested by b\n",
             "expect tax(a) = $10\n",
             "expect tax(b) = $0\n",
@@ -544,7 +546,7 @@ fn ground_otherwise_on_term_and_interview() {
         // Interview on a top-level goal with `otherwise $0` still requires the rule's inputs,
         // and only falls back to `$0` once no rule can fire.
         let mut empty = f.model(rules, "", None);
-        let mut iv = Interview::new(&mut empty, vec![]);
+        let mut iv = Interview::new(&mut empty);
         let qs = iv.questions("tax", &[Some(s("you"))]);
         let gross_q = qs.iter().find(|q| &*q.pred == "gross").expect("gross asked").clone();
         assert!(iv.required("tax", &[Some(s("you"))], &gross_q),
@@ -613,8 +615,7 @@ fn unified_boolean_facts_and_otherwise_yes() {
         let resp: serde_json::Value = serde_json::from_str(&bracton::form::ask(&root(), &req.to_string()).unwrap()).unwrap();
         assert_eq!(resp["decided"], true, "{}", resp);
         assert_eq!(resp["amount"], "$0.00", "{}", resp);
-        // Before answering icf_certified_facility (once expiration dates are denied),
-        // form::ask offers a yes_or_no value field for it.
+        // Certification defaults to yes. No answer is required to use it.
         let req_ask = serde_json::json!({
             "year": 2026,
             "entry": "rules.wa.rcw82_65a",
@@ -630,9 +631,7 @@ fn unified_boolean_facts_and_otherwise_yes() {
             ],
         });
         let resp_ask: serde_json::Value = serde_json::from_str(&bracton::form::ask(&root(), &req_ask.to_string()).unwrap()).unwrap();
-        let cert_q = resp_ask["questions"].as_array().unwrap().iter()
-            .find(|q| q["pred"] == "icf_certified_facility").expect("icf_certified_facility asked");
-        assert_eq!(cert_q["value"]["kind"], "yes_or_no", "{}", cert_q);
+        assert!(resp_ask["questions"].as_array().unwrap().iter().all(|q| q["pred"] != "icf_certified_facility"));
     })
 }
 
@@ -698,9 +697,9 @@ fn list_aggregates_over_optional_expressions() {
         let f = Files::new();
         let rules = concat!(
             "fact anchor(P)\n    attested by P\n",
-            "fact a(P) = V: number\n    attested by P\n",
-            "fact b(P) = V: number\n    attested by P\n",
-            "fact c(P) = V: number\n    attested by P\n",
+            "fact a(P) = V: number\n    attested by P\n    otherwise absent\n",
+            "fact b(P) = V: number\n    attested by P\n    otherwise absent\n",
+            "fact c(P) = V: number\n    attested by P\n    otherwise absent\n",
             "judgment extra_ok(P) \"does extra count for {P}?\"\n    answered by state\n    open to state\n    settled by court\n",
             "rule extra\n    extra_val(P) = 5\n    when\n        anchor(P)\n        judged extra_ok(P)\n",
             "rule r-min\n    least(P) = min of (a(P), b(P), c(P))\n    when\n        anchor(P)\n",
@@ -747,7 +746,7 @@ fn list_aggregates_over_optional_expressions() {
 
         // Interview walks optional items inside list aggregates
         let mut iv_m = f.model(rules, "event anchor(you) on 2026-01-01 attested by you\n", None);
-        let mut iv = Interview::new(&mut iv_m, vec![]);
+        let mut iv = Interview::new(&mut iv_m);
         let qs = iv.questions("least", &[Some(s("you"))]);
         assert!(qs.iter().any(|q| &*q.pred == "a"), "interview should ask items of min of (...): {:?}", qs);
 

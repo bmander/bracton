@@ -155,7 +155,7 @@ rule simple
         amount(X) = A assuming rate(X) = 2
 "#;
     let mut m = f.model(rules, "", None);
-    let questions = Interview::new(&mut m, vec![]).questions("simple", &[Some(s("a"))]);
+    let questions = Interview::new(&mut m).questions("simple", &[Some(s("a"))]);
     assert_eq!(questions.len(), 1);
     assert_eq!(&*questions[0].pred, "paid");
 }

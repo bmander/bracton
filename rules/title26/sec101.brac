@@ -131,6 +131,7 @@ fact prorated_101d(Taxpayer, Year, Contract) = Amount
     "where the insurer holds the amount payable by reason of the death under an agreement in the contract to pay it on a date or dates later than the death, the part of the amount held (its value to the taxpayer as of the date of death, discounted at the insurer's rate and by the Secretary's mortality tables) that its proration over the periods of payment, as the regulations make it, attributes to the payments received during the taxable year"
     asks "Is the insurer paying what {Contract} pays on the death in installments? If so, how much of {Year}'s payments does the proration of the amount it held at the death come to (the excludable part the insurer reports)?" or "No"
     attested by Taxpayer
+    otherwise absent
     defined in 101(d), CFR26 1.101-4
 fact transfer_for_value_101(Taxpayer, Contract) = Day
     "the day the contract, or the taxpayer's interest in it, was transferred to the taxpayer for a valuable consideration, by assignment or otherwise"
@@ -146,8 +147,10 @@ fact paid_after_transfer_101(Taxpayer, Contract) = Amount
 fact carryover_basis_101(Taxpayer, Contract)
     "the contract, or the interest in it, has a basis for determining gain or loss in the taxpayer's hands determined in whole or in part by its basis in the hands of the one who transferred it, as a gift's is"
     attested by Taxpayer
+    otherwise absent
 fact transferee_101(Taxpayer, Contract) = Relation "who the taxpayer, to whom the contract was transferred, is to the insured"
     attested by Taxpayer
+    otherwise absent
 
 judgment reportable_policy_sale_101(Taxpayer, Contract)
     "Did {Taxpayer} acquire its interest in {Contract} (directly, or through an interest in a partnership, trust or other entity holding it) with no substantial family, business, or financial relationship with the insured apart from its interest in the contract?"
@@ -163,6 +166,7 @@ fact flexible_premium_101f(Taxpayer, Contract)
 fact meets_101f(Taxpayer, Contract)
     "the contract meets the requirements of (f)(1): the premiums paid never exceeded the guideline premium limitation and the death benefit was never less than the applicable percentage of the cash value, or by its terms the cash value may never exceed the net single premium, as (f)(2) and (f)(3) compute them"
     attested by Taxpayer
+    otherwise absent
     defined in 101(f)
 
 # ---- (g): accelerated death benefits
@@ -174,6 +178,7 @@ fact living_benefit_101g(Taxpayer, Year, Contract) = Amount
 fact terminally_ill_101g(Taxpayer, Contract) = Day
     "the day a physician (section 1861(r)(1) of the Social Security Act) certified the insured as having an illness or physical condition which can reasonably be expected to result in death in 24 months or less after the date of the certification"
     attested by Taxpayer
+    otherwise absent
 fact chronically_ill_101g(Taxpayer, Year, Contract)
     "the insured was a chronically ill individual, as section 7702B(c)(2) defines one, during the taxable year, as a licensed health care practitioner certified: unable to perform at least 2 activities of daily living without substantial assistance for at least 90 days, or needing substantial supervision by reason of severe cognitive impairment"
     attested by Taxpayer
@@ -190,6 +195,7 @@ fact meets_101g3(Taxpayer, Contract)
 fact per_diem_101g(Taxpayer, Year, Contract)
     "the payments received during the taxable year for a chronically ill insured were made on a per diem or other periodic basis, without regard to the expenses incurred during the period"
     attested by Taxpayer
+    otherwise absent
 fact in_business_101g(Taxpayer, Contract)
     "the one to whom the contract, or a portion of the death benefit under it, was sold or assigned is regularly engaged in the trade or business of purchasing, or taking assignments of, life insurance contracts on the lives of insureds who are terminally or chronically ill"
     attested by Taxpayer
@@ -199,18 +205,22 @@ fact licensed_101g(Taxpayer, Contract, Ill)
 fact unlicensing_state_101g(Taxpayer, Contract, Ill)
     "the State in which the insured resides does not require one who purchases, or takes assignments of, life insurance contracts on the lives of insureds of the kind to be licensed for that purpose"
     attested by Taxpayer
+    otherwise absent
 fact model_act_101g(Taxpayer, Contract)
     "the one to whom the contract was sold or assigned meets the requirements of sections 8 and 9 of the Viatical Settlements Model Act of the National Association of Insurance Commissioners"
     attested by Taxpayer
+    otherwise absent
 fact model_regulations_101g(Taxpayer, Contract)
     "the one to whom the contract was sold or assigned meets, in determining the amounts it pays for such purchases or assignments, the requirements of the Model Regulations of the National Association of Insurance Commissioners relating to standards for evaluation of reasonable payments"
     attested by Taxpayer
+    otherwise absent
 fact chronic_standards_101g(Taxpayer, Contract)
     "the one to whom the contract was sold or assigned meets the standards of the National Association of Insurance Commissioners for evaluating the reasonableness of amounts paid in connection with such purchases or assignments with respect to chronically ill individuals, or that association has adopted none"
     attested by Taxpayer
 fact business_interest_101g5(Taxpayer, Contract)
     "the taxpayer has an insurable interest in the life of the insured by reason of the insured being a director, officer or employee of the taxpayer, or being financially interested in a trade or business the taxpayer carries on"
     attested by Taxpayer
+    otherwise absent
 
 judgment similar_requirements_101g(Taxpayer, Contract)
     "Does the one who bought {Contract}, or took an assignment of it, meet requirements, for contracts on the lives of chronically ill insureds, similar to those of sections 8 and 9 of the Viatical Settlements Model Act of the National Association of Insurance Commissioners?"
@@ -224,6 +234,7 @@ fact safety_officer_annuity_101h(Taxpayer, Year, Source) = Amount
     "of what the taxpayer received during the taxable year from the source, the amount paid as a survivor annuity on account of the death of a public safety officer (section 1204 of the Omnibus Crime Control and Safe Streets Act of 1968, as it read before January 2, 2013) killed in the line of duty, under a governmental plan which meets the requirements of section 401(a), to the officer's spouse, former spouse or child, and attributable to the officer's service as a public safety officer"
     asks "Is any of what {Taxpayer} received in {Year} from {Source} a survivor annuity paid because a public safety officer (police, firefighter, rescue squad or ambulance crew member) was killed in the line of duty? How much?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact officer_died_101h(Taxpayer, Source) = Day "the day the public safety officer died"
     attested by Taxpayer
 fact circumstance_101h(Taxpayer, Source) = Circumstance
@@ -237,6 +248,7 @@ fact employer_death_benefit_101i(Taxpayer, Year, Source) = Amount
     cites 401(c)(1)
     asks "Is any of what {Taxpayer} received in {Year} from {Source} a death benefit an employer paid because an employee died as a victim of terrorism (section 692(d)(4)), or as an astronaut in the line of duty? How much?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact victim_101i(Taxpayer, Source) = Victim "who the employee was"
     attested by Taxpayer
     defined in 692(d)(4)
@@ -261,6 +273,7 @@ fact policyholder_paid_101j(Taxpayer, Contract) = Amount
 fact notice_and_consent_101j(Taxpayer, Contract)
     "before the contract was issued, the employee was notified in writing that the policyholder intended to insure the employee's life and of the maximum face amount, consented in writing to being insured and to the coverage continuing after employment ended, and was informed in writing that the policyholder would be a beneficiary"
     attested by Taxpayer
+    otherwise absent
 fact insured_status_101j(Taxpayer, Contract) = Status "who the insured was, with respect to the applicable policyholder"
     attested by Taxpayer
     defined in 414(q), 105(h)(5)
@@ -268,6 +281,7 @@ fact paid_to_heirs_101j(Taxpayer, Contract) = Amount
     "of the amounts received by reason of the insured's death, those paid to a member of the insured's family, to a designated beneficiary of the insured under the contract other than the policyholder, to a trust for any of them or to the insured's estate, or used to buy from any of them an equity, capital or profits interest in the policyholder"
     cites 267(c)(4)
     attested by Taxpayer
+    otherwise absent
 
 # ---- what the section works out
 

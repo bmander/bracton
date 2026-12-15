@@ -75,6 +75,7 @@ fact vessel_homemade_declared_value(Vessel) = Amount
     cites 82.49.050(3)
     asks "If {Vessel} is homemade, what is the owner's notarized declared fair market value?" or "None"
     attested by Vessel
+    otherwise absent
 fact vessel_dor_appraised_value(Vessel) = Amount
     "fair market value appraised by the Department of Revenue for a leased, gifted, unknown-price, homemade, or unreasonably valued vessel"
     cites 82.49.050(4)
@@ -91,11 +92,13 @@ fact vessel_registration_fee_refunded(Vessel)
     cites 82.49.065(2)(a)
     asks "Is the entire registration fee for {Vessel} also being refunded?" or "No"
     attested by Vessel
+    otherwise no
 fact vessel_unregistered_violation_number(Vessel) = Count
     "violation count for an owner failing to register a vessel required to be registered under chapter 88.02 RCW"
     cites 82.49.080(1)
     asks "If {Vessel} was not registered as required, which violation number (1, 2, 3+) is this for the owner?" or "None"
     attested by Vessel
+    otherwise absent
 
 # ---- what the chapter works out
 

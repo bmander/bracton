@@ -54,9 +54,11 @@ fact battery_percent_30D(Taxpayer, Vehicle, Part) = Percent
     attested by Taxpayer
 fact foreign_entity_minerals(Taxpayer, Vehicle) "applicable critical minerals in the battery were extracted, processed or recycled by a foreign entity of concern"
     attested by Taxpayer
+    otherwise absent
     defined in 30D(d)(7)
 fact foreign_entity_components(Taxpayer, Vehicle) "components in the battery were manufactured or assembled by a foreign entity of concern"
     attested by Taxpayer
+    otherwise absent
     defined in 30D(d)(7)
 fact msrp_30D(Taxpayer, Vehicle) = Amount "the manufacturer's suggested retail price"
     attested by Taxpayer
@@ -65,8 +67,10 @@ fact class_30D(Taxpayer, Vehicle) = Class "the vehicle's classification for subs
     defined in 30D(f)(11)(C)
 fact depreciable_30D(Taxpayer, Vehicle) "the vehicle is property of a character subject to an allowance for depreciation"
     attested by Taxpayer
+    otherwise absent
 fact vin_on_return_30D(Taxpayer, Vehicle) "the vehicle identification number is included on the return"
     attested by Taxpayer
+    otherwise absent
 fact elects_out_30D(Taxpayer, Vehicle) "the taxpayer elects not to have the section apply to the vehicle"
     attested by Taxpayer
 fact used_outside_us_30D(Taxpayer, Vehicle) "property referred to in section 50(b)(1)"
@@ -74,9 +78,11 @@ fact used_outside_us_30D(Taxpayer, Vehicle) "property referred to in section 50(
     defined in 50(b)(1)
 fact credited_before_30D(Taxpayer, Vehicle) "a credit under this section has already been allowed for the vehicle"
     attested by Taxpayer
+    otherwise absent
 fact transferred_30D(Taxpayer, Vehicle) = Dealer
     "the taxpayer elected under subsection (g) to have the credit allowed to the dealer who sold the vehicle, and was paid it"
     attested by Taxpayer
+    otherwise absent
 
 # ---- (d): a new clean vehicle, and what of it section 25E reads
 
@@ -90,6 +96,7 @@ fact maker_30D(Taxpayer, Vehicle) = Maker
 fact qualified_manufacturer_30D(Maker)
     "the manufacturer has a written agreement with the Secretary to make periodic written reports to the Secretary of the vehicle identification number, and the other information the Secretary requires, of each vehicle it manufactures"
     attested by Maker or :secretary
+    otherwise absent
 fact clean_air_act_30D(Taxpayer, Vehicle) "the vehicle is treated as a motor vehicle for purposes of title II of the Clean Air Act"
     attested by Taxpayer
     defined in USC42 7550(2)
@@ -104,6 +111,7 @@ fact electric_drive_30D(Taxpayer, Vehicle)
 fact battery_capacity_30D(Taxpayer, Vehicle) = KWh
     "the capacity of the vehicle's battery: the quantity of electricity it is capable of storing, in kilowatt hours, measured from a 100 percent state of charge to a 0 percent state of charge"
     attested by Taxpayer
+    otherwise absent
 fact external_charging_30D(Taxpayer, Vehicle) "the battery is capable of being recharged from an external source of electricity"
     attested by Taxpayer
 fact assembled_in_north_america_30D(Taxpayer, Vehicle)
@@ -116,8 +124,10 @@ fact seller_report_30D(Taxpayer, Vehicle)
 fact report_verifies_original_use_30D(Taxpayer, Vehicle)
     "the seller's report also contains verification that original use of the vehicle commences with the taxpayer"
     attested by Taxpayer
+    otherwise absent
 fact fuel_cell_30D(Taxpayer, Vehicle) "the vehicle is a new qualified fuel cell motor vehicle, as section 30B(b)(3) defines one"
     attested by Taxpayer
+    otherwise absent
     defined in 30B(b)(3)
 
 term meets_30D_d1(Taxpayer, Vehicle, Requirement) "the vehicle meets the requirement of subparagraph (A) to (H) of (d)(1) named, (H) but for its clause (iv) (:h), which is named apart (:h_iv)"

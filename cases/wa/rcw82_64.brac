@@ -5,6 +5,7 @@ use rules.wa.rcw82_64
 
 # ---- Wholesale sale of 250.5 gallons -> $250.50 (proportional fractional gallon, buyer debt to wholesaler)
 
+event not syrup_other_state_tax_paid(fountain_ws) on 2026-06-01 attested by fountain_ws
 event syrup_gallons(fountain_ws) = 250.5 on 2026-06-01 attested by fountain_ws
 expect wa_syrup_tax(fountain_ws) = $250.50
 expect syrup_buyer_debt_to_wholesaler(fountain_ws) = $250.50
@@ -12,6 +13,7 @@ expect syrup_general_fund_deposit(fountain_ws) = $250.50
 
 # ---- Retail sale of 12.25 gallons -> $12.25 paid by retailer, $0 buyer debt to wholesaler
 
+event not syrup_other_state_tax_paid(retail_jugs) on 2026-06-01 attested by retail_jugs
 event syrup_sale_level(retail_jugs) = retail on 2026-06-01 attested by retail_jugs
 event syrup_gallons(retail_jugs) = 12.25 on 2026-06-01 attested by retail_jugs
 expect wa_syrup_tax(retail_jugs) = $12.25
@@ -31,6 +33,7 @@ expect wa_syrup_tax(credit_cap) = $0
 
 # ---- Constitutional bar on collecting from buyer: wholesaler remains liable to state (RCW 82.64.050(1))
 
+event not syrup_other_state_tax_paid(const_bar) on 2026-06-01 attested by const_bar
 event syrup_gallons(const_bar) = 50 on 2026-06-01 attested by const_bar
 event syrup_collection_barred_by_constitution(const_bar) on 2026-06-01 attested by const_bar
 expect wa_syrup_tax(const_bar) = $50
@@ -42,6 +45,7 @@ event syrup_gallons(bottler_ws) = 500 on 2026-06-01 attested by bottler_ws
 event syrup_exemption(bottler_ws) = trademarked_bottler on 2026-06-01 attested by bottler_ws
 expect wa_syrup_tax(bottler_ws) = $0
 
+event not syrup_other_state_tax_paid(bottler_retail) on 2026-06-01 attested by bottler_retail
 event syrup_sale_level(bottler_retail) = retail on 2026-06-01 attested by bottler_retail
 event syrup_gallons(bottler_retail) = 50 on 2026-06-01 attested by bottler_retail
 event syrup_exemption(bottler_retail) = trademarked_bottler on 2026-06-01 attested by bottler_retail

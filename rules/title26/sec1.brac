@@ -72,8 +72,10 @@ fact individual(Taxpayer) "an individual"
     attested by Taxpayer
 fact estate(Taxpayer) "an estate"
     attested by Taxpayer
+    otherwise absent
 fact joint_return(Taxpayer, Year) "makes a single return jointly with a spouse under section 6013"
     attested by Taxpayer
+    otherwise absent
 
 term tax_imposed(Taxpayer, Year) = Amount "the tax section 1 imposes for the taxable year"
 term tax_as_figured(Taxpayer, Year) = Amount
@@ -939,6 +941,7 @@ rule no-net-capital-gain "with none, the tax the table gives on taxable income"
 
 fact born(Person) = Day: date "the day the person was born"
     attested by Person
+    otherwise absent
 fact earned_income(Child, Year) = Amount "earned income, as section 911(d)(2) defines it"
     attested by Child
     defined in 911(d)(2)
@@ -951,6 +954,7 @@ fact parent_alive_at_close(Child, Year) "either parent is alive at the close of 
 fact income_not_from_earnings(Child, Year) = Amount
     "the portion of adjusted gross income not attributable to earned income; what a qualified disability trust distributes counts as earned"
     attested by Child
+    otherwise absent
     defined in 1(g)(4)(A)(i), 1(g)(4)(C)
 fact deductions_against_it(Child, Year) = Amount
     "if the child itemizes: the itemized deductions directly connected with producing that portion"
@@ -960,6 +964,7 @@ fact parent(Child, Parent) "a parent of the child; parents who make a joint retu
     attested by Child or Parent
 fact custodial_parent(Child, Year) = Parent "the custodial parent, within the meaning of section 152(e)"
     attested by Child or Parent
+    otherwise absent
     defined in 152(e)
 fact only_interest_and_dividends(Child, Year)
     "gross income is only from interest and dividends (including Alaska Permanent Fund dividends)"
@@ -967,13 +972,16 @@ fact only_interest_and_dividends(Child, Year)
 fact paid_or_withheld_in_own_name(Child, Year)
     "estimated tax was paid in the child's name and TIN, or tax was deducted and withheld under section 3406"
     attested by Child
+    otherwise absent
 fact elects_for(Parent, Child, Year) "the parent elects to claim the child's income on the parent's return"
     attested by Parent
+    otherwise absent
 
 fact elects_repeal_for(Child, Year)
     "elects that the repeal of paragraph (j)(4) apply to a taxable year beginning in 2018 or 2019"
     cites PL116-94 501(c)(3)
     attested by Child
+    otherwise absent
 
 term age_at_close(Person, Year) = Age: number "the age attained before the close of the taxable year"
 

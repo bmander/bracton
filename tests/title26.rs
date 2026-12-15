@@ -389,7 +389,7 @@ mod printed_tables {
                            income(who, amount, year)],
             "c" => single(who, amount, year),
             "d" => events![ev(who, &format!("spouse_at_close({who}, {year})")), income(who, amount, year)],
-            _ => events![ev(who, &format!("estate({who})")),
+            _ => events![ev(who, &format!("estate({who})")), ev(who, &format!("not individual({who})")),
                          ev(who, &format!("income_item({who}, {year}, interest, savings) = ${amount}")),
                          ev(who, &format!("deductions_allowed({who}, {year}) = $0"))],
         }
@@ -766,7 +766,8 @@ mod tables_after_2025 {
         let cpi: Vec<Ev> = [(1992, "140"), (1993, "144"), (2002, "180"), (2012, "228"), (2016, "240")].iter()
             .flat_map(|(year, value)| index("consumer_price_index", *year, value)).collect();
         let chained = events![index("chained_consumer_price_index", 2016, "138"), index("chained_consumer_price_index", 2025, "150")];
-        let estate = events![ev("fox", "estate(fox)"), ev("fox", "income_item(fox, 2026, interest, savings) = $12,000"),
+        let estate = events![ev("fox", "estate(fox)"), ev("fox", "not individual(fox)"),
+                             ev("fox", "income_item(fox, 2026, interest, savings) = $12,000"),
                              ev("fox", "deductions_allowed(fox, 2026) = $2,000")];
         run_model(&events![cpi, chained, single("ana", "100,000", 2026), single("ana", "100,000", 2025), estate])
     }
@@ -793,7 +794,8 @@ mod tables_after_2025 {
             let cpi: Vec<Ev> = [(1992, "140"), (2002, "180"), (2012, "228"), (2016, "240")].iter()
                 .flat_map(|(year, value)| index("consumer_price_index", *year, value)).collect();
             let chained = events![index("chained_consumer_price_index", 2016, "138"), index("chained_consumer_price_index", 2025, "150")];
-            let estate = events![ev("fox", "estate(fox)"), ev("fox", "income_item(fox, 2026, interest, savings) = $12,000"),
+            let estate = events![ev("fox", "estate(fox)"), ev("fox", "not individual(fox)"),
+                                 ev("fox", "income_item(fox, 2026, interest, savings) = $12,000"),
                                  ev("fox", "deductions_allowed(fox, 2026) = $2,000")];
             let mut m = run_model(&events![cpi, chained, estate]);
             assert_eq!(value(&mut m, "bracket_min", &[int(2026), s("e"), int(4)]), NOTHING);

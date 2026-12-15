@@ -115,19 +115,24 @@ fact certified_indebtedness_amount(Issuer, Certificate) = Amount
     attested by Issuer
 fact certificate_revoked(Issuer, Certificate) = Day "the issuing authority revoked the certificate on the day"
     attested by Issuer
+    otherwise absent
 fact requirements_unmet_25(Issuer, Certificate)
     "not all the requirements of subsections (c)(1), (d), (e), (f) and (i) of section 143, and of clauses (iv), (v) and (vii) of (c)(2)(A), were in fact met with respect to the indebtedness the certificate certifies"
     attested by Issuer or :secretary
+    otherwise absent
     defined in 143, 25(c)(2)(A)
 fact perjury_certification_25(Issuer, Certificate)
     "there is a certification, under penalty of perjury, that the requirements of (e)(2) are met with respect to that indebtedness"
     attested by Issuer
+    otherwise absent
 fact nonissued_bond_amount(Issuer, Program) = Amount
     "the amount of qualified mortgage bonds the issuing authority was otherwise authorized to issue and elected not to issue under (c)(2)(A)(ii)"
     attested by Issuer
+    otherwise absent
 fact meets_volume_procedures_25(Issuer, Program)
     "the program satisfies the procedural requirements with respect to volume limitations the Secretary prescribes"
     attested by Issuer or :secretary
+    otherwise absent
 fact correction_determined_25(Issuer, Program) = Year
     "the calendar year in which the Secretary determined the correction amount for the program's failure to meet (d)(2)"
     attested by :secretary
@@ -153,14 +158,17 @@ fact ceased_principal_residence(Taxpayer, Certificate) = Day
     "the day the residence to which the certificate relates ceased to be the taxpayer's principal residence"
     cites 121
     attested by Taxpayer
+    otherwise absent
     defined in 121
 fact related_person_144(Taxpayer, Person, Year)
     "the person is a related person to the taxpayer, within the meaning of section 144(a)(3)(A), when the interest for the taxable year is paid or accrued"
     attested by Taxpayer
+    otherwise absent
     defined in 144(a)(3)(A)
 fact residence_share(Taxpayer, Certificate, Year) = Share
     "two or more persons hold interests in the residence to which the certificate relates, and the taxpayer's is this fraction of them all"
     attested by Taxpayer
+    otherwise absent
 fact limitation_26a(Taxpayer, Year) = Amount
     "the limitation section 26(a) imposes for the taxable year on the credits of subpart A"
     attested by Taxpayer

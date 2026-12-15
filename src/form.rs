@@ -20,8 +20,8 @@
 //! about the goal: one asked on the way to one goal counts on the way to any other.
 //!
 //! ```text
-//! ask(root, r#"{"year": 2018, "facts": [], "denied": []}"#)
-//! ask(root, r#"{"year": 2024, "goal": {"pred": "earned_income", "args": ["you", "2024"]}, "facts": [], "denied": []}"#)
+//! ask(root, r#"{"year": 2018, "facts": []}"#)
+//! ask(root, r#"{"year": 2024, "goal": {"pred": "earned_income", "args": ["you", "2024"]}, "facts": []}"#)
 //! ```
 
 use crate::engine::{Env, Ground, Model, Step, Suppose, IN};
@@ -266,7 +266,9 @@ pub fn ledger_for(year: i64, facts: &[Json], entries: &[String], uses: &[String]
     let mut lines = String::new();
     for f in facts {
         let mut atom = format!("{}({})", get_str(f, "pred"), args_of(f).join(", "));
-        if truthy(f.get("value")) {
+        if truthy(f.get("negative")) {
+            atom = format!("not {}", atom);
+        } else if truthy(f.get("value")) {
             atom += &format!(" = {}", text_of(&f["value"]));
         }
         if truthy(f.get("stub")) {
@@ -430,7 +432,9 @@ fn attester(decl: &Decl, args: &[String]) -> String {
     for p in &decl.attesters {
         if let Some(name) = p.var_name() {
             if let Some(i) = own.iter().position(|o| *o == Some(name)) {
-                return args.get(i).cloned().unwrap_or_default();
+                if let Some(a) = args.get(i).filter(|a| *a != "_") {
+                    return a.clone();
+                }
             }
         }
     }
@@ -509,7 +513,7 @@ fn question(root: &Path, program: &Program, q: &Question, why: Option<usize>, ch
         .map(|((i, a), v)| field(&var_or(a, "_"), decl.type_of(i), v.as_ref())).collect();
     let pattern: Vec<Option<String>> = args.iter().map(|a| a["value"].as_str().map(|s| s.to_string())).collect();
     let given: Vec<Json> = facts.iter().filter(|f| {
-        get_str(f, "pred") == &*q.pred
+        !truthy(f.get("negative")) && get_str(f, "pred") == &*q.pred
             && pattern.iter().zip(args_of(f)).all(|(p, x)| p.as_ref().map(|p| *p == x).unwrap_or(true))
     }).map(|f| {
         let fa = args_of(f);
@@ -562,7 +566,7 @@ fn used_names(program: &Program, facts: &[Json]) -> Result<Vec<String>, String> 
         let decl = asked(program, get_str(f, "pred"))?;
         for (i, x) in args_of(f).into_iter().enumerate() {
             let typ = if decl.types.is_empty() { None } else { decl.types.get(i).and_then(|t| t.as_ref()) };
-            if kind(typ) == "name" && x != WHO {
+            if kind(typ) == "name" && x != WHO && x != "_" {
                 out.insert(x);
             }
         }
@@ -624,7 +628,15 @@ fn answered(program: &Program, a: &Json) -> Result<Json, String> {
     let decl = asked(program, pred)?;
     let given: Vec<Json> = a.get("args").and_then(|x| x.as_array()).cloned().unwrap_or_default();
     let mut args = vec![];
-    for (i, text) in given.iter().take(decl.atom.args.len()).enumerate() {
+    let negative = a.get("negative") == Some(&Json::Bool(true));
+    if given.len() != decl.atom.args.len() {
+        return Err(format!("{} takes {} arguments, not {}", pred, decl.atom.args.len(), given.len()));
+    }
+    for (i, text) in given.iter().enumerate() {
+        if negative && (text.is_null() || text == "_") {
+            args.push("_".to_string());
+            continue;
+        }
         let typ = if decl.types.is_empty() { None } else { decl.types.get(i).and_then(|t| t.as_ref()) };
         let month = matches!(&decl.atom.args[i], Expr::Var(n) if &**n == "Month") && kind(typ) == "number";
         let text = text_of(text);
@@ -642,6 +654,12 @@ fn answered(program: &Program, a: &Json) -> Result<Json, String> {
         Some(v) => json!(read(&text_of(v), vtype)?),
     };
     let mut out = Map::new();
+    if negative {
+        if !value.is_null() {
+            return Err(format!("a negative answer to {} takes no value", pred));
+        }
+        out.insert("negative".into(), json!(true));
+    }
     out.insert("pred".into(), json!(pred));
     out.insert("args".into(), json!(args));
     out.insert("value".into(), value);
@@ -693,8 +711,14 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     let mut base = lang::load(&path, Some(&open(ledger_for(year, &[], &entries, &uses)))).map_err(|e| e.to_string())?;
     // an answer about a fact these rules do not declare, as any fact may be stated: the file that
     // declares it is used as well, so that what is said counts
+    // Older clients sent negative answers separately. Import them before
+    // declaration lookup and validation, just like answers from the current page.
+    let mut answers = req.get("facts").and_then(Json::as_array).cloned().unwrap_or_default();
+    for d in req.get("denied").and_then(Json::as_array).into_iter().flatten() {
+        answers.push(json!({"pred": d["pred"], "args": d["pattern"], "negative": true}));
+    }
     let mut more = false;
-    for a in req.get("facts").and_then(|f| f.as_array()).into_iter().flatten() {
+    for a in &answers {
         let pred = get_str(a, "pred");
         if asked(&base, pred).is_err() && base.declared(pred).is_none() {
             if let Some(u) = declaring_in(root, pred, &rules_dirs) {
@@ -731,19 +755,8 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
         Ok(w) => w,
         Err(e) => return Ok(json!({"problem": e, "goal_problem": true}).to_string()),
     };
-    let checked = (|| -> Result<(Vec<Json>, Vec<(Rc<str>, Vec<Option<Value>>)>), String> {
-        let mut facts = vec![];
-        for a in req.get("facts").and_then(|f| f.as_array()).into_iter().flatten() {
-            facts.push(answered(&base, a)?);
-        }
-        let mut denied = vec![];
-        for d in req.get("denied").and_then(|f| f.as_array()).into_iter().flatten() {
-            let mut pattern = vec![];
-            for a in d.get("pattern").and_then(|p| p.as_array()).into_iter().flatten() {
-                pattern.push(if a.is_null() { None } else { Some(value(&text_of(a))?) });
-            }
-            denied.push((Rc::from(get_str(d, "pred")), pattern));
-        }
+    let checked = (|| -> Result<Vec<Json>, String> {
+        let facts = answers.iter().map(|a| answered(&base, a)).collect::<Result<Vec<_>, _>>()?;
         let mut seen = BTreeSet::new();
         for f in &facts {
             let key = format!("{}({})", get_str(f, "pred"), args_of(f).join(", "));
@@ -751,9 +764,9 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
                 return Err(format!("{} is answered twice: take one back, or give the other a name of its own", key));
             }
         }
-        Ok((facts, denied))
+        Ok(facts)
     })();
-    let (facts, denied) = match checked {
+    let facts = match checked {
         Ok(x) => x,
         Err(e) => return Ok(json!({"problem": e}).to_string()),
     };
@@ -762,7 +775,7 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
     let mut model = Model::new(program.clone(), None, Suppose::new());
     let pred: &str = &goal.pred;
     let (shown, reached, needed) = {
-        let mut interview = Interview::new(&mut model, denied);
+        let mut interview = Interview::new(&mut model);
         let asked_now = interview.questions(pred, &wanted);
         let (mut shown, mut needed) = (vec![], false);
         for q in &asked_now {
@@ -827,7 +840,7 @@ pub fn ask(root: &Path, request: &str) -> Result<String, String> {
             let mut names: Vec<String> = vec![WHO.to_string()];
             for f in &facts {
                 for a in args_of(f) {
-                    if !names.contains(&a) {
+                    if a != "_" && !names.contains(&a) {
                         names.push(a);
                     }
                 }
@@ -927,15 +940,7 @@ fn premises_held(model: &mut Model, rule: usize, env: &Env, upto: usize) -> Vec<
                 Ok(_) => matches!(model.by_default(a, &Step::new(env.clone())), Ok(Some(_))),
                 Err(_) => false,
             },
-            lang::Premise::Not(a, where_) => match model.lookup(a, env) {
-                Ok(hits) if !hits.is_empty() => !hits.into_iter().any(|(inst, nxt)| model.insts[inst].final_ == Some(IN)
-                    && !matches!(model.verdicts(where_, &nxt), Ok(v) if v.contains(&Tri::False))),
-                Ok(_) => !(matches!(a.value, Expr::Implicit)
-                    && matches!(model.by_default(a, &Step::new(env.clone())), Ok(Some(def))
-                        if matches!(def.premises.last(), Some(Ground::Otherwise { .. }))
-                            && !matches!(model.verdicts(where_, &def.env), Ok(v) if v.contains(&Tri::False)))),
-                Err(_) => false,
-            },
+            lang::Premise::Not(..) => matches!(model.negative_status(p, env), Ok(IN)),
             lang::Premise::Cond(c) => matches!(model.condition(c, &mut Step::new(env.clone())), Ok(Tri::True)),
             lang::Premise::Scoped(a, scope) => model.scoped_steps(a, scope, Step::new(env.clone()))
                 .is_ok_and(|steps| steps.iter().any(|(s, fail)| fail.is_none() && s.issues.is_empty())),
@@ -951,7 +956,7 @@ fn premises_held(model: &mut Model, rule: usize, env: &Env, upto: usize) -> Vec<
 /// What the rules conclude of pred(args), as the page shows it: whether it is decided, whether it
 /// holds and with what value, what is still open, the proof, and what it rests on that is assumed.
 fn concluded(root: &Path, model: &mut Model, pred: &str, args: &[Value]) -> Json {
-    let cell = model.cell(pred, args);
+    let cell = model.cell_or_otherwise(pred, args);
     let mut proof = vec![];
     let (mut decided, mut holds, mut amount, mut issues) = (false, false, Json::Null, vec![]);
     let held = cell.as_ref().map(|c| !c.holding.is_empty()).unwrap_or(false);
@@ -968,14 +973,14 @@ fn concluded(root: &Path, model: &mut Model, pred: &str, args: &[Value]) -> Json
         }
         let texts: BTreeSet<String> = model.cell_issues(cell).iter().map(|i| i.text.clone()).collect();
         issues = texts.into_iter().collect();
-    } else if let Ok(Some(w)) = model.otherwise_instance(pred, args) {
-        proof.extend(steps(root, model, w));
-        decided = true;
-        holds = !matches!(model.insts[w].value, Some(Value::Bool(false)));
-        amount = model.insts[w].value.as_ref().filter(|v| !matches!(v, Value::Bool(_)))
-            .map(|v| json!(show(v))).unwrap_or(Json::Null);
     } else {
         decided = true; // nothing concludes it: it does not hold
+        let pattern: Vec<_> = args.iter().cloned().map(Some).collect();
+        if let Some(id) = model.denial(pred, &pattern) {
+            let denial = &model.program.denials[id];
+            proof.push(json!({"depth": 0, "text": crate::proof::describe_denial(denial),
+                              "kind": if denial.is_assumption() { "stub" } else { "fact" }}));
+        }
     }
     // what it rests on that is assumed, because the law that would work it out is not encoded
     let mut assumed: Vec<String> = vec![];

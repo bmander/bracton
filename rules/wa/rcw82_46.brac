@@ -40,36 +40,44 @@ fact local_reet1_rate(Sale) = Rate
     "local REET 1 rate imposed by the county (unincorporated) or city under RCW 82.46.010(2) (maximum 0.25%)"
     asks "What local REET 1 rate (up to 0.25%) applies where the property in {Sale} is located?" or "0.25%"
     attested by Sale
+    otherwise absent
 fact local_reet_in_lieu_rate(Sale) = Rate
     "local REET rate imposed in lieu of the RCW 82.14.030(2) optional sales tax under RCW 82.46.010(3) (maximum 0.5%)"
     asks "Does a local in-lieu REET rate under RCW 82.46.010(3) (up to 0.5%) apply to {Sale}?" or "None"
     attested by Sale
+    otherwise absent
 fact local_reet_imposes_82_14_030_2(Sale)
     "the county or city imposes the optional second-half local sales tax under RCW 82.14.030(2), making it ineligible for RCW 82.46.010(3) in-lieu REET"
     asks "Does the county or city for {Sale} impose the RCW 82.14.030(2) local sales tax?" or "No"
     attested by Sale
+    otherwise no
 fact local_reet2_rate(Sale) = Rate
     "local REET 2 rate imposed by a GMA-planning county or city under RCW 82.46.035(2) (maximum 0.25%)"
     asks "What local REET 2 rate (up to 0.25%) applies where the property in {Sale} is located?" or "None"
     attested by Sale
+    otherwise absent
 fact local_reet2_noncompliance_notice(Sale)
     "a governor's notice of GMA noncompliance under RCW 36.70A.340 is in effect, temporarily rescinding REET 2 authority"
     cites 82.46.035(8)
     asks "Is the jurisdiction for {Sale} under an active governor's notice of GMA noncompliance rescinding REET 2?" or "No"
     attested by Sale
+    otherwise no
 fact local_reet_conservation_rate(Sale) = Rate
     "voter-approved county conservation area REET rate under RCW 82.46.070(1) (maximum 1.0%, paid by purchaser)"
     asks "What county conservation area REET rate (up to 1.0%, paid by buyer) applies to {Sale}?" or "None"
     attested by Sale
+    otherwise absent
 fact local_reet_county_conservation_acquisition(Sale)
     "the sale is an acquisition of conservation areas by the county, exempt from RCW 82.46.070 conservation area REET"
     cites 82.46.070(1)(b)
     asks "Is {Sale} an acquisition of conservation areas by the county?" or "No"
     attested by Sale
+    otherwise no
 fact local_reet_affordable_housing_imposed(Sale)
     "the county imposes the voter-approved 0.5% affordable housing REET under RCW 82.46.075(1)"
     asks "Does the county for {Sale} impose the 0.5% affordable housing REET under RCW 82.46.075?" or "No"
     attested by Sale
+    otherwise absent
 fact local_reet_conservation_max_by_2003(Sale)
     "the county imposed the maximum 1.0% conservation area REET by January 1, 2003, as required for RCW 82.46.075(5)"
     asks "Did the county for {Sale} impose the maximum 1.0% conservation REET by January 1, 2003?" or "No"

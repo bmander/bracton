@@ -57,12 +57,14 @@ event income_item(dee, 2018, compensation, wages) = $362,000 on 2019-04-15 attes
 expect tax_imposed(dee, 2018) = $99,189.50
 
 # (E), an estate at the top of a bracket: $255, plus 24% of the excess over $2,550
+event not individual(estate_of_fox) on 2019-04-15 attested by estate_of_fox
 event estate(estate_of_fox) on 2019-04-15 attested by estate_of_fox
 event income_item(estate_of_fox, 2018, interest, investments) = $9,150 on 2019-04-15 attested by estate_of_fox
 assume deductions_allowed(estate_of_fox, 2018) = $0
 expect tax_imposed(estate_of_fox, 2018) = $1,839
 
 # (E), a trust: $1,839, plus 35% of the excess over $9,150
+event not individual(gray_trust) on 2019-04-15 attested by gray_trust
 event trust_arrangement(gray_trust) = inter_vivos_declaration on 2019-04-15 attested by gray_trust
 answer conserving_purpose(gray_trust) is yes on 2019-04-15 by trustee for gray_trust because "it holds a family's savings for the grandchildren"
 event income_item(gray_trust, 2018, interest, investments) = $12,500 on 2019-04-15 attested by gray_trust

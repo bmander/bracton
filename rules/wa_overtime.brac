@@ -32,12 +32,15 @@ document WAC
 fact wa_employees(Employer: party, Year: number) = Employees: number
     "employees based in Washington when the year began, full-time or part-time"
     attested by Employer
+    otherwise absent
 fact equity_share(Employer: party, Worker: party) = Share: number
     "the employee's bona fide equity interest in the enterprise, 0 to 1"
     attested by Employer or Worker
+    otherwise absent
 fact told_outside_salesperson(Employer: party, Worker: party)
     "the employee was advised of their status as an outside salesperson"
     attested by Employer or Worker
+    otherwise absent
 
 judgment wa_exempt_capacity(Employer, Worker, Capacity)
     "Is {Worker} employed by {Employer} as {Capacity}, by the duties in WAC 296-128-510 to 296-128-540?"

@@ -76,6 +76,7 @@ fact oil_spill_barrels(Receipt) = Volume
     cites 82.23B.020(1)
     asks "How many 42-gallon barrels were received in {Receipt}?" or "None"
     attested by Receipt
+    otherwise absent
 fact oil_spill_gallons(Receipt) = Volume
     "volume of crude oil or petroleum products received, in U.S. gallons (42 gallons per barrel)"
     cites 82.23B.010(1)
@@ -87,6 +88,7 @@ fact oil_spill_subsequent_receipt(Receipt)
     cites 82.23B.030
     asks "Is {Receipt} a subsequent receipt of oil or petroleum products already received at a Washington marine or bulk oil terminal?" or "No"
     attested by Receipt
+    otherwise no
 fact oil_spill_ofm_quarterly_balance(Receipt) = Amount
     "most recent OFM-determined quarterly cash balance of the state oil spill response account"
     cites 82.23B.020(10)
@@ -119,11 +121,13 @@ fact oil_spill_operator_failed_bill_or_remit(Receipt)
     cites 82.23B.020(3)
     asks "Did the terminal operator in {Receipt} fail to bill/notify the owner or fail to remit collected taxes?" or "No"
     attested by Receipt
+    otherwise absent
 fact oil_spill_direct_payment_certificate(Receipt)
     "the terminal operator accepted a DOR direct payment certificate from the taxpayer in good faith"
     cites 82.23B.020(8)
     asks "Did the terminal operator accept a DOR direct payment certificate in good faith for {Receipt}?" or "No"
     attested by Receipt
+    otherwise no
 
 # ---- what the chapter works out
 

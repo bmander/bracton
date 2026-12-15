@@ -61,11 +61,11 @@ fn interview(year: i64, answers: &HashMap<String, Vec<Answer>>, first: Vec<Json>
 
 /// The same, toward a goal other than the tax, where `goal` is not null.
 fn interview_toward(year: i64, goal: Json, answers: &HashMap<String, Vec<Answer>>, first: Vec<Json>) -> (Json, Json) {
-    let mut told = json!({"year": year, "goal": goal, "facts": first, "denied": []});
+    let mut told = json!({"year": year, "goal": goal, "facts": first});
     let mut given: HashMap<String, usize> = HashMap::new();
     for _ in 0..30 {
         let r = ask(&told);
-        if r["questions"].as_array().unwrap().is_empty() {
+        if r["questions"].as_array().unwrap_or_else(|| panic!("{r}")).is_empty() {
             return (r, told);
         }
         for q in r["questions"].as_array().unwrap() {
@@ -77,7 +77,7 @@ fn interview_toward(year: i64, goal: Json, answers: &HashMap<String, Vec<Answer>
                     told["facts"].as_array_mut().unwrap().push(json!({"pred": q["pred"], "args": args, "value": value}));
                     given.insert(key, n + 1);
                 }
-                _ => told["denied"].as_array_mut().unwrap().push(json!({"pred": q["pred"], "pattern": values_of(q)})),
+                _ => told["facts"].as_array_mut().unwrap().push(json!({"pred": q["pred"], "args": values_of(q), "negative": true})),
             }
         }
     }
@@ -105,7 +105,7 @@ fn decided_amount(r: &Json) -> (Json, Json) {
 #[test]
 fn the_first_questions() {
     deep(|| {
-        let r = ask(&json!({"year": 2018, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2018, "facts": []}));
         let keys = keys(&r);
         assert_eq!(keys[..5], ["individual(you)", "corporation(you)", "estate(you)", "trust_arrangement(you)",
                                "income_item(you, 2018, ?, ?)"]);
@@ -129,8 +129,7 @@ fn the_age_is_asked_as_a_day_of_birth() {
         let told = json!({"year": 2018, "facts": [
             {"pred": "individual", "args": ["you"], "value": null},
             {"pred": "income_item", "args": ["you", "2018", "compensation", "wages"], "value": "62,000"},
-            {"pred": "parent_alive_at_close", "args": ["you", "2018"], "value": null}],
-            "denied": []});
+            {"pred": "parent_alive_at_close", "args": ["you", "2018"], "value": null}]});
         let r = ask(&told);
         assert!(keys(&r).contains(&"born(you)".to_string()));
         // one of 40, whose parent is living, is no child under section 1(g)
@@ -164,7 +163,7 @@ fn a_deduction_in_arriving_at_adjusted_gross_income() {
         let (r, told) = interview(2018, &single_and(vec![("deduction_219(you, 2018)", give(Json::Null, "5,500"))]), vec![]);
         assert_eq!(decided_amount(&r), (json!(true), json!("$5,729.50")));
         assert!(labels(&r).contains(&"sec62/62(a)(7)".to_string()));
-        let asked: BTreeSet<&str> = told["denied"].as_array().unwrap().iter().map(|d| d["pred"].as_str().unwrap()).collect();
+        let asked: BTreeSet<&str> = told["facts"].as_array().unwrap().iter().filter(|a| a["negative"] == true).map(|d| d["pred"].as_str().unwrap()).collect();
         for pred in ["trade_or_business_deductions", "deduction_223", "claim_under", "armed_forces_pcs_217"] {
             assert!(asked.contains(pred), "{:?}", asked);
         }
@@ -182,12 +181,12 @@ fn moving_expenses_for_armed_forces_pcs() {
             ("armed_forces_pcs_217(you, ?, 2018)", Some((json!(["you", "fort_bragg", "2018"]), Json::Null))),
             ("moving_expense_217(you, fort_bragg, 2018, household_goods)", give(Json::Null, "3,500")),
             ("moving_expense_217(you, fort_bragg, 2018, travel_and_lodging)", give(Json::Null, "500")),
-            ("moving_reimbursement_excluded_217(you, fort_bragg, 2018)", give(Json::Null, "2,000"))]), vec![]);
+        ]), vec![json!({"pred": "moving_reimbursement_excluded_217", "args": ["you", "fort_bragg", "2018"], "value": "2,000"})]);
         assert_eq!(decided_amount(&r), (json!(true), json!("$6,499.50")));
         assert!(labels(&r).contains(&"sec217/217(g)(1)".to_string()));
         assert!(labels(&r).contains(&"sec62/62(a)(15)".to_string()));
         assert_eq!(r["assumed"], json!([]));
-        let asked: BTreeSet<&str> = told["denied"].as_array().unwrap().iter().map(|d| d["pred"].as_str().unwrap()).collect();
+        let asked: BTreeSet<&str> = told["facts"].as_array().unwrap().iter().filter(|a| a["negative"] == true).map(|d| d["pred"].as_str().unwrap()).collect();
         assert!(!asked.contains("distance_to_new_work_217"), "{:?}", asked);
     })
 }
@@ -206,7 +205,7 @@ fn jury_pay_remitted_to_the_employer() {
         assert!(labels(&r).contains(&"sec62/62(a)(13)".to_string()));
         assert_eq!(r["assumed"], json!([]));
         // after 1990 the employer's requiring it, which former section 220 asked, is not asked
-        let asked: BTreeSet<&str> = told["denied"].as_array().unwrap().iter().map(|d| d["pred"].as_str().unwrap()).collect();
+        let asked: BTreeSet<&str> = told["facts"].as_array().unwrap().iter().filter(|a| a["negative"] == true).map(|d| d["pred"].as_str().unwrap()).collect();
         assert!(!asked.contains("jury_remittance_required"), "{:?}", asked);
     })
 }
@@ -260,8 +259,8 @@ fn the_presets_are_direct_files_scenarios() {
         let presets: Json = serde_json::from_str(&std::fs::read_to_string(root().join("site").join("presets.json")).unwrap()).unwrap();
         let p = presets.as_array().unwrap().iter().find(|p| p["name"] == "ticket-4893").unwrap();
         // its answers, and nothing answered no: what is still asked may be left blank
-        let r = ask(&json!({"year": 2024, "facts": p["facts"], "denied": p["denied"]}));
-        assert_eq!(p["denied"], json!([]));
+        let r = ask(&json!({"year": 2024, "facts": p["facts"]}));
+        assert!(p.get("denied").is_none());
         assert!(r["questions"].as_array().unwrap().iter().all(|q| q["required"] == json!(false)));
         assert_eq!((&r["amount"], &p["tax"]), (&json!("$813.00"), &json!("$813")));
     })
@@ -273,8 +272,7 @@ fn two_employers() {
         // wages from two employers are asked for one after the other, and are taxed as the one $62,000 was
         let mut told = json!({"year": 2018, "facts": [
             {"pred": "individual", "args": ["you"], "value": null},
-            {"pred": "income_item", "args": ["you", "2018", "compensation", "Acme Corp."], "value": "30,000"}],
-            "denied": []});
+            {"pred": "income_item", "args": ["you", "2018", "compensation", "Acme Corp."], "value": "30,000"}]});
         let r = ask(&told);
         let more = r["questions"].as_array().unwrap().iter()
             .find(|q| q["key"] == "income_item(you, 2018, ?, ?)").unwrap();
@@ -295,7 +293,7 @@ fn two_employers() {
 #[test]
 fn the_question_in_words() {
     deep(|| {
-        let r = ask(&json!({"year": 2018, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2018, "facts": []}));
         let income = r["questions"].as_array().unwrap().iter()
             .find(|q| q["key"] == "income_item(you, 2018, ?, ?)").unwrap();
         // income is asked for once, as a list of items, each of a kind chosen from section 61(a)'s
@@ -320,8 +318,7 @@ fn what_none_means() {
         let mut told = json!({"year": 2018, "facts": [
             {"pred": "individual", "args": ["you"], "value": null},
             {"pred": "parent_alive_at_close", "args": ["you", "2018"], "value": null},
-            {"pred": "born", "args": ["you"], "value": "2002-04-02"}],
-            "denied": []});
+            {"pred": "born", "args": ["you"], "value": "2002-04-02"}]});
         let mut asked: HashMap<String, Json> = HashMap::new();
         let mut r = Json::Null;
         for _ in 0..12 {
@@ -332,7 +329,7 @@ fn what_none_means() {
             }
             for q in questions {
                 asked.insert(q["pred"].as_str().unwrap().to_string(), q.clone());
-                told["denied"].as_array_mut().unwrap().push(json!({"pred": q["pred"], "pattern": values_of(q)}));
+                told["facts"].as_array_mut().unwrap().push(json!({"pred": q["pred"], "args": values_of(q), "negative": true}));
             }
         }
         let (fiscal, short) = (&asked["fiscal_year"], &asked["short_return"]);
@@ -367,7 +364,7 @@ fn names_as_typed() {
 fn what_cannot_be_read() {
     deep(|| {
         let bad = json!({"year": 2018, "facts": [
-            {"pred": "income_item", "args": ["you", "2018", "compensation", "wages"], "value": "lots"}], "denied": []});
+            {"pred": "income_item", "args": ["you", "2018", "compensation", "wages"], "value": "lots"}]});
         assert!(ask(&bad)["problem"].as_str().unwrap().contains("not an amount"));
     })
 }
@@ -380,7 +377,7 @@ fn chain(q: &Json) -> Vec<String> {
 #[test]
 fn each_question_says_the_way_down_to_it() {
     deep(|| {
-        let r = ask(&json!({"year": 2018, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2018, "facts": []}));
         assert_eq!(r["goal_pred"], json!("tax_imposed"));
         assert!(line_of(&r["goal_at"]["path"], &r["goal_at"]["line"]).starts_with("term tax_imposed("));
         for q in r["questions"].as_array().unwrap() {
@@ -409,7 +406,7 @@ fn any_term_can_be_the_goal() {
     deep(|| {
         // a term of section 32, which section 1 does not use: its file is used for the form
         let goal = json!({"pred": "earned_income_32", "args": ["you", "2024"]});
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": []}));
         assert_eq!(r["goal"], json!("earned_income_32(you, 2024)"));
         assert!(r["ledger"].as_str().unwrap().contains("use rules.title26.sec32\n"));
         assert!(line_of(&r["goal_at"]["path"], &r["goal_at"]["line"]).starts_with("term earned_income_32("));
@@ -420,7 +417,7 @@ fn any_term_can_be_the_goal() {
         let (r, _) = interview_toward(2024, goal, &answers(vec![
             ("individual(you)", YES),
             ("income_item(you, 2024, ?, ?)", give(json!(["you", "2024", "compensation", "wages"]), "12,000")),
-            ("wages_includible(you, 2024)", give(json!(["you", "2024"]), "12,000"))]), vec![]);
+        ]), vec![json!({"pred": "wages_includible", "args": ["you", "2024"], "value": "12,000"})]);
         assert_eq!(decided_amount(&r), (json!(true), json!("$12,000.00")));
         assert!(labels(&r).iter().any(|l| l.starts_with("sec32/")));
         assert_eq!(r["found"].as_array().unwrap().len(), 1);
@@ -430,11 +427,11 @@ fn any_term_can_be_the_goal() {
 #[test]
 fn a_goal_known_without_asking() {
     deep(|| {
-        let r = ask(&json!({"year": 2024, "goal": {"pred": "exemption_amount_151", "args": ["2024"]}, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "exemption_amount_151", "args": ["2024"]}, "facts": []}));
         assert!(r["questions"].as_array().unwrap().is_empty());
         assert_eq!((&r["decided"], &r["holds"], &r["amount"]), (&json!(true), &json!(true), &json!("$5,050.00")));
         assert_eq!(r["valued"], json!(true));
-        let r = ask(&json!({"year": 2024, "goal": {"pred": "qualifying_child", "args": ["you", "ann", "2024"]}, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "qualifying_child", "args": ["you", "ann", "2024"]}, "facts": []}));
         assert_eq!(r["valued"], json!(false));
     })
 }
@@ -443,7 +440,7 @@ fn a_goal_known_without_asking() {
 fn a_goal_with_an_argument_left_open() {
     deep(|| {
         let r = ask(&json!({"year": 2024, "goal": {"pred": "qualifying_child", "args": ["you", null, "2024"]},
-                            "facts": [], "denied": []}));
+                            "facts": []}));
         assert_eq!(r["goal"], json!("qualifying_child(you, ?, 2024)"));
         assert!(!r["questions"].as_array().unwrap().is_empty());
         // no one named: nobody is a qualifying child, and nothing is left to ask
@@ -462,12 +459,12 @@ fn any_fact_stated_counts() {
         // any fact may be stated: one of section 32, which section 1 does not use, toward the tax,
         // and the ledger uses the file that declares it, so that it is in the ledger, not refused
         let kim = json!({"pred": "qualifying_child_32", "args": ["you", "kim", "2024"]});
-        let r = ask(&json!({"year": 2024, "facts": [kim.clone()], "denied": []}));
+        let r = ask(&json!({"year": 2024, "facts": [kim.clone()]}));
         assert_eq!(r["problem"], Json::Null);
         let ledger = r["ledger"].as_str().unwrap();
         assert!(ledger.contains("use rules.title26.sec32\n") && ledger.contains("event qualifying_child_32(you, kim, 2024)"), "{}", ledger);
         // a name no rules declare is still not taken
-        let r = ask(&json!({"year": 2024, "facts": [{"pred": "no_such_fact", "args": []}], "denied": []}));
+        let r = ask(&json!({"year": 2024, "facts": [{"pred": "no_such_fact", "args": []}]}));
         assert_eq!(r["problem"], json!("no fact no_such_fact"));
         // on the way to its own goal, it counts: unmarried, kim is asked about next
         let goal = json!({"pred": "counted_child", "args": ["you", "2024", null]});
@@ -502,9 +499,9 @@ fn what_each_rule_on_the_way_binds() {
         let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
         let born = json!({"pred": "born", "args": ["you"], "value": "1990-06-15"});
         let env_of = |r: &Json, label: &str| r["bound"].as_array().unwrap().iter().find(|b| b["label"] == json!(label)).map(|b| b["env"].clone());
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": []}));
         assert_eq!(env_of(&r, "sec1/age"), Some(json!({"P": "you", "Y": "2024"})));
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born]}));
         assert_eq!(env_of(&r, "sec1/age"), Some(json!({"P": "you", "Y": "2024", "Born": "1990-06-15", "End": "2024-12-31", "Years": "34"})));
     })
 }
@@ -512,10 +509,10 @@ fn what_each_rule_on_the_way_binds() {
 #[test]
 fn a_goal_the_rules_cannot_take() {
     deep(|| {
-        let r = ask(&json!({"year": 2024, "goal": {"pred": "no_such_term", "args": []}, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "no_such_term", "args": []}, "facts": []}));
         assert_eq!(r["goal_problem"], json!(true));
         assert!(r["problem"].as_str().unwrap().contains("no_such_term"));
-        let r = ask(&json!({"year": 2024, "goal": {"pred": "earned_income_32", "args": ["you"]}, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "earned_income_32", "args": ["you"]}, "facts": []}));
         assert_eq!(r["problem"], json!("earned_income_32 takes 2 arguments, not 1"));
     })
 }
@@ -526,7 +523,7 @@ fn a_goal_named_as_typed_is_the_name_its_answers_name() {
         // Brandon typed into the goal is the name brandon, as an answer of born writes it
         let goal = json!({"pred": "age_at_close", "args": ["Brandon", "2024"]});
         let born = json!({"pred": "born", "args": ["Brandon"], "value": "1990-06-15"});
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born]}));
         assert_eq!(r["goal_args"], json!(["brandon", "2024"]));
         assert!(r["questions"].as_array().unwrap().iter().all(|q| q["pred"] != json!("born")));
     })
@@ -538,7 +535,7 @@ fn a_date_mistyped_is_not_taken() {
         // a year of five digits, as a date picker typed into wrongly gives, is not a date
         let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
         let born = json!({"pred": "born", "args": ["you"], "value": "50310-12-08"});
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born]}));
         assert_eq!(r["problem"], json!("not a date: 50310-12-08"));
     })
 }
@@ -551,9 +548,9 @@ fn which_premises_of_each_rule_hold() {
         let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
         let born = json!({"pred": "born", "args": ["you"], "value": "1990-06-15"});
         let held = |r: &Json, label: &str| r["bound"].as_array().unwrap().iter().find(|b| b["label"] == json!(label)).map(|b| b["held"].clone());
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": []}));
         assert_eq!(held(&r, "sec1/age"), Some(json!([])));
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born]}));
         assert_eq!(held(&r, "sec1/age"), Some(json!([0, 1, 2, 3, 4])));
         // and the rule for the year's last day it rests on, both its premises
         assert_eq!(held(&r, "sec441/441(d)-end"), Some(json!([0, 1])));
@@ -566,10 +563,10 @@ fn a_month_by_its_name() {
         // a Month taken as a number is answered by its name as well: March is 3, sept. is 9
         let goal = json!({"pred": "student_152f2", "args": ["you", "you", "2024"]});
         let month = |m: &str| json!({"pred": "full_time_student", "args": ["you", "you", "2024", m]});
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [month("March"), month("sept."), month("12")], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [month("March"), month("sept."), month("12")]}));
         let months: Vec<Json> = r["facts"].as_array().unwrap().iter().map(|f| f["args"][3].clone()).collect();
         assert_eq!(months, vec![json!("3"), json!("9"), json!("12")]);
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [month("Marchy")], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [month("Marchy")]}));
         assert!(r["problem"].as_str().unwrap().starts_with("not a number"));
     })
 }
@@ -582,13 +579,13 @@ fn which_questions_must_be_answered() {
         let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
         let required = |r: &Json| r["questions"].as_array().unwrap().iter()
             .map(|q| (q["key"].as_str().unwrap().to_string(), q["required"] == json!(true))).collect::<Vec<_>>();
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": []}));
         assert_eq!(required(&r), vec![("born(you)".to_string(), true)]);
         let born = json!({"pred": "born", "args": ["you"], "value": "1990-06-15"});
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born]}));
         assert_eq!(required(&r), vec![("fiscal_year(you, 2024)".to_string(), false), ("short_return(you, 2024)".to_string(), false)]);
         // tax is imposed on an individual, a corporation, an estate or a trust: none of them alone is needed
-        let r = ask(&json!({"year": 2024, "goal": {"pred": "tax_imposed", "args": ["you", "2024"]}, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": {"pred": "tax_imposed", "args": ["you", "2024"]}, "facts": []}));
         assert!(required(&r).iter().any(|(k, req)| k == "individual(you)" && !req));
     })
 }
@@ -599,11 +596,11 @@ fn what_the_goal_comes_to_with_what_may_be_left_blank() {
         // with the birthday, the age is 34, the taxable year's questions still open but not needed
         let goal = json!({"pred": "age_at_close", "args": ["you", "2024"]});
         let born = json!({"pred": "born", "args": ["you"], "value": "1990-06-15"});
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [born]}));
         assert_eq!(r["questions"].as_array().unwrap().len(), 2);
         assert_eq!((r["decided"].clone(), r["amount"].clone()), (json!(true), json!("34")));
         // without it, nothing is concluded yet
-        let r = ask(&json!({"year": 2024, "goal": goal, "facts": [], "denied": []}));
+        let r = ask(&json!({"year": 2024, "goal": goal, "facts": []}));
         assert!(r.get("decided").is_none());
     })
 }

@@ -17,6 +17,7 @@ fact offer(Company, Worker, Offer) = Day
     attested by Company or Worker
 fact on_demand_company(Company) "primarily engaged in on-demand offers"
     attested by Company
+    otherwise absent
 fact must_start_within(Company, Worker, Offer) = Hours: number
     "how soon after acceptance performance must begin"
     attested by Company or Worker
@@ -38,18 +39,21 @@ fact counted_in(Company, Worker, Offer, Number, OtherOffer: symbol)
 fact company_vehicle(Company, Worker, Offer)
     "the company owns and maintains the vehicle"
     attested by Company or Worker
+    otherwise absent
 fact outcome(Company, Worker, Offer) = Outcome: symbol
     "completed, cancelled_by_customer, cancelled_by_company, cancelled_by_business or cancelled_by_worker"
     attested by Company or Worker
 fact cancel_reason(Company, Worker, Offer) = Reason: symbol
     "the worker's reason"
     attested by Worker
+    otherwise absent
 fact minutes_to_cancel(Company, Worker, Offer) = Minutes
     "from acceptance"
     attested by Company or Worker
 fact cancellation_fee(Company, Worker, Offer)
     "the company charged the customer one"
     attested by Company or Worker
+    otherwise absent
 fact network_payment(Company, Worker, Offer) = Amount
     "paid by the company, without tips, bonuses or incentives"
     attested by Company or Worker
@@ -59,6 +63,7 @@ fact incentives(Company, Worker, Offer) = Amount
     attested by Company or Worker
 fact pay_day(Company, Worker, Offer) = Day
     attested by Company
+    otherwise absent
 
 judgment with_cause(Company, Worker, Offer)
     "Is the reason {Worker} gave for cancelling {Offer} a cause under SMC 8.37.080.C, and true?"

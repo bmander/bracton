@@ -55,6 +55,7 @@ event swct_dor_certified_collector(hauler_cert) on 2026-06-01 attested by hauler
 expect wa_solid_waste_collection_tax(hauler_cert) = $0
 
 # Uncertified hauler using transfer station -> NOT exempt ($8,000 * 3.6% = $288)
+event not swct_dor_certified_collector(hauler_uncert) on 2026-06-01 attested by hauler_uncert
 event swct_consideration(hauler_uncert) = $8,000 on 2026-06-01 attested by hauler_uncert
 event swct_inter_collector_transfer(hauler_uncert) on 2026-06-01 attested by hauler_uncert
 expect wa_solid_waste_collection_tax(hauler_uncert) = $288

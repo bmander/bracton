@@ -87,6 +87,7 @@ fact pte_nonresident_apportionable_share(Taxpayer, Year) = Amount
     cites 82A.04.520(7)(f)
     asks "What was {Taxpayer}'s participating nonresident owners' apportionable distributive share for {Year}?" or "None"
     attested by Taxpayer
+    otherwise absent
 fact pte_nonresident_wa_nonapportionable_share(Taxpayer, Year) = Amount
     "participating nonresident owners' modified distributive share of nonapportionable income allocated to Washington under RCW 82A.04.440(5)-(9)"
     cites 82A.04.520(3)(a)(ii)
@@ -99,26 +100,31 @@ fact wa_domiciled(Taxpayer, Year)
     cites 82A.04.010(8)(a)(i)
     asks "Was {Taxpayer} domiciled in Washington during {Year}?" or "No"
     attested by Taxpayer
+    otherwise no
 fact wa_abode_in_state(Taxpayer, Year)
     "the individual maintained a permanent place of abode in Washington during the taxable year"
     cites 82A.04.010(8)(a)
     asks "Did {Taxpayer} maintain a place of abode in Washington during {Year}?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact wa_abode_outside_state(Taxpayer, Year)
     "the individual maintained a permanent place of abode outside Washington during the entire taxable year"
     cites 82A.04.010(8)(a)(i)
     asks "Did {Taxpayer} maintain a permanent place of abode outside Washington for all of {Year}?" or "No"
     attested by Taxpayer
+    otherwise no
 fact wa_days_present(Taxpayer, Year) = Days
     "aggregate calendar days (or portions of calendar days) spent in Washington during the taxable year"
     cites 82A.04.010(8)
     asks "How many days was {Taxpayer} physically present in Washington during {Year}?" or "None"
     attested by Taxpayer
+    otherwise absent
 fact wa_part_year_resident(Taxpayer, Year)
     "the individual was a Washington resident for part of the taxable year and a nonresident for the remainder"
     cites 82A.04.450
     asks "Was {Taxpayer} a part-year Washington resident during {Year}?" or "No"
     attested by Taxpayer
+    otherwise no
 
 fact federal_agi(Taxpayer, Year) = Amount
     "federal adjusted gross income for the taxable year"
@@ -161,6 +167,7 @@ fact nr_entertainer(Taxpayer, Year)
     cites 82A.04.410(3)
     asks "Is {Taxpayer} a nonresident entertainer excluded from the 5-day service safe harbor in {Year}?" or "No"
     attested by Taxpayer
+    otherwise no
 fact nr_pro_athlete_compensation(Taxpayer, Year) = Amount
     "total compensation included in federal AGI paid to a nonresident member of a professional athletic team"
     cites 82A.04.435(4)(a)
@@ -221,6 +228,7 @@ fact nr_apportionable_business_income(Taxpayer, Year) = Amount
     cites 82A.04.440(3)
     asks "What apportionable business or pass-through entity income did {Taxpayer} have for {Year}?" or "None"
     attested by Taxpayer
+    otherwise absent
 fact nr_wa_real_property_income(Taxpayer, Year) = Amount
     "net rents, royalties, short-term gains/losses, and other amounts attributable to real property located in Washington"
     cites 82A.04.410(2)(e)

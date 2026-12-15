@@ -80,11 +80,11 @@ fn preset(root: &Path, line_re: &Regex, tax_re: &Regex, path: &Path) -> Option<J
     let stem = path.file_stem().unwrap().to_string_lossy();
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {}", path.display(), e));
     let expected = tax_re.captures(&text)?;
-    let (facts, mut denied) = (answers(root, line_re, &text), vec![]);
+    let mut facts = answers(root, line_re, &text);
     let mut r = Json::Null;
     let mut done = false;
     for _ in 0..60 {
-        let request = json!({"year": YEAR, "facts": facts, "denied": denied}).to_string();
+        let request = json!({"year": YEAR, "facts": facts}).to_string();
         let answer = form::ask(root, &request).unwrap_or_else(|e| panic!("{}: {}", stem, e));
         r = serde_json::from_str(&answer).expect("the form's answer");
         if truthy(r.get("problem")) {
@@ -100,7 +100,7 @@ fn preset(root: &Path, line_re: &Regex, tax_re: &Regex, path: &Path) -> Option<J
         }
         for q in needed {
             let pattern: Vec<Json> = q["args"].as_array().expect("args").iter().map(|a| a["value"].clone()).collect();
-            denied.push(json!({"pred": q["pred"], "pattern": pattern, "shown": q["key"], "said": q["none"]}));
+            facts.push(json!({"pred": q["pred"], "args": pattern, "negative": true}));
         }
     }
     if !done {
@@ -128,7 +128,7 @@ fn preset(root: &Path, line_re: &Regex, tax_re: &Regex, path: &Path) -> Option<J
     }
     let status = Regex::new(r"(?m)^# filing status: (\w+)").unwrap().captures(&text).expect("a filing status")[1].to_string();
     Some(json!({"name": stem, "status": status_name(&status), "tax": &expected[1],
-                "facts": facts, "denied": denied}))
+                "facts": facts}))
 }
 
 /// JSON written compactly, with no spaces after separators, and anything but

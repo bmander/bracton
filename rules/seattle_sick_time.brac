@@ -18,14 +18,17 @@ fact ftes(Employer, Year) = Number: number
     attested by Employer
 fact pto_policy(Employer, Year) "a combined paid time off policy"
     attested by Employer
+    otherwise absent
 fact new_employer(Employer, Year)
     "within 24 months of its first hire, and not a successor"
     attested by Employer
+    otherwise absent
 fact hours_worked(Employer, Worker, Year) = Hours
     "hours worked in Seattle, overtime included, paid leave not"
     attested by Employer or Worker
 fact overtime_exempt(Employer, Worker) "exempt from overtime"
     attested by Employer or Worker
+    otherwise absent
 fact normal_week(Employer, Worker) = Hours
     "hours in the employee's normal work week"
     attested by Employer or Worker
@@ -34,9 +37,11 @@ fact weeks_worked(Employer, Worker, Year) = Weeks: number
 fact occasional(Employer, Worker, Year)
     "typically based outside the City, and working in it on an occasional basis"
     attested by Employer or Worker
+    otherwise absent
 fact brought_forward(Employer, Worker, Year) = Hours
     "unused hours carried in from the year before"
     attested by Employer or Worker
+    otherwise absent
 fact used(Employer, Worker, Year) = Hours
     "hours of sick or safe time used in the year"
     attested by Employer or Worker

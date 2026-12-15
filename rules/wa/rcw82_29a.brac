@@ -100,11 +100,13 @@ fact let_improvement_useful_life_years(Lease, Year) = Years
     cites 82.29A.020(2)(e)
     asks "What is the useful life (in years) of the improvements for {Lease} in {Year}?" or "1"
     attested by Lease
+    otherwise absent
 fact let_remaining_lease_term_years(Lease, Year) = Years
     "remaining term of the lease or agreement in years when improvements are made"
     cites 82.29A.020(2)(e)
     asks "What is the remaining lease term (in years) for {Lease} in {Year}?" or "1"
     attested by Lease
+    otherwise absent
 fact let_excluded_expenditures(Lease, Year) = Amount
     "expenditures excluded from contract rent (lessor-reimbursed, casualty repair/insurance, government-mandated post-execution alterations, or improvements taxed as personal property)"
     cites 82.29A.020(2)(d)
@@ -116,12 +118,14 @@ fact let_hanford_sublease(Lease, Year)
     cites 82.29A.020(2)(b)
     asks "Is {Lease} a Hanford reservation sublease from the Department of Ecology in {Year}?" or "No"
     attested by Lease
+    otherwise no
 fact let_dor_established_rent(Lease, Year) = Amount
     "taxable rent established by the Department of Revenue based on comparable rentals or fair rate of return"
     cites 82.29A.020(2)(a)
     cites 82.29A.020(2)(g)
     asks "Has the Department of Revenue established a fair-market taxable rent under RCW 82.29A.020(2)(g) for {Lease} in {Year}?" or "None"
     attested by Lease
+    otherwise absent
 
 fact let_continuous_days(Lease, Year) = Days
     "continuous period of use or possession in days, aggregating successive leases or renewals"
@@ -168,16 +172,19 @@ fact let_product_lease(Lease, Year)
     cites 82.29A.120(1)(a)(ii)
     asks "Is {Lease} a qualifying agricultural or marine product lease in {Year}?" or "No"
     attested by Lease
+    otherwise absent
 fact let_senior_exemption_reduction_pct(Lease, Year) = Rate
     "percentage reduction in property tax the lessee would receive under RCW 84.36.381 if the property were privately owned"
     cites 82.29A.120(1)(a)(i)
     asks "If {Lease}'s lessee qualifies under RCW 84.36.381, what percentage property tax reduction would apply in {Year}?" or "None"
     attested by Lease
+    otherwise absent
 fact let_state_university_parcel(Lease, Year)
     "leasehold interest in real property owned by a Washington state university under RCW 28B.10.016"
     cites 82.29A.120(1)(b)
     asks "Is {Lease} in real property owned by a Washington state university in {Year}?" or "No"
     attested by Lease
+    otherwise absent
 fact let_parcel_market_value(Lease, Year) = Amount
     "true and fair market value of the leased tax parcel as of January 1 of the prior year (must exceed $10,000,000 for RCW 82.29A.120(1)(b)(ii))"
     asks "What was the market value of the state university tax parcel for {Lease} in {Year}?" or "None"

@@ -6,6 +6,7 @@ use rules.title26.sec38
 # a corporation in 2018: tax 21% of $1,000,000 = $210,000, the net income tax; the limit is that
 # less 25% of the $185,000 over $25,000 ($46,250): $163,750, and $200,000 of research credit is
 # allowed only that far
+event not individual(acme) on 2019-04-15 attested by acme
 event corporation(acme) on 2019-04-15 attested by acme
 event gross_receipts(acme, 2018, operations) = $1,000,000 on 2019-04-15 attested by acme
 assume deductions_allowed(acme, 2018) = $0
@@ -16,6 +17,7 @@ expect unused_39(acme, 2018, general) = $36,250
 
 # with a specified credit as well: $100,000 of research credit is allowed, and the $50,000 of
 # section 45R credit against what is left of the limit, $63,750
+event not individual(beta) on 2019-04-15 attested by beta
 event corporation(beta) on 2019-04-15 attested by beta
 event gross_receipts(beta, 2018, operations) = $1,000,000 on 2019-04-15 attested by beta
 assume deductions_allowed(beta, 2018) = $0
@@ -24,6 +26,7 @@ event stated_business_credit(beta, 2018, sec45R) = $50,000 on 2019-04-15 atteste
 expect business_credit_allowed(beta, 2018) = $150,000
 
 # carried forward $20,000 more of the general credits: the limit binds at $163,750
+event not individual(gamma) on 2019-04-15 attested by gamma
 event corporation(gamma) on 2019-04-15 attested by gamma
 event gross_receipts(gamma, 2018, operations) = $1,000,000 on 2019-04-15 attested by gamma
 assume deductions_allowed(gamma, 2018) = $0

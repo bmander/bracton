@@ -73,7 +73,7 @@ fn suggestions(program: &Program) -> Json {
             found.entry(format!("{}/{}", pred, i)).or_default().insert(name.to_string());
         }
     };
-    for e in &program.events {
+    for e in program.events.iter().chain(&program.denials) {
         for (i, a) in e.atom.args.iter().chain([&e.atom.value]).enumerate() {
             add(&e.atom.pred, i, a.lit_value());
         }
@@ -99,7 +99,7 @@ fn suggestions(program: &Program) -> Json {
 
 fn parties(program: &Program) -> Json {
     let mut out: BTreeSet<String> = BTreeSet::new();
-    for e in &program.events {
+    for e in program.events.iter().chain(&program.denials) {
         out.extend(e.attested.iter().map(|(who, _)| show(who)));
         if let Some(decl) = program.facts.get(&e.atom.pred) {
             for (a, t) in e.atom.args.iter().zip(&decl.types) {
@@ -302,6 +302,11 @@ fn ledger(program: &Program) -> Json {
         let on = e.on.map(|d| d.to_string()).unwrap_or_else(|| "None".into());
         out.push((on.clone(), e.where_.to_string(), json!({"where": e.where_.to_string(), "on": on, "kind": "event",
             "text": lang_text(&e.atom), "by": describe_event(e)})));
+    }
+    for e in &program.denials {
+        let Some(on) = e.on else { continue };
+        out.push((on.to_string(), e.where_.to_string(), json!({"where": e.where_.to_string(), "on": on.to_string(),
+            "kind": "event", "text": format!("not {}", lang_text(&e.atom)), "by": describe_event(e)})));
     }
     for a in &program.answers {
         out.push((a.on.to_string(), a.where_.to_string(), json!({"where": a.where_.to_string(), "on": a.on.to_string(),

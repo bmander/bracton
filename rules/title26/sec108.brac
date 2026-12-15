@@ -165,26 +165,31 @@ fact s_corporation_108(Taxpayer, Year)
     cites 1361(a)(1)
     cites 108(d)(7)
     attested by Taxpayer
+    otherwise absent
     defined in 1361(a)(1)
 fact partnership_108(Taxpayer, Year)
     "the taxpayer is a partnership for the taxable year; subsections (a), (b), (c), and (g) apply at the partner level rather than the partnership level"
     cites 108(d)(6)
     attested by Taxpayer
+    otherwise absent
     defined in 761(a)
 fact section_1398_case_108d8(Taxpayer, Year)
     "the taxpayer is an individual in a chapter 7 or 11 title 11 case to which section 1398 applies, so the bankruptcy estate (not the individual) reduces tax attributes under subsection (b)"
     cites 108(d)(8)
     attested by Taxpayer
+    otherwise absent
     defined in 1398
 fact discharge_date_108(Taxpayer, Year, Source) = Day
     "the date on which the indebtedness from the source was discharged"
     cites 108
     asks "On what date in {Year} was the debt from {Source} discharged?"
     attested by Taxpayer
+    otherwise absent
 fact holds_property_subject_to_108d1(Taxpayer, Year, Source)
     "the taxpayer is not personally liable for the debt from the source, but holds property subject to it (nonrecourse indebtedness of the taxpayer)"
     cites 108(d)(1)(B)
     attested by Taxpayer
+    otherwise absent
 
 # ---- (a)(1)(A), (a)(1)(B), (a)(2)(C), (d)(2), (d)(3): bankruptcy and insolvency
 
@@ -194,6 +199,7 @@ fact title_11_discharge_108(Taxpayer, Year, Source)
     cites 108(d)(2)
     asks "Did the discharge of debt from {Source} in {Year} occur in a title 11 bankruptcy case granted by the court or under a court-approved plan?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact liabilities_before_discharge_108(Taxpayer, Year, Source) = Amount
     "the taxpayer's total liabilities immediately before the discharge of the indebtedness from the source"
     cites 108(d)(3)
@@ -208,6 +214,7 @@ fact elects_insolvency_over_qpri_108(Taxpayer, Year, Source)
     "the taxpayer elects to apply the insolvency exclusion of section 108(a)(1)(B) in lieu of the qualified principal residence indebtedness exclusion of section 108(a)(1)(E)"
     cites 108(a)(2)(C)
     attested by Taxpayer
+    otherwise absent
 
 # ---- (b): tax attributes and (b)(5) election
 
@@ -310,6 +317,7 @@ fact refinanced_qrpbi_limit_108c(Taxpayer, Year, Source) = Amount
     "where the real property business indebtedness resulted from refinancing qualified real property business indebtedness, the amount of the indebtedness being refinanced"
     cites 108(c)(3)
     attested by Taxpayer
+    otherwise absent
 fact elects_qrpbi_108c(Taxpayer, Year, Source)
     "the taxpayer elects on the return to treat the indebtedness from the source as qualified real property business indebtedness"
     cites 108(c)(3)(C)
@@ -336,6 +344,7 @@ fact depreciable_real_property_basis_108c(Taxpayer, Year) = Amount
 fact qualified_business_debt_former_108c(Taxpayer, Year, Source)
     "the taxpayer claims the former qualified business indebtedness exclusion for a pre-1987 discharge under former section 108(a)(1)(C) and (c), repealed by Pub. L. 99-514, section 822"
     attested by Taxpayer
+    otherwise absent
 
 # ---- (e): general rules
 
@@ -344,11 +353,13 @@ fact deductible_if_paid_108e2(Taxpayer, Year, Source) = Amount
     cites 108(e)(2)
     asks "Would payment of any part of the discharged debt to {Source} in {Year} have given rise to a tax deduction? How much?" or "None"
     attested by Taxpayer
+    otherwise absent
 fact purchase_money_debt_108e5(Taxpayer, Year, Source)
     "the debt from the source was the debt of a purchaser of property to the seller of the property that arose out of the purchase of that property and was reduced by the seller"
     cites 108(e)(5)
     asks "Was the reduced debt to {Source} in {Year} a purchase-money debt owed directly to the seller of property you bought?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact debt_face_amount_108e(Taxpayer, Year, Source) = Amount
     "the stated or face principal amount of the discharged indebtedness before adjustments for unamortized premium or discount"
     cites 108(e)(3)
@@ -385,6 +396,7 @@ fact creditor_stock_166_loss_108e7(Taxpayer, Year, Source) = Amount
     "where a creditor acquires stock of a debtor corporation in satisfaction of indebtedness, the aggregate deductions allowed to the creditor under section 166(a) or (b) for worthlessness or partial worthlessness"
     cites 108(e)(7)(A)(ii)(I)
     attested by Taxpayer
+    otherwise absent
     defined in 166
 fact creditor_ordinary_loss_108e7(Taxpayer, Year, Source) = Amount
     "where a creditor acquires stock of a debtor corporation in satisfaction of indebtedness, any ordinary loss allowed to the creditor on the exchange"
@@ -419,19 +431,23 @@ fact services_for_lender_108f(Taxpayer, Year, Source)
     cites 108(f)(3)
     cites 108(f)(5)
     attested by Taxpayer
+    otherwise absent
 fact health_loan_repayment_108f4(Taxpayer, Year, Source) = HealthRepayProgram
     "the amount received from the source was received under the National Health Service Corps loan repayment program (PHS Act section 338B(g)), a State section 338I program, or another State loan repayment or forgiveness program for underserved health care areas"
     cites 108(f)(4)
     asks "Was what {Taxpayer} received from {Source} in {Year} a payment under the NHSC or a State health care loan repayment program for underserved areas?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact postsecondary_loan_108f5(Taxpayer, Year, Source) = PostsecondaryLoanKind
     "the discharged debt from the source is a postsecondary educational or private education loan of a kind described in section 108(f)(5)(A) through (D)"
     asks "Was the discharged debt from {Source} in {Year} a postsecondary or private education loan eligible under section 108(f)(5) (2021–2025)?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact student_loan_death_or_disability_108f5(Taxpayer, Year, Source)
     "a student loan discharged in 2018 through 2020 on account of death or total and permanent disability under former section 108(f)(5) (struck out by Pub. L. 117-2)"
     cites PL115-97 11031
     attested by Taxpayer
+    otherwise absent
 
 # ---- (g): qualified farm indebtedness
 
@@ -474,17 +490,21 @@ fact qpri_total_loan_108h(Taxpayer, Year, Source) = Amount
     "the total balance of the loan on the principal residence immediately before discharge, when only part of the loan is qualified principal residence indebtedness"
     cites 108(h)(4)
     attested by Taxpayer
+    otherwise absent
 fact qpri_written_arrangement_108a1E(Taxpayer, Year, Source) = Day
     "the date on which a written arrangement for discharge of the qualified principal residence indebtedness was entered into and evidenced in writing"
     cites 108(a)(1)(E)(ii)
     attested by Taxpayer
+    otherwise absent
 fact qpri_unrelated_to_condition_108h3(Taxpayer, Year, Source)
     "the discharge of the principal residence loan was on account of services performed for the lender or another factor not directly related to a decline in the value of the residence or to the taxpayer's financial condition"
     cites 108(h)(3)
     attested by Taxpayer
+    otherwise absent
 fact principal_residence_basis_108h1(Taxpayer, Year) = Amount
     "the adjusted basis of the taxpayer's principal residence before reduction under section 108(h)(1)"
     attested by Taxpayer
+    otherwise absent
 
 # ---- (i): 2009-2010 deferral and ratable inclusion of business debt reacquisition COD
 
@@ -509,6 +529,7 @@ fact prior_deferred_108i(Taxpayer, ReacqYear: number, Source) = Amount
 fact acceleration_event_108i(Taxpayer, Source) = AccelYear: number
     "the taxable year in which an acceleration event occurs under section 108(i)(5)(D) (death, liquidation or sale of substantially all assets, cessation of business, or disposition of a pass-thru interest)"
     attested by Taxpayer
+    otherwise absent
 fact reacq_oid_accrued_before_inclusion_108i2(Taxpayer, Source) = Amount
     "in a debt-for-debt exchange (or deemed exchange) under section 108(i)(2), the aggregate original issue discount on the newly issued debt instrument accruing before the first taxable year of the 5-year inclusion period"
     attested by Taxpayer

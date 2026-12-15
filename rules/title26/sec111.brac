@@ -86,6 +86,7 @@ fact deduction_did_not_reduce_tax_111(Taxpayer, Year, Source) = Amount
     cites 111(a)
     asks "Was what {Taxpayer} received in {Year} from {Source} a recovery of an amount deducted in a prior taxable year that did not reduce {Taxpayer's} chapter 1 tax? If so, how much did not reduce tax (before carryovers)." or "No"
     attested by Taxpayer
+    otherwise absent
 fact deduction_carryover_increase_111(Taxpayer, Year, Source, Carryover) = Amount
     "an increase in a carryover attributable to the recovered prior-year deduction from the source"
     cites 111(c)
@@ -96,10 +97,12 @@ fact deduction_carryover_expires_111(Taxpayer, Source, Carryover) = Day
     cites 111(c)
     asks "When does the carryover {Carryover} (for {Source}) expire, if it expires?" or "Does not expire"
     attested by Taxpayer
+    otherwise absent
 fact recovery_date_111(Taxpayer, Year, Source) = Day
     "the day during the taxable year on which the prior-year deduction was recovered (needed only for a fiscal year spanning December 31, 1983)"
     cites PL98-369 171(c)
     attested by Taxpayer
+    otherwise absent
 
 fact credit_adjustment_111(Taxpayer, Year, Adjustment) = Amount
     "the amount of a credit allowable for a prior taxable year that is attributable to a downward price adjustment or similar adjustment during the taxable year"
@@ -122,15 +125,18 @@ fact credit_carryover_expires_111(Taxpayer, Adjustment, Carryover) = Day
     cites 111(c)
     asks "When does the credit carryover {Carryover} (for {Adjustment}) expire, if it expires?" or "Does not expire"
     attested by Taxpayer
+    otherwise absent
 fact credit_exception_111(Taxpayer, Adjustment) = CreditException
     "the prior-year credit is the investment tax credit determined under section 46 or the foreign tax credit, to which subsection (b) does not apply"
     cites 111(b)(3)
     asks "Was the prior-year credit for {Adjustment} the section 46 investment tax credit or the foreign tax credit?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact credit_adjustment_date_111(Taxpayer, Year, Adjustment) = Day
     "the day during the taxable year on which the downward price adjustment or similar adjustment occurred (needed only for a fiscal year spanning December 31, 1983)"
     cites PL98-369 171(c)
     attested by Taxpayer
+    otherwise absent
 
 fact special_deduction_only_111(Taxpayer, Year, Source, SpecialTax) = Amount
     "for a recovery of an amount not allowable as a deduction for the prior taxable year for purposes of subtitle A other than section 531 or section 541, but allowable under section 531 or section 541 as named, the portion recovered that did not reduce that tax for the prior taxable year before carryovers"

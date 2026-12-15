@@ -39,6 +39,7 @@ fact monthly_salary(Employer, Worker) = Amount
 fact salary_for(Employer, Worker) = Hours: number
     "the hours a week's salary is meant to compensate"
     attested by Employer or Worker
+    otherwise absent
 fact fluctuating_claimed(Employer, Worker)
     "the employer uses the fluctuating workweek method"
     attested by Employer
@@ -77,6 +78,7 @@ judgment discretionary(Employer, Worker, Name)
 
 fact agreed_nonexempt(Employer, Worker) "the employer does not claim any exemption"
     attested by Employer
+    otherwise absent
 fact other_exemption_claimed(Employer, Worker, Section: symbol)
     "an exemption from 207 other than 213(a)(1) and (17)"
     attested by Employer
@@ -90,6 +92,7 @@ judgment exempt_capacity(Employer, Worker, Capacity: symbol)
 fact retail_establishment(Employer, Worker)
     "the employee works for a retail or service establishment"
     attested by Employer
+    otherwise absent
 fact commission_share(Employer, Worker, Week) = Share: number
     "of compensation over a representative period of a month or more"
     attested by Employer or Worker
@@ -365,6 +368,7 @@ rule eligible-computer-hourly "213(a)(17)(D)"
 
 fact hourly_rate_of(Employer, Worker) = Rate: USD "paid by the hour at this rate"
     attested by Employer or Worker
+    otherwise absent
 
 table capacities-1 "213(a)(1)"
     capacity_1(Capacity)

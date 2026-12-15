@@ -66,11 +66,13 @@ fact defer_surviving_claimant(Claimant, Year)
     cites 84.38.150(1)
     asks "Is {Claimant} a surviving spouse, domestic partner, heir, or devisee continuing a deceased claimant's deferral in {Year}?" or "No"
     attested by Claimant
+    otherwise absent
 fact defer_disqualified_ownership(Claimant, Year) = DeferDisqualifiedOwnership
     "ownership form excluded under RCW 84.38.030(4) (cooperative share, life estate, lease for life, or revocable trust)"
     cites 84.38.030(4)
     asks "Does {Claimant} hold only a cooperative share, life estate, lease for life, or revocable trust in {Year}?" or "No"
     attested by Claimant
+    otherwise absent
 fact defer_prior_income_threshold(Claimant, Year) = Amount
     "county's chapter 84.38 RCW deferral income threshold for the previous year, if higher than the current county median percentage"
     cites 84.38.020(5)
@@ -88,6 +90,7 @@ fact defer_ceased_residing_before_dec15(Claimant, Year)
     cites 84.38.070
     asks "Did {Claimant} cease to reside permanently on the residence between filing and December 15, {Year}?" or "No"
     attested by Claimant
+    otherwise no
 fact defer_land_only_fmv(Claimant, Year) = Amount
     "fair market value of the land or lot only (used as the 100 percent equity ceiling if fire and casualty insurance is not kept in force)"
     cites 84.38.030(5)

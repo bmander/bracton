@@ -35,6 +35,7 @@ fact administrative_or_professional(Employer, Worker)
 fact at_point_of_sale(Employer, Worker)
     "works or reports to work at a fixed, point of sale location"
     attested by Employer or Worker
+    otherwise absent
 fact seattle_share(Employer, Worker) = Share: number
     "share of work time at the employer's Seattle locations"
     attested by Employer or Worker
@@ -82,9 +83,11 @@ fact shift(Employer, Worker, Shift) = Day
     attested by Employer or Worker
 fact starts(Employer, Worker, Shift) = Hour "clock hour worked from"
     attested by Employer or Worker
+    otherwise absent
 fact ends(Employer, Worker, Shift) = Hour
     "clock hour worked to; past midnight, more than 24"
     attested by Employer or Worker
+    otherwise absent
 fact shift_rate(Employer, Worker, Shift) = Rate: USD
     "scheduled rate of pay at the start of the shift"
     attested by Employer or Worker
@@ -105,9 +108,11 @@ fact change_minutes(Employer, Worker, Shift, Change) = Minutes
 fact schedule_from(Employer, Worker, Shift) = Day
     "first day of the written work schedule the shift was on"
     attested by Employer or Worker
+    otherwise absent
 fact in_short_rest(Employer, Worker, Shift, Change)
     "the added hours are ones paid at time and a half for short rest"
     attested by Employer or Worker
+    otherwise absent
 fact unpaid_minutes(Employer, Worker, Shift, Change) = Minutes
     "of those, what would have been unpaid meal time"
     attested by Employer or Worker
@@ -115,10 +120,13 @@ fact change_reason(Employer, Worker, Shift, Change) = Reason: symbol
     attested by Employer or Worker
 fact documented(Employer, Worker, Shift, Change) "in writing"
     attested by Employer or Worker
+    otherwise absent
 fact rounds_to(Employer) = Minutes "the employer's usual timekeeping increment"
     attested by Employer
+    otherwise absent
 fact prorates(Employer) "the employer pro-rates added time under an hour"
     attested by Employer
+    otherwise absent
 
 # What the exception covers: any change, only added hours, or only hours taken away.
 table excused "14.22.050.B and 120-300: no additional compensation"

@@ -28,17 +28,20 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD, Section: symbol
 
 fact corporation(Taxpayer) "a corporation"
     attested by Taxpayer
+    otherwise absent
     defined in 7701(a)(3), CFR26 301.7701-2
 fact abode_in_us_over_half(Taxpayer, Year)
     "the taxpayer's principal place of abode (on a joint return, either spouse's) is in the United States for more than one-half of the taxable year, a member of the Armed Forces stationed abroad counting as in it"
     cites 32(c)(4)
     attested by Taxpayer
+    otherwise absent
 fact excluded_911_931_933(Taxpayer, Year, Exclusion: one of (:sec911, :sec931, :sec933)) = Amount
     "an amount excluded from gross income for the taxable year under section 911, 931 or 933, as named; one under section 911 is excluded by the taxpayer's election"
     attested by Taxpayer
     defined in 911, 931, 933
 fact spouse_on_return(Taxpayer, Person, Year) "one of the two spouses who make the joint return for the taxable year"
     attested by Taxpayer
+    otherwise absent
 fact net_output(Taxpayer, Facility: symbol) = Megawatts: number
     "an electric generating facility's maximum net output, in megawatts, as measured in alternating current"
     cites 45(b)(6)(B)(i)
@@ -50,6 +53,7 @@ fact weight_rating(Taxpayer, Vehicle: symbol) = Pounds: number
     cites 30D(d)(1)(E)
     cites 45W(b)(4)
     attested by Taxpayer
+    otherwise absent
 fact full_time_student(Taxpayer, Person, Year, Month: number)
     "during the month (1 to 12) of the calendar year the taxable year begins in, the person is a full-time student at an educational organization described in section 170(b)(1)(A)(ii), or pursues a full-time course of institutional on-farm training under the supervision of an accredited agent of such an organization or of a State or political subdivision of a State"
     cites 152(f)(2)
@@ -57,6 +61,7 @@ fact full_time_student(Taxpayer, Person, Year, Month: number)
 fact taxpayer_id(Taxpayer, Person, Year)
     "the person's taxpayer identification number is included on the return for the taxable year"
     attested by Taxpayer
+    otherwise absent
 
 term credit(Taxpayer, Year, Section) = Amount
     "the credit a section of part IV allows against the tax for the taxable year, before section 26 limits it; the section named as :sec21, :sec24 and so on"
@@ -81,6 +86,7 @@ fact electricity_reference_price(Year, Resource: symbol) = Price: USD
     "the reference price for the calendar year: the Secretary's determination of the annual average contract price per kilowatt hour of electricity generated from the resource and sold in the year before in the United States"
     cites 45(e)(2)(C)
     attested by :secretary
+    otherwise absent
 term gdp_factor(Base: number, Year) = Factor: number
     "an inflation adjustment factor as section 45(e)(2)(B) defines one: the GDP implicit price deflator for the calendar year before, over that for the base year the section using it names"
 term gnp_factor(Base: number, Year) = Factor: number

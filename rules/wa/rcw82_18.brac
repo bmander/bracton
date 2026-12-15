@@ -72,26 +72,31 @@ fact swct_billing_date(Service) = Day
     cites 82.18.040(2)
     asks "On what date was {Service} billed to the taxpayer?" or "None"
     attested by Service
+    otherwise absent
 fact swct_partial_remittance(Service) = Amount
     "partial payment remitted by the taxpayer toward a bill for taxes, consideration, and related charges"
     cites 82.18.040(3)
     asks "What partial amount, if any, did the taxpayer remit on the bill for {Service}?" or "None"
     attested by Service
+    otherwise absent
 fact swct_collector_failed_bill_or_notify(Service)
     "the person charged with collecting the tax failed to bill the taxpayer for the tax and failed to notify the taxpayer in writing"
     cites 82.18.030
     asks "Did the collector in {Service} fail to bill or notify the taxpayer in writing of the tax?" or "No"
     attested by Service
+    otherwise no
 fact swct_collector_failed_remit(Service)
     "the collector collected the solid waste collection tax but failed to pay it to the Department of Revenue"
     cites 82.18.030
     asks "Did the collector in {Service} collect the tax and fail to remit it to DOR?" or "No"
     attested by Service
+    otherwise absent
 fact swct_state_receipt_date(Service) = Day
     "the date the solid waste collection tax is received by the state, for account deposit allocation"
     cites 82.18.040(1)
     asks "On what date did the state receive the solid waste collection tax for {Service}?" or "None"
     attested by Service
+    otherwise absent
 
 # ---- what the chapter works out
 

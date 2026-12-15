@@ -41,6 +41,7 @@ fact or_w4(Employer, Worker, From)
     = Status: one of (:single, :married, :married_at_single_rate)
     "single, married, or married_at_single_rate"
     attested by Worker
+    otherwise absent
 fact or_w4_allowances(Employer, Worker, From) = Number: number
     attested by Worker
 fact or_w4_extra(Employer, Worker, From) = Amount: USD
@@ -49,12 +50,15 @@ fact or_w4_extra(Employer, Worker, From) = Amount: USD
 fact or_w4_exempt(Employer, Worker, From)
     "exemption from withholding is claimed"
     attested by Worker
+    otherwise absent
 
 fact rounds_oregon_withholding(Employer, Year: number)
     "the employer rounds to the nearest dollar"
     attested by Employer
+    otherwise absent
 fact oregon_method(Employer) = Method: symbol "formula, or tables"
     attested by Employer
+    otherwise absent
 fact not_oregon_wages(Employer, Worker) = Kind: symbol
     "ORS 316.162(2): pay that is not wages"
     attested by Employer or Worker

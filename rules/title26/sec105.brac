@@ -212,27 +212,32 @@ fact permanent_injury_payment_105c(Taxpayer, Year, Source) = Amount
     cites 105(c)(1)
     asks "Of what {Taxpayer} received in {Year} from {Source}, how much was payment for permanent loss or loss of use of a member or function of the body, or permanent disfigurement?" or "None"
     attested by Taxpayer
+    otherwise absent
 fact permanent_injury_kind_105c(Taxpayer, Year, Source) = InjuryKind
     "whether the payment from the source is for permanent loss or loss of use of a member or function of the body, or for permanent disfigurement"
     cites 105(c)(1)
     asks "Was the payment from {Source} in {Year} for permanent loss or loss of use of a member or function of the body, or for permanent disfigurement?"
     attested by Taxpayer
+    otherwise absent
 fact permanent_injury_who_105c(Taxpayer, Year, Source) = InjuryWho
     "whose permanent injury or disfigurement the payment from the source is for"
     cites 105(c)(1)
     asks "Whose permanent injury or disfigurement was the payment from {Source} in {Year} for?"
     attested by Taxpayer
+    otherwise absent
 fact computed_without_absence_105c(Taxpayer, Year, Source)
     "the payment from the source is computed with reference to the nature of the injury without regard to the period the employee is absent from work"
     cites 105(c)(2)
     asks "Was the payment from {Source} in {Year} computed with reference to the nature of the injury without regard to the period the employee was absent from work?" or "No"
     attested by Taxpayer
+    otherwise absent
 
 # ---- former (d): pre-1984 disability retirement / wage continuation
 
 fact disability_sick_pay_105d(Taxpayer, Year, Source)
     "the amount received from the source is disability retirement income or wage-continuation sick pay under former section 105(d) before its repeal for taxable years beginning after 1983"
     attested by Taxpayer
+    otherwise absent
 
 # ---- (h): discriminatory self-insured medical expense reimbursement plans
 
@@ -275,6 +280,7 @@ fact employees_eligible_105h(Taxpayer, Year, Source) = Count
     "number of non-excluded employees eligible to benefit under the self-insured medical reimbursement plan for the plan year"
     cites 105(h)(3)(A)(i)
     attested by Taxpayer
+    otherwise absent
 fact employees_benefiting_105h(Taxpayer, Year, Source) = Count
     "number of non-excluded employees benefiting under the self-insured medical reimbursement plan for the plan year"
     cites 105(h)(3)(A)(i)
@@ -314,11 +320,13 @@ fact ruia_sick_pay_105i(Taxpayer, Year, Source)
     cites 105(i)
     asks "Were the payments from {Source} in {Year} sick pay benefits paid under section 2(a) of the Railroad Unemployment Insurance Act?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact ruia_on_the_job_105i(Taxpayer, Year, Source) = Amount
     "of the Railroad Unemployment Insurance Act sickness benefits received from the source during the taxable year, the amount for sickness that (as determined in accordance with standards prescribed by the Railroad Retirement Board) is the result of on-the-job injury"
     cites 105(i)
     asks "Of the Railroad Unemployment Insurance Act sick pay from {Source} in {Year}, how much is for sickness resulting from an on-the-job injury under Railroad Retirement Board standards?" or "None"
     attested by Taxpayer or :railroad_retirement_board
+    otherwise absent
 
 # ---- (j): special rule for certain governmental plans
 
@@ -326,24 +334,29 @@ fact plan_reimburses_other_beneficiary_105j(Taxpayer, Year, Source)
     "the accident or health plan provides for reimbursements of health care expenses of a deceased employee's beneficiary who is not the employee's spouse, subsection (b) dependent, or subsection (b) child"
     cites 105(j)(1)
     attested by Taxpayer
+    otherwise absent
 fact provided_by_2008_105j(Taxpayer, Source)
     "the plan provided on or before January 1, 2008 for reimbursements of health care expenses of a deceased employee's beneficiary"
     cites 105(j)(1)
     attested by Taxpayer
+    otherwise absent
 fact gov_trust_founder_105j(Taxpayer, Source) = GovTrustFounder
     "how the medical trust funding the governmental accident or health plan was established"
     cites 105(j)(2)
     attested by Taxpayer
+    otherwise absent
 fact gov_trust_auth_105j(Taxpayer, Source) = GovTrustAuth
     "the State legislative authorization or favorable Internal Revenue Service ruling for the medical trust funding the plan"
     cites 105(j)(2)(A)
     cites 105(j)(2)(B)
     attested by Taxpayer or :secretary
+    otherwise absent
     defined in 115, 501(c)(9)
 fact qualified_taxpayer_105j(Taxpayer, Year, Source) = QualTaxpayerKind
     "how the taxpayer is a qualified taxpayer with respect to the governmental accident or health plan"
     cites 105(j)(3)
     attested by Taxpayer
+    otherwise absent
 
 # ---- what the section works out
 

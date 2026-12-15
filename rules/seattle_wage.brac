@@ -25,14 +25,17 @@ fact benefits_for(Employer, Worker, Period) = Amount
 fact service_charges_for(Employer, Worker, Period) = Amount
     "automatic service charges paid to the employee"
     attested by Employer or Worker
+    otherwise absent
 fact under_16(Worker, Period) "has not reached age sixteen"
     attested by Worker
+    otherwise absent
 fact mostly_outside(Employer, Worker, Period)
     "works for the employer outside Seattle for more than 50 percent of the year's hours"
     attested by Employer or Worker
 fact regular_in_seattle(Employer, Worker, Period)
     "has a regular schedule of hours in Seattle"
     attested by Employer or Worker
+    otherwise absent
 fact two_week_hours(Employer, Worker, Period) = Hours
     "hours worked in Seattle in the two weeks"
     attested by Employer or Worker
