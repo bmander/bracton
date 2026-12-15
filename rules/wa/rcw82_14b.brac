@@ -1,0 +1,363 @@
+public rcw82_14b "Washington 911 excise tax: chapter 82.14B RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.14B RCW, the Washington state and county 911 excise taxes on switched access lines,
+# radio access lines, interconnected VoIP service lines, and prepaid wireless telecommunications
+# retail transactions, as printed in the 2026 Revised Code of Washington (Title 82, pages 708 to
+# 724).
+#
+# Parameterization: Account is the subscriber telephone/VoIP account (for a monthly billing
+# period) or the prepaid wireless telecommunications retail transaction.
+#
+# What is decided:
+#   - covered line and transaction types (82.14B.020, 82.14B.030(1)-(3), (5)-(8)):
+#     * switched access lines (per month);
+#     * radio access lines (per month, place of primary use in Washington);
+#     * prepaid wireless retail transactions (per retail transaction sourced to Washington under
+#       RCW 82.32.520(3)(c));
+#     * interconnected VoIP service lines (per month, place of primary use in Washington, capped at
+#       the number of lines on the account capable of simultaneous unrestricted outward calling to
+#       the public switched telephone network);
+#   - state 911 excise tax rates (82.14B.030(5), (6)(a), (8), (9)):
+#     * radio access lines and prepaid wireless retail transactions: $0.25 per line or transaction;
+#     * switched access lines and interconnected VoIP lines: UTC-determined rate up to $0.25 per
+#       month (defaulting to the statutory maximum of $0.25);
+#   - county 911 excise tax rates (82.14B.030(1)-(3), 82.14B.065(2)):
+#     * county-adopted rate up to $0.70 per month or retail transaction (defaulting to $0.70);
+#     * any county ordinance exceeding $0.70 is void only as to the excess (capped at $0.70);
+#   - prepaid wireless seller collection compensation (82.14B.030(6)(a)(ii)):
+#     * until July 1, 2018, an additional $0.05 per retail transaction;
+#   - constitutional immunity and out-of-state place of primary use / sourcing (82.14B.030,
+#     82.14B.160): $0;
+#   - bad debt credit for switched access, radio access, and VoIP companies (82.14B.150(2)):
+#     credit for state and county 911 excise taxes previously paid on IRC sec. 166 bad debts;
+#   - county DOR administration fee and county account distribution (82.14B.063(1)-(2),
+#     82.14B.065(1)): DOR may retain up to 2 percent by contract; remainder distributed to counties;
+#   - company / seller personal liability (82.14B.042(2)) and 10 percent subscriber / consumer
+#     direct collection penalty (82.14B.042(4)).
+#
+# Not encoded: county 60-day / 75-day notice rules (82.14B.030(1)-(2), 82.14B.060), annual county
+# modernization reporting (82.14B.030(4)), separate billing statement display (82.14B.040(1)(d),
+# (2)(c)), criminal misdemeanor/gross misdemeanor penalties (82.14B.042(1)(b), (3)), responsible
+# officer liability on corporate dissolution (82.14B.210), and Spokane regional PSAP revenue
+# transfer formula (82.14B.220).
+
+document RCW 82.14B
+
+types Account: party, Day: date, Amount: USD, Lines: number, Rate: number,
+    LineKind911: one of (
+        :switched_access_line "switched access line connecting a subscriber's main telephone to the local exchange switching office" cites 82.14B.020(17) cites 82.14B.030(1) cites 82.14B.030(5),
+        :radio_access_line "radio access line billed monthly to a subscriber with Washington place of primary use" cites 82.14B.020(12) cites 82.14B.030(2)(a)(i) cites 82.14B.030(6)(a)(i),
+        :prepaid_wireless_retail "prepaid wireless telecommunications retail transaction sourced to Washington" cites 82.14B.020(10) cites 82.14B.020(14) cites 82.14B.030(2)(a)(ii) cites 82.14B.030(6)(a)(ii),
+        :interconnected_voip "interconnected voice over internet protocol (VoIP) service line with Washington place of primary use" cites 82.14B.020(6) cites 82.14B.030(3)(a) cites 82.14B.030(8)
+    )
+
+# ---- what the subscriber, company, or seller states
+
+fact e911_date(Account) = Day
+    "billing period date or prepaid wireless retail transaction date"
+    cites 82.14B.030(6)(a)(ii)
+    asks "What is the billing period or transaction date for {Account}?"
+    attested by Account
+fact e911_kind(Account) = LineKind911
+    "type of telecommunications access line or prepaid wireless retail transaction"
+    cites 82.14B.030
+    asks "What kind of access line or prepaid wireless transaction is {Account}?"
+    attested by Account
+fact e911_count(Account) = Lines
+    "number of access lines (for a monthly account) or prepaid wireless retail transactions"
+    cites 82.14B.030
+    asks "How many access lines (or prepaid wireless retail transactions) are in {Account}?"
+    attested by Account
+fact e911_voip_outward_cap(Account) = Lines
+    "maximum number of interconnected VoIP service lines on the account capable of simultaneous unrestricted outward calling to the PSTN"
+    cites 82.14B.030(3)(a)
+    cites 82.14B.030(8)
+    asks "If {Account} is interconnected VoIP, how many lines are capable of simultaneous unrestricted outward calling to the PSTN?" or "None"
+    attested by Account
+fact e911_state_utc_rate(Account) = Amount
+    "annual state 911 excise tax rate for switched access and VoIP lines determined by the Utilities and Transportation Commission (up to $0.25)"
+    cites 82.14B.030(5)
+    cites 82.14B.030(8)
+    cites 82.14B.030(9)
+    asks "What is the UTC-determined state 911 rate for switched access / VoIP lines in {Account}?" or "$0.25"
+    attested by Account
+    otherwise $0.25
+fact e911_county_ordinance_rate(Account) = Amount
+    "county 911 excise tax rate enacted by county ordinance (up to $0.70; $0 if county imposes no tax)"
+    cites 82.14B.030(1)
+    cites 82.14B.030(2)(a)(i)
+    cites 82.14B.030(3)(a)
+    asks "What county 911 excise tax rate applies to {Account}?" or "$0.70"
+    attested by Account
+    otherwise $0.70
+fact e911_outside_wa(Account)
+    "the subscriber's place of primary use (or prepaid wireless retail transaction sourcing) is outside Washington"
+    cites 82.14B.030(2)(a)
+    cites 82.14B.030(6)(a)
+    cites 82.14B.030(7)
+    cites 82.14B.030(8)
+    asks "Is {Account}'s place of primary use (or prepaid wireless sourcing) outside Washington?" or "No"
+    attested by Account
+fact e911_constitutionally_immune(Account)
+    "the activity is immune from taxation under the Washington Constitution or the U.S. Constitution or federal law"
+    cites 82.14B.160
+    asks "Is {Account} immune from 911 excise taxation under the state or federal Constitution or federal law?" or "No"
+    attested by Account
+fact e911_bad_debt_state_tax(Account) = Amount
+    "state 911 excise tax previously paid on bad debts deductible under IRC section 166"
+    cites 82.14B.150(2)
+    asks "How much state 911 excise tax was previously paid on bad debts for {Account}?" or "$0"
+    attested by Account
+    otherwise $0
+fact e911_bad_debt_county_tax(Account) = Amount
+    "county 911 excise tax previously paid on bad debts deductible under IRC section 166"
+    cites 82.14B.150(2)
+    asks "How much county 911 excise tax was previously paid on bad debts for {Account}?" or "$0"
+    attested by Account
+    otherwise $0
+fact e911_dor_admin_fee_rate(Account) = Rate
+    "contracted Department of Revenue administration and collection fee percentage on county 911 tax (capped at 2 percent)"
+    cites 82.14B.063(1)
+    asks "What DOR administration fee percentage applies to county 911 collections for {Account}?" or "0%"
+    attested by Account
+    otherwise 0%
+fact e911_company_failed_collect_or_remit(Account)
+    "the company or seller failed to collect or remit the state or county 911 excise tax"
+    cites 82.14B.042(2)
+    asks "Did the company or seller fail to collect or remit the 911 tax for {Account}?" or "No"
+    attested by Account
+fact e911_good_faith_exempt_doc(Account)
+    "the company or seller accepted good-faith buyer documentation stating the buyer is not a subscriber/consumer or is otherwise not liable"
+    cites 82.14B.042(2)
+    asks "Did the company or seller accept good-faith non-liability documentation from the buyer in {Account}?" or "No"
+    attested by Account
+fact e911_dor_direct_collection(Account)
+    "the subscriber or consumer failed to pay the company/seller, the company/seller has not paid DOR, and DOR proceeds directly against the subscriber or consumer"
+    cites 82.14B.042(4)
+    asks "Is DOR proceeding directly against the subscriber or consumer for unpaid 911 tax in {Account}?" or "No"
+    attested by Account
+
+# ---- what the chapter works out
+
+term e911_taxable_units(Account) = Lines
+    "taxable number of lines (respecting simultaneous outward calling cap for VoIP) or prepaid wireless retail transactions"
+    cites 82.14B.030
+term e911_state_rate(Account) = Amount
+    "applicable state 911 excise tax rate per line or prepaid wireless retail transaction"
+    cites 82.14B.030(5)
+    cites 82.14B.030(6)(a)
+    cites 82.14B.030(8)
+term e911_county_rate(Account) = Amount
+    "effective county 911 excise tax rate per line or transaction, capped at the $0.70 statutory maximum"
+    cites 82.14B.030(1)
+    cites 82.14B.065(2)
+term e911_state_gross_tax(Account) = Amount otherwise $0
+    "gross state 911 excise tax before RCW 82.14B.150 bad debt credits"
+    cites 82.14B.030(5)
+    cites 82.14B.030(6)(a)
+    cites 82.14B.030(8)
+term e911_county_gross_tax(Account) = Amount otherwise $0
+    "gross county 911 excise tax before RCW 82.14B.150 bad debt credits"
+    cites 82.14B.030(1)
+    cites 82.14B.030(2)(a)
+    cites 82.14B.030(3)(a)
+term e911_state_bad_debt_credit(Account) = Amount otherwise $0
+    "bad debt credit against state 911 excise tax for switched access, radio access, or VoIP companies"
+    cites 82.14B.150(2)
+term e911_county_bad_debt_credit(Account) = Amount otherwise $0
+    "bad debt credit against county 911 excise tax for switched access, radio access, or VoIP companies"
+    cites 82.14B.150(2)
+term wa_911_state_tax(Account) = Amount otherwise $0
+    "net Washington state 911 excise tax deposited in the state 911 account"
+    cites 82.14B.030(5)
+    cites 82.14B.030(6)(b)
+    cites 82.14B.030(8)
+term wa_911_county_tax(Account) = Amount otherwise $0
+    "net Washington county 911 excise tax"
+    cites 82.14B.030(1)
+    cites 82.14B.030(2)(a)
+    cites 82.14B.030(3)(a)
+term wa_911_excise_tax(Account) = Amount otherwise $0
+    "combined Washington state and county 911 excise tax payable under chapter 82.14B RCW"
+    cites 82.14B.030
+term e911_prepaid_seller_compensation(Account) = Amount otherwise $0
+    "additional $0.05 per prepaid wireless retail transaction seller compensation authorized until July 1, 2018"
+    cites 82.14B.030(6)(a)(ii)
+term e911_dor_admin_fee(Account) = Amount otherwise $0
+    "Department of Revenue administration and collection fee retained from county 911 tax collections (up to 2 percent)"
+    cites 82.14B.063(1)
+term e911_county_account_distribution(Account) = Amount otherwise $0
+    "net county 911 excise tax deposited in the county 911 excise tax account for monthly distribution to the county"
+    cites 82.14B.063(2)
+    cites 82.14B.065(1)
+term e911_company_personal_liability(Account) = Amount otherwise $0
+    "amount of state and county 911 excise tax for which the company or seller is personally liable"
+    cites 82.14B.042(2)
+term e911_direct_collection_penalty(Account) = Amount otherwise $0
+    "10 percent penalty when DOR proceeds directly against a nonpaying subscriber or consumer"
+    cites 82.14B.042(4)
+
+# ---- taxable units (RCW 82.14B.030(1)-(3), (5)-(8))
+
+rule 82.14B.030-units-standard "switched access lines, radio access lines, and prepaid wireless transactions taxed on full count"
+    cites 82.14B.030(1) "The amount of tax must be uniform for each switched access line."
+    cites 82.14B.030(2)(a)(i) "for each radio access line"
+    cites 82.14B.030(2)(a)(ii) "for each retail transaction"
+    e911_taxable_units(A) = max(0, Count)
+    when
+        e911_kind(A) = Kind
+        Kind = one of (:switched_access_line, :radio_access_line, :prepaid_wireless_retail)
+        e911_count(A) = Count
+
+rule 82.14B.030(3)(a)-units-voip "interconnected VoIP lines capped at simultaneous unrestricted outward calling capacity to PSTN when stated"
+    cites 82.14B.030(3)(a) "must be levied on no more than the number of voice over internet protocol service lines on an account that are capable of simultaneous unrestricted outward calling to the public switched telephone network."
+    cites 82.14B.030(8) "must be levied on no more than the number of voice over internet protocol service lines on an account that are capable of simultaneous unrestricted outward calling to the public switched telephone network."
+    e911_taxable_units(A) = min of (max(0, Count), max(0, e911_voip_outward_cap(A)))
+    when
+        e911_kind(A) = :interconnected_voip
+        e911_count(A) = Count
+
+# ---- state and county rates (RCW 82.14B.030, 82.14B.065(2))
+
+rule 82.14B.030(6)(a)-state-radio-prepaid "state 911 excise tax on radio access lines and prepaid wireless transactions is $0.25"
+    cites 82.14B.030(6)(a)(i) "By subscribers whose place of primary use is located within the state in an amount of twenty-five cents per month for each radio access line."
+    cites 82.14B.030(6)(a)(ii) "By consumers whose retail transaction occurs within the state in an amount of twenty-five cents per retail transaction."
+    e911_state_rate(A) = $0.25
+    when
+        e911_kind(A) = Kind
+        Kind = one of (:radio_access_line, :prepaid_wireless_retail)
+
+rule 82.14B.030(5)-state-switched-voip "state 911 excise tax on switched access and interconnected VoIP lines may not exceed $0.25 per month"
+    cites 82.14B.030(5) "A state 911 excise tax is imposed on all switched access lines in the state. The amount of tax may not exceed twenty-five cents per month for each switched access line."
+    cites 82.14B.030(8) "A state 911 excise tax is imposed on all interconnected voice over internet protocol service lines in the state. The amount of tax may not exceed twenty-five cents per month for each interconnected voice over internet protocol service line whose place of primary use is located in the state."
+    cites 82.14B.030(9) "The commission must by the following October 31st determine the level of the state 911 excise taxes imposed by subsections (5) and (8) of this section for the following year."
+    e911_state_rate(A) = min($0.25, max($0, UtcRate))
+    when
+        e911_kind(A) = Kind
+        Kind = one of (:switched_access_line, :interconnected_voip)
+        e911_state_utc_rate(A) = UtcRate
+
+rule 82.14B.030-county-rate "county 911 excise tax rate up to $0.70; any ordinance excess above $0.70 is void only as to the excess"
+    cites 82.14B.030(1) "The legislative authority of a county may impose a county 911 excise tax on the use of switched access lines in an amount not exceeding seventy cents per month for each switched access line."
+    cites 82.14B.030(2)(a)(i) "in an amount not exceeding seventy cents per month for each radio access line."
+    cites 82.14B.030(2)(a)(ii) "in an amount not exceeding seventy cents per retail transaction."
+    cites 82.14B.030(3)(a) "in an amount not exceeding seventy cents per month for each interconnected voice over internet protocol service line."
+    cites 82.14B.065(2) "If a county imposes by resolution or ordinance a 911 excise tax that is in excess of the maximum allowable county 911 excise tax provided in RCW 82.14B.030, the ordinance or resolution may not be considered void in its entirety, but only with respect to that portion of the 911 excise tax that is in excess of the maximum allowable tax."
+    e911_county_rate(A) = min($0.70, max($0, OrdRate))
+    when
+        e911_county_ordinance_rate(A) = OrdRate
+
+# ---- gross tax, exemptions, bad debt credits, and net tax (RCW 82.14B.030, 82.14B.150, 82.14B.160)
+
+rule 82.14B.030-state-gross "gross state 911 excise tax on non-exempt Washington lines or transactions"
+    cites 82.14B.030(5) "Tax proceeds must be deposited by the treasurer in the 911 account created in RCW 38.52.540."
+    cites 82.14B.030(7) "the retail transaction is deemed to occur at the location where the transaction is sourced to under RCW 82.32.520(3)(c)."
+    cites 82.14B.160 "The taxes imposed or authorized by this chapter do not apply to any activity that the state or county is prohibited from taxing under the Constitution of this state or the Constitution or laws of the United States."
+    e911_state_gross_tax(A) = cents(Units * Rate)
+    when
+        not e911_outside_wa(A)
+        not e911_constitutionally_immune(A)
+        e911_taxable_units(A) = Units
+        e911_state_rate(A) = Rate
+
+rule 82.14B.030-county-gross "gross county 911 excise tax on non-exempt Washington lines or transactions"
+    cites 82.14B.030(1) "The tax must be deposited in the county 911 excise tax account as provided in RCW 82.14B.063."
+    cites 82.14B.030(3)(b) "The interconnected voice over internet protocol service company must use the place of primary use of the subscriber to determine which county's 911 excise tax applies to the service provided to the subscriber."
+    cites 82.14B.160 "The taxes imposed or authorized by this chapter do not apply to any activity that the state or county is prohibited from taxing under the Constitution of this state or the Constitution or laws of the United States."
+    e911_county_gross_tax(A) = cents(Units * Rate)
+    when
+        not e911_outside_wa(A)
+        not e911_constitutionally_immune(A)
+        e911_taxable_units(A) = Units
+        e911_county_rate(A) = Rate
+
+rule 82.14B.150(2)-state-bad-debt "bad debt credit against state 911 excise tax for local exchange, radio, and VoIP companies"
+    cites 82.14B.150(2) "A local exchange company, radio communications service company, or interconnected voice over internet protocol service company is entitled to a credit or refund for state and county 911 excise taxes previously paid on bad debts, as that term is used in 26 U.S.C. Sec. 166, as amended or renumbered as of January 1, 2003."
+    e911_state_bad_debt_credit(A) = min(Gross, max($0, BadDebt))
+    when
+        e911_kind(A) = Kind
+        Kind != :prepaid_wireless_retail
+        e911_state_gross_tax(A) = Gross
+        Gross > $0
+        e911_bad_debt_state_tax(A) = BadDebt
+        BadDebt > $0
+
+rule 82.14B.150(2)-county-bad-debt "bad debt credit against county 911 excise tax for local exchange, radio, and VoIP companies"
+    cites 82.14B.150(2) "is entitled to a credit or refund for state and county 911 excise taxes previously paid on bad debts"
+    e911_county_bad_debt_credit(A) = min(Gross, max($0, BadDebt))
+    when
+        e911_kind(A) = Kind
+        Kind != :prepaid_wireless_retail
+        e911_county_gross_tax(A) = Gross
+        Gross > $0
+        e911_bad_debt_county_tax(A) = BadDebt
+        BadDebt > $0
+
+rule 82.14B.030-state-net "net state 911 excise tax after bad debt credits"
+    cites 82.14B.030(6)(b) "Tax proceeds must be deposited by the treasurer in the 911 account created in RCW 38.52.540."
+    wa_911_state_tax(A) = max($0, Gross - Cred)
+    when
+        e911_state_gross_tax(A) = Gross
+        e911_state_bad_debt_credit(A) = Cred
+
+rule 82.14B.030-county-net "net county 911 excise tax after bad debt credits"
+    cites 82.14B.030(2)(b) "The tax must be deposited in the county 911 excise tax account as provided in RCW 82.14B.063."
+    wa_911_county_tax(A) = max($0, Gross - Cred)
+    when
+        e911_county_gross_tax(A) = Gross
+        e911_county_bad_debt_credit(A) = Cred
+
+rule 82.14B.030-combined-tax "combined Washington state and county 911 excise tax payable"
+    cites 82.14B.042(1)(b) "collect from the subscriber, and each seller of prepaid wireless telecommunications service must collect from the consumer, the full amount of the taxes payable."
+    wa_911_excise_tax(A) = State + County
+    when
+        wa_911_state_tax(A) = State
+        wa_911_county_tax(A) = County
+
+# ---- prepaid seller compensation, DOR admin fee, county distribution, liability, and penalty
+
+rule 82.14B.030(6)(a)(ii)-prepaid-comp "prepaid wireless seller compensation of $0.05 per transaction before July 1, 2018"
+    cites 82.14B.030(6)(a)(ii) "Until July 1, 2018, a seller of prepaid wireless telecommunications service may charge an additional five cents per retail transaction as compensation for the cost of collecting and remitting the tax."
+    e911_prepaid_seller_compensation(A) = cents(Units * $0.05)
+    when
+        e911_kind(A) = :prepaid_wireless_retail
+        e911_date(A) = D
+        D < 2018-07-01
+        not e911_outside_wa(A)
+        not e911_constitutionally_immune(A)
+        e911_taxable_units(A) = Units
+        Units > 0
+
+rule 82.14B.063(1)-admin-fee "DOR may deduct up to 2 percent of county 911 excise tax collected for administration and collection expenses"
+    cites 82.14B.063(1) "The department may deduct a percentage amount, as provided by contract, of no more than two percent of the 911 excise taxes collected to cover administration and collection expenses incurred by the department."
+    e911_dor_admin_fee(A) = cents(County * min(2%, max(0%, FeeRate)))
+    when
+        wa_911_county_tax(A) = County
+        County > $0
+        e911_dor_admin_fee_rate(A) = FeeRate
+        FeeRate > 0%
+
+rule 82.14B.065(1)-county-dist "net county 911 tax distributed to the county after DOR administration fee"
+    cites 82.14B.063(2) "The remainder of any portion of the county 911 excise tax under RCW 82.14B.030 that is collected by the department must be deposited in the county 911 excise tax account hereby created in the custody of the state treasurer."
+    cites 82.14B.065(1) "All moneys that accrue in the county 911 excise tax account created in RCW 82.14B.063 must be distributed monthly to the counties in the amount of the taxes collected on behalf of each county, minus the administration and collection fee retained by the department as provided in RCW 82.14B.063."
+    e911_county_account_distribution(A) = County - Fee
+    when
+        wa_911_county_tax(A) = County
+        County > $0
+        e911_dor_admin_fee(A) = Fee
+
+rule 82.14B.042(2)-company-liability "company or seller failing to collect or remit is personally liable unless holding good-faith buyer non-liability documentation"
+    cites 82.14B.042(2) "the company or seller is personally liable to the state for the amount of the tax, unless the company or seller has taken from the buyer in good faith documentation, in a form and manner prescribed by the department, stating that the buyer is not a subscriber or consumer or is otherwise not liable for the state or county 911 excise tax."
+    e911_company_personal_liability(A) = Tax
+    when
+        wa_911_excise_tax(A) = Tax
+        Tax > $0
+        e911_company_failed_collect_or_remit(A)
+        not e911_good_faith_exempt_doc(A)
+
+rule 82.14B.042(4)-direct-penalty "10 percent penalty when DOR proceeds directly against a nonpaying subscriber or consumer"
+    cites 82.14B.042(4) "the department may, in its discretion, proceed directly against the subscriber or consumer for collection of the tax, in which case a penalty of ten percent may be added to the amount of the tax for failure of the subscriber or consumer to pay the tax to the company or seller, regardless of when the tax is collected by the department."
+    e911_direct_collection_penalty(A) = cents(Tax * 10%)
+    when
+        wa_911_excise_tax(A) = Tax
+        Tax > $0
+        e911_dor_direct_collection(A)

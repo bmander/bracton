@@ -1,0 +1,306 @@
+public rcw84_38 "Washington senior, disabled, and veteran property tax deferral: chapter 84.38 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 84.38 RCW, deferral of special assessments and/or real property taxes for senior
+# citizens, persons retired by reason of disability, and eligible surviving spouses, domestic
+# partners, heirs, or devisees, as printed in the 2026 Revised Code of Washington (Title 84,
+# pages 1687 to 1695), incorporating Laws of 2026, chapter 163, section 103 (raising the income
+# threshold from 75 percent to 90 percent of county median household income beginning in
+# collection year 2027).
+#
+# Per RCW 84.38.030(1) and (3), chapter 84.38 RCW composes with RCW 84.36.381 and 84.36.383
+# (rules.wa.rcw84_36) for residence occupancy, disability definition, combined disposable income,
+# and county median household income.
+#
+# Parameterization: Year is the calendar year in which property taxes are levied for collection
+# (or the year the deferral declaration is filed for taxes due that year).
+#
+# What is decided:
+#   - income threshold schedule (84.38.020(5), 2026 c. 163 s. 103):
+#     * before 2020: $45,000;
+#     * 2020 through 2026: greater of prior-year threshold or 75 percent of county median
+#       household income;
+#     * 2027 and thereafter: greater of prior-year threshold (adjusted by CPI-U up to 1 percent,
+#       rounded to the nearest dollar, when not adjusted by county median income) or 90 percent of
+#       county median household income;
+#   - personal qualification (84.38.030(2)):
+#     * age 60 or older on December 31 of the claim year; OR
+#     * retired from regular gainful employment by reason of disability (RCW 84.36.383); OR
+#     * surviving spouse, surviving domestic partner, heir, or devisee of a person receiving a
+#       deferral at death who is age 57 or older on December 31 of the claim year;
+#   - ownership, occupancy, and permanent residency through December 15 (84.38.030(1), (4),
+#     84.38.070): cooperative housing shares, life estates, leases for life, and revocable trusts
+#     do not satisfy ownership; ceasing to reside permanently before December 15 disqualifies the
+#     year's deferral unless the claimant died leaving an eligible survivor;
+#   - equity value and fire/casualty insurance cap (84.38.020(3), 84.38.030, 84.38.030(5),
+#     84.38.050(2), 84.38.100):
+#     * with fire and casualty insurance protecting the state's interest: cumulative deferred lien
+#       may not exceed 80 percent of equity value (residence fair market value minus existing liens);
+#     * without sufficient fire and casualty insurance: cumulative deferred lien may not exceed
+#       100 percent of equity value in the land or lot only;
+#   - special assessment deferral condition (84.38.030(6)): claimant must have opted for the
+#     installment payment method if available;
+#   - annual simple interest on the state's deferred tax lien (84.38.100): 5 percent per year.
+#
+# Not encoded: 30-day filing deadline and county board of equalization appeals (84.38.040),
+# annual renewal notice procedures (84.38.050(1)), mortgage lender cosignature and lien priority
+# (84.38.090, 84.38.100), assessor/treasurer disbursement mechanics (84.38.110, 84.38.120),
+# triggering events making deferred liens payable (84.38.130), and foreclosure/charge-off rules
+# (84.38.140).
+
+use rules.wa.rcw84_36
+
+document RCW 84.38
+
+types Claimant: party, Year: number, Amount: USD, Rate: number,
+    DeferDisqualifiedOwnership: one of (
+        :cooperative_share "share ownership in cooperative housing" cites 84.38.030(4),
+        :life_estate "life estate" cites 84.38.030(4),
+        :lease_for_life "lease for life" cites 84.38.030(4),
+        :revocable_trust "revocable trust" cites 84.38.030(4)
+    )
+
+# ---- what the claimant states (in addition to shared RCW 84.36.381/.383 facts)
+
+fact defer_surviving_claimant(Claimant, Year)
+    "claimant is the surviving spouse, surviving domestic partner, heir, or devisee of a person who was receiving a deferral at death"
+    cites 84.38.030(2)
+    cites 84.38.150(1)
+    asks "Is {Claimant} a surviving spouse, domestic partner, heir, or devisee continuing a deceased claimant's deferral in {Year}?" or "No"
+    attested by Claimant
+fact defer_disqualified_ownership(Claimant, Year) = DeferDisqualifiedOwnership
+    "ownership form excluded under RCW 84.38.030(4) (cooperative share, life estate, lease for life, or revocable trust)"
+    cites 84.38.030(4)
+    asks "Does {Claimant} hold only a cooperative share, life estate, lease for life, or revocable trust in {Year}?" or "No"
+    attested by Claimant
+fact defer_prior_income_threshold(Claimant, Year) = Amount
+    "county's chapter 84.38 RCW deferral income threshold for the previous year, if higher than the current county median percentage"
+    cites 84.38.020(5)
+    asks "What was the county's prior-year chapter 84.38 RCW deferral income threshold for {Year}?" or "$0"
+    attested by Claimant
+    otherwise $0
+fact defer_cpi_u_growth(Claimant, Year) = Rate
+    "prior 12-month CPI-U growth rate when the 2027+ threshold is adjusted by CPI-U rather than county median income (capped at 1 percent, floored at 0 percent)"
+    cites 84.38.020(5)
+    asks "If the {Year} threshold is adjusted by CPI-U instead of county median income, what was the prior 12-month CPI-U growth rate?" or "0%"
+    attested by Claimant
+    otherwise 0%
+fact defer_ceased_residing_before_dec15(Claimant, Year)
+    "claimant ceased to reside permanently on the property between filing the declaration and December 15 (other than by death leaving an eligible survivor)"
+    cites 84.38.070
+    asks "Did {Claimant} cease to reside permanently on the residence between filing and December 15, {Year}?" or "No"
+    attested by Claimant
+fact defer_land_only_fmv(Claimant, Year) = Amount
+    "fair market value of the land or lot only (used as the 100 percent equity ceiling if fire and casualty insurance is not kept in force)"
+    cites 84.38.030(5)
+    asks "If {Claimant} lacks fire and casualty insurance protecting the state's interest, what is the fair market value of the land or lot only in {Year}?" or "$0"
+    attested by Claimant
+    otherwise $0
+fact defer_existing_liens(Claimant, Year) = Amount
+    "total mortgages, purchase contracts, and other liens or obligations against the residence (excluding prior chapter 84.38 deferred tax liens)"
+    cites 84.38.020(3)
+    asks "What is the total amount of mortgages and other liens against {Claimant}'s residence in {Year}?" or "$0"
+    attested by Claimant
+    otherwise $0
+fact defer_prior_deferred_lien(Claimant, Year) = Amount
+    "cumulative chapter 84.38 RCW deferred taxes, special assessments, and accrued interest already constituting a state lien on the residence"
+    cites 84.38.100
+    asks "What is the existing cumulative chapter 84.38 RCW deferred tax lien (with interest) on {Claimant}'s residence entering {Year}?" or "$0"
+    attested by Claimant
+    otherwise $0
+fact defer_has_fire_insurance(Claimant, Year)
+    "claimant maintains fire and casualty insurance sufficient to protect the state's interest in the equity value"
+    cites 84.38.030(5)
+    asks "Does {Claimant} maintain fire and casualty insurance protecting the state's interest in {Year}?" or "Yes"
+    attested by Claimant
+    otherwise yes
+fact defer_real_property_taxes(Claimant, Year) = Amount
+    "real property taxes levied on the residence eligible for deferral in the collection year"
+    cites 84.38.020(7)
+    cites 84.38.030
+    asks "What is the amount of real property taxes {Claimant} seeks to defer in {Year}?" or "$0"
+    attested by Claimant
+    otherwise $0
+fact defer_special_assessments(Claimant, Year) = Amount
+    "special assessments levied by a local government on the residence eligible for deferral"
+    cites 84.38.020(9)
+    cites 84.38.050(2)
+    asks "What is the amount of special assessments {Claimant} seeks to defer in {Year}?" or "$0"
+    attested by Claimant
+    otherwise $0
+fact defer_special_assessment_installment(Claimant, Year)
+    "claimant opted for the installment method of paying special assessments (if available)"
+    cites 84.38.030(6)
+    asks "Did {Claimant} opt for the installment payment method for special assessments in {Year}?" or "Yes"
+    attested by Claimant
+    otherwise yes
+
+# ---- what the chapter works out
+
+term defer_income_threshold(Claimant, Year) = Amount
+    "chapter 84.38 RCW deferral combined disposable income threshold ($45,000 pre-2020; 75% county median 2020-2026; 90% county median 2027+)"
+    cites 84.38.020(5)
+term defer_age_or_disabled(Claimant, Year)
+    "whether claimant meets the RCW 84.38.030(2) age (60+, or 57+ survivor) or disability requirement"
+    cites 84.38.030(2)
+term defer_eligible(Claimant, Year)
+    "whether claimant satisfies all RCW 84.38.030 and 84.38.070 eligibility conditions"
+    cites 84.38.030
+    cites 84.38.070
+term defer_equity_value(Claimant, Year) = Amount otherwise $0
+    "claimant's equity value in the residence (assessor fair market value minus liens)"
+    cites 84.38.020(3)
+term defer_max_cumulative_lien(Claimant, Year) = Amount otherwise $0
+    "maximum cumulative deferred tax lien (80 percent of residence equity with insurance, or 100 percent of land-only equity without insurance)"
+    cites 84.38.030
+    cites 84.38.030(5)
+    cites 84.38.100
+term defer_remaining_capacity(Claimant, Year) = Amount otherwise $0
+    "remaining equity deferral capacity after existing cumulative deferred tax liens"
+    cites 84.38.100
+term defer_eligible_obligations(Claimant, Year) = Amount otherwise $0
+    "sum of eligible real property taxes and (if installment method chosen) special assessments requested for deferral"
+    cites 84.38.030(6)
+    cites 84.38.050(2)
+term wa_property_tax_deferral(Claimant, Year) = Amount otherwise $0
+    "maximum Washington real property tax and special assessment deferral allowed under chapter 84.38 RCW"
+    cites 84.38.030
+    cites 84.38.100
+term defer_annual_lien_interest(Claimant, Year) = Amount otherwise $0
+    "annual 5 percent simple interest accruing on the newly deferred amount under RCW 84.38.100"
+    cites 84.38.100
+
+# ---- income threshold (RCW 84.38.020(5), including 2026 c. 163 s. 103)
+
+rule 84.38.020(5)(a)-pre-2020 "before 2020, deferral income threshold is $45,000"
+    cites 84.38.020(5) "For taxes levied for collection in calendar years prior to 2020, a combined disposable income equal to $45,000;"
+    defer_income_threshold(C, Y) = $45,000
+    when
+        prop_ex_owns_residence(C, Y)
+        Y < 2020
+
+rule 84.38.020(5)(b)-2020-2026 "for 2020 through 2026, greater of prior-year threshold or 75 percent of county median household income"
+    cites 84.38.020(5) "for taxes levied for collection in calendar year [years] 2020 through 2026, a combined disposable income equal to the greater of the income threshold for the previous year, or 75 percent of the county median household income; and"
+    defer_income_threshold(C, Y) = max(Prior, cents(Med * 75%))
+    when
+        prop_ex_owns_residence(C, Y)
+        Y >= 2020
+        Y <= 2026
+        prop_ex_county_median_income(C, Y) = Med
+        defer_prior_income_threshold(C, Y) = Prior
+
+rule 84.38.020(5)(c)-2027-plus "for 2027 and thereafter, greater of CPI-U-adjusted prior threshold (up to 1 percent, rounded to nearest dollar) or 90 percent of county median household income"
+    cites 84.38.020(5) "for taxes levied for collection in calendar year 2027 and thereafter, a combined disposable income equal to the greater of the income threshold for the previous year, or 90 percent of the county median household income"
+    cites 84.38.020(5) "In no case may the adjustment be greater than one percent. The adjusted threshold must be rounded to the nearest one dollar. If the income threshold adjustment is negative, the income threshold for the prior year continues to apply."
+    defer_income_threshold(C, Y) = max(PriorAdj, cents(Med * 90%))
+    when
+        prop_ex_owns_residence(C, Y)
+        Y >= 2027
+        prop_ex_county_median_income(C, Y) = Med
+        defer_prior_income_threshold(C, Y) = Prior
+        defer_cpi_u_growth(C, Y) = Cpi
+        PriorAdj = whole(Prior * (1 + min(1%, max(0%, Cpi))))
+
+# ---- personal qualification and eligibility (RCW 84.38.030, 84.38.070)
+
+rule 84.38.030(2)-age-60 "claimant is 60 years of age or older on December 31 of the filing year"
+    cites 84.38.030(2) "The claimant must be sixty years of age or older on December 31st of the year in which the deferral claim is filed"
+    defer_age_or_disabled(C, Y)
+    when
+        prop_ex_owns_residence(C, Y)
+        prop_ex_birth_date(C) = Born
+        Born <= day(Y - 60, 12, 31)
+
+rule 84.38.030(2)-disabled "claimant is retired from regular gainful employment by reason of disability"
+    cites 84.38.030(2) "or must have been, at the time of filing, retired from regular gainful employment by reason of disability as defined in RCW 84.36.383."
+    defer_age_or_disabled(C, Y)
+    when
+        prop_ex_owns_residence(C, Y)
+        prop_ex_retired_disabled(C, Y)
+
+rule 84.38.030(2)-survivor-57 "surviving spouse, domestic partner, heir, or devisee of deceased deferral claimant qualifies at age 57 or older"
+    cites 84.38.030(2) "any surviving spouse, surviving domestic partner, heir, or devisee of a person who was receiving a deferral at the time of the person's death qualifies if the surviving spouse, surviving domestic partner, heir, or devisee is fifty-seven years of age or older"
+    defer_age_or_disabled(C, Y)
+    when
+        prop_ex_owns_residence(C, Y)
+        defer_surviving_claimant(C, Y)
+        prop_ex_birth_date(C) = Born
+        Born <= day(Y - 57, 12, 31)
+
+rule 84.38.030-eligible "claimant satisfies occupancy, ownership, age/disability/survivor, income threshold, and permanent residency conditions"
+    cites 84.38.030(1) "The claimant must meet all requirements for an exemption for the residence under RCW 84.36.381, other than the age and income limits under RCW 84.36.381."
+    cites 84.38.030(3) "The claimant must have a combined disposable income, as defined in RCW 84.36.383, equal to or less than the income threshold."
+    cites 84.38.030(4) "A claimant who has only a share ownership in cooperative housing, a life estate, a lease for life, or a revocable trust does not satisfy the ownership requirement."
+    cites 84.38.070 "ceases to reside permanently on the property for which the declaration to defer is made between the date of filing the declaration and December 15th of that year, the deferral otherwise allowable under this chapter is not allowed on such tax roll."
+    defer_eligible(C, Y)
+    when
+        prop_ex_owns_residence(C, Y)
+        prop_ex_principal_residence(C, Y)
+        defer_age_or_disabled(C, Y)
+        not defer_disqualified_ownership(C, Y) = _
+        not defer_ceased_residing_before_dec15(C, Y)
+        wa_combined_disposable_income(C, Y) = Cdi
+        defer_income_threshold(C, Y) = Thresh
+        Cdi <= Thresh
+
+# ---- equity value, insurance cap, deferral amount, and 5% annual lien interest
+
+rule 84.38.020(3)-equity "equity value is assessor fair market value minus existing liens and obligations"
+    cites 84.38.020(3) "means the amount by which the fair market value of a residence as determined from the records of the county assessor exceeds the total amount of any liens or other obligations against the property."
+    defer_equity_value(C, Y) = max($0, Fmv - max($0, Liens))
+    when
+        prop_ex_current_assessed_value(C, Y) = Fmv
+        defer_existing_liens(C, Y) = Liens
+
+rule 84.38.030-cap-insured "with fire and casualty insurance, cumulative deferred lien may reach 80 percent of residence equity value"
+    cites 84.38.030 "A claimant may defer payment of special assessments and/or real property taxes on up to eighty percent of the amount of the claimant's equity value in the claimant's residence"
+    cites 84.38.030(5) "The claimant must have and keep in force fire and casualty insurance in sufficient amount to protect the interest of the state in the claimant's equity value."
+    cites 84.38.100 "This lien may accumulate up to eighty percent of the amount of the claimant's equity value in the property"
+    defer_max_cumulative_lien(C, Y) = cents(Eq * 80%)
+    when
+        defer_has_fire_insurance(C, Y)
+        defer_equity_value(C, Y) = Eq
+
+rule 84.38.030(5)-cap-uninsured "without fire and casualty insurance, cumulative deferred lien may not exceed 100 percent of equity value in the land or lot only"
+    cites 84.38.030(5) "if the claimant fails to keep fire and casualty insurance in force to the extent of the state's interest in the claimant's equity value, the amount deferred may not exceed one hundred percent of the claimant's equity value in the land or lot only."
+    defer_max_cumulative_lien(C, Y) = max($0, LandFmv - max($0, Liens))
+    when
+        not defer_has_fire_insurance(C, Y)
+        defer_land_only_fmv(C, Y) = LandFmv
+        defer_existing_liens(C, Y) = Liens
+
+rule 84.38.100-remaining-capacity "remaining deferral equity capacity after prior cumulative deferred tax liens"
+    cites 84.38.100 "This lien may accumulate up to eighty percent of the amount of the claimant's equity value in the property"
+    defer_remaining_capacity(C, Y) = max($0, MaxLien - max($0, PriorLien))
+    when
+        defer_max_cumulative_lien(C, Y) = MaxLien
+        defer_prior_deferred_lien(C, Y) = PriorLien
+
+rule 84.38.030(6)-obligations-with-sa "eligible obligations include real property taxes plus special assessments when installment method is chosen"
+    cites 84.38.030(6) "In the case of special assessment deferral, the claimant must have opted for payment of such special assessments on the installment method if such method was available."
+    cites 84.38.050(2) "Upon approval, the full amount of special assessments upon such claimant's residence must be deferred but not to exceed an amount equal to eighty percent of the claimant's equity value in said property."
+    defer_eligible_obligations(C, Y) = max($0, PropTax) + max($0, SpecAssmt)
+    when
+        defer_special_assessment_installment(C, Y)
+        defer_real_property_taxes(C, Y) = PropTax
+        defer_special_assessments(C, Y) = SpecAssmt
+
+rule 84.38.030(6)-obligations-no-sa "without installment election, only real property taxes (not special assessments) are eligible for deferral"
+    cites 84.38.030(6) "In the case of special assessment deferral, the claimant must have opted for payment of such special assessments on the installment method if such method was available."
+    defer_eligible_obligations(C, Y) = max($0, PropTax)
+    when
+        not defer_special_assessment_installment(C, Y)
+        defer_real_property_taxes(C, Y) = PropTax
+
+rule 84.38.030-deferral "Washington property tax and special assessment deferral allowed, capped at remaining equity capacity"
+    cites 84.38.030 "A claimant may defer payment of special assessments and/or real property taxes on up to eighty percent of the amount of the claimant's equity value in the claimant's residence if the following conditions are met:"
+    wa_property_tax_deferral(C, Y) = min(Oblig, Cap)
+    when
+        defer_eligible(C, Y)
+        defer_eligible_obligations(C, Y) = Oblig
+        defer_remaining_capacity(C, Y) = Cap
+
+rule 84.38.100-interest "deferred taxes and special assessments bear 5 percent simple interest per year"
+    cites 84.38.100 "and must bear interest at the rate of five percent per year from the time it could have been paid before delinquency until said obligation is paid."
+    defer_annual_lien_interest(C, Y) = cents(Def * 5%)
+    when
+        wa_property_tax_deferral(C, Y) = Def
+        Def > $0

@@ -1306,3 +1306,119 @@ event ren_special_base_property_levies(wind31, 2031) = $100,000,000 on 2031-06-0
     checked_proof(&mut m, "wa_renewable_energy_tax", &[s("solar28"), int(2028)]);
     checked_proof(&mut m, "wa_renewable_energy_tax", &[s("wind31"), int(2031)]);
 }
+
+#[test]
+fn wa_911_excise_and_aircraft_fuel_taxes() {
+    let mut m = eval(r#"
+ledger test "WA 911 excise tax (ch. 82.14B) and aircraft fuel tax (ch. 82.42)"
+use rules.wa.rcw82_14b
+use rules.wa.rcw82_42
+
+# 911 VoIP PBX: 100 lines capped at 25 channels @ $0.25 state + $0.70 county (capped from $0.85) = $23.75
+event e911_date(pbx) = 2026-06-01 on 2026-06-01 attested by pbx
+event e911_kind(pbx) = interconnected_voip on 2026-06-01 attested by pbx
+event e911_count(pbx) = 100 on 2026-06-01 attested by pbx
+event e911_voip_outward_cap(pbx) = 25 on 2026-06-01 attested by pbx
+event e911_county_ordinance_rate(pbx) = $0.85 on 2026-06-01 attested by pbx
+event e911_dor_admin_fee_rate(pbx) = 2% on 2026-06-01 attested by pbx
+
+# Aircraft fuel: Oct 2026 ($0.18/gal) vs Nov 2026 ($0.25/gal, 72% aeronautics / 28% SAF)
+event avfuel_date(oct26) = 2026-10-31 on 2026-10-31 attested by oct26
+event avfuel_gallons(oct26) = 10,000 on 2026-10-31 attested by oct26
+
+event avfuel_date(nov26) = 2026-11-01 on 2026-11-01 attested by nov26
+event avfuel_gallons(nov26) = 200,000 on 2026-11-01 attested by nov26
+"#);
+    assert_eq!(value(&mut m, "e911_county_rate", &[s("pbx")]), Holds::Value(usd("0.70")));
+    assert_eq!(value(&mut m, "wa_911_state_tax", &[s("pbx")]), Holds::Value(usd("6.25")));
+    assert_eq!(value(&mut m, "wa_911_county_tax", &[s("pbx")]), Holds::Value(usd("17.50")));
+    assert_eq!(value(&mut m, "wa_911_excise_tax", &[s("pbx")]), Holds::Value(usd("23.75")));
+    assert_eq!(value(&mut m, "e911_dor_admin_fee", &[s("pbx")]), Holds::Value(usd("0.35")));
+    assert_eq!(value(&mut m, "e911_county_account_distribution", &[s("pbx")]), Holds::Value(usd("17.15")));
+    assert_eq!(value(&mut m, "wa_aircraft_fuel_tax", &[s("oct26")]), Holds::Value(usd("1800")));
+    assert_eq!(value(&mut m, "avfuel_aeronautics_deposit", &[s("oct26")]), Holds::Value(usd("1800")));
+    assert_eq!(value(&mut m, "wa_aircraft_fuel_tax", &[s("nov26")]), Holds::Value(usd("50000")));
+    assert_eq!(value(&mut m, "avfuel_aeronautics_deposit", &[s("nov26")]), Holds::Value(usd("36000")));
+    assert_eq!(value(&mut m, "avfuel_saf_infrastructure_deposit", &[s("nov26")]), Holds::Value(usd("14000")));
+    assert!(holds(&mut m, "avfuel_eft_required", &[s("nov26")]));
+    assert_eq!(value(&mut m, "avfuel_required_bond", &[s("nov26")]), Holds::Value(usd("100000")));
+    checked_proof(&mut m, "wa_911_excise_tax", &[s("pbx")]);
+    checked_proof(&mut m, "wa_aircraft_fuel_tax", &[s("nov26")]);
+}
+
+#[test]
+fn wa_cigarette_and_tobacco_products_taxes() {
+    let mut m = eval(r#"
+ledger test "WA cigarette tax (ch. 82.24) and tobacco products tax (ch. 82.26)"
+use rules.wa.rcw82_24
+use rules.wa.rcw82_26
+
+# 1,000 packs (20,000 cigarettes) @ $0.15125 = $3,025 less $6 stamp comp = $3,019
+event cig_count(lot) = 20,000 on 2026-06-01 attested by lot
+event cig_stamps_affixed(lot) = 1,000 on 2026-06-01 attested by lot
+
+# Moist snuff <= 1.2 oz: 100 cans @ $2.526 = $252.60; little cigars: 2,000 @ $0.15125 = $302.50
+event tob_product_kind(snuff) = moist_snuff on 2026-06-01 attested by snuff
+event tob_snuff_oz_per_unit(snuff) = 1.2 on 2026-06-01 attested by snuff
+event tob_unit_count(snuff) = 100 on 2026-06-01 attested by snuff
+
+event tob_product_kind(little) = little_cigar on 2026-06-01 attested by little
+event tob_unit_count(little) = 2,000 on 2026-06-01 attested by little
+
+# Premium cigars capped at $0.65/cigar: 100 cigars, $500 -> $65; MRTP g(1) nicotine pouches: $1,000 -> $475
+event tob_product_kind(cigars) = cigar on 2026-06-01 attested by cigars
+event tob_taxable_sales_price(cigars) = $500 on 2026-06-01 attested by cigars
+event tob_unit_count(cigars) = 100 on 2026-06-01 attested by cigars
+
+event tob_product_kind(mrtp) = other_tobacco_or_nicotine on 2026-06-01 attested by mrtp
+event tob_taxable_sales_price(mrtp) = $1,000 on 2026-06-01 attested by mrtp
+event tob_mrtp_order(mrtp) = sec_387k_g1 on 2026-06-01 attested by mrtp
+"#);
+    assert_eq!(value(&mut m, "cig_gross_tax", &[s("lot")]), Holds::Value(usd("3025")));
+    assert_eq!(value(&mut m, "wa_cigarette_tax", &[s("lot")]), Holds::Value(usd("3019")));
+    assert_eq!(value(&mut m, "wa_tobacco_products_tax", &[s("snuff")]), Holds::Value(usd("252.60")));
+    assert_eq!(value(&mut m, "wa_tobacco_products_tax", &[s("little")]), Holds::Value(usd("302.50")));
+    assert_eq!(value(&mut m, "wa_tobacco_products_tax", &[s("cigars")]), Holds::Value(usd("65")));
+    assert_eq!(value(&mut m, "wa_tobacco_products_tax", &[s("mrtp")]), Holds::Value(usd("475")));
+    checked_proof(&mut m, "wa_cigarette_tax", &[s("lot")]);
+    checked_proof(&mut m, "wa_tobacco_products_tax", &[s("snuff")]);
+    checked_proof(&mut m, "wa_tobacco_products_tax", &[s("little")]);
+}
+
+#[test]
+fn wa_timber_excise_tax_and_property_tax_deferral() {
+    let mut m = eval(r#"
+ledger test "WA timber excise tax (ch. 84.33) and senior property tax deferral (ch. 84.38)"
+use rules.wa.rcw84_33
+use rules.wa.rcw84_38
+
+# Small harvester post-harvest (25% undocumented deduction) + enhanced aquatic credit (16% of tax)
+event timber_harvest_year(small) = 2026 on 2026-06-30 attested by small
+event timber_land_kind(small) = private_land on 2026-06-30 attested by small
+event timber_valuation_method(small) = small_harvester_post_harvest on 2026-06-30 attested by small
+event timber_annual_board_feet(small) = 500,000 on 2026-06-30 attested by small
+event timber_small_gross_receipts(small) = $80,000 on 2026-06-30 attested by small
+event timber_aquatic_resources_qualified(small) on 2026-06-30 attested by small
+
+# Senior (age 60) property tax deferral under 2027 90% county median threshold (2026 c. 163 s. 103)
+event prop_ex_owns_residence(alice, 2027) on 2027-03-01 attested by alice
+event prop_ex_months_occupied(alice, 2027) = 12 on 2027-03-01 attested by alice
+event prop_ex_birth_date(alice) = 1967-08-15 on 2027-03-01 attested by alice
+event prop_ex_federal_agi(alice, 2027) = $90,000 on 2027-03-01 attested by alice
+event prop_ex_county_median_income(alice, 2027) = $120,000 on 2027-03-01 attested by alice
+event prop_ex_current_assessed_value(alice, 2027) = $500,000 on 2027-03-01 attested by alice
+event defer_existing_liens(alice, 2027) = $100,000 on 2027-03-01 attested by alice
+event defer_real_property_taxes(alice, 2027) = $6,000 on 2027-03-01 attested by alice
+event defer_special_assessments(alice, 2027) = $1,500 on 2027-03-01 attested by alice
+"#);
+    assert_eq!(value(&mut m, "timber_taxable_value", &[s("small")]), Holds::Value(usd("60000")));
+    assert_eq!(value(&mut m, "timber_aquatic_credit", &[s("small")]), Holds::Value(usd("480")));
+    assert_eq!(value(&mut m, "wa_timber_county_tax", &[s("small")]), Holds::Value(usd("2400")));
+    assert_eq!(value(&mut m, "wa_timber_state_tax", &[s("small")]), Holds::Value(usd("120")));
+    assert_eq!(value(&mut m, "wa_timber_excise_tax", &[s("small")]), Holds::Value(usd("2520")));
+    assert_eq!(value(&mut m, "defer_income_threshold", &[s("alice"), int(2027)]), Holds::Value(usd("108000")));
+    assert_eq!(value(&mut m, "wa_property_tax_deferral", &[s("alice"), int(2027)]), Holds::Value(usd("7500")));
+    assert_eq!(value(&mut m, "defer_annual_lien_interest", &[s("alice"), int(2027)]), Holds::Value(usd("375")));
+    checked_proof(&mut m, "wa_timber_excise_tax", &[s("small")]);
+    checked_proof(&mut m, "wa_property_tax_deferral", &[s("alice"), int(2027)]);
+}

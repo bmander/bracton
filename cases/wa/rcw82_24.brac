@@ -1,0 +1,53 @@
+case rcw82_24 "Chapter 82.24 RCW: Washington cigarette tax"
+# Hand-worked cases from chapter 82.24 RCW (2026 edition).
+
+use rules.wa.rcw82_24
+
+# ---- Standard wholesale lot: 1,000 packs (20,000 cigarettes) with 1,000 stamps affixed
+# Base: 20,000 * $0.12125 = $2,425; Additional (general fund): 20,000 * $0.03 = $600 -> Gross $3,025
+# Stamp compensation: 1,000 * $0.006 = $6 -> Net $3,019; Max absorbable: 20,000 * $0.0005 = $10
+
+event cig_count(lot) = 20,000 on 2026-06-01 attested by lot
+event cig_stamps_affixed(lot) = 1,000 on 2026-06-01 attested by lot
+expect cig_base_tax(lot) = $2,425
+expect cig_additional_tax(lot) = $600
+expect cig_gross_tax(lot) = $3,025
+expect cig_stamp_compensation(lot) = $6
+expect wa_cigarette_tax(lot) = $3,019
+expect cig_max_absorbable(lot) = $10
+
+# ---- Roll-your-own commercial cigarette-making machine: 1,000 cigarettes (50 boxes/stamps)
+# Gross: 1,000 * $0.15125 = $151.25
+# Comp: 50 * $0.006 ($0.30) + 1,000 * $0.05 ($50.00) = $50.30 -> Net $100.95
+
+event cig_count(ryo) = 1,000 on 2026-06-01 attested by ryo
+event cig_roll_your_own(ryo) on 2026-06-01 attested by ryo
+event cig_stamps_affixed(ryo) = 50 on 2026-06-01 attested by ryo
+expect cig_gross_tax(ryo) = $151.25
+expect cig_stamp_compensation(ryo) = $50.30
+expect wa_cigarette_tax(ryo) = $100.95
+
+# ---- Stamp redemption refund (RCW 82.24.210): 500 standard 20-cig stamps
+# Face value: 500 * $3.025 = $1,512.50 minus 500 * $0.006 ($3.00) = $1,509.50
+
+event cig_redeemed_stamps(redeem) = 500 on 2026-06-01 attested by redeem
+expect cig_stamp_redemption_refund(redeem) = $1,509.50
+
+# ---- Unstamped remedial penalty (RCW 82.24.120(1)): greater of $10/pack or $250
+# 10 packs -> $250 minimum; 50 packs -> $500
+
+event cig_unstamped_packs(small_viol) = 10 on 2026-06-01 attested by small_viol
+expect cig_unstamped_remedial_penalty(small_viol) = $250
+
+event cig_unstamped_packs(big_viol) = 50 on 2026-06-01 attested by big_viol
+expect cig_unstamped_remedial_penalty(big_viol) = $500
+
+# ---- Tribal compact & federal instrumentality exemptions -> $0
+
+event cig_count(compact) = 10,000 on 2026-06-01 attested by compact
+event cig_exemption(compact) = tribal_compact on 2026-06-01 attested by compact
+expect wa_cigarette_tax(compact) = $0
+
+event cig_count(commissary) = 10,000 on 2026-06-01 attested by commissary
+event cig_exemption(commissary) = federal_instrumentality on 2026-06-01 attested by commissary
+expect wa_cigarette_tax(commissary) = $0

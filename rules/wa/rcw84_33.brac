@@ -1,0 +1,404 @@
+public rcw84_33 "Washington timber excise tax: chapter 84.33 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 84.33 RCW, the Washington state and county excise tax on harvesters of timber and
+# designated forestland compensating tax, as printed in the 2026 Revised Code of Washington
+# (Title 84, pages 1518 to 1549).
+#
+# Parameterization: Harvest is a quarterly timber harvest (or designated forestland removal)
+# reported by a harvester or landowner in Washington.
+#
+# What is decided:
+#   - taxable stumpage value (84.33.035(15), (17), 84.33.074):
+#     * standard harvesters: DOR stumpage value table amount for private land, or actual
+#       competitive-bid price paid to seller (excluding government harvesting/marketing costs) for
+#       public land;
+#     * small harvester election (<= 2,000,000 board feet per calendar year, excluding Christmas
+#       trees and short-rotation hardwoods): actual gross receipts for timber sold on the stump,
+#       or gross receipts less documented harvesting/marketing costs (or at least 25 percent
+#       undocumented deduction) when sold after harvest;
+#   - state timber excise tax rate (84.33.041(1), 84.33.046): 5 percent of stumpage value;
+#   - county timber excise tax and credit against state tax (84.33.041(2), 84.33.051(1)):
+#     * private land: 4 percent;
+#     * public land: phased in from 1.2 percent (2005) to 4.0 percent (2014 and thereafter);
+#     * dollar-for-dollar credit against the 5 percent state tax (net 1 percent state + 4 percent
+#       county when county tax is imposed);
+#   - enhanced aquatic resources timber harvest tax credit (84.33.0775(1)-(2)):
+#     * standard harvester: 0.8 percent of stumpage value, reduced by federal compensation for
+#       reduced harvest;
+#     * electing small harvester: 16 percent of chapter 84.33 tax (not reduced by federal
+#       compensation); nonrefundable (capped at state tax owed);
+#   - tribal timber harvest excise tax agreement credit (84.33.0776): credit against state and
+#     county timber taxes for tribal tax under an RCW 43.06.480 agreement;
+#   - exemptions (84.33.075, 84.33.170):
+#     * nonprofit youth-program organizations harvesting from RCW 84.36.030 exempt forestlands;
+#     * cultivated Christmas trees;
+#     * cultivated short-rotation hardwoods not on chapter 84.34 RCW classified timberland;
+#   - quarterly $50 de minimis payment excuse (84.33.086(3)): quarterly tax liability under $50
+#     is excused from payment;
+#   - designated forestland removal compensating tax (84.33.140(11), (13)-(15)): up to 9 years of
+#     the difference between taxes at true and fair value and prior forestland taxes, unless a
+#     statutory removal exception applies.
+#
+# Not encoded: county timber assessed value (TAV) and taxing district distribution waterfall
+# (84.33.035(19)-(20), 84.33.081), private timber purchase reporting penalty (84.33.088), DOR
+# semi-annual stumpage table rulemaking (84.33.091), forestland designation application procedures
+# (84.33.130), transfer-to-ch.-84.34 compensating tax formulas (84.33.145), and special benefit
+# assessment exemptions (84.33.210 through 84.33.270).
+
+document RCW 84.33
+
+types Harvest: party, Year: number, Amount: USD, BoardFeet: number, Rate: number, Years: number,
+    TimberLandKind: one of (
+        :private_land "privately owned land" cites 84.33.051(1),
+        :public_land "publicly owned land" cites 84.33.051(1)
+    ),
+    TimberValuationMethod: one of (
+        :standard_stumpage "DOR stumpage value table (private land) or competitive-bid price (public land)" cites 84.33.035(17) cites 84.33.041(1),
+        :small_harvester_stump_sale "small harvester election — standing timber sold on the stump (actual gross receipts)" cites 84.33.074(3)(a),
+        :small_harvester_post_harvest "small harvester election — timber sold after harvest (gross receipts minus harvesting and marketing costs)" cites 84.33.074(3)(b)
+    ),
+    TimberExemptionKind: one of (
+        :nonprofit_youth_program "nonprofit organization harvesting from RCW 84.36.030 exempt forestland solely to fund open youth programs" cites 84.33.075,
+        :christmas_trees "Christmas trees cultivated by agricultural methods" cites 84.33.170,
+        :short_rotation_hardwoods_non_84_34 "short-rotation hardwoods cultivated by agricultural methods on land not classified as timberland under chapter 84.34 RCW" cites 84.33.170
+    )
+
+# ---- what the harvester or landowner states
+
+fact timber_harvest_year(Harvest) = Year
+    "calendar year in which the timber was harvested"
+    cites 84.33.046
+    cites 84.33.051(1)
+    asks "In what calendar year was the timber in {Harvest} harvested?"
+    attested by Harvest
+fact timber_land_kind(Harvest) = TimberLandKind
+    "whether the timber was harvested from privately owned or publicly owned land"
+    cites 84.33.041(1)
+    cites 84.33.051(1)
+    asks "Was the timber in {Harvest} harvested from private or public land?"
+    attested by Harvest
+fact timber_valuation_method(Harvest) = TimberValuationMethod
+    "valuation method: standard stumpage or small harvester election under RCW 84.33.074"
+    cites 84.33.035(17)
+    cites 84.33.074(3)
+    asks "Which valuation method applies to {Harvest}?" or "standard_stumpage"
+    attested by Harvest
+    otherwise :standard_stumpage
+fact timber_annual_board_feet(Harvest) = BoardFeet
+    "harvester's total timber harvested in the calendar year, in board feet (small harvester limit is 2,000,000 board feet)"
+    cites 84.33.035(15)
+    asks "How many board feet did the harvester harvest in total during the calendar year for {Harvest}?" or "0"
+    attested by Harvest
+    otherwise 0
+fact timber_stumpage_value(Harvest) = Amount
+    "stumpage value from DOR tables (private land) or competitive-bid purchase price net of government harvesting costs (public land)"
+    cites 84.33.035(17)
+    cites 84.33.041(1)
+    asks "What is the stumpage value of the timber harvested in {Harvest}?"
+    attested by Harvest
+fact timber_small_gross_receipts(Harvest) = Amount
+    "actual gross receipts from sale of standing or harvested timber under small harvester election"
+    cites 84.33.074(3)(a)
+    cites 84.33.074(3)(b)
+    asks "What were the actual gross receipts from the timber sale in {Harvest}?"
+    attested by Harvest
+fact timber_small_documented_costs(Harvest) = Amount
+    "documented direct costs of harvesting and marketing timber sold after harvest"
+    cites 84.33.035(8)
+    cites 84.33.074(3)(b)
+    asks "What were the documented harvesting and marketing costs for {Harvest}?" or "None"
+    attested by Harvest
+fact timber_small_undocumented_deduction_rate(Harvest) = Rate
+    "DOR-determined percentage deduction for harvesting and marketing costs when undocumented (at least 25 percent)"
+    cites 84.33.074(3)(b)
+    asks "If costs are undocumented in {Harvest}, what percentage deduction applies (minimum 25 percent)?" or "25%"
+    attested by Harvest
+    otherwise 25%
+fact timber_county_imposes_tax(Harvest)
+    "the county imposes the chapter 84.33 RCW county timber excise tax under RCW 84.33.051"
+    cites 84.33.051(1)
+    asks "Does the county impose the county timber excise tax under RCW 84.33.051 for {Harvest}?" or "Yes"
+    attested by Harvest
+    otherwise yes
+fact timber_exemption(Harvest) = TimberExemptionKind
+    "statutory exemption under RCW 84.33.075 or 84.33.170"
+    cites 84.33.075
+    cites 84.33.170
+    asks "Does a statutory timber excise tax exemption (nonprofit youth program, Christmas trees, or non-84.34 short-rotation hardwoods) apply to {Harvest}?" or "No"
+    attested by Harvest
+fact timber_aquatic_resources_qualified(Harvest)
+    "timber harvested under an RCW 76.09.050 forest practices notification/application subject to enhanced aquatic resources requirements"
+    cites 84.33.0775(1)
+    cites 84.33.0775(3)
+    asks "Was {Harvest} harvested under an approved forest practices plan subject to enhanced aquatic resources requirements?" or "No"
+    attested by Harvest
+fact timber_aquatic_federal_compensation(Harvest) = Amount
+    "federal compensation received for reduced timber harvest due to enhanced aquatic resource requirements (reduces non-small-harvester credit)"
+    cites 84.33.0775(2)(c)
+    asks "How much federal compensation for reduced harvest due to aquatic requirements was received for {Harvest}?" or "$0"
+    attested by Harvest
+    otherwise $0
+fact timber_tribal_agreement_tax(Harvest) = Amount
+    "tribal timber harvest excise tax imposed under an RCW 43.06.480 agreement"
+    cites 84.33.0776
+    asks "How much tribal timber excise tax under an RCW 43.06.480 agreement applies to {Harvest}?" or "$0"
+    attested by Harvest
+    otherwise $0
+
+# ---- optional facts for designated forestland removal compensating tax (RCW 84.33.140(11))
+
+fact timber_forestland_prior_tax(Harvest) = Amount
+    "annual property tax last levied on the land as designated forestland"
+    cites 84.33.140(11)
+    asks "What was the annual property tax last levied on {Harvest} as designated forestland?"
+    attested by Harvest
+fact timber_forestland_new_assessed_tax(Harvest) = Amount
+    "annual property tax on the land's new true and fair assessed value at the last levy rate"
+    cites 84.33.140(11)
+    asks "What is the annual tax on {Harvest}'s new assessed value at the last levy rate?"
+    attested by Harvest
+fact timber_forestland_years_designated(Harvest) = Years
+    "number of years the land was designated as forestland prior to removal"
+    cites 84.33.140(11)
+    asks "How many years was {Harvest} designated as forestland?"
+    attested by Harvest
+fact timber_forestland_removal_exempt(Harvest)
+    "removal from forestland designation resulted solely from an exempt event (land exchange, eminent domain, conservation donation, natural disaster, etc.)"
+    cites 84.33.140(13)
+    cites 84.33.140(15)
+    asks "Does a compensating tax exemption under RCW 84.33.140(13)-(15) apply to {Harvest}?" or "No"
+    attested by Harvest
+
+# ---- what the chapter works out
+
+term timber_small_harvester_eligible(Harvest)
+    "whether the harvester qualifies as a small harvester (not exceeding 2,000,000 board feet in the calendar year)"
+    cites 84.33.035(15)
+term timber_taxable_value(Harvest) = Amount otherwise $0
+    "taxable stumpage value of timber harvested under RCW 84.33.035(17) or 84.33.074"
+    cites 84.33.035(17)
+    cites 84.33.074(3)
+term timber_county_public_rate(Year) = Rate
+    "statutory county timber excise tax rate on timber harvested from publicly owned land by year"
+    cites 84.33.051(1)
+term timber_county_rate(Harvest) = Rate otherwise 0%
+    "applicable county timber excise tax rate (4 percent private; phased up to 4 percent public)"
+    cites 84.33.051(1)
+term timber_gross_tax(Harvest) = Amount otherwise $0
+    "gross combined chapter 84.33 RCW timber excise tax at 5 percent before credits"
+    cites 84.33.041(1)
+    cites 84.33.046
+term timber_county_tax_before_tribal(Harvest) = Amount otherwise $0
+    "county timber excise tax under RCW 84.33.051 before tribal agreement credit"
+    cites 84.33.051(1)
+term timber_aquatic_credit(Harvest) = Amount otherwise $0
+    "enhanced aquatic resources timber harvest tax credit under RCW 84.33.0775"
+    cites 84.33.0775(2)
+term timber_tribal_credit(Harvest) = Amount otherwise $0
+    "tribal timber harvest excise tax agreement credit under RCW 84.33.0776"
+    cites 84.33.0776
+term timber_tax_before_de_minimis(Harvest) = Amount otherwise $0
+    "net combined state and county timber excise tax after credits, before the $50 quarterly de minimis excuse"
+    cites 84.33.041
+    cites 84.33.051
+    cites 84.33.086(3)
+term wa_timber_county_tax(Harvest) = Amount otherwise $0
+    "county portion of Washington timber excise tax payable under RCW 84.33.051"
+    cites 84.33.051(1)
+term wa_timber_state_tax(Harvest) = Amount otherwise $0
+    "state portion of Washington timber excise tax payable under RCW 84.33.041 after county, aquatic, and tribal credits"
+    cites 84.33.041(1)
+    cites 84.33.041(2)
+term wa_timber_excise_tax(Harvest) = Amount otherwise $0
+    "total Washington state and county timber excise tax payable for the quarter (excused if under $50)"
+    cites 84.33.041(1)
+    cites 84.33.086(3)
+term timber_forestland_compensating_tax(Harvest) = Amount otherwise $0
+    "compensating tax upon removal of designated forestland under RCW 84.33.140(11) (capped at 9 years)"
+    cites 84.33.140(11)
+
+# ---- county public-land rate schedule (RCW 84.33.051(1)(a)-(j))
+
+table 84.33.051(1)-public-rates "county timber excise tax rate on timber harvested from publicly owned land"
+    timber_county_public_rate(from Year) = Rate
+    row ..2004      0%
+    row 2005..2005  1.2%  cites 84.33.051(1)(a) "For timber harvested January 1, 2005, through December 31, 2005, 1.2 percent;"
+    row 2006..2006  1.5%  cites 84.33.051(1)(b) "For timber harvested January 1, 2006, through December 31, 2006, 1.5 percent;"
+    row 2007..2007  1.8%  cites 84.33.051(1)(c) "For timber harvested January 1, 2007, through December 31, 2007, 1.8 percent;"
+    row 2008..2008  2.1%  cites 84.33.051(1)(d) "For timber harvested January 1, 2008, through December 31, 2008, 2.1 percent;"
+    row 2009..2009  2.4%  cites 84.33.051(1)(e) "For timber harvested January 1, 2009, through December 31, 2009, 2.4 percent;"
+    row 2010..2010  2.7%  cites 84.33.051(1)(f) "For timber harvested January 1, 2010, through December 31, 2010, 2.7 percent;"
+    row 2011..2011  3.1%  cites 84.33.051(1)(g) "For timber harvested January 1, 2011, through December 31, 2011, 3.1 percent;"
+    row 2012..2012  3.4%  cites 84.33.051(1)(h) "For timber harvested January 1, 2012, through December 31, 2012, 3.4 percent;"
+    row 2013..2013  3.7%  cites 84.33.051(1)(i) "For timber harvested January 1, 2013, through December 31, 2013, 3.7 percent;"
+    row 2014        4.0%  cites 84.33.051(1)(j) "For timber harvested January 1, 2014, and thereafter, 4.0 percent."
+
+# ---- small harvester qualification and taxable stumpage value (RCW 84.33.035(15), (17), 84.33.074)
+
+rule 84.33.035(15)-small-harvester "harvester cutting no more than 2,000,000 board feet in a calendar year qualifies as a small harvester"
+    cites 84.33.035(15) "fells, cuts, or takes timber for sale or for commercial or industrial use in an amount not exceeding two million board feet in a calendar year."
+    timber_small_harvester_eligible(H)
+    when
+        timber_annual_board_feet(H) = BF
+        BF <= 2,000,000
+
+rule 84.33.035(17)-standard-value "standard taxable stumpage value from DOR tables or competitive public bid"
+    cites 84.33.035(17) "means the appropriate stumpage value shown on tables prepared by the department under RCW 84.33.091."
+    timber_taxable_value(H) = max($0, Val)
+    when
+        not timber_exemption(H) = _
+        timber_valuation_method(H) = :standard_stumpage
+        timber_stumpage_value(H) = Val
+
+rule 84.33.074(3)(a)-small-stump "small harvester standing timber sold on the stump: actual gross receipts"
+    cites 84.33.074(3)(a) "When standing timber is sold on the stump, the taxable value is the actual gross receipts received by the landowner from the sale of the standing timber."
+    timber_taxable_value(H) = max($0, Gross)
+    when
+        not timber_exemption(H) = _
+        timber_valuation_method(H) = :small_harvester_stump_sale
+        timber_small_harvester_eligible(H)
+        timber_small_gross_receipts(H) = Gross
+
+rule 84.33.074(3)(b)-small-documented "small harvester timber sold after harvest with documented harvesting and marketing costs"
+    cites 84.33.074(3)(b) "When timber is sold after it has been harvested, the taxable value is the actual gross receipts from sale of the harvested timber minus the costs of harvesting and marketing the timber."
+    timber_taxable_value(H) = max($0, Gross - Costs)
+    when
+        not timber_exemption(H) = _
+        timber_valuation_method(H) = :small_harvester_post_harvest
+        timber_small_harvester_eligible(H)
+        timber_small_gross_receipts(H) = Gross
+        timber_small_documented_costs(H) = Costs
+
+rule 84.33.074(3)(b)-small-undocumented "small harvester timber sold after harvest without documented costs: at least 25 percent deduction"
+    cites 84.33.074(3)(b) "When the taxpayer is unable to provide documented proof of harvesting and marketing costs, this deduction for harvesting and marketing costs shall be a percentage of the gross receipts from sale of the harvested timber as determined by the department of revenue but in no case less than twenty-five percent."
+    timber_taxable_value(H) = max($0, cents(Gross * (1 - max(25%, DedRate))))
+    when
+        not timber_exemption(H) = _
+        timber_valuation_method(H) = :small_harvester_post_harvest
+        timber_small_harvester_eligible(H)
+        timber_small_gross_receipts(H) = Gross
+        not timber_small_documented_costs(H) = _
+        timber_small_undocumented_deduction_rate(H) = DedRate
+
+# ---- county rate, gross tax, credits, and $50 quarterly de minimis excuse
+
+rule 84.33.051(1)-county-private "county timber excise tax rate is 4 percent on timber harvested from privately owned land"
+    cites 84.33.051(1) "The tax shall be equal to the stumpage value of timber harvested from privately owned land multiplied by a rate of 4 percent;"
+    timber_county_rate(H) = 4%
+    when
+        timber_county_imposes_tax(H)
+        timber_land_kind(H) = :private_land
+
+rule 84.33.051(1)-county-public "county timber excise tax rate on timber harvested from publicly owned land"
+    cites 84.33.051(1) "and equal to the stumpage value of timber harvested from publicly owned land multiplied by the following rates:"
+    timber_county_rate(H) = R
+    when
+        timber_county_imposes_tax(H)
+        timber_land_kind(H) = :public_land
+        timber_harvest_year(H) = Y
+        timber_county_public_rate(Y) = R
+
+rule 84.33.046-gross-tax "5 percent timber excise tax on taxable stumpage value (July 1, 1988 and thereafter)"
+    cites 84.33.041(1) "The tax is equal to the stumpage value of timber harvested for sale or for commercial or industrial use multiplied by the rate provided in this chapter."
+    cites 84.33.046 "The rate of tax imposed under RCW 84.33.041 for timber harvested July 1, 1988, and thereafter, shall be five percent."
+    timber_gross_tax(H) = cents(Val * 5%)
+    when
+        timber_harvest_year(H) = Y
+        Y >= 1989
+        timber_taxable_value(H) = Val
+        Val > $0
+
+rule 84.33.051(1)-county-tax "county timber excise tax before tribal agreement credit"
+    cites 84.33.051(1) "The legislative body of any county may impose a tax upon every person engaging in the county in business as a harvester"
+    timber_county_tax_before_tribal(H) = cents(Val * Rate)
+    when
+        timber_gross_tax(H) = Gross
+        Gross > $0
+        timber_taxable_value(H) = Val
+        timber_county_rate(H) = Rate
+        Rate > 0%
+
+rule 84.33.0775(2)(a)-aquatic-standard "enhanced aquatic resources credit for non-small harvesters: 0.8 percent of stumpage value minus federal compensation"
+    cites 84.33.0775(1) "A taxpayer is allowed a credit against the tax imposed under RCW 84.33.041 for timber harvested on and after January 1, 2000, under a forest practices notification filed or application approved under RCW 76.09.050 and subject to enhanced aquatic resources requirements."
+    cites 84.33.0775(2)(a) "For a person other than a small harvester who elects to calculate tax under RCW 84.33.074, the credit is equal to the stumpage value of timber harvested for sale or for commercial or industrial use multiplied by eight-tenths of one percent."
+    cites 84.33.0775(2)(c) "The amount of credit claimed by a taxpayer under this section shall be reduced by the amount of any compensation received from the federal government for reduced timber harvest due to enhanced aquatic resource requirements."
+    cites 84.33.0775(2)(d) "Credit may not be claimed in excess of tax owed."
+    timber_aquatic_credit(H) = min(StateCap, max($0, cents(Val * 0.8%) - max($0, FedComp)))
+    when
+        timber_aquatic_resources_qualified(H)
+        timber_harvest_year(H) = Y
+        Y >= 2000
+        timber_valuation_method(H) = :standard_stumpage
+        timber_taxable_value(H) = Val
+        timber_gross_tax(H) = Gross
+        timber_county_tax_before_tribal(H) = Cty
+        StateCap = max($0, Gross - Cty)
+        timber_aquatic_federal_compensation(H) = FedComp
+
+rule 84.33.0775(2)(b)-aquatic-small "enhanced aquatic resources credit for electing small harvesters: 16 percent of chapter 84.33 tax (not reduced by federal compensation)"
+    cites 84.33.0775(2)(b) "For a small harvester who elects to calculate tax under RCW 84.33.074, the credit is equal to sixteen percent of the tax imposed under this chapter."
+    cites 84.33.0775(2)(d) "Credit may not be claimed in excess of tax owed."
+    timber_aquatic_credit(H) = min(StateCap, cents(Gross * 16%))
+    when
+        timber_aquatic_resources_qualified(H)
+        timber_harvest_year(H) = Y
+        Y >= 2000
+        timber_valuation_method(H) = M
+        M = one of (:small_harvester_stump_sale, :small_harvester_post_harvest)
+        timber_gross_tax(H) = Gross
+        timber_county_tax_before_tribal(H) = Cty
+        StateCap = max($0, Gross - Cty)
+
+rule 84.33.0776-tribal-credit "credit against state and county timber taxes for tribal tax under RCW 43.06.480 agreement"
+    cites 84.33.0776 "A credit is allowed against the tax imposed under RCW 84.33.041 and 84.33.051 for a tribal tax imposed under an agreement authorized by RCW 43.06.480."
+    timber_tribal_credit(H) = min(max($0, Gross - Aq), max($0, Tribal))
+    when
+        timber_gross_tax(H) = Gross
+        Gross > $0
+        timber_aquatic_credit(H) = Aq
+        timber_tribal_agreement_tax(H) = Tribal
+        Tribal > $0
+
+rule 84.33.041-pre-deminimis "net combined timber excise tax after aquatic and tribal credits before the $50 quarterly de minimis excuse"
+    cites 84.33.041(2) "A credit is allowed against the tax imposed under this section for any tax paid under RCW 84.33.051."
+    timber_tax_before_de_minimis(H) = max($0, Gross - Aq - Tribal)
+    when
+        timber_gross_tax(H) = Gross
+        timber_aquatic_credit(H) = Aq
+        timber_tribal_credit(H) = Tribal
+
+rule 84.33.086(3)-payable-total "quarterly timber excise tax payable when liability is at least $50 (excused if under $50)"
+    cites 84.33.086(3) "Any harvester incurring less than fifty dollars tax liability under this section in any calendar quarter is excused from the payment of such tax, but may be required by the department of revenue to file a return even though no tax may be due."
+    wa_timber_excise_tax(H) = Net
+    when
+        timber_tax_before_de_minimis(H) = Net
+        Net >= $50
+
+rule 84.33.051-county-payable "county timber excise tax payable (after tribal agreement credit) when quarterly liability is at least $50"
+    cites 84.33.051(2) "The tax collected by the department of revenue under this section shall be deposited by the department in the timber tax distribution account."
+    wa_timber_county_tax(H) = min(Net, max($0, Cty - Tribal))
+    when
+        wa_timber_excise_tax(H) = Net
+        Net > $0
+        timber_county_tax_before_tribal(H) = Cty
+        timber_tribal_credit(H) = Tribal
+
+rule 84.33.041-state-payable "net state timber excise tax payable after county credit, aquatic credit, and tribal credit"
+    cites 84.33.041(2) "A credit is allowed against the tax imposed under this section for any tax paid under RCW 84.33.051."
+    wa_timber_state_tax(H) = max($0, Net - CtyNet)
+    when
+        wa_timber_excise_tax(H) = Net
+        Net > $0
+        wa_timber_county_tax(H) = CtyNet
+
+# ---- designated forestland removal compensating tax (RCW 84.33.140(11), (13)-(15))
+
+rule 84.33.140(11)-compensating-tax "compensating tax on removal of designated forestland: tax difference multiplied by years designated (max 9)"
+    cites 84.33.140(11) "The amount of compensating tax is equal to the difference between the amount of tax last levied on the land as designated forestland and an amount equal to the new assessed value of the land multiplied by the dollar rate of the last levy extended against the land, multiplied by a number, in no event greater than nine, equal to the number of years for which the land was designated as forestland"
+    cites 84.33.140(13) "The compensating tax specified in subsection (11) of this section may not be imposed if the removal of designation under subsection (5) of this section resulted solely from:"
+    cites 84.33.140(15) "Compensating tax authorized in this section may not be imposed on land removed from designation as forestland solely as a result of a natural disaster"
+    timber_forestland_compensating_tax(H) = cents(max($0, NewTax - PriorTax) * min(9, max(0, Yrs)))
+    when
+        not timber_forestland_removal_exempt(H)
+        timber_forestland_prior_tax(H) = PriorTax
+        timber_forestland_new_assessed_tax(H) = NewTax
+        timber_forestland_years_designated(H) = Yrs
