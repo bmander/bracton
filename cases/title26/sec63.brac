@@ -100,6 +100,7 @@ assume exemptions_151(sal, 1993) = $2,350
 expect taxable_income(sal, 1993) = $39,650
 
 # (a): a corporation, gross income less deductions, and nothing where they exceed it
+event not individual(acme) on 2019-04-15 attested by acme
 event corporation(acme) on 2019-04-15 attested by acme
 event gross_receipts(acme, 2018, operations) = $1,000,000 on 2019-04-15 attested by acme
 assume deductions_allowed(acme, 2018) = $400,000
@@ -110,6 +111,7 @@ assume deductions_allowed(acme, 2019) = $650,000
 expect taxable_income(acme, 2019) = $0
 
 # (a): an estate
+event not individual(estate_of_fox) on 2019-04-15 attested by estate_of_fox
 event estate(estate_of_fox) on 2019-04-15 attested by estate_of_fox
 event income_item(estate_of_fox, 2018, interest, investments) = $20,000 on 2019-04-15 attested by estate_of_fox
 assume deductions_allowed(estate_of_fox, 2018) = $5,000

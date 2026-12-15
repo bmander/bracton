@@ -35,9 +35,11 @@ types Taxpayer: party, Person: party, Household: symbol, Year: number
 fact files_as_married_separately(Taxpayer, Year)
     "the return is made as married filing separately, though subsection (b) might treat the individual as not married"
     attested by Taxpayer
+    otherwise absent
 fact spouse_away_last_half(Taxpayer, Household, Year)
     "during the last 6 months of the taxable year the taxpayer's spouse was not a member of the household"
     attested by Taxpayer
+    otherwise absent
 
 rule 7703(a)(1) "married: with a spouse at the close of the taxable year, or at the spouse's death during it"
     cites "the determination of whether an individual is married shall be made as of the close of his taxable year"

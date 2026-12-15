@@ -67,14 +67,17 @@ fact qualifying_child_32(Taxpayer, Person, Year)
 fact listed_on_return_32(Taxpayer, Person, Year)
     "the return includes the child's name, age and taxpayer identification number, a social security number as subsection (m) means one"
     attested by Taxpayer
+    otherwise absent
 fact tins_on_return_32(Taxpayer, Year)
     "the return includes the individual's taxpayer identification number and, if the individual is married, the spouse's, each a social security number as subsection (m) means one"
     attested by Taxpayer
+    otherwise absent
 fact claims_911(Taxpayer, Year) "claims the benefits of section 911 for the taxable year"
     attested by Taxpayer
 fact resident_by_election_6013(Taxpayer, Year)
     "treated for the taxable year as a resident of the United States by reason of an election under section 6013(g) or (h)"
     attested by Taxpayer
+    otherwise absent
 fact wages_includible(Taxpayer, Year) = Amount
     "wages, salaries, tips and other employee compensation includible in gross income for the taxable year"
     attested by Taxpayer
@@ -94,6 +97,7 @@ fact combat_pay_elected(Taxpayer, Year) = Amount "amounts section 112 excludes, 
     otherwise $0
 fact with_qualifying_child_over_half(Taxpayer, Year) "resides with a qualifying child of the individual for more than one-half of the taxable year"
     attested by Taxpayer
+    otherwise absent
 fact apart_last_six_months(Taxpayer, Year)
     "during the last 6 months of the taxable year, does not have the same principal place of abode as the spouse"
     attested by Taxpayer
@@ -115,15 +119,19 @@ fact denied_by_deficiency_32(Taxpayer, Year)
     attested by Taxpayer
 fact eligibility_shown_32(Taxpayer, Year) "the taxpayer provides the information the Secretary requires to show eligibility for the year"
     attested by Taxpayer
+    otherwise absent
 fact specified_student(Taxpayer, Year) "an eligible student during at least 5 calendar months of the taxable year"
     cites 25A(b)(3)
     attested by Taxpayer
+    otherwise absent
     defined in 25A(b)(3)
 fact former_foster_youth(Taxpayer, Year) "a qualified former foster youth, as subsection (n)(1)(D) defines one"
     attested by Taxpayer
+    otherwise absent
     defined in 32(n)(1)(D)
 fact homeless_youth(Taxpayer, Year) "a qualified homeless youth, as subsection (n)(1)(E) defines one"
     attested by Taxpayer
+    otherwise absent
     defined in 32(n)(1)(E)
 fact eic_table(Year, Return: one of (:joint, :other), Children: number, Least: USD, Under: USD) = Amount
     "a line of the tables the Secretary prescribed under subsection (f) for the taxable year: the credit, for a joint return or another and the number of qualifying children (three for three or more), on an amount of at least the first and less than the second"

@@ -88,17 +88,20 @@ fact qualified_education_loan_221(Taxpayer, Loan)
     "the loan is a qualified education loan: indebtedness the taxpayer incurred solely to pay qualified higher education expenses of the taxpayer, the spouse, or one who was the taxpayer's dependent when it was incurred, paid or incurred within a reasonable time before or after, for education furnished while the recipient was an eligible student; or indebtedness that refinances such a loan"
     asks "Did {Taxpayer} take out {Loan} solely to pay higher education expenses (the cost of attendance, less tax-free assistance) for {Taxpayer}, a spouse or a dependent, while an eligible student; or does it refinance such a loan?" or "No"
     attested by Taxpayer
+    otherwise absent
     defined in 221(d)(1), 221(d)(2), 221(d)(3), 221(d)(4)
 fact owed_to_related_221(Taxpayer, Loan)
     "the loan is owed to a person related to the taxpayer within the meaning of section 267(b) or 707(b)(1), as a parent, grandparent or a corporation the taxpayer controls"
     asks "Is {Loan} owed to a member of {Taxpayer's} family, or to a corporation, partnership or trust related to {Taxpayer}?" or "No"
     attested by Taxpayer
+    otherwise absent
     defined in 267(b), 707(b)(1)
 fact employer_plan_loan_221(Taxpayer, Loan)
     "the loan is a loan under a qualified employer plan, such as a 401(k) plan, or under a contract referred to in section 72(p)(5)"
     cites 72(p)(4)
     asks "Is {Loan} a loan from a retirement plan of an employer, or from an annuity or endowment contract under such a plan?" or "No"
     attested by Taxpayer
+    otherwise absent
     defined in 72(p)(4), 72(p)(5)
 fact interest_deductible_elsewhere_221(Taxpayer, Year, Loan) = Amount
     "of the interest paid on the loan during the taxable year, the part for which another provision of this chapter allows a deduction, as section 162 for a loan of a trade or business or section 163(h)(3) for qualified residence interest"
@@ -123,6 +126,7 @@ fact dependent_of_another_221(Taxpayer, Year)
     "a deduction under section 151 with respect to the individual is allowed to another taxpayer for the taxable year beginning in the calendar year in which the individual's taxable year begins: the individual is claimed as another's dependent"
     asks "Can another taxpayer claim {Taxpayer} as a dependent for {Year}?" or "No"
     attested by Taxpayer
+    otherwise absent
     defined in 151, 152
 
 # ---- what the section works out

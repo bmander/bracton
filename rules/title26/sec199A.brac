@@ -111,9 +111,11 @@ fact carries_on_199A(Taxpayer, Year, Business)
     cites 199A(f)(1)
     asks "In {Year}, did {Taxpayer} carry on a trade or business, alone or as a partner or an S corporation shareholder? Each one." or "No"
     attested by Taxpayer
+    otherwise absent
 fact employee_services_199A(Taxpayer, Business) "the trade or business is that of performing services as an employee"
     asks "Is {Business} the work of an employee, done for an employer?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact business_field_199A(Taxpayer, Business, Field)
     "the trade or business involves the performance of services in the field named, as table 199A(d)(2) names them (:health, :law, :consulting and so on), or another (:engineering, :architecture); or, as :reputation_or_skill, its principal asset is the reputation or skill of 1 or more of its employees or owners"
     asks "Does {Business} perform services in health, law, accounting, actuarial science, the performing arts, consulting, athletics, financial or brokerage services, investing and investment management, trading, or dealing in securities, partnership interests or commodities; or is its principal asset the reputation or skill of its employees or owners? Each field." or "None of these"
@@ -151,6 +153,7 @@ fact used_in_production_199A(Taxpayer, Year, Business, Property)
     "the property is used at some point during the taxable year in the production of qualified business income"
     asks "Was {Property} used in {Business} at some point during {Year}?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact placed_in_service_199A(Taxpayer, Property) = Day "the day the property was first placed in service by the taxpayer"
     asks "When was {Property} first placed in service?"
     attested by Taxpayer

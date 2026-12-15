@@ -81,6 +81,7 @@ fact cg_sale_located_in_wa(Taxpayer, Year, Sale)
     cites 82.87.100(1)(a)
     asks "Was the tangible personal property in {Sale} located in Washington at the time of the sale or exchange in {Year}?" or "No"
     attested by Taxpayer
+    otherwise no
 fact cg_sale_located_in_wa_prior_or_current_year(Taxpayer, Year, Sale)
     "the tangible personal property was located in Washington at any time during the taxable year of the sale or exchange or the immediately preceding taxable year"
     cites 82.87.100(1)(a)(i)
@@ -96,11 +97,13 @@ fact cg_sale_taxed_by_other_jurisdiction(Taxpayer, Year, Sale)
     cites 82.87.100(1)(a)(iii)
     asks "Was {Taxpayer} subject to an income or excise tax legally imposed on {Sale} by another taxing jurisdiction in {Year}?" or "No"
     attested by Taxpayer
+    otherwise no
 fact cg_sale_domiciled_wa_at_sale(Taxpayer, Year, Sale)
     "the taxpayer was domiciled in Washington at the time the sale or exchange of intangible personal property occurred"
     cites 82.87.100(1)(b)
     asks "Was {Taxpayer} domiciled in Washington at the time of {Sale} in {Year}?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact cg_entity_real_estate_fmv(Taxpayer, Year, Sale) = Amount
     "fair market value of real estate owned directly by the privately held entity at the time of the sale or exchange"
     cites 82.87.050(2)(b)(i)
@@ -180,11 +183,13 @@ fact cg_business_two_families_share(Taxpayer, Year, Business) = Share: number
     cites 82.87.070(2)(f)(ii)(B)(I)
     asks "While {Taxpayer} held an interest in {Business}, what was the least share of it that members of two families, {Taxpayer}'s among them, owned, directly or indirectly?" or "None"
     attested by Taxpayer
+    otherwise absent
 fact cg_business_three_families_share(Taxpayer, Year, Business) = Share: number
     "the least share of the business owned, directly or indirectly, by members of three families, the taxpayer's among them, while the taxpayer held the interest"
     cites 82.87.070(2)(f)(ii)(B)(II)
     asks "While {Taxpayer} held an interest in {Business}, what was the least share of it that members of three families, {Taxpayer}'s among them, owned, directly or indirectly?" or "None"
     attested by Taxpayer
+    otherwise absent
 fact cg_business_years_held(Taxpayer, Year, Business) = Years: number
     "the years immediately preceding the sale or transfer for which the taxpayer held the interest, not reset by a change only of entity type or by a nonmaterial change"
     cites 82.87.070(2)(d)(i)
@@ -196,12 +201,14 @@ fact cg_business_years_participated(Taxpayer, Year, Business) = Years: number
     cites 82.87.070(2)(d)(ii)
     asks "In how many of the 10 years before the sale or transfer in {Year} did {Taxpayer} or members of {Taxpayer}'s family work in {Business} on a regular, continuous, and substantial basis?" or "None"
     attested by Taxpayer
+    otherwise absent
 fact cg_business_sold_to_family(Taxpayer, Year, Business)
     "the sale or transfer was to a member of the taxpayer's family, a qualified heir"
     cites 82.87.070(2)(d)(ii)
     cites 82.87.070(2)(e)
     asks "Was {Business} sold or transferred in {Year} to a member of {Taxpayer}'s family?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact cg_business_gross_revenue(Taxpayer, Year, Business) = Amount
     "the business's worldwide gross revenue in the 12-month period immediately preceding the sale or transfer"
     cites 82.87.070(2)(d)(iii)

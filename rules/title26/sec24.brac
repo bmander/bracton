@@ -77,9 +77,11 @@ types Taxpayer: party, Person: party, Year: number, Amount: USD, N: number, Kind
 fact tin_issued_after_due_date(Taxpayer, Person, Year)
     "the person's taxpayer identification number was issued after the due date for filing the return for the taxable year (for the taxpayer itself, on a joint return, either spouse's)"
     attested by Taxpayer
+    otherwise absent
 fact ssn_on_return_24h7(Taxpayer, Person, Year)
     "the child's social security number is on the return for the taxable year, issued by the Social Security Administration before the return's due date, to a citizen or under section 205(c)(2)(B)(i)(I) of the Social Security Act (or the part of subclause (III) that relates to it)"
     attested by Taxpayer
+    otherwise absent
 fact final_determination_24g(Taxpayer, Year, Kind)
     "a final determination that the taxpayer's claim of the credit of section 24 for the taxable year was due to fraud (:fraud), or to reckless or intentional disregard of rules and regulations but not to fraud (:reckless)"
     attested by :secretary or :court
@@ -89,6 +91,7 @@ fact denied_24g2(Taxpayer, Year)
 fact eligibility_shown_24g2(Taxpayer, Year)
     "the taxpayer has provided the information the Secretary requires to demonstrate eligibility for the credit of section 24 for the taxable year"
     attested by :secretary
+    otherwise absent
 fact combat_pay_112(Taxpayer, Year) = Amount "the amount excluded from gross income for the taxable year by reason of section 112"
     attested by Taxpayer
     defined in 112
@@ -114,6 +117,7 @@ fact paid_under_3121l(Taxpayer, Year) = Amount
 fact bona_fide_resident_937(Taxpayer, Year, Possession)
     "a bona fide resident of the possession, within the meaning of section 937(a), for the taxable year"
     attested by Taxpayer
+    otherwise absent
     defined in 937(a)
 fact mirror_code_credit_24(Taxpayer, Year)
     "a credit is allowable to the individual for the taxable year against the taxes of a possession with a mirror code tax system, by reason of section 24 applying in that possession"
@@ -121,6 +125,7 @@ fact mirror_code_credit_24(Taxpayer, Year)
 fact samoa_plan_approved(Year)
     "a plan under which American Samoa will promptly distribute the payments of section 24(k)(3)(A) to its residents is approved by the Secretary for the taxable year"
     attested by :secretary
+    otherwise absent
 fact samoa_distribution_eligible(Taxpayer, Year) "the individual is eligible for a distribution under that plan"
     attested by Taxpayer
 fact advance_payments_7527A(Taxpayer, Year) = Amount

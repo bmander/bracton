@@ -113,6 +113,7 @@ fact injury_or_sickness_104(Taxpayer, Year, Source) = Basis
     "what the taxpayer received during the taxable year from the source is compensation for personal injuries or sickness of the kind section 104(a) describes"
     asks "Was what {Taxpayer} received in {Year} from {Source} compensation for personal injuries or sickness (workmen's compensation, damages, accident or health insurance, active-service disability pay, disability income from a terroristic or military action, or a public safety officer line-of-duty death benefit)?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact prior_medical_deduction_104(Taxpayer, Year, Source) = Amount
     "of what the taxpayer received during the taxable year from the source, the amount attributable to (and not in excess of) deductions allowed under section 213 for medical expenses for any prior taxable year"
     cites 104(a)
@@ -131,19 +132,23 @@ fact emotional_distress_medical_104a2(Taxpayer, Year, Source) = Amount
     "the amount paid for medical care (described in subparagraph (A) or (B) of section 213(d)(1)) attributable to the emotional distress for which the damages were received"
     asks "How much was paid for medical care (section 213(d)(1)(A) or (B)) attributable to the emotional distress?" or "None"
     attested by Taxpayer
+    otherwise absent
     defined in 213(d)(1)
 fact grandfathered_1995_104a2(Taxpayer, Source)
     "the damages were received under a written binding agreement, court decree, or mediation award in effect on (or issued on or before) September 13, 1995"
     cites PL104-188 1605(d)(2)
     attested by Taxpayer
+    otherwise absent
 fact wrongful_death_104c(Taxpayer, Source)
     "the punitive damages were awarded in a civil action which is a wrongful death action"
     cites 104(c)(1)
     attested by Taxpayer
+    otherwise absent
 fact state_law_punitive_only_104c(Taxpayer, Source)
     "applicable State law (as in effect on September 13, 1995 and without regard to any modification after that date) provides, or was construed by a court of competent jurisdiction pursuant to a decision issued on or before September 13, 1995 to provide, that only punitive damages may be awarded in such a wrongful death action"
     cites 104(c)(2)
     attested by Taxpayer
+    otherwise absent
 fact action_filed_104c(Taxpayer, Source) = Day
     "the day the wrongful death civil action was filed"
     cites 104(c)
@@ -158,6 +163,7 @@ fact state_law_ceased_104c(Taxpayer, Source) = Day
 fact arrangement_104a3(Taxpayer, Source)
     "the amounts were received not through accident or health insurance itself, but through an arrangement having the effect of accident or health insurance"
     attested by Taxpayer
+    otherwise absent
 fact employer_attributable_104a3(Taxpayer, Year, Source) = Amount
     "of what an employee received during the taxable year from the source, the part attributable to contributions by the employer which were not includible in the gross income of the employee"
     cites 104(a)(3)
@@ -199,6 +205,7 @@ fact va_disability_entitlement_104b(Taxpayer, Year, Source) = Amount
     cites 104(b)(4)
     asks "On application, what is the most {Taxpayer} would be entitled to receive for {Year} as disability compensation from the Department of Veterans Affairs?" or "None"
     attested by Taxpayer
+    otherwise absent
 
 # ---- (a)(5): terroristic or military action
 
@@ -210,6 +217,7 @@ fact terroristic_or_military_104a5(Taxpayer, Source)
 fact us_employee_terrorist_attack_104a5(Taxpayer, Source)
     "the disability income is attributable to injuries incurred as a direct result of a violent attack which the Secretary of State determined to be a terrorist attack and which occurred while the individual was an employee of the United States engaged in the performance of official duties outside the United States (former section 104(a)(5))"
     attested by Taxpayer
+    otherwise absent
 
 # ---- (a)(6): public safety officer line-of-duty death benefits
 

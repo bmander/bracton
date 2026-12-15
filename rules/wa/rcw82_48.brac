@@ -83,11 +83,13 @@ fact aircraft_first_reg_month(Aircraft, Year) = Month
     cites 82.48.030(2)(b)
     asks "If {Aircraft} is being registered in Washington for the first time in {Year}, in which month (1-12)?" or "None"
     attested by Aircraft
+    otherwise absent
 fact aircraft_tax_already_paid_for_year(Aircraft, Year)
     "aircraft excise tax has already been paid for this aircraft for the calendar year prior to an ownership transfer"
     cites 82.48.020(1)
     asks "Was aircraft excise tax already paid for {Aircraft} for {Year} before a transfer of ownership?" or "No"
     attested by Aircraft
+    otherwise no
 
 fact aircraft_exemption(Aircraft, Year) = AircraftExemptionKind
     "potential statutory exemption under RCW 82.48.100"
@@ -105,6 +107,7 @@ fact aircraft_continual_storage_full_year(Aircraft, Year)
     cites 82.48.100(4)(b)
     asks "Will commercial aircraft {Aircraft} be in Washington exclusively for continual storage of at least one full calendar year in {Year}?" or "No"
     attested by Aircraft
+    otherwise no
 fact aircraft_home_state_tax_proof(Aircraft, Year)
     "nonresident owner at a jointly owned border airport provides proof that all home-state taxes, license fees, and registration fees were paid"
     cites 82.48.100(7)

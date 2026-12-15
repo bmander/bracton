@@ -31,6 +31,7 @@ fact deductions(Business, Year, Quarter, Class) = Amount
     attested by Business
 fact files_quarterly(Business, Year)
     attested by Business or :seattle
+    otherwise absent
 
 table rates-2033 "5.45.050, from 2033"
     bo_rate(:latest, Class) = Rate
@@ -155,6 +156,7 @@ rule 5-013(4)(b) "the standard deduction, up to $2 million, highest rate first, 
 fact deduction_chosen(Business, Year, Quarter, Class) = Amount
     "standard deduction the taxpayer applies to this activity"
     attested by Business
+    otherwise absent
 
 rule chosen-in-period
     chosen(B, Y, P, Rate) = A
@@ -242,6 +244,7 @@ rule 5.55.040.D.1 "below the threshold, after deductions but the standard deduct
 fact contests_threshold(Business, Year)
     "the taxpayer says the standard deduction counts toward the threshold"
     attested by Business
+    otherwise absent
 
 judgment all_deductions(Business, Year)
     "Do 'all allowable deductions' in SMC 5.55.040.D.1 include the standard deduction of 5.45.100.W, for {Business} in {Year}?"

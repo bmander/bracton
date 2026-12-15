@@ -22,6 +22,26 @@ fn holds(m: &mut Model, pred: &str, args: &[bracton::values::Value]) -> bool {
 }
 
 #[test]
+fn wa_standard_deduction_needs_spouse_status_without_an_assessment() {
+    let ledger = "ledger test\nuse rules.wa.rcw84_36\n";
+    let pred = "prop_ex_cdi_standard_deduction";
+    let key = [s("ana"), int(2027)];
+    let mut m = eval(ledger);
+    assert_eq!(value(&mut m, pred, &key), Holds::Undecided);
+    let mut interview = bracton::interview::Interview::new(&mut m);
+    let questions = interview.questions(pred, &key.clone().map(Some));
+    assert_eq!(questions.len(), 1);
+    assert_eq!(&*questions[0].pred, "prop_ex_has_spouse");
+    for (negative, amount) in [("not ", "7500"), ("", "15000")] {
+        let mut m = eval(&format!("{ledger}event {negative}prop_ex_has_spouse(ana, 2027) on 2027-01-01 attested by ana\n"));
+        assert_eq!(value(&mut m, pred, &key), Holds::Value(usd(amount)));
+        let cell = m.cell(pred, &key).unwrap();
+        let winner = m.winner(&cell).unwrap();
+        bracton::proof::verify(&mut m, winner).unwrap();
+    }
+}
+
+#[test]
 fn wa_income_tax_resident_and_modifications() {
     let mut m = eval(r#"
 ledger test "WA income tax resident with bond modifications and credits"
@@ -132,7 +152,6 @@ event pte_resident_distributive_share(pte_elect, 2028) = $1,000,000 on 2029-03-1
         "year": 2028,
         "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
         "facts": [],
-        "denied": [],
         "entry": entry,
         "rules_dirs": rules_dirs,
     });
@@ -144,7 +163,6 @@ event pte_resident_distributive_share(pte_elect, 2028) = $1,000,000 on 2029-03-1
         "year": 2028,
         "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
         "facts": [{"pred": "wa_taxpayer_kind", "args": ["you"], "value": "corporation", "stub": false, "shown": "wa_taxpayer_kind(you)"}],
-        "denied": [],
         "entry": entry,
         "rules_dirs": rules_dirs,
     });
@@ -157,7 +175,6 @@ event pte_resident_distributive_share(pte_elect, 2028) = $1,000,000 on 2029-03-1
         "year": 2028,
         "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
         "facts": [{"pred": "wa_taxpayer_kind", "args": ["you"], "value": "pass_through_entity", "stub": false, "shown": "wa_taxpayer_kind(you)"}],
-        "denied": [],
         "entry": entry,
         "rules_dirs": rules_dirs,
     });
@@ -169,8 +186,8 @@ event pte_resident_distributive_share(pte_elect, 2028) = $1,000,000 on 2029-03-1
     let pte_no_req = json!({
         "year": 2028,
         "goal": {"pred": "wa_income_tax", "args": ["you", "2028"]},
-        "facts": [{"pred": "wa_taxpayer_kind", "args": ["you"], "value": "pass_through_entity", "stub": false, "shown": "wa_taxpayer_kind(you)"}],
-        "denied": [{"pred": "wa_pte_electing", "pattern": ["you", "2028"]}],
+        "facts": [{"pred": "wa_taxpayer_kind", "args": ["you"], "value": "pass_through_entity", "stub": false, "shown": "wa_taxpayer_kind(you)"},
+                  {"pred": "wa_pte_electing", "args": ["you", "2028"], "negative": true}],
         "entry": entry,
         "rules_dirs": rules_dirs,
     });
@@ -547,6 +564,7 @@ use rules.wa.rcw84_36
 event prop_ex_owns_residence(alice, 2028) on 2027-06-01 attested by alice
 event prop_ex_months_occupied(alice, 2028) = 12 on 2027-06-01 attested by alice
 event prop_ex_birth_date(alice) = 1959-04-10 on 2027-06-01 attested by alice
+event not prop_ex_has_spouse(alice, 2028) on 2027-06-01 attested by alice
 event prop_ex_federal_agi(alice, 2028) = $45,000 on 2027-06-01 attested by alice
 event prop_ex_disposable_addbacks(alice, 2028) = $24,000 on 2027-06-01 attested by alice
 event prop_ex_county_median_income(alice, 2028) = $120,000 on 2027-06-01 attested by alice
@@ -887,13 +905,7 @@ fn wa_site_presets_all_evaluate_to_expected_tax() {
     for p in presets.as_array().unwrap() {
         let name = p["name"].as_str().unwrap();
         let goal = &p["goal"];
-        // the page writes each answer no as its question put it, and cannot draw one without it
-        for d in p["denied"].as_array().unwrap() {
-            let pattern: Vec<String> = d["pattern"].as_array().unwrap().iter()
-                .map(|a| a.as_str().map(String::from).unwrap_or_else(|| "?".into())).collect();
-            let shown = format!("{}({})", d["pred"].as_str().unwrap(), pattern.join(", "));
-            assert_eq!(d["shown"].as_str(), Some(shown.as_str()), "{}: denied {}", name, d);
-        }
+        assert!(p.get("denied").is_none());
         let year: i64 = goal["args"].as_array().unwrap().iter()
             .find_map(|a| a.as_str().and_then(|s| s.parse::<i64>().ok()))
             .unwrap_or(2028);
@@ -901,7 +913,6 @@ fn wa_site_presets_all_evaluate_to_expected_tax() {
             "year": year,
             "goal": goal,
             "facts": p["facts"],
-            "denied": p["denied"],
             "entry": entry,
             "rules_dirs": rules_dirs,
         });
@@ -1404,6 +1415,7 @@ event timber_aquatic_resources_qualified(small) on 2026-06-30 attested by small
 event prop_ex_owns_residence(alice, 2027) on 2027-03-01 attested by alice
 event prop_ex_months_occupied(alice, 2027) = 12 on 2027-03-01 attested by alice
 event prop_ex_birth_date(alice) = 1967-08-15 on 2027-03-01 attested by alice
+event not prop_ex_has_spouse(alice, 2027) on 2027-03-01 attested by alice
 event prop_ex_federal_agi(alice, 2027) = $90,000 on 2027-03-01 attested by alice
 event prop_ex_county_median_income(alice, 2027) = $120,000 on 2027-03-01 attested by alice
 event prop_ex_current_assessed_value(alice, 2027) = $500,000 on 2027-03-01 attested by alice
@@ -1471,6 +1483,7 @@ event vet_widow_qualifying_cause(helen, 2026) = service_connected_death on 2026-
 event prop_ex_owns_residence(clara, 2028) on 2028-03-01 attested by clara
 event prop_ex_months_occupied(clara, 2028) = 12 on 2028-03-01 attested by clara
 event prop_ex_birth_date(clara) = 1964-08-15 on 2028-03-01 attested by clara
+event not prop_ex_has_spouse(clara, 2028) on 2028-03-01 attested by clara
 event prop_ex_federal_agi(clara, 2028) = $82,500 on 2028-03-01 attested by clara
 event prop_ex_county_median_income(clara, 2028) = $100,000 on 2028-03-01 attested by clara
 event prop_ex_current_assessed_value(clara, 2028) = $300,000 on 2028-03-01 attested by clara

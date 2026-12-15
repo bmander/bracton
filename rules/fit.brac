@@ -29,6 +29,7 @@ term taxable_wages(Employer, Worker, Period) = Amount
 
 fact first_paid(Employer, Worker) = Day "the first day wages were paid"
     attested by Employer or Worker
+    otherwise absent
 
 # ---- Form W-4 for 2020 or later, named by the date the employer put it into effect
 
@@ -38,22 +39,30 @@ fact w4_furnished(Employer, Worker, From) = Day
 fact withholding_method(Employer, Worker) = Method: symbol
     "percentage, or another the employer elects"
     attested by Employer
+    otherwise absent
 
 fact w4(Employer, Worker, From) = Status: one of (:single, :joint, :head)
     "step 1(c): single, joint or head"
     attested by Worker
+    otherwise absent
 fact w4_two_jobs(Employer, Worker, From) "step 2: the box is checked"
     attested by Worker
+    otherwise absent
 fact w4_credits(Employer, Worker, From) = Amount "step 3"
     attested by Worker
+    otherwise absent
 fact w4_other_income(Employer, Worker, From) = Amount "step 4(a)"
     attested by Worker
+    otherwise absent
 fact w4_deductions(Employer, Worker, From) = Amount "step 4(b)"
     attested by Worker
+    otherwise absent
 fact w4_extra(Employer, Worker, From) = Amount "step 4(c)"
     attested by Worker
+    otherwise absent
 fact w4_exempt(Employer, Worker, From) "exemption from withholding is claimed"
     attested by Worker
+    otherwise absent
 
 # ---- Form W-4 for 2019 or earlier
 
@@ -61,10 +70,12 @@ fact old_w4(Employer, Worker, From)
     = Marital: one of (:single, :married, :married_at_single_rate)
     "line 3: single, married, or married_at_single_rate"
     attested by Worker
+    otherwise absent
 fact old_w4_allowances(Employer, Worker, From) = Number: number "line 5"
     attested by Worker
 fact old_w4_extra(Employer, Worker, From) = Amount "line 6"
     attested by Worker
+    otherwise absent
 
 fact supplemental(Employer, Worker, Period, Item) = Amount
     "supplemental wages paid in the period, stated apart; they are part of the period's taxable wages"
@@ -72,9 +83,11 @@ fact supplemental(Employer, Worker, Period, Item) = Amount
 fact flat_rate_elected(Employer, Year)
     "the employer uses the optional flat rate for supplemental wages"
     attested by Employer
+    otherwise absent
 fact regular_withheld(Employer, Worker, Year)
     "income tax was withheld from the employee's regular wages this year or last"
     attested by Employer or Worker
+    otherwise absent
 fact income_tax_excluded(Employer, Worker, Period, Item, Kind: symbol)
     = Amount
     "part of the wages that 3401(a) leaves out"
@@ -82,6 +95,7 @@ fact income_tax_excluded(Employer, Worker, Period, Item, Kind: symbol)
 
 fact student_from_india(Worker, Year) "a student or business apprentice from India"
     attested by Worker
+    otherwise absent
 
 # ---- the payment, for wages paid by the week under the overtime rules
 
@@ -418,6 +432,7 @@ rule line-4b "tentative amount less credits, plus what the employee asked to be 
 fact rounds_withholding(Employer, Year)
     "the employer rounds withholding to whole dollars, consistently"
     attested by Employer
+    otherwise absent
 
 rule rounding "the tax may be rounded to the nearest dollar, if that is done consistently"
     overrides line-4b

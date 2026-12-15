@@ -127,6 +127,7 @@ fact bo_exempt_activity(Business, Year, BoActivity) = BoExemptionKind
     "a statutory B&O exemption applying to this activity under RCW 82.04.310, 82.04.320, 82.04.330, 82.04.360, or 82.04.390"
     asks "Does a statutory B&O exemption apply to {Business}'s {BoActivity} activity in {Year}?" or "No"
     attested by Business
+    otherwise absent
 
 fact bo_deduction_investment(Business, Year, BoActivity) = Amount
     "investment income, parent-subsidiary dividends, or intercompany loan interest claimed for deduction under RCW 82.04.4281"
@@ -136,10 +137,12 @@ fact bo_banking_lending_security(Business, Year)
     "the taxpayer is a banking, lending, or security business excluded from RCW 82.04.4281(1)(a) and (3)"
     asks "Is {Business} a banking, lending, or security business in {Year}?" or "No"
     attested by Business
+    otherwise no
 fact bo_exempt_investment_entity(Business, Year)
     "the taxpayer is a nonprofit organization, collective investment vehicle, retirement account, or family investment vehicle under RCW 82.04.4281(3)"
     asks "Is {Business} a nonprofit, collective investment vehicle, retirement account, or family investment vehicle in {Year}?" or "No"
     attested by Business
+    otherwise no
 fact bo_worldwide_investment_share(Business, Year) = Share
     "ratio of total worldwide gross income derived from investments to total worldwide gross income of the business"
     cites 82.04.4281(1)(a)
@@ -189,6 +192,7 @@ fact bo_hospital(Business, Year)
     "the taxpayer is a hospital defined in RCW 70.41.020 (qualifies for the 1.5% service rate and is exempt from the 82.04.299 surcharge)"
     asks "Is {Business} a licensed hospital under RCW 70.41.020 in {Year}?" or "No"
     attested by Business
+    otherwise no
 
 fact bo_financial_institution(Business, Year)
     "the taxpayer is a financial institution as defined in RCW 82.04.29004(2)(d)"
@@ -222,11 +226,13 @@ fact bo_advanced_computing_excluded(Business, Year)
     cites 82.04.299(2)
     asks "Is {Business} excluded from the RCW 82.04.299 surcharge as a telecom carrier, financial institution, provider clinic, or insurer in {Year}?" or "No"
     attested by Business
+    otherwise no
 
 fact bo_primarily_farmer(Business, Year)
     "the taxpayer is engaged in business primarily as a farmer or eligible apiarist under RCW 82.04.213 (exempt from RCW 82.04.288 surcharge)"
     asks "Is {Business} engaged primarily as a farmer or eligible apiarist in {Year}?" or "No"
     attested by Business
+    otherwise no
 fact bo_surcharge_exempt_income(Business, Year) = Amount
     "additional Washington taxable income exempt from the 0.5% surcharge over $250M under RCW 82.04.288(3)(b)(ii)-(vi) and (4)(a), (d) (own-manufactured sales, exempt groceries/drugs, MATC-credited income, and fuel)"
     asks "How much of {Business}'s {Year} Washington taxable income (other than manufacturing and 82.04.29004 income) is exempt from the RCW 82.04.288 surcharge?" or "None"

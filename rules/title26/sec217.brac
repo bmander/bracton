@@ -104,11 +104,13 @@ fact retiree_move_217(Taxpayer, Move, Year)
     cites 217(i)(2)
     asks "In {Year}, did {Taxpayer} move to the United States from abroad upon bona fide retirement, having lived and worked outside the United States? Each move." or "No"
     attested by Taxpayer
+    otherwise absent
 fact survivor_move_217(Taxpayer, Move, Year)
     "a move by the spouse or a dependent of a decedent who as of death had a principal place of work outside the United States (including its possessions), to a residence in the United States (including its possessions) from a former residence outside the United States that was the residence of the decedent and the individual at death, with moving expenses paid or incurred during the taxable year"
     cites 217(i)(3)
     asks "In {Year}, did {Taxpayer} move to the United States from abroad as the spouse or dependent of a decedent who worked outside the United States? Each move." or "No"
     attested by Taxpayer
+    otherwise absent
 fact decedent_died_217(Taxpayer, Move) = Day
     "the day the decedent died, for a survivor's move from abroad"
     cites 217(i)(3)(B)
@@ -125,11 +127,13 @@ fact foreign_move_217(Taxpayer, Move)
     cites 217(h)(3)
     asks "Was the new principal place of work for {Move} outside the United States and its possessions?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact moving_expense_217(Taxpayer, Move, Year, Kind) = Amount
     "reasonable expenses paid or incurred by the taxpayer during the taxable year for the move (for the taxpayer, or on a joint return either spouse), of the kind named: :household_goods, moving household goods and personal effects from the former residence to the new residence; :travel_and_lodging, traveling (including lodging) from the former residence to the new place of residence; :meals, expenses for meals (excluded by subsection (b)(1)); :foreign_storage, moving household goods and personal effects to and from storage and storing them while the foreign place of work continues to be the principal place of work"
     cites 217(h)(1)
     asks "In {Year}, what reasonable expenses did {Taxpayer} pay or incur for {Move} for {Kind}?" or "Nothing"
     attested by Taxpayer
+    otherwise absent
 fact other_moving_expense_217(Taxpayer, Move, Person, Year, Kind) = Amount
     "reasonable expenses of the kind named paid or incurred by the taxpayer during the taxable year for the move of another individual"
     cites 217(b)(2)
@@ -141,6 +145,7 @@ fact household_member_both_residences_217(Taxpayer, Move, Person)
     cites 217(b)(2)
     asks "Was {Person} a member of {Taxpayer's} household with both the former and new residences as {Person's} principal place of abode for {Move}?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact pcs_family_separate_move_217(Taxpayer, Move, Person)
     "moving and storage expenses are furnished in kind, or reimbursement or an allowance is provided, for the active-duty member's spouse or dependent moving to a location other than the one the member moves to, or from a location other than the one the member moves from"
     cites 217(g)(3)
@@ -162,6 +167,7 @@ fact distance_to_old_work_217(Taxpayer, Move) = Miles
     cites 217(c)(1)(A)
     asks "By the shortest commonly traveled route, how many miles was the former principal place of work from the former residence for {Move}?" or "None"
     attested by Taxpayer
+    otherwise absent
 fact work_weeks_217(Taxpayer, Move, Person, Role, Period) = Weeks
     "weeks in the general location of the new principal place of work during which the person was a full-time employee (:employee) or performed services as a self-employed individual on a full-time basis (:self_employed), in the first 12 months (:first_12_months) or second 12 months (:second_12_months) immediately following arrival"
     cites 217(f)

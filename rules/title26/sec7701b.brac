@@ -55,14 +55,17 @@ types Person: party, Year: number, Day: date, Days: number, Start: date
 fact alien(Person, Year)
     "at some time during the calendar year the individual is not a citizen of the United States"
     attested by Person
+    otherwise absent
 fact lpr_from(Person) = Day
     "the day the individual was lawfully accorded the privilege of residing permanently in the United States as an immigrant in accordance with the immigration laws"
     cites 7701(b)(6)(A)
     attested by Person
+    otherwise absent
 fact lpr_until(Person) = Day
     "the last day the individual is a lawful permanent resident of the United States: the status was revoked, or administratively or judicially determined to have been abandoned, from the day after; or the individual then commenced to be treated as a resident of a foreign country under a tax treaty, did not waive the benefits of the treaty applicable to its residents, and notified the Secretary"
     cites 7701(b)(6)
     attested by Person
+    otherwise absent
 fact days_present(Person, Year) = Days
     "the number of days of the calendar year on which the individual was physically present in the United States at any time during the day"
     cites 7701(b)(7)(A)
@@ -73,21 +76,26 @@ fact days_present_as(Person, Year, Kind: one of (:foreign_government, :teacher_o
 fact compensation_872b3(Person, Year)
     "all of the individual's compensation for the calendar year is described in section 872(b)(3)"
     attested by Person
+    otherwise absent
     defined in 872(b)(3)
 fact lpr_application(Person, Year)
     "at some time during the calendar year the individual had an application for adjustment of status pending, or took other steps to apply for status as a lawful permanent resident of the United States"
     attested by Person
+    otherwise absent
 fact claims_closer_connection(Person, Year)
     "the individual claims for the calendar year, by the statement section 7701(b)(8) has the Secretary prescribe, the exception of section 7701(b)(3)(B)"
     attested by Person
+    otherwise absent
 fact first_day_present(Person, Year) = Day
     "the first day of the calendar year on which the individual is present in the United States, as the substantial presence test counts presence, leaving out days, no more than 10, of a period for which the individual establishes a closer connection to a foreign country"
     cites 7701(b)(2)(C)
     attested by Person
+    otherwise absent
 fact last_day_present(Person, Year) = Day
     "the last day of the calendar year on which the individual is present in the United States, as the substantial presence test counts presence, leaving out days, no more than 10, of a period for which the individual establishes a closer connection to a foreign country"
     cites 7701(b)(2)(C)
     attested by Person
+    otherwise absent
 fact elects_first_year(Person, Year)
     "on the return for the calendar year, the individual elects to be treated as a resident of the United States for it"
     cites 7701(b)(4)(B)

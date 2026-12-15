@@ -126,6 +126,7 @@ fact employer_coverage_106(Taxpayer, Year, Source) = CoverageKind
     cites 106
     asks "Was what {Taxpayer} received in {Year} from {Source} employer-provided accident or health plan coverage, or an employer contribution to an Archer MSA or HSA?" or "No"
     attested by Taxpayer
+    otherwise absent
 fact cobra_failure_former_106b(Taxpayer, Year, Source)
     "the employee is a highly compensated individual or employee covered under a group health plan failing former section 162(k) continuation coverage requirements under former section 106(b), before its repeal for taxable years beginning after 1988"
     attested by Taxpayer
@@ -138,6 +139,7 @@ fact msa_eligible_individual_106b(Taxpayer, Year, Source)
     cites 106(b)(6)
     asks "Was {Taxpayer} an eligible individual under section 220 for the Archer MSA contributions from {Source} in {Year}?" or "No"
     attested by Taxpayer
+    otherwise absent
     defined in 220
 fact msa_limit_220b1(Taxpayer, Year) = Amount
     "the limitation under section 220(b)(1) (determined without regard to section 106(b)) applicable to the employee for the taxable year"
@@ -212,6 +214,7 @@ fact hsa_dist_prior_from_arrangement_106e(Taxpayer, Source)
     "a prior qualified HSA distribution was already made with respect to this health FSA or HRA arrangement"
     cites 106(e)(2)
     attested by Taxpayer
+    otherwise absent
 fact prior_qualified_hsa_dist_106e(Taxpayer, Source) = Amount
     "the amount of a qualified HSA distribution under section 106(e) made in an earlier taxable year not in this ledger, for testing-period recapture under section 106(e)(3)"
     attested by Taxpayer

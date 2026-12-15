@@ -213,6 +213,7 @@ rule PL108-27.301(c)(2) "the tax under former subparagraph (C) for such a year"
 fact correct_index(Month) = Index: number
     "the correct amount of the Consumer Price Index for a month whose published index reflects the CPI computation error for 1999, so far as the Secretary of the Treasury determines it is to be taken into account"
     attested by :secretary_of_the_treasury
+    otherwise absent
 
 rule as-published "the index for a month, as published"
     index_taken(M) = Index
@@ -253,8 +254,10 @@ fact held_on_jan_1_2001(Taxpayer, Asset) "held the asset on January 1, 2001"
 fact readily_tradable_stock(Taxpayer, Asset)
     "stock, a capital asset, which as of January 1, 2001 is readily tradable on an established securities market or otherwise"
     attested by Taxpayer
+    otherwise absent
 fact sold_before_next_day(Taxpayer, Asset) "sold before the next business day after January 1, 2001"
     attested by Taxpayer
+    otherwise absent
 fact closing_price(Taxpayer, Asset) = Amount "its closing market price on that next business day"
     attested by Taxpayer
 fact other_asset(Taxpayer, Asset)
@@ -269,6 +272,7 @@ fact basis(Taxpayer, Asset) = Amount "its adjusted basis on the date it is treat
 fact disposed_within_year(Taxpayer, Asset)
     "disposed of, in a transaction in which gain or loss is recognized in whole or in part, before the close of the 1-year period beginning on the date it would have been treated as sold"
     attested by Taxpayer
+    otherwise absent
 
 rule PL105-34.311(e)(3) "the election holds for an asset held on January 1, 2001 by a taxpayer other than a corporation, and not disposed of within the year after"
     cites PL105-34 311(e) "A taxpayer other than a corporation may elect to treat"

@@ -22,13 +22,16 @@ types Employer: party, Year: number, Count: number
 fact employees_408p(Employer, Year) = Count
     "the number of the employer's employees who received at least $5,000 of compensation from it for the year, compensation as section 408(p)(6)(A) defines it"
     attested by Employer
+    otherwise absent
     defined in 408(p)(6)(A), 414(b), 414(c), 414(m), 414(o)
 fact maintains_408p_plan(Employer, Year)
     "the employer maintains a simple retirement account plan under section 408(p) for the year"
     attested by Employer
+    otherwise absent
 fact ceased_by_transaction_408p(Employer, Year)
     "the employer fails to be an eligible employer for the year due to an acquisition, disposition or similar transaction"
     attested by Employer
+    otherwise absent
 
 term eligible_by_count_408p(Employer, Year) "had no more than 100 employees who received at least $5,000 of compensation from the employer for the preceding year"
 term failed_408p(Employer, Year) "fails to be an eligible employer for the year: more than 100 such employees for the preceding year"

@@ -22,9 +22,11 @@ types Business: party, Year: number
 fact reported_payroll(Business, Year) = Amount: USD
     "Seattle payroll expense for the year, as reported"
     attested by Business or :seattle
+    otherwise absent
 fact grocery_share(Business, Year) = Share: number
     "share of gross income from food exempt from retail sales tax"
     attested by Business
+    otherwise absent
 judgment nonprofit_healthcare(Business, Year)
     "Was {Business} in {Year} a nonprofit healthcare entity?"
     answered by Business
@@ -231,6 +233,7 @@ rule (7)(a) "nonprofit healthcare may deduct the payroll expense of this range"
 fact healthcare_claimed(Business, Year)
     "the deduction for nonprofit healthcare entities is claimed"
     attested by Business
+    otherwise absent
 rule not-this-year "thresholds for this year"
     pet(B, Y) = unencoded
     when

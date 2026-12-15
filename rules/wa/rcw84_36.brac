@@ -89,6 +89,7 @@ fact prop_ex_retired_disabled(Claimant, Year)
     cites 84.36.381(3)(a)(i)
     asks "Was {Claimant} retired from regular gainful employment by reason of disability for {Year}?" or "No"
     attested by Claimant
+    otherwise absent
 fact prop_ex_va_rating(Claimant, Year) = Rate
     "combined service-connected VA disability evaluation rating for a veteran receiving VA compensation"
     cites 84.36.381(3)(a)(ii)(A)
@@ -158,6 +159,7 @@ fact prop_ex_avg_monthly_cdi_after_change(Claimant, Year) = Amount
     cites 84.36.381(4)(c)
     asks "If {Claimant} retired or had an indefinite income reduction for 2+ months in the assessment year, what was the average monthly combined disposable income afterward?" or "None"
     attested by Claimant
+    otherwise absent
 
 fact prop_ex_county_median_income(Claimant, Year) = Amount
     "Office of Financial Management estimated county median household income for the residence's county"
@@ -191,6 +193,7 @@ fact prop_ex_base_frozen_value(Claimant, Year) = Amount
     cites 84.36.381(6)(a)
     asks "If {Claimant} qualified in an earlier year, what was the residence's frozen base assessed value?" or "None"
     attested by Claimant
+    otherwise absent
 fact prop_ex_subsequent_improvements(Claimant, Year) = Amount
     "true and fair value of subsequent improvements added to the residence"
     cites 84.36.381(6)(c)
@@ -352,23 +355,20 @@ rule 84.36.383(14)-single "standard deduction of $7,500 for an unmarried claiman
     cites 84.36.383(14) "$7,500 for the person claiming the exemption plus an additional $7,500 for the person's spouse or domestic partner."
     prop_ex_cdi_standard_deduction(C, Y) = $7,500
     when
-        prop_ex_current_assessed_value(C, Y) = _
-        not prop_ex_has_spouse(C, Y)
         Y >= 2027
+        not prop_ex_has_spouse(C, Y)
 
 rule 84.36.383(14)-married "standard deduction of $15,000 for a claimant with a spouse or domestic partner (2027 and after)"
     cites 84.36.383(14) "$7,500 for the person claiming the exemption plus an additional $7,500 for the person's spouse or domestic partner."
     prop_ex_cdi_standard_deduction(C, Y) = $15,000
     when
-        prop_ex_current_assessed_value(C, Y) = _
-        prop_ex_has_spouse(C, Y)
         Y >= 2027
+        prop_ex_has_spouse(C, Y)
 
 rule 84.36.383(14)-before-2027 "no standard deduction before collection year 2027 (Laws of 2026 c. 163)"
     cites 84.36.383(14) "$7,500 for the person claiming the exemption"
-    prop_ex_cdi_standard_deduction(C, Y) = $0
+    prop_ex_cdi_standard_deduction(_C, Y) = $0
     when
-        prop_ex_current_assessed_value(C, Y) = _
         Y < 2027
 
 rule 84.36.383(2)-itemized "itemized qualifying medical/care expenses plus up to $6,000 of non-short-term residential rent"
@@ -376,7 +376,6 @@ rule 84.36.383(2)-itemized "itemized qualifying medical/care expenses plus up to
     cites 84.36.383(2)(n) "Rental amounts up to $6,000 per year received from the renting of living space in the person's principal place of residence."
     prop_ex_cdi_itemized_deduction(C, Y) = Med + min($6,000, Rent)
     when
-        prop_ex_current_assessed_value(C, Y) = _
         prop_ex_itemized_medical(C, Y) = Med
         prop_ex_residential_rent_received(C, Y) = Rent
 

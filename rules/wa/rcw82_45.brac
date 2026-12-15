@@ -89,6 +89,7 @@ fact reet_consideration(Sale) = Amount
     cites 82.45.030(3)
     asks "What was the total consideration paid or contracted to be paid for {Sale}?"
     attested by Sale
+    otherwise absent
 fact reet_assumed_encumbrances(Sale) = Amount
     "unpaid liens, mortgages, contract indebtedness, or other encumbrances given to secure or remaining unpaid on the property, not already included in consideration"
     cites 82.45.030(3)
@@ -113,6 +114,7 @@ fact reet_true_fair_value(Sale) = Amount
     cites 82.45.030(2)
     asks "What was the true and fair value of the Washington real property in {Sale}?" or "None"
     attested by Sale
+    otherwise absent
 fact reet_assessed_value(Sale) = Amount
     "market value assessment maintained on the county property tax rolls at the time of sale when consideration and true and fair value cannot be determined"
     cites 82.45.030(4)
@@ -124,6 +126,7 @@ fact reet_controlling_interest_transfer(Sale)
     cites 82.45.033
     asks "Was {Sale} a transfer of an ownership interest in an entity owning Washington real property rather than a direct deeded transfer?" or "No"
     attested by Sale
+    otherwise no
 fact reet_entity_share_transferred(Sale) = Share
     "percentage of voting power or capital, profits, or beneficial interest transferred or acquired in the entity"
     cites 82.45.033(1)
@@ -143,6 +146,7 @@ fact reet_gov_entity_complies_timber(Sale)
     cites 82.45.060(5)(d)(iii)
     asks "Does the governmental entity receiving the land in {Sale} comply with RCW 84.33.140(13)(j) or 84.34.108(6)(m)?" or "No"
     attested by Sale
+    otherwise absent
 fact reet_exclusion(Sale) = ExclusionKind
     "a statutory exclusion from 'sale' under RCW 82.45.010(3) or exemption under RCW 82.45.190 or 82.45.195"
     asks "Does a statutory exclusion or exemption apply to {Sale}?" or "No"
@@ -152,6 +156,7 @@ fact reet_prior_tradein_tax_paid(Sale) = Amount
     cites 82.45.105
     asks "How much REET was paid on a qualifying prior single-family residential trade-in transfer for {Sale}?" or "None"
     attested by Sale
+    otherwise absent
 fact reet_prior_tradein_date(Sale) = Day
     "the date of the prior single-family residential trade-in transfer to the broker or party"
     cites 82.45.105
@@ -162,6 +167,7 @@ fact reet_payment_date(Sale) = Day
     cites 82.45.100(2)
     asks "On what date was the real estate excise tax paid for {Sale}?"
     attested by Sale
+    otherwise absent
 
 # ---- what the chapter works out
 

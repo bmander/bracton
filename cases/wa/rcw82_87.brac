@@ -37,9 +37,13 @@ expect wa_capital_gains_tax(eva, 2026) = $130,000
 event wa_individual_82_87(fay) on 2026-04-15 attested by fay
 event federal_net_ltcg(fay, 2025) = $800,000 on 2026-04-15 attested by fay
 event cg_sale_asset_kind(fay, 2025, out_of_state_art) = tangible on 2026-04-15 attested by fay
+event not cg_sale_located_in_wa_prior_or_current_year(fay, 2025, out_of_state_art) on 2026-04-15 attested by fay
+event not cg_sale_resident_at_sale(fay, 2025, out_of_state_art) on 2026-04-15 attested by fay
 event cg_sale_gain(fay, 2025, out_of_state_art) = -$50,000 on 2026-04-15 attested by fay
 event cg_sec1256_adjustment(fay, 2025) = $20,000 on 2026-04-15 attested by fay
 event cg_sale_asset_kind(fay, 2025, idaho_boat) = tangible on 2026-04-15 attested by fay
+event not cg_sale_located_in_wa_prior_or_current_year(fay, 2025, idaho_boat) on 2026-04-15 attested by fay
+event not cg_sale_resident_at_sale(fay, 2025, idaho_boat) on 2026-04-15 attested by fay
 event cg_sale_gain(fay, 2025, idaho_boat) = $100,000 on 2026-04-15 attested by fay
 event cg_sale_asset_kind(fay, 2025, wa_house) = real_estate on 2026-04-15 attested by fay
 event cg_sale_gain(fay, 2025, wa_house) = $150,000 on 2026-04-15 attested by fay
@@ -213,6 +217,7 @@ expect wa_capital_gains_tax(pat, 2025) = $0
 
 # ---- Only individuals (RCW 82.87.040(1))
 
+event not wa_individual_82_87(acme) on 2026-04-15 attested by acme
 event federal_net_ltcg(acme, 2025) = $5,000,000 on 2026-04-15 attested by acme
 expect no adjusted_capital_gain(acme, 2025)
 expect no wa_capital_gains_tax(acme, 2025)

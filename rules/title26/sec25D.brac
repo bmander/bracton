@@ -87,9 +87,11 @@ fact solar_water_heating_half_from_sun(Taxpayer, Item)
 fact solar_water_heating_certified(Taxpayer, Item)
     "the property is certified for performance by the non-profit Solar Rating Certification Corporation or a comparable entity endorsed by the government of the State in which it is installed"
     attested by :solar_rating_certification_corporation
+    otherwise absent
 fact geothermal_heat_pump_energy_star(Taxpayer, Item)
     "the equipment meets the requirements of the Energy Star program in effect at the time the expenditure for it is made"
     attested by :energy_star
+    otherwise absent
 fact battery_storage_capacity(Taxpayer, Item) = KWh: number "the capacity of the battery storage technology, in kilowatt hours"
     attested by Taxpayer
 fact fuel_cell_capacity(Taxpayer, Item) = KW: number "the capacity of the qualified fuel cell property, in kilowatts"
@@ -98,12 +100,15 @@ fact fuel_cell_capacity(Taxpayer, Item) = KW: number "the capacity of the qualif
 fact clean_energy_nonbusiness_use(Taxpayer, Item) = Share: number
     "the part of the use of the item that is for nonbusiness purposes, where some of it is not"
     attested by Taxpayer
+    otherwise absent
 fact fuel_cell_joint_occupancy_total(Taxpayer, Item, Year) = Amount
     "the dwelling unit is jointly occupied and used during the calendar year as a residence by two or more individuals: the total qualified fuel cell property expenditures all of them made with respect to it during that calendar year"
     attested by Taxpayer
+    otherwise absent
 fact limit_left_for_25D(Taxpayer, Year) = Amount
     "the limitation imposed by section 26(a) for the taxable year less the sum of the credits allowable under this subpart (other than this section)"
     attested by Taxpayer
+    otherwise absent
     defined in 25D(c), 26(a)
 fact clean_energy_carryforward_stated(Taxpayer, Year) = Amount
     "the excess carried to the taxable year under subsection (c) from a taxable year this file does not work out: one beginning before 2022, or one the record does not hold"

@@ -174,21 +174,26 @@ fact reimbursement_arrangement(Taxpayer, Employer, Arrangement, Year)
 fact requires_substantiation(Employer, Arrangement)
     "the arrangement requires the employee to substantiate the expenses it covers to the person providing the reimbursement"
     attested by Employer
+    otherwise absent
 fact substantiation_not_required(Employer, Arrangement)
     "the expenses the arrangement covers are ones for which regulations prescribed under the second sentence of section 274(d) do not require substantiation"
     attested by Employer
+    otherwise absent
     defined in 274(d)
 fact may_keep_excess(Employer, Arrangement)
     "the arrangement gives the employee the right to retain any amount in excess of the substantiated expenses it covers"
     attested by Employer
+    otherwise absent
 fact performing_arts_pay(Taxpayer, Person, Year, Employer) = Amount
     "what the employer paid the person for services in the performing arts performed as its employee during the taxable year"
     attested by Taxpayer or Employer
 fact lived_apart_62(Taxpayer, Year) "the taxpayer and his spouse lived apart at all times during the taxable year"
     attested by Taxpayer
+    otherwise absent
 fact educator_hours(Taxpayer, Person, Year) = Hours: number
     "the hours the person was a kindergarten through grade 12 teacher, instructor, counselor, principal or aide in a school (one that provides elementary or secondary education, kindergarten through grade 12, as State law determines), during a school year in the taxable year"
     attested by Taxpayer
+    otherwise absent
 fact claim_under(Taxpayer, Matter, Law)
     "the claim, or the award, is under the law named: one that table 62(e) lists; :false_claims_31, subchapter III of chapter 37 of title 31; :medicare_secondary_payer, section 1862(b)(3)(A) of the Social Security Act; :sec7623b, section 7623(b); :securities_21F, section 21F of the Securities Exchange Act of 1934; :state_false_claims, a State false claims act; :commodity_23, section 23 of the Commodity Exchange Act"
     attested by Taxpayer
@@ -197,6 +202,7 @@ fact judgment_day(Taxpayer, Matter) = Day "the day of the judgment or settlement
 fact jury_remittance_required(Taxpayer, Person, Year)
     "the person's employer required the person to remit the payment the person received for the discharge of jury duty, in exchange for the employer's paying the person compensation for the period of jury duty (former section 220(2))"
     attested by Taxpayer
+    otherwise absent
 
 # ---- what the section works out
 
