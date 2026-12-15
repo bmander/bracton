@@ -414,15 +414,33 @@ corner_shop owes slow_vans $135.00 for carriage, 2026-03-01, due 2026-04-15
     T $135.00 > 0
 ```
 
-`not` holds when nothing matches. With `where`, it holds when no match meets the conditions.
+Here `rate` is a term. With no rule concluding a rate, `not rate(S, C) = _` holds.
+With `where`, a match counts only when it meets the conditions.
 Variables that first appear inside a `not` are local to it:
 
 ```
 not w4(E, W, Earlier) = _ where Earlier < From
 ```
 
-**A fact nobody recorded is absent, not unknown.** That is right for a deduction nobody claimed.
-It is wrong for December's floor, which is not zero but missing.
+**A fact is open by default.** Suppose the courier can claim a waiver.
+
+```bracton
+fact waived(Shop, Courier)
+    attested by Courier
+```
+
+If the ledger says nothing about a waiver for this pair, both `waived(S, C)` and
+`not waived(S, C)` leave a rule undecided once S and C are known. The interview asks
+the courier. A negative answer is part of the ledger.
+
+```bracton
+event not waived(corner_shop, slow_vans) on 2026-03-31 attested by slow_vans
+```
+
+This means the same as `event waived(corner_shop, slow_vans) = no`. A contrary
+attestation opens a dispute. If the law itself presumes no waiver, instead write
+`otherwise no` under `attested by Courier`. A proof using the presumption says so.
+An attestation of a waiver then replaces that default.
 
 ## Step 9. Law not yet written: `unencoded`
 
@@ -1122,7 +1140,7 @@ So "the last day of the month after the quarter" is `month_end(add_months(quarte
 unit NAME ["gloss"] [minor PLACES] [written SIGN]
 fact NAME(Arg[: type], ...) [= Var[: type]] ["gloss"]
     attested by Party or Party
-    [otherwise EXPR]
+    [otherwise EXPR | otherwise absent]
     [defined in [DOCUMENT] PLACE, ...]
     [cites [DOCUMENT] PLACE ["WORDS"]]
 term NAME(Arg[: type], ...) [= Var[: type]] [over Arg] [otherwise EXPR] ["gloss"]
@@ -1138,6 +1156,13 @@ table LABEL ["gloss"] [otherwise unencoded | otherwise EXPR]
 types Arg: type, ...
 ```
 
+- **`otherwise absent`** on a fact says the record is complete. This suits a register
+  of claims where only recorded claims count. An omitted key has no value, so
+  `not claimed(P) = _` holds. Use this for a list or a value where there is no amount
+  to presume. The interview can still collect entries for the register, for instance
+  the birthday needed to work out an age. To presume a boolean value, write
+  `otherwise no` (also `otherwise false`)
+  or `otherwise yes`.
 - **`otherwise EXPR`** on a fact, term, or table: where a premise, an expression, or a top-level
   goal (`expect`, the interview, or `cell_or_otherwise`) evaluates it with every argument given, and
   nothing is stated or concluded for those arguments, it has this value.
@@ -1147,12 +1172,12 @@ types Arg: type, ...
   `= Var`) may take `otherwise yes` or `otherwise no`, unifying presence-only and `yes_or_no`
   predicates: `event certified(a) = no` turns off a `fact certified(P) ... otherwise yes`, and both
   `certified(P)` and `not certified(P)` respect `otherwise yes`. The value may be worked out from
-  the declaration's arguments (`otherwise $100 * Y`) but reads nothing else. For non-boolean
-  predicates, a value otherwise is not stated: `not p(...)` still holds, an aggregate does not count
-  it, and a premise with an argument left open does not find it. The proof says
-  `[nothing stated: the value otherwise]` or `[nothing concluded: the value otherwise]`. An interview
-  still asks for the fact (requiring any inputs needed by a top-level goal's rules), and a person
-  may leave an optional fact blank. On a `term`, if every concluding rule for a key is taken out of
+  the declaration's arguments (`otherwise $100 * Y`) but reads nothing else.
+  A default is available for a ground value comparison. A check for an actual entry
+  (`p(X) = _`), enumeration and aggregates still see only recorded rows. The proof says
+  `[nothing stated: the value otherwise]` or `[nothing concluded: the value otherwise]`.
+  The interview uses a ground default without asking. An answer can still be given on
+  the fact's declaration. On a `term`, if every concluding rule for a key is taken out of
   play by `disapplies`, the term resolves to its `otherwise` value (`[set aside: the value
   otherwise]`), citing the disapplying rule in the proof.
 - **A column of ranges**: `rate(Kind, from Gross) = R` makes `Gross` a column of ranges, one to a
@@ -1459,6 +1484,7 @@ taxpayer is also a trust.
 
 ```bracton
 event NAME(values) [= value] on DATE attested by who [via "how"], who [via "how"]
+event not NAME(pattern) on DATE attested by who [via "how"]
 answer JUDGMENT(values) is yes|no on DATE by person for party because "reason"
 challenge JUDGMENT(values) on DATE by party because "reason"
 expect NAME(values) = value [within value]
@@ -1466,8 +1492,16 @@ expect no NAME(values)
 expect asks JUDGMENT(values)
 expect undecided NAME(values) [because "WORDS"]
 assume STUB(values) [= value] [because "why"]
+assume not STUB(pattern) [because "why"]
 events NAME from "file.csv" [on DATE | on COLUMN] attested by who [via "how"], who [via "how"]
 ```
+
+A negative event takes the same date and attester checks as any other event.
+For a valued fact, `event not fee(ana)` attests there is no entry. A declared
+fallback still applies to a value read. For a list, `event not fee(ana, _)` says
+that all of Ana's entries have been supplied, including when there are none.
+It leaves the entries in place and says nothing about anyone else. Only the
+negative form allows `_` here. State the date and attester as in the example above.
 
 `events` turns each row of a CSV file into an event, for records too many to write out one by one:
 a monthly price index, say, or a table the Secretary publishes. The file's first row names a
@@ -1567,7 +1601,7 @@ kind or period; repeatable).
   matches anything both times, and nothing says so.
 - **A name that looks like another is warned of, not refused.** `аcme` with a Cyrillic `а` is not
   `acme`. Read the warnings.
-- **Silence is absence.** A missing fact makes `not` succeed and a sum smaller. Where silence
+- **Check which facts are open.** A negative premise needs evidence or an explicit default. Where missing law
   should be a gap, say so with `unencoded` (step 9) or `otherwise unencoded` on a table. A rule
   that copies a table with its key left open, as `wage(Y) = W when rate(Y) = W` does, is still
   silent about missing rows: look the table up by its key where it is used.

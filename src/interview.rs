@@ -16,7 +16,7 @@
 //! any answer. What is counted is followed down the rules. A premise whose open arguments are not
 //! what is counted is asked once.
 
-use crate::engine::{Context, Env, EvalErr, Ground, Model, Step, IN, UNDECIDED};
+use crate::engine::{Context, Absence, Env, EvalErr, Model, Step, IN, OUT, UNDECIDED};
 use crate::lang::*;
 use crate::values::{compare, show, Tri, Value};
 use indexmap::IndexMap;
@@ -134,7 +134,6 @@ type MemoKey = (Rc<str>, Pattern, bool);
 pub struct Interview<'m> {
     pub model: &'m mut Model,
     pub program: Rc<Program>,
-    pub denied: Vec<(Rc<str>, Pattern)>,
     rules: HashMap<Rc<str>, Vec<usize>>,
     disappliers: HashMap<Rc<str>, Vec<usize>>,
     memo: HashMap<MemoKey, Vec<Question>>,
@@ -150,8 +149,7 @@ pub struct Interview<'m> {
 }
 
 impl<'m> Interview<'m> {
-    /// `denied`: (pred, pattern) for each question answered "no" or "none".
-    pub fn new(model: &'m mut Model, denied: Vec<(Rc<str>, Pattern)>) -> Interview<'m> {
+    pub fn new(model: &'m mut Model) -> Interview<'m> {
         let program = model.program.clone();
         let mut rules: HashMap<Rc<str>, Vec<usize>> = HashMap::new();
         let mut disappliers: HashMap<Rc<str>, Vec<usize>> = HashMap::new();
@@ -165,7 +163,7 @@ impl<'m> Interview<'m> {
                 disappliers.entry(r.key.pred.clone()).or_default().push(i);
             }
         }
-        Interview { model, program, denied, rules, disappliers, memo: HashMap::new(), why: IndexMap::new(),
+        Interview { model, program, rules, disappliers, memo: HashMap::new(), why: IndexMap::new(),
                     chain: IndexMap::new(), sums: HashMap::new(), walking: vec![], reached: IndexMap::new() }
     }
 
@@ -214,6 +212,15 @@ impl<'m> Interview<'m> {
         !self.could(&pred.into(), &args.to_vec(), q, &mut memo, 0)
     }
 
+    // An undecided derivation that depends on an unanswered fact cannot
+    // establish that the goal is reachable without answering it. Walk the
+    // rule instead, trying the other possible answers.
+    fn established(&self, inst: usize) -> bool {
+        let i = &self.model.insts[inst];
+        matches!(i.final_, Some(IN) | Some(UNDECIDED))
+            && !i.issues.iter().any(|issue| issue.kind == "missing")
+    }
+
     /// Whether pred(pattern) could still hold, `without` left blank and the rest of what is open
     /// answered as it would best be: so already, a fact that could be stated, or a rule for it whose
     /// premises could all hold.
@@ -233,7 +240,7 @@ impl<'m> Interview<'m> {
             value: Expr::Wild,
         };
         let so = matches!(self.model.lookup(&atom, &Env::default()), Ok(hits)
-            if hits.iter().any(|(i, _)| matches!(self.model.insts[*i].final_, Some(IN) | Some(UNDECIDED))));
+            if hits.iter().any(|(i, _)| self.established(*i)));
         let otherwise = (depth > 0 || !self.rules.contains_key(pred))
             && self.program.otherwise_expr(pred).is_some()
             && pattern.iter().all(|v| v.is_some());
@@ -255,7 +262,7 @@ impl<'m> Interview<'m> {
     /// question left blank.
     fn open(&self, pred: &Rc<str>, pattern: &Pattern, without: &Question) -> bool {
         !self.model.without.predicates.contains(pred) && self.asked_of_person(pred)
-            && !self.denied.iter().any(|(p, d)| p == pred && covers(d, pattern))
+            && self.model.denial(pred, pattern).is_none()
             && !(&without.pred == pred && covers(&without.pattern, pattern))
     }
 
@@ -275,14 +282,14 @@ impl<'m> Interview<'m> {
                     return self.could_walk(rule, i + 1, env, without, memo, depth);
                 };
                 let pattern = self.pattern(&lit.args, &env);
-                let mut inner = Interview::new(self.model.child(Rc::new(context)), self.denied.clone());
+                let mut inner = Interview::new(self.model.child(Rc::new(context)));
                 inner.could(&lit.pred, &pattern, without, &mut HashMap::new(), depth + 1)
                     && self.could_walk(rule, i + 1, env, without, memo, depth)
             }
             Premise::Atom(lit) => {
                 if let Ok(hits) = self.model.lookup(lit, &env) {
                     let open: Vec<Env> = hits.into_iter()
-                        .filter(|(inst, _)| matches!(self.model.insts[*inst].final_, Some(IN) | Some(UNDECIDED)))
+                        .filter(|(inst, _)| self.established(*inst))
                         .take(BRANCHES).map(|(_, e)| e).collect();
                     for nxt in open {
                         if self.could_walk(rule, i + 1, nxt, without, memo, depth) {
@@ -295,29 +302,16 @@ impl<'m> Interview<'m> {
                 self.could(&lit.pred, &pattern, without, memo, depth + 1)
                     && self.could_walk(rule, i + 1, env, without, memo, depth)
             }
-            Premise::Not(atom, where_) => {
-                if let Ok(hits) = self.model.lookup(atom, &env) {
-                    let mut found_hit = false;
-                    for (inst, nxt) in hits {
-                        found_hit = true;
-                        if self.model.insts[inst].final_ == Some(IN)
-                            && matches!(self.model.verdicts(where_, &nxt), Ok(v) if !v.contains(&Tri::False)) {
-                            return false; // it is so: the rule cannot hold
+            Premise::Not(atom, _) => {
+                match self.model.negative_status(&body[i], &env) {
+                    Ok(OUT) => return false,
+                    Ok(UNDECIDED) if atom.pred == without.pred => {
+                        let pattern = self.pattern(&atom.args, &env);
+                        if covers(&without.pattern, &pattern) {
+                            return false;
                         }
                     }
-                    if !found_hit && matches!(atom.value, Expr::Implicit) {
-                        if let Ok(Some(def)) = self.model.by_default(atom, &Step::new(env.clone())) {
-                            if matches!(def.premises.last(), Some(Ground::Otherwise { .. }))
-                                && matches!(self.model.verdicts(where_, &def.env), Ok(v) if !v.contains(&Tri::False)) {
-                                let pattern = self.pattern(&atom.args, &env);
-                                let could_deny = (self.program.facts.contains_key(&atom.pred) || self.is_stub(&atom.pred))
-                                    && self.open(&atom.pred, &pattern, without);
-                                if !could_deny {
-                                    return false;
-                                }
-                            }
-                        }
-                    }
+                    _ => {}
                 }
                 self.could_walk(rule, i + 1, env, without, memo, depth)
             }
@@ -448,7 +442,14 @@ impl<'m> Interview<'m> {
         if self.model.without.predicates.contains(pred) || !self.asked_of_person(pred) {
             return Ok(vec![]); // as the record has it
         }
-        if self.denied.iter().any(|(p, d)| p == pred && covers(d, pattern)) {
+        // A party left open by the rule cannot attest that nobody else
+        // has an entry. Wait until a competent party is known.
+        if let Some(d) = self.program.facts.get(pred) {
+            if !d.attesters.iter().any(|who| d.atom.args.iter().zip(pattern).any(|(a, v)| a == who && v.is_some())) {
+                return Ok(vec![]);
+            }
+        }
+        if self.model.denial(pred, pattern).is_some() {
             return Ok(vec![]); // none, or no more
         }
         let atom = Atom {
@@ -461,6 +462,9 @@ impl<'m> Interview<'m> {
             if every && pattern.iter().any(|v| v.is_none()) {
                 return Ok(vec![Question { pred: pred.clone(), pattern: pattern.clone(), more: true }]);
             }
+            return Ok(vec![]);
+        }
+        if matches!(self.model.absence(pred, pattern)?, Absence::Default(_)) {
             return Ok(vec![]);
         }
         Ok(vec![Question { pred: pred.clone(), pattern: pattern.clone(), more: false }])
@@ -553,7 +557,7 @@ impl<'m> Interview<'m> {
                 let Ok(context) = Context::resolve(&lit.pred, scope, |e| self.model.eval(e, &mut step)) else {
                     return Ok(());
                 };
-                let mut inner = Interview::new(self.model.child(Rc::new(context)), self.denied.clone());
+                let mut inner = Interview::new(self.model.child(Rc::new(context)));
                 let asked = inner.needs(lit, &env, &HashSet::new(), counted, false)?;
                 if self.ask(asked, found, rule, i, &env) {
                     return Ok(());
@@ -600,7 +604,7 @@ impl<'m> Interview<'m> {
                 }
                 Ok(())
             }
-            Premise::Not(atom, where_) => {
+            Premise::Not(atom, _) => {
                 for expr in atom.args.iter().chain([&atom.value]) {
                     for (inner, aggregated) in reads(expr) {
                         let asked = self.needs(&inner, &env, visiting, counted, aggregated)?;
@@ -610,30 +614,13 @@ impl<'m> Interview<'m> {
                     }
                 }
                 let pattern = self.pattern(&atom.args, &env);
-                let asked = self.need(&atom.pred, pattern, visiting, false)?;
-                if self.ask(asked, found, rule, i, &env) {
+                let status = self.model.negative_status(&body[i], &env);
+                // One nonmatching member does not establish that the whole list
+                // has no match. Ask for more until the list is closed.
+                let every = matches!(status, Ok(UNDECIDED)) && pattern.iter().any(Option::is_none);
+                let asked = self.need(&atom.pred, pattern, visiting, every)?;
+                if self.ask(asked, found, rule, i, &env) || !matches!(status, Ok(IN)) {
                     return Ok(());
-                }
-                if let Ok(hits) = self.model.lookup(atom, &env) {
-                    let mut found_hit = false;
-                    for (inst, nxt) in hits {
-                        found_hit = true;
-                        if self.model.insts[inst].final_ == Some(IN) {
-                            match self.model.verdicts(where_, &nxt) {
-                                Ok(v) if !v.contains(&Tri::False) => return Ok(()), // it is so: the rule cannot hold
-                                Ok(_) => {}
-                                Err(_) => break,
-                            }
-                        }
-                    }
-                    if !found_hit && matches!(atom.value, Expr::Implicit) {
-                        if let Ok(Some(def)) = self.model.by_default(atom, &Step::new(env.clone())) {
-                            if matches!(def.premises.last(), Some(Ground::Otherwise { .. }))
-                                && matches!(self.model.verdicts(where_, &def.env), Ok(v) if !v.contains(&Tri::False)) {
-                                return Ok(());
-                            }
-                        }
-                    }
                 }
                 self.walk(rule, i + 1, env, found, visiting, counted)
             }

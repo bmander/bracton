@@ -63,7 +63,7 @@ pub fn show_key(pred: &str, args: &[Value], value: Option<&Value>) -> String {
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Issue {
-    pub kind: &'static str, // judgment | disputed | conflict | inconsistent | gap | error
+    pub kind: &'static str, // judgment | disputed | conflict | inconsistent | gap | missing | error
     pub pred: Rc<str>,
     pub args: Vec<Value>,
     pub text: String,
@@ -75,21 +75,34 @@ impl Issue {
     }
 }
 
+/// Why a negative premise can (or cannot yet) be established.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Absence {
+    Open,
+    Closed,
+    Denied(usize), // program.denials
+    Stated(InstId), // a different value, including an explicit "no"
+    Default(Value),
+    Derived, // no matching conclusion, or a predicate suspended in this scope
+}
+
 /// What a step of a proof rests on.
 #[derive(Clone, Debug)]
 pub enum Ground {
     Read(InstId),
     /// Instance numbers inside this ground belong to the corresponding child model.
     Scoped { context: Rc<Context>, premises: Vec<Ground> },
-    Absent { pred: Rc<str>, pattern: Vec<Option<Value>>, where_: String },
+    Absent { pred: Rc<str>, pattern: Vec<Option<Value>>, where_: String, basis: Absence },
     Decision { pred: Rc<str>, args: Args, wanted: bool, answer: Option<usize> },
     Test(String),
+    Unstated { pred: Rc<str>, args: Args },
     /// A table with no row for the key, where its law is not encoded.
     Missing { pred: Rc<str>, args: Args },
     /// Nothing stated or concluded for the key: the value its declaration takes otherwise.
     Otherwise { pred: Rc<str>, args: Args, value: Value },
     /// An aggregate; for a marginal one, each part of the amount and the tax on it, in words.
-    Total { pred: Rc<str>, insts: Vec<InstId>, value: Option<Value>, kind: &'static str, parts: Vec<String> },
+    Total { pred: Rc<str>, insts: Vec<InstId>, value: Option<Value>, kind: &'static str, parts: Vec<String>,
+            completion: Option<usize> },
 }
 
 /// One rule (or one attested event) speaking about one key.
@@ -153,7 +166,7 @@ impl fmt::Display for Violation {
 pub fn reads(premises: &[Ground]) -> Vec<InstId> {
     let mut out: Vec<InstId> = vec![];
     for p in premises {
-        if let Ground::Read(i) = p {
+        if let Ground::Read(i) | Ground::Absent { basis: Absence::Stated(i), .. } = p {
             if !out.contains(i) {
                 out.push(*i);
             }
@@ -222,6 +235,11 @@ impl Step {
     pub fn new(env: Env) -> Step {
         Step { env, premises: vec![], issues: Issues::new() }
     }
+}
+
+fn missing_fact(pred: &str, pattern: &[Option<Value>]) -> Rc<Issue> {
+    let args: Vec<_> = pattern.iter().map(|a| a.clone().unwrap_or(Value::Any)).collect();
+    Issue::new("missing", pred, &args, format!("not stated: {}", show_key(pred, &args, None)))
 }
 
 pub fn gap(pred: &str, args: &[Value], gloss: &str) -> Rc<Issue> {
@@ -465,6 +483,7 @@ pub struct Model {
     time: Option<Time>,           // for a group of them: what is still to do at that time
     given: HashMap<Rc<str>, Vec<usize>>, // a term worked out for the arguments given: its rules
     worked_given: HashSet<(Rc<str>, Args)>,
+    denials: HashMap<Rc<str>, Vec<usize>>,
     pub answers: IndexMap<Key, usize>,
     settled: HashSet<Key>,
     pub contested: IndexMap<Key, Vec<usize>>,
@@ -491,9 +510,10 @@ impl Model {
             program, as_of, suppose, asked: BTreeSet::new(), tables: IndexMap::new(), insts: vec![],
             indexes: HashMap::new(), now: HashMap::new(), time: None, given: HashMap::new(),
             worked_given: HashSet::new(),
-            answers: IndexMap::new(), settled: HashSet::new(), contested: IndexMap::new(),
+            denials: HashMap::new(), answers: IndexMap::new(), settled: HashSet::new(), contested: IndexMap::new(),
             forced: HashMap::new(), violations: vec![], straddles: HashMap::new(),
         };
+        m.accept_denials();
         m.accept_answers();
         m.accept_challenges();
         // Premises a contradiction finds all so are each undecided, and so is all that rests on
@@ -556,6 +576,58 @@ impl Model {
         None
     }
 
+    fn competent(&mut self, e: &Event, decl: &Decl, args: &[Value]) -> bool {
+        let competent: Vec<Option<Value>> = {
+            let mut out: Vec<Option<Value>> = vec![];
+            for p in &decl.attesters {
+                let who = Model::resolve_party(p, decl, args);
+                if !out.contains(&who) {
+                    out.push(who);
+                }
+            }
+            out
+        };
+        if !e.attested.iter().any(|(who, _)| competent.contains(&Some(who.clone()))) {
+            let names: Vec<String> = e.attested.iter().map(|(w, _)| w.to_string()).collect();
+            let mut only: Vec<String> = competent.iter()
+                .map(|c| c.as_ref().map(show).unwrap_or_else(|| "None".into())).collect();
+            only.sort();
+            self.warnings.push(Said::new(&e.where_, format!("{} ignored: {} cannot attest it, only {}",
+                show_key(&e.atom.pred, args, None), names.join(", "), only.join(" or "))));
+            return false;
+        }
+        true
+    }
+
+    fn accept_denials(&mut self) {
+        let program = self.program.clone();
+        for (id, e) in program.denials.iter().enumerate() {
+            let pred = &e.atom.pred;
+            if self.without.predicates.contains(pred) {
+                continue;
+            }
+            if let Some(on) = e.on {
+                let args: Args = e.atom.args.iter().map(|a| a.lit_value().unwrap().clone()).collect();
+                if !self.in_time(on) || !self.competent(e, &program.facts[pred], &args) {
+                    continue;
+                }
+            }
+            self.denials.entry(pred.clone()).or_default().push(id);
+        }
+    }
+
+    /// A denial with an open argument closes only the matching list. Its stated
+    /// members remain in the ledger and take precedence over "no more".
+    pub fn denial(&self, pred: &str, pattern: &[Option<Value>]) -> Option<usize> {
+        self.denials.get(pred)?.iter().copied().find(|&id| {
+            let args = &self.program.denials[id].atom.args;
+            args.len() == pattern.len() && args.iter().zip(pattern).all(|(a, p)| {
+                let v = a.lit_value().unwrap();
+                v.is_any() || Some(v) == p.as_ref()
+            })
+        })
+    }
+
     fn accept_events(&mut self) -> IndexMap<(Rc<str>, Args, Value), Rc<Event>> {
         let program = self.program.clone();
         let mut merged: IndexMap<(Rc<str>, Args, Value), Rc<Event>> = IndexMap::new();
@@ -570,23 +642,7 @@ impl Model {
                 self.warnings.push(Said::new(&e.where_, format!("{} takes yes or no; ignored", e.atom.pred)));
                 continue;
             }
-            let competent: Vec<Option<Value>> = {
-                let mut out: Vec<Option<Value>> = vec![];
-                for p in &decl.attesters {
-                    let who = Model::resolve_party(p, decl, &args);
-                    if !out.contains(&who) {
-                        out.push(who);
-                    }
-                }
-                out
-            };
-            if !e.attested.iter().any(|(who, _)| competent.contains(&Some(who.clone()))) {
-                let names: Vec<String> = e.attested.iter().map(|(w, _)| w.to_string()).collect();
-                let mut only: Vec<String> = competent.iter()
-                    .map(|c| c.as_ref().map(show).unwrap_or_else(|| "None".into())).collect();
-                only.sort();
-                self.warnings.push(Said::new(&e.where_, format!("{} ignored: {} cannot attest it, only {}",
-                    show_key(&e.atom.pred, &args, None), names.join(", "), only.join(" or "))));
+            if !self.competent(e, decl, &args) {
                 continue;
             }
             let key = (e.atom.pred.clone(), args, value);
@@ -1026,6 +1082,16 @@ impl Model {
             instances.push(inst);
             return Some(Cell { instances, holding: vec![inst] });
         }
+        let pattern: Vec<_> = args.iter().cloned().map(Some).collect();
+        if matches!(self.absence(pred, &pattern), Ok(Absence::Open)) {
+            let issue = missing_fact(pred, &pattern);
+            let id = self.new_instance(Instance {
+                pred: pred.into(), args: args.into(), value: Some(Value::Unknown), rule: None, status: UNDECIDED,
+                premises: vec![], reason: issue.text.clone(), issues: [issue].into(), env: Env::default(),
+                due: None, event: None, defeated_by: None, final_: Some(UNDECIDED), given: false,
+            });
+            return Some(Cell { instances: vec![id], holding: vec![id] });
+        }
         cell
     }
 
@@ -1343,6 +1409,17 @@ impl Model {
                 if let Some(default) = self.by_default(&resolved, &step)? {
                     return self.match_body(body, i + 1, default, f);
                 }
+                if self.program.facts.contains_key(&resolved.pred) {
+                    let pattern = self.pattern(&resolved, &step.env)?;
+                    if let Some(args) = pattern.iter().cloned().collect::<Option<Args>>() {
+                        if self.unstated(&resolved.pred, &args, &mut step)? {
+                            if let Expr::Var(n) = &resolved.value {
+                                step.env.setdefault(n, Value::Unknown);
+                            }
+                            return self.match_body(body, i + 1, step, f);
+                        }
+                    }
+                }
                 if let Some(missing) = self.missing_row(&resolved, &mut step)? {
                     return self.match_body(body, i + 1, missing, f);
                 }
@@ -1421,6 +1498,15 @@ impl Model {
         }
     }
 
+    /// Use the same test for the interview walk and its view of which premises hold.
+    pub(crate) fn negative_status(&mut self, lit: &Premise, env: &Env) -> EResult<Status> {
+        debug_assert!(matches!(lit, Premise::Not(..)));
+        let mut step = Step::new(env.clone());
+        let mut failure = None;
+        self.test(lit, &mut step, &mut failure)?;
+        Ok(if failure.is_some() { OUT } else if step.issues.is_empty() { IN } else { UNDECIDED })
+    }
+
     /// A premise other than an atom, tried in the step: failure says why it does not hold.
     fn test(&mut self, lit: &Premise, step: &mut Step, failure: &mut Option<String>) -> EResult<()> {
         match lit {
@@ -1477,15 +1563,11 @@ impl Model {
                         hits.push((inst, verdicts.contains(&Tri::Unknown)));
                     }
                 }
-                let mut pattern = vec![];
-                for a in &resolved.args {
-                    let open = a.is_wild() || matches!(a, Expr::Var(n) if !step.env.contains(n));
-                    pattern.push(if open { None } else { Some(self.eval(a, step)?) });
-                }
+                let pattern = self.pattern(&resolved, &step.env)?;
                 let sure: Vec<InstId> = hits.iter()
                     .filter(|(i, unsure)| self.insts[*i].final_ == Some(IN) && !unsure).map(|(i, _)| *i).collect();
                 let gap = if hits.is_empty() { self.missing_row(&resolved, step)? } else { None };
-                let default_yes = if hits.is_empty() && gap.is_none() && matches!(resolved.value, Expr::Implicit) {
+                let default_yes = if hits.is_empty() && gap.is_none() && !resolved.value.is_wild() {
                     if let Some(def) = self.by_default(&resolved, step)? {
                         match def.premises.last() {
                             Some(Ground::Otherwise { pred, args, value })
@@ -1515,7 +1597,15 @@ impl Model {
                     }
                     let lookup = step.env.lookup();
                     let text = where_.iter().map(|w| show_expr(w, &lookup)).collect::<Vec<_>>().join(" and ");
-                    step.premises.push(Ground::Absent { pred: resolved.pred.clone(), pattern, where_: text });
+                    let basis = self.absence(&resolved.pred, &pattern)?;
+                    match basis {
+                        Absence::Open => {
+                            step.issues.insert(missing_fact(&resolved.pred, &pattern));
+                        }
+                        Absence::Stated(id) => step.issues.extend(self.insts[id].issues.iter().cloned()),
+                        _ => {}
+                    }
+                    step.premises.push(Ground::Absent { pred: resolved.pred.clone(), pattern, where_: text, basis });
                 }
             }
             Premise::Cond(Expr::Cmp(op, left, right)) => {
@@ -1536,6 +1626,40 @@ impl Model {
             Premise::Cond(_) | Premise::Atom(_) | Premise::Scoped(..) => unreachable!(),
         }
         Ok(())
+    }
+
+    /// The reason no matching row was found. A different value settles a
+    /// single key, never an entire list. Defaults do not enumerate keys.
+    pub fn absence(&mut self, pred: &str, pattern: &[Option<Value>]) -> EResult<Absence> {
+        let Some(decl) = self.program.facts.get(pred)
+            .or_else(|| self.program.terms.get(pred).filter(|d| d.stub)) else {
+            return Ok(Absence::Derived);
+        };
+        if let Some(args) = pattern.iter().cloned().collect::<Option<Vec<_>>>() {
+            if let Some(&id) = self.tables.get(pred).and_then(|t| t.get(&*args)).and_then(|c| c.holding.first()) {
+                return Ok(Absence::Stated(id));
+            }
+            if decl.otherwise.is_some() {
+                return Ok(Absence::Default(self.otherwise_of(pred, &args)?.unwrap()));
+            }
+        }
+        if self.without.predicates.contains(pred) {
+            return Ok(Absence::Derived);
+        }
+        if let Some(id) = self.denial(pred, pattern) {
+            return Ok(Absence::Denied(id));
+        }
+        Ok(if decl.closed { Absence::Closed } else { Absence::Open })
+    }
+
+    pub(crate) fn pattern(&mut self, atom: &Atom, env: &Env) -> EResult<Vec<Option<Value>>> {
+        atom.args.iter().map(|a| {
+            if a.is_wild() || matches!(a, Expr::Var(n) if !env.contains(n)) {
+                Ok(None)
+            } else {
+                self.eval_in(a, env).map(Some)
+            }
+        }).collect()
     }
 
     /// The cells that could match: all of them, or fewer where a party, name or date is known.
@@ -1984,6 +2108,18 @@ impl Model {
         Ok(Some(nxt))
     }
 
+    fn unstated(&mut self, pred: &Rc<str>, args: &[Value], step: &mut Step) -> EResult<bool> {
+        if self.program.facts.contains_key(pred) && !args.iter().any(|a| a.is_unknown() || a.is_any()) {
+            let pattern: Vec<_> = args.iter().cloned().map(Some).collect();
+            if self.absence(pred, &pattern)? == Absence::Open {
+                step.issues.insert(missing_fact(pred, &pattern));
+                step.premises.push(Ground::Unstated { pred: pred.clone(), args: args.into() });
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// Where a table whose law is not encoded beyond its rows has none for the key: a gap.
     fn missing_row(&mut self, atom: &Atom, step: &mut Step) -> EResult<Option<Step>> {
         let Some(gloss) = self.program.gap_tables.get(&atom.pred).cloned() else { return Ok(None) };
@@ -2108,6 +2244,9 @@ impl Model {
             step.premises.push(Ground::Otherwise { pred: pred.clone(), args: values.into(), value: v.clone() });
             return Ok(v);
         }
+        if self.unstated(pred, &values, step)? {
+            return Ok(Value::Unknown);
+        }
         if let Some(gloss) = self.program.gap_tables.get(pred).cloned() {
             step.issues.insert(gap(pred, &values, &gloss));
             step.premises.push(Ground::Missing { pred: pred.clone(), args: values.into() });
@@ -2163,6 +2302,16 @@ impl Model {
         Ok(out)
     }
 
+    /// Aggregates count recorded rows. Keep any attestation that the rows
+    /// are complete as evidence alongside the individual entries.
+    pub(crate) fn completion(&mut self, atom: &Atom, env: &Env) -> EResult<Option<usize>> {
+        if !self.denials.contains_key(&atom.pred) {
+            return Ok(None);
+        }
+        let pattern = self.pattern(atom, env)?;
+        Ok(self.denial(&atom.pred, &pattern))
+    }
+
     fn sum(&mut self, e: &Agg, step: &mut Step) -> EResult<Value> {
         let at = match &e.at {
             Some(x) => Some(self.eval(x, step)?),
@@ -2200,7 +2349,7 @@ impl Model {
             }
         };
         step.premises.push(Ground::Total { pred: e.atom.pred.clone(), insts, value: total.as_ref().ok().cloned(),
-            kind: e.kind, parts });
+            kind: e.kind, parts, completion: self.completion(&e.atom, &step.env)? });
         total
     }
 
@@ -2208,6 +2357,17 @@ impl Model {
 
     fn settle(&mut self, pred: &str, args: &Args, instances: Vec<InstId>) -> Cell {
         let cell = self.decide(pred, args, instances);
+        // An exact denial disputes a stated value. A list closure never disputes
+        // the members already reported.
+        if self.denials.get(pred).is_some_and(|ids| ids.iter().any(|&id| {
+            self.program.denials[id].atom.args.iter().map(|a| a.lit_value().unwrap()).eq(args.iter())
+        })) {
+            let issue = Issue::new("disputed", pred, args, format!("{}: both stated and denied", show_key(pred, args, None)));
+            for &i in &cell.holding {
+                self.insts[i].final_ = Some(UNDECIDED);
+                self.insts[i].issues.insert(issue.clone());
+            }
+        }
         if let Some(forced) = self.forced.get(&key_of(pred, args)).cloned() {
             if !forced.is_empty() {
                 for &i in &cell.holding {
@@ -2335,7 +2495,8 @@ impl Model {
                 continue;
             }
             self.match_body(&c.body, 0, Step::default(), &mut |m, step, failed| {
-                if failed.is_some() {
+                // An unanswered question is not evidence for a contradiction.
+                if failed.is_some() || step.issues.iter().any(|i| i.kind == "missing") {
                     return Ok(false);
                 }
                 let mut names: Vec<Rc<str>> = step.env.names().cloned().collect();

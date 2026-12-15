@@ -588,8 +588,8 @@ fn newer_a_term_worked_out_for_what_it_is_given() {
             verify_winner(&mut m, pred, &[s("a"), int(2024)]);
         }
         assert_eq!(shown(value(&mut m, "factor", &[int(2020), int(2024)])), "11/10");
-        // no index for 2029: no factor, so nothing adjusted
-        assert_eq!(value(&mut m, "adjusted", &[s("a"), int(2030)]), Holds::Nothing);
+        // The missing index for 2029 leaves the adjustment open.
+        assert_eq!(value(&mut m, "adjusted", &[s("a"), int(2030)]), Holds::Undecided);
         f.refuses(&rules.replace("factor(2020, Y) = F", "factor(_, Y) = F"), "read with all of them");
         f.refuses(&rules.replace("A * factor(2020, Y)", "A * factor(_, Y)"), "with all its arguments");
         // a rule that leaves its conclusion open, which nothing reads, is a mistake, as ever
@@ -930,7 +930,7 @@ fn contradictions_not_asked() {
         let rules = format!("{}rule estate-tax \"a tax on an estate\"\n    estate_tax(T)\n    when\n        estate(T)\n", KINDS);
         let asked = |events: &str| -> Vec<String> {
             let mut m = f.model(&rules, events, None);
-            Interview::new(&mut m, vec![]).questions("estate_tax", &[Some(s("ana"))]).iter().map(|q| q.pred.to_string()).collect()
+            Interview::new(&mut m).questions("estate_tax", &[Some(s("ana"))]).iter().map(|q| q.pred.to_string()).collect()
         };
         assert_eq!(asked(""), ["estate"]);
         assert!(asked(&kinds_events("ana", &["individual"])).is_empty());

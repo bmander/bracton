@@ -32,6 +32,11 @@ pub fn describe_event(e: &Event) -> String {
     format!("attested by {}, {}", who.join(", "), e.on.map(|d| d.to_string()).unwrap_or_else(|| "None".into()))
 }
 
+pub(crate) fn describe_denial(e: &Event) -> String {
+    let args: Vec<_> = e.atom.args.iter().map(|a| a.lit_value().unwrap().clone()).collect();
+    format!("not {}    [{}]", show_key(&e.atom.pred, &args, None), describe_event(e))
+}
+
 pub fn describe_answer(model: &Model, pred: &str, args: &[Value], answer: Option<usize>) -> String {
     let Some(a) = answer else {
         let (got, _) = model.answer_to(pred, args);
@@ -203,12 +208,29 @@ impl Renderer<'_> {
                 let text = format!("{}{}?  {}", pad, show_key(pred, args, None), describe_answer(self.model, pred, args, *answer));
                 self.say(text, None);
             }
-            Ground::Absent { pred, pattern, where_ } => {
+            Ground::Absent { pred, pattern, where_, basis } => {
+                if let Absence::Denied(id) = basis {
+                    self.say(format!("{}{}", pad, describe_denial(&self.model.program.denials[*id])), None);
+                    return;
+                }
+                if let Absence::Stated(id) = basis {
+                    self.node(*id, depth);
+                    return;
+                }
+                let why = match basis {
+                    Absence::Open => "    [not stated: undecided]".into(),
+                    Absence::Closed => "    [otherwise absent]".into(),
+                    Absence::Default(v) => format!("    [nothing stated: the value otherwise is {}]", show(v)),
+                    _ => String::new(),
+                };
                 let args: Vec<String> = pattern.iter().map(|a| a.as_ref().map(show).unwrap_or_else(|| "_".into())).collect();
-                self.say(format!("{}no {}({}){}", pad, pred, args.join(", "),
+                self.say(format!("{}no {}({}){}{why}", pad, pred, args.join(", "),
                     if where_.is_empty() { String::new() } else { format!(" where {}", where_) }), None);
             }
             Ground::Test(text) => self.say(format!("{}{}", pad, text), None),
+            Ground::Unstated { pred, args } => {
+                self.say(format!("{}{}    [not stated: undecided]", pad, show_key(pred, args, None)), None)
+            }
             Ground::Missing { pred, args } => {
                 self.say(format!("{}no row for {}: not encoded", pad, show_key(pred, args, None)), None)
             }
@@ -217,7 +239,10 @@ impl Renderer<'_> {
                 self.say(format!("{}{}    [nothing {}: the value otherwise]", pad, show_key(pred, args, Some(value)),
                     nothing), None)
             }
-            Ground::Total { pred, insts, kind, parts, .. } => {
+            Ground::Total { pred, insts, kind, parts, completion, .. } => {
+                if let Some(id) = completion {
+                    self.say(format!("{}{}", pad, describe_denial(&self.model.program.denials[*id])), None);
+                }
                 if insts.is_empty() {
                     let what = if *kind == "sum" { "add up".to_string() } else { format!("take the {} of", kind) };
                     self.say(format!("{}no {} to {}", pad, pred, what), None);
@@ -320,9 +345,19 @@ pub fn decisions_in(model: &mut Model, inst: InstId) -> Vec<Decided> {
 }
 
 pub fn facts_in(model: &Model, inst: InstId) -> Vec<InstId> {
-    let mut out = vec![];
+    evidence_in(model, inst).facts
+}
+
+#[derive(Default)]
+pub(crate) struct AuditEvidence {
+    pub facts: Vec<InstId>,
+    pub absences: std::collections::BTreeSet<String>,
+}
+
+pub(crate) fn evidence_in(model: &Model, inst: InstId) -> AuditEvidence {
+    let mut out = AuditEvidence::default();
     let mut seen = HashSet::new();
-    fn visit(root: &Model, model: &Model, inst: InstId, out: &mut Vec<InstId>, seen: &mut HashSet<InstId>) {
+    fn visit(root: &Model, model: &Model, inst: InstId, out: &mut AuditEvidence, seen: &mut HashSet<InstId>) {
         if !seen.insert(inst) {
             return;
         }
@@ -331,34 +366,42 @@ pub fn facts_in(model: &Model, inst: InstId) -> Vec<InstId> {
             // Instance numbers are local. Report the actual ledger entry in the caller's
             // numbering, even when it was read only inside two or more nested scopes.
             if std::ptr::eq(root, model) {
-                if !out.contains(&inst) {
-                    out.push(inst);
+                if !out.facts.contains(&inst) {
+                    out.facts.push(inst);
                 }
             } else if let Some(cell) = root.cells(&i.pred).and_then(|t| t.get(&i.args)) {
                 for &id in &cell.instances {
-                    if root.inst(id).value == i.value && !out.contains(&id) {
-                        out.push(id);
+                    if root.inst(id).value == i.value && !out.facts.contains(&id) {
+                        out.facts.push(id);
                     }
                 }
             }
         }
-        for p in &i.premises {
+        grounds(root, model, &i.premises, out, seen);
+    }
+    fn grounds(root: &Model, model: &Model, premises: &[Ground], out: &mut AuditEvidence, seen: &mut HashSet<InstId>) {
+        for p in premises {
             match p {
                 Ground::Scoped { context, premises } => {
-                    let child = &model.children[context];
-                    let mut local = HashSet::new();
-                    for j in reads(premises) {
-                        visit(root, child, j, out, &mut local);
-                    }
+                    grounds(root, &model.children[context], premises, out, &mut HashSet::new());
                 }
-                Ground::Read(j) => visit(root, model, *j, out, seen),
-                Ground::Total { insts, .. } => {
-                    for j in insts {
-                        visit(root, model, *j, out, seen);
-                    }
+                Ground::Otherwise { pred, args, value } => {
+                    out.absences.insert(format!("{}    [otherwise]", show_key(pred, args, Some(value))));
+                }
+                Ground::Absent { basis: Absence::Denied(id), .. }
+                | Ground::Total { completion: Some(id), .. } => {
+                    out.absences.insert(describe_denial(&model.program.denials[*id]));
+                }
+                Ground::Absent { pred, pattern, basis: basis @ (Absence::Default(_) | Absence::Closed), .. } => {
+                    let args: Vec<_> = pattern.iter().map(|v| v.clone().unwrap_or(Value::Any)).collect();
+                    let value = if let Absence::Default(v) = basis { show(v) } else { "absent".into() };
+                    out.absences.insert(format!("{}    [otherwise {}]", show_key(pred, &args, None), value));
                 }
                 _ => {}
             }
+        }
+        for j in reads(premises) {
+            visit(root, model, j, out, seen);
         }
     }
     visit(model, model, inst, &mut out, &mut seen);
@@ -432,6 +475,7 @@ fn ground_name(g: &Ground) -> &'static str {
         Ground::Absent { .. } => "Absent",
         Ground::Decision { .. } => "Decision",
         Ground::Test(_) => "Test",
+        Ground::Unstated { .. } => "Unstated",
         Ground::Missing { .. } => "Missing",
         Ground::Otherwise { .. } => "Otherwise",
         Ground::Total { .. } => "Total",
@@ -524,7 +568,11 @@ impl Verifier<'_> {
                     Some(x) => Some(self.value_of(c, x, direct)?),
                     None => None,
                 };
-                let Ground::Total { insts, .. } = self.take(c, "Total")? else { unreachable!() };
+                let Ground::Total { insts, completion, .. } = self.take(c, "Total")? else { unreachable!() };
+                let known = Env(c.env.0.iter().filter(|(n, _)| c.bound.contains(n)).cloned().collect());
+                if completion != self.model.completion(&s.atom, &known)? {
+                    return Err(VErr::Bad(format!("{}: wrong attestation for {}", c.shown, s.atom.pred)));
+                }
                 let mut keys = vec![];
                 let mut patterns = s.atom.args.clone();
                 patterns.push(s.atom.value.clone());
@@ -827,10 +875,20 @@ impl Verifier<'_> {
                 }
                 Premise::Not(atom, where_) => {
                     let resolved = self.resolve_atom_exprs(&mut c, atom)?;
-                    self.take(&mut c, "Absent")?;
+                    let Ground::Absent { pred, pattern, where_: text, basis } = self.take(&mut c, "Absent")?
+                        else { unreachable!() };
                     let mut patterns = resolved.args.clone();
                     patterns.push(resolved.value.clone());
                     let known = Env(c.env.0.iter().filter(|(n, _)| c.bound.contains(n)).cloned().collect());
+                    let expected = self.model.pattern(&resolved, &known)?;
+                    let conditions = where_.iter().map(|w| show_expr(w, &known.lookup())).collect::<Vec<_>>().join(" and ");
+                    if pred != resolved.pred || pattern != expected || text != conditions || basis == Absence::Open
+                        || basis != self.model.absence(&pred, &pattern)? {
+                        return Err(VErr::Bad(format!("{}: absence of {} is not established", shown, resolved.pred)));
+                    }
+                    if let Absence::Stated(id) = basis {
+                        self.step(id)?;
+                    }
                     for (args, holding) in self.model.candidates(&resolved.pred, &resolved.args, &known) {
                         for h in holding {
                             let mut values: Vec<Value> = args.to_vec();
@@ -842,7 +900,7 @@ impl Verifier<'_> {
                             }
                         }
                     }
-                    if matches!(resolved.value, Expr::Implicit) {
+                    if !resolved.value.is_wild() {
                         if let Some(def) = self.model.by_default(&resolved, &Step::new(known))? {
                             if let Some(Ground::Otherwise { pred, args, value }) = def.premises.last() {
                                 let mut values: Vec<Value> = args.to_vec();
@@ -1065,7 +1123,11 @@ fn shortfall(model: &mut Model, e: &Expect, args: &[Value], ledger: &mut Option<
         let asked = model.all_issues().iter().any(|i| i.pred == e.atom.pred && i.args == args);
         return if asked { None } else { Some("was not asked".into()) };
     }
-    let cell = model.cell(&e.atom.pred, args);
+    let cell = if model.program.facts.contains_key(&e.atom.pred) {
+        model.cell_or_otherwise(&e.atom.pred, args)
+    } else {
+        model.cell(&e.atom.pred, args)
+    };
     let held = cell.as_ref().map(|c| !c.holding.is_empty()).unwrap_or(false);
     let issues = cell.as_ref().map(|c| model.cell_issues(c)).unwrap_or_default();
     let winner = cell.as_ref().and_then(|c| model.winner(c));

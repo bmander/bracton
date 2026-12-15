@@ -819,7 +819,7 @@ Then send a PR back to the project.</textarea>
   // the way away, and the ledger stays, to be chosen again; it is deleted from the ledger itself.
   // Ledgers are kept in this browser, to be there on the next visit.
   const askEl = $('ask-card'), askIn = askEl.firstElementChild;
-  const ledgers = [];          // { id, goal, facts, denied, result, asked, lastGiven, el, laid }
+  const ledgers = [];          // { id, goal, facts, result, asked, lastGiven, el, laid }
   // ledger: the one chosen; away: the card put away; note: what the interpreter last said that is
   // not a question or the goal (starting, or an answer not taken)
   const trailing = { ledger: null, current: null, currentAt: null, fresh: false, stay: false, away: false, note: '', hold: false, drafts: {}, reopen: null, stating: {} };
@@ -841,15 +841,19 @@ Then send a PR back to the project.</textarea>
   // each ledger kept under a key of its own, so that two pages open at once keep each other's
   const STORE = `${CODE.storagePrefix || 'bracton'}-ledger:`;
   function save(L) {
-    try { localStorage.setItem(STORE + L.id, JSON.stringify({ id: L.id, made: L.made, goal: L.goal, goals: L.goals, facts: L.facts, denied: L.denied, example: L.example })); }
+    try { localStorage.setItem(STORE + L.id, JSON.stringify({ id: L.id, made: L.made, goal: L.goal, goals: L.goals, facts: L.facts, example: L.example })); }
     catch (e) { /* a browser that keeps nothing: the ledgers last as long as the page */ }
   }
   function forget(L) { try { localStorage.removeItem(STORE + L.id); } catch (e) { /* as above */ } }
   function newLedger(goal, seed, id, made, goals) {
     const L = { id: id || `ledger-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, made: made || Date.now(),
                 goals: goals && goals.length ? goals : [goal],
-                facts: seed ? JSON.parse(JSON.stringify(seed.facts)) : [], denied: seed ? JSON.parse(JSON.stringify(seed.denied)) : [],
+                facts: seed ? JSON.parse(JSON.stringify(seed.facts)) : [],
                 result: null, results: [], asked: 0, lastGiven: null, el: null, laid: false };
+    // Import answers saved before negative events were part of the ledger.
+    for (const d of seed?.denied || []) {
+      if (d.said?.toLowerCase() !== 'yes') L.facts.push({ pred: d.pred, args: d.pattern, negative: true, said: d.said });
+    }
     // its first goal: what it is named and found by
     Object.defineProperty(L, 'goal', { get() { return this.goals[0]; } });
     ledgers.push(L);
@@ -918,7 +922,7 @@ Then send a PR back to the project.</textarea>
   function askLedger(L) {
     const id = ++L.asked;
     if (!L.result && trailing.ledger === L) noted(answered || engineHere ? 'Working it out…' : 'Starting the interpreter in this page: a few megabytes to fetch the first time…');
-    Promise.all(L.goals.map(goal => request({ year: yearOf(goal), goal, facts: L.facts, denied: L.denied })))
+    Promise.all(L.goals.map(goal => request({ year: yearOf(goal), goal, facts: L.facts })))
       .then(replies => { if (id === L.asked) ledgerHeard(L, together(L, replies)); });
   }
   /** What a ledger's goals come to, asked of each on the same answers, as one reply: each goal's own
@@ -976,7 +980,7 @@ Then send a PR back to the project.</textarea>
       if (result.goal_problem) {
         // no such goal: a ledger just made for it, with nothing said yet, is not kept; one kept from
         // before, or with answers, is never thrown away unasked: it stays, and says why
-        if (!L.restored && !L.facts.length && !L.denied.length) {
+        if (!L.restored && !L.facts.length) {
           deleteLedger(L);
           if (on) alone(`That cannot be worked out: ${result.problem}.`);
           return;
@@ -1024,8 +1028,6 @@ Then send a PR back to the project.</textarea>
   /** What a ledger shows: its goal, and what it comes to (or that it is incomplete); the ledger the
       answers make, as Bracton; a bin to delete it,
       and, folded, the answers, each leading by its name to the fact's declaration, with an ✕ to take it back. */
-  /** What a denied answer says, as its question put it: pred(args), ? where any is left open. */
-  const deniedShown = d => d.shown || `${d.pred}(${d.pattern.map(a => a === null ? '?' : a).join(', ')})`;
   function drawLedger(L) {
     const el = L.el;
     if (!el) return;
@@ -1047,9 +1049,10 @@ Then send a PR back to the project.</textarea>
     if (!r && L.problem) parts.push(Object.assign(document.createElement('div'), { className: 'outcome', textContent: L.problem }));
     if (r && r.ledger) parts.push(Object.assign(document.createElement('pre'), { className: 'ledger', textContent: r.ledger.trim() }));
     // each answer as [what it says before the name, the name, after it]: the name leads to its declaration
-    const items = [...L.facts.map((f, i) => [['', f.pred, `(${f.args.join(', ')})${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`],
-                                             () => L.facts.splice(i, 1), f.stub]),
-                   ...L.denied.map((d, i) => [[`${d.said || 'no'}: `, d.pred, deniedShown(d).slice(d.pred.length)], () => L.denied.splice(i, 1), false])];
+    const items = L.facts.map((f, i) => [
+      [f.negative ? (f.said || 'no') + ': ' : '', f.pred,
+       `(${f.args.map(a => a ?? '?').join(', ')})${f.value ? ' = ' + f.value : ''}${f.stub ? ' (assumed)' : ''}`],
+      () => takeBack(L, i), f.stub]);
     if (items.length) {
       const said = document.createElement('ul'), d = document.createElement('details');
       said.className = 'told';
@@ -1092,7 +1095,6 @@ Then send a PR back to the project.</textarea>
   /** Where the card's answers go: the ledger chosen. */
   const toLedger = {
     give: fact => { const L = trailing.ledger; if (!L) return; L.lastGiven = fact; L.facts.push(fact); changedLedger(L); },
-    deny: d => { const L = trailing.ledger; if (!L) return; L.denied.push(d); changedLedger(L); },
   };
   /** The card with only something to say, and a way to close it, where there is no ledger to show. */
   function alone(text) {
@@ -1169,13 +1171,11 @@ Then send a PR back to the project.</textarea>
   /** What the plane writes on the facts' declarations: each question still asked, the arguments the
       rules know and the slots left open, each with what is drafted in it, all to be changed; and each
       fact being stated that nobody asked about, its slots as drafted. At the end of each, what answers
-      it at once: yes, for a question all of whose arguments are known and which takes no value; leave
-      blank (no more, where more than one counts), which says no and puts nothing in the ledger; and,
-      for a fact being stated, cancel. */
+      it at once: yes, no, none, or no more. For a fact being stated, cancel. */
   function askingOf(qs) {
     const asked = qs.map(q => {
       const draft = trailing.drafts[q.key] || {}, open = q.args.some(a => a.value === null) || !!q.value;
-      const chips = [...(open ? [] : [{ label: 'yes', act: 'yes' }]), { label: q.more ? 'no more' : q.none || 'leave blank', act: 'no' }];
+      const chips = [...(open ? [] : [{ label: 'yes', act: 'yes' }]), { label: q.more ? 'no more' : q.none || (open ? 'none' : 'no'), act: 'no' }];
       return { key: q.key, pred: q.pred, more: !!q.more, given: 0, required: !!q.required,
                args: q.args.map((a, i) => ({ value: a.value, name: a.name, draft: draft[i] || '' })),
                value: q.value ? { name: q.value.name, draft: draft.value || '' } : null, chips };
@@ -1201,7 +1201,8 @@ Then send a PR back to the project.</textarea>
       const choices = m ? m[1].split(',').map(c => c.trim().replace(/^:/, '')).filter(Boolean).map(c => ({ value: c, label: c.replace(/_/g, ' ') })) : null;
       return { name: p.name, describe: p.type || '', kind: /year/i.test(p.name) ? 'number' : /amount/i.test(p.name) ? 'unit' : /day|date/i.test(p.name) ? 'date' : 'name', choices, value: null };
     };
-    return { key: t.key, pred: t.pred, stub: t.stub, stating: true, args: t.params.map(spec), value: t.value ? spec({ name: t.value, type: '' }) : null };
+    return { key: t.key, pred: t.pred, stub: t.stub, stating: true, args: t.params.map(spec), value: t.boolean
+      ? spec({ name: t.value, type: 'one of (yes,no)' }) : spec({ name: t.value, type: '' }) };
   }
   /** A ledger's goals, for the plane: each where it is written, filled in with what it comes to, or
       ? while something is still asked; one with an argument left open, once each it is found for. */
@@ -1223,7 +1224,7 @@ Then send a PR back to the project.</textarea>
   }
   /** What a ledger says of each fact, for the plane to fill its declaration in with: each answer by
       its arguments and its value, as the ledger reads them, and each answer no by its pattern (null
-      where it is left open); each with an id, f and its place among the answers, or d among the nos.
+      where it is left open); each with an id using its index in the ledger.
       A no that only closes off more of what is answered ("no more") says nothing new there. */
   function saidOf(L) {
     const r = L.result, typed = (r && r.facts) || [], by = new Map();
@@ -1232,16 +1233,22 @@ Then send a PR back to the project.</textarea>
     // the interpreter reads each answer in turn, a name as it writes names (Brandon is brandon): each
     // answer is the one it read in its place
     L.facts.forEach((f, i) => {
+      if (f.negative) {
+        if (!typed.some(t => covers(f, t))) of(f.pred).nos.push({ id: 'd' + i, args: f.args });
+        return;
+      }
       const t = typed.length === L.facts.length && typed[i] && typed[i].pred === f.pred ? typed[i]
         : typed.find(x => x.pred === f.pred && same(x.args, f.args));
       if (r && !t) return;
       of(f.pred).rows.push({ id: 'f' + i, args: (t || f).args.map(String), value: t ? (t.value === null ? null : String(t.value)) : f.value || null });
     });
-    L.denied.forEach((d, i) => {
-      const more = typed.some(f => f.pred === d.pred && d.pattern.every((a, j) => a === null || String(a) === String(f.args[j])));
-      if (!more) of(d.pred).nos.push({ id: 'd' + i, args: d.pattern.map(a => a === null ? null : String(a)) });
-    });
     return [...by.values()];
+  }
+  const covers = (d, f) => !f.negative && d.pred === f.pred && d.args.every((v, i) => v === null || String(v) === String(f.args[i]));
+  function takeBack(L, i) {
+    const [a] = L.facts.splice(i, 1);
+    // Removing the last member also reopens a list closed with "no more".
+    if (!a.negative) L.facts = L.facts.filter(d => !d.negative || !covers(d, a) || L.facts.some(f => covers(d, f)));
   }
   // What the plane draws on a declaration answers taps: a slot opens a field over it, to fill in; a
   // chip answers the question at once (yes, no, none); a pill of an answer given asks it again, the
@@ -1260,21 +1267,17 @@ Then send a PR back to the project.</textarea>
     }
     if (hit.kind === 'param') {                 // any fact, stated: its line, its slots, and the field on the one tapped
       const d = hit.decl, key = 'state:' + d.pred;
-      trailing.stating[d.pred] = { key, pred: d.pred, stub: d.stub, term: d.term, params: d.params, value: d.value };
+      trailing.stating[d.pred] = { key, pred: d.pred, stub: d.stub, term: d.term, params: d.params,
+                                   value: d.term ? null : d.value || 'yes or no', boolean: !d.term && !d.value };
       trailing.drafts[key] = trailing.drafts[key] || {};
       drawTrail();
       requestAnimationFrame(() => requestAnimationFrame(() => { const at = plane.slotAt(key, hit.slot); if (at) editSlot(key, hit.slot, at); }));
       return;
     }
-    const fact = hit.id[0] === 'f', list = fact ? L.facts : L.denied, a = list[+hit.id.slice(1)];
+    const i = +hit.id.slice(1), a = L.facts[i];
     if (!a) return;
-    list.splice(+hit.id.slice(1), 1);
-    // an answer taken back, and with it a "no more" that closed off only what it was one of: else that
-    // would be left saying there was none
-    if (fact) {
-      const covers = (d, f) => d.pred === f.pred && d.pattern.every((v, i) => v === null || String(v) === String(f.args[i]));
-      L.denied = L.denied.filter(d => !covers(d, a) || L.facts.some(f => covers(d, f)));
-    }
+    const fact = !a.negative;
+    takeBack(L, i);
     if (hit.kind === 'again') trailing.reopen = { answer: a, fact, slot: hit.slot };
     trailing.hold = true;
     drawTrail();
@@ -1300,11 +1303,11 @@ Then send a PR back to the project.</textarea>
     closeSlot(false);
     if (act === 'cancel') { delete trailing.stating[q.pred]; delete trailing.drafts[key]; drawTrail(); return; }
     trailing.current = key; trailing.currentAt = q.declared;
-    delete trailing.drafts[key];
     const d = trailing.drafts[key] || {};
+    delete trailing.drafts[key];
     if (!trailing.ledger) return;
     if (act === 'yes') toLedger.give({ pred: q.pred, args: q.args.map((a, i) => d[i] || a.value), value: null, shown: q.key, stub: !!q.stub });
-    else toLedger.deny({ pred: q.pred, pattern: q.args.map(a => a.value), shown: q.key, said: q.none });
+    else toLedger.give({ pred: q.pred, args: q.args.map(a => a.value), negative: true, stub: !!q.stub, said: q.none });
   }
   // The field over a slot: one at a time, on the plane where the slot is drawn, moving with it.
   const slotEl = document.createElement('div');
@@ -1389,7 +1392,7 @@ Then send a PR back to the project.</textarea>
     const r = trailing.reopen;
     if (!r) return;
     trailing.reopen = null;
-    const a = r.answer, args = r.fact ? a.args : a.pattern;
+    const a = r.answer, args = a.args;
     const q = questions().find(x => x.pred === a.pred && x.args.every((v, i) => v.value === null || String(v.value) === String(args[i])));
     if (!q) return;
     const draft = {};
@@ -1503,7 +1506,7 @@ Then send a PR back to the project.</textarea>
     }
     kept.sort((a, b) => (a.made || 0) - (b.made || 0));
     for (const k of kept) {
-      if (!k || !k.goal || !Array.isArray(k.facts) || !Array.isArray(k.denied)) continue;
+      if (!k || !k.goal || !Array.isArray(k.facts)) continue;
       const L = newLedger(k.goal, k, k.id, k.made, Array.isArray(k.goals) ? k.goals : null);
       if (typeof k.example === 'string') L.example = k.example;
       L.restored = true;

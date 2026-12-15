@@ -4,7 +4,7 @@ use crate::date::Date;
 use crate::engine::{show_key, Args, Cell, Model, Suppose};
 use crate::lang::{self, LangError};
 use crate::names::normal;
-use crate::proof::{compare_models, decisions_in, describe_answer, describe_event, facts_in, render_with_rules,
+use crate::proof::{compare_models, decisions_in, describe_answer, describe_event, evidence_in, render_with_rules,
                    unmet, verify, Divergence, Of};
 use crate::values::{show, show_opt, Qty, Value};
 use std::io::Write;
@@ -317,6 +317,9 @@ fn cmd_audit(file: &str, o: &Options, out: &mut dyn Write) -> Result<i32, LangEr
         let _ = writeln!(out, "{}", headline(&model, &key, &cell));
         let Some(winner) = model.winner(&cell) else {
             let _ = writeln!(out, "    no proof: undecided");
+            for issue in model.cell_issues(&cell) {
+                let _ = writeln!(out, "    {}: {}", issue.kind, issue.text);
+            }
             continue;
         };
         match verify(&mut model, winner) {
@@ -328,7 +331,8 @@ fn cmd_audit(file: &str, o: &Options, out: &mut dyn Write) -> Result<i32, LangEr
                 let _ = writeln!(out, "    PROOF FAILS: {}", e);
             }
         }
-        for fact in facts_in(&model, winner) {
+        let evidence = evidence_in(&model, winner);
+        for fact in evidence.facts {
             let inst = &model.insts[fact];
             let event = inst.event.as_ref().unwrap();
             let mut attesters: Vec<&Value> = vec![];
@@ -339,6 +343,9 @@ fn cmd_audit(file: &str, o: &Options, out: &mut dyn Write) -> Result<i32, LangEr
             }
             let mark = if attesters.len() < 2 { "one side only".to_string() } else { format!("{} parties", attesters.len()) };
             let _ = writeln!(out, "    {:13}  {}    [{}]", mark, inst, describe_event(event));
+        }
+        for line in evidence.absences {
+            let _ = writeln!(out, "    absence        {}", line);
         }
         for d in decisions_in(&mut model, winner) {
             let _ = writeln!(out, "    judgment       {}?  {}", show_key(&d.pred, &d.args, None),

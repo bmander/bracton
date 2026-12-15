@@ -274,8 +274,10 @@ pub struct Decl {
     /// `cites`: the places the words of its declaration, or its gloss, are in
     pub cites: Vec<Cite>,
     /// `otherwise V`: the value read where the arguments are all given and nothing is stated or
-    /// concluded for them. A negation or an aggregate does not see it.
+    /// concluded for them. An existence check or an aggregate sees only recorded rows.
     pub otherwise: Option<Expr>,
+    /// `otherwise absent`: the record is complete, with no synthetic value.
+    pub closed: bool,
     // a term
     pub over: Option<usize>,
     pub given: bool,
@@ -291,7 +293,7 @@ impl Decl {
     fn new(atom: Atom, where_: Where, types: Vec<Option<Type>>, value_type: Option<Type>) -> Decl {
         Decl {
             atom, gloss: String::new(), where_, types, value_type, asks: String::new(), asks_none: String::new(), asks_each: false,
-            attesters: vec![], defined_in: String::new(), defined_at: vec![], cites: vec![], otherwise: None, over: None, given: false, stub: false, question: String::new(),
+            attesters: vec![], defined_in: String::new(), defined_at: vec![], cites: vec![], otherwise: None, closed: false, over: None, given: false, stub: false, question: String::new(),
             answered_by: Expr::Wild, open_to: Expr::Wild, settled_by: Expr::Wild,
         }
     }
@@ -540,6 +542,8 @@ pub struct Program {
     pub judgments: IndexMap<Rc<str>, Decl>,
     pub rules: Vec<Rule>,
     pub events: Vec<Event>,
+    /// Attestations that a key has no entry, or a pattern has no further entries.
+    pub denials: Vec<Event>,
     pub answers: Vec<Answer>,
     pub challenges: Vec<Challenge>,
     pub expects: Vec<Expect>,
@@ -1985,7 +1989,7 @@ fn validate_otherwise(e: &Expr, atom: &Atom, place: &Where) -> LResult<()> {
 
 /// otherwise EXPR: a value for a declaration, worked out from its arguments alone (or yes/no for a boolean one).
 fn parse_otherwise(t: &mut Tokens, atom: &Atom) -> LResult<Expr> {
-    let e = parse_expr(t)?;
+    let e = if t.accept("false") { Expr::Lit(Value::Bool(false)) } else { parse_expr(t)? };
     validate_otherwise(&e, atom, &t.where_)?;
     Ok(e)
 }
@@ -2000,15 +2004,19 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
     let mut defined_in = String::new();
     let mut defined_at = vec![];
     let mut otherwise = None;
+    let mut closed = false;
     let mut each = false;
     for line in &block[1..] {
         if word(&line.text) == "otherwise" {
             let mut t = Tokens::new(&line.text, &line.where_, false)?;
             t.expect("otherwise")?;
-            if otherwise.is_some() {
+            if otherwise.is_some() || closed {
                 return Err(t.error(format!("{} is given a value otherwise twice", atom.pred)));
             }
-            otherwise = Some(parse_otherwise(&mut t, &atom)?);
+            closed = t.accept("absent");
+            if !closed {
+                otherwise = Some(parse_otherwise(&mut t, &atom)?);
+            }
             t.end()?;
             continue;
         }
@@ -2063,6 +2071,7 @@ fn parse_fact(block: &[Line], source: &Source, program: &mut Program) -> LResult
     decl.defined_in = defined_in;
     decl.defined_at = defined_at;
     decl.otherwise = otherwise;
+    decl.closed = closed;
     decl.asks = asks.0;
     decl.asks_none = asks.1;
     if each && !decl.types.iter().any(|t| t.as_ref().map(|t| &*t.kind == "one_of").unwrap_or(false)) {
@@ -2176,13 +2185,26 @@ fn parse_stub(block: &[Line], source: &Source, program: &mut Program) -> LResult
     declare(&mut program.terms, decl)
 }
 
+/// Only a negative answer may leave arguments open: no further entries for this pattern.
+fn ledger_atom(t: &mut Tokens) -> LResult<(Atom, bool)> {
+    if !t.accept("not") {
+        return Ok((ground(&parse_valued_atom(t)?, &t.where_)?, false));
+    }
+    let mut atom = parse_atom(t)?;
+    for arg in &mut atom.args {
+        *arg = Expr::Lit(if arg.is_wild() { Value::Any } else { ground_term(arg, &t.where_)? });
+    }
+    Ok((atom, true))
+}
+
 /// assume NAME(values) [= value] [because "why"]: a value for a stub.
 fn parse_assume(block: &[Line], program: &mut Program) -> LResult<()> {
     let mut t = joined(block, true, true)?;
-    let atom = ground(&parse_valued_atom(&mut t)?, &t.where_)?;
+    let (atom, negative) = ledger_atom(&mut t)?;
     let because = if t.accept("because") { parse_string(&mut t)? } else { String::new() };
     t.end()?;
-    program.assumptions.push(Event { atom, on: None, attested: vec![], where_: t.where_.clone(), because: Some(because) });
+    let entries = if negative { &mut program.denials } else { &mut program.assumptions };
+    entries.push(Event { atom, on: None, attested: vec![], where_: t.where_.clone(), because: Some(because) });
     Ok(())
 }
 
@@ -2939,14 +2961,15 @@ fn parse_attested(t: &mut Tokens) -> LResult<Vec<(Value, String)>> {
 
 fn parse_event(block: &[Line], program: &mut Program) -> LResult<()> {
     let mut t = joined(block, true, true)?;
-    let atom = ground(&parse_valued_atom(&mut t)?, &t.where_)?;
+    let (atom, negative) = ledger_atom(&mut t)?;
     t.expect("on")?;
     let on = parse_date(&mut t)?;
     t.expect("attested")?;
     t.expect("by")?;
     let attested = parse_attested(&mut t)?;
     t.end()?;
-    program.events.push(Event { atom, on: Some(on), attested, where_: t.where_.clone(), because: None });
+    let entries = if negative { &mut program.denials } else { &mut program.events };
+    entries.push(Event { atom, on: Some(on), attested, where_: t.where_.clone(), because: None });
     Ok(())
 }
 

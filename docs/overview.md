@@ -97,6 +97,21 @@ ledger, where nothing is a variable, a bare name is a symbol. Case means nothing
 written only once is refused, names that mix scripts or look like other names are warned of, and
 characters that reorder displayed text are refused.
 
+For a fact, an unstated key is open. A rule that needs it, even through `not`,
+can be undecided. A declaration may supply a value (`otherwise no`, `otherwise 12`)
+or mark a register as complete (`otherwise absent`). A negative attestation such as
+`event not exempt(ana) on 2026-01-02 attested by ana` records who answered and when.
+For a boolean it means `exempt(ana) = no`. For a valued fact it denies an entry.
+An open argument such as `item(ana, _)` in a negative event closes the list while
+keeping its stated members. Proofs distinguish these answers from defaults.
+
+When migrating an existing rule, check what the omission means. Put a negative
+answer that belongs to one case in that case’s ledger. Put a presumption that
+applies to all cases in the declaration. Use `otherwise absent` only if the
+record itself is taken as complete. The interview can collect entries for such
+a record. A ground value default is used immediately and can be overridden by
+stating a fact on its declaration.
+
 A table may say where its law stops (`otherwise unencoded`: no row is a gap, not silence), give a
 default for unmatched rows (`otherwise $0`), have
 rows for any value of an argument (`row 2026 _ 2.25`), and put a column of choices in its pattern
@@ -369,14 +384,15 @@ the year is a fiscal one, which is taken to be the calendar year if not; or the 
 corporation, the estate and the trust tax is imposed on, since any one of them will do). Its line is
 filled in already with what the rules know, `income_item([you], [2024], [interest], [Source]) =
 [Amount]`, each of those to be changed, and its gloss and what it asks left
-to be read under it; `yes` states one with nothing left open, and `leave blank` (`no more`, where more
-than one counts, as wages from each employer do) leaves it unstated. Where it asks for more and only
+to be read under it. `yes` states one with nothing left open. `no`, `none` and
+`no more` record negative answers. Where it asks for more and only
 one argument is open, as the months of `full_time_student` are, each answer is written in that slot,
 `[3] ✕ [4] ✕ [another Month]`, with how many are given beside `no more`; a Month may be answered by
 its name, March or mar. The lines its rows take are made room for, the description and the blocks
-under it moved down, as far as the sheet has room. Nothing goes in the ledger for
-that, as nothing needs to: an unstated fact is false. What is kept, beside the ledger, is that it was
-asked, so as not to ask it again; the folded answers list it. A fact answered is ticked, its
+under it moved down, as far as the sheet has room. The page stores all answers in
+`facts`. For example, `{"pred":"item","args":["you",null],"negative":true}` closes
+the list of your items. The downloaded ledger includes these answers.
+A fact answered is ticked, its
 declaration filled in with each answer in pills and an answer no as `not`, with `_` where it was
 left open; a pill tapped asks it again, the field open on it and what was said kept in the rest, and
 an ✕ takes it back. A tap on a mark brings its block into view. Each answer goes on to the next
@@ -576,8 +592,8 @@ The rules are a reading by a language model, from section texts that were looked
 - **Slow.** 11,000 employees take twenty seconds.
 - **Seattle:** annual figures but for the housing tax; no estimated installments, apportionment by
   agreement, or multiple activities credit.
-- **A missing fact is sometimes a gap and sometimes nothing.** Where somebody works is guarded so
-  that silence is undecided. Most facts are not: a deduction nobody recorded is no deduction.
+- **Only recorded rows are enumerated.** An open key does not introduce a new name,
+  and a default does not add a row to a sum.
 
 ## Where it differs from the document
 

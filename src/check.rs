@@ -386,6 +386,26 @@ fn read_implicit_values(program: &mut Program) {
 
 pub fn check(program: &mut Program) -> LResult<()> {
     read_implicit_values(program);
+    // A ground boolean denial is exactly an attestation of "no". In particular,
+    // opposing attestations must go through the ordinary dispute machinery.
+    let valued = valued_predicates(program);
+    for mut e in std::mem::take(&mut program.denials) {
+        let decls = if e.is_assumption() { &program.terms } else { &program.facts };
+        need_declared(&e.atom, &e.where_, decls)?;
+        let d = &decls[&e.atom.pred];
+        if e.is_assumption() && !d.stub {
+            return Err(LangError::at(&e.where_, format!("only a stub may be assumed, and {} is not one", e.atom.pred)));
+        }
+        if let Some(why) = type_trouble(Some(d), &e.atom, false) {
+            return Err(LangError::at(&e.where_, why));
+        }
+        if !valued.contains(&e.atom.pred) && !e.atom.args.iter().any(|a| a.lit_value().unwrap().is_any()) {
+            e.atom.value = Expr::Lit(Value::Bool(false));
+            if e.is_assumption() { program.assumptions.push(e) } else { program.events.push(e) }
+        } else {
+            program.denials.push(e);
+        }
+    }
     let mut concluded: IndexMap<Rc<str>, usize> =
         program.terms.iter().map(|(p, d)| (p.clone(), d.atom.args.len())).collect();
     for r in &program.rules {

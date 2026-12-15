@@ -6,7 +6,6 @@ use bracton::engine::{Model, Suppose};
 use bracton::interview::{wording, Interview, Question};
 use bracton::values::Value;
 use common::*;
-use std::rc::Rc;
 
 const LAW: &str = r#"public law "a small tax"
 
@@ -51,31 +50,27 @@ fn more(pred: &str, pattern: Vec<Option<Value>>) -> Question {
     Question { pred: pred.into(), pattern, more: true }
 }
 
-fn denial(pred: &str, pattern: Vec<Option<Value>>) -> (Rc<str>, Vec<Option<Value>>) {
-    (pred.into(), pattern)
-}
-
 /// The model of a ledger of these events under the law, and the questions for goal(ana).
-fn questions(files: &Files, law: &str, events: &[&str], denied: Vec<(Rc<str>, Vec<Option<Value>>)>, goal: &str)
+fn questions(files: &Files, law: &str, events: &[&str], goal: &str)
     -> (Model, Vec<Question>) {
     files.write("law.brac", law);
     let text = format!("ledger books\nuse \"law.brac\"\n{}",
                        events.iter().map(|e| format!("event {} on 2026-04-15 attested by ana\n", e)).collect::<String>());
     let mut model = Model::new(load(&files.write("books.brac", &text)), None, Suppose::new());
-    let asked = Interview::new(&mut model, denied).questions(goal, &[ana()]);
+    let asked = Interview::new(&mut model).questions(goal, &[ana()]);
     (model, asked)
 }
 
 // ---- Asking
 
-fn asking(events: &[&str], denied: Vec<(Rc<str>, Vec<Option<Value>>)>) -> (Model, Vec<Question>) {
-    questions(&Files::new(), LAW, events, denied, "tax")
+fn asking(events: &[&str]) -> (Model, Vec<Question>) {
+    questions(&Files::new(), LAW, events, "tax")
 }
 
 #[test]
 fn the_first_premise_first() {
     deep(|| {
-        let (_, asked) = asking(&[], vec![]);
+        let (_, asked) = asking(&[]);
         assert_eq!(asked, [question("income", vec![ana()])]);
     })
 }
@@ -83,7 +78,7 @@ fn the_first_premise_first() {
 #[test]
 fn a_failed_test_ends_the_rule() {
     deep(|| {
-        let (_, asked) = asking(&["income(ana) = $500"], vec![]);
+        let (_, asked) = asking(&["income(ana) = $500"]);
         assert_eq!(asked, [question("exempt", vec![ana()])]); // rule 2 needs over $1,000
     })
 }
@@ -91,7 +86,7 @@ fn a_failed_test_ends_the_rule() {
 #[test]
 fn an_argument_the_rules_leave_open_is_left_to_the_answer() {
     deep(|| {
-        let (_, asked) = asking(&["income(ana) = $5,000"], vec![denial("exempt", vec![ana()])]);
+        let (_, asked) = asking(&["income(ana) = $5,000", "not exempt(ana)"]);
         assert_eq!(asked, [question("relief", vec![ana(), None])]);
     })
 }
@@ -99,8 +94,7 @@ fn an_argument_the_rules_leave_open_is_left_to_the_answer() {
 #[test]
 fn none_left_and_decided() {
     deep(|| {
-        let (mut model, asked) = asking(&["income(ana) = $5,000", "relief(ana, housing) = $100"],
-                                        vec![denial("exempt", vec![ana()])]);
+        let (mut model, asked) = asking(&["income(ana) = $5,000", "relief(ana, housing) = $100", "not exempt(ana)"]);
         assert_eq!(asked, []); // rule 2 takes one relief, not every one: no more is asked for
         assert_eq!(winner_value(&mut model, "tax", &sym(&["ana"])).to_string(), "$400.00");
     })
@@ -109,7 +103,7 @@ fn none_left_and_decided() {
 #[test]
 fn yes_ends_what_rests_on_no() {
     deep(|| {
-        let (_, asked) = asking(&["income(ana) = $5,000", "exempt(ana)"], vec![]);
+        let (_, asked) = asking(&["income(ana) = $5,000", "exempt(ana)"]);
         assert_eq!(asked, []);
     })
 }
@@ -117,8 +111,8 @@ fn yes_ends_what_rests_on_no() {
 #[test]
 fn what_an_authority_attests_is_not_asked() {
     deep(|| {
-        let (mut model, _) = asking(&[], vec![]);
-        assert!(!Interview::new(&mut model, vec![]).asked_of_person("rate_set"));
+        let (mut model, _) = asking(&[]);
+        assert!(!Interview::new(&mut model).asked_of_person("rate_set"));
     })
 }
 
@@ -174,21 +168,20 @@ rule 6 "a payment, approved"
         approved(P, S)
 "#;
 
-fn asking_for_more(events: &[&str], denied: Vec<(Rc<str>, Vec<Option<Value>>)>, goal: &str) -> (Model, Vec<Question>) {
-    questions(&Files::new(), SUMMED, events, denied, goal)
+fn asking_for_more(events: &[&str], goal: &str) -> (Model, Vec<Question>) {
+    questions(&Files::new(), SUMMED, events, goal)
 }
 
 #[test]
 fn what_a_sum_is_taken_of_is_asked_until_there_is_no_more() {
     deep(|| {
-        let (_, asked) = asking_for_more(&[], vec![], "tax");
+        let (_, asked) = asking_for_more(&[], "tax");
         assert_eq!(asked, [question("paid", vec![ana(), None])]);
         // one payer is not all of them: are there more? and, meanwhile, what turns on the one
-        let (_, asked) = asking_for_more(&["paid(ana, acme) = $1,000"], vec![], "tax");
+        let (_, asked) = asking_for_more(&["paid(ana, acme) = $1,000"], "tax");
         assert_eq!(asked, [more("paid", vec![ana(), None]), question("withheld", vec![ana(), s("acme")])]);
         let (mut model, asked) = asking_for_more(
-            &["paid(ana, acme) = $1,000", "paid(ana, bolt) = $500", "withheld(ana, acme) = $40", "withheld(ana, bolt) = $10"],
-            vec![denial("paid", vec![ana(), None])], "tax");
+            &["paid(ana, acme) = $1,000", "paid(ana, bolt) = $500", "withheld(ana, acme) = $40", "withheld(ana, bolt) = $10", "not paid(ana, _)"], "tax");
         assert_eq!(asked, []);
         assert_eq!(winner_value(&mut model, "tax", &sym(&["ana"])).to_string(), "$100.00");
     })
@@ -198,9 +191,9 @@ fn what_a_sum_is_taken_of_is_asked_until_there_is_no_more() {
 fn only_what_is_counted() {
     deep(|| {
         // the credits are counted, but a home is not what is counted: one is enough, and no more is asked
-        let (_, asked) = asking_for_more(&["paid(ana, acme) = $1,000"], vec![], "credits");
+        let (_, asked) = asking_for_more(&["paid(ana, acme) = $1,000"], "credits");
         assert_eq!(asked, [question("home", vec![ana(), None])]);
-        let (_, asked) = asking_for_more(&["paid(ana, acme) = $1,000", "home(ana, flat)"], vec![], "credits");
+        let (_, asked) = asking_for_more(&["paid(ana, acme) = $1,000", "home(ana, flat)"], "credits");
         assert_eq!(asked, []);
     })
 }
@@ -209,8 +202,7 @@ fn only_what_is_counted() {
 fn what_a_sum_rests_on_is_asked_for_though_none_holds_yet() {
     deep(|| {
         // acme's payment was not approved, so nothing is summed yet; there may still be another payer
-        let (_, asked) = asking_for_more(&["paid(ana, acme) = $1,000"],
-                                         vec![denial("approved", vec![ana(), s("acme")])], "approved_total");
+        let (_, asked) = asking_for_more(&["paid(ana, acme) = $1,000", "not approved(ana, acme)"], "approved_total");
         assert_eq!(asked, [more("paid", vec![ana(), None])]);
     })
 }
@@ -218,7 +210,7 @@ fn what_a_sum_rests_on_is_asked_for_though_none_holds_yet() {
 #[test]
 fn the_question_in_words() {
     deep(|| {
-        let (model, _) = asking_for_more(&[], vec![], "tax");
+        let (model, _) = asking_for_more(&[], "tax");
         assert_eq!(wording(&model.program, "paid", &[ana(), None]), "Was ana paid by who paid it?");
         assert_eq!(wording(&model.program, "paid", &[ana(), s("acme_corp")]), "Was ana paid by acme corp?");
         assert_eq!(wording(&model.program, "withheld", &[ana(), None]), "what the payer withheld");
