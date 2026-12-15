@@ -71,15 +71,9 @@ rule 45H(b)(1)(A) "25 percent"
     percentage_45H(T) = 25%
     when
         small_business_refiner_45H(T, _)
-        not refinery_runs_over_155000_45H(T)
-
-rule over-155000 "refinery runs over 155,000 barrels"
-    refinery_runs_over_155000_45H(T)
-    when
-        refinery_runs_2002_45H(T) = Runs
-        Runs > 155000
 
 rule 45H(b)(2) "reduced by the share 50,000 barrels the runs exceed 155,000 by"
+    overrides 45H(b)(1)(A)
     cites "the number of percentage points described in paragraph (1) shall be reduced (not below zero) by the product of such number (before the application of this paragraph) and the ratio of such excess to 50,000 barrels"
     percentage_45H(T) = max(0%, 25% - 25% * (Runs - 155000) / 50000)
     when

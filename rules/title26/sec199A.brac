@@ -200,10 +200,10 @@ term taxable_income_199A(Taxpayer, Year) = Amount
     cites 199A(e)(1)
 term business_199A(Taxpayer, Year, Business) "a trade or business of the taxpayer for the taxable year: one carried on, or a publicly traded partnership's"
 term threshold_dollars_199A(Taxpayer, Year) = Amount "the dollar amount of (e)(2)(A), as (e)(2)(B) increases it"
-term rounding_199A(Taxpayer, Year) = Amount "the multiple an increase under (e)(2)(B) is rounded down to, as section 1(f)(7) provides"
+term rounding_199A(Taxpayer, Year) = Amount otherwise $50 "the multiple an increase under (e)(2)(B) is rounded down to, as section 1(f)(7) provides"
 term threshold_199A(Taxpayer, Year) = Amount "the threshold amount"
     cites 199A(e)(2)
-term phase_in_range_199A(Taxpayer, Year) = Amount "$50,000, or $100,000 in the case of a joint return ((b)(3)(B) and (d)(3))"
+term phase_in_range_199A(Taxpayer, Year) = Amount otherwise $50,000 "$50,000, or $100,000 in the case of a joint return ((b)(3)(B) and (d)(3))"
 term specified_service_199A(Taxpayer, Business) "a specified service trade or business"
     cites 199A(d)(2)
 term counted_199A(Taxpayer, Year, Business) = Share
@@ -282,7 +282,7 @@ rule 199A(e)(1)-standard "and less the standard deduction, the deduction for per
         charitable_170p(T, Y) = Gifts
 
 rule after-2024 "taxable income in 2025, which Pub. L. 119-21 changed after this edition, as section 63 leaves it: an open issue"
-    overrides 199A(e)(1) 199A(e)(1)-standard
+    overrides all
     taxable_income_199A(T, Y) = unencoded
     when
         taxpayer_199A(T, Y)
@@ -388,26 +388,12 @@ rule 199A(e)(2)(B) "after 2018, increased by the cost-of-living adjustment since
     cites 199A(e)(2)(B)(i) "such dollar amount, multiplied by"
     cites 199A(e)(2)(B)(ii) "the cost-of-living adjustment determined under section 1(f)(3) for the calendar year in which the taxable year begins, determined by substituting ""calendar year 2017"" for ""calendar year 2016"" in subparagraph (A)(ii) thereof"
     cites 199A(e)(2)(B) "The amount of any increase under the preceding sentence shall be rounded as provided in section 1(f)(7)"
-    threshold_dollars_199A(T, Y) = $157,500 + floor($157,500 * Adjustment, Step)
+    cites 1(f)(7)(A) "rounded to the next lowest multiple of $50"
+    threshold_dollars_199A(T, Y) = $157,500 + floor($157,500 * Adjustment, rounding_199A(T, Y))
     when
         business_199A(T, Y, _)
         Y > 2018
         cost_of_living_adjustment(Y, 2017) = Adjustment
-        rounding_199A(T, Y) = Step
-
-rule 1(f)(7)(A) "rounded down to a multiple of $50"
-    cites "rounded to the next lowest multiple of $50"
-    rounding_199A(T, Y) = $50
-    when
-        business_199A(T, Y, _)
-        not married(T, Y)
-
-rule 1(f)(7)(A)-joint "and on a joint return"
-    cites 1(f)(7)(A) "rounded to the next lowest multiple of $50"
-    rounding_199A(T, Y) = $50
-    when
-        business_199A(T, Y, _)
-        joint_return(T, Y)
 
 rule 1(f)(7)(B) "of $25, for a married individual filing a separate return"
     cites "In the case of a married individual filing a separate return"
@@ -431,16 +417,9 @@ rule 199A(e)(2)(A)-other "the amount, on any other"
         threshold_dollars_199A(T, Y) = Dollars
         not joint_return(T, Y)
 
-rule range "$50,000 over the threshold amount"
+rule range-joint "$100,000 on a joint return"
     cites 199A(b)(3)(B)(ii)(II) "$50,000 ($100,000 in the case of a joint return)"
     cites 199A(d)(3)(B)(ii) "$50,000 ($100,000 in the case of a joint return)"
-    phase_in_range_199A(T, Y) = $50,000
-    when
-        business_199A(T, Y, _)
-        not joint_return(T, Y)
-
-rule range-joint "$100,000 on a joint return"
-    cites 199A(b)(3)(B)(ii)(II) "($100,000 in the case of a joint return)"
     phase_in_range_199A(T, Y) = $100,000
     when
         business_199A(T, Y, _)

@@ -176,7 +176,7 @@ rule 63(b) "for an individual who does not itemize: adjusted gross income, minus
         charitable_170p(T, Y) = Gifts
 
 rule after-2024 "an individual's taxable income in 2025 and after: Pub. L. 119-21, after this edition, changed the standard deduction and the deductions (b) allows"
-    overrides 63(a)-itemized 63(b)
+    overrides all
     taxable_income(T, Y) = unencoded
     when
         individual_63(T, Y)
@@ -315,7 +315,7 @@ rule 63(c)(1) "the standard deduction: the basic standard deduction and the addi
         Y <= 2024
 
 rule 63(c)(6)(A) "nothing for a married individual filing a separate return where the spouse itemizes"
-    overrides not-settled 63(c)(1)
+    overrides all
     cites "a married individual filing a separate return where either spouse itemizes deductions"
     cites 63(c)(6) "the standard deduction shall be zero"
     standard_deduction(T, Y) = $0
@@ -325,7 +325,7 @@ rule 63(c)(6)(A) "nothing for a married individual filing a separate return wher
         spouse_itemizes(T, Y)
 
 rule 63(c)(6)(B) "nor for a nonresident alien individual"
-    overrides not-settled 63(c)(1)
+    overrides all
     cites "a nonresident alien individual"
     cites 63(c)(6) "the standard deduction shall be zero"
     standard_deduction(T, Y) = $0
@@ -334,7 +334,7 @@ rule 63(c)(6)(B) "nor for a nonresident alien individual"
         nonresident_alien(T, Y)
 
 rule 63(c)(6)(C) "nor for one who makes a return for less than 12 months on a change of his annual accounting period"
-    overrides not-settled 63(c)(1)
+    overrides all
     cites "an individual making a return under section 443(a)(1) for a period of less than 12 months on account of a change in his annual accounting period"
     cites 63(c)(6) "the standard deduction shall be zero"
     standard_deduction(T, Y) = $0

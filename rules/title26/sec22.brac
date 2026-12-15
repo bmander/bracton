@@ -288,8 +288,7 @@ rule 22(a) "15 percent of the section 22 amount, for a taxable year beginning af
 
 rule 22(e)(1) "a married taxpayer has it only on a joint return, unless the spouses lived apart all year"
     cites "Except in the case of a husband and wife who live apart at all times during the taxable year, if the taxpayer is married at the close of the taxable year, the credit provided by this section shall be allowed only if the taxpayer and his spouse file a joint return for the taxable year"
-    disapplies 22(a) for credit(T, Y, :sec22)
-    disapplies 22(a)-not-settled for credit(T, Y, :sec22)
+    disapplies all for credit(T, Y, :sec22)
     when
         married(T, Y)
         not joint_return(T, Y)
@@ -297,7 +296,6 @@ rule 22(e)(1) "a married taxpayer has it only on a joint return, unless the spou
 
 rule 22(f) "nor a nonresident alien"
     cites "No credit shall be allowed under this section to any nonresident alien"
-    disapplies 22(a) for credit(T, Y, :sec22)
-    disapplies 22(a)-not-settled for credit(T, Y, :sec22)
+    disapplies all for credit(T, Y, :sec22)
     when
         nonresident_alien(T, Y)

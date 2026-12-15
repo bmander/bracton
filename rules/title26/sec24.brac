@@ -169,8 +169,7 @@ rule 24(i)(2)(A) "in 2021, one who has not attained age 18"
 
 rule 24(c)(2) "not one who would not be a dependent but for living in a country next to the United States"
     cites "The term ""qualifying child"" shall not include any individual who would not be a dependent if subparagraph (A) of section 152(b)(3) were applied without regard to all that follows ""resident of the United States"""
-    disapplies 24(c)(1) for qualifying_child_24(T, P, Y)
-    disapplies 24(i)(2)(A) for qualifying_child_24(T, P, Y)
+    disapplies all for qualifying_child_24(T, P, Y)
     when
         not_citizen_national_or_resident_us(T, P, Y)
 
@@ -228,10 +227,7 @@ rule ssn-on-return "the social security number (h)(7) asks for is a taxpayer ide
 rule 24(e)(1) "nothing for a qualifying child whose name and taxpayer identification number are not on the return"
     cites "No credit shall be allowed under this section to a taxpayer with respect to any qualifying child unless the taxpayer includes the name and taxpayer identification number of such qualifying child on the return of tax for the taxable year"
     cites PL114-113 205(c) "shall apply to any return of tax, and any amendment or supplement to any return of tax, which is filed after the date of the enactment of this Act"
-    disapplies 24(a) for child_amount(T, P, Y)
-    disapplies 24(h)(2) for child_amount(T, P, Y)
-    disapplies 24(i)(3) for child_amount(T, P, Y)
-    disapplies 24(i)(3)-under-6 for child_amount(T, P, Y)
+    disapplies all for child_amount(T, P, Y)
     when
         qualifying_child_24(T, P, Y)
         not tin_on_return_24(T, P, Y)
@@ -245,10 +241,7 @@ rule 24(e)(1)-dependent "nor $500 under (h)(4)(C) for such a child"
 
 rule 24(e)(1)-late "nor for one whose number was issued after the return's due date"
     cites 24(e)(1) "such taxpayer identification number was issued on or before the due date for filing such return"
-    disapplies 24(a) for child_amount(T, P, Y)
-    disapplies 24(h)(2) for child_amount(T, P, Y)
-    disapplies 24(i)(3) for child_amount(T, P, Y)
-    disapplies 24(i)(3)-under-6 for child_amount(T, P, Y)
+    disapplies all for child_amount(T, P, Y)
     when
         qualifying_child_24(T, P, Y)
         tin_issued_after_due_date(T, P, Y)
@@ -263,10 +256,7 @@ rule 24(e)(1)-late-dependent "nor $500 under (h)(4)(C) for one whose number was 
 rule 24(h)(7) "for 2018 through 2025, nothing for a qualifying child whose social security number is not on the return"
     cites "No credit shall be allowed under this section to a taxpayer with respect to any qualifying child unless the taxpayer includes the social security number of such child on the return of tax for the taxable year"
     cites 24(h)(7)(B) "before the due date for such return"
-    disapplies 24(a) for child_amount(T, P, Y)
-    disapplies 24(h)(2) for child_amount(T, P, Y)
-    disapplies 24(i)(3) for child_amount(T, P, Y)
-    disapplies 24(i)(3)-under-6 for child_amount(T, P, Y)
+    disapplies all for child_amount(T, P, Y)
     when
         qualifying_child_24(T, P, Y)
         Y >= 2018
@@ -349,7 +339,7 @@ rule 24(b)(2)(C) "$55,000 for a married individual filing a separate return"
         not joint_return(T, Y)
 
 rule 24(h)(3) "for 2018 through 2025, $400,000 for a joint return"
-    overrides 24(b)(2)(A)
+    overrides all
     cites "In lieu of the amount determined under subsection (b)(2), the threshold amount shall be $400,000 in the case of a joint return"
     threshold_24b(T, Y) = $400,000
     when
@@ -359,7 +349,7 @@ rule 24(h)(3) "for 2018 through 2025, $400,000 for a joint return"
         Y <= 2025
 
 rule 24(h)(3)-other "and $200,000 in any other case"
-    overrides 24(b)(2)(B) 24(b)(2)(C)
+    overrides all
     cites 24(h)(3) "($200,000 in any other case)"
     threshold_24b(T, Y) = $200,000
     when
@@ -378,18 +368,20 @@ rule 24(b)(1) "$50 for each $1,000, or fraction of $1,000, by which modified adj
 
 # ---- (i)(4): in 2021, the larger credit reduced first
 
+term status_24(Taxpayer, Year) = Status otherwise :other "filing status group for section 24(i)(4)(B)"
+
 rule status-joint "a joint return"
+    overrides status-head
     cites 24(i)(4)(B)(i) "in the case of a joint return or surviving spouse (as defined in section 2(a))"
     status_24(T, Y) = :joint
     when
-        modified_agi_24(T, Y) = _
         joint_return(T, Y)
 
 rule status-surviving-spouse "or a surviving spouse, are counted together"
+    overrides status-head
     cites 24(i)(4)(B)(i) "in the case of a joint return or surviving spouse (as defined in section 2(a))"
     status_24(T, Y) = :joint
     when
-        modified_agi_24(T, Y) = _
         surviving_spouse(T, Y)
         not joint_return(T, Y)
 
@@ -397,19 +389,7 @@ rule status-head "a head of household"
     cites 24(i)(4)(B)(ii) "in the case of a head of household (as defined in section 2(b))"
     status_24(T, Y) = :head
     when
-        modified_agi_24(T, Y) = _
         head_of_household(T, Y)
-        not joint_return(T, Y)
-        not surviving_spouse(T, Y)
-
-rule status-other "and any other case"
-    cites 24(i)(4)(B)(iii) "in any other case"
-    status_24(T, Y) = :other
-    when
-        modified_agi_24(T, Y) = _
-        not joint_return(T, Y)
-        not surviving_spouse(T, Y)
-        not head_of_household(T, Y)
 
 table 24(i)(4)(B) "the applicable threshold amount"
     applicable_threshold_24i4(Status) = Amount
@@ -435,8 +415,7 @@ rule 24(i)(4)(C)(iii) "the applicable phaseout threshold range: the threshold of
     when
         threshold_24b(T, Y) = Upper
         Y = 2021
-        status_24(T, Y) = Status
-        applicable_threshold_24i4(Status) = Threshold
+        applicable_threshold_24i4(status_24(T, Y)) = Threshold
 
 rule 24(i)(4)(A) "in 2021, $50 for each $1,000, or fraction, over the applicable threshold amount; but not more than the increase, nor than 5 percent of the range"
     cites "shall be reduced by $50 for each $1,000 (or fraction thereof) by which the taxpayer's modified adjusted gross income (as defined in subsection (b)) exceeds the applicable threshold amount"
@@ -446,8 +425,7 @@ rule 24(i)(4)(A) "in 2021, $50 for each $1,000, or fraction, over the applicable
     when
         modified_agi_24(T, Y) = Income
         Y = 2021
-        status_24(T, Y) = Status
-        applicable_threshold_24i4(Status) = Threshold
+        applicable_threshold_24i4(status_24(T, Y)) = Threshold
         Thousands = max(0, ceiling(Income - Threshold, $1,000) / $1,000)
         credit_increase_24i4(T, Y) = Increase
         phaseout_range_24i4(T, Y) = Range
@@ -538,9 +516,9 @@ rule allowed "the credit, where the section allows it"
     credit_before_advance_24(T, Y) = Credit
     when
         credit_figured_24(T, Y, :whole) = Credit
-        not barred_24(T, Y)
 
 rule not-allowed "and nothing where it does not"
+    overrides allowed
     credit_before_advance_24(T, Y) = $0
     when
         credit_figured_24(T, Y, :whole) = _

@@ -250,32 +250,17 @@ rule 25(e)(3)(A)-after "interest attributable in part to days after the period e
         From <= End
         End < To
 
-rule 25(e)(3)(A)(ii)(I) "the period ends when the certificate is revoked"
-    cites "the certificate is revoked by the issuing authority"
-    period_ends(T, C, :revoked) = Day
+rule 25(e)(3)(A)(ii) "the period ends on the earlier of revocation or ceasing to be the principal residence"
+    cites "ending on the earlier of the date on which"
+    cites 25(e)(3)(A)(ii)(I) "the certificate is revoked by the issuing authority"
+    cites 25(e)(3)(A)(ii)(II) "the residence to which such certificate relates ceases to be the principal residence of the individual to whom the certificate relates"
+    in_effect_until(T, C) = min of (certificate_revoked(Issuer, C), ceased_principal_residence(T, C))
     when
         mortgage_credit_certificate(Issuer, T, C, _) = _
-        certificate_revoked(Issuer, C) = Day
-
-rule 25(e)(3)(A)(ii)(II) "or when the residence ceases to be the principal residence"
-    cites "the residence to which such certificate relates ceases to be the principal residence of the individual to whom the certificate relates"
-    period_ends(T, C, :residence) = Day
-    when
-        mortgage_credit_certificate(_, T, C, _) = _
-        ceased_principal_residence(T, C) = Day
-
-rule 25(e)(3)(A)(ii) "whichever is earlier"
-    cites "ending on the earlier of the date on which"
-    in_effect_until(T, C) = End
-    when
-        period_ends(T, C, _) = _
-        End = min of period_ends(T, C, _)
 
 rule 25(e)(6) "no credit for interest paid or accrued to a related person"
     cites "No credit shall be allowed under subsection (a) for any interest paid or accrued to a person who is a related person to the taxpayer"
-    disapplies 25(e)(3)(A) for counted_interest(T, C, Y, L, From, To)
-    disapplies 25(e)(3)(A)-before for counted_interest(T, C, Y, L, From, To)
-    disapplies 25(e)(3)(A)-after for counted_interest(T, C, Y, L, From, To)
+    disapplies all for counted_interest(T, C, Y, L, From, To)
     when
         certified_interest(T, C, Y, L, _, _) = _
         related_person_144(T, L, Y)
@@ -284,11 +269,7 @@ rule 25(e)(6) "no credit for interest paid or accrued to a related person"
 
 rule 25(e)(3)(B) "a certificate does not apply to debt incurred after the close of the second calendar year after the year of the election"
     cites "A certificate shall not apply to any indebtedness which is incurred after the close of the second calendar year following the calendar year for which the issuing authority made the applicable election under subsection (c)(2)(A)(ii)"
-    disapplies 25(a)(1) for certificate_credit_25(T, C, Y)
-    disapplies 25(a)(1)-before-1985 for certificate_credit_25(T, C, Y)
-    disapplies 25(d)(1) for certificate_credit_25(T, C, Y)
-    disapplies 25(d)(1)-over for certificate_credit_25(T, C, Y)
-    disapplies 25(d)(2)-certificates for certificate_credit_25(T, C, Y)
+    disapplies all for certificate_credit_25(T, C, Y)
     when
         mortgage_credit_certificate(Issuer, T, C, Program) = _
         mcc_program(Issuer, Program) = Elected
@@ -297,11 +278,7 @@ rule 25(e)(3)(B) "a certificate does not apply to debt incurred after the close 
 
 rule 25(e)(2) "subsection (a) does not apply to debt for which the requirements were not in fact met"
     cites "Subsection (a) shall not apply to any indebtedness if all the requirements of subsection (c)(1), (d), (e), (f), and (i) of section 143 and clauses (iv), (v), and (vii) of subsection (c)(2)(A), were not in fact met with respect to such indebtedness"
-    disapplies 25(a)(1) for certificate_credit_25(T, C, Y)
-    disapplies 25(a)(1)-before-1985 for certificate_credit_25(T, C, Y)
-    disapplies 25(d)(1) for certificate_credit_25(T, C, Y)
-    disapplies 25(d)(1)-over for certificate_credit_25(T, C, Y)
-    disapplies 25(d)(2)-certificates for certificate_credit_25(T, C, Y)
+    disapplies all for certificate_credit_25(T, C, Y)
     when
         mortgage_credit_certificate(Issuer, T, C, _) = _
         requirements_unmet_25(Issuer, C)
@@ -438,12 +415,6 @@ rule 25(e)(1)(A) "the excess is a carryover to the succeeding taxable year"
         Excess > $0
         Y = X + 1
 
-table 25(e)(1)(A)-years "the second and third of the 3 succeeding taxable years"
-    cites 25(e)(1)(A) "each of the 3 succeeding taxable years"
-    later_succeeding_year(N)
-    row 2
-    row 3
-
 rule 25(e)(1)(A)-later "and to the second and third, what the years between did not take into account"
     cites 25(e)(1)(A) "such excess shall be a carryover to each of the 3 succeeding taxable years"
     cites 25(e)(1)(B) "The amount of the unused credit which may be taken into account under subparagraph (A) for any taxable year shall not exceed the amount (if any) by which the applicable tax limit for such taxable year exceeds the sum of"
@@ -451,7 +422,7 @@ rule 25(e)(1)(A)-later "and to the second and third, what the years between did 
     when
         unused_credit(T, X) = Excess
         Excess > $0
-        later_succeeding_year(N)
+        N = one of (2, 3)
         Y = X + N
         carryover_25(T, X, Y - 1) = Carried
         applicable_tax_limit(T, Y - 1) = Limit
@@ -465,7 +436,7 @@ rule 25(e)(1)(A)-later-no-limit "carried past a year whose applicable tax limit 
     when
         unused_credit(T, X) = Excess
         Excess > $0
-        later_succeeding_year(N)
+        N = one of (2, 3)
         Y = X + N
         carryover_25(T, X, Y - 1) = _
         not applicable_tax_limit(T, Y - 1) = _

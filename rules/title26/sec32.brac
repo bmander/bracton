@@ -558,17 +558,15 @@ rule 32(a)(2) "not more than the credit percentage of the earned income amount, 
 
 # ---- (f): the tables
 
+term eic_return(Taxpayer, Year) = Return: symbol
+    "the column of the EIC tables for the return: joint or other"
+    otherwise :other
+
 rule 32(f)-return "the tables have a column for a joint return, and one for any other"
     eic_return(T, Y) = :joint
     when
         eligible_32(T, Y)
         joint_return(T, Y)
-
-rule 32(f)-other "any other return"
-    eic_return(T, Y) = :other
-    when
-        eligible_32(T, Y)
-        not joint_return(T, Y)
 
 rule 32(f)(1)-line "the credit the tables give on an amount: the line of the column that takes it in"
     cites 32(f)(1) "The amount of the credit allowed by this section shall be determined under tables prescribed by the Secretary"
@@ -576,9 +574,8 @@ rule 32(f)(1)-line "the credit the tables give on an amount: the line of the col
     eic_line(T, Y, Which) = Credit
     when
         eic_amount(T, Y, Which) = Looked
-        eic_return(T, Y) = Return
         children_32(T, Y) = N
-        eic_table(Y, Return, min(N, 3), Least, Under) = Credit
+        eic_table(Y, eic_return(T, Y), min(N, 3), Least, Under) = Credit
         Looked >= Least
         Looked < Under
 
@@ -595,7 +592,7 @@ rule 32(f)-income "and adjusted gross income"
         adjusted_gross_income(T, Y) = Income
 
 rule 32(f)(1) "under the tables: the line for earned income, or, where adjusted gross income is not below where the phaseout begins, the smaller of that and the line for adjusted gross income"
-    overrides 32(a) 32-not-settled
+    overrides all
     cites "The amount of the credit allowed by this section shall be determined under tables prescribed by the Secretary"
     cites 32(f)(2) "for adjusted gross income between the dollar amount at which the phaseout begins under subsection (b) and the amount of adjusted gross income at which the credit is phased out under subsection (b)"
     credit(T, Y, :sec32) = min(OnEarned, OnIncome)
@@ -609,7 +606,7 @@ rule 32(f)(1) "under the tables: the line for earned income, or, where adjusted 
         eic_line(T, Y, :income) = OnIncome
 
 rule 32(f)(1)-below "below where the phaseout begins, the line for earned income alone"
-    overrides 32(a) 32-not-settled
+    overrides all
     cites 32(f)(1) "The amount of the credit allowed by this section shall be determined under tables prescribed by the Secretary"
     credit(T, Y, :sec32) = OnEarned
     when

@@ -45,35 +45,23 @@ fact clean_fuel_wages_45Z(Taxpayer, Facility) "the facility satisfies the requir
     defined in 45Z(f)(6), 45Z(f)(7)
 
 table 45Z(a)(2) "the applicable amount per gallon, before inflation"
-    applicable_45Z(Kind, Level) = Amount
-    row other     base         $0.20  cites 45Z(a)(2)(A) "the applicable amount shall be 20 cents"
-    row other     alternative  $1.00  cites 45Z(a)(2)(B) "the applicable amount shall be $1.00"
-    row aviation  base         $0.35  cites 45Z(a)(3)(A)(i) "by substituting ""35 cents"" for ""20 cents"", and"
-    row aviation  alternative  $1.75  cites 45Z(a)(3)(A)(ii) "by substituting ""$1.75"" for ""$1.00"""
+    applicable_45Z(Kind, one of (:base, :alternative)) = Amount
+    row other     $0.20  $1.00  cites 45Z(a)(2)(A) "the applicable amount shall be 20 cents" cites 45Z(a)(2)(B) "the applicable amount shall be $1.00"
+    row aviation  $0.35  $1.75  cites 45Z(a)(3)(A)(i) "by substituting ""35 cents"" for ""20 cents"", and" cites 45Z(a)(3)(A)(ii) "by substituting ""$1.75"" for ""$1.00"""
+
+term kind_45Z(Taxpayer, Fuel) = Kind otherwise :other "sustainable aviation fuel or other transportation fuel"
+term level_45Z(Taxpayer, Fuel) = Level otherwise :base "alternative amount (wage and apprenticeship met) or base amount"
 
 rule kind-aviation "sustainable aviation fuel"
     kind_45Z(T, U) = :aviation
     when
-        clean_fuel_facility_45Z(T, U) = _
         clean_fuel_aviation_45Z(T, U)
-
-rule kind-other "or other"
-    kind_45Z(T, U) = :other
-    when
-        clean_fuel_facility_45Z(T, U) = _
-        not clean_fuel_aviation_45Z(T, U)
 
 rule level-alternative "the alternative amount, at a facility meeting the requirements"
     level_45Z(T, U) = :alternative
     when
         clean_fuel_facility_45Z(T, U) = F
         clean_fuel_wages_45Z(T, F)
-
-rule level-base "the base amount, at another"
-    level_45Z(T, U) = :base
-    when
-        clean_fuel_facility_45Z(T, U) = F
-        not clean_fuel_wages_45Z(T, F)
 
 rule 45Z(c) "adjusted by last year's GDP implicit price deflator over 2022's, to the cent"
     cites 45Z(c)(1) "shall each be adjusted by multiplying such amount by the inflation adjustment factor for the calendar year in which the sale of the transportation fuel occurs"
@@ -82,9 +70,8 @@ rule 45Z(c) "adjusted by last year's GDP implicit price deflator over 2022's, to
     amount_45Z(T, Y, U) = nearest(Amount * gdp_factor(2022, Y), $0.01)
     when
         clean_fuel_sold_45Z(T, Y, U) = _
-        kind_45Z(T, U) = Kind
-        level_45Z(T, U) = Level
-        applicable_45Z(Kind, Level) = Amount
+        clean_fuel_facility_45Z(T, U) = _
+        applicable_45Z(kind_45Z(T, U), level_45Z(T, U)) = Amount
 
 rule 45Z(b)(1)(A) "the emissions factor: 50 kilograms less the emissions rate, over 50, to the nearest tenth"
     cites 45Z(b)(1)(A)(i) "The emissions factor of a transportation fuel shall be an amount equal to the quotient of"

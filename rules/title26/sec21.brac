@@ -247,8 +247,7 @@ rule 21(e)(5)(B)-incapable "or incapable of caring for himself"
 
 rule 21(e)(5)-noncustodial "and not a qualifying individual for the noncustodial parent"
     cites 21(e)(5) "and shall not be treated as a qualifying individual with respect to the noncustodial parent"
-    disapplies 21(b)(1)(A) for qualifying_individual_21(T, P, Y, Which)
-    disapplies 21(b)(1)(B) for qualifying_individual_21(T, P, Y, Which)
+    disapplies all for qualifying_individual_21(T, P, Y, Which)
     when
         noncustodial_parent_152e(T, P, Y)
         child_described_21e5(T, P, Y)
@@ -340,16 +339,14 @@ rule paid-for-care "or for care"
 rule 21(e)(6)(A) "nothing paid to one for whom the taxpayer or the spouse may take a deduction under section 151(c)"
     cites 21(e)(6) "No credit shall be allowed under subsection (a) for any amount paid by the taxpayer to an individual"
     cites "with respect to whom, for the taxable year, a deduction under section 151(c) (relating to deduction for personal exemptions for dependents) is allowable either to the taxpayer or his spouse"
-    disapplies 21(b)(2)(A)(i) for expense_21(T, Pr, For, Y)
-    disapplies 21(b)(2)(A)(ii) for expense_21(T, Pr, For, Y)
+    disapplies all for expense_21(T, Pr, For, Y)
     when
         provider_dependent_151c(T, Pr, Y)
 
 rule 21(e)(6)(B) "nor to the taxpayer's child under 19 at the close of the year"
     cites "who is a child of the taxpayer (within the meaning of section 152(f)(1)) who has not attained the age of 19 at the close of the taxable year"
     cites 21(e)(6) "the term ""taxable year"" means the taxable year of the taxpayer in which the service is performed"
-    disapplies 21(b)(2)(A)(i) for expense_21(T, Pr, For, Y)
-    disapplies 21(b)(2)(A)(ii) for expense_21(T, Pr, For, Y)
+    disapplies all for expense_21(T, Pr, For, Y)
     when
         provider_child_under_19(T, Pr, Y)
 
@@ -369,8 +366,7 @@ rule 21(e)(9)(B) "or, for an organization exempt under section 501(c)(3), by nam
 
 rule 21(e)(9) "nothing paid to a provider the return does not identify"
     cites "No credit shall be allowed under subsection (a) for any amount paid to any person unless"
-    disapplies 21(b)(2)(A)(i) for expense_21(T, Pr, For, Y)
-    disapplies 21(b)(2)(A)(ii) for expense_21(T, Pr, For, Y)
+    disapplies all for expense_21(T, Pr, For, Y)
     when
         provider_paid_21(T, Pr, Y)
         not provider_identified_21(T, Pr, Y)
