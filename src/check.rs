@@ -12,6 +12,7 @@ pub type Names = BTreeSet<Rc<str>>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
     Read,
+    Scoped,
     Judged,
 }
 
@@ -94,6 +95,12 @@ pub fn atom_occurrences(a: &Atom, out: &mut Vec<Rc<str>>) {
 pub fn premise_occurrences(p: &Premise, out: &mut Vec<Rc<str>>) {
     match p {
         Premise::Atom(a) => atom_occurrences(a, out),
+        Premise::Scoped(a, scope) => {
+            atom_occurrences(a, out);
+            for binding in &scope.assuming {
+                atom_occurrences(binding, out);
+            }
+        }
         Premise::Not(a, w) => {
             atom_occurrences(a, out);
             for x in w {
@@ -261,11 +268,20 @@ fn lit_parts(lit: &Premise, f: &mut AtomParts) {
         }
     };
     match lit {
-        Premise::Atom(a) => {
+        Premise::Atom(a) | Premise::Scoped(a, _) => {
+            let mut role = Role::Read;
+            if let Premise::Scoped(_, scope) = lit {
+                role = Role::Scoped;
+                for binding in &scope.assuming {
+                    for x in binding.args.iter().chain([&binding.value]) {
+                        exprs(x, f);
+                    }
+                }
+            }
             for x in a.args.iter().chain([&a.value]) {
                 exprs(x, f);
             }
-            f(&a.pred, &a.args, Some(&a.value), Role::Read);
+            f(&a.pred, &a.args, Some(&a.value), role);
         }
         Premise::Not(a, w) => {
             for x in a.args.iter().chain([&a.value]) {
@@ -302,7 +318,7 @@ pub fn rule_atoms(rule: &Rule) -> Vec<(Atom, Role)> {
 /// The variables a premise gives values to, for the premises after it.
 pub fn binds(lit: &Premise) -> Names {
     match lit {
-        Premise::Atom(a) => atom_variables(a),
+        Premise::Atom(a) | Premise::Scoped(a, _) => atom_variables(a),
         Premise::Judged(a, _) => match &a.value {
             Expr::Var(n) => [n.clone()].into_iter().collect(),
             _ => Names::new(),
@@ -353,7 +369,7 @@ fn read_implicit_values(program: &mut Program) {
     for r in program.rules.iter_mut() {
         for b in r.body.iter_mut() {
             match b {
-                Premise::Atom(a) | Premise::Not(a, _) => fix(a),
+                Premise::Atom(a) | Premise::Scoped(a, _) | Premise::Not(a, _) => fix(a),
                 _ => {}
             }
         }
@@ -361,7 +377,7 @@ fn read_implicit_values(program: &mut Program) {
     for c in program.contradictions.iter_mut() {
         for b in c.body.iter_mut() {
             match b {
-                Premise::Atom(a) | Premise::Not(a, _) => fix(a),
+                Premise::Atom(a) | Premise::Scoped(a, _) | Premise::Not(a, _) => fix(a),
                 _ => {}
             }
         }
@@ -404,6 +420,36 @@ pub fn check(program: &mut Program) -> LResult<()> {
 
     let by_label = labels(&program.rules);
     expand_overrides_all(program, &by_label);
+    for r in &program.rules {
+        for lit in &r.body {
+            let Premise::Scoped(_, scope) = lit else { continue };
+            let fail = |why| LangError::at(&r.where_, why);
+            for label in &scope.without.rules {
+                if !by_label.contains_key(label) {
+                    return Err(fail(format!("without: no rule named {}", label)));
+                }
+            }
+            for p in &scope.without.predicates {
+                if !concluded.contains_key(p) && !program.facts.contains_key(p) {
+                    return Err(fail(format!("without: nothing declares or concludes {}", p)));
+                }
+            }
+            for b in &scope.assuming {
+                let Some(d) = program.declared(&b.pred) else {
+                    return Err(fail(format!("assuming: nothing declares {}", b.pred)));
+                };
+                if b.args.len() != d.atom.args.len() {
+                    return Err(fail(format!("assuming: {} takes {} argument(s)", b.pred, d.atom.args.len())));
+                }
+                if d.over.is_some() || program.ranges.contains_key(&b.pred) {
+                    return Err(fail(format!("assuming: {} is defined over time or by ranges", b.pred)));
+                }
+                if let Some(why) = assumption_trouble(d, b) {
+                    return Err(fail(format!("assuming: {}", why)));
+                }
+            }
+        }
+    }
     let denials: Vec<Rule> = program.contradictions.iter().map(|c| c.as_rule()).collect();
     for r in program.rules.iter().chain(&denials) {
         for (atom, role) in rule_atoms(r) {
@@ -457,6 +503,7 @@ pub fn check(program: &mut Program) -> LResult<()> {
     check_attack_cycles(&by_label, &program.rules)?;
     close_priorities(program, &by_label);
     program.order = dependency_order(program)?;
+    program.scopes = scope_plans(program)?;
     for r in &program.rules {
         check_over(program, r)?;
     }
@@ -538,6 +585,17 @@ pub fn type_trouble(decl: Option<&Decl>, atom: &Atom, with_value: bool) -> Optio
         }
     }
     None
+}
+
+pub fn assumption_trouble(d: &Decl, b: &Atom) -> Option<String> {
+    if matches!(d.atom.value, Expr::Var(_)) {
+        if matches!(b.value, Expr::Implicit) {
+            return Some(format!("{} needs a value", b.pred));
+        }
+    } else if matches!(&b.value, Expr::Lit(v) if !matches!(v, Value::Bool(_))) {
+        return Some(format!("{} takes yes or no", b.pred));
+    }
+    type_trouble(Some(d), b, true)
 }
 
 /// Every value written down fits the declared type of its place.
@@ -638,7 +696,12 @@ fn head_unbound_with(r: &Rule, demand: &BTreeSet<Rc<str>>, soft: &BTreeSet<Rc<st
             }
         }
         match lit {
-            Premise::Atom(a) => {
+            Premise::Atom(a) | Premise::Scoped(a, _) => {
+                if let Premise::Scoped(_, scope) = lit {
+                    for b in &scope.assuming {
+                        need_from(atom_variables(b), &bound);
+                    }
+                }
                 let no_bind = demand.contains(&a.pred)
                     || (soft.contains(&a.pred) && !a.args.iter().any(|x| x.is_wild()) && !a.value.is_wild());
                 if no_bind {
@@ -707,14 +770,14 @@ pub fn infer_demand(program: &Program) -> BTreeSet<Rc<str>> {
     let mut read: BTreeSet<Rc<str>> = BTreeSet::new();
     for r in &program.rules {
         for (a, role) in rule_atoms(r) {
-            if role == Role::Read {
+            if role != Role::Judged {
                 read.insert(a.pred);
             }
         }
     }
     for c in &program.contradictions {
         for (a, role) in body_atoms(&c.body) {
-            if role == Role::Read {
+            if role != Role::Judged {
                 read.insert(a.pred);
             }
         }
@@ -844,7 +907,7 @@ pub fn check_safety(r: &Rule, demand: &BTreeSet<Rc<str>>) -> LResult<()> {
             need_given(&bound, &atom)?;
         }
         match lit {
-            Premise::Atom(atom) | Premise::Not(atom, _) | Premise::Judged(atom, _) => {
+            Premise::Atom(atom) | Premise::Scoped(atom, _) | Premise::Not(atom, _) | Premise::Judged(atom, _) => {
                 for a in atom.args.iter().chain([&atom.value]) {
                     check_sums(&bound, a)?;
                 }
@@ -852,7 +915,18 @@ pub fn check_safety(r: &Rule, demand: &BTreeSet<Rc<str>>) -> LResult<()> {
             _ => {}
         }
         match lit {
-            Premise::Atom(atom) => {
+            Premise::Atom(atom) | Premise::Scoped(atom, _) => {
+                if let Premise::Scoped(_, scope) = lit {
+                    for b in &scope.assuming {
+                        need(&bound, atom_variables(b), "an assumption")?;
+                        for x in b.args.iter().chain([&b.value]) {
+                            if inside(x).iter().any(|y| matches!(y, Expr::Wild | Expr::Unencoded | Expr::Lit(Value::Any))) {
+                                return Err(fail(format!("assuming {} needs a concrete key and value", b.pred)));
+                            }
+                            check_sums(&bound, x)?;
+                        }
+                    }
+                }
                 for a in atom.args.iter().chain([&atom.value]) {
                     if !matches!(a, Expr::Var(_)) {
                         need(&bound, variables(a), &atom.pred)?;
@@ -1153,6 +1227,82 @@ fn close_priorities(program: &mut Program, by_label: &IndexMap<Rc<str>, Vec<usiz
         }
         program.rules[i].targets = targets;
     }
+}
+
+/// Only run the part of the program needed by a scoped read. Running all the rules again
+/// would also run the caller, even when the suspended rule cut the only path back to it.
+#[derive(Clone, Debug, Default)]
+pub struct ScopePlan {
+    pub predicates: Names,
+    pub contradictions: BTreeSet<usize>,
+}
+
+type Plans = HashMap<(Rc<str>, Exclusions), ScopePlan>;
+
+fn scope_plans(program: &Program) -> LResult<Plans> {
+    fn visit(program: &Program, rules: &HashMap<&str, Vec<&Rule>>, target: &Rc<str>, without: Exclusions,
+             plans: &mut Plans, active: &mut Vec<(Rc<str>, Exclusions)>) -> LResult<()> {
+        let key = (target.clone(), without);
+        if plans.contains_key(&key) {
+            return Ok(());
+        }
+        if active.contains(&key) {
+            return Err(LangError::plain(format!("circular definition: scoped read of {} still depends on itself", target)));
+        }
+        active.push(key.clone());
+        let mut plan = ScopePlan::default();
+        let mut todo = vec![target.clone()];
+        while let Some(pred) = todo.pop() {
+            if !plan.predicates.insert(pred.clone()) {
+                continue;
+            }
+            if let Some(group) = program.groups.get(&pred) {
+                todo.extend(group.iter().cloned());
+            }
+            for r in rules.get(&*pred).into_iter().flatten() {
+                if key.1.excludes(r) {
+                    continue;
+                }
+                for (a, role) in rule_atoms(r) {
+                    if role == Role::Read {
+                        todo.push(a.pred);
+                    }
+                }
+                for lit in &r.body {
+                    if let Premise::Scoped(a, scope) = lit {
+                        visit(program, rules, &a.pred, key.1.including(&scope.without), plans, active)?;
+                    }
+                }
+            }
+            // A contradiction can leave a premise undecided. Include the other premises
+            // that can make it so, even when the target never reads them directly.
+            for (i, c) in program.contradictions.iter().enumerate() {
+                let atoms = body_atoms(&c.body);
+                if atoms.iter().any(|(a, _)| a.pred == pred) && plan.contradictions.insert(i) {
+                    todo.extend(atoms.into_iter().filter(|(_, role)| *role == Role::Read).map(|(a, _)| a.pred));
+                }
+            }
+        }
+        active.pop();
+        plans.insert(key, plan);
+        Ok(())
+    }
+
+    let mut plans = Plans::new();
+    let mut rules: HashMap<&str, Vec<&Rule>> = HashMap::new();
+    let mut roots = vec![];
+    for r in &program.rules {
+        rules.entry(&r.key.pred).or_default().push(r);
+        for lit in &r.body {
+            if let Premise::Scoped(a, scope) = lit {
+                roots.push((&a.pred, &scope.without));
+            }
+        }
+    }
+    for (pred, without) in roots {
+        visit(program, &rules, pred, without.clone(), &mut plans, &mut vec![])?;
+    }
+    Ok(plans)
 }
 
 /// Predicates so that each comes after those it rests on.

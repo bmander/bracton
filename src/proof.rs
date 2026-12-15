@@ -179,6 +179,26 @@ impl Renderer<'_> {
         let pad = "  ".repeat(depth);
         match p {
             Ground::Read(i) => self.node(*i, depth),
+            Ground::Scoped { context, premises } => {
+                let changes = &context.changes;
+                let mut words = vec![];
+                for label in &changes.without.rules {
+                    words.push(format!("without \"{}\"", label));
+                }
+                for pred in &changes.without.predicates {
+                    words.push(format!("without {}", pred));
+                }
+                for ((p, args), value) in &changes.assuming {
+                    words.push(format!("assuming {}", show_key(p, args, Some(value))));
+                }
+                self.say(format!("{}{}", pad, words.join(" ")), None);
+                let model = self.model.children.get_mut(context).unwrap();
+                let mut inner = Renderer { model, lines: vec![], seen: HashSet::new() };
+                for p in premises {
+                    inner.premise(p, depth + 1);
+                }
+                self.lines.extend(inner.lines);
+            }
             Ground::Decision { pred, args, answer, .. } => {
                 let text = format!("{}{}?  {}", pad, show_key(pred, args, None), describe_answer(self.model, pred, args, *answer));
                 self.say(text, None);
@@ -261,8 +281,16 @@ pub fn decisions_in(model: &mut Model, inst: InstId) -> Vec<Decided> {
         for p in &i.premises {
             match p {
                 Ground::Decision { pred, args, wanted, answer } => {
-                    if !out.iter().any(|d| d.pred == *pred && d.args == *args) {
+                    if !model.bindings.contains_key(&(pred.clone(), args.clone()))
+                        && !out.iter().any(|d| d.pred == *pred && d.args == *args) {
                         out.push(Decided { pred: pred.clone(), args: args.clone(), wanted: *wanted, answer: *answer });
+                    }
+                }
+                Ground::Scoped { context, premises } => {
+                    let child = model.children.get_mut(context).unwrap();
+                    let mut local = HashSet::new();
+                    for j in reads(premises) {
+                        visit(child, j, out, &mut local);
                     }
                 }
                 Ground::Read(j) => visit(model, *j, out, seen),
@@ -294,27 +322,46 @@ pub fn decisions_in(model: &mut Model, inst: InstId) -> Vec<Decided> {
 pub fn facts_in(model: &Model, inst: InstId) -> Vec<InstId> {
     let mut out = vec![];
     let mut seen = HashSet::new();
-    fn visit(model: &Model, inst: InstId, out: &mut Vec<InstId>, seen: &mut HashSet<InstId>) {
+    fn visit(root: &Model, model: &Model, inst: InstId, out: &mut Vec<InstId>, seen: &mut HashSet<InstId>) {
         if !seen.insert(inst) {
             return;
         }
-        let i = &model.insts[inst];
-        if i.rule.is_none() && i.event.is_some() {
-            out.push(inst);
+        let i = model.inst(inst);
+        if i.event.is_some() {
+            // Instance numbers are local. Report the actual ledger entry in the caller's
+            // numbering, even when it was read only inside two or more nested scopes.
+            if std::ptr::eq(root, model) {
+                if !out.contains(&inst) {
+                    out.push(inst);
+                }
+            } else if let Some(cell) = root.cells(&i.pred).and_then(|t| t.get(&i.args)) {
+                for &id in &cell.instances {
+                    if root.inst(id).value == i.value && !out.contains(&id) {
+                        out.push(id);
+                    }
+                }
+            }
         }
         for p in &i.premises {
             match p {
-                Ground::Read(j) => visit(model, *j, out, seen),
+                Ground::Scoped { context, premises } => {
+                    let child = &model.children[context];
+                    let mut local = HashSet::new();
+                    for j in reads(premises) {
+                        visit(root, child, j, out, &mut local);
+                    }
+                }
+                Ground::Read(j) => visit(root, model, *j, out, seen),
                 Ground::Total { insts, .. } => {
                     for j in insts {
-                        visit(model, *j, out, seen);
+                        visit(root, model, *j, out, seen);
                     }
                 }
                 _ => {}
             }
         }
     }
-    visit(model, inst, &mut out, &mut seen);
+    visit(model, model, inst, &mut out, &mut seen);
     out
 }
 
@@ -351,6 +398,7 @@ impl From<crate::values::ValueProblem> for VErr {
 type VResult<T> = Result<T, VErr>;
 
 struct Verifier<'m> {
+    program: Rc<Program>, // the text being audited, shared by all scopes
     model: &'m mut Model,
     done: HashSet<InstId>,
     ledger: &'m Ledger,
@@ -380,6 +428,7 @@ struct Checking {
 fn ground_name(g: &Ground) -> &'static str {
     match g {
         Ground::Read(_) => "Read",
+        Ground::Scoped { .. } => "Scoped",
         Ground::Absent { .. } => "Absent",
         Ground::Decision { .. } => "Decision",
         Ground::Test(_) => "Test",
@@ -452,7 +501,7 @@ impl Verifier<'_> {
                     }
                 }
                 let fits = match c.premises.front() {
-                    Some(Ground::Read(i)) if self.model.program.ranges.contains_key(pred) => {
+                    Some(Ground::Read(i)) if self.program.ranges.contains_key(pred) => {
                         let i = *i;
                         self.model.insts[i].pred == *pred && self.range_read(pred, i, &values)?
                     }
@@ -630,12 +679,73 @@ impl Verifier<'_> {
         Ok(Atom { pred: atom.pred.clone(), args, value })
     }
 
+    fn read_atom(&mut self, c: &mut Checking, resolved: &Atom) -> VResult<()> {
+        let program = self.program.clone();
+        let shown = c.shown.clone();
+        if matches!(c.premises.front(), Some(Ground::Otherwise { .. })) {
+            let Ground::Otherwise { pred, args, value } = self.take(c, "Otherwise")? else { unreachable!() };
+            let mut patterns = resolved.args.clone();
+            patterns.push(resolved.value.clone());
+            let mut values: Vec<Value> = args.to_vec();
+            values.push(value.clone());
+            if pred != resolved.pred || !self.agrees(c, &patterns, &values, false)? {
+                return Err(VErr::Bad(format!("{}: {} is not what {} asks for", shown,
+                    show_key(&pred, &args, Some(&value)), c.label)));
+            }
+            c.bound.extend(atom_variables(resolved));
+            self.by_default(c, &pred, &args, &value)?;
+        } else {
+            let Ground::Read(got) = self.take(c, "Read")? else { unreachable!() };
+            let g = self.model.insts.get(got).cloned()
+                .ok_or_else(|| VErr::Bad(format!("{}: missing premise", shown)))?;
+            let mut patterns = resolved.args.clone();
+            patterns.push(resolved.value.clone());
+            let mut values: Vec<Value> = g.args.to_vec();
+            values.push(g.value.clone().ok_or(VErr::NoValue)?);
+            if let Some(col) = program.ranges.get(&resolved.pred).map(|r| r.col) {
+                let p = &resolved.args[col];
+                if !p.is_wild() && !matches!(p, Expr::Var(n) if !c.bound.contains(n)) {
+                    // the row is one whose range holds what it is read for
+                    let mut read = vec![];
+                    for (i, (q, a)) in resolved.args.iter().zip(g.args.iter()).enumerate() {
+                        let open = q.is_wild() || matches!(q, Expr::Var(n) if !c.bound.contains(n));
+                        read.push(if i == col || (a.is_any() && !open) { Some(self.value_of(c, q, false)?) }
+                                  else { Some(a.clone()) });
+                    }
+                    let read: Vec<Value> = read.into_iter().map(|x| x.unwrap()).collect();
+                    if !self.range_read(&resolved.pred, got, &read)? {
+                        return Err(VErr::Bad(format!("{}: {} is not the row for {}", shown, g,
+                            show_key(&resolved.pred, &read, None))));
+                    }
+                    values[col] = read[col].clone();
+                }
+            }
+            if g.pred != resolved.pred || !self.agrees(c, &patterns, &values, false)? {
+                return Err(VErr::Bad(format!("{}: {} is not what {} asks for", shown, g, c.label)));
+            }
+            c.bound.extend(atom_variables(resolved));
+            self.step(got)?;
+        }
+        Ok(())
+    }
+
     fn step(&mut self, inst: InstId) -> VResult<()> {
         if !self.done.insert(inst) {
             return Ok(());
         }
         let i = self.model.insts[inst].clone();
         let shown = i.to_string();
+        if let Some(value) = self.model.bindings.get(&(i.pred.clone(), i.args.clone())) {
+            if i.rule.is_none() && i.event.is_none() && i.premises.is_empty()
+                && i.final_ == Some(IN) && i.value.as_ref() == Some(value) {
+                return Ok(());
+            }
+            return Err(VErr::Bad(format!("{}: does not match the scoped assumption", shown)));
+        }
+        if self.model.without.predicates.contains(&i.pred) && i.event.is_some()
+            || i.rule.is_some_and(|r| self.model.without.excludes(&self.program.rules[r])) {
+            return Err(VErr::Bad(format!("{}: suspended in this scope", shown)));
+        }
         if i.final_ != Some(IN) {
             return Err(VErr::Bad(format!("{} is not established", shown)));
         }
@@ -656,14 +766,14 @@ impl Verifier<'_> {
                 if let Ground::Read(d) = i.premises[0] {
                     self.step(d)?;
                     let di = self.model.insts[d].clone();
-                    let disapplies = di.rule.map(|r| self.model.program.rules[r].head.is_none()).unwrap_or(false);
+                    let disapplies = di.rule.map(|r| self.program.rules[r].head.is_none()).unwrap_or(false);
                     if !disapplies || di.pred != i.pred || di.args != i.args {
                         return Err(VErr::Bad(format!("{}: not set aside by {}", shown, di)));
                     }
                     let cell = self.model.cell(&i.pred, &i.args).unwrap_or_default();
                     for other in cell.instances {
                         let o = &self.model.insts[other];
-                        if o.rule.map(|r| self.model.program.rules[r].head.is_some()).unwrap_or(false)
+                        if o.rule.map(|r| self.program.rules[r].head.is_some()).unwrap_or(false)
                             && o.final_ == Some(IN) {
                             return Err(VErr::Bad(format!("{}: {} still stands", shown, o)));
                         }
@@ -680,7 +790,7 @@ impl Verifier<'_> {
             }
             return Ok(());
         };
-        let program = self.model.program.clone();
+        let program = self.program.clone();
         let r = &program.rules[rule];
         let mut bound = std::collections::BTreeSet::new(); // what the body has given a value to so far
         if i.given || program.demand.contains(&r.key.pred) {
@@ -694,49 +804,26 @@ impl Verifier<'_> {
             match lit {
                 Premise::Atom(atom) => {
                     let resolved = self.resolve_atom_exprs(&mut c, atom)?;
-                    if matches!(c.premises.front(), Some(Ground::Otherwise { .. })) {
-                        let Ground::Otherwise { pred, args, value } = self.take(&mut c, "Otherwise")? else { unreachable!() };
-                        let mut patterns = resolved.args.clone();
-                        patterns.push(resolved.value.clone());
-                        let mut values: Vec<Value> = args.to_vec();
-                        values.push(value.clone());
-                        if pred != resolved.pred || !self.agrees(&mut c, &patterns, &values, false)? {
-                            return Err(VErr::Bad(format!("{}: {} is not what {} asks for", shown,
-                                show_key(&pred, &args, Some(&value)), r.label)));
-                        }
-                        c.bound.extend(atom_variables(atom));
-                        self.by_default(&c, &pred, &args, &value)?;
-                    } else {
-                        let Ground::Read(got) = self.take(&mut c, "Read")? else { unreachable!() };
-                        let g = self.model.insts[got].clone();
-                        let mut patterns = resolved.args.clone();
-                        patterns.push(resolved.value.clone());
-                        let mut values: Vec<Value> = g.args.to_vec();
-                        values.push(g.value.clone().unwrap());
-                        if let Some(col) = program.ranges.get(&resolved.pred).map(|r| r.col) {
-                            let p = &resolved.args[col];
-                            if !p.is_wild() && !matches!(p, Expr::Var(n) if !c.bound.contains(n)) {
-                                // the row is one whose range holds what it is read for
-                                let mut read = vec![];
-                                for (i, (q, a)) in resolved.args.iter().zip(g.args.iter()).enumerate() {
-                                    let open = q.is_wild() || matches!(q, Expr::Var(n) if !c.bound.contains(n));
-                                    read.push(if i == col || (a.is_any() && !open) { Some(self.value_of(&mut c, q, false)?) }
-                                              else { Some(a.clone()) });
-                                }
-                                let read: Vec<Value> = read.into_iter().map(|x| x.unwrap()).collect();
-                                if !self.range_read(&resolved.pred, got, &read)? {
-                                    return Err(VErr::Bad(format!("{}: {} is not the row for {}", shown, g,
-                                        show_key(&resolved.pred, &read, None))));
-                                }
-                                values[col] = read[col].clone();
-                            }
-                        }
-                        if g.pred != resolved.pred || !self.agrees(&mut c, &patterns, &values, false)? {
-                            return Err(VErr::Bad(format!("{}: {} is not what {} asks for", shown, g, r.label)));
-                        }
-                        c.bound.extend(atom_variables(atom));
-                        self.step(got)?;
+                    self.read_atom(&mut c, &resolved)?;
+                }
+                Premise::Scoped(atom, scope) => {
+                    // Recompute the changes from the rule in the *outer* environment. Only
+                    // the read and its entire subproof use the corresponding inner tables.
+                    let expected = Context::resolve(&atom.pred, scope, |e| self.value_of(&mut c, e, false))?;
+                    let resolved = self.resolve_atom_exprs(&mut c, atom)?;
+                    let Ground::Scoped { context, premises } = self.take(&mut c, "Scoped")? else { unreachable!() };
+                    if *context != expected {
+                        return Err(VErr::Bad(format!("{}: wrong scope for {}", shown, atom.pred)));
                     }
+                    let model = self.model.children.get_mut(&expected)
+                        .ok_or_else(|| VErr::Bad(format!("{}: missing scoped model", shown)))?;
+                    let mut inner = Verifier { program: program.clone(), model, ledger: self.ledger, done: HashSet::new() };
+                    let rest = std::mem::replace(&mut c.premises, premises.into());
+                    inner.read_atom(&mut c, &resolved)?;
+                    if !c.premises.is_empty() {
+                        return Err(VErr::Bad(format!("{}: extra premises in scope", shown)));
+                    }
+                    c.premises = rest;
                 }
                 Premise::Not(atom, where_) => {
                     let resolved = self.resolve_atom_exprs(&mut c, atom)?;
@@ -800,12 +887,12 @@ impl Verifier<'_> {
                 }
                 Premise::Judged(atom, wanted) => {
                     let resolved = self.resolve_atom_exprs(&mut c, atom)?;
-                    let Ground::Decision { pred, args: dargs, .. } = self.take(&mut c, "Decision")? else { unreachable!() };
+                    let Ground::Decision { pred, args: dargs, answer, .. } = self.take(&mut c, "Decision")? else { unreachable!() };
                     let mut args = vec![];
                     for a in &resolved.args {
                         args.push(self.value_of(&mut c, a, false)?);
                     }
-                    let got = self.model.answer_to(&pred, &dargs).0;
+                    let (got, recorded) = self.model.answer_to(&pred, &dargs);
                     let so = if !matches!(resolved.value, Expr::Implicit) {
                         // answered with a value
                         if let Expr::Var(n) = &resolved.value {
@@ -821,7 +908,7 @@ impl Verifier<'_> {
                     } else {
                         got == Some(Value::Bool(*wanted))
                     };
-                    if pred != resolved.pred || *dargs != *args || !so {
+                    if pred != resolved.pred || *dargs != *args || answer != recorded || !so {
                         return Err(VErr::Bad(format!("{}: {} was not so judged", shown, show_key(&resolved.pred, &args, None))));
                     }
                 }
@@ -945,7 +1032,7 @@ pub fn verify(model: &mut Model, inst: InstId) -> Result<(), BadProof> {
 
 fn verify_with(model: &mut Model, inst: InstId, ledger: &Ledger) -> Result<(), BadProof> {
     let shown = model.insts[inst].to_string();
-    let mut v = Verifier { model, done: HashSet::new(), ledger };
+    let mut v = Verifier { program: model.program.clone(), model, done: HashSet::new(), ledger };
     match v.step(inst) {
         Ok(()) => Ok(()),
         Err(VErr::Bad(text)) => Err(BadProof(text)),

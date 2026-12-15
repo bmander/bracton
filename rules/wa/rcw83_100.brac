@@ -387,12 +387,9 @@ rule 83.100.048(6)(a)(iii) "from 2026, the amount is adjusted by the consumer pr
 # Read without the family-owned business deduction itself, which would otherwise depend on itself.
 rule 83.100.048(1)(a)-base "the Washington taxable estate without the exclusion"
     cites 83.100.048(1)(a) "the decedent's Washington taxable estate determined without regard to the deduction for the applicable exclusion amount"
-    wa_estate_before_exclusion(E) = Fed + Add - Farm - Qtip
+    wa_estate_before_exclusion(E) = Base
     when
-        federal_taxable_estate(E) = Fed
-        Add = sum of wa_estate_qtip_additions(E, _)
-        Farm = sum of wa_estate_farm_deduction(E, _)
-        Qtip = sum of wa_estate_qtip_deduction(E, _)
+        wa_taxable_estate(E) = Base without wa_estate_qfobi_deduction assuming wa_estate_exclusion(E) = $0
 
 rule 83.100.048(1) "the interests are over half the estate, owned and run five of eight years, pass to qualified heirs, and are worth no more than $6,000,000"
     cites 83.100.048(1)(a) "The value of the decedent's qualified family-owned business interests exceed 50 percent of the decedent's Washington taxable estate"

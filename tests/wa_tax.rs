@@ -1422,3 +1422,84 @@ event defer_special_assessments(alice, 2027) = $1,500 on 2027-03-01 attested by 
     checked_proof(&mut m, "wa_timber_excise_tax", &[s("small")]);
     checked_proof(&mut m, "wa_property_tax_deferral", &[s("alice"), int(2027)]);
 }
+
+#[test]
+fn wa_scoped_proofs_for_bo_timber_and_veteran_widow() {
+    let mut m = eval(r#"
+ledger test "WA scoped proofs across B&O credits/surcharge, timber tribal credit, and veteran widow grant"
+use rules.wa.rcw82_04
+use rules.wa.rcw84_33
+use rules.wa.rcw84_39
+
+# Small business B&O credit (RCW 82.04.4451): $200k retailing in 2026 -> $942 before credit, $378 credit, $564 net
+event bo_wa_resident_or_domiciled(shop, 2026) on 2026-12-31 attested by shop
+event bo_gross(shop, 2026, retailing) = $200,000 on 2026-12-31 attested by shop
+
+# Financial institution above $250M total ($200M service + $100M retailing = $300M), but non-financial <= $250M -> $0 surcharge
+event bo_wa_resident_or_domiciled(bank_under, 2026) on 2026-12-31 attested by bank_under
+event bo_financial_institution(bank_under, 2026) on 2026-12-31 attested by bank_under
+event bo_consolidated_group_net_income(bank_under, 2026) = $2,000,000,000 on 2026-12-31 attested by bank_under
+event bo_gross(bank_under, 2026, service_and_other) = $200,000,000 on 2026-12-31 attested by bank_under
+event bo_gross(bank_under, 2026, retailing) = $100,000,000 on 2026-12-31 attested by bank_under
+
+# Financial institution with $200M service + $300M retailing -> ($300M - $250M) * 0.5% = $250,000 surcharge
+event bo_wa_resident_or_domiciled(bank_over, 2026) on 2026-12-31 attested by bank_over
+event bo_financial_institution(bank_over, 2026) on 2026-12-31 attested by bank_over
+event bo_consolidated_group_net_income(bank_over, 2026) = $2,000,000,000 on 2026-12-31 attested by bank_over
+event bo_gross(bank_over, 2026, service_and_other) = $200,000,000 on 2026-12-31 attested by bank_over
+event bo_gross(bank_over, 2026, retailing) = $300,000,000 on 2026-12-31 attested by bank_over
+
+# Timber harvest with tribal agreement credit: $100k stumpage -> $5,000 gross, $800 aquatic, $2,000 tribal -> $2,200 net
+event timber_harvest_year(tribal_h) = 2026 on 2026-06-30 attested by tribal_h
+event timber_land_kind(tribal_h) = private_land on 2026-06-30 attested by tribal_h
+event timber_valuation_method(tribal_h) = standard_stumpage on 2026-06-30 attested by tribal_h
+event timber_stumpage_value(tribal_h) = $100,000 on 2026-06-30 attested by tribal_h
+event timber_aquatic_resources_qualified(tribal_h) on 2026-06-30 attested by tribal_h
+event timber_tribal_agreement_tax(tribal_h) = $2,000 on 2026-06-30 attested by tribal_h
+
+# Veteran widow grant in 2026 (local regular $5 + school part 1 $2) and 2028 (local regular $6 only)
+event prop_ex_owns_residence(helen, 2026) on 2026-03-01 attested by helen
+event prop_ex_months_occupied(helen, 2026) = 12 on 2026-03-01 attested by helen
+event prop_ex_birth_date(helen) = 1960-05-01 on 2026-03-01 attested by helen
+event prop_ex_federal_agi(helen, 2026) = $55,000 on 2026-03-01 attested by helen
+event prop_ex_county_median_income(helen, 2026) = $100,000 on 2026-03-01 attested by helen
+event prop_ex_current_assessed_value(helen, 2026) = $250,000 on 2026-03-01 attested by helen
+event prop_ex_local_regular_levy_per_1000(helen, 2026) = 5 on 2026-03-01 attested by helen
+event prop_ex_state_school_part_one_levy_per_1000(helen, 2026) = 2 on 2026-03-01 attested by helen
+event vet_widow_qualifying_cause(helen, 2026) = service_connected_death on 2026-03-01 attested by helen
+
+event prop_ex_owns_residence(clara, 2028) on 2028-03-01 attested by clara
+event prop_ex_months_occupied(clara, 2028) = 12 on 2028-03-01 attested by clara
+event prop_ex_birth_date(clara) = 1964-08-15 on 2028-03-01 attested by clara
+event prop_ex_federal_agi(clara, 2028) = $82,500 on 2028-03-01 attested by clara
+event prop_ex_county_median_income(clara, 2028) = $100,000 on 2028-03-01 attested by clara
+event prop_ex_current_assessed_value(clara, 2028) = $300,000 on 2028-03-01 attested by clara
+event prop_ex_local_regular_levy_per_1000(clara, 2028) = 6 on 2028-03-01 attested by clara
+event vet_widow_qualifying_cause(clara, 2028) = va_100_pct_10_years on 2028-03-01 attested by clara
+"#);
+    assert_eq!(value(&mut m, "bo_small_business_credit", &[s("shop"), int(2026)]), Holds::Value(usd("378")));
+    let lines = checked_proof(&mut m, "bo_small_business_credit", &[s("shop"), int(2026)]);
+    assert!(lines.iter().any(|l| l.contains("without bo_small_business_credit")), "{:#?}", lines);
+
+    assert_eq!(value(&mut m, "bo_high_grossing_surcharge", &[s("bank_under"), int(2026)]), Holds::Value(usd("0")));
+    let lines = checked_proof(&mut m, "bo_high_grossing_surcharge", &[s("bank_under"), int(2026)]);
+    assert!(lines.iter().any(|l| l.contains("assuming bo_taxable_amount(bank_under, 2026, service_and_other) = $0.00")), "{:#?}", lines);
+
+    assert_eq!(value(&mut m, "bo_high_grossing_surcharge", &[s("bank_over"), int(2026)]), Holds::Value(usd("250000")));
+    let lines = checked_proof(&mut m, "bo_high_grossing_surcharge", &[s("bank_over"), int(2026)]);
+    assert!(lines.iter().any(|l| l.contains("without \"rcw82_04/82.04.288(3)(a)-fin\"")), "{:#?}", lines);
+
+    assert_eq!(value(&mut m, "timber_tribal_credit", &[s("tribal_h")]), Holds::Value(usd("2000")));
+    assert_eq!(value(&mut m, "wa_timber_excise_tax", &[s("tribal_h")]), Holds::Value(usd("2200")));
+    let lines = checked_proof(&mut m, "timber_tribal_credit", &[s("tribal_h")]);
+    assert!(lines.iter().any(|l| l.contains("without timber_tribal_credit")), "{:#?}", lines);
+
+    assert_eq!(value(&mut m, "vet_widow_full_year_grant", &[s("helen"), int(2026)]), Holds::Value(usd("560")));
+    let lines = checked_proof(&mut m, "vet_widow_full_year_grant", &[s("helen"), int(2026)]);
+    assert!(lines.iter().any(|l| l.contains("assuming wa_residence_taxable_regular_value(helen, 2026) = $80,000.00")), "{:#?}", lines);
+
+    assert_eq!(value(&mut m, "vet_widow_full_year_grant", &[s("clara"), int(2028)]), Holds::Value(usd("600")));
+    let lines = checked_proof(&mut m, "vet_widow_full_year_grant", &[s("clara"), int(2028)]);
+    assert!(lines.iter().any(|l| l.contains("assuming wa_residence_taxable_regular_value(clara, 2028) = $100,000.00")), "{:#?}", lines);
+}
+

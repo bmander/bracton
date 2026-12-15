@@ -79,6 +79,8 @@ impl Issue {
 #[derive(Clone, Debug)]
 pub enum Ground {
     Read(InstId),
+    /// Instance numbers inside this ground belong to the corresponding child model.
+    Scoped { context: Rc<Context>, premises: Vec<Ground> },
     Absent { pred: Rc<str>, pattern: Vec<Option<Value>>, where_: String },
     Decision { pred: Rc<str>, args: Args, wanted: bool, answer: Option<usize> },
     Test(String),
@@ -428,10 +430,32 @@ struct Time {
 
 pub type Suppose = HashMap<(Rc<str>, Vec<Value>), Value>;
 
+/// A premise's local changes, evaluated in the enclosing model.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Context {
+    pub pred: Rc<str>,
+    pub changes: Scope<(Key, Value)>,
+}
+
+impl Context {
+    pub fn resolve<E>(pred: &Rc<str>, scope: &Scope<Atom>, mut eval: impl FnMut(&Expr) -> Result<Value, E>)
+        -> Result<Self, E> {
+        let mut assuming = vec![];
+        for b in &scope.assuming {
+            let args = b.args.iter().map(&mut eval).collect::<Result<Args, E>>()?;
+            assuming.push(((b.pred.clone(), args), eval(&b.value)?));
+        }
+        Ok(Self { pred: pred.clone(), changes: Scope { without: scope.without.clone(), assuming } })
+    }
+}
+
 pub struct Model {
     pub program: Rc<Program>,
     pub as_of: Option<Date>,
     pub suppose: Suppose,
+    pub(crate) without: Exclusions,
+    pub(crate) bindings: IndexMap<Key, Value>,
+    pub(crate) children: HashMap<Rc<Context>, Model>,
     pub warnings: Vec<Said>,
     pub asked: BTreeSet<Rc<Issue>>, // every open judgment met, needed or not
     pub tables: IndexMap<Rc<str>, IndexMap<Args, Cell>>,
@@ -456,7 +480,13 @@ fn key_of(pred: &str, args: &[Value]) -> Key {
 
 impl Model {
     pub fn new(program: Rc<Program>, as_of: Option<Date>, suppose: Suppose) -> Model {
+        Self::build(program, as_of, suppose, Exclusions::default(), IndexMap::new(), None)
+    }
+
+    fn build(program: Rc<Program>, as_of: Option<Date>, suppose: Suppose, without: Exclusions,
+             bindings: IndexMap<Key, Value>, plan: Option<&ScopePlan>) -> Model {
         let mut m = Model {
+            without, bindings, children: HashMap::new(),
             warnings: program.warnings.clone(),
             program, as_of, suppose, asked: BTreeSet::new(), tables: IndexMap::new(), insts: vec![],
             indexes: HashMap::new(), now: HashMap::new(), time: None, given: HashMap::new(),
@@ -471,10 +501,10 @@ impl Model {
         let before = m.warnings.clone();
         let mut found: HashSet<(usize, Vec<(Rc<str>, String)>)> = HashSet::new();
         loop {
-            if let Err(e) = m.run() {
+            if let Err(e) = m.run(plan) {
                 panic!("{}", e);
             }
-            let all = m.contradicted().unwrap_or_else(|e| panic!("{}", e));
+            let all = m.contradicted(plan).unwrap_or_else(|e| panic!("{}", e));
             let new: Vec<_> = all.into_iter().filter(|(k, _)| !found.contains(k)).collect();
             if new.is_empty() {
                 break;
@@ -650,14 +680,20 @@ impl Model {
         self.insts.len() - 1
     }
 
-    fn run(&mut self) -> EResult<()> {
+    fn run(&mut self, plan: Option<&ScopePlan>) -> EResult<()> {
+        let needed = |p: &Rc<str>| plan.is_none_or(|plan| plan.predicates.contains(p));
         let program = self.program.clone();
         let mut by_pred: HashMap<Rc<str>, Vec<usize>> = HashMap::new();
         for (i, r) in program.rules.iter().enumerate() {
-            by_pred.entry(r.key.pred.clone()).or_default().push(i);
+            if needed(&r.key.pred) && !self.without.excludes(r) {
+                by_pred.entry(r.key.pred.clone()).or_default().push(i);
+            }
         }
         let mut by_key: HashMap<Rc<str>, IndexMap<Args, Vec<InstId>>> = HashMap::new();
         for ((pred, args, value), e) in self.accept_events() {
+            if !needed(&pred) || self.without.predicates.contains(&pred) {
+                continue;
+            }
             let id = self.new_instance(Instance {
                 pred: pred.clone(), args: args.clone(), value: Some(value), rule: None, status: IN, premises: vec![],
                 issues: Issues::new(), reason: String::new(), env: Env::default(), due: None, event: Some(e),
@@ -666,6 +702,9 @@ impl Model {
             by_key.entry(pred).or_default().entry(args).or_default().push(id);
         }
         for a in &program.assumptions {
+            if !needed(&a.atom.pred) || self.without.predicates.contains(&a.atom.pred) {
+                continue;
+            }
             // stubs: values assumed for law not encoded
             let args: Args = a.atom.args.iter().map(|x| x.lit_value().unwrap().clone()).collect();
             let id = self.new_instance(Instance {
@@ -677,11 +716,15 @@ impl Model {
         }
         let empty = vec![];
         for pred in &program.order {
+            if !needed(pred) {
+                continue;
+            }
             let mut found = by_key.remove(pred).unwrap_or_default();
             let rules = by_pred.get(pred).unwrap_or(&empty);
             if program.demand.contains(pred) {
                 self.given.insert(pred.clone(), self.targets_first(rules));
-                self.tables.insert(pred.clone(), IndexMap::new());
+                let bound = self.bound_cells(pred);
+                self.tables.insert(pred.clone(), bound);
                 continue;
             }
             if let Some(group) = program.groups.get(pred) {
@@ -703,8 +746,11 @@ impl Model {
                     Ok(false)
                 })?;
             }
-            let mut table = IndexMap::new();
+            let mut table = self.bound_cells(pred);
             for (k, v) in found {
+                if table.contains_key(&k) {
+                    continue;
+                }
                 let cell = self.settle(pred, &k, v);
                 table.insert(k, cell);
             }
@@ -717,6 +763,26 @@ impl Model {
             self.tables.insert(pred.clone(), table);
         }
         Ok(())
+    }
+
+    /// One hypothetical value replaces all competing evidence for its exact key.
+    fn bound_cells(&mut self, pred: &Rc<str>) -> IndexMap<Args, Cell> {
+        let mut table = IndexMap::new();
+        for idx in 0..self.bindings.len() {
+            let ((p, args), value) = self.bindings.get_index(idx).unwrap();
+            if p != pred {
+                continue;
+            }
+            let (args, value) = (args.clone(), value.clone());
+            let id = self.new_instance(Instance {
+                pred: p.clone(), args: args.clone(), value: Some(value), rule: None, status: IN, premises: vec![],
+                issues: Issues::new(), reason: "assumed in this scope".into(), env: Env::default(),
+                due: None, event: None, defeated_by: None, final_: None, given: false,
+            });
+            self.worked_given.insert((pred.clone(), args.clone()));
+            table.insert(args.clone(), self.settle(pred, &args, vec![id]));
+        }
+        table
     }
 
     /// Terms that rest on themselves, and on each other, at earlier times: each time in turn,
@@ -1178,6 +1244,53 @@ impl Model {
         Ok(Atom { pred: atom.pred.clone(), args, value })
     }
 
+    /// Tables, on-demand results, and proof instance numbers are local to a scope. Share
+    /// them only between reads of the same predicate with identical concrete changes.
+    pub(crate) fn child(&mut self, context: Rc<Context>) -> &mut Model {
+        self.children.entry(context.clone()).or_insert_with(|| {
+            let without = self.without.including(&context.changes.without);
+            let plan = &self.program.scopes[&(context.pred.clone(), without.clone())];
+            let mut bindings = self.bindings.clone();
+            bindings.retain(|(p, _), _| !context.changes.without.predicates.contains(p));
+            let mut suppose = self.suppose.clone();
+            for ((p, args), value) in &context.changes.assuming {
+                if self.program.judgments.contains_key(p) {
+                    suppose.insert((p.clone(), args.to_vec()), value.clone());
+                }
+                bindings.insert((p.clone(), args.clone()), value.clone());
+            }
+            Self::build(self.program.clone(), self.as_of, suppose, without, bindings, Some(plan))
+        })
+    }
+
+    pub(crate) fn scoped_steps(&mut self, atom: &Atom, scope: &Scope<Atom>, mut step: Step)
+        -> EResult<Vec<(Step, Option<String>)>> {
+        let context = Rc::new(Context::resolve(&atom.pred, scope, |e| self.eval(e, &mut step))?);
+        for ((p, args), value) in &context.changes.assuming {
+            // An open judgment can leave an input unknown. Its issues are already on
+            // the enclosing step, so type-check only the values actually known.
+            let known = |v: &Value| if v.is_unknown() { Expr::Wild } else { Expr::Lit(v.clone()) };
+            let b = Atom::valued(p.clone(), args.iter().map(known).collect(), known(value));
+            if let Some(why) = assumption_trouble(self.program.declared(p).unwrap(), &b) {
+                return Err(EvalErr::Problem(why));
+            }
+        }
+        let read = Premise::Atom(self.resolve_atom_exprs(atom, &mut step)?);
+        let mut results = vec![];
+        let child = self.child(context.clone());
+        child.match_body(&[read], 0, Step::new(step.env.clone()), &mut |_, inner, failed| {
+            let mut next = step.clone();
+            next.env = inner.env;
+            next.issues.extend(inner.issues);
+            next.premises.push(Ground::Scoped { context: context.clone(), premises: inner.premises });
+            results.push((next, failed));
+            Ok(false)
+        })?;
+        let asked = child.asked.clone();
+        self.asked.extend(asked);
+        Ok(results)
+    }
+
     /// Call f with (step, None) for each way the body holds or may hold, and (step, reason) for
     /// each way it got as far as a test and failed it. f answers whether to stop; so does this.
     pub fn match_body(&mut self, body: &[Premise], i: usize, step: Step, f: &mut Callback) -> EResult<bool> {
@@ -1185,6 +1298,27 @@ impl Model {
             return f(self, step, None);
         }
         let lit = &body[i];
+        if let Premise::Scoped(atom, scope) = lit {
+            let results = match self.scoped_steps(atom, scope, step.clone()) {
+                Ok(results) => results,
+                Err(EvalErr::Nothing(e)) => return f(self, step, Some(e)),
+                Err(EvalErr::Problem(e)) => {
+                    self.warnings.push(Said::plain(format!("{}: {}", atom.pred, e)));
+                    return f(self, step, Some(e));
+                }
+                Err(k) => return Err(k),
+            };
+            for (next, failed) in results {
+                let stop = match failed {
+                    None => self.match_body(body, i + 1, next, f)?,
+                    Some(_) => f(self, next, failed)?,
+                };
+                if stop {
+                    return Ok(true);
+                }
+            }
+            return Ok(false);
+        }
         if let Premise::Atom(atom) = lit {
             let mut step = step;
             let resolved = match self.resolve_atom_exprs(atom, &mut step) {
@@ -1399,7 +1533,7 @@ impl Model {
                     *failure = Some(format!("not {}", text));
                 }
             }
-            Premise::Cond(_) | Premise::Atom(_) => unreachable!(),
+            Premise::Cond(_) | Premise::Atom(_) | Premise::Scoped(..) => unreachable!(),
         }
         Ok(())
     }
@@ -2193,10 +2327,13 @@ impl Model {
     // ---- contradictions
 
     /// (key, Violation) for each way a contradiction's premises are, or may be, all so.
-    fn contradicted(&mut self) -> EResult<Vec<((usize, Vec<(Rc<str>, String)>), Violation)>> {
+    fn contradicted(&mut self, plan: Option<&ScopePlan>) -> EResult<Vec<((usize, Vec<(Rc<str>, String)>), Violation)>> {
         let program = self.program.clone();
         let mut out = vec![];
         for (n, c) in program.contradictions.iter().enumerate() {
+            if plan.is_some_and(|p| !p.contradictions.contains(&n)) {
+                continue;
+            }
             self.match_body(&c.body, 0, Step::default(), &mut |m, step, failed| {
                 if failed.is_some() {
                     return Ok(false);
