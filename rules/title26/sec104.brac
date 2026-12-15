@@ -447,15 +447,14 @@ rule 104(b)(2)(D) "described in (b)(2): on application, would be entitled to VA 
 rule 104(b)(1) "from 1976, subsection (a)(4) does not apply to an individual not described in (b)(2)"
     cites "Subsection (a)(4) shall not apply in the case of any individual who is not described in paragraph (2)."
     cites PL94-455 "Amendment by section 505(b) of Pub. L. 94–455 applicable to taxable years beginning after Dec. 31, 1975"
-    disapplies 104(a)(4) for qualifying_104(T, Y, K, S, :a4)
-    disapplies 104(a)(4)-foreign-service for qualifying_104(T, Y, K, S, :a4)
+    disapplies all for qualifying_104(T, Y, K, S, :a4)
     when
         injury_or_sickness_104(T, Y, S) = :service_disability
         Y >= 1976
         not described_104b2(T, Y, S)
 
 rule 104(b)(4) "from 1976, for one neither grandfathered nor combat-injured who would be entitled to VA disability compensation: excluded up to that entitlement"
-    overrides 104(a)(4) 104(a)(4)-foreign-service
+    overrides all
     cites 104(b)(3) "In the case of an individual who is not described in subparagraph (A) or (B) of paragraph (2), except as provided in paragraph (4), the only amounts taken into account under subsection (a)(4) shall be the amounts which he receives by reason of a combat-related injury."
     cites "In the case of any individual described in paragraph (2), the amounts excludable under subsection (a)(4) for any period with respect to any individual shall not be less than the maximum amount which such individual, on application therefor, would be entitled to receive as disability compensation from the Veterans' Administration."
     cites PL94-455 "Amendment by section 505(b) of Pub. L. 94–455 applicable to taxable years beginning after Dec. 31, 1975"

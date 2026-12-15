@@ -133,7 +133,7 @@ term allowable_221(Taxpayer, Year) = Amount
     "the deduction otherwise allowable under subsection (a), before (b): the interest on all qualified education loans, less the distributions (e)(1) names"
 term capped_221(Taxpayer, Year) = Amount "that, no more than $2,500 ((b)(1))"
 term magi_221(Taxpayer, Year) = Amount "modified adjusted gross income, as subsection (b)(2)(C) defines it"
-term return_221(Taxpayer, Year) = Return "a joint return, or any other"
+term return_221(Taxpayer, Year) = Return otherwise :other "a joint return, or any other"
 term threshold_221(Year, Return) = Amount
     "the amount of modified adjusted gross income over which (b)(2) reduces the deduction, for the year: $50,000 or $100,000, as (f) adjusts it"
 term deduction_221(Taxpayer, Year) = Amount "the deduction section 221 allows, for interest on education loans"
@@ -202,12 +202,6 @@ rule joint "a joint return"
     when
         allowable_221(T, Y) = _
         joint_return(T, Y)
-
-rule other "any other return"
-    return_221(T, Y) = :other
-    when
-        allowable_221(T, Y) = _
-        not joint_return(T, Y)
 
 table 221(b)(2)-amounts "the dollar amounts (b)(2) states: the threshold"
     stated_amount_221(Return) = Amount

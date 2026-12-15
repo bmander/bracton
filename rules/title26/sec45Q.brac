@@ -61,23 +61,16 @@ table 45Q(a)(1)-(2) "for equipment placed in service before February 9, 2018, th
     row used    $10  cites 45Q(a)(2) "$10 per metric ton of qualified carbon oxide which is"
 
 table 45Q(b)(1) "for equipment placed in service after 2022, the applicable dollar amount, before inflation"
-    applicable_45Q(Kind, Use) = Amount
-    row other       stored  $17  cites 45Q(b)(1)(A)(i)(I) "for purposes of paragraph (3) of subsection (a), $17, and"
-    row other       used    $12  cites 45Q(b)(1)(A)(i)(II) "for purposes of paragraph (4) of such subsection, $12, and"
-    row direct_air  stored  $36  cites 45Q(b)(1)(B)(i) "by substituting ""$36"" for ""$17"" each place it appears, and"
-    row direct_air  used    $26  cites 45Q(b)(1)(B)(ii) "by substituting ""$26"" for ""$12"" each place it appears"
+    applicable_45Q(Kind, one of (:stored, :used)) = Amount
+    row other       $17  $12  cites 45Q(b)(1)(A)(i)(I) "for purposes of paragraph (3) of subsection (a), $17, and" cites 45Q(b)(1)(A)(i)(II) "for purposes of paragraph (4) of such subsection, $12, and"
+    row direct_air  $36  $26  cites 45Q(b)(1)(B)(i) "by substituting ""$36"" for ""$17"" each place it appears, and" cites 45Q(b)(1)(B)(ii) "by substituting ""$26"" for ""$12"" each place it appears"
+
+term kind_45Q(Taxpayer, Equipment) = Kind otherwise :other "whether the capture equipment is at a direct air capture facility or another"
 
 rule kind-air "a direct air capture facility"
     kind_45Q(T, E) = :direct_air
     when
-        capture_equipment_placed_45Q(T, E) = _
         direct_air_capture_45Q(T, E)
-
-rule kind-other "or another"
-    kind_45Q(T, E) = :other
-    when
-        capture_equipment_placed_45Q(T, E) = _
-        not direct_air_capture_45Q(T, E)
 
 # ---- equipment placed in service before February 9, 2018
 
@@ -132,8 +125,7 @@ rule 45Q(b)(1)(A)(i) "the applicable dollar amount, for a year before 2027"
     when
         carbon_oxide_45Q(T, Y, E, U) = _
         Y < 2027
-        kind_45Q(T, E) = Kind
-        applicable_45Q(Kind, U) = Amount
+        applicable_45Q(kind_45Q(T, E), U) = Amount
 
 rule 45Q(b)(1)(A)(ii) "and after 2026, adjusted by last year's GNP implicit price deflator over 2025's, to the cent"
     cites 45Q(b)(1)(A)(ii)(I) "an amount equal to the product of $17 and the inflation adjustment factor for such calendar year determined under section 43(b)(3)(B) for such calendar year, determined by substituting ""2025"" for ""1990"""
@@ -142,8 +134,7 @@ rule 45Q(b)(1)(A)(ii) "and after 2026, adjusted by last year's GNP implicit pric
     when
         carbon_oxide_45Q(T, Y, E, U) = _
         Y > 2026
-        kind_45Q(T, E) = Kind
-        applicable_45Q(Kind, U) = Amount
+        applicable_45Q(kind_45Q(T, E), U) = Amount
 
 rule 45Q(a)(3)-(4) "the applicable dollar amount a ton, with equipment placed in service after 2022, for 12 years"
     cites 45Q(a)(3)(A) "during the 12-year period beginning on the date the equipment was originally placed in service, and"
@@ -163,9 +154,9 @@ rule without-wages "without the wage and apprenticeship requirements, as it is"
     use_credit_45Q(T, Y, E, U) = Credit
     when
         base_credit_45Q(T, Y, E, U) = Credit
-        not capture_wages_45Q(T, E)
 
 rule 45Q(h)(1) "with them, five times that"
+    overrides without-wages
     cites "the amount of the credit determined under subsection (a) shall be equal to such amount (determined without regard to this sentence) multiplied by 5"
     use_credit_45Q(T, Y, E, U) = Credit * 5
     when

@@ -359,16 +359,10 @@ rule 101(g)(3)(C) "a per diem payment: limited by section 7702B(d) (not encoded)
 
 rule 101(g)(5) "not to one, other than the insured, with an insurable interest by reason of business"
     cites "This subsection shall not apply in the case of any amount paid to any taxpayer other than the insured if such taxpayer has an insurable interest with respect to the life of the insured by reason of the insured being a director, officer, or employee of the taxpayer or by reason of the insured being financially interested in any trade or business carried on by the taxpayer."
-    disapplies 101(g)(1)(A) for proceeds_101(T, Y, C, :terminal)
+    disapplies all for proceeds_101(T, Y, C, Why)
     when
         business_interest_101g5(T, C)
-
-rule 101(g)(5)-chronic "nor, for a chronically ill insured, to one with an insurable interest by reason of business"
-    cites "This subsection shall not apply in the case of any amount paid to any taxpayer other than the insured if such taxpayer has an insurable interest with respect to the life of the insured by reason of the insured being a director, officer, or employee of the taxpayer or by reason of the insured being financially interested in any trade or business carried on by the taxpayer."
-    disapplies 101(g)(1)(B) for proceeds_101(T, Y, C, :chronic)
-    disapplies 101(g)(3)(C) for proceeds_101(T, Y, C, :chronic)
-    when
-        business_interest_101g5(T, C)
+        Why = one of (:terminal, :chronic)
 
 rule 101(g)(2)(B)(i)(I) "a viatical settlement provider: in the business, and licensed for insureds of the kind in the State where the insured resides"
     cites 101(g)(2)(B)(i) "The term ""viatical settlement provider"" means any person regularly engaged in the trade or business of purchasing, or taking assignments of, life insurance contracts on the lives of insureds described in paragraph (1) if"
@@ -460,8 +454,7 @@ rule 101(a)(3)(A) "but a reportable policy sale after 2017 is limited still"
     cites "The second sentence of paragraph (2) shall not apply in the case of a transfer of a life insurance contract, or any interest therein, which is a reportable policy sale."
     cites 101(a)(3)(B) "the term ""reportable policy sale"" means the acquisition of an interest in a life insurance contract, directly or indirectly, if the acquirer has no substantial family, business, or financial relationship with the insured apart from the acquirer’s interest in such life insurance contract"
     cites PL115-97 "The amendments made by this section [amending this section] shall apply to transfers after December 31, 2017."
-    disapplies 101(a)(2)(A) for second_sentence_101(T, C)
-    disapplies 101(a)(2)(B) for second_sentence_101(T, C)
+    disapplies all for second_sentence_101(T, C)
     when
         transfer_for_value_101(T, C) = Day
         Day > 2017-12-31
@@ -523,8 +516,7 @@ rule 101(a)(1)-limited "within the limit of (a)(2) or (j), less what was exclude
 
 rule 101(f)(1) "a flexible premium contract issued before 1985: only if it meets the requirements"
     cites "Any amount paid by reason of the death of the insured under a flexible premium life insurance contract issued before January 1, 1985 shall be excluded from gross income only if"
-    disapplies 101(a)(1)-excluded for excluded_under(T, Y, :life_insurance, C, :sec101)
-    disapplies 101(a)(1)-limited for excluded_under(T, Y, :life_insurance, C, :sec101)
+    disapplies all for excluded_under(T, Y, :life_insurance, C, :sec101)
     when
         flexible_premium_101f(T, C)
         not meets_101f(T, C)

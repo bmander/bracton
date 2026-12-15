@@ -37,7 +37,7 @@ fact userra_order(Employer, Year)
 fact average_employees_45P(Employer, Year) = Employees: number
     "the average number of employees employed on business days during the taxable year, treating the persons of former subsection (b)(3)(B) as a single employer"
     attested by Employer
-fact written_plan_45P(Employer, Year) = Provides: yes_or_no
+fact written_plan_45P(Employer, Year)
     "whether under a written plan the employer provides eligible differential wage payments to every qualified employee for the taxable year"
     attested by Employer
 
@@ -92,7 +92,7 @@ rule former45P(b)(3)(A) "an eligible small business employer: fewer than 50 empl
         average_employees_45P(E, Y) = N
         Y < 2016
         N < 50
-        written_plan_45P(E, Y) = yes
+        written_plan_45P(E, Y)
 
 rule former45P(a) "the 20 percent credit for an eligible small business employer before 2016"
     overrides 45P-not-settled

@@ -97,6 +97,7 @@ rule 11(b)(1)-1993 "the sum of those"
         Sum = sum of graduated(T, Y, _)
 
 rule 11(b)(2)-1993 "but 35 percent of all of it for a qualified personal service corporation"
+    overrides graduated-1993
     cites PL115-97 13001(a) "CERTAIN PERSONAL SERVICE CORPORATIONS NOT ELIGIBLE FOR GRADUATED RATES"
     cites PL115-97 13001(a) "shall be equal to 35 percent of the taxable income"
     tax_before_2018(T, Y) = Income * 35%
@@ -108,7 +109,6 @@ rule graduated-1993 "and the graduated rates for any other"
     tax_before_2018(T, Y) = Tax
     when
         graduated_tax(T, Y) = Tax
-        not personal_service_corporation(T, Y)
 
 rule 11(b)-1993-2017 "for a taxable year beginning in 1993 through 2017"
     overrides 11(a)
@@ -128,14 +128,12 @@ rule 11(c) "not a corporation that section 594, subchapter L or subchapter M tax
     cites 11(c)(1) "section 594"
     cites 11(c)(2) "subchapter L"
     cites 11(c)(3) "subchapter M"
-    disapplies 11(a) for corporate_tax(T, Y)
-    disapplies 11(b) for corporate_tax(T, Y)
-    disapplies 11(b)-1993-2017 for corporate_tax(T, Y)
+    disapplies all for corporate_tax(T, Y)
     when
         taxed_under(T, Y, _)
 
 rule 11(d) "a foreign corporation: the tax applies only as section 882 provides, which is not encoded"
-    overrides 11(a) 11(b) 11(b)-1993-2017
+    overrides all
     cites "In the case of a foreign corporation, the taxes imposed by subsection (a) and section 55 shall apply only as provided by section 882"
     corporate_tax(T, Y) = unencoded
     when

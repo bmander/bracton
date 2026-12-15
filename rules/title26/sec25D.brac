@@ -213,52 +213,14 @@ rule 25D(e)(4)(B) "fuel cell property in a home two or more individuals share: t
 
 # ---- (g) and (h): the applicable percentage, by when the property is placed in service
 
-rule 25D(g)-before-2017 "property placed in service before 2017: (g) gives no applicable percentage, an open issue"
-    cites "the applicable percentage shall be"
-    applicable_percentage_25D(T, Item) = unencoded
-    when
-        clean_energy_placed_in_service(T, Item) = Day
-        Day <= 2016-12-31
-
-rule 25D(g)(1) "30 percent, for property placed in service in 2017 through 2019"
-    cites "in the case of property placed in service after December 31, 2016, and before January 1, 2020, 30 percent"
-    applicable_percentage_25D(T, Item) = 30%
-    when
-        clean_energy_placed_in_service(T, Item) = Day
-        Day > 2016-12-31
-        Day < 2020-01-01
-
-rule 25D(g)(2) "26 percent, for property placed in service in 2020 or 2021"
-    cites "in the case of property placed in service after December 31, 2019, and before January 1, 2022, 26 percent"
-    applicable_percentage_25D(T, Item) = 26%
-    when
-        clean_energy_placed_in_service(T, Item) = Day
-        Day > 2019-12-31
-        Day < 2022-01-01
-
-rule 25D(g)(3) "30 percent, for property placed in service in 2022 through 2032"
-    cites "in the case of property placed in service after December 31, 2021, and before January 1, 2033, 30 percent"
-    applicable_percentage_25D(T, Item) = 30%
-    when
-        clean_energy_placed_in_service(T, Item) = Day
-        Day > 2021-12-31
-        Day < 2033-01-01
-
-rule 25D(g)(4) "26 percent, for property placed in service in 2033"
-    cites "in the case of property placed in service after December 31, 2032, and before January 1, 2034, 26 percent"
-    applicable_percentage_25D(T, Item) = 26%
-    when
-        clean_energy_placed_in_service(T, Item) = Day
-        Day > 2032-12-31
-        Day < 2034-01-01
-
-rule 25D(g)(5) "22 percent, for property placed in service in 2034"
-    cites "in the case of property placed in service after December 31, 2033, and before January 1, 2035, 22 percent"
-    applicable_percentage_25D(T, Item) = 22%
-    when
-        clean_energy_placed_in_service(T, Item) = Day
-        Day > 2033-12-31
-        Day < 2035-01-01
+table 25D(g) "the applicable percentage, by when the property was placed in service"
+    percentage_25D(from Day) = Rate
+    row ..2016-12-31            unencoded  cites 25D(g) "the applicable percentage shall be"
+    row 2017-01-01..2019-12-31  30%        cites 25D(g)(1) "in the case of property placed in service after December 31, 2016, and before January 1, 2020, 30 percent"
+    row 2020-01-01..2021-12-31  26%        cites 25D(g)(2) "in the case of property placed in service after December 31, 2019, and before January 1, 2022, 26 percent"
+    row 2022-01-01..2032-12-31  30%        cites 25D(g)(3) "in the case of property placed in service after December 31, 2021, and before January 1, 2033, 30 percent"
+    row 2033-01-01..2033-12-31  26%        cites 25D(g)(4) "in the case of property placed in service after December 31, 2032, and before January 1, 2034, 26 percent"
+    row 2034-01-01..2034-12-31  22%        cites 25D(g)(5) "in the case of property placed in service after December 31, 2033, and before January 1, 2035, 22 percent"
 
 # ---- (a), with (b)(1) and (h): the credit for each item's expenditures of the year
 
@@ -285,7 +247,7 @@ rule 25D(a) "the applicable percentage of the qualified expenditures the individ
         qualified_25D(T, Item)
         expenditure_taken_25D(T, Item, Y) = Taken
         Y >= 2022
-        applicable_percentage_25D(T, Item) = Rate
+        percentage_25D(clean_energy_placed_in_service(T, Item)) = Rate
 
 rule 25D(b)(1) "for fuel cell property, not more than $500 for each half kilowatt of its capacity"
     overrides 25D(a)
@@ -297,7 +259,7 @@ rule 25D(b)(1) "for fuel cell property, not more than $500 for each half kilowat
         qualified_25D(T, Item)
         expenditure_taken_25D(T, Item, Y) = Taken
         Y >= 2022
-        applicable_percentage_25D(T, Item) = Rate
+        percentage_25D(clean_energy_placed_in_service(T, Item)) = Rate
         fuel_cell_capacity(T, Item) = KW
 
 rule 25D(a)(6)-in-2022 "battery storage in a taxable year beginning in 2022: (a)(6) speaks of it only for expenditures made after 2022, an open issue"
@@ -311,7 +273,7 @@ rule 25D(a)(6)-in-2022 "battery storage in a taxable year beginning in 2022: (a)
         Y = 2022
 
 rule 25D(h) "nothing for property placed in service after 2034"
-    overrides 25D(a) 25D(b)(1) 25D(a)(6)-in-2022
+    overrides all
     cites "The credit allowed under this section shall not apply to property placed in service after December 31, 2034"
     clean_energy_part(T, Y, Item) = $0
     when

@@ -45,6 +45,7 @@ fact homebuyer_purchase(Taxpayer, Residence) = Day
     defined in 36(c)(1), 36(c)(2), 36(c)(3), 36(c)(6)
 fact long_time_resident(Taxpayer, Residence) "treated as a first-time homebuyer only by reason of subsection (c)(6)"
     attested by Taxpayer
+    otherwise no
     defined in 36(c)(6)
 fact purchase_price_36(Taxpayer, Residence) = Amount "the adjusted basis of the residence on the date it is purchased"
     attested by Taxpayer
@@ -120,23 +121,11 @@ rule 36(g)-elected "a purchase after 2008 may be treated as made on December 31 
 # ---- (a) and (b): the credit for a purchase after November 30, 2009
 
 table 36(b)(1) "the most the credit may be: $8,000, $4,000 married filing separately; $6,500 and $3,250 for a long-time resident"
-    cap_36(Separate, Long) = Amount
-    row no  no   $8,000  cites 36(b)(1)(A) "the credit allowed under subsection (a) shall not exceed $8,000"
-    row yes no   $4,000  cites 36(b)(1)(B) "In the case of a married individual filing a separate return, subparagraph (A) shall be applied by substituting ""$4,000"" for ""$8,000"""
-    row no  yes  $6,500  cites 36(b)(1)(D) "shall be applied by substituting ""$6,500"" for ""$8,000"" and ""$3,250"" for ""$4,000"""
-    row yes yes  $3,250  cites 36(b)(1)(D) "shall be applied by substituting ""$6,500"" for ""$8,000"" and ""$3,250"" for ""$4,000"""
+    cap_36(one of (no, yes), Long) = Amount
+    row no   $8,000  $4,000  cites 36(b)(1)(A) "the credit allowed under subsection (a) shall not exceed $8,000" cites 36(b)(1)(B) "In the case of a married individual filing a separate return, subparagraph (A) shall be applied by substituting ""$4,000"" for ""$8,000"""
+    row yes  $6,500  $3,250  cites 36(b)(1)(D) "shall be applied by substituting ""$6,500"" for ""$8,000"" and ""$3,250"" for ""$4,000"""
 
-rule separate-yes "married filing separately"
-    separate_36(T, Y) = yes
-    when
-        married(T, Y)
-        not joint_return(T, Y)
-
-rule separate-no "or not"
-    separate_36(T, Y) = no
-    when
-        modified_agi_36(T, Y) = _
-        not separate_return_36(T, Y)
+term separate_return_36(Taxpayer, Year) otherwise no "a married individual filing a separate return"
 
 rule separate-return "a married individual's own return"
     separate_return_36(T, Y)
@@ -144,48 +133,30 @@ rule separate-return "a married individual's own return"
         married(T, Y)
         not joint_return(T, Y)
 
-rule long-yes "a long-time resident"
-    long_36(T, R) = yes
-    when
-        long_time_resident(T, R)
-
-rule long-no "or not"
-    long_36(T, R) = no
-    when
-        homebuyer_purchase(T, R) = _
-        not long_time_resident(T, R)
-
 rule 36(a)-tentative "10 percent of the purchase price, up to the cap"
     cites 36(a) "an amount equal to 10 percent of the purchase price of the residence"
     tentative_36(T, R) = min(Price * 10%, Cap)
     when
         purchase_price_36(T, R) = Price
         credit_year_36(T, R) = Y
-        separate_36(T, Y) = Separate
-        long_36(T, R) = Long
-        cap_36(Separate, Long) = Cap
+        cap_36(separate_return_36(T, Y), long_time_resident(T, R)) = Cap
+
+term threshold_36(Taxpayer, Year) = Amount otherwise $125,000 "phaseout threshold: $225,000 on a joint return, $125,000 otherwise"
 
 rule 36(b)(2) "reduced in the ratio of modified AGI over $125,000 ($225,000 on a joint return) to $20,000"
     cites 36(b)(2)(A) "shall be reduced (but not below zero) by the amount which bears the same ratio to the amount which is so allowable as"
     cites 36(b)(2)(A)(i)(II) "$125,000 ($225,000 in the case of a joint return), bears to"
     cites 36(b)(2)(A)(ii) "$20,000"
-    after_phaseout_36(T, R) = max($0, Tentative - Tentative * (max($0, Income - Threshold) / $20,000))
+    after_phaseout_36(T, R) = max($0, Tentative - Tentative * (max($0, Income - threshold_36(T, Y)) / $20,000))
     when
         tentative_36(T, R) = Tentative
         credit_year_36(T, R) = Y
         modified_agi_36(T, Y) = Income
-        threshold_36(T, Y) = Threshold
 
 rule threshold-joint "$225,000 on a joint return"
     threshold_36(T, Y) = $225,000
     when
         joint_return(T, Y)
-
-rule threshold "$125,000 otherwise"
-    threshold_36(T, Y) = $125,000
-    when
-        modified_agi_36(T, Y) = _
-        not joint_return(T, Y)
 
 rule 36(b)(3) "no credit for a residence costing more than $800,000"
     cites "No credit shall be allowed under subsection (a) for the purchase of any residence if the purchase price of such residence exceeds $800,000"

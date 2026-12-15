@@ -112,22 +112,13 @@ table 45(b)(5) "the reduction of a wind facility placed in service before 2022, 
 
 # ---- the credit period, and the electricity counted
 
-rule period-10 "a 10-year credit period"
-    cites 45(a)(2)(A)(ii) "at a qualified facility during the 10-year period beginning on the date the facility was originally placed in service, and"
-    credit_years_45(T, F) = 10
-    when
-        renewable_facility_45(T, F) = _
-        renewable_placed_45(T, F) = _
-        not short_period_45(T, F)
+term credit_years_45(Taxpayer, Facility) = Years: number
+    "the credit period in years: 10, or 5 for a facility of paragraphs (3) to (7) placed in service by August 8, 2005"
+    otherwise 10
 
-rule period-5 "or 5 years, for a facility of paragraphs (3) to (7) placed in service by August 8, 2005"
+rule period-5 "5 years, for a facility of paragraphs (3) to (7) placed in service by August 8, 2005"
     cites 45(b)(4)(B)(iii) "Clause (i) shall not apply to any facility placed in service after the date of the enactment of this clause"
     credit_years_45(T, F) = 5
-    when
-        short_period_45(T, F)
-
-rule short "a facility the 5-year period applies to"
-    short_period_45(T, F)
     when
         renewable_facility_45(T, F) = Kind
         five_year_45(Kind)
@@ -135,14 +126,15 @@ rule short "a facility the 5-year period applies to"
         Day <= day(2005, 8, 8)
 
 rule counted "the electricity of a taxable year in the credit period"
+    cites 45(a)(2)(A)(ii) "at a qualified facility during the 10-year period beginning on the date the facility was originally placed in service, and"
     counted_45(T, Y, F) = Hours
     when
         renewable_kwh_45(T, Y, F) = Hours
         Y >= 2010
+        renewable_facility_45(T, F) = _
         renewable_placed_45(T, F) = Day
-        credit_years_45(T, F) = Years
         Y >= year(Day)
-        Y <= year(Day) + Years
+        Y <= year(Day) + credit_years_45(T, F)
 
 # ---- (b)(2): the amount a kilowatt hour
 
@@ -271,6 +263,7 @@ rule unbonded "otherwise as it is"
 # ---- (b)(5): wind facilities placed in service before 2022
 
 rule 45(b)(5) "a wind facility placed in service before 2022 and begun after 2016, reduced"
+    overrides not-reduced
     cites "In the case of any facility using wind to produce electricity which is placed in service before January 1, 2022"
     reduced_45(T, Y, F) = Credit - Credit * Reduction
     when
@@ -284,15 +277,6 @@ rule not-reduced "any other, as it is"
     reduced_45(T, Y, F) = Credit
     when
         bonded_45(T, Y, F) = Credit
-        not wind_phased_45(T, F)
-
-rule wind-phased "a wind facility (b)(5) reduces"
-    wind_phased_45(T, F)
-    when
-        renewable_facility_45(T, F) = :wind
-        era_45(T, F) = :before_2022
-        renewable_construction_45(T, F) = Began
-        wind_reduction_45(Began) = _
 
 # ---- (b)(6): five times, after 2021
 
@@ -312,6 +296,7 @@ rule increased "a small facility, an early one, or one meeting the wage and appr
         renewable_small_45(T, F) = yes or renewable_early_45(T, F) = yes or renewable_wages_45(T, F) = yes
 
 rule 45(b)(6) "five times the credit, for a facility placed in service after 2021 that meets the requirements"
+    overrides not-multiplied
     cites 45(b)(6)(A) "shall be equal to such amount multiplied by 5"
     cites 45(b)(6)(B)(i) "A facility with a maximum net output of less than 1 megawatt (as measured in alternating current)"
     cites 45(b)(6)(B)(ii) "A facility the construction of which begins prior to the date that is 60 days after the Secretary publishes guidance with respect to the requirements of paragraphs (7)(A) and (8)"
@@ -326,13 +311,6 @@ rule not-multiplied "otherwise as it is"
     multiplied_45(T, Y, F) = Credit
     when
         reduced_45(T, Y, F) = Credit
-        not multiplied_eligible_45(T, F)
-
-rule multiplied-eligible "a facility (b)(6) multiplies"
-    multiplied_eligible_45(T, F)
-    when
-        increased_45(T, F)
-        not era_45(T, F) = :before_2022
 
 # ---- (b)(9) to (b)(11): after 2022
 
@@ -340,16 +318,12 @@ table 45(b)(10)(C) "the applicable percentage for an elective payment without do
     elective_percentage_45(Began) = Rate
     row 2024  90%  cites 45(b)(10)(C)(ii) "if construction of such facility began in calendar year 2024, 90 percent"
 
-rule full-payment "100 percent"
+rule full-payment "100 percent, with domestic content, a small facility, construction begun before 2024, or the Secretary's exception"
+    overrides partial-payment
     cites 45(b)(10)(B) "In the case of any qualified facility"
     cites 45(b)(10)(C)(i) "if construction of such facility began before January 1, 2024, 100 percent, and"
     cites 45(b)(10)(D)(ii) "In any case in which the Secretary provides an exception pursuant to clause (i), the applicable percentage shall be 100 percent"
     payment_percentage_45(T, F) = 100%
-    when
-        full_payment_45(T, F)
-
-rule full "with domestic content, a small facility, construction begun before 2024, or the Secretary's exception"
-    full_payment_45(T, F)
     when
         renewable_construction_45(T, F) = Began
         renewable_domestic_45(T, F) = yes or renewable_small_45(T, F) = yes or Began < 2024 or renewable_exception_45(T, F) = yes
@@ -358,7 +332,6 @@ rule partial-payment "otherwise, by the year construction began"
     payment_percentage_45(T, F) = Rate
     when
         renewable_construction_45(T, F) = Began
-        not full_payment_45(T, F)
         elective_percentage_45(Began) = Rate
 
 rule payment-none "with no elective payment, 100 percent"
