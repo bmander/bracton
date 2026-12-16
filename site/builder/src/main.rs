@@ -68,16 +68,17 @@ pub fn fail(text: impl AsRef<str>) -> ! {
 }
 
 struct Site {
-    id: String, // "irs" or "state/wa"
+    id: String, // "irs", "state/wa", or "county/king"
     here: PathBuf,
+    dir: PathBuf,
     root: PathBuf,
     cache: PathBuf,
     top: PathBuf, // the site: its front page, and the editions under it
-    out: PathBuf, // this edition: irs/ or state/wa/
+    out: PathBuf, // this edition: irs/, state/wa/, or county/king/
     presets_path: Option<PathBuf>,
     title: Json,
     pages: usize,
-    source: String, // "usc" or "rcw"
+    source: String, // "usc", "rcw", or "kcc"
     document: String, // the document and edition it prints, as a cite names it: USC26@2024
     head: f64,
     foot: f64,
@@ -131,6 +132,7 @@ impl Site {
         Site {
             id: "irs".into(),
             here: here.to_path_buf(),
+            dir: here.to_path_buf(),
             root: root.to_path_buf(),
             cache: here.join("cache"),
             top: here.join("build"),
@@ -165,6 +167,7 @@ impl Site {
         Site {
             id: format!("{}/{}", group, code),
             here: here.to_path_buf(),
+            dir: dir.to_path_buf(),
             root: root.to_path_buf(),
             cache,
             top: here.join("build"),
@@ -241,6 +244,15 @@ impl Site {
                     if path_part == "/error" {
                         fail(format!("the publisher has no {}", url));
                     }
+                    if name.ends_with(".pdf") {
+                        let mut head = [0u8; 5];
+                        let ok = std::fs::File::open(&part).and_then(|mut f| f.read_exact(&mut head)).is_ok()
+                            && &head == b"%PDF-";
+                        if !ok {
+                            let _ = std::fs::remove_file(&part);
+                            fail(format!("{} did not return a PDF", url));
+                        }
+                    }
                     std::fs::rename(&part, &path).unwrap(); // whole or not at all, so a failed fetch is not kept
                     return path;
                 }
@@ -251,19 +263,26 @@ impl Site {
         fail(format!("could not fetch {}", url))
     }
 
-    /// The edition's full PDF: fetched directly when single, or united from component title PDFs.
+    /// The edition's full PDF: local copy beside `code.json` when pinned, fetched directly when
+    /// single, or united from component title PDFs.
     fn pdf_path(&self) -> PathBuf {
         if let Some(url) = self.title.get("pdf").and_then(|v| v.as_str()) {
-            return self.fetched("title.pdf", url);
+            let local = self.dir.join("title.pdf");
+            return if local.exists() { local } else { self.fetched("title.pdf", url) };
         }
         let pdfs = self.title.get("pdfs").and_then(|v| v.as_array())
             .unwrap_or_else(|| fail(format!("{}: code config has neither pdf nor pdfs", self.id)));
         let parts: Vec<PathBuf> = pdfs.iter()
-            .map(|p| self.fetched(p["name"].as_str().unwrap(), p["url"].as_str().unwrap()))
+            .map(|p| {
+                let name = p["name"].as_str().unwrap();
+                let local = self.dir.join(name);
+                if local.exists() { local } else { self.fetched(name, p["url"].as_str().unwrap()) }
+            })
             .collect();
         if parts.len() == 1 {
             return parts[0].clone();
         }
+        std::fs::create_dir_all(&self.cache).unwrap();
         let combined = self.cache.join("combined.pdf");
         let stale = !combined.exists() || {
             let out_m = std::fs::metadata(&combined).and_then(|m| m.modified()).ok();
