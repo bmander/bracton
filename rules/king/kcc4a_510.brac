@@ -1,0 +1,315 @@
+public kcc4a_510 "King County special excise taxes: chapter 4A.510 KCC (King County Code, 2026 edition)"
+# Chapter 4A.510 KCC, the King County special excise taxes on stadium admissions, stadium
+# parking, unincorporated real estate sales (REET 1 and REET 2), and Enhanced 911 emergency
+# telephone lines, as printed in the 2026 King County Code (Title 4A, pages 125 to 131).
+#
+# Parameterization: Event is a stadium admission/parking charge, a real property sale, or a
+# monthly telecommunications account / prepaid wireless retail transaction in King County.
+#
+# What is decided:
+#   - baseball stadium public facilities district admissions tax: up to 1 cent per 20 cents or
+#     fraction thereof (4A.510.010);
+#   - stadium and exhibition center admissions tax: 3.1 percent before state treasurer certifies
+#     chapter 43.99N RCW bond retirement, 10 percent thereafter, with the 501(c)(3) charitable
+#     fundraising exemption (4A.510.020.A, 4A.510.020.B.1 through 4A.510.020.B.3);
+#   - stadium and exhibition center parking tax: 1 percent before bond retirement, 10 percent
+#     thereafter (4A.510.030.A);
+#   - unincorporated King County real estate excise tax (REET): 0.25 percent 1982 tax
+#     (4A.510.100) plus 0.25 percent 1999 additional tax (4A.510.120), 1 percent county
+#     administrative collection fee on 1982 REET (4A.510.105.A) and on city/town REET collected
+#     by King County (4A.510.130);
+#   - Enhanced 911 emergency telephone system excise tax: $0.70 per month per switched access,
+#     radio access, or interconnected VoIP line, or $0.70 per prepaid wireless retail
+#     transaction (4A.510.200.A through 4A.510.200.C, 4A.510.210.A through 4A.510.210.D).
+#
+# Not encoded: monthly remittance schedules and record retention (4A.510.020.C-F, 4A.510.030.B-E),
+# fund expenditure restrictions (4A.510.105.B, 4A.510.120.A-B, 4A.510.220), pre-2011 county E-911
+# collection and court-ordered refunds (4A.510.230, 4A.510.240), and DOR tax information sharing
+# (4A.510.250).
+
+document KCC 4A.510
+
+types Event: party, Amount: USD, Rate: number, Lines: number,
+    Kc911LineKind: one of (
+        :switched_access_line "taxable switched access line in King County" cites 4A.510.200.A cites 4A.510.210.A,
+        :radio_access_line "radio access line whose place of primary use is within King County" cites 4A.510.200.B.1 cites 4A.510.210.B,
+        :prepaid_wireless_retail "prepaid wireless retail transaction occurring within King County" cites 4A.510.200.B.2 cites 4A.510.210.C,
+        :interconnected_voip "interconnected VoIP service line whose place of primary use is within King County" cites 4A.510.200.C cites 4A.510.210.D
+    )
+
+# ---- baseball stadium and stadium/exhibition center facts (4A.510.010–030)
+
+fact kc_baseball_admission_charge(Event) = Amount
+    "admission charge (or regular charge for reduced/free admission) to a post-1995 baseball PFD stadium"
+    cites 4A.510.010
+    asks "What is the admission charge to the baseball stadium for {Event}?"
+    attested by Event
+fact kc_stadium_admission_charge(Event) = Amount
+    "actual admission charge to an event at the stadium and exhibition center, exclusive of taxes and service charges"
+    cites 4A.510.020.A
+    asks "What is the actual admission charge (excluding taxes and service charges) for {Event}?"
+    attested by Event
+fact kc_stadium_parking_charge(Event) = Amount
+    "actual vehicle parking charge at a stadium and exhibition center parking facility, exclusive of taxes and service charges"
+    cites 4A.510.030.A
+    asks "What is the actual vehicle parking charge (excluding taxes and service charges) for {Event}?"
+    attested by Event
+fact kc_stadium_bonds_retired(Event)
+    "the state Treasurer has certified that all chapter 43.99N RCW stadium and exhibition center bonds are fully repaid, redeemed, or retired"
+    cites 4A.510.020.A
+    cites 4A.510.030.A
+    asks "Has the state Treasurer certified that all chapter 43.99N RCW stadium bonds are fully repaid for {Event}?" or "No"
+    attested by Event
+    otherwise no
+fact kc_stadium_501c3_sponsor(Event)
+    "the event is publicly sponsored by an IRC section 501(c)(3) tax-exempt nonprofit organization"
+    cites 4A.510.020.B.1
+    asks "Is {Event} publicly sponsored by a 501(c)(3) tax-exempt nonprofit organization?" or "No"
+    attested by Event
+    otherwise no
+fact kc_stadium_501c3_receives_benefit(Event)
+    "the 501(c)(3) nonprofit organization receives the use and benefit of the admission charges collected"
+    cites 4A.510.020.B.2
+    asks "Does the 501(c)(3) nonprofit receive the use and benefit of the admission charges for {Event}?" or "No"
+    attested by Event
+    otherwise no
+fact kc_stadium_501c3_charitable_fundraising(Event)
+    "the primary purpose of the event is charitable fundraising based on reasonable documentation"
+    cites 4A.510.020.B.3
+    asks "Is the primary purpose of {Event} charitable fundraising based on reasonable documentation?" or "No"
+    attested by Event
+    otherwise no
+
+# ---- real estate excise tax facts (4A.510.100–130)
+
+fact kc_reet_unincorporated(Event)
+    "the real property sold is situated in unincorporated King County"
+    cites 4A.510.100
+    cites 4A.510.120
+    asks "Is the real property in {Event} situated in unincorporated King County?"
+    attested by Event
+fact kc_reet_selling_price(Event) = Amount
+    "selling price of the real property under chapter 82.45 RCW"
+    cites 4A.510.100
+    cites 4A.510.110
+    cites 4A.510.120
+    asks "What is the selling price of the real property in {Event}?"
+    attested by Event
+fact kc_reet_state_exempt(Event)
+    "the transfer is exempt from real estate excise tax under chapter 82.45 RCW"
+    cites 4A.510.110
+    asks "Is {Event} exempt from real estate excise tax under chapter 82.45 RCW?" or "No"
+    attested by Event
+    otherwise no
+fact kc_reet_city_tax_collected(Event) = Amount
+    "city or town real estate excise tax collected by King County on the sale"
+    cites 4A.510.130
+    asks "How much city or town real estate excise tax did King County collect for {Event}?" or "$0"
+    attested by Event
+    otherwise $0
+
+# ---- Enhanced 911 facts (4A.510.200–210)
+
+fact kc_e911_kind(Event) = Kc911LineKind
+    "type of telecommunications access line or prepaid wireless retail transaction in King County"
+    cites 4A.510.200
+    cites 4A.510.210
+    asks "What kind of access line or prepaid wireless retail transaction is {Event}?"
+    attested by Event
+fact kc_e911_count(Event) = Lines
+    "number of taxable access lines (per month) or prepaid wireless retail transactions in King County"
+    cites 4A.510.210
+    asks "How many taxable lines or retail transactions are in {Event}?"
+    attested by Event
+
+# ---- what the chapter works out
+
+term kc_baseball_admissions_tax(Event) = Amount otherwise $0
+    "maximum King County baseball stadium admissions tax (1 cent per 20 cents or fraction thereof)"
+    cites 4A.510.010
+term kc_stadium_admissions_exempt(Event)
+    "whether a stadium and exhibition center event is exempt under the 501(c)(3) charitable fundraising exemption"
+    cites 4A.510.020.B
+term kc_stadium_admissions_rate(Event) = Rate otherwise 0%
+    "applicable stadium and exhibition center admissions tax rate (3.1 percent, or 10 percent after bond retirement)"
+    cites 4A.510.020.A
+term kc_stadium_admissions_tax(Event) = Amount otherwise $0
+    "King County stadium and exhibition center admissions tax payable"
+    cites 4A.510.020.A
+    cites 4A.510.020.B
+term kc_stadium_parking_rate(Event) = Rate otherwise 0%
+    "applicable stadium and exhibition center parking tax rate (1 percent, or 10 percent after bond retirement)"
+    cites 4A.510.030.A
+term kc_stadium_parking_tax(Event) = Amount otherwise $0
+    "King County stadium and exhibition center vehicle parking tax payable"
+    cites 4A.510.030.A
+term kc_reet_1982_tax(Event) = Amount otherwise $0
+    "King County 1982 real property sales tax (REET 1: 0.25 percent in unincorporated King County)"
+    cites 4A.510.100
+term kc_reet_1999_tax(Event) = Amount otherwise $0
+    "King County 1999 additional real property sales tax (REET 2: 0.25 percent in unincorporated King County)"
+    cites 4A.510.120
+term kc_real_estate_excise_tax(Event) = Amount otherwise $0
+    "combined King County unincorporated real estate excise tax (0.50 percent: REET 1 plus REET 2)"
+    cites 4A.510.100
+    cites 4A.510.120
+term kc_reet_admin_fee(Event) = Amount otherwise $0
+    "1 percent county current expense fund collection fee on 1982 county REET or city/town REET collected by King County"
+    cites 4A.510.105.A
+    cites 4A.510.130
+term kc_e911_rate(Event) = Amount
+    "King County Enhanced 911 excise tax rate ($0.70 per line per month or per retail transaction)"
+    cites 4A.510.210.A
+    cites 4A.510.210.B
+    cites 4A.510.210.C
+    cites 4A.510.210.D
+term kc_e911_excise_tax(Event) = Amount otherwise $0
+    "King County Enhanced 911 emergency telephone system excise tax payable"
+    cites 4A.510.200
+    cites 4A.510.210
+
+# ---- baseball stadium admissions tax (K.C.C. 4A.510.010)
+
+rule 4A.510.010-baseball-admissions "1 cent on 20 cents or fraction thereof for baseball PFD stadium admissions"
+    cites 4A.510.010 "a tax of not more than one cent on twenty cents or fraction thereof to be paid by persons who pay an admissions charge to stadiums constructed after January 1, 1995, and owned by the Washington state major league baseball stadium public facility district"
+    kc_baseball_admissions_tax(E) = cents((-floor(-Charge, $0.20) / $0.20) * $0.01)
+    when
+        kc_baseball_admission_charge(E) = Charge
+        Charge > $0
+
+# ---- stadium and exhibition center admissions & parking taxes (K.C.C. 4A.510.020, 4A.510.030)
+
+rule 4A.510.020.B-charitable-exempt "501(c)(3) charitable fundraising event exemption from stadium admissions tax"
+    cites 4A.510.020.B "The admission tax shall not apply to any admission charge to an event that is sponsored by a nonprofit organization exempt from federal income taxation under section 501(c) (3) of the Internal Revenue Code when:"
+    cites 4A.510.020.B.1 "The nonprofit tax-exempt organization publicly sponsors the event,"
+    cites 4A.510.020.B.2 "The nonprofit tax-exempt organization receives the use and benefit of the admission charges collected, and"
+    cites 4A.510.020.B.3 "The primary purpose of the event is charitable fundraising based on reasonable documentation."
+    kc_stadium_admissions_exempt(E)
+    when
+        kc_stadium_501c3_sponsor(E)
+        kc_stadium_501c3_receives_benefit(E)
+        kc_stadium_501c3_charitable_fundraising(E)
+
+rule 4A.510.020.A-rate-pre-retirement "3.1 percent stadium and exhibition center admissions tax before chapter 43.99N RCW bond retirement"
+    cites 4A.510.020.A "there is hereby levied and fixed a tax of three and one-tenth percent on charges for admission to events in a stadium and exhibition center as defined in RCW 36.102.010(9), located in the county and owned by the Washington state public stadium authority."
+    kc_stadium_admissions_rate(E) = 3.1%
+    when
+        not kc_stadium_bonds_retired(E)
+
+rule 4A.510.020.A-rate-post-retirement "10 percent stadium and exhibition center admissions tax after chapter 43.99N RCW bond retirement"
+    cites 4A.510.020.A "From and after the date that the state treasurer certifies to the Washington state public stadium authority and to the county that all of the bonds issued to finance the stadium and exhibition center authorized under chapter 43.99N RCW are fully repaid, redeemed or retired, the admissions tax shall be levied and fixed at the rate of ten percent."
+    kc_stadium_admissions_rate(E) = 10%
+    when
+        kc_stadium_bonds_retired(E)
+
+rule 4A.510.020.A-admissions-tax "stadium and exhibition center admissions tax on non-exempt events"
+    cites 4A.510.020.A "only the actual admission charge, exclusive of taxes and service charges and the value of any other benefit conferred by the admission"
+    kc_stadium_admissions_tax(E) = cents(Charge * Rate)
+    when
+        not kc_stadium_admissions_exempt(E)
+        kc_stadium_admission_charge(E) = Charge
+        Charge > $0
+        kc_stadium_admissions_rate(E) = Rate
+
+rule 4A.510.030.A-parking-pre-retirement "1 percent stadium and exhibition center parking tax before bond retirement"
+    cites 4A.510.030.A "there is hereby levied and fixed a tax at the rate of one percent on any vehicle parking charges imposed at any parking facility that is part of a stadium and exhibition center as defined in RCW 36.102.010(9), located in the county and owned by the Washington state public stadium authority."
+    kc_stadium_parking_rate(E) = 1%
+    when
+        not kc_stadium_bonds_retired(E)
+
+rule 4A.510.030.A-parking-post-retirement "10 percent stadium and exhibition center parking tax after bond retirement"
+    cites 4A.510.030.A "all of the bonds issued to finance the stadium and exhibition center authorized under chapter 43.99N RCW are fully repaid, redeemed or retired, the parking tax shall be levied and fixed at a rate of ten percent."
+    kc_stadium_parking_rate(E) = 10%
+    when
+        kc_stadium_bonds_retired(E)
+
+rule 4A.510.030.A-parking-tax "stadium and exhibition center vehicle parking tax"
+    cites 4A.510.030.A "only the actual parking charges exclusive of taxes and service charges and the value of any other benefit conferred."
+    kc_stadium_parking_tax(E) = cents(Charge * Rate)
+    when
+        kc_stadium_parking_charge(E) = Charge
+        Charge > $0
+        kc_stadium_parking_rate(E) = Rate
+
+# ---- King County real estate excise tax (K.C.C. 4A.510.100 through 4A.510.130)
+
+rule 4A.510.100-reet1 "0.25 percent 1982 real estate excise tax on unincorporated King County sales"
+    cites 4A.510.100 "There is levied and there shall be collected by King County on each sale of real property situated in unincorporated King County a tax equal to one quarter of one percent of the selling price."
+    cites 4A.510.110 "The tax imposed by K.C.C. 4A.510.100 shall comply with all applicable rules, regulations, laws and court decisions regarding real estate excise taxes imposed by the state under chapter 82.45 RCW."
+    kc_reet_1982_tax(E) = cents(Price * 0.25%)
+    when
+        kc_reet_unincorporated(E)
+        not kc_reet_state_exempt(E)
+        kc_reet_selling_price(E) = Price
+        Price > $0
+
+rule 4A.510.120-reet2 "0.25 percent 1999 additional real estate excise tax on unincorporated King County sales"
+    cites 4A.510.120 "There is hereby levied and there shall be collected by King County on each sale of real property situated in unincorporated King County an additional tax equal to one quarter of one percent of the selling price."
+    kc_reet_1999_tax(E) = cents(Price * 0.25%)
+    when
+        kc_reet_unincorporated(E)
+        not kc_reet_state_exempt(E)
+        kc_reet_selling_price(E) = Price
+        Price > $0
+
+rule 4A.510.100-120-reet-total "combined 0.50 percent King County unincorporated real estate excise tax"
+    cites 4A.510.100 "one quarter of one percent of the selling price."
+    cites 4A.510.120 "an additional tax equal to one quarter of one percent of the selling price."
+    kc_real_estate_excise_tax(E) = T1 + T2
+    when
+        kc_reet_1982_tax(E) = T1
+        kc_reet_1999_tax(E) = T2
+
+rule 4A.510.105.A-county-admin-fee "1 percent of 1982 county REET proceeds credited to county current expense fund"
+    cites 4A.510.105.A "One percent of the proceeds of the tax shall be credited to the county current expense fund to defray the administrative costs of collection."
+    kc_reet_admin_fee(E) = cents(T1 * 1%)
+    when
+        kc_reet_1982_tax(E) = T1
+        T1 > $0
+
+rule 4A.510.130-city-admin-fee "1 percent of city or town REET collected by King County credited to county current expense fund"
+    cites 4A.510.130 "The county shall collect real estate excise taxes imposed by any city or town within the county. One percent of the proceeds of the tax imposed by any city or town shall be credited to the county current expense fund."
+    kc_reet_admin_fee(E) = cents(CityTax * 1%)
+    when
+        not kc_reet_unincorporated(E)
+        kc_reet_city_tax_collected(E) = CityTax
+        CityTax > $0
+
+# ---- Enhanced 911 emergency telephone system excise tax (K.C.C. 4A.510.200, 4A.510.210)
+
+rule 4A.510.210.A-switched "70 cents per month per switched access line in King County"
+    cites 4A.510.200.A "There is hereby levied an excise tax on the use of all taxable switched access lines in King County, as authorized by RCW 82.14B.030."
+    cites 4A.510.210.A "The rate of the tax imposed by K.C.C. 4A.510.200.A. shall be seventy cents per month per switched access line."
+    cites RCW 82.14B.030(1)
+    kc_e911_rate(E) = $0.70
+    when
+        kc_e911_kind(E) = :switched_access_line
+
+rule 4A.510.210.B-radio "70 cents per month per radio access line in King County"
+    cites 4A.510.200.B.1 "By subscribers whose place of primary use as set forth in the records of the radio communications service company providing such radio access lines is located within King County, as authorized by RCW 82.14B.030; and"
+    cites 4A.510.210.B "The rate of the tax imposed by K.C.C. 4A.510.200.B.1. shall be seventy cents per month per radio access line."
+    kc_e911_rate(E) = $0.70
+    when
+        kc_e911_kind(E) = :radio_access_line
+
+rule 4A.510.210.C-prepaid "70 cents per prepaid wireless retail transaction in King County"
+    cites 4A.510.200.B.2 "By consumers whose retail transaction occurs within King County, as authorized by RCW 82.14B.030."
+    cites 4A.510.210.C "The rate of the tax imposed by K.C.C. 4A.510.200.B.2. shall be seventy cents per retail transaction as defined by RCW 82.14B.020."
+    kc_e911_rate(E) = $0.70
+    when
+        kc_e911_kind(E) = :prepaid_wireless_retail
+
+rule 4A.510.210.D-voip "70 cents per month per interconnected VoIP service line in King County"
+    cites 4A.510.200.C "There is hereby levied an excise tax on the use of each interconnected voice over Internet protocol service line whose place of primary use as set forth in the records of the company providing the interconnected voice over Internet protocol service lines is located within King County, as authorized by RCW 82.14B.030."
+    cites 4A.510.210.D "The rate of the tax imposed by K.C.C. 4A.510.200.C. shall be seventy cents per month per interconnected voice over Internet protocol service line."
+    kc_e911_rate(E) = $0.70
+    when
+        kc_e911_kind(E) = :interconnected_voip
+
+rule 4A.510.210-e911-tax "King County Enhanced 911 excise tax payable"
+    cites 4A.510.200.A "There is hereby levied an excise tax on the use of all taxable switched access lines in King County"
+    kc_e911_excise_tax(E) = cents(max(0, Count) * Rate)
+    when
+        kc_e911_count(E) = Count
+        Count > 0
+        kc_e911_rate(E) = Rate

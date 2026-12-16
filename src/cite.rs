@@ -69,9 +69,9 @@ pub struct Address {
 /// gloss's own words, as "(RCW 82.04.4284)" or "(section 105(a) and (e))".
 pub fn gloss_cites(gloss: &str) -> Option<&str> {
     static R: OnceLock<Regex> = OnceLock::new();
-    const NAMED: &str = r"(?:RCW|sections?|subsections?|paragraphs?|IRC sec\.|26 U\.S\.C\. Sec\.|Pub\. L\.|Treas\. Reg\.|WAC|SMC)";
+    const NAMED: &str = r"(?:RCW|sections?|subsections?|paragraphs?|IRC sec\.|26 U\.S\.C\. Sec\.|Pub\. L\.|Treas\. Reg\.|WAC|SMC|K\.C\.C\.|KCC)";
     const PLACE: &str = r"[0-9A-Za-z.()\-–]+";
-    let pattern = format!(r"\(({n} {p}(?:(?:, |; | and | or | through ){p})*(?:(?:, |; ){n} {p}(?:(?:, | and | or | through ){p})*)*)\)\.?$",
+    let pattern = format!(r"\(({n} {p}(?:(?:, |; | and | or | through ){p})*(?:(?:, |; ){n} {p}(?:(?:, |; | and | or | through ){p})*)*)\)\.?$",
                           n = NAMED, p = PLACE);
     let r = regex(&R, &pattern);
     r.captures(gloss.trim_end()).map(|m| m.get(1).unwrap().as_str())
@@ -119,7 +119,7 @@ impl System {
             System::Wac => (2, r"^\d+-\d+[A-Z]?-\d+[A-Z]?", r"^\d+-\d+[A-Z]?"),
             System::Cfr => (3, r"^\d+\.\d+[a-z]?", r"^\d+"),
             System::Treasreg => (4, r"^\d+\.\d+[A-Za-z]?(?:\([^()\s]+\))*-\d+[A-Z]?", r"^\d+\.\d+[A-Za-z]?"),
-            System::Dotted => (5, r"^\d+\.\d+[A-Z]?\.\d+[A-Z]?", r"^\d+\.\d+[A-Z]?"),
+            System::Dotted => (5, r"^\d+[A-Z]?\.\d+[A-Z]?\.\d+[A-Z]?", r"^\d+[A-Z]?\.\d+[A-Z]?"),
             System::Numbered => (6, r"^\d+-\d+", r"^\d+"),
             System::Plain => return None,
         };
@@ -669,6 +669,9 @@ mod tests {
         reads(System::Dotted, "5.38.040.A.4", "5.38.040", &["A", "4"], "");
         reads(System::Dotted, "5.55.040.D.1-literal", "5.55.040", &["D", "1"], "-literal");
         reads(System::Dotted, "8.37.020-engaged", "8.37.020", &[], "-engaged");
+        reads(System::Dotted, "4A.500.100.B.1", "4A.500.100", &["B", "1"], "");
+        reads(System::Dotted, "4.35.020.B.10-public", "4.35.020", &["B", "10"], "-public");
+        assert_eq!(System::Dotted.read_part("4A.500").map(|a| a.section), Some("4A.500".into()));
 
         reads(System::Numbered, "70-050(1)(a)", "70-050", &["1", "a"], "");
         reads(System::Numbered, "5-013(4)(b)", "5-013", &["4", "b"], "");

@@ -2,7 +2,7 @@
 //! pages it encodes.
 //!
 //!     cargo run --release -p site-build                what changed since the last build (all editions)
-//!     cargo run --release -p site-build -- --only wa   only one edition (e.g. irs, wa, state/wa)
+//!     cargo run --release -p site-build -- --only wa   only one edition (e.g. irs, wa, state/wa, king, county/king)
 //!     cargo run --release -p site-build -- --images    the page images, PDFs and text too, from scratch
 //!     cargo run --release -p site-build -- --check rules/title26/sec11.brac
 //!                                                      each cite of those files against the printed
@@ -12,7 +12,8 @@
 //! wasm32-unknown-unknown target, for the interpreter the form runs on. What it fetches is kept in
 //! site/cache, and the site is written to site/build: a static folder, as GitHub Pages serves one:
 //! the front page, the README, at its top, the primer on the language, from primer.md, under
-//! primer/, federal tax law under irs/, and state tax codes under state/<xx>/.
+//! primer/, federal tax law under irs/, state tax codes under state/<xx>/, and county codes under
+//! county/<name>/.
 //!
 //! The pictures do not depend on what is encoded: only data.js changes when a rule cites something new.
 //!   a{W}_{N}.webp   pages W pixels wide, in reading order, many to a file, for when they are small
@@ -33,6 +34,7 @@ fn compiled(cell: &'static std::sync::OnceLock<regex::Regex>, pattern: &str) -> 
 
 mod cites;
 mod index;
+mod kcc;
 mod landing;
 mod markdown;
 mod rcw;
@@ -66,16 +68,17 @@ pub fn fail(text: impl AsRef<str>) -> ! {
 }
 
 struct Site {
-    id: String, // "irs" or "state/wa"
+    id: String, // "irs", "state/wa", or "county/king"
     here: PathBuf,
+    dir: PathBuf,
     root: PathBuf,
     cache: PathBuf,
     top: PathBuf, // the site: its front page, and the editions under it
-    out: PathBuf, // this edition: irs/ or state/wa/
+    out: PathBuf, // this edition: irs/, state/wa/, or county/king/
     presets_path: Option<PathBuf>,
     title: Json,
     pages: usize,
-    source: String, // "usc" or "rcw"
+    source: String, // "usc", "rcw", or "kcc"
     document: String, // the document and edition it prints, as a cite names it: USC26@2024
     head: f64,
     foot: f64,
@@ -129,6 +132,7 @@ impl Site {
         Site {
             id: "irs".into(),
             here: here.to_path_buf(),
+            dir: here.to_path_buf(),
             root: root.to_path_buf(),
             cache: here.join("cache"),
             top: here.join("build"),
@@ -145,7 +149,7 @@ impl Site {
         }
     }
 
-    fn state(here: &Path, root: &Path, code: &str, dir: &Path) -> Site {
+    fn subdir(here: &Path, root: &Path, group: &str, code: &str, dir: &Path) -> Site {
         let title: Json = serde_json::from_str(&read(&dir.join("code.json"))).unwrap();
         let rules = load_encoded(&dir.join("encoded.json"));
         let pages = title["pages"].as_u64().unwrap() as usize;
@@ -155,13 +159,19 @@ impl Site {
         let foot = title.get("foot").and_then(|v| v.as_f64()).unwrap_or(POINTS.1);
         let two_column = title.get("twoColumn").and_then(|v| v.as_bool()).unwrap_or(false);
         let presets = dir.join("presets.json");
+        let cache = if group == "state" {
+            here.join("cache").join(code)
+        } else {
+            here.join("cache").join(group).join(code)
+        };
         Site {
-            id: format!("state/{}", code),
+            id: format!("{}/{}", group, code),
             here: here.to_path_buf(),
+            dir: dir.to_path_buf(),
             root: root.to_path_buf(),
-            cache: here.join("cache").join(code),
+            cache,
             top: here.join("build"),
-            out: here.join("build").join("state").join(code),
+            out: here.join("build").join(group).join(code),
             presets_path: presets.exists().then_some(presets),
             title,
             pages,
@@ -174,26 +184,28 @@ impl Site {
         }
     }
 
-    /// All configured editions: federal (`irs`) followed by each `site/state/<xx>/`.
+    /// All configured editions: federal (`irs`), each `site/state/<xx>/`, and each `site/county/<name>/`.
     fn editions() -> Vec<Site> {
         let here = PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
         let root = here.parent().unwrap().to_path_buf();
         let mut out = vec![Site::irs(&here, &root)];
-        let states_dir = here.join("state");
-        if let Ok(entries) = std::fs::read_dir(&states_dir) {
-            let mut dirs: Vec<(String, PathBuf)> = entries.flatten()
-                .filter_map(|e| {
-                    let p = e.path();
-                    if p.is_dir() && p.join("code.json").exists() && p.join("encoded.json").exists() {
-                        Some((e.file_name().to_string_lossy().to_string(), p))
-                    } else {
-                        None
-                    }
-                })
-                .collect();
-            dirs.sort_by(|a, b| a.0.cmp(&b.0));
-            for (code, dir) in dirs {
-                out.push(Site::state(&here, &root, &code, &dir));
+        for group in ["state", "county"] {
+            let group_dir = here.join(group);
+            if let Ok(entries) = std::fs::read_dir(&group_dir) {
+                let mut dirs: Vec<(String, PathBuf)> = entries.flatten()
+                    .filter_map(|e| {
+                        let p = e.path();
+                        if p.is_dir() && p.join("code.json").exists() && p.join("encoded.json").exists() {
+                            Some((e.file_name().to_string_lossy().to_string(), p))
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                dirs.sort_by(|a, b| a.0.cmp(&b.0));
+                for (code, dir) in dirs {
+                    out.push(Site::subdir(&here, &root, group, &code, &dir));
+                }
             }
         }
         out
@@ -201,7 +213,9 @@ impl Site {
 
     fn matches_filter(&self, filter: &str) -> bool {
         let f = filter.trim_matches('/');
-        self.id == f || self.id.strip_prefix("state/") == Some(f)
+        self.id == f
+            || self.id.strip_prefix("state/") == Some(f)
+            || self.id.strip_prefix("county/") == Some(f)
     }
 
     fn shelf(&self) -> Vec<String> {
@@ -230,6 +244,15 @@ impl Site {
                     if path_part == "/error" {
                         fail(format!("the publisher has no {}", url));
                     }
+                    if name.ends_with(".pdf") {
+                        let mut head = [0u8; 5];
+                        let ok = std::fs::File::open(&part).and_then(|mut f| f.read_exact(&mut head)).is_ok()
+                            && &head == b"%PDF-";
+                        if !ok {
+                            let _ = std::fs::remove_file(&part);
+                            fail(format!("{} did not return a PDF", url));
+                        }
+                    }
                     std::fs::rename(&part, &path).unwrap(); // whole or not at all, so a failed fetch is not kept
                     return path;
                 }
@@ -240,19 +263,26 @@ impl Site {
         fail(format!("could not fetch {}", url))
     }
 
-    /// The edition's full PDF: fetched directly when single, or united from component title PDFs.
+    /// The edition's full PDF: local copy beside `code.json` when pinned, fetched directly when
+    /// single, or united from component title PDFs.
     fn pdf_path(&self) -> PathBuf {
         if let Some(url) = self.title.get("pdf").and_then(|v| v.as_str()) {
-            return self.fetched("title.pdf", url);
+            let local = self.dir.join("title.pdf");
+            return if local.exists() { local } else { self.fetched("title.pdf", url) };
         }
         let pdfs = self.title.get("pdfs").and_then(|v| v.as_array())
             .unwrap_or_else(|| fail(format!("{}: code config has neither pdf nor pdfs", self.id)));
         let parts: Vec<PathBuf> = pdfs.iter()
-            .map(|p| self.fetched(p["name"].as_str().unwrap(), p["url"].as_str().unwrap()))
+            .map(|p| {
+                let name = p["name"].as_str().unwrap();
+                let local = self.dir.join(name);
+                if local.exists() { local } else { self.fetched(name, p["url"].as_str().unwrap()) }
+            })
             .collect();
         if parts.len() == 1 {
             return parts[0].clone();
         }
+        std::fs::create_dir_all(&self.cache).unwrap();
         let combined = self.cache.join("combined.pdf");
         let stale = !combined.exists() || {
             let out_m = std::fs::metadata(&combined).and_then(|m| m.modified()).ok();
@@ -275,14 +305,17 @@ impl Site {
         self.title["text"].as_str().unwrap().replace("{}", chapter)
     }
 
-    /// For an RCW chapter code (e.g. "82A.04"), its 1-based `(first_page, last_page)` in `parts`.
-    fn chapter_pages(&self, chap: &str) -> (usize, usize) {
+    /// For a chapter code (e.g. "82A.04" or "4A.500"), its 1-based `(first_page, last_page)` in `parts`.
+    /// When `inclusive` is true (KCC, where chapters flow continuously without page breaks),
+    /// includes the page where the next chapter starts.
+    fn chapter_pages(&self, chap: &str, inclusive: bool) -> (usize, usize) {
         let parts = self.title["parts"].as_array().unwrap();
         let idx = parts.iter().position(|p| p.get("chap").and_then(|v| v.as_str()) == Some(chap))
             .unwrap_or_else(|| fail(format!("{}: no chapter {} in parts", self.id, chap)));
         let first = parts[idx]["page"].as_u64().unwrap() as usize;
         let last = if idx + 1 < parts.len() {
-            parts[idx + 1]["page"].as_u64().unwrap() as usize - 1
+            let next = parts[idx + 1]["page"].as_u64().unwrap() as usize;
+            if inclusive { next.max(first) } else { next.saturating_sub(1).max(first) }
         } else {
             self.pages
         };
@@ -535,8 +568,13 @@ fn sections(site: &Site, pdf: &Path) -> BTreeMap<String, Json> {
     }
     let mut text: BTreeMap<String, Json> = BTreeMap::new();
     if site.source == "rcw" {
-        let ranges: Vec<(usize, usize)> = chapters.iter().map(|c| site.chapter_pages(c)).collect();
+        let ranges: Vec<(usize, usize)> = chapters.iter().map(|c| site.chapter_pages(c, false)).collect();
         for sections in parallel(&ranges, |&(first, last)| rcw::sections(pdf, first, last, site.foot)) {
+            text.extend(sections);
+        }
+    } else if site.source == "kcc" {
+        let ranges: Vec<(usize, usize)> = chapters.iter().map(|c| site.chapter_pages(c, true)).collect();
+        for sections in parallel(&ranges, |&(first, last)| kcc::sections(pdf, first, last, site.head, site.foot)) {
             text.extend(sections);
         }
     } else {
@@ -564,6 +602,8 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
     starts.sort();
     let place_re = if site.source == "rcw" {
         re!(r"^(\d+[A-Z]?\.\d+[A-Z]?\.\d+[A-Z]?)((?:\([^)]+\))*)$")
+    } else if site.source == "kcc" {
+        re!(r"^(\d+[A-Z]?\.\d+[A-Z]?\.\d+[A-Z]?)((?:\.[A-Za-z0-9]+)*)$")
     } else {
         re!(r"^(\d+[A-Z]*)((?:\([^)]+\))*)$")
     };
@@ -590,7 +630,8 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
     let read_printed = parallel(&cited, |number| {
         let page = text[number]["page"].as_u64().unwrap() as usize;
         let after = starts.iter().find(|&&s| s > page).copied().unwrap_or(site.pages);
-        Printed::new(pdf, page, (after + 1).min(page + 40).min(site.pages), site.head, site.foot, site.source == "rcw")
+        Printed::new(pdf, page, (after + 1).min(page + 40).min(site.pages), site.head, site.foot,
+            site.source == "rcw" || site.source == "kcc")
     });
     let printed: BTreeMap<String, Printed> = cited.into_iter().zip(read_printed).collect();
     let mut found: IndexMap<String, Passage> = IndexMap::new();
@@ -634,12 +675,17 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
                     continue;
                 }
                 let path = m.as_ref().unwrap()[2].to_string();
+                let para_path = if site.source == "kcc" {
+                    path.split('.').filter(|s| !s.is_empty()).map(|s| format!("({})", s)).collect::<String>()
+                } else {
+                    path.clone()
+                };
                 let key = format!("{}\u{0}{}", number, path);
                 let passage = match found.get_index_of(&key) {
                     Some(i) => i,
                     None => {
                         let paras = sec["paras"].as_array().unwrap();
-                        let Some(at) = passage_at(paras, &path) else {
+                        let Some(at) = passage_at(paras, &para_path) else {
                             fail(format!("{}: section {} has no {}", at_where, number, path))
                         };
                         let title: String = sec["title"].as_str().unwrap().chars().take(30).collect();
@@ -647,6 +693,15 @@ fn located(site: &Site, pdf: &Path) -> (Vec<Linked>, Vec<Json>) {
                             p.find(&format!("RCW {} {}", number, title), 0)
                                 .or_else(|| p.find(&format!("RCW {}", number), 0))
                                 .unwrap_or((0, 0))
+                        } else if site.source == "kcc" {
+                            // If a chapter's TOC appears earlier on the same page as the section,
+                            // skip past the TOC entry to the section body's own heading.
+                            let pat = format!("{} {}", number, title);
+                            let first = p.find(&pat, 0).or_else(|| p.find(&number, 0));
+                            match first {
+                                Some((_, end)) => p.find(&pat, end).or(first).unwrap_or((0, 0)),
+                                None => (0, 0),
+                            }
                         } else {
                             p.find(&format!("{} {}", number, title), 0).unwrap_or((0, 0))
                         };
@@ -851,11 +906,23 @@ fn texts(site: &Site, pdf: &Path) {
         })
     };
     let (heads, bodies) = if site.source == "rcw" {
-        (band(site.foot, POINTS.1 - site.foot), band(site.head, site.foot - site.head))
+        let (h, b) = (band(site.foot, POINTS.1 - site.foot), band(site.head, site.foot - site.head));
+        (h.join().unwrap(), b.join().unwrap())
+    } else if site.source == "kcc" {
+        let b = band(site.head, site.foot - site.head).join().unwrap();
+        let parts = site.title["parts"].as_array().unwrap();
+        let h: Vec<String> = (1..=site.pages).map(|pg| {
+            parts.iter().rev()
+                .find(|p| p["page"].as_u64().unwrap() as usize <= pg)
+                .and_then(|p| p["label"].as_str())
+                .unwrap_or("")
+                .to_string()
+        }).collect();
+        (h, b)
     } else {
-        (band(0.0, site.head), band(site.head, POINTS.1 - site.head))
+        let (h, b) = (band(0.0, site.head), band(site.head, POINTS.1 - site.head));
+        (h.join().unwrap(), b.join().unwrap())
     };
-    let (heads, bodies) = (heads.join().unwrap(), bodies.join().unwrap());
     let sections = re!(r"(§+)\s*");
     let rcw_head = re!(r"(?:Chapter\s+\d+[A-Z]?\.\d+[A-Z]?\s+RCW|Title\s+\d+[A-Z]?\s+RCW)");
     let dots = re!(r"\.{3,}(?: ?\.)*");
@@ -865,6 +932,8 @@ fn texts(site: &Site, pdf: &Path) {
     for (head, body) in heads.iter().zip(&bodies) {
         let head = if site.source == "rcw" {
             rcw_head.find(head).map(|m| space.replace_all(m.as_str(), " ").into_owned()).unwrap_or_default()
+        } else if site.source == "kcc" {
+            head.clone()
         } else {
             let h: Vec<&str> = head.split('\n').filter(|w| w.contains('§')).collect();
             sections.replace_all(&h.join(" "), "$1 ").to_string()
@@ -890,7 +959,7 @@ fn texts(site: &Site, pdf: &Path) {
 /// A build from before the edition moved under irs/: what it made (the pictures, the PDFs, the text
 /// of the pages, which take long to make again) is moved there, rather than made again beside it.
 fn moved_under(top: &Path, irs: &Path) {
-    if irs.exists() || !top.exists() || top.join("state").exists() {
+    if irs.exists() || !top.exists() || top.join("state").exists() || top.join("county").exists() {
         return;
     }
     std::fs::create_dir_all(irs).unwrap();
@@ -1038,6 +1107,7 @@ fn build_edition(site: &Site, wasm: &Path, images: bool) {
         texts(site, &pdf);
     }
     let mut data = Map::new();
+    data.insert("source".into(), json!(site.source));
     for k in ["edition", "title", "name", "pages", "subtitles", "parts"] {
         data.insert(k.into(), site.title[k].clone());
     }
@@ -1136,12 +1206,13 @@ fn main() {
         // the text of each section the rules cite, written to documents/, or, with --check,
         // compared with what is written there
         let check = argv.iter().any(|a| a == "--check");
+        let only: Vec<String> = argv.windows(2).filter(|w| w[0] == "--only").map(|w| w[1].clone()).collect();
         let cited = index::cited(&root);
         let mut stale = 0;
-        for site in &editions {
-            let pdf = if site.source == "rcw" { site.pdf_path() } else { PathBuf::new() };
+        for site in editions.iter().filter(|e| only.is_empty() || only.iter().any(|f| e.matches_filter(f))) {
+            let pdf = if site.source == "rcw" || site.source == "kcc" { site.pdf_path() } else { PathBuf::new() };
             let mut text = sections(site, &pdf);
-            if site.source != "rcw" {
+            if site.source == "usc" {
                 index::fetch_rest(site, &mut text, &cited);
             }
             stale += index::write(site, &text, &cited, check);
@@ -1211,14 +1282,18 @@ fn main() {
     }
 
     // the front page: the README, with the ways on to the editions, the primer and the source
-    let states: Vec<landing::StateLink> = editions.iter()
-        .filter(|e| e.id.starts_with("state/"))
-        .map(|e| landing::StateLink {
-            path: format!("{}/", e.id),
-            title: e.title["title"].as_str().unwrap_or(&e.id).to_string(),
-            note: e.title["name"].as_str().unwrap_or("").to_string(),
-        })
-        .collect();
+    let links = |prefix: &str| -> Vec<landing::EditionLink> {
+        editions.iter()
+            .filter(|e| e.id.starts_with(prefix))
+            .map(|e| landing::EditionLink {
+                path: format!("{}/", e.id),
+                title: e.title["title"].as_str().unwrap_or(&e.id).to_string(),
+                note: e.title["name"].as_str().unwrap_or("").to_string(),
+            })
+            .collect()
+    };
+    let states = links("state/");
+    let counties = links("county/");
     write(&top.join(".nojekyll"), "");
     for name in ["favicon.svg", "favicon.png"] {
         std::fs::copy(here.join(name), top.join(name)).unwrap_or_else(|e| fail(format!("{}: {}", name, e)));
@@ -1226,11 +1301,11 @@ fn main() {
     // the picture a link to any of them shows: pages of the title beside their Bracton
     std::fs::copy(here.join("og.jpg"), top.join("og.jpg")).unwrap_or_else(|e| fail(format!("og.jpg: {}", e)));
     let icon = |name: &str| format!("{}?v={}", name, stamp_in(&top, &[name]));
-    write(&top.join("index.html"), landing::front(&read(&root.join("README.md")), &icon("favicon.svg"), &icon("favicon.png"), &states));
+    write(&top.join("index.html"), landing::front(&read(&root.join("README.md")), &icon("favicon.svg"), &icon("favicon.png"), &states, &counties));
     // the primer, from primer.md as it is now, with its contents at the top
     std::fs::create_dir_all(top.join("primer")).unwrap();
     let up = |name: &str| format!("../{}", icon(name));
-    write(&top.join("primer").join("index.html"), landing::primer(&read(&root.join("primer.md")), &up("favicon.svg"), &up("favicon.png"), &states));
+    write(&top.join("primer").join("index.html"), landing::primer(&read(&root.join("primer.md")), &up("favicon.svg"), &up("favicon.png"), &states, &counties));
 }
 
 #[cfg(test)]
