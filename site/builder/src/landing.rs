@@ -106,15 +106,15 @@ const STYLE: &str = r#"
   @media (max-width: 600px) { main { padding-top: 32px; } }
 "#;
 
-/// A state tax code edition listed under "State" in the "Encode tax law" dropdown.
-pub struct StateLink {
-    pub path: String,  // e.g. "state/wa/"
-    pub title: String, // e.g. "Washington"
-    pub note: String,  // e.g. "Titles 82, 82A, 83 & 84 RCW"
+/// A state or county tax code edition listed in the "Encode tax law" dropdown.
+pub struct EditionLink {
+    pub path: String,  // e.g. "state/wa/" or "county/king/"
+    pub title: String, // e.g. "Washington" or "King County"
+    pub note: String,  // e.g. "Titles 82, 82A, 83 & 84 RCW" or "Titles 4 & 4A KCC"
 }
 
-/// The "Encode tax law" dropdown menu, grouped into Federal and State editions.
-fn encode_menu(prefix: &str, states: &[StateLink]) -> String {
+/// The "Encode tax law" dropdown menu, grouped into Federal, State, and County editions.
+fn encode_menu(prefix: &str, states: &[EditionLink], counties: &[EditionLink]) -> String {
     let mut items = format!(
         "    <p class=\"way-group\">Federal</p>\n    <a role=\"menuitem\" href=\"{prefix}irs/\">Internal Revenue Code <span>Title 26</span></a>\n",
         prefix = prefix
@@ -128,6 +128,18 @@ fn encode_menu(prefix: &str, states: &[StateLink]) -> String {
                 path = markdown::escape(&s.path),
                 title = markdown::escape(&s.title),
                 note = markdown::escape(&s.note),
+            ));
+        }
+    }
+    if !counties.is_empty() {
+        items.push_str("    <p class=\"way-group\">County</p>\n");
+        for c in counties {
+            items.push_str(&format!(
+                "    <a role=\"menuitem\" href=\"{prefix}{path}\">{title} <span>{note}</span></a>\n",
+                prefix = prefix,
+                path = markdown::escape(&c.path),
+                title = markdown::escape(&c.title),
+                note = markdown::escape(&c.note),
             ));
         }
     }
@@ -177,13 +189,13 @@ fn page(title: &str, description: &str, favicon_svg: &str, favicon_png: &str, sc
 
 /// The front page: the README, with the ways on to the interleaved editions and to the source, and
 /// no bar over it. `favicon`: the icon's address, stamped.
-pub fn front(md: &str, favicon_svg: &str, favicon_png: &str, states: &[StateLink]) -> String {
+pub fn front(md: &str, favicon_svg: &str, favicon_png: &str, states: &[EditionLink], counties: &[EditionLink]) -> String {
     let ways = format!(r#"<nav class="ways" aria-label="Where to go">
 {menu}
   <a class="way" href="primer/">Learn the language</a>
   <a class="way" href="{repo}" rel="noopener">Source on GitHub</a>
 </nav>
-"#, menu = encode_menu("", states), repo = REPO);
+"#, menu = encode_menu("", states, counties), repo = REPO);
     let doc = markdown::render(md, "");
     let script = r#"<script>
   // a link to the edition from before it moved to irs/ (a page, a line of Bracton, a ledger) goes on to it
@@ -214,49 +226,54 @@ fn contents(doc: &Doc) -> String {
 
 /// The primer, under `primer/`: set from `primer.md` as it is when the site is built, with its
 /// contents at the top, under the lede.
-pub fn primer(md: &str, favicon_svg: &str, favicon_png: &str, states: &[StateLink]) -> String {
+pub fn primer(md: &str, favicon_svg: &str, favicon_png: &str, states: &[EditionLink], counties: &[EditionLink]) -> String {
     let doc = markdown::render(md, "../");
     let ways = format!(r#"<nav class="ways" aria-label="Where to go">
 {menu}
   <a class="way" href="{repo}/blob/main/primer.md" rel="noopener">This primer on GitHub</a>
 </nav>
-"#, menu = encode_menu("../", states), repo = REPO);
+"#, menu = encode_menu("../", states, counties), repo = REPO);
     let main = format!("<p class=\"crumb\"><a href=\"../\">Bracton</a></p>\n{}{}{}{}", doc.top, ways, contents(&doc), doc.body);
     page(&format!("{} · Bracton", doc.title), &doc.lede, favicon_svg, favicon_png, "", &main)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::StateLink;
+    use super::EditionLink;
 
     fn read(name: &str) -> String {
         std::fs::read_to_string(format!("{}/../../{}", env!("CARGO_MANIFEST_DIR"), name)).unwrap()
     }
 
-    fn wa() -> Vec<StateLink> {
-        vec![StateLink { path: "state/wa/".into(), title: "Washington".into(), note: "Titles 82, 82A, 83 & 84 RCW".into() }]
+    fn wa() -> Vec<EditionLink> {
+        vec![EditionLink { path: "state/wa/".into(), title: "Washington".into(), note: "Titles 82, 82A, 83 & 84 RCW".into() }]
+    }
+
+    fn king() -> Vec<EditionLink> {
+        vec![EditionLink { path: "county/king/".into(), title: "King County".into(), note: "Titles 4 & 4A KCC".into() }]
     }
 
     #[test]
     // the front page has no bar over it, the README's lede is its description, and the dropdown
-    // offers both federal and state editions
+    // offers federal, state, and county editions
     fn readme() {
-        let html = super::front(&read("README.md"), "favicon.svg", "favicon.png", &wa());
+        let html = super::front(&read("README.md"), "favicon.svg", "favicon.png", &wa(), &king());
         assert!(!html.contains("<header"));
         assert!(!html.contains("<meta name=\"description\" content=\"\">"));
         assert!(html.contains("<summary class=\"way\">Encode tax law</summary>"));
         assert!(html.contains(">Federal<") && html.contains("href=\"irs/\""));
         assert!(html.contains(">State<") && html.contains("href=\"state/wa/\""));
+        assert!(html.contains(">County<") && html.contains("href=\"county/king/\""));
     }
 
     #[test]
     // the primer has its contents at the top, every link within it goes to a heading it has, and
     // no Markdown is left unset
     fn primer() {
-        let html = super::primer(&read("primer.md"), "../favicon.svg", "../favicon.png", &wa());
+        let html = super::primer(&read("primer.md"), "../favicon.svg", "../favicon.png", &wa(), &king());
         assert!(!html.contains("<meta name=\"description\" content=\"\">"));
         assert!(html.contains("<summary class=\"way\">Encode tax law</summary>"));
-        assert!(html.contains("href=\"../irs/\"") && html.contains("href=\"../state/wa/\""));
+        assert!(html.contains("href=\"../irs/\"") && html.contains("href=\"../state/wa/\"") && html.contains("href=\"../county/king/\""));
         let toc = html.find("class=\"toc\"").expect("contents");
         assert!(toc < html.find("<h2").unwrap());
         let ids: Vec<&str> = html.split(" id=\"").skip(1).map(|s| &s[..s.find('"').unwrap()]).collect();

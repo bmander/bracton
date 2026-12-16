@@ -1,0 +1,76 @@
+public kcc4a_503 "King County housing and related services sales and use tax: chapter 4A.503 KCC (King County Code, 2026 edition)"
+# Chapter 4A.503 KCC, the King County 0.1 percent sales and use tax for housing and related
+# services (Health Through Housing) authorized by RCW 82.14.530, as printed in the 2026 King
+# County Code (Title 4A, pages 124 to 125).
+#
+# Parameterization: Sale is a retail sale or use taxable event occurring within King County.
+#
+# What is decided:
+#   - 0.1 percent additional countywide sales and use tax on taxable events within King County
+#     (4A.503.020.A, 4A.503.020.B, 4A.503.020.C);
+#   - priority population income ceiling at 30 percent of King County area median income
+#     (4A.503.040.A);
+#   - 30 percent within-city spending plan for cities with population greater than 60,000
+#     (4A.503.050.B);
+#   - 50 percent cap on proceeds used for bond repayment (4A.503.060).
+#
+# Not encoded: deposit into the Frank Chopp health through housing fund (4A.503.030), DOR
+# notification agreements (4A.503.020.D), and facility siting compliance procedures (4A.503.050.A).
+
+document KCC 4A.503
+
+types Sale: party, Amount: USD, Population: number
+
+# ---- what the taxpayer or jurisdiction states
+
+fact kc_hth_sale_price(Sale) = Amount
+    "selling price (for sales tax) or value of the article used (for use tax) within King County"
+    cites 4A.503.020.B
+    asks "What is the selling price or value of the article used for {Sale}?"
+    attested by Sale
+fact kc_hth_city_population(Sale) = Population
+    "population of the King County city in which the taxable event occurred (0 if unincorporated)"
+    cites 4A.503.050.B
+    asks "What is the population of the King County city where {Sale} occurred (0 if unincorporated)?" or "0"
+    attested by Sale
+    otherwise 0
+
+# ---- what the chapter works out
+
+term kc_housing_services_sales_tax(Sale) = Amount otherwise $0
+    "King County 0.1 percent Health Through Housing sales and use tax under chapter 4A.503 KCC"
+    cites 4A.503.020.A
+    cites 4A.503.020.B
+term kc_hth_large_city_min_spend(Sale) = Amount otherwise $0
+    "planned minimum 30 percent within-city expenditure for proceeds attributable to a city with population over 60,000"
+    cites 4A.503.050.B
+term kc_hth_max_bond_repayment(Sale) = Amount otherwise $0
+    "maximum 50 percent of collected moneys that may be used for repayment of general obligation or revenue bonds"
+    cites 4A.503.060
+
+# ---- tax imposition and proceeds rules
+
+rule 4A.503.020-tax "0.1 percent sales and use tax for housing and related services on taxable events within King County"
+    cites 4A.503.020.A "an additional one-tenth of one percent sales and use tax is hereby levied, fixed and imposed on all taxable events within King County as defined in chapter 82.14 RCW."
+    cites 4A.503.020.B "shall be collected at the rate of one-tenth of one percent of the selling price, in the case of a sales tax, or value of the article use, in the case of a use tax."
+    cites 4A.503.020.C "This additional sales and use tax shall be in addition to all other existing sales and use taxes currently imposed by the county."
+    kc_housing_services_sales_tax(S) = cents(Price * 0.1%)
+    when
+        kc_hth_sale_price(S) = Price
+        Price > $0
+
+rule 4A.503.050.B-large-city-spend "at least 30 percent of proceeds from cities with population greater than 60,000 planned for spending within city boundaries"
+    cites 4A.503.050.B "The county plans to spend at least thirty percent of the proceeds collected under K.C.C. 4A.503.020 that are attributable to taxable activities or events within any city with a population greater than sixty thousand within the city's boundaries."
+    kc_hth_large_city_min_spend(S) = cents(Tax * 30%)
+    when
+        kc_hth_city_population(S) = Pop
+        Pop > 60,000
+        kc_housing_services_sales_tax(S) = Tax
+        Tax > $0
+
+rule 4A.503.060-bond-cap "up to 50 percent of moneys collected may be used for repayment of bonds"
+    cites 4A.503.060 "may use up to fifty percent of the moneys collected for repayment of such bonds."
+    kc_hth_max_bond_repayment(S) = cents(Tax * 50%)
+    when
+        kc_housing_services_sales_tax(S) = Tax
+        Tax > $0

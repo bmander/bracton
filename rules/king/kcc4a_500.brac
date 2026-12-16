@@ -1,0 +1,327 @@
+public kcc4a_500 "King County sales and use taxes: chapter 4A.500 KCC (King County Code, 2026 edition)"
+# Chapter 4A.500 KCC, the King County local sales and use taxes, as printed in the 2026 King
+# County Code (Title 4A, pages 115 to 121).
+#
+# Parameterization: Sale is a retail sale or taxable use event occurring within King County.
+#
+# What is decided:
+#   - 0.5 percent base sales or use tax (4A.500.010.A, 4A.500.010.B);
+#   - 0.5 percent additional 1988 sales or use tax under RCW 82.14.030(2) (4A.500.020.A,
+#     4A.500.020.B);
+#   - full credit against those local-option taxes for city sales or use tax paid under RCW
+#     82.14.020 and 82.14.030 (4A.500.910);
+#   - 0.1 percent additional 1994 criminal justice sales or use tax (4A.500.030.A, 4A.500.030.B);
+#   - 0.016 percent special stadium and exhibition center sales and use tax deducted from state
+#     sales or use tax (4A.500.040);
+#   - 0.2 percent King County Metro public transportation tax of 2000, subject to the lodging
+#     sales tax cap of max(12 percent, Dec. 1, 2000 rate) (4A.500.100.A, 4A.500.100.B);
+#   - 0.1 percent additional King County Metro public transportation tax of 2006, subject to the
+#     same lodging cap (4A.500.120.A, 4A.500.120.B);
+#   - 1.0 percent sales or use tax on retail car rentals for periods of not more than 30
+#     consecutive days, excluding automotive repair shop loaners and taxicabs (4A.500.200.A);
+#   - 0.1 percent additional criminal justice sales and use tax beginning January 1, 2026,
+#     subject to the lodging cap (4A.500.305.A, 4A.500.305.B);
+#   - 0.1 percent behavioral health and therapeutic courts sales and use tax (expires January 1,
+#     2035), exempt on lodging sales exceeding RCW 82.14.410 limits (4A.500.315.A, 4A.500.315.B).
+#
+# Not encoded: 1981 transit proceeds 75/25 capital-operations split (4A.500.050), Transit Now
+# service partnership criteria and approval process (4A.500.130 through 4A.500.150), annual
+# criminal justice reporting (4A.500.305.E), DOR collection administration (4A.500.900), county
+# revenue share under RCW 82.14.030(2) (4A.500.920), and misdemeanor penalties (4A.500.930).
+
+document KCC 4A.500
+
+types Sale: party, Day: date, Amount: USD, Rate: number, Days: number
+
+# ---- what the taxpayer states
+
+fact kc_sale_date(Sale) = Day
+    "date of the retail sale or taxable use event in King County"
+    cites 4A.500.305.A
+    cites 4A.500.315.A
+    asks "What is the date of the taxable event for {Sale}?"
+    attested by Sale
+fact kc_sale_price(Sale) = Amount
+    "selling price (for sales tax) or value of the article used (for use tax)"
+    cites 4A.500.010.B
+    asks "What is the selling price or value of the article used for {Sale}?"
+    attested by Sale
+fact kc_city_sales_tax_rate(Sale) = Rate
+    "city sales or use tax rate imposed under RCW 82.14.020 and 82.14.030 on the same taxable event (0 percent if unincorporated)"
+    cites 4A.500.910
+    asks "What city sales or use tax rate applies under RCW 82.14.030 for {Sale} (0% if unincorporated)?" or "0%"
+    attested by Sale
+    otherwise 0%
+fact kc_sale_is_lodging(Sale)
+    "the taxable event is a sale of lodging subject to the RCW 82.14.410 lodging rate limit"
+    cites 4A.500.100.B
+    cites 4A.500.120.B
+    cites 4A.500.305.B
+    cites 4A.500.315.B
+    asks "Is {Sale} a sale of lodging?" or "No"
+    attested by Sale
+    otherwise no
+fact kc_lodging_other_tax_rate(Sale) = Rate
+    "total sales tax rate imposed on the sale of lodging from all other taxes before the lodging-capped county levies"
+    cites 4A.500.100.B
+    asks "What total sales tax rate already applies to the lodging sale in {Sale} before lodging-capped King County levies?" or "0%"
+    attested by Sale
+    otherwise 0%
+fact kc_lodging_dec2000_rate(Sale) = Rate
+    "total sales tax rate that would have applied to the sale of lodging on December 1, 2000"
+    cites 4A.500.100.B.2
+    cites 4A.500.120.B.2
+    cites 4A.500.305.B.2
+    asks "What total sales tax rate would have applied to lodging in {Sale} on December 1, 2000?" or "0%"
+    attested by Sale
+    otherwise 0%
+fact kc_is_retail_car_rental(Sale)
+    "the taxable event is a rental of a passenger car without a driver by a rental car business"
+    cites 4A.500.200.A
+    asks "Is {Sale} a retail car rental (passenger car rented without a driver by a rental car business)?" or "No"
+    attested by Sale
+    otherwise no
+fact kc_car_rental_days(Sale) = Days
+    "number of consecutive days of the car rental period (covered if not more than 30 consecutive days)"
+    cites 4A.500.200.A
+    asks "How many consecutive days is the car rental period for {Sale}?"
+    attested by Sale
+fact kc_car_rental_repair_loaner(Sale)
+    "vehicle rented or loaned to a customer by an automotive repair business while the customer's vehicle is under repair"
+    cites 4A.500.200.A
+    asks "Is the vehicle in {Sale} an automotive repair shop loaner while the customer's vehicle is under repair?" or "No"
+    attested by Sale
+    otherwise no
+fact kc_car_rental_taxicab(Sale)
+    "vehicle licensed and operated as a taxicab"
+    cites 4A.500.200.A
+    asks "Is the vehicle in {Sale} licensed and operated as a taxicab?" or "No"
+    attested by Sale
+    otherwise no
+
+# ---- what the chapter works out
+
+term kc_lodging_rate_cap(Sale) = Rate
+    "maximum total lodging sales tax rate: greater of 12 percent or the December 1, 2000 lodging rate"
+    cites 4A.500.100.B.1
+    cites 4A.500.100.B.2
+term kc_local_option_gross_rate(Sale) = Rate otherwise 0%
+    "combined 1.0 percent King County local-option sales and use tax rate under K.C.C. 4A.500.010 and 4A.500.020 before city credit"
+    cites 4A.500.010.B
+    cites 4A.500.020.B
+term kc_city_sales_tax_credit_rate(Sale) = Rate otherwise 0%
+    "credit rate against K.C.C. 4A.500.010 and 4A.500.020 for city sales or use tax paid under RCW 82.14.030"
+    cites 4A.500.910
+term kc_local_option_net_rate(Sale) = Rate otherwise 0%
+    "net King County local-option sales and use tax rate after city sales or use tax credit"
+    cites 4A.500.010.B
+    cites 4A.500.020.B
+    cites 4A.500.910
+term kc_criminal_justice_1994_rate(Sale) = Rate otherwise 0%
+    "0.1 percent King County criminal justice sales and use tax rate under K.C.C. 4A.500.030"
+    cites 4A.500.030.B
+term kc_metro_2000_rate(Sale) = Rate otherwise 0%
+    "0.2 percent King County Metro public transportation sales and use tax rate of 2000 (subject to lodging cap)"
+    cites 4A.500.100.A
+    cites 4A.500.100.B
+term kc_metro_2006_rate(Sale) = Rate otherwise 0%
+    "0.1 percent additional King County Metro public transportation sales and use tax rate of 2006 (subject to lodging cap)"
+    cites 4A.500.120.A
+    cites 4A.500.120.B
+term kc_criminal_justice_2026_rate(Sale) = Rate otherwise 0%
+    "0.1 percent additional criminal justice sales and use tax rate beginning January 1, 2026 (subject to lodging cap)"
+    cites 4A.500.305.A
+    cites 4A.500.305.B
+term kc_behavioral_health_rate(Sale) = Rate otherwise 0%
+    "0.1 percent behavioral health and therapeutic courts sales and use tax rate through December 31, 2034 (subject to lodging cap)"
+    cites 4A.500.315.A
+    cites 4A.500.315.B
+term kc_retail_car_rental_rate(Sale) = Rate otherwise 0%
+    "1.0 percent King County sales or use tax rate on qualifying retail car rentals"
+    cites 4A.500.200.A
+term kc_sales_use_total_rate(Sale) = Rate otherwise 0%
+    "combined buyer-borne King County chapter 4A.500 KCC sales and use tax rate"
+    cites 4A.500.010
+    cites 4A.500.910
+term kc_sales_use_tax(Sale) = Amount otherwise $0
+    "net buyer-borne King County chapter 4A.500 KCC sales and use tax payable"
+    cites 4A.500.010
+    cites 4A.500.910
+term kc_stadium_sales_tax(Sale) = Amount otherwise $0
+    "0.016 percent special stadium and exhibition center sales and use tax deducted from state tax"
+    cites 4A.500.040
+
+# ---- lodging cap (K.C.C. 4A.500.100.B, 4A.500.120.B, 4A.500.305.B, 4A.500.315.B)
+
+rule 4A.500.100.B-lodging-cap "lodging sales tax rate ceiling is the greater of 12 percent or the December 1, 2000 rate"
+    cites 4A.500.100.B.1 "Twelve percent; or"
+    cites 4A.500.100.B.2 "The total sales tax rate that would have applied to the sale of lodging if the sale were made on December 1, 2000."
+    kc_lodging_rate_cap(S) = max(12%, Dec2000)
+    when
+        kc_lodging_dec2000_rate(S) = Dec2000
+
+# ---- local-option 0.5% + 0.5% and city tax credit (K.C.C. 4A.500.010, 4A.500.020, 4A.500.910)
+
+rule 4A.500.010-020-local-option "base 0.5 percent and additional 1988 0.5 percent county sales or use tax"
+    cites 4A.500.010.A "There is hereby levied a sales or use tax, as the case may be, upon every taxable event, as defined in RCW 82.14.020, occurring within the county."
+    cites 4A.500.010.B "The rate of the tax imposed by subsection A. of this section shall be one-half of one percent of the selling price or value of the article used, as the case may be."
+    cites 4A.500.020.A "There is hereby levied an additional sales or use tax, as the case may be, as authorized by RCW 82.14.030(2), upon every taxable event, as therein provided, occurring within the county."
+    cites 4A.500.020.B "The rate of the additional tax imposed by subsection A. of this section shall be one-half of one percent of the selling price or value of the article used, as the case may be."
+    kc_local_option_gross_rate(S) = 1.0%
+    when
+        kc_sale_price(S) = Price
+        Price > $0
+
+rule 4A.500.910-city-credit "credit for city sales or use tax imposed under RCW 82.14.020 and 82.14.030"
+    cites 4A.500.910 "There shall be allowed against the taxes imposed by this chapter, a credit for the full amount of any city sales or use tax imposed upon the same taxable event, as defined in RCW 82.14.020 and 82.14.030 upon which a tax is imposed by this chapter."
+    kc_city_sales_tax_credit_rate(S) = min(Gross, max(0%, CityRate))
+    when
+        kc_local_option_gross_rate(S) = Gross
+        kc_city_sales_tax_rate(S) = CityRate
+        CityRate > 0%
+
+rule 4A.500.910-local-net "net county local-option sales and use tax rate after city tax credit"
+    cites 4A.500.910 "a credit for the full amount of any city sales or use tax imposed upon the same taxable event"
+    kc_local_option_net_rate(S) = max(0%, Gross - Credit)
+    when
+        kc_local_option_gross_rate(S) = Gross
+        kc_city_sales_tax_credit_rate(S) = Credit
+
+# ---- countywide dedicated sales and use taxes
+
+rule 4A.500.030-criminal-justice-1994 "0.1 percent additional 1994 criminal justice sales or use tax"
+    cites 4A.500.030.A "There is hereby levied an additional sales or use tax, as the case may be, as authorized by RCW 82.14.340, that shall be collected from those persons who are taxable by the state under chapters 82.08 and 82.12 RCW upon the occurrence of any taxable event within the county."
+    cites 4A.500.030.B "The rate of the additional tax imposed by subsection A. of this section shall be one-tenth of one percent of the selling price or value of the article used, as the case may be."
+    kc_criminal_justice_1994_rate(S) = 0.1%
+    when
+        kc_sale_price(S) = Price
+        Price > $0
+
+rule 4A.500.100.A-metro-2000 "0.2 percent King County Metro public transportation sales and use tax (non-lodging)"
+    cites 4A.500.100.A "an additional sales and use tax of two-tenths of one percent is hereby levied, fixed, and imposed on all taxable events within the county as defined in chapter 82.08, 82.12, or 82.14 RCW except as provided in subsection B. of this section."
+    kc_metro_2000_rate(S) = 0.2%
+    when
+        not kc_sale_is_lodging(S)
+        kc_sale_price(S) = Price
+        Price > $0
+
+rule 4A.500.100.B-metro-2000-lodging "0.2 percent Metro 2000 tax on lodging limited by the 12 percent or December 1, 2000 cap"
+    cites 4A.500.100.B "The tax imposed in subsection A. of this section shall not apply to sales of lodging to the extent that the total sales tax rate imposed on such sales of lodging would exceed the greater of:"
+    kc_metro_2000_rate(S) = min(0.2%, max(0%, Cap - Other))
+    when
+        kc_sale_is_lodging(S)
+        kc_lodging_rate_cap(S) = Cap
+        kc_lodging_other_tax_rate(S) = Other
+
+rule 4A.500.120.A-metro-2006 "0.1 percent additional King County Metro public transportation sales and use tax (non-lodging)"
+    cites 4A.500.120.A "an additional sales and use tax of one-tenth of one percent is hereby levied, fixed, and imposed on all taxable events within King County as defined in chapter 82.08, 82.12, or 82.14 RCW, except as provided in subsection B. of this section."
+    kc_metro_2006_rate(S) = 0.1%
+    when
+        not kc_sale_is_lodging(S)
+        kc_sale_price(S) = Price
+        Price > $0
+
+rule 4A.500.120.B-metro-2006-lodging "0.1 percent Metro 2006 tax on lodging limited by the 12 percent or December 1, 2000 cap"
+    cites 4A.500.120.B "The tax imposed in subsection A. of this section does not apply to sales of lodging to the extent that the total sales tax rate imposed on such sales of lodging would exceed the greater of:"
+    cites 4A.500.120.B.1 "Twelve percent; or"
+    cites 4A.500.120.B.2 "The total sales tax rate that would have applied to the sale of lodging if the sale were made on December 1, 2000."
+    kc_metro_2006_rate(S) = min(0.1%, max(0%, Cap - Other - M2000))
+    when
+        kc_sale_is_lodging(S)
+        kc_lodging_rate_cap(S) = Cap
+        kc_lodging_other_tax_rate(S) = Other
+        kc_metro_2000_rate(S) = M2000
+
+rule 4A.500.305.A-criminal-justice-2026 "0.1 percent additional criminal justice sales and use tax beginning January 1, 2026 (non-lodging)"
+    cites 4A.500.305.A "an additional one-tenth of one percent sales and use tax is hereby levied, fixed, and imposed on all taxable events within the county as defined in chapter 82.08, 82.12, or 82.14 RCW beginning on January 1, 2026, except as provided in subsection B. of this section."
+    kc_criminal_justice_2026_rate(S) = 0.1%
+    when
+        kc_sale_date(S) = D
+        D >= 2026-01-01
+        not kc_sale_is_lodging(S)
+        kc_sale_price(S) = Price
+        Price > $0
+
+rule 4A.500.305.B-criminal-justice-2026-lodging "0.1 percent criminal justice 2026 tax on lodging limited by the lodging cap"
+    cites 4A.500.305.B "The tax imposed in subsection A. of this section shall not apply to sales of lodging to the extent that the total sales tax rate imposed on such sales of lodging would exceed the greater of:"
+    cites 4A.500.305.B.1 "Twelve percent; or"
+    cites 4A.500.305.B.2 "The total sales tax rate that would have applied to the sale of lodging if the sale were made on December 1, 2000, to the extent required by RCW 82.14.410."
+    kc_criminal_justice_2026_rate(S) = min(0.1%, max(0%, Cap - Other - M2000 - M2006))
+    when
+        kc_sale_date(S) = D
+        D >= 2026-01-01
+        kc_sale_is_lodging(S)
+        kc_lodging_rate_cap(S) = Cap
+        kc_lodging_other_tax_rate(S) = Other
+        kc_metro_2000_rate(S) = M2000
+        kc_metro_2006_rate(S) = M2006
+
+rule 4A.500.315.A-behavioral-health "0.1 percent behavioral health and therapeutic courts sales and use tax before January 1, 2035 (non-lodging)"
+    cites 4A.500.315.A "a sales and use tax of one-tenth of one percent is hereby levied, fixed and imposed on all taxable events within King County as defined in chapters 82.08, 82.12, and 82.14 RCW, except as provided in subsection B. of this section."
+    kc_behavioral_health_rate(S) = 0.1%
+    when
+        kc_sale_date(S) = D
+        D < 2035-01-01
+        not kc_sale_is_lodging(S)
+        kc_sale_price(S) = Price
+        Price > $0
+
+rule 4A.500.315.B-behavioral-health-lodging "0.1 percent behavioral health tax on lodging exempt if exceeding RCW 82.14.410 limits"
+    cites 4A.500.315.B "If, as a result of the imposition of the additional sales and use tax authorized in subsection A. of this section, the county imposes an additional sales and use tax upon sales of lodging in excess of the limits in RCW 82.14.410, the sales shall be exempt from the imposition of that additional sales and use tax."
+    kc_behavioral_health_rate(S) = 0.1%
+    when
+        kc_sale_date(S) = D
+        D < 2035-01-01
+        kc_sale_is_lodging(S)
+        kc_lodging_rate_cap(S) = Cap
+        kc_lodging_other_tax_rate(S) = Other
+        kc_metro_2000_rate(S) = M2000
+        kc_metro_2006_rate(S) = M2006
+        kc_criminal_justice_2026_rate(S) = Cj26
+        Other + M2000 + M2006 + Cj26 + 0.1% <= Cap
+
+# ---- retail car rental 1% tax (K.C.C. 4A.500.200.A)
+
+rule 4A.500.200.A-car-rental "1.0 percent sales or use tax on retail car rentals for periods of not more than 30 consecutive days"
+    cites 4A.500.200.A "The rate of the tax shall be one percent of the selling price in the case of a sales tax or rental value of the vehicle in the case of a use tax."
+    cites 4A.500.200.A "for periods of not more than thirty consecutive days."
+    cites 4A.500.200.A "does not include vehicles rented or loaned to customers by automotive repair business while the customer's vehicle is under repair and vehicles licensed and operated as taxicabs."
+    kc_retail_car_rental_rate(S) = 1.0%
+    when
+        kc_is_retail_car_rental(S)
+        kc_car_rental_days(S) = Days
+        Days > 0
+        Days <= 30
+        not kc_car_rental_repair_loaner(S)
+        not kc_car_rental_taxicab(S)
+
+# ---- combined buyer-borne rate/tax and state-credited stadium sales tax
+
+rule 4A.500-total-rate "combined buyer-borne King County chapter 4A.500 KCC sales and use tax rate"
+    cites 4A.500.010.B "one-half of one percent of the selling price or value of the article used"
+    kc_sales_use_total_rate(S) = LocalNet + Cj94 + M2000 + M2006 + Cj26 + Bh + Car
+    when
+        kc_local_option_net_rate(S) = LocalNet
+        kc_criminal_justice_1994_rate(S) = Cj94
+        kc_metro_2000_rate(S) = M2000
+        kc_metro_2006_rate(S) = M2006
+        kc_criminal_justice_2026_rate(S) = Cj26
+        kc_behavioral_health_rate(S) = Bh
+        kc_retail_car_rental_rate(S) = Car
+
+rule 4A.500-total-tax "net buyer-borne King County chapter 4A.500 KCC sales and use tax payable"
+    cites 4A.500.010.A "The tax shall be imposed upon and collected from those persons from whom the state sales or use tax is collected in accordance with chapters 82.08 and 82.12 RCW."
+    kc_sales_use_tax(S) = cents(Price * Rate)
+    when
+        kc_sale_price(S) = Price
+        Price > $0
+        kc_sales_use_total_rate(S) = Rate
+        Rate > 0%
+
+rule 4A.500.040-stadium-credit-tax "0.016 percent special stadium and exhibition center sales and use tax deducted from state tax"
+    cites 4A.500.040 "with a rate equal to 0.016 percent of the selling price in the case of a sales tax or value of the article used in the case of a use tax"
+    cites 4A.500.040 "The tax imposed under this section shall be deducted from the amount of tax otherwise required to be collected or paid over to the Washington state Department of Revenue under chapter 82.08 or 82.12 RCW."
+    kc_stadium_sales_tax(S) = cents(Price * 0.016%)
+    when
+        kc_sale_price(S) = Price
+        Price > $0

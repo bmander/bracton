@@ -1,0 +1,135 @@
+public kcc4a_501 "King County affordable housing sales and use tax: chapter 4A.501 KCC (King County Code, 2026 edition)"
+# Chapter 4A.501 KCC, the King County sales and use tax for affordable and supportive housing
+# authorized by Laws of 2019 ch. 338 (RCW 82.14.540), as printed in the 2026 King County Code
+# (Title 4A, pages 121 to 124).
+#
+# Parameterization: Sale is a retail sale or use taxable event occurring within King County.
+#
+# What is decided:
+#   - imposition within King County, except inside a participating city that levies a qualifying
+#     local tax (4A.501.020);
+#   - tax rates beginning July 29, 2020 (4A.501.040):
+#     * 0.0146 percent in unincorporated King County or a nonparticipating city;
+#     * 0.0073 percent in a participating city that does not levy a qualifying local tax;
+#     * 0 percent in a participating city that levies a qualifying local tax;
+#   - credit/deduction against Washington state sales or use tax under ch. 82.08 or 82.12 RCW
+#     (4A.501.050);
+#   - suspension of distributions for the remainder of a state fiscal year once the county's
+#     maximum annual distribution cap is exceeded (4A.501.060);
+#   - household income eligibility cap for funded housing and services: at or below 60 percent
+#     of King County median income (4A.501.070.B).
+#
+# Not encoded: DOR notice and administrative agreements (4A.501.080), enactment date record
+# (4A.501.090), and annual reporting to the Department of Commerce (4A.501.100).
+
+document KCC 4A.501
+
+types Sale: party, Day: date, Amount: USD, Rate: number,
+    KcAhCityStatus: one of (
+        :unincorporated "unincorporated King County" cites 4A.501.040,
+        :nonparticipating_city "nonparticipating King County city" cites 4A.501.010 cites 4A.501.040,
+        :participating_city_no_local_tax "participating King County city not levying a qualifying local tax" cites 4A.501.010 cites 4A.501.040,
+        :participating_city_with_local_tax "participating King County city levying a qualifying local tax" cites 4A.501.010 cites 4A.501.020
+    )
+
+# ---- what the taxpayer or jurisdiction states
+
+fact kc_ah_sale_date(Sale) = Day
+    "date of the retail sale or taxable use event in King County"
+    cites 4A.501.040
+    asks "What is the date of the taxable event for {Sale}?"
+    attested by Sale
+fact kc_ah_sale_price(Sale) = Amount
+    "selling price (for sales tax) or value of the article used (for use tax)"
+    cites 4A.501.040
+    asks "What is the selling price or value of the article used for {Sale}?"
+    attested by Sale
+fact kc_ah_city_status(Sale) = KcAhCityStatus
+    "location status in King County under chapter 4A.501 KCC"
+    cites 4A.501.020
+    cites 4A.501.040
+    asks "Where in King County did {Sale} occur (unincorporated, nonparticipating city, or participating city with/without a qualifying local tax)?"
+    attested by Sale
+fact kc_ah_fiscal_year_cap_exceeded(Sale)
+    "King County's annual state fiscal year maximum distribution cap has already been exceeded"
+    cites 4A.501.060
+    asks "Has King County's annual distribution cap under K.C.C. 4A.501.060 been exceeded for the state fiscal year of {Sale}?" or "No"
+    attested by Sale
+    otherwise no
+
+# ---- optional facts for beneficiary income eligibility (K.C.C. 4A.501.070.B)
+
+fact kc_ah_beneficiary_income(Sale) = Amount
+    "annual income of the person receiving affordable or supportive housing funded under chapter 4A.501 KCC"
+    cites 4A.501.070.B
+    asks "What is the annual income of the recipient for {Sale}?"
+    attested by Sale
+fact kc_ah_county_median_income(Sale) = Amount
+    "King County area median income applicable to the recipient's household"
+    cites 4A.501.070.B
+    asks "What is the applicable King County median income for {Sale}?"
+    attested by Sale
+
+# ---- what the chapter works out
+
+term kc_affordable_housing_rate(Sale) = Rate otherwise 0%
+    "applicable King County affordable housing sales and use tax rate (credited against state sales/use tax)"
+    cites 4A.501.020
+    cites 4A.501.040
+term kc_affordable_housing_sales_tax(Sale) = Amount otherwise $0
+    "King County affordable housing sales and use tax amount deducted from state sales/use tax"
+    cites 4A.501.020
+    cites 4A.501.040
+    cites 4A.501.050
+term kc_affordable_housing_distributable(Sale) = Amount otherwise $0
+    "amount of affordable housing sales and use tax currently distributable to King County under the annual fiscal year cap"
+    cites 4A.501.060
+term kc_affordable_housing_income_eligible(Sale)
+    "whether a person's income is at or below 60 percent of King County median income for chapter 4A.501 KCC housing and services"
+    cites 4A.501.070.B
+
+# ---- rates, tax calculation, distribution cap, and income eligibility
+
+rule 4A.501.040-full-rate "0.0146 percent affordable housing sales and use tax in unincorporated King County and nonparticipating cities"
+    cites 4A.501.020 "there is hereby authorized, fixed and imposed a sales and use tax upon all taxable events, as defined in chapter 82.14 RCW, occurring with King County, except within the limits of any participating city in King County so long as the city also levies a qualifying local tax."
+    cites 4A.501.040 "Beginning July 29, 2020, within the unincorporated area of King County and within the limits of any nonparticipating King County city, the rate of the sales and use tax imposed by K.C.C. 4A.501.020 shall be 0.0146 percent of the selling price in the case of a sales tax or the value of the article used, in the case of a use tax."
+    kc_affordable_housing_rate(S) = 0.0146%
+    when
+        kc_ah_sale_date(S) = D
+        D >= 2020-07-29
+        kc_ah_city_status(S) = Loc
+        Loc = one of (:unincorporated, :nonparticipating_city)
+
+rule 4A.501.040-half-rate "0.0073 percent affordable housing sales and use tax in participating cities not levying a qualifying local tax"
+    cites 4A.501.040 "Within the limits of any participating city that is not levying a qualifying local tax, the rate of the sales and use tax imposed by K.C.C. 4A.501.020 shall be 0.0073 percent of the selling price in the case of a sales tax or the value of the article used, in the case of a use tax."
+    kc_affordable_housing_rate(S) = 0.0073%
+    when
+        kc_ah_sale_date(S) = D
+        D >= 2020-07-29
+        kc_ah_city_status(S) = :participating_city_no_local_tax
+
+rule 4A.501.050-tax "affordable housing sales and use tax deducted from state tax under ch. 82.08 or 82.12 RCW"
+    cites 4A.501.050 "The tax imposed under K.C.C. 4A.501.020 shall be deducted from the amount of tax otherwise required to be collected or paid to the state Department of Revenue under chapter 82.08 or 82.12 RCW."
+    kc_affordable_housing_sales_tax(S) = cents(Price * Rate)
+    when
+        kc_ah_sale_price(S) = Price
+        Price > $0
+        kc_affordable_housing_rate(S) = Rate
+        Rate > 0%
+
+rule 4A.501.060-distributable "distributions continue until King County's state fiscal year maximum cap is exceeded"
+    cites 4A.501.060 "The tax imposed by K.C.C. 4A.501.020 shall cease to be distributed for the remainder of the state fiscal year in which the amount of the tax imposed by K.C.C. 4A.501.020 exceeds the maximum amount of tax distributions for King County."
+    kc_affordable_housing_distributable(S) = Tax
+    when
+        not kc_ah_fiscal_year_cap_exceeded(S)
+        kc_affordable_housing_sales_tax(S) = Tax
+        Tax > $0
+
+rule 4A.501.070.B-income-eligible "housing and services limited to persons at or below 60 percent of King County median income"
+    cites 4A.501.070.B "The housing and services provided under this subsection may only be provided to persons whose income is at or below sixty percent of the median income of the county."
+    kc_affordable_housing_income_eligible(S)
+    when
+        kc_ah_beneficiary_income(S) = Inc
+        kc_ah_county_median_income(S) = Med
+        Med > $0
+        Inc <= cents(Med * 60%)

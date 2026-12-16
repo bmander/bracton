@@ -36,11 +36,15 @@
     return needed ? new RegExp(source, 'giu') : null;
   }
 
-  /** A query that names a section, "32", "§ 45AA", "section 25A", or "RCW 82A.04.030", as the
-      heading it is printed under. */
+  /** A query that names a section, "32", "§ 45AA", "section 25A", "RCW 82A.04.030", or
+      "KCC 4A.500.010", as the heading it is printed under. */
   function sectionOf(query) {
-    const rcw = /^\s*(?:rcw\s+|§+\s*|sec(?:tion|\.)?\s*)?(\d+[A-Za-z]?\.\d+[A-Za-z]?\.\d+[A-Za-z]?)\s*\.?\s*$/i.exec(query);
-    if (rcw) return new RegExp(`RCW ${rcw[1].replace(/\./g, '\\.')} (?=\\p{Lu}|")`, 'iu');
+    const dotted = /^\s*(?:(?:rcw|k\.?c\.?c\.?)\s+|§+\s*|sec(?:tion|\.)?\s*)?(\d+[A-Za-z]?\.\d+[A-Za-z]?\.\d+[A-Za-z]?)\s*\.?\s*$/i.exec(query);
+    if (dotted) {
+      const num = dotted[1].replace(/\./g, '\\.');
+      if (C.source === 'kcc') return new RegExp(`(?<!K\\.C\\.C\\. )(?<![\\d.])${num} (?=\\p{Lu}|")`, 'iu');
+      return new RegExp(`RCW ${num} (?=\\p{Lu}|")`, 'iu');
+    }
     const m = /^\s*(?:§+|sec(?:tion|\.)?)?\s*(\d+[A-Za-z]{0,3}(?:-\d+)?)\s*\.?\s*$/i.exec(query);
     return m ? new RegExp(`§ ?${m[1]}\\. (?=\\p{Lu})`, 'iu') : null;
   }

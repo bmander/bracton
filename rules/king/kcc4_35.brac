@@ -1,0 +1,114 @@
+public kcc4_35 "King County timber excise tax: chapter 4.35 KCC (King County Code, 2026 edition)"
+# Chapter 4.35 KCC, the King County excise tax on harvesters of timber from privately owned and
+# publicly owned land within King County, as printed in the 2026 King County Code (Title 4,
+# pages 17 to 19).
+#
+# Parameterization: Harvest is a quarterly timber harvest by a harvester engaging in business in
+# King County.
+#
+# What is decided:
+#   - tax imposition on harvesters in King County (4.35.010);
+#   - private-land rate of 4 percent of stumpage value (4.35.020.A);
+#   - public-land phased rate schedule from 1.2 percent (2005) to 4.0 percent (2014 and
+#     thereafter) (4.35.020.B.1 through 4.35.020.B.10);
+#   - $50 quarterly de minimis payment excuse (4.35.020.C).
+#
+# Not encoded: state Treasurer distribution to local taxing districts (4.35.040), Department of
+# Revenue administration contract (4.35.050), record inspection (4.35.060), and misdemeanor
+# penalties (4.35.070).
+
+document KCC 4.35
+
+types Harvest: party, Year: number, Amount: USD, Rate: number,
+    KcTimberLandKind: one of (
+        :private_land "privately owned land in King County" cites 4.35.020.A,
+        :public_land "publicly owned land in King County" cites 4.35.020.B
+    )
+
+# ---- what the harvester states
+
+fact kc_timber_harvest_year(Harvest) = Year
+    "calendar year in which the timber was harvested in King County"
+    cites 4.35.020.B
+    asks "In what calendar year was the timber in {Harvest} harvested?"
+    attested by Harvest
+fact kc_timber_land_kind(Harvest) = KcTimberLandKind
+    "whether the timber was harvested from privately owned or publicly owned land in King County"
+    cites 4.35.020.A
+    cites 4.35.020.B
+    asks "Was the timber in {Harvest} harvested from privately owned or publicly owned land?"
+    attested by Harvest
+fact kc_timber_stumpage_value(Harvest) = Amount
+    "stumpage value of the timber harvested in King County, as defined in RCW 84.33.035"
+    cites 4.35.020.A
+    cites 4.35.020.B
+    asks "What is the stumpage value of the timber harvested in {Harvest}?"
+    attested by Harvest
+
+# ---- what the chapter works out
+
+term kc_timber_public_rate(Year) = Rate
+    "King County timber excise tax rate on timber harvested from publicly owned land by year"
+    cites 4.35.020.B
+term kc_timber_rate(Harvest) = Rate otherwise 0%
+    "applicable King County timber excise tax rate"
+    cites 4.35.020.A
+    cites 4.35.020.B
+term kc_timber_gross_tax(Harvest) = Amount otherwise $0
+    "King County timber excise tax liability before the $50 quarterly de minimis excuse"
+    cites 4.35.010
+    cites 4.35.020.A
+    cites 4.35.020.B
+term kc_timber_excise_tax(Harvest) = Amount otherwise $0
+    "King County timber excise tax payable for the calendar quarter (excused if under $50)"
+    cites 4.35.010
+    cites 4.35.020.C
+
+# ---- public-land rate schedule (K.C.C. 4.35.020.B.1 through 4.35.020.B.10)
+
+table 4.35.020.B-public-rates "King County timber excise tax rate on timber harvested from publicly owned land"
+    kc_timber_public_rate(from Year) = Rate
+    row ..2004      0%
+    row 2005..2005  1.2%  cites 4.35.020.B.1 "For timber harvested January 1, 2005, through December 31, 2005, 1.2 percent;"
+    row 2006..2006  1.5%  cites 4.35.020.B.2 "For timber harvested January 1, 2006, through December 31, 2006, 1.5 percent;"
+    row 2007..2007  1.8%  cites 4.35.020.B.3 "For timber harvested January 1, 2007, through December 31, 2007, 1.8 percent;"
+    row 2008..2008  2.1%  cites 4.35.020.B.4 "For timber harvested January 1, 2008, through December 31, 2008, 2.1 percent;"
+    row 2009..2009  2.4%  cites 4.35.020.B.5 "For timber harvested January 1, 2009, through December 31, 2009, 2.4 percent;"
+    row 2010..2010  2.7%  cites 4.35.020.B.6 "For timber harvested January 1, 2010, through December 31, 2010, 2.7 percent;"
+    row 2011..2011  3.1%  cites 4.35.020.B.7 "For timber harvested January 1, 2011, through December 31, 2011, 3.1 percent;"
+    row 2012..2012  3.4%  cites 4.35.020.B.8 "For timber harvested January 1, 2012, through December 31, 2012, 3.4 percent;"
+    row 2013..2013  3.7%  cites 4.35.020.B.9 "For timber harvested January 1, 2013, through December 31, 2013, 3.7 percent; and"
+    row 2014        4.0%  cites 4.35.020.B.10 "For timber harvested January 1, 2014, and thereafter, 4.0 percent."
+
+# ---- rates, gross tax, and $50 quarterly de minimis excuse
+
+rule 4.35.020.A-private-rate "4 percent King County timber excise tax rate on privately owned land"
+    cites 4.35.020.A "For timber harvested from privately owned land, the tax imposed by K.C.C. 4.35.010 shall be equal to the stumpage value of the timber, as defined in RCW 84.33.035, multiplied by the rate of four percent."
+    kc_timber_rate(H) = 4%
+    when
+        kc_timber_land_kind(H) = :private_land
+
+rule 4.35.020.B-public-rate "phased King County timber excise tax rate on publicly owned land"
+    cites 4.35.020.B "For timber harvested from publicly owned land, the tax shall be equal to the stumpage value of the timber, as defined in RCW 84.33.035, multiplied by the following rates:"
+    kc_timber_rate(H) = R
+    when
+        kc_timber_land_kind(H) = :public_land
+        kc_timber_harvest_year(H) = Y
+        kc_timber_public_rate(Y) = R
+
+rule 4.35.010-gross "gross King County timber excise tax on stumpage value"
+    cites 4.35.010 "There is hereby imposed, as authorized by RCW 84.33.051(1), an excise tax on every person engaging in business in the county of King as a harvester as defined by RCW 84.33.035."
+    cites RCW 84.33.051(1)
+    kc_timber_gross_tax(H) = cents(Val * Rate)
+    when
+        kc_timber_stumpage_value(H) = Val
+        Val > $0
+        kc_timber_rate(H) = Rate
+        Rate > 0%
+
+rule 4.35.020.C-payable "King County timber excise tax payable when quarterly liability is at least $50 (excused if under $50)"
+    cites 4.35.020.C "Any harvester, as defined in RCW 84.33.035, incurring less than fifty dollars liability in any calendar quarter"
+    kc_timber_excise_tax(H) = Gross
+    when
+        kc_timber_gross_tax(H) = Gross
+        Gross >= $50
