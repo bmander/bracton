@@ -723,5 +723,112 @@
       {"pred": "defer_special_assessments", "args": ["you", "2027"], "value": "$1,500", "stub": false, "shown": "defer_special_assessments(you, 2027)"},
       {"pred": "prop_ex_has_spouse", "args": ["you", "2027"], "negative": true}
     ]
+  },
+  {
+    "name": "wa-fuel-gasoline-100k-fy27",
+    "label": "100,000 gallons motor vehicle fuel — $0.565/gal (FY 2027, 2% indexed)",
+    "status": "fuel tax (RCW 82.38)",
+    "tax": "$56,500",
+    "goal": {"pred": "wa_fuel_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "fuel_date", "args": ["you"], "value": "2026-09-15", "stub": false, "shown": "fuel_date(you)"},
+      {"pred": "fuel_kind", "args": ["you"], "value": "motor_vehicle_fuel", "stub": false, "shown": "fuel_kind(you)"},
+      {"pred": "fuel_gallons", "args": ["you"], "value": "100000", "stub": false, "shown": "fuel_gallons(you)"}
+    ]
+  },
+  {
+    "name": "wa-mvet-sedan-y3-2026",
+    "label": "$40,000 base MSRP car, year 3 (72%) with $4,480 disability mods — 1.1% local RTA MVET",
+    "status": "motor vehicle excise tax (RCW 82.44)",
+    "tax": "$220",
+    "goal": {"pred": "wa_motor_vehicle_excise_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "mvet_vehicle_kind", "args": ["you"], "value": "passenger_or_other", "stub": false, "shown": "mvet_vehicle_kind(you)"},
+      {"pred": "mvet_base_msrp", "args": ["you"], "value": "$40,000", "stub": false, "shown": "mvet_base_msrp(you)"},
+      {"pred": "mvet_year_of_service", "args": ["you"], "value": "3", "stub": false, "shown": "mvet_year_of_service(you)"},
+      {"pred": "mvet_disability_mod_value", "args": ["you"], "value": "$4,480", "stub": false, "shown": "mvet_disability_mod_value(you)"},
+      {"pred": "mvet_local_rate", "args": ["you"], "value": "0.011", "stub": false, "shown": "mvet_local_rate(you)"}
+    ]
+  },
+  {
+    "name": "wa-border-fuel-blaine-2026",
+    "label": "50,000 gallons retail fuel in border city — $0.023/gal PCE-adjusted cap (2026)",
+    "status": "border area fuel tax (RCW 82.47)",
+    "tax": "$1,150",
+    "goal": {"pred": "wa_border_area_fuel_tax", "args": ["you"]},
+    "facts": [
+      {"pred": "border_fuel_jurisdiction_kind", "args": ["you"], "value": "city_or_town", "stub": false, "shown": "border_fuel_jurisdiction_kind(you)"},
+      {"pred": "border_fuel_miles_to_crossing", "args": ["you"], "value": "1", "stub": false, "shown": "border_fuel_miles_to_crossing(you)"},
+      {"pred": "border_fuel_ballot_year", "args": ["you"], "value": "2026", "stub": false, "shown": "border_fuel_ballot_year(you)"},
+      {"pred": "border_fuel_pce_ipd_change", "args": ["you"], "value": "0.15", "stub": false, "shown": "border_fuel_pce_ipd_change(you)"},
+      {"pred": "border_fuel_approved_rate", "args": ["you"], "value": "$0.03", "stub": false, "shown": "border_fuel_approved_rate(you)"},
+      {"pred": "border_fuel_gallons", "args": ["you"], "value": "50000", "stub": false, "shown": "border_fuel_gallons(you)"}
+    ]
+  },
+  {
+    "name": "wa-main-street-credit-2026",
+    "label": "$100,000 approved contribution to designated Main Street program — 75% B&O/PUT credit (2026)",
+    "status": "Main Street tax credit (RCW 82.73)",
+    "tax": "$75,000",
+    "goal": {"pred": "wa_main_street_credit", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "ms_recipient", "args": ["you", "2026"], "value": "program", "stub": false, "shown": "ms_recipient(you, 2026)"},
+      {"pred": "ms_contribution_year", "args": ["you", "2026"], "value": "2025", "stub": false, "shown": "ms_contribution_year(you, 2026)"},
+      {"pred": "ms_approved_contribution", "args": ["you", "2026"], "value": "$100,000", "stub": false, "shown": "ms_approved_contribution(you, 2026)"},
+      {"pred": "ms_actual_contribution", "args": ["you", "2026"], "value": "$100,000", "stub": false, "shown": "ms_actual_contribution(you, 2026)"},
+      {"pred": "ms_city_population_at_designation", "args": ["you", "2026"], "value": "45000", "stub": false, "shown": "ms_city_population_at_designation(you, 2026)"},
+      {"pred": "ms_bo_and_put_tax_due", "args": ["you", "2026"], "value": "$90,000", "stub": false, "shown": "ms_bo_and_put_tax_due(you, 2026)"}
+    ]
+  },
+  {
+    "name": "wa-estate-apportionment-2026",
+    "label": "$300,000 estate tax apportioned ratably ($2M net heir / $3M apportionable; spouse & tangible gift exempt)",
+    "status": "estate tax apportionment (RCW 83.110A)",
+    "tax": "$200,000",
+    "goal": {"pred": "wa_estate_tax_apportioned", "args": ["you", "child_a"]},
+    "facts": [
+      {"pred": "ea_death_date", "args": ["you"], "value": "2026-06-01", "stub": false, "shown": "ea_death_date(you)"},
+      {"pred": "ea_total_estate_tax", "args": ["you"], "value": "$300,000", "stub": false, "shown": "ea_total_estate_tax(you)"},
+      {"pred": "ea_interest_kind", "args": ["you", "spouse"], "value": "marital_or_charitable", "stub": false, "shown": "ea_interest_kind(you, spouse)"},
+      {"pred": "ea_interest_fmv", "args": ["you", "spouse"], "value": "$1,000,000", "stub": false, "shown": "ea_interest_fmv(you, spouse)"},
+      {"pred": "ea_interest_kind", "args": ["you", "child_a"], "value": "general", "stub": false, "shown": "ea_interest_kind(you, child_a)"},
+      {"pred": "ea_interest_fmv", "args": ["you", "child_a"], "value": "$2,200,000", "stub": false, "shown": "ea_interest_fmv(you, child_a)"},
+      {"pred": "ea_interest_secured_debt", "args": ["you", "child_a"], "value": "$200,000", "stub": false, "shown": "ea_interest_secured_debt(you, child_a)"},
+      {"pred": "ea_interest_kind", "args": ["you", "child_b"], "value": "general", "stub": false, "shown": "ea_interest_kind(you, child_b)"},
+      {"pred": "ea_interest_fmv", "args": ["you", "child_b"], "value": "$1,000,000", "stub": false, "shown": "ea_interest_fmv(you, child_b)"},
+      {"pred": "ea_interest_kind", "args": ["you", "friend"], "value": "tangible_personal_specific", "stub": false, "shown": "ea_interest_kind(you, friend)"},
+      {"pred": "ea_interest_fmv", "args": ["you", "friend"], "value": "$80,000", "stub": false, "shown": "ea_interest_fmv(you, friend)"}
+    ]
+  },
+  {
+    "name": "wa-historic-special-val-2026",
+    "label": "National Register hotel: $1.2M assessed value less $300k approved rehab — $900k special value (2026)",
+    "status": "historic property special valuation (RCW 84.26)",
+    "tax": "$900,000",
+    "goal": {"pred": "wa_historic_special_valuation", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "hist_register_kind", "args": ["you"], "value": "national_register", "stub": false, "shown": "hist_register_kind(you)"},
+      {"pred": "hist_application_year", "args": ["you"], "value": "2025", "stub": false, "shown": "hist_application_year(you)"},
+      {"pred": "hist_pre_rehab_improvement_value", "args": ["you"], "value": "$800,000", "stub": false, "shown": "hist_pre_rehab_improvement_value(you)"},
+      {"pred": "hist_rehab_cost", "args": ["you"], "value": "$300,000", "stub": false, "shown": "hist_rehab_cost(you)"},
+      {"pred": "hist_assessed_value", "args": ["you", "2026"], "value": "$1,200,000", "stub": false, "shown": "hist_assessed_value(you, 2026)"}
+    ]
+  },
+  {
+    "name": "wa-limited-income-deferral-2026",
+    "label": "Limited-income homeowner (8 yrs owned, $48k CDI) — 50% of $5,000 annual property tax deferred (2026)",
+    "status": "limited-income property tax deferral (RCW 84.37)",
+    "tax": "$2,500",
+    "goal": {"pred": "wa_limited_income_property_tax_deferral", "args": ["you", "2026"]},
+    "facts": [
+      {"pred": "prop_ex_owns_residence", "args": ["you", "2026"], "value": null, "stub": false, "shown": "prop_ex_owns_residence(you, 2026)"},
+      {"pred": "prop_ex_months_occupied", "args": ["you", "2026"], "value": "12", "stub": false, "shown": "prop_ex_months_occupied(you, 2026)"},
+      {"pred": "prop_ex_federal_agi", "args": ["you", "2026"], "value": "$48,000", "stub": false, "shown": "prop_ex_federal_agi(you, 2026)"},
+      {"pred": "prop_ex_current_assessed_value", "args": ["you", "2026"], "value": "$400,000", "stub": false, "shown": "prop_ex_current_assessed_value(you, 2026)"},
+      {"pred": "defer_existing_liens", "args": ["you", "2026"], "value": "$100,000", "stub": false, "shown": "defer_existing_liens(you, 2026)"},
+      {"pred": "li_defer_ownership_years", "args": ["you", "2026"], "value": "8", "stub": false, "shown": "li_defer_ownership_years(you, 2026)"},
+      {"pred": "li_defer_annual_statement_total", "args": ["you", "2026"], "value": "$5,000", "stub": false, "shown": "li_defer_annual_statement_total(you, 2026)"},
+      {"pred": "li_defer_first_half_paid", "args": ["you", "2026"], "value": "$2,500", "stub": false, "shown": "li_defer_first_half_paid(you, 2026)"}
+    ]
   }
 ]

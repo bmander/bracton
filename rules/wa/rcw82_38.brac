@@ -1,0 +1,625 @@
+public rcw82_38 "Washington fuel tax act: chapter 82.38 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.38 RCW, the Washington Fuel Tax Act (motor vehicle fuel and special fuel excise tax),
+# as printed in the 2026 Revised Code of Washington (Title 82, pages 1057 to 1097), incorporating
+# Laws of 2025, chapter 417, sections 101-102 and Laws of 2026, chapter 255, section 301.
+#
+# Parameterization: Sale is a taxable fuel removal, entry, sale, blending, or highway use event
+# (or a refund or penalty assessment) in Washington; Vehicle is a motor vehicle powered by
+# liquefied natural gas, compressed natural gas, or propane under RCW 82.38.075.
+#
+# What is decided:
+#   - cumulative statutory per-gallon base rates (82.38.030(1)-(11)):
+#     * motor vehicle fuel (and base special fuel): $0.23 through June 30, 2003; $0.28 from July 1,
+#       2003; $0.31 from July 1, 2005; $0.34 from July 1, 2006; $0.36 from July 1, 2007; $0.375 from
+#       July 1, 2008; $0.445 from August 1, 2015; $0.494 from July 1, 2016; $0.554 from July 1, 2025
+#       (note: the 5-cent subsection (2) increment expires upon retirement of 2003 transportation bonds,
+#       assumed not yet retired);
+#     * additional special fuel rate: +$0.03 from July 1, 2025 (total $0.584) and +$0.03 more from
+#       July 1, 2027 (total $0.614 plus subsection (12) indexing);
+#   - annual 2 percent inflation adjustments computed directly from the statutory recursion
+#     (82.38.030(12)-(13), rounded to the nearest $0.001 each July 1):
+#     * subsection (12) for all fuel beginning July 1, 2026 ($0.011 in FY 2027 -> $0.565 MVF /
+#       $0.595 special fuel; $0.022 in FY 2028 -> $0.576 MVF; $0.034 in FY 2029 -> $0.588 MVF, etc.);
+#     * subsection (13) for special fuel beginning July 1, 2028 ($0.001 in FY 2029 -> $0.649 total
+#       special fuel, etc.); evaluated through FY 2040 (dates on or after July 1, 2041 unencoded);
+#   - blended fuel net taxable gallons (82.38.030(14)(f)): total blended gallons minus previously
+#     taxed fuel gallons;
+#   - statutory exemptions (82.38.080(1)-(2), 82.38.032):
+#     * special fuel: WA state/county/city highway construction & maintenance, publicly owned
+#       firefighting equipment, U.S. government, ch. 81.66 special-needs nonprofit transit, waste
+#       vegetable oil for biodiesel, privately owned urban passenger transit (within 25 road miles of
+#       origin county limits), and publicly owned urban passenger transit;
+#     * motor vehicle fuel: U.S. armed forces / National Guard ships or export, reciprocal foreign
+#       diplomatic/consular missions, and exclusive off-highway racing fuel;
+#     * previously taxed fuel (single taxation under 82.38.031, 82.38.032);
+#   - natural gas, CNG, and propane annual license fee in lieu of special fuel tax (82.38.075):
+#     * six GVW tonnage brackets ($45 through $250) * July 1 preceding-year special fuel rate / $0.12,
+#       rounded to the nearest $0.05, prorated for staggered registration periods, plus $5 handling
+#       fee; foreign non-IRP and out-of-state vehicles exempt (82.38.075(8)-(9));
+#   - mandatory electronic funds transfer when tax due is $50,000 or more (82.38.160(6));
+#   - licensee surety bond (82.38.055(3)): 3x estimated monthly liability, floor $5,000, cap $100,000;
+#   - refunds and credits (82.38.180, 82.38.190(1)): off-highway non-registered use, export (excluding
+#     WA tribal reservations), erroneous payment, fire/flood/storm/explosion casualty, leakage/other
+#     casualty of 500+ gallons, metered power take-off, special-fuel logging/mobile-equipment/private-
+#     property/dyed-mix refunds, and MVF special-needs/urban-transit (within 15 road miles of origin
+#     city limits), subject to the $20 minimum claim threshold;
+#   - dyed special fuel penalties (82.38.072(1), (2), (5)): greater of $10/gallon or $1,000,
+#     multiplied by (prior violations within 5 years + 1);
+#   - civil penalties (82.38.170(1), (2), (4), (6), (7), (14)): 10% late payment/deficiency,
+#     additional 25% fraudulent deficiency, 100% unlicensed licensee activity, $100 + $0.05/gal
+#     nonlicensee reporting violation, and $500 unlicensed IFTA operation.
+#
+# Not encoded: 1% monthly delinquency and refund interest accrual schedules (82.38.170(8),
+# 82.38.190(5)-(6)), tribal fuel tax agreements (82.38.310), IFTA bulk storage deferrals
+# (82.38.320), mileage-basis fuel estimation (82.38.060), aeronautics account 0.028% transfer
+# (82.38.183), and seizure/forfeiture/criminal evasion procedures (82.38.270, 82.38.360-375).
+
+document RCW 82.38
+
+types Sale: party, Vehicle: party, Day: date, Year: number, Amount: USD,
+    Gallons: number, Weight: number, Miles: number, Months: number, Count: number,
+    FuelKind: one of (
+        :motor_vehicle_fuel "motor vehicle fuel (gasoline and similar fuels)" cites 82.38.020(23),
+        :special_fuel "special fuel (diesel and other combustible gases or liquids)" cites 82.38.020(15)
+    ),
+    SpecialFuelExemption: one of (
+        :gov_highway_maintenance "sales to WA state, county, or municipality for street/highway construction and maintenance" cites 82.38.080(1)(a),
+        :public_firefighting "sales for use in publicly owned firefighting equipment" cites 82.38.080(1)(b),
+        :us_government "sales to the United States government" cites 82.38.080(1)(c),
+        :special_needs_nonprofit "sales to a ch. 81.66 RCW nonprofit transportation provider for persons with special transportation needs" cites 82.38.080(1)(d),
+        :waste_vegetable_oil_biodiesel "sales of waste vegetable oil used to manufacture biodiesel" cites 82.38.080(1)(e),
+        :private_urban_transit "sales to privately owned urban passenger transportation systems (trips within 25 road miles of origin county)" cites 82.38.080(1)(f)(i),
+        :public_urban_transit "sales to publicly owned and operated urban passenger transportation systems" cites 82.38.080(1)(g)(i)
+    ),
+    MotorFuelExemption: one of (
+        :us_armed_forces_ships_export "sales to U.S. armed forces or National Guard exclusively for ships or export" cites 82.38.080(2)(a),
+        :foreign_diplomatic "sales to foreign diplomatic and consular missions with reciprocal U.S. exemption" cites 82.38.080(2)(b),
+        :off_highway_racing "sales of fuel used exclusively for racing not legally allowed on public highways" cites 82.38.080(2)(c)
+    ),
+    FuelRefundReason: one of (
+        :nonhighway_use "fuel used for purposes other than propulsion of motor vehicles on WA public highways" cites 82.38.180(1)(a),
+        :export "fuel exported for use outside Washington (excluding WA tribal reservations)" cites 82.38.180(1)(b),
+        :erroneous_payment "tax, penalty, or interest erroneously or illegally collected or paid" cites 82.38.180(1)(c),
+        :named_casualty_loss "fuel lost or destroyed while owned by licensee through fire, lightning, flood, windstorm, or explosion" cites 82.38.180(1)(d),
+        :leakage_casualty_500 "fuel of 500 gallons or more lost or destroyed through leakage or other casualty" cites 82.38.180(1)(e),
+        :power_take_off "fuel used in accurately metered power pumping units or power take-off equipment" cites 82.38.180(1)(f),
+        :special_federal_logging "special fuel used in logging operations on federal-fee or operator-maintained federal highways" cites 82.38.180(2)(a),
+        :special_mobile_equipment "special fuel used by special mobile equipment under RCW 46.04.552" cites 82.38.180(2)(b),
+        :special_private_property_incidental "special fuel used for incidental movement between two pieces of private property" cites 82.38.180(2)(c),
+        :special_dyed_inadvertent_mix "special fuel inadvertently mixed with dyed special fuel" cites 82.38.180(2)(d),
+        :mvf_special_needs_nonprofit "motor vehicle fuel used by a ch. 81.66 RCW special-needs nonprofit transportation provider" cites 82.38.180(3)(a),
+        :mvf_urban_transit "motor vehicle fuel used by a public or private urban passenger transportation system (trips within 15 road miles of origin city)" cites 82.38.180(3)(b)
+    )
+
+# ---- what the licensee, taxpayer, or vehicle owner states
+
+fact fuel_date(Sale) = Day
+    "date of taxable fuel removal, entry, sale, blending, or highway use"
+    cites 82.38.030(14)
+    asks "On what date did the fuel event in {Sale} occur?"
+    attested by Sale
+fact fuel_kind(Sale) = FuelKind
+    "whether the fuel is motor vehicle fuel or special fuel"
+    cites 82.38.020(15)
+    asks "Is the fuel in {Sale} motor vehicle fuel or special fuel?"
+    attested by Sale
+fact fuel_gallons(Sale) = Gallons
+    "total gallons of fuel removed, entered, sold, blended, or used"
+    cites 82.38.160(1)
+    asks "How many gallons of fuel are involved in {Sale}?"
+    attested by Sale
+fact fuel_previously_taxed_gallons(Sale) = Gallons
+    "gallons of previously taxed fuel included in a blended fuel removal or sale"
+    cites 82.38.030(14)(f)
+    asks "If {Sale} is blended fuel, how many gallons were previously taxed?" or "0"
+    attested by Sale
+    otherwise 0
+fact fuel_previously_taxed(Sale)
+    "Washington fuel tax under RCW 82.38.030 was previously imposed and paid on the fuel"
+    cites 82.38.032
+    asks "Was Washington fuel tax already paid on the fuel in {Sale}?" or "No"
+    attested by Sale
+    otherwise no
+fact fuel_special_exemption(Sale) = SpecialFuelExemption
+    "applicable special fuel exemption under RCW 82.38.080(1)"
+    cites 82.38.080(1)
+    asks "Does a special fuel exemption under RCW 82.38.080(1) apply to {Sale}?" or "No"
+    attested by Sale
+    otherwise absent
+fact fuel_motor_exemption(Sale) = MotorFuelExemption
+    "applicable motor vehicle fuel exemption under RCW 82.38.080(2)"
+    cites 82.38.080(2)
+    asks "Does a motor vehicle fuel exemption under RCW 82.38.080(2) apply to {Sale}?" or "No"
+    attested by Sale
+    otherwise absent
+fact fuel_trip_miles_beyond_county(Sale) = Miles
+    "maximum road miles any portion of a privately owned urban transit trip extends beyond the origin county limits"
+    cites 82.38.080(1)(f)(i)
+    asks "For private urban transit in {Sale}, how many road miles beyond the origin county limits did the trip extend?" or "0"
+    attested by Sale
+    otherwise 0
+
+# ---- natural gas / CNG / propane vehicle annual fee facts (RCW 82.38.075)
+
+fact fuel_ng_reg_year(Vehicle) = Year
+    "calendar registration year for the natural gas, CNG, or propane vehicle decal"
+    cites 82.38.075(2)
+    asks "What is the registration year for {Vehicle}?"
+    attested by Vehicle
+fact fuel_ng_gvw(Vehicle) = Weight
+    "gross vehicle weight (GVW) in pounds of the natural gas, CNG, or propane motor vehicle"
+    cites 82.38.075(1)
+    asks "What is the gross vehicle weight (GVW) in pounds of {Vehicle}?"
+    attested by Vehicle
+fact fuel_ng_proration_months(Vehicle) = Months
+    "number of months in the staggered registration period (12 for a full registration year)"
+    cites 82.38.075(4)
+    asks "How many months does the staggered registration period for {Vehicle} cover?" or "12"
+    attested by Vehicle
+    otherwise 12
+fact fuel_ng_registered_out_of_state(Vehicle)
+    "vehicle is registered in a jurisdiction outside Washington (and not under the international registration plan)"
+    cites 82.38.075(8)
+    cites 82.38.075(9)
+    asks "Is {Vehicle} registered outside Washington (and not a commercial IRP vehicle)?" or "No"
+    attested by Vehicle
+    otherwise no
+
+# ---- refund, bond, and penalty facts (RCW 82.38.055, 82.38.072, 82.38.170, 82.38.180, 82.38.190)
+
+fact fuel_refund_reason(Sale) = FuelRefundReason
+    "qualifying refund ground under RCW 82.38.180"
+    cites 82.38.180
+    asks "Which refund ground under RCW 82.38.180 applies to {Sale}?" or "None"
+    attested by Sale
+    otherwise absent
+fact fuel_refund_gallons(Sale) = Gallons
+    "gallons of tax-paid fuel claimed for refund under RCW 82.38.180"
+    cites 82.38.180
+    asks "How many gallons of tax-paid fuel are claimed for refund in {Sale}?" or "0"
+    attested by Sale
+    otherwise 0
+fact fuel_refund_registered_vehicle_mvf(Sale)
+    "motor vehicle fuel was consumed by a motor vehicle required to be registered under chapter 46.16A RCW (bars nonhighway refund)"
+    cites 82.38.180(1)(a)
+    asks "Was the motor vehicle fuel in {Sale} consumed by a vehicle required to be registered under ch. 46.16A RCW?" or "No"
+    attested by Sale
+    otherwise no
+fact fuel_refund_trip_miles_beyond_city(Sale) = Miles
+    "maximum road miles an urban passenger transit trip extends beyond the origin city corporate limits (15-mile limit)"
+    cites 82.38.180(3)(b)
+    asks "For an MVF urban transit refund in {Sale}, how many road miles beyond the origin city limits did the trip extend?" or "0"
+    attested by Sale
+    otherwise 0
+fact fuel_estimated_monthly_tax(Sale) = Amount
+    "licensee's estimated monthly fuel tax liability for surety bond sizing"
+    cites 82.38.055(3)
+    asks "What is the estimated monthly fuel tax liability for {Sale}?" or "$0"
+    attested by Sale
+    otherwise $0
+fact fuel_dyed_violation_gallons(Sale) = Gallons
+    "gallons of dyed special fuel unlawfully placed in a highway vehicle supply tank or maintained in bulk storage"
+    cites 82.38.072(1)
+    cites 82.38.072(2)
+    asks "How many gallons of dyed special fuel were unlawfully used or stored in {Sale}?" or "0"
+    attested by Sale
+    otherwise 0
+fact fuel_dyed_prior_violations(Sale) = Count
+    "number of prior RCW 82.38.072 dyed special fuel violations assessed within the preceding five years"
+    cites 82.38.072(5)
+    asks "How many dyed special fuel violations were assessed against {Sale} in the previous 5 years?" or "0"
+    attested by Sale
+    otherwise 0
+fact fuel_late_or_deficient(Sale)
+    "person failed to pay fuel tax on time or reported a deficient tax amount"
+    cites 82.38.170(1)
+    cites 82.38.170(2)
+    asks "Was the fuel tax payment in {Sale} late or deficient?" or "No"
+    attested by Sale
+    otherwise no
+fact fuel_fraudulent_report(Sale)
+    "licensee filed a false or fraudulent report with intent to evade fuel tax"
+    cites 82.38.170(6)
+    asks "Did {Sale} involve a false or fraudulent report with intent to evade tax?" or "No"
+    attested by Sale
+    otherwise no
+fact fuel_unlicensed_activity(Sale)
+    "person acted as a fuel licensee without first securing the required license"
+    cites 82.38.170(7)
+    asks "Did {Sale} act as a fuel licensee without a license?" or "No"
+    attested by Sale
+    otherwise no
+fact fuel_nonlicensee_unreported_gallons(Sale) = Gallons
+    "gallons not properly reported or falsely reported by a nonlicensee required to file a fuel tax report"
+    cites 82.38.170(4)
+    asks "How many gallons were unreported or falsely reported by a nonlicensee in {Sale}?" or "0"
+    attested by Sale
+    otherwise 0
+fact fuel_unlicensed_ifta(Sale)
+    "person required to hold an IFTA license under RCW 82.38.090(1)(f) operated without it"
+    cites 82.38.170(14)
+    asks "Did {Sale} operate without a required IFTA license?" or "No"
+    attested by Sale
+    otherwise no
+
+# ---- what the chapter works out
+
+term fuel_fiscal_year(Day) = Year
+    "July 1 to June 30 fiscal year identifier (named by the calendar year in which July 1 falls)"
+    cites 82.38.030(12)
+term fuel_statutory_base_rate(Day) = Amount
+    "cumulative base fuel tax rate per gallon under RCW 82.38.030(1) through (9)"
+    cites 82.38.030(1)
+    cites 82.38.030(9)
+term fuel_special_base_addl(Day) = Amount otherwise $0
+    "additional cumulative special fuel base rate per gallon under RCW 82.38.030(10) and (11)"
+    cites 82.38.030(10)
+    cites 82.38.030(11)
+term fuel_index_rate_12(Year) = Amount over Year otherwise $0
+    "annual 2 percent inflation-adjusted additional rate for all fuel under RCW 82.38.030(12), rounded to $0.001"
+    cites 82.38.030(12)
+term fuel_special_index_rate_13(Year) = Amount over Year otherwise $0
+    "annual 2 percent inflation-adjusted additional rate for special fuel under RCW 82.38.030(13), rounded to $0.001"
+    cites 82.38.030(13)
+term fuel_rate_per_gallon(FuelKind, Day) = Amount
+    "total statutory Washington fuel tax rate per gallon on a given date"
+    cites 82.38.030
+term fuel_exempt(Sale)
+    "whether the fuel sale or use is exempt from tax under RCW 82.38.032 or 82.38.080"
+    cites 82.38.080
+term fuel_taxable_gallons(Sale) = Gallons otherwise 0
+    "net taxable gallons after deducting previously taxed fuel in a blended fuel removal"
+    cites 82.38.030(14)(f)
+term wa_fuel_tax(Sale) = Amount otherwise $0
+    "Washington motor vehicle fuel or special fuel excise tax payable under chapter 82.38 RCW"
+    cites 82.38.030
+    cites 82.38.160(1)
+term fuel_eft_required(Sale)
+    "whether payment by electronic funds transfer is mandatory (tax due $50,000 or more)"
+    cites 82.38.160(6)
+term fuel_required_bond(Sale) = Amount otherwise $0
+    "surety bond required of a fuel licensee (3x monthly liability, $5,000 min, $100,000 max)"
+    cites 82.38.055(3)
+term fuel_ng_schedule_base(Weight) = Amount
+    "base dollar amount from the RCW 82.38.075(1) vehicle tonnage (GVW) schedule"
+    cites 82.38.075(1)
+term wa_natural_gas_propane_license_fee(Vehicle) = Amount otherwise $0
+    "annual license fee (including $5 handling charge) in lieu of special fuel tax for LNG, CNG, or propane vehicles"
+    cites 82.38.075
+term fuel_refund_qualified(Sale)
+    "whether the refund claim satisfies RCW 82.38.180 eligibility conditions"
+    cites 82.38.180
+term fuel_refund_amount(Sale) = Amount otherwise $0
+    "refundable fuel tax under RCW 82.38.180 and 82.38.190(1) (requires at least $20)"
+    cites 82.38.180
+    cites 82.38.190(1)
+term fuel_dyed_penalty(Sale) = Amount otherwise $0
+    "civil penalty for unlawful dyed special fuel highway use or bulk storage under RCW 82.38.072"
+    cites 82.38.072
+term fuel_civil_penalty(Sale) = Amount otherwise $0
+    "total civil penalties for late/deficient payment, fraud, unlicensed operation, or nonlicensee nonreporting"
+    cites 82.38.170
+
+# ---- cumulative base rate schedules (RCW 82.38.030(1)-(11))
+
+table 82.38.030(1)-(9)-base "cumulative base fuel tax rate per gallon under RCW 82.38.030(1)-(9)" otherwise unencoded
+    fuel_statutory_base_rate(from Day) = Amount
+    row ..2003-06-30  $0.23   cites 82.38.030(1) "a tax at the rate of 23 cents per gallon of fuel."
+    row 2003-07-01    $0.28   cites 82.38.030(2) "Beginning July 1, 2003, an additional and cumulative tax rate of five cents per gallon of fuel is imposed on fuel licensees."
+    row 2005-07-01    $0.31   cites 82.38.030(3) "Beginning July 1, 2005, an additional and cumulative tax rate of three cents per gallon of fuel is imposed on fuel licensees."
+    row 2006-07-01    $0.34   cites 82.38.030(4) "Beginning July 1, 2006, an additional and cumulative tax rate of three cents per gallon of fuel is imposed on fuel licensees."
+    row 2007-07-01    $0.36   cites 82.38.030(5) "Beginning July 1, 2007, an additional and cumulative tax rate of two cents per gallon of fuel is imposed on fuel licensees."
+    row 2008-07-01    $0.375  cites 82.38.030(6) "Beginning July 1, 2008, an additional and cumulative tax rate of one and one-half cents per gallon of fuel is imposed on fuel licensees."
+    row 2015-08-01    $0.445  cites 82.38.030(7) "Beginning August 1, 2015, an additional and cumulative tax rate of seven cents per gallon of fuel is imposed on fuel licensees."
+    row 2016-07-01    $0.494  cites 82.38.030(8) "Beginning July 1, 2016, an additional and cumulative tax rate of four and nine-tenths cents per gallon of fuel is imposed on fuel licensees."
+    row 2025-07-01    $0.554  cites 82.38.030(9) "Beginning July 1, 2025, an additional and cumulative tax rate of six cents per gallon of fuel is imposed on fuel licensees."
+
+table 82.38.030(10)-(11)-special "additional cumulative special fuel base rate per gallon under RCW 82.38.030(10)-(11)"
+    fuel_special_base_addl(from Day) = Amount
+    row ..2025-06-30  $0
+    row 2025-07-01    $0.03   cites 82.38.030(10) "Beginning July 1, 2025, an additional and cumulative tax rate of three cents per gallon of special fuel is imposed on fuel licensees."
+    row 2027-07-01    $0.06   cites 82.38.030(11) "Beginning July 1, 2027, an additional and cumulative tax rate of three cents per gallon of special fuel is imposed on fuel licensees."
+
+# ---- July 1 fiscal year and recursive 2 percent annual inflation adjustments (RCW 82.38.030(12)-(13))
+
+rule 82.38.030(12)-fy-second-half "July through December falls in the fiscal year starting that July 1"
+    cites 82.38.030(12) "The tax rate imposed under this subsection is calculated each July 1st"
+    fuel_fiscal_year(D) = year(D)
+    when
+        month(D) >= 7
+
+rule 82.38.030(12)-fy-first-half "January through June falls in the fiscal year that started the prior July 1"
+    cites 82.38.030(12) "The tax rate imposed under this subsection is calculated each July 1st"
+    fuel_fiscal_year(D) = year(D) - 1
+    when
+        month(D) < 7
+
+table 82.38.030(12)-index-years "July 1 indexing years evaluated under RCW 82.38.030(12) and (13)"
+    fuel_index_year(Year)
+    row 2026
+    row 2027
+    row 2028
+    row 2029
+    row 2030
+    row 2031
+    row 2032
+    row 2033
+    row 2034
+    row 2035
+    row 2036
+    row 2037
+    row 2038
+    row 2039
+    row 2040
+
+rule 82.38.030(12)-index "beginning July 1, 2026, annual 2 percent cumulative inflation adjustment for all fuel, rounded to $0.001"
+    cites 82.38.030(12) "Beginning July 1, 2026, an additional and cumulative tax rate per gallon of fuel is imposed on fuel licensees."
+    cites 82.38.030(12)(a) "Increasing by two percent the sum of:"
+    cites 82.38.030(12)(b) "Subtracting the sum of the fuel tax rates imposed under subsections (1) through (9) of this section as of the current July 1st; and"
+    cites 82.38.030(12)(c) "Rounding the result to the nearest one-thousandth of $1."
+    fuel_index_rate_12(Fy) = nearest((Base + Prior12) * 102% - Base, $1 / 1000)
+    when
+        fuel_index_year(Fy)
+        fuel_statutory_base_rate(day(Fy, 7, 1)) = Base
+        fuel_index_rate_12(Fy - 1) = Prior12
+
+rule 82.38.030(13)-special-index "beginning July 1, 2028, annual 2 percent cumulative inflation adjustment for special fuel, rounded to $0.001"
+    cites 82.38.030(13) "Beginning July 1, 2028, an additional and cumulative tax rate per gallon of special fuel is imposed on fuel licensees."
+    cites 82.38.030(13)(a) "Increasing by two percent the sum of:"
+    cites 82.38.030(13)(b) "Subtracting the sum of the fuel tax rates imposed under subsections (1) through (12) of this section as of the current July 1st; and"
+    cites 82.38.030(13)(c) "Rounding the result to the nearest one-thousandth of $1."
+    fuel_special_index_rate_13(Fy) = nearest((Base + SpecBase + Prior12 + Prior13) * 102% - (Base + SpecBase + Curr12), $1 / 1000)
+    when
+        fuel_index_year(Fy)
+        Fy >= 2028
+        fuel_statutory_base_rate(day(Fy, 7, 1)) = Base
+        fuel_special_base_addl(day(Fy, 7, 1)) = SpecBase
+        fuel_index_rate_12(Fy - 1) = Prior12
+        fuel_index_rate_12(Fy) = Curr12
+        fuel_special_index_rate_13(Fy - 1) = Prior13
+
+rule 82.38.030-mvf-rate "total motor vehicle fuel tax rate per gallon: subsections (1)-(9) plus subsection (12) indexing"
+    cites 82.38.030(1) "a tax at the rate of 23 cents per gallon of fuel."
+    cites 82.38.030(12) "Beginning July 1, 2026, an additional and cumulative tax rate per gallon of fuel is imposed on fuel licensees."
+    fuel_rate_per_gallon(:motor_vehicle_fuel, D) = Base + Idx12
+    when
+        fuel_fiscal_year(D) = Fy
+        Fy <= 2040
+        fuel_statutory_base_rate(D) = Base
+        fuel_index_rate_12(Fy) = Idx12
+
+rule 82.38.030-special-rate "total special fuel tax rate per gallon: subsections (1)-(11) plus subsections (12)-(13) indexing"
+    cites 82.38.030(10) "an additional and cumulative tax rate of three cents per gallon of special fuel is imposed on fuel licensees."
+    cites 82.38.030(13) "Beginning July 1, 2028, an additional and cumulative tax rate per gallon of special fuel is imposed on fuel licensees."
+    fuel_rate_per_gallon(:special_fuel, D) = Base + SpecBase + Idx12 + Idx13
+    when
+        fuel_fiscal_year(D) = Fy
+        Fy <= 2040
+        fuel_statutory_base_rate(D) = Base
+        fuel_special_base_addl(D) = SpecBase
+        fuel_index_rate_12(Fy) = Idx12
+        fuel_special_index_rate_13(Fy) = Idx13
+
+rule 82.38.030-after-2040 "indexed fuel tax rates after June 30, 2041 are unencoded"
+    cites 82.38.030(12) "The tax rate imposed under this subsection is calculated each July 1st"
+    fuel_rate_per_gallon(Kind, D) = unencoded
+    when
+        Kind = one of (:motor_vehicle_fuel, :special_fuel)
+        fuel_fiscal_year(D) = Fy
+        Fy > 2040
+
+# ---- exemptions and net taxable gallons (RCW 82.38.030(14)(f), 82.38.032, 82.38.080)
+
+rule 82.38.032-previously-taxed "fuel on which RCW 82.38.030 tax was already paid is not taxed again"
+    cites 82.38.032 "This provision does not apply if the tax under RCW 82.38.030 has previously been imposed and paid"
+    fuel_exempt(S)
+    when
+        fuel_previously_taxed(S)
+
+rule 82.38.080(1)-special-exempt "exempt sales of special fuel (other than distance-limited private urban transit)"
+    cites 82.38.080(1) "The following sales of special fuel are exempt from payment of the tax imposed by this chapter:"
+    fuel_exempt(S)
+    when
+        fuel_kind(S) = :special_fuel
+        fuel_special_exemption(S) = Ex
+        Ex != :private_urban_transit
+
+rule 82.38.080(1)(f)-private-transit "privately owned urban passenger transit special fuel exempt only for trips within 25 road miles of origin county limits"
+    cites 82.38.080(1)(f)(i) "No exemption or refund may be granted for special fuel used by any privately owned urban transportation vehicle, or vehicle operated pursuant to chapters 81.68 and 81.70 RCW, on any trip where any portion of the trip is more than twenty-five road miles beyond the corporate limits of the county in which the trip originated."
+    fuel_exempt(S)
+    when
+        fuel_kind(S) = :special_fuel
+        fuel_special_exemption(S) = :private_urban_transit
+        fuel_trip_miles_beyond_county(S) = Miles
+        Miles <= 25
+
+rule 82.38.080(2)-mvf-exempt "exempt sales of motor vehicle fuel under RCW 82.38.080(2)"
+    cites 82.38.080(2) "The following sales of motor vehicle fuel are exempt from payment of the tax imposed by this chapter:"
+    fuel_exempt(S)
+    when
+        fuel_kind(S) = :motor_vehicle_fuel
+        fuel_motor_exemption(S) = _
+
+rule 82.38.030(14)(f)-taxable-gallons "taxable gallons equal total gallons minus previously taxed fuel used in blending"
+    cites 82.38.030(14)(f) "The number of gallons of blended fuel subject to tax is the difference between the total number of gallons of blended fuel removed or sold and the number of gallons of previously taxed fuel used to produce the blended fuel;"
+    fuel_taxable_gallons(S) = max(0, Total - Prev)
+    when
+        fuel_gallons(S) = Total
+        fuel_previously_taxed_gallons(S) = Prev
+        not fuel_exempt(S)
+
+# ---- fuel tax computation, EFT threshold, and surety bond (RCW 82.38.160, 82.38.055)
+
+rule 82.38.160(1)-tax "fuel tax equals per-gallon rate multiplied by net taxable gallons"
+    cites 82.38.160(1) "The tax must be computed by multiplying the tax rate per gallon by the number of gallons of fuel subject to the fuel tax."
+    wa_fuel_tax(S) = cents(Rate * Gal)
+    when
+        fuel_date(S) = D
+        fuel_kind(S) = Kind
+        fuel_taxable_gallons(S) = Gal
+        Gal > 0
+        fuel_rate_per_gallon(Kind, D) = Rate
+
+rule 82.38.160(6)-eft "fuel tax of $50,000 or more must be remitted by electronic funds transfer"
+    cites 82.38.160(6) "The tax must be paid by electronic funds transfer whenever the amount due is fifty thousand dollars or more."
+    fuel_eft_required(S)
+    when
+        wa_fuel_tax(S) = Tax
+        Tax >= $50,000
+
+rule 82.38.055(3)-bond "licensee surety bond: 3x estimated monthly liability, floor $5,000, cap $100,000"
+    cites 82.38.055(3) "The total amount of the bond or bonds is three times the estimated monthly fuel tax liability. The total bonding amount may never be less than five thousand dollars nor more than one hundred thousand dollars."
+    fuel_required_bond(S) = min($100,000, max($5,000, cents(Est * 3)))
+    when
+        fuel_estimated_monthly_tax(S) = Est
+        Est > $0
+
+# ---- natural gas, CNG, and propane annual license fee in lieu of tax (RCW 82.38.075)
+
+table 82.38.075(1)-schedule "annual base fee by vehicle gross weight (GVW in lbs) for LNG, CNG, and propane vehicles" otherwise unencoded
+    fuel_ng_schedule_base(from Weight) = Amount
+    row 0       $45   cites 82.38.075(1) "The annual license fee must be based upon the following schedule and formula:"
+    row 10001   $80   cites 82.38.075(1) "The annual license fee must be based upon the following schedule and formula:"
+    row 18001   $110  cites 82.38.075(1) "The annual license fee must be based upon the following schedule and formula:"
+    row 28001   $150  cites 82.38.075(1) "The annual license fee must be based upon the following schedule and formula:"
+    row 36001   $250  cites 82.38.075(1) "The annual license fee must be based upon the following schedule and formula:"
+
+rule 82.38.075(2)-(4)-fee "LNG/CNG/propane annual decal fee: schedule base * July 1 prior-year special fuel rate / $0.12 (to nearest $0.05), prorated, plus $5 handling"
+    cites 82.38.075(2) "the appropriate dollar amount in the schedule is multiplied by the cumulative fuel tax rate per gallon of special fuel effective on July 1st of the preceding calendar year and the product is divided by 12 cents. The annual license fee must be rounded to the nearest five cents."
+    cites 82.38.075(3) "The department, in addition to the resulting fee, must charge an additional fee of $5 as a handling charge for each license issued."
+    cites 82.38.075(4) "The vehicle tonnage fee must be prorated so the annual license will correspond with the staggered vehicle licensing system."
+    wa_natural_gas_propane_license_fee(V) = cents(AnnualFee * Months / 12) + $5
+    when
+        not fuel_ng_registered_out_of_state(V)
+        fuel_ng_reg_year(V) = Y
+        fuel_ng_gvw(V) = Gvw
+        fuel_ng_proration_months(V) = Months
+        Months > 0
+        fuel_ng_schedule_base(Gvw) = Base
+        fuel_rate_per_gallon(:special_fuel, day(Y - 1, 7, 1)) = SpecRate
+        AnnualFee = nearest(Base * (SpecRate / $0.12), $0.05)
+
+# ---- refunds and credits (RCW 82.38.180, 82.38.190(1))
+
+rule 82.38.180(1)(a)-nonhighway "nonhighway refund allowed unless MVF was consumed by a chapter 46.16A registered vehicle"
+    cites 82.38.180(1)(a) "Fuel used for purposes other than for the propulsion of motor vehicles upon the public highways in this state. However, a refund may not be made for motor vehicle fuel consumed by a motor vehicle required to be registered under chapter 46.16A RCW."
+    fuel_refund_qualified(S)
+    when
+        fuel_refund_reason(S) = :nonhighway_use
+        fuel_kind(S) = :special_fuel
+
+rule 82.38.180(1)(a)-nonhighway-mvf "MVF nonhighway refund allowed when vehicle is not required to be registered under ch. 46.16A RCW"
+    cites 82.38.180(1)(a) "However, a refund may not be made for motor vehicle fuel consumed by a motor vehicle required to be registered under chapter 46.16A RCW."
+    fuel_refund_qualified(S)
+    when
+        fuel_refund_reason(S) = :nonhighway_use
+        fuel_kind(S) = :motor_vehicle_fuel
+        not fuel_refund_registered_vehicle_mvf(S)
+
+rule 82.38.180(1)-general "general refund grounds (export, erroneous payment, named casualty, metered PTO)"
+    cites 82.38.180(1) "Any person who has purchased fuel on which tax has been paid may file a claim with the department for a refund of the tax for:"
+    fuel_refund_qualified(S)
+    when
+        fuel_refund_reason(S) = Reason
+        Reason = one of (:export, :erroneous_payment, :named_casualty_loss, :power_take_off)
+
+rule 82.38.180(1)(e)-leakage "leakage or other casualty refund requires a loss of 500 gallons or more"
+    cites 82.38.180(1)(e) "Fuel of five hundred gallons or more which is lost or destroyed while the licensee is the owner thereof, through leakage or other casualty except evaporation, shrinkage, or unknown causes."
+    fuel_refund_qualified(S)
+    when
+        fuel_refund_reason(S) = :leakage_casualty_500
+        fuel_refund_gallons(S) = Gal
+        Gal >= 500
+
+rule 82.38.180(2)-special "special-fuel-only refund grounds (federal logging, special mobile equipment, private property, dyed mix)"
+    cites 82.38.180(2) "Any person who has purchased special fuel on which tax has been paid may file a claim with the department for a refund of tax for:"
+    fuel_refund_qualified(S)
+    when
+        fuel_kind(S) = :special_fuel
+        fuel_refund_reason(S) = Reason
+        Reason = one of (:special_federal_logging, :special_mobile_equipment, :special_private_property_incidental, :special_dyed_inadvertent_mix)
+
+rule 82.38.180(3)(a)-mvf-nonprofit "motor vehicle fuel refund for chapter 81.66 special-needs nonprofit transportation provider"
+    cites 82.38.180(3)(a) "Motor vehicle fuel used by a private, nonprofit transportation provider regulated under chapter 81.66 RCW to provide transportation services for persons with special transportation needs; and"
+    fuel_refund_qualified(S)
+    when
+        fuel_kind(S) = :motor_vehicle_fuel
+        fuel_refund_reason(S) = :mvf_special_needs_nonprofit
+
+rule 82.38.180(3)(b)-mvf-transit "motor vehicle fuel refund for urban passenger transit trips within 15 road miles of origin city limits"
+    cites 82.38.180(3)(b) "No refunds are authorized for fuel used on any trip where any portion of the trip is more than fifteen road miles beyond the corporate limits of the city in which the trip originated."
+    fuel_refund_qualified(S)
+    when
+        fuel_kind(S) = :motor_vehicle_fuel
+        fuel_refund_reason(S) = :mvf_urban_transit
+        fuel_refund_trip_miles_beyond_city(S) = Miles
+        Miles <= 15
+
+rule 82.38.190(1)-refund "refund payable when qualified claim is at least $20"
+    cites 82.38.190(1) "Claims for refund of fuel tax must be for at least twenty dollars."
+    fuel_refund_amount(S) = Raw
+    when
+        fuel_refund_qualified(S)
+        fuel_date(S) = D
+        fuel_kind(S) = Kind
+        fuel_refund_gallons(S) = Gal
+        Gal > 0
+        fuel_rate_per_gallon(Kind, D) = Rate
+        Raw = cents(Rate * Gal)
+        Raw >= $20
+
+# ---- dyed special fuel penalties (RCW 82.38.072) and civil penalties (RCW 82.38.170)
+
+rule 82.38.072-dyed "dyed special fuel civil penalty: max($10/gal, $1,000) multiplied by (prior violations within 5 years + 1)"
+    cites 82.38.072(1) "a civil penalty of $10 for each gallon of dyed special fuel placed into the supply tank of the motor vehicle, or $1,000, whichever is greater."
+    cites 82.38.072(5) "If one or more violations have been assessed under this section within the previous five years from the violation date, the civil penalties under subsections (1) and (2) of this section must be multiplied by the number of previously assessed violations plus one."
+    fuel_dyed_penalty(S) = max($1,000, cents($10 * Gal)) * (max(0, Prior) + 1)
+    when
+        fuel_dyed_violation_gallons(S) = Gal
+        Gal > 0
+        fuel_dyed_prior_violations(S) = Prior
+
+rule 82.38.170(1)-late "10 percent penalty for late payment or deficient fuel tax report"
+    cites 82.38.170(1) "the person must pay a penalty of 10 percent of the tax due."
+    fuel_penalty_part(S, :late_or_deficient) = cents(Tax * 10%)
+    when
+        fuel_late_or_deficient(S)
+        wa_fuel_tax(S) = Tax
+        Tax > $0
+
+rule 82.38.170(6)-fraud "additional 25 percent penalty for false or fraudulent report with intent to evade"
+    cites 82.38.170(6) "there is added to the amount of deficiency a penalty of 25 percent of the deficiency, in addition to all other penalties prescribed by law."
+    fuel_penalty_part(S, :fraud) = cents(Tax * 25%)
+    when
+        fuel_fraudulent_report(S)
+        wa_fuel_tax(S) = Tax
+        Tax > $0
+
+rule 82.38.170(7)-unlicensed "100 percent penalty for acting as a fuel licensee without a license"
+    cites 82.38.170(7) "must assess the person a penalty of 100 percent of the tax in addition to the tax owed."
+    fuel_penalty_part(S, :unlicensed) = Tax
+    when
+        fuel_unlicensed_activity(S)
+        wa_fuel_tax(S) = Tax
+        Tax > $0
+
+rule 82.38.170(4)-nonlicensee "nonlicensee failing to report or filing false report: $100 plus $0.05 per unreported gallon"
+    cites 82.38.170(4) "The penalty under this subsection is $100 plus an additional five cents per gallon not properly reported or falsely reported."
+    fuel_penalty_part(S, :nonlicensee) = $100 + cents($0.05 * Gal)
+    when
+        fuel_nonlicensee_unreported_gallons(S) = Gal
+        Gal > 0
+
+rule 82.38.170(14)-ifta "unlicensed IFTA operation: $500 additional assessment"
+    cites 82.38.170(14) "Any person required to be licensed under RCW 82.38.090(1)(f) found operating without such license is subject to an assessment of $500 in addition to all other penalties prescribed by law."
+    fuel_penalty_part(S, :unlicensed_ifta) = $500
+    when
+        fuel_unlicensed_ifta(S)
+
+rule 82.38.170-total "total RCW 82.38.170 civil penalties"
+    cites 82.38.170(1) "the person must pay a penalty of 10 percent of the tax due."
+    fuel_civil_penalty(S) = Total
+    when
+        fuel_penalty_part(S, _) = _
+        Total = sum of fuel_penalty_part(S, _)
+        Total > $0

@@ -1,0 +1,55 @@
+case rcw82_44 "Chapter 82.44 RCW: Washington motor vehicle excise tax (MVET)"
+# Hand-worked cases from chapter 82.44 RCW (2026 edition).
+
+use rules.wa.rcw82_44
+
+# ---- Passenger car: $40k base MSRP, year 3 (72%), $4,480 disability mods, 1.1% local RTA rate
+# Gross = $40,000 * 85% * 72% = $24,480; taxable = $20,000; tax = $220; max 1% DOL fee = $2.20
+
+event mvet_vehicle_kind(sedan) = passenger_or_other on 2026-05-01 attested by sedan
+event mvet_base_msrp(sedan) = $40,000 on 2026-05-01 attested by sedan
+event mvet_year_of_service(sedan) = 3 on 2026-05-01 attested by sedan
+event mvet_disability_mod_value(sedan) = $4,480 on 2026-05-01 attested by sedan
+event mvet_local_rate(sedan) = 1.1% on 2026-05-01 attested by sedan
+expect mvet_taxable_value(sedan) = $20,000
+expect wa_motor_vehicle_excise_tax(sedan) = $220
+expect mvet_dol_max_admin_fee(sedan) = $2.20
+
+# ---- Truck in year 5 (45% of $60,000 latest purchase price = $27,000) @ 1.1% = $297
+
+event mvet_vehicle_kind(truck) = truck_or_trailer on 2026-05-01 attested by truck
+event mvet_truck_purchase_price(truck) = $60,000 on 2026-05-01 attested by truck
+event mvet_year_of_service(truck) = 5 on 2026-05-01 attested by truck
+event mvet_local_rate(truck) = 1.1% on 2026-05-01 attested by truck
+expect mvet_taxable_value(truck) = $27,000
+expect wa_motor_vehicle_excise_tax(truck) = $297
+
+# ---- Year 16+ truck (0% valuation) hits $2.00 statutory minimum (RCW 82.44.060(1)(f))
+
+event mvet_vehicle_kind(old_truck) = truck_or_trailer on 2026-05-01 attested by old_truck
+event mvet_truck_purchase_price(old_truck) = $25,000 on 2026-05-01 attested by old_truck
+event mvet_year_of_service(old_truck) = 16 on 2026-05-01 attested by old_truck
+event mvet_local_rate(old_truck) = 1.1% on 2026-05-01 attested by old_truck
+expect mvet_taxable_value(old_truck) = $0
+expect wa_motor_vehicle_excise_tax(old_truck) = $2
+
+# ---- Ride-sharing early termination with 6 months remaining (RCW 82.44.015(3)(b))
+# Full year = $40k * 85% * 100% * 1.1% = $374; prorated 6/12 = $187
+
+event mvet_vehicle_kind(vanpool) = passenger_or_other on 2026-05-01 attested by vanpool
+event mvet_base_msrp(vanpool) = $40,000 on 2026-05-01 attested by vanpool
+event mvet_year_of_service(vanpool) = 1 on 2026-05-01 attested by vanpool
+event mvet_local_rate(vanpool) = 1.1% on 2026-05-01 attested by vanpool
+event mvet_rideshare_qualified(vanpool) on 2026-05-01 attested by vanpool
+event mvet_rideshare_seating(vanpool) = 7 on 2026-05-01 attested by vanpool
+event mvet_rideshare_remaining_months(vanpool) = 6 on 2026-05-01 attested by vanpool
+expect wa_motor_vehicle_excise_tax(vanpool) = $187
+
+# ---- Nonresident military vehicle exempt (RCW 82.44.125(2)(j))
+
+event mvet_vehicle_kind(mil_car) = passenger_or_other on 2026-05-01 attested by mil_car
+event mvet_base_msrp(mil_car) = $35,000 on 2026-05-01 attested by mil_car
+event mvet_year_of_service(mil_car) = 2 on 2026-05-01 attested by mil_car
+event mvet_local_rate(mil_car) = 1.1% on 2026-05-01 attested by mil_car
+event mvet_exemption(mil_car) = nonresident_military on 2026-05-01 attested by mil_car
+expect wa_motor_vehicle_excise_tax(mil_car) = $0

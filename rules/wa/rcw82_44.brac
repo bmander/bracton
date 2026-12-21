@@ -1,0 +1,366 @@
+public rcw82_44 "Washington motor vehicle excise tax: chapter 82.44 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.44 RCW, the statutory valuation, exemption, collection, and refund framework for
+# locally imposed motor vehicle excise taxes (MVET, such as regional transit authority MVET),
+# as printed in the 2026 Revised Code of Washington (Title 82, pages 1120 to 1129).
+#
+# Parameterization: Vehicle is a motor vehicle, truck, or trailer registered for a registration
+# year in a Washington jurisdiction that imposes a local MVET under chapter 82.44 RCW.
+#
+# What is decided:
+#   - statutory depreciation valuation schedules (82.44.035):
+#     * trucks and trailers (82.44.035(1)): latest purchase price (excluding federal/state taxes,
+#       shipping, and delivery/prep costs) multiplied by the 16-year truck/trailer depreciation
+#       schedule (100% in year 1 down to 3% in year 15 and 0% in year 16+);
+#     * vehicles other than trucks or trailers (82.44.035(3)): 85% of manufacturer's base MSRP
+#       (or DOL-determined equivalent MSRP divided by the applicable depreciation factor and
+#       multiplied by 85% under (3)(a)) multiplied by the 16-year passenger vehicle depreciation
+#       schedule (100% in year 1 down to 16% in year 15 and 10% in year 16+);
+#     * disability modification exclusion (82.44.035(4)): excludes value attributable to vehicle
+#       modifications and equipment designed for a person with a disability;
+#   - statutory exemptions (82.44.010(2), 82.44.125(2)): campers, dock/warehouse tractors,
+#     off-highway equipment, exempt registered vehicles, lumber carriers ("spiders"), mobile homes,
+#     travel trailers, private-property-only vehicles, and nonresident U.S. military personnel;
+#   - ride-sharing passenger vehicle exclusion and proration (82.44.015(1)-(3)): exempt for 36
+#     consecutive months from purchase if seating >= 3 (including driver), used primarily for ride
+#     sharing in a qualifying jurisdiction, and meeting a transit/employer/certified carpool
+#     condition; prorated on remaining registration months if ride-sharing use terminates early;
+#   - tax computation, $2 minimum floor, and title-transfer rule (82.44.060(1)(f), (3)):
+#     * local MVET rate * depreciated taxable value, minimum $2.00 except for proportionally
+#       registered vehicles under chapter 46.87 RCW;
+#     * no additional MVET upon transfer of title when already paid for the registration year;
+#   - partial overpayment refund (82.44.120(2)-(3)) and DOL administrative collection fee cap
+#     (82.44.135(1): up to 1% of collections, or 2.5% in the 2019-2021 biennium).
+#
+# Not encoded: local transit district enabling statutes setting the local MVET rate itself
+# (e.g., RCW 81.104.160), chapter 34.05 RCW valuation appeal hearings (82.44.065), criminal
+# misdemeanor penalties for issuing plates without collecting tax (82.44.090), and transportation
+# infrastructure / electric vehicle accounts (82.44.190-200).
+
+document RCW 82.44
+
+types Vehicle: party, Amount: USD, Years: number, Months: number, Share: number, Count: number,
+    MvetVehicleKind: one of (
+        :passenger_or_other "motor vehicle other than a truck or trailer (valued at 85% of base MSRP)" cites 82.44.035(3),
+        :truck_or_trailer "truck or trailer (valued from latest purchase price)" cites 82.44.035(1)
+    ),
+    MvetExemptionKind: one of (
+        :camper "camper as defined in RCW 46.04.085" cites 82.44.125(2)(a),
+        :dock_warehouse_tractor "dock and warehouse tractors and their cars or trailers" cites 82.44.125(2)(b),
+        :off_highway_equipment "equipment not designed primarily for use on public highways" cites 82.44.125(2)(c),
+        :exempt_registered "exempt registered vehicle" cites 82.44.125(2)(d),
+        :lumber_carrier_spider "lumber carrier of the type known as a spider" cites 82.44.125(2)(e),
+        :mobile_home "mobile home as defined in RCW 46.04.302" cites 82.44.125(2)(f),
+        :travel_trailer "travel trailer as defined in RCW 46.04.623" cites 82.44.125(2)(h),
+        :private_property_only "vehicle not used on the public highways" cites 82.44.125(2)(i),
+        :nonresident_military "vehicle owned by nonresident U.S. military personnel stationed in WA who were nonresident at enlistment" cites 82.44.125(2)(j)
+    )
+
+# ---- what the vehicle owner or licensing office states
+
+fact mvet_vehicle_kind(Vehicle) = MvetVehicleKind
+    "whether the vehicle is a passenger/other vehicle or a truck/trailer under RCW 82.44.035"
+    cites 82.44.035(1)
+    cites 82.44.035(3)
+    asks "Is {Vehicle} a passenger/other vehicle or a truck/trailer?"
+    attested by Vehicle
+fact mvet_year_of_service(Vehicle) = Years
+    "year of service of the vehicle (1 = year first offered new, or latest purchase year for trucks/trailers)"
+    cites 82.44.035(1)
+    cites 82.44.035(3)(b)
+    asks "What is the year of service (1, 2, ..., 16+) of {Vehicle}?"
+    attested by Vehicle
+fact mvet_base_msrp(Vehicle) = Amount
+    "manufacturer's base suggested retail price when first offered new, excluding options, taxes, shipping, and delivery"
+    cites 82.44.035(3)
+    asks "What was the manufacturer's base MSRP (excluding options, taxes, and shipping) of {Vehicle}?" or "None"
+    attested by Vehicle
+    otherwise absent
+fact mvet_dol_determined_value(Vehicle) = Amount
+    "DOL-determined guidebook, selling-price, or assessor value when base MSRP is unavailable"
+    cites 82.44.035(3)(a)
+    asks "If base MSRP is unavailable, what equivalent value did DOL determine for {Vehicle}?" or "None"
+    attested by Vehicle
+    otherwise absent
+fact mvet_dol_valuation_yos(Vehicle) = Years
+    "year of service at which DOL determined the fallback value under RCW 82.44.035(3)(a)"
+    cites 82.44.035(3)(a)
+    asks "At which year of service did DOL determine the fallback value for {Vehicle}?" or "1"
+    attested by Vehicle
+    otherwise 1
+fact mvet_truck_purchase_price(Vehicle) = Amount
+    "latest purchase price of a truck or trailer, excluding taxes, shipping, and preparatory/delivery costs"
+    cites 82.44.035(1)
+    asks "What was the latest purchase price of the truck or trailer {Vehicle}?" or "None"
+    attested by Vehicle
+    otherwise absent
+fact mvet_disability_mod_value(Vehicle) = Amount
+    "value attributable to vehicle modifications and equipment designed for operation or use by a person with a disability"
+    cites 82.44.035(4)
+    asks "What value of {Vehicle} is attributable to disability modifications or equipment?" or "$0"
+    attested by Vehicle
+    otherwise $0
+fact mvet_local_rate(Vehicle) = Share
+    "locally imposed motor vehicle excise tax rate (for example, 1.1% or 0.8%)"
+    cites 82.44.060(1)
+    asks "What locally imposed MVET rate applies to {Vehicle}?"
+    attested by Vehicle
+fact mvet_exemption(Vehicle) = MvetExemptionKind
+    "applicable statutory vehicle exemption under RCW 82.44.125(2)"
+    cites 82.44.125(2)
+    asks "Does a statutory vehicle exemption under RCW 82.44.125(2) apply to {Vehicle}?" or "No"
+    attested by Vehicle
+    otherwise absent
+fact mvet_rideshare_qualified(Vehicle)
+    "passenger motor vehicle meets RCW 82.44.015(2) ride-sharing jurisdiction and transit/employer/carpool certification requirements"
+    cites 82.44.015(2)
+    asks "Does {Vehicle} satisfy the RCW 82.44.015(2) ride-sharing program requirements?" or "No"
+    attested by Vehicle
+    otherwise no
+fact mvet_rideshare_seating(Vehicle) = Count
+    "seating capacity including driver for a ride-sharing passenger vehicle (must be 3 or more)"
+    cites 82.44.015(2)(a)
+    asks "What is the seating capacity (including driver) of {Vehicle}?" or "0"
+    attested by Vehicle
+    otherwise 0
+fact mvet_rideshare_months_since_purchase(Vehicle) = Months
+    "consecutive months of ride-sharing use since purchase (exemption requires 36 consecutive months)"
+    cites 82.44.015(1)
+    asks "How many consecutive months from purchase is {Vehicle} used for ride sharing?" or "36"
+    attested by Vehicle
+    otherwise 36
+fact mvet_rideshare_remaining_months(Vehicle) = Months
+    "remaining months in the registration year after early termination of primary ride-sharing use"
+    cites 82.44.015(3)(b)
+    asks "If ride-sharing use terminated early for {Vehicle}, how many registration months remain?" or "0"
+    attested by Vehicle
+    otherwise 0
+fact mvet_proportionally_registered(Vehicle)
+    "vehicle is proportionally registered under chapter 46.87 RCW (exempt from the $2 minimum tax)"
+    cites 82.44.060(1)(f)
+    asks "Is {Vehicle} proportionally registered under chapter 46.87 RCW?" or "No"
+    attested by Vehicle
+    otherwise no
+fact mvet_paid_for_reg_year_on_transfer(Vehicle)
+    "MVET was already paid for this registration year prior to a transfer of certificate of title"
+    cites 82.44.060(3)
+    asks "Was MVET already paid for {Vehicle}'s current registration year before title transfer?" or "No"
+    attested by Vehicle
+    otherwise no
+fact mvet_tax_paid(Vehicle) = Amount
+    "MVET amount already paid for the registration year (for partial overpayment refund computation)"
+    cites 82.44.120(2)
+    asks "How much MVET was already paid for {Vehicle}?" or "$0"
+    attested by Vehicle
+    otherwise $0
+
+# ---- what the chapter works out
+
+term mvet_truck_depreciation_pct(Years) = Share
+    "statutory depreciation percentage for trucks and trailers by year of service"
+    cites 82.44.035(1)
+term mvet_passenger_depreciation_pct(Years) = Share
+    "statutory depreciation percentage for vehicles other than trucks or trailers by year of service"
+    cites 82.44.035(3)(b)
+term mvet_equivalent_msrp(Vehicle) = Amount
+    "base MSRP or DOL-derived equivalent MSRP under RCW 82.44.035(3)"
+    cites 82.44.035(3)
+    cites 82.44.035(3)(a)
+term mvet_gross_depreciated_value(Vehicle) = Amount
+    "depreciated vehicle value before deducting disability modification value"
+    cites 82.44.035(1)
+    cites 82.44.035(3)
+term mvet_taxable_value(Vehicle) = Amount otherwise $0
+    "taxable MVET valuation after subtracting disability modifications under RCW 82.44.035(4)"
+    cites 82.44.035(4)
+term mvet_rideshare_exempt(Vehicle)
+    "whether the vehicle is fully exempt as a qualifying ride-sharing vehicle under RCW 82.44.015"
+    cites 82.44.015(1)
+    cites 82.44.015(2)
+term mvet_exempt(Vehicle)
+    "whether the vehicle is exempt from MVET under RCW 82.44.015, 82.44.060(3), or 82.44.125(2)"
+    cites 82.44.125(2)
+term mvet_full_year_tax(Vehicle) = Amount otherwise $0
+    "full-year locally imposed MVET (subject to the $2 minimum unless proportionally registered)"
+    cites 82.44.060(1)(f)
+term wa_motor_vehicle_excise_tax(Vehicle) = Amount otherwise $0
+    "locally imposed Washington motor vehicle excise tax payable under chapter 82.44 RCW"
+    cites 82.44.060(1)
+term mvet_partial_refund(Vehicle) = Amount otherwise $0
+    "partial overpayment refund due under RCW 82.44.120(3)"
+    cites 82.44.120(3)
+term mvet_dol_max_admin_fee(Vehicle) = Amount otherwise $0
+    "maximum 1 percent DOL administrative collection fee under RCW 82.44.135(1)"
+    cites 82.44.135(1)
+
+# ---- statutory depreciation schedules (RCW 82.44.035(1) and (3)(b))
+
+table 82.44.035(1)-schedule "truck and trailer depreciation schedule by year of service since last sale" otherwise unencoded
+    cites 82.44.035(1) "multiplied by the following percentage based on year of service of the vehicle since last sale."
+    mvet_truck_depreciation_pct(from Years) = Share
+    row 1   100%
+    row 2   81%
+    row 3   67%
+    row 4   55%
+    row 5   45%
+    row 6   37%
+    row 7   30%
+    row 8   25%
+    row 9   20%
+    row 10  16%
+    row 11  13%
+    row 12  11%
+    row 13  9%
+    row 14  7%
+    row 15  3%
+    row 16  0%
+
+table 82.44.035(3)(b)-schedule "passenger and other vehicle depreciation schedule by year of service" otherwise unencoded
+    cites 82.44.035(3) "multiplied by the applicable percentage listed in this subsection (3) based on year of service of the vehicle."
+    mvet_passenger_depreciation_pct(from Years) = Share
+    row 1   100%
+    row 2   81%
+    row 3   72%
+    row 4   63%
+    row 5   55%
+    row 6   47%
+    row 7   41%
+    row 8   36%
+    row 9   32%
+    row 10  27%
+    row 11  26%
+    row 12  24%
+    row 13  23%
+    row 14  21%
+    row 15  16%
+    row 16  10%
+
+# ---- vehicle valuation (RCW 82.44.035)
+
+rule 82.44.035(1)-truck "truck or trailer value: latest purchase price times truck/trailer depreciation percentage"
+    cites 82.44.035(1) "the value of a truck or trailer shall be the latest purchase price of the vehicle, excluding applicable federal excise taxes, state and local sales or use taxes, transportation or shipping costs, or preparatory or delivery costs, multiplied by the following percentage based on year of service of the vehicle since last sale."
+    mvet_gross_depreciated_value(V) = cents(max($0, Price) * Pct)
+    when
+        mvet_vehicle_kind(V) = :truck_or_trailer
+        mvet_truck_purchase_price(V) = Price
+        mvet_year_of_service(V) = Yos
+        mvet_truck_depreciation_pct(Yos) = Pct
+
+rule 82.44.035(3)-msrp "known manufacturer's base MSRP"
+    cites 82.44.035(3) "eighty-five percent of the manufacturer's base suggested retail price of the vehicle when first offered for sale as a new vehicle"
+    mvet_equivalent_msrp(V) = max($0, Msrp)
+    when
+        mvet_vehicle_kind(V) = :passenger_or_other
+        mvet_base_msrp(V) = Msrp
+
+rule 82.44.035(3)(a)-fallback "when base MSRP is unavailable, DOL value divided by year-of-service percentage gives equivalent base MSRP"
+    cites 82.44.035(3)(a) "The value determined in this subsection (3)(a) shall be divided by the applicable percentage listed in (b) of this subsection (3) to establish a value equivalent to a manufacturer's base suggested retail price and this value shall be multiplied by eighty-five percent."
+    mvet_equivalent_msrp(V) = cents(max($0, DolVal) / InitPct)
+    when
+        mvet_vehicle_kind(V) = :passenger_or_other
+        not mvet_base_msrp(V) = _
+        mvet_dol_determined_value(V) = DolVal
+        mvet_dol_valuation_yos(V) = InitYos
+        mvet_passenger_depreciation_pct(InitYos) = InitPct
+        InitPct > 0%
+
+rule 82.44.035(3)-passenger "vehicle other than truck/trailer: 85 percent of base MSRP times passenger depreciation percentage"
+    cites 82.44.035(3) "the value of a vehicle other than a truck or trailer shall be eighty-five percent of the manufacturer's base suggested retail price of the vehicle when first offered for sale as a new vehicle"
+    mvet_gross_depreciated_value(V) = cents(Msrp * 85% * Pct)
+    when
+        mvet_vehicle_kind(V) = :passenger_or_other
+        mvet_equivalent_msrp(V) = Msrp
+        mvet_year_of_service(V) = Yos
+        mvet_passenger_depreciation_pct(Yos) = Pct
+
+rule 82.44.035(4)-disability "exclude value attributable to disability modifications and equipment"
+    cites 82.44.035(4) "value shall exclude value attributable to modifications of a vehicle and equipment that are designed to facilitate the use or operation of the vehicle by a person with a disability."
+    mvet_taxable_value(V) = max($0, Gross - max($0, Mod))
+    when
+        mvet_gross_depreciated_value(V) = Gross
+        mvet_disability_mod_value(V) = Mod
+
+# ---- exemptions and ride-sharing exclusion (RCW 82.44.015, 82.44.060(3), 82.44.125(2))
+
+rule 82.44.015-rideshare-exempt "ride-sharing passenger vehicle with 3+ seats used for 36 consecutive months is exempt"
+    cites 82.44.015(1) "are not subject to the motor vehicle excise tax authorized under this chapter if the vehicles are used as ride-sharing vehicles for thirty-six consecutive months beginning from the date of purchase."
+    cites 82.44.015(2)(a) "Have a seating capacity of three or more passengers, including the driver;"
+    mvet_rideshare_exempt(V)
+    when
+        mvet_rideshare_qualified(V)
+        mvet_rideshare_seating(V) = Seats
+        Seats >= 3
+        mvet_rideshare_months_since_purchase(V) = M
+        M >= 36
+        mvet_rideshare_remaining_months(V) = 0
+
+rule 82.44.125(2)-exempt "vehicle falling under an enumerated RCW 82.44.125(2) exemption"
+    cites 82.44.125(2) "The motor vehicle excise tax authorized under this chapter does not apply to the following vehicles:"
+    mvet_exempt(V)
+    when
+        mvet_exemption(V) = _
+
+rule 82.44.015-exempt "qualifying ride-sharing passenger vehicle is excluded from MVET"
+    cites 82.44.125(2)(g) "Passenger motor vehicles, as described in RCW 82.44.015;"
+    mvet_exempt(V)
+    when
+        mvet_rideshare_exempt(V)
+
+rule 82.44.060(3)-transfer "no additional MVET on title transfer when already paid for the registration year"
+    cites 82.44.060(3) "An additional tax may not be imposed under this chapter on any vehicle when the certificate of title is being transferred if the tax has already been paid for the registration year or fraction of a registration year in which transfer of ownership occurs."
+    mvet_exempt(V)
+    when
+        mvet_paid_for_reg_year_on_transfer(V)
+
+# ---- MVET tax computation, proration, refund, and DOL fee (RCW 82.44.060, 82.44.120, 82.44.135)
+
+rule 82.44.060(1)(f)-standard "full-year locally imposed MVET, minimum $2.00 for non-proportionally registered vehicles"
+    cites 82.44.060(1)(f) "However, the tax shall in no case be less than two dollars except for proportionally registered vehicles."
+    mvet_full_year_tax(V) = max($2, cents(Val * Rate))
+    when
+        not mvet_exempt(V)
+        not mvet_proportionally_registered(V)
+        mvet_taxable_value(V) = Val
+        mvet_local_rate(V) = Rate
+        Rate > 0%
+
+rule 82.44.060(1)(f)-proportional "full-year MVET for proportionally registered ch. 46.87 RCW vehicle (no $2 minimum)"
+    cites 82.44.060(1)(f) "However, the tax shall in no case be less than two dollars except for proportionally registered vehicles."
+    mvet_full_year_tax(V) = cents(Val * Rate)
+    when
+        not mvet_exempt(V)
+        mvet_proportionally_registered(V)
+        mvet_taxable_value(V) = Val
+        mvet_local_rate(V) = Rate
+        Rate > 0%
+
+rule 82.44.060-payable "standard full-year MVET payable"
+    cites 82.44.060(1)(e) "Must be collected for each registration year; and"
+    wa_motor_vehicle_excise_tax(V) = FullTax
+    when
+        mvet_full_year_tax(V) = FullTax
+        mvet_rideshare_remaining_months(V) = 0
+
+rule 82.44.015(3)(b)-prorated "early termination of ride-sharing use: MVET prorated on remaining registration months"
+    cites 82.44.015(3)(b) "Is liable for the motor vehicle excise tax imposed under this chapter, prorated on the remaining months for which the vehicle is registered."
+    wa_motor_vehicle_excise_tax(V) = cents(FullTax * Rem / 12)
+    when
+        mvet_rideshare_qualified(V)
+        mvet_rideshare_remaining_months(V) = Rem
+        Rem > 0
+        Rem <= 12
+        mvet_full_year_tax(V) = FullTax
+
+rule 82.44.120(3)-refund "partial refund of MVET overpayment"
+    cites 82.44.120(3)(a) "Determine the amount of the locally imposed motor vehicle excise tax that had been greater than the amount actually due, if any; and"
+    mvet_partial_refund(V) = Paid - Due
+    when
+        mvet_tax_paid(V) = Paid
+        wa_motor_vehicle_excise_tax(V) = Due
+        Paid > Due
+
+rule 82.44.135(1)-admin-fee "maximum 1 percent DOL administrative collection fee on local MVET"
+    cites 82.44.135(1) "The department may charge a reasonable amount, not to exceed one percent of tax collections"
+    mvet_dol_max_admin_fee(V) = cents(Tax * 1%)
+    when
+        wa_motor_vehicle_excise_tax(V) = Tax
+        Tax > $0

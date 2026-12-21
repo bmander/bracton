@@ -1,0 +1,268 @@
+public rcw82_73 "Washington main street program tax incentives: chapter 82.73 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.73 RCW, the Washington Main Street Program business and occupation (B&O) and public
+# utility tax (PUT) credit, as printed in the 2026 Revised Code of Washington (Title 82, pages
+# 1268 to 1272), incorporating Laws of 2021 c. 112, Laws of 2023 c. 96, and Laws of 2024 c. 93.
+# Chapter expires January 1, 2032 (RCW 82.73.030(9), 82.73.900).
+#
+# Parameterization: Applicant is a taxpayer (person under RCW 82.04.030) making an approved cash
+# contribution to a designated Washington Main Street program or to the Washington Main Street
+# Trust Fund, and claiming the resulting credit in ClaimYear against B&O (ch. 82.04) or PUT
+# (ch. 82.16) tax due.
+#
+# What is decided:
+#   - recipient eligibility (82.73.030(3)): a designated Main Street program in a city or town with
+#     a population of 190,000 or more at the time of designation is ineligible for credit approval;
+#   - contribution deadline and forfeiture (82.73.025(1)-(3)):
+#     * if approved on or before November 15, the total approved contribution must be sent by
+#       November 15 (or next business day) of the approval year;
+#     * if approved after November 15, the total approved contribution must be sent by December 31
+#       of the approval year;
+#     * failure to send timely forfeits all credits for the approved contribution;
+#   - statutory credit rates (82.73.030(2)(a)-(b)):
+#     * designated Main Street program: 75 percent of approved contribution;
+#     * Washington Main Street Trust Fund: 50 percent before calendar year 2021; 50 percent plus
+#       an additional 25 percent credit (75 percent total) beginning with calendar year 2021
+#       contributions;
+#   - annual credit caps (82.73.030(4)-(5)):
+#     * per-person annual cap: $250,000;
+#     * per-program annual cap: $160,000 (or $250,000 including remaining statewide credits allocated
+#       between October 1 and December 31 under (5)(a)(iii));
+#     * statewide annual cap: $5,000,000 across all applicants;
+#   - claim timing, 2020 carryover, expiration, and tax-due cap (82.73.030(6)-(9), 82.73.900):
+#     * generally claimed only in the calendar year immediately following the contribution year
+#       (no carryover and no refund);
+#     * contributions made in calendar year 2020 may be carried over 2 additional years and used
+#       through December 31, 2023 (claim years 2021, 2022, or 2023);
+#     * claimed credit capped at the lesser of the approved credit, 75 percent of actual
+#       contributions made in the prior year (82.73.030(7)), and combined B&O + PUT tax otherwise
+#       due (nonrefundable);
+#     * no credit is allowed or may be claimed on or after January 1, 2032.
+#
+# Not encoded: January second-Monday through April 1 even-allocation formula across programs
+# (82.73.020(2), 82.73.030(5)(a)(ii)), electronic filing procedures (82.73.040), and DAHP
+# program designation administration under chapter 43.360 RCW (82.73.050).
+
+document RCW 82.73
+
+types Applicant: party, Year: number, Amount: USD, Count: number, Share: number,
+    MainStreetRecipient: one of (
+        :program "designated Washington Main Street 501(c)(3) or 501(c)(6) program" cites 82.73.010(6),
+        :trust_fund "Washington Main Street Trust Fund account under RCW 43.360.050" cites 82.73.010(4)
+    )
+
+# ---- what the applicant or DOR states
+
+fact ms_recipient(Applicant, Year) = MainStreetRecipient
+    "whether the contribution is to a designated Main Street program or the Main Street Trust Fund"
+    cites 82.73.030(1)
+    asks "Was {Applicant}'s contribution claimed in {Year} made to a Main Street program or the Main Street Trust Fund?"
+    attested by Applicant
+fact ms_contribution_year(Applicant, Year) = ContribYear: number
+    "calendar year in which the credit was approved and the cash contribution was made"
+    cites 82.73.030(6)
+    asks "In which calendar year did {Applicant} make the approved Main Street contribution claimed in {Year}?"
+    attested by Applicant
+fact ms_approved_contribution(Applicant, Year) = Amount
+    "cash contribution amount approved by DOR before the contribution was made"
+    cites 82.73.020(1)
+    asks "What cash contribution amount was approved by DOR for {Applicant} (for claim year {Year})?"
+    attested by Applicant
+fact ms_actual_contribution(Applicant, Year) = Amount
+    "actual cash contribution sent by the taxpayer to the program or trust fund"
+    cites 82.73.030(7)(b)
+    asks "What actual cash contribution did {Applicant} send (for claim year {Year})?"
+    attested by Applicant
+fact ms_sent_timely(Applicant, Year)
+    "total approved contribution was sent by November 15 (or December 31 if approved after November 15)"
+    cites 82.73.025(1)
+    cites 82.73.025(3)
+    asks "Did {Applicant} send the total approved contribution by the RCW 82.73.025 deadline?" or "Yes"
+    attested by Applicant
+    otherwise yes
+fact ms_city_population_at_designation(Applicant, Year) = Count
+    "population of the program's city or town at the time of designation under RCW 43.360.030 (must be under 190,000)"
+    cites 82.73.030(3)
+    asks "What was the population of the Main Street program's city or town at designation?" or "0"
+    attested by Applicant
+    otherwise 0
+fact ms_oct_dec_remaining_window(Applicant, Year)
+    "credit approval uses remaining statewide credits during the October 1 to December 31 window (raises per-program cap from $160,000 to $250,000)"
+    cites 82.73.030(5)(a)(iii)
+    asks "Was the credit for {Applicant} approved under the October 1 to December 31 remaining-credits window?" or "No"
+    attested by Applicant
+    otherwise no
+fact ms_program_prior_credits(Applicant, Year) = Amount
+    "credits already approved for the same Main Street program earlier in the contribution year"
+    cites 82.73.030(5)(a)(i)
+    asks "How much in Main Street credits had already been approved for this program earlier in the contribution year?" or "$0"
+    attested by Applicant
+    otherwise $0
+fact ms_statewide_prior_credits(Applicant, Year) = Amount
+    "running total of Main Street credits already approved statewide earlier in the contribution year"
+    cites 82.73.030(4)
+    asks "How much in Main Street credits had already been approved statewide earlier in the contribution year?" or "$0"
+    attested by Applicant
+    otherwise $0
+fact ms_prior_person_credits(Applicant, Year) = Amount
+    "Main Street credits already approved for this applicant earlier in the same calendar year"
+    cites 82.73.030(5)(b)
+    asks "How much in Main Street credits had already been approved for {Applicant} earlier in the same year?" or "$0"
+    attested by Applicant
+    otherwise $0
+fact ms_bo_and_put_tax_due(Applicant, Year) = Amount
+    "combined Washington B&O (ch. 82.04) and public utility (ch. 82.16) tax otherwise due in the claim year"
+    cites 82.73.030(1)
+    cites 82.73.030(6)
+    asks "What is {Applicant}'s combined Washington B&O and PUT tax otherwise due in {Year}?"
+    attested by Applicant
+
+# ---- what the chapter works out
+
+term ms_credit_rate(MainStreetRecipient, Year) = Share
+    "statutory credit percentage (75% for programs; 50% pre-2021 and 75% from 2021 for trust fund)"
+    cites 82.73.030(2)(a)
+    cites 82.73.030(2)(b)
+term ms_recipient_eligible(Applicant, Year)
+    "whether the recipient qualifies (trust fund, or program in a city/town under 190,000 population)"
+    cites 82.73.030(3)
+term ms_claim_year_valid(Applicant, Year)
+    "whether ClaimYear is an authorized claim year before the January 1, 2032 expiration"
+    cites 82.73.030(6)
+    cites 82.73.030(8)
+    cites 82.73.030(9)
+term ms_program_cap(Applicant, Year) = Amount
+    "annual per-program credit cap ($160,000 standard, or $250,000 in the Oct 1 to Dec 31 window)"
+    cites 82.73.030(5)(a)(i)
+    cites 82.73.030(5)(a)(iii)
+term ms_approved_credit(Applicant, Year) = Amount otherwise $0
+    "approved credit after statutory rate, recipient eligibility, and per-person, per-program, and statewide caps"
+    cites 82.73.030(2)
+    cites 82.73.030(4)
+    cites 82.73.030(5)
+term wa_main_street_credit(Applicant, Year) = Amount otherwise $0
+    "allowable Washington Main Street tax credit claimable in ClaimYear against B&O and PUT tax"
+    cites 82.73.030(6)
+    cites 82.73.030(7)
+
+# ---- statutory credit rates (RCW 82.73.030(2))
+
+rule 82.73.030(2)(a)(i)-program-rate "75 percent credit rate for contributions to a designated Main Street program"
+    cites 82.73.030(2)(a)(i) "Seventy-five percent of the approved contribution made by a person to a program; or"
+    ms_credit_rate(:program, Y) = 75%
+    when
+        Y < 2032
+
+rule 82.73.030(2)(a)(ii)-trust-pre-2021 "50 percent credit rate for Main Street Trust Fund contributions before 2021"
+    cites 82.73.030(2)(a)(ii) "Fifty percent of the approved contribution made by a person to the main street trust fund."
+    ms_credit_rate(:trust_fund, Y) = 50%
+    when
+        Y < 2021
+
+rule 82.73.030(2)(b)-trust-2021-plus "75 percent total credit rate (50% + 25% additional) for Main Street Trust Fund contributions from 2021"
+    cites 82.73.030(2)(a)(ii) "Fifty percent of the approved contribution made by a person to the main street trust fund."
+    cites 82.73.030(2)(b) "Beginning with contributions made in calendar year 2021, an additional credit is allowed equal to 25 percent of the approved contribution made by a person to the main street trust fund."
+    ms_credit_rate(:trust_fund, Y) = 75%
+    when
+        Y >= 2021
+        Y < 2032
+
+# ---- eligibility, timing, and statutory caps (RCW 82.73.025, 82.73.030)
+
+rule 82.73.030(3)-program-pop "program must be in a city or town with population under 190,000 at designation"
+    cites 82.73.030(3) "The department may not approve credit with respect to a program in a city or town with a population of 190,000 persons or more at the time of designation under RCW 43.360.030."
+    ms_recipient_eligible(A, Y)
+    when
+        ms_recipient(A, Y) = :program
+        ms_city_population_at_designation(A, Y) = Pop
+        Pop < 190,000
+
+rule 82.73.030(3)-trust-eligible "contributions to the Main Street Trust Fund are not subject to the city population limit"
+    cites 82.73.030(1) "for approved contributions that are made by a person to a program or the main street trust fund."
+    ms_recipient_eligible(A, Y)
+    when
+        ms_recipient(A, Y) = :trust_fund
+
+rule 82.73.030(6)-next-year "credit is claimed in the calendar year immediately following the contribution year, before January 1, 2032"
+    cites 82.73.030(6) "the credit may be claimed against any tax due under chapters 82.04 and 82.16 RCW only in the calendar year immediately following the calendar year in which the credit was approved by the department and the contribution was made to the program or the main street trust fund."
+    cites 82.73.030(9) "No credit is allowed or may be claimed under this section on or after January 1, 2032."
+    ms_claim_year_valid(A, Y)
+    when
+        ms_contribution_year(A, Y) = CY
+        Y = CY + 1
+        Y < 2032
+
+rule 82.73.030(8)-2020-carryover "calendar year 2020 contributions may be carried over for 2 additional years through December 31, 2023"
+    cites 82.73.030(8) "Any credits provided in accordance with this chapter for approved contributions made in calendar year 2020 may be carried over for an additional two years and must be used by December 31, 2023."
+    ms_claim_year_valid(A, Y)
+    when
+        ms_contribution_year(A, Y) = 2020
+        Y >= 2021
+        Y <= 2023
+
+rule 82.73.030(5)(a)(i)-prog-cap "standard per-program annual cap is $160,000"
+    cites 82.73.030(5)(a)(i) "The total credits allowed under this chapter for contributions made to each program may not exceed $160,000 in a calendar year, except as provided in (a)(iii) of this subsection."
+    ms_program_cap(A, Y) = $160,000
+    when
+        ms_recipient(A, Y) = :program
+        not ms_oct_dec_remaining_window(A, Y)
+
+rule 82.73.030(5)(a)(iii)-prog-cap-q4 "October 1 to December 31 remaining-credits window raises per-program annual cap to $250,000"
+    cites 82.73.030(5)(a)(iii) "The total credits allowed under this chapter for each program under (a)(i) of this subsection and this subsection [(5)](a)(iii) may not exceed $250,000 in a calendar year."
+    ms_program_cap(A, Y) = $250,000
+    when
+        ms_recipient(A, Y) = :program
+        ms_oct_dec_remaining_window(A, Y)
+
+rule 82.73.030(4)-(5)-approved-program "approved credit for a Main Street program contribution, subject to person, program, and $5M statewide caps"
+    cites 82.73.030(4) "The department may not approve any credits under this section that would cause the total amount of approved credits statewide to exceed $5,000,000 in any calendar year."
+    cites 82.73.030(5)(b) "The total credits allowed under this chapter for a person may not exceed $250,000 in a calendar year."
+    ms_approved_credit(A, Y) = min(Raw, min(PersonRem, min(ProgRem, StateRem)))
+    when
+        ms_recipient_eligible(A, Y)
+        ms_recipient(A, Y) = :program
+        ms_contribution_year(A, Y) = CY
+        ms_approved_contribution(A, Y) = Contrib
+        Contrib > $0
+        ms_credit_rate(:program, CY) = Rate
+        Raw = cents(Contrib * Rate)
+        ms_prior_person_credits(A, Y) = PriorPerson
+        PersonRem = max($0, $250,000 - max($0, PriorPerson))
+        ms_program_cap(A, Y) = ProgCap
+        ms_program_prior_credits(A, Y) = PriorProg
+        ProgRem = max($0, ProgCap - max($0, PriorProg))
+        ms_statewide_prior_credits(A, Y) = PriorState
+        StateRem = max($0, $5,000,000 - max($0, PriorState))
+
+rule 82.73.030(4)-(5)-approved-trust "approved credit for a Main Street Trust Fund contribution, subject to person and $5M statewide caps"
+    cites 82.73.030(4) "The department may not approve any credits under this section that would cause the total amount of approved credits statewide to exceed $5,000,000 in any calendar year."
+    cites 82.73.030(5)(b) "The total credits allowed under this chapter for a person may not exceed $250,000 in a calendar year."
+    ms_approved_credit(A, Y) = min(Raw, min(PersonRem, StateRem))
+    when
+        ms_recipient_eligible(A, Y)
+        ms_recipient(A, Y) = :trust_fund
+        ms_contribution_year(A, Y) = CY
+        ms_approved_contribution(A, Y) = Contrib
+        Contrib > $0
+        ms_credit_rate(:trust_fund, CY) = Rate
+        Raw = cents(Contrib * Rate)
+        ms_prior_person_credits(A, Y) = PriorPerson
+        PersonRem = max($0, $250,000 - max($0, PriorPerson))
+        ms_statewide_prior_credits(A, Y) = PriorState
+        StateRem = max($0, $5,000,000 - max($0, PriorState))
+
+# ---- final allowable credit (RCW 82.73.025, 82.73.030(6)-(7))
+
+rule 82.73.030(7)-credit "allowable credit is lesser of approved credit, 75 percent of actual contribution, and B&O/PUT tax due; forfeited if untimely"
+    cites 82.73.025(2)(a) "A person that does not make a contribution as required in subsection (1) of this section forfeits all credits for the approved contribution."
+    cites 82.73.030(6) "No refunds may be granted for credits under this chapter."
+    cites 82.73.030(7) "The total amount of the credit claimed in any calendar year by a person may not exceed the lesser amount of:"
+    cites 82.73.030(7)(a) "The approved credit; or"
+    cites 82.73.030(7)(b) "Seventy-five percent of the amount of the contribution that is made by the person to a program and 75 percent of the amount of the contribution that is made by the person to the main street trust fund, in the prior calendar year."
+    wa_main_street_credit(A, Y) = min(Approved, min(cents(max($0, Actual) * 75%), max($0, TaxDue)))
+    when
+        ms_claim_year_valid(A, Y)
+        ms_sent_timely(A, Y)
+        ms_approved_credit(A, Y) = Approved
+        Approved > $0
+        ms_actual_contribution(A, Y) = Actual
+        ms_bo_and_put_tax_due(A, Y) = TaxDue

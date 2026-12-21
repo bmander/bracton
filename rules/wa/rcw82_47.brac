@@ -1,0 +1,205 @@
+public rcw82_47 "Washington border area motor vehicle fuel and special fuel tax: chapter 82.47 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 82.47 RCW, the local option border area motor vehicle fuel and special fuel excise tax,
+# as printed in the 2026 Revised Code of Washington (Title 82, pages 1180 to 1181), incorporating
+# Laws of 2022, chapter 182, section 405 and Laws of 2024, chapter 275, section 2.
+#
+# Parameterization: Sale is a retail sale of motor vehicle fuel or special fuel within a border
+# area jurisdiction (a city or town within 10 miles of an international border crossing, or a
+# transportation benefit district under RCW 36.73.020 containing an international border crossing).
+#
+# What is decided:
+#   - border area jurisdiction eligibility (82.47.020(3)): city or town within 10 miles of an
+#     international border crossing, or a transportation benefit district containing one;
+#   - statutory maximum ballot tax rate per gallon (82.47.020(1)):
+#     * up to $0.02 (2 cents) per gallon for ballot propositions submitted in calendar year 2022;
+#     * for ballot propositions submitted after 2022, $0.02 per gallon adjusted by the percentage
+#       change in the BEA implicit price deflator for personal consumption expenditures (PCE) from
+#       calendar year 2022 to when the proposition is placed on the ballot;
+#   - voter approval and 12-month election window (82.47.020(1)): election must occur within 12
+#     months before the levy start date and approve the proposed rate;
+#   - single taxation within the jurisdiction (82.47.020(2)): collected and paid but once per fuel,
+#     in addition to state and other taxes;
+#   - net dedicated proceeds (82.47.030): tax proceeds less authorized refunds and local
+#     administration and collection expenses, dedicated to street maintenance and construction (or
+#     broader RCW 36.73.015 transportation improvements for jurisdictions not directly connected to
+#     the continental United States, such as Point Roberts).
+#
+# Not encoded: ballot proposition wording and local resolution procedures (82.47.020(1)), and
+# expenditure compliance auditing under RCW 36.73.015 (82.47.030).
+
+document RCW 82.47
+
+types Sale: party, Year: number, Amount: USD, Gallons: number, Miles: number, Share: number,
+    BorderJurisdictionKind: one of (
+        :city_or_town "city or town within 10 miles of an international border crossing" cites 82.47.020(3),
+        :border_tbd "transportation benefit district under RCW 36.73.020 containing an international border crossing" cites 82.47.020(3),
+        :other "jurisdiction that is neither a border city/town nor a border transportation benefit district" cites 82.47.020(3)
+    ),
+    BorderProceedsUse: one of (
+        :street_maintenance_and_construction "border area jurisdiction street maintenance and construction" cites 82.47.030,
+        :transportation_improvements "transportation improvements under RCW 36.73.015 (jurisdiction not directly connected to the continental United States)" cites 82.47.030
+    )
+
+# ---- what the retailer or jurisdiction states
+
+fact border_fuel_jurisdiction_kind(Sale) = BorderJurisdictionKind
+    "whether the imposing local government is a border city/town or border transportation benefit district"
+    cites 82.47.020(3)
+    asks "What kind of border area jurisdiction imposed the fuel tax for {Sale}?"
+    attested by Sale
+fact border_fuel_miles_to_crossing(Sale) = Miles
+    "distance in miles from the city or town to an international border crossing (must be 10 miles or less)"
+    cites 82.47.020(3)
+    asks "How many miles is the city or town in {Sale} from an international border crossing?" or "0"
+    attested by Sale
+    otherwise 0
+fact border_fuel_voter_approved(Sale)
+    "majority of registered voters approved the tax rate within 12 months before the levy date"
+    cites 82.47.020(1)
+    asks "Did a majority of voters approve the border fuel tax rate in {Sale} within 12 months before levy?" or "Yes"
+    attested by Sale
+    otherwise yes
+fact border_fuel_ballot_year(Sale) = Year
+    "calendar year in which the voter-approved tax rate proposition was placed on the ballot"
+    cites 82.47.020(1)
+    asks "In what calendar year was the border fuel tax proposition for {Sale} placed on the ballot?" or "2022"
+    attested by Sale
+    otherwise 2022
+fact border_fuel_pce_ipd_change(Sale) = Share
+    "percentage change in the BEA PCE implicit price deflator between 2022 and when the proposition was placed on the ballot"
+    cites 82.47.020(1)
+    asks "What was the BEA PCE implicit price deflator percentage change from 2022 to the ballot date for {Sale}?" or "0%"
+    attested by Sale
+    otherwise 0%
+fact border_fuel_approved_rate(Sale) = Amount
+    "voter-approved border area fuel tax rate per gallon stated on the ballot"
+    cites 82.47.020(1)
+    asks "What voter-approved tax rate per gallon applies to {Sale}?"
+    attested by Sale
+fact border_fuel_gallons(Sale) = Gallons
+    "gallons of motor vehicle fuel or special fuel sold at retail within the border area jurisdiction"
+    cites 82.47.020(1)
+    asks "How many gallons of motor vehicle fuel or special fuel were sold at retail in {Sale}?"
+    attested by Sale
+fact border_fuel_previously_taxed(Sale)
+    "border area fuel tax has already been collected and paid to the jurisdiction on this fuel"
+    cites 82.47.020(2)
+    asks "Was the border area fuel tax already collected on the fuel in {Sale}?" or "No"
+    attested by Sale
+    otherwise no
+fact border_fuel_refunds(Sale) = Amount
+    "refunds authorized by the local resolution imposing the border area fuel tax"
+    cites 82.47.030
+    asks "What authorized refunds are deducted from the border area fuel tax proceeds in {Sale}?" or "$0"
+    attested by Sale
+    otherwise $0
+fact border_fuel_admin_expenses(Sale) = Amount
+    "administration and collection expenses deducted by the border area jurisdiction"
+    cites 82.47.030
+    asks "What administration and collection expenses are deducted from proceeds in {Sale}?" or "$0"
+    attested by Sale
+    otherwise $0
+fact border_fuel_disconnected_continental_us(Sale)
+    "border area jurisdiction is not directly connected to the continental United States (e.g., Point Roberts)"
+    cites 82.47.030
+    asks "Is the border area jurisdiction in {Sale} not directly connected to the continental United States?" or "No"
+    attested by Sale
+    otherwise no
+
+# ---- what the chapter works out
+
+term border_fuel_jurisdiction_eligible(Sale)
+    "whether the imposing entity qualifies as a border area jurisdiction under RCW 82.47.020(3)"
+    cites 82.47.020(3)
+term border_fuel_max_rate(Sale) = Amount
+    "maximum lawful per-gallon rate ($0.02 in 2022, adjusted by BEA PCE implicit price deflator after 2022)"
+    cites 82.47.020(1)
+term border_fuel_effective_rate(Sale) = Amount otherwise $0
+    "effective per-gallon rate, capped at the statutory maximum"
+    cites 82.47.020(1)
+term wa_border_area_fuel_tax(Sale) = Amount otherwise $0
+    "Washington local border area fuel excise tax payable under chapter 82.47 RCW"
+    cites 82.47.020
+term border_fuel_net_proceeds(Sale) = Amount otherwise $0
+    "net border area fuel tax proceeds dedicated to permitted local transportation uses"
+    cites 82.47.030
+term border_fuel_permitted_use(Sale) = BorderProceedsUse
+    "statutorily permitted use of border area fuel tax proceeds under RCW 82.47.030"
+    cites 82.47.030
+
+# ---- jurisdiction eligibility and statutory rate cap (RCW 82.47.020)
+
+rule 82.47.020(3)-city "cities and towns within 10 miles of an international border crossing qualify"
+    cites 82.47.020(3) "all cities and towns within 10 miles of an international border crossing"
+    border_fuel_jurisdiction_eligible(S)
+    when
+        border_fuel_jurisdiction_kind(S) = :city_or_town
+        border_fuel_miles_to_crossing(S) = Miles
+        Miles >= 0
+        Miles <= 10
+
+rule 82.47.020(3)-tbd "transportation benefit districts containing an international border crossing qualify"
+    cites 82.47.020(3) "any transportation benefit district established under RCW 36.73.020 which has within its boundaries an international border crossing."
+    border_fuel_jurisdiction_eligible(S)
+    when
+        border_fuel_jurisdiction_kind(S) = :border_tbd
+
+rule 82.47.020(1)-max-2022 "maximum rate is $0.02 per gallon for ballot propositions submitted in or before 2022"
+    cites 82.47.020(1) "The rate of such tax may not exceed two cents per gallon for ballot propositions submitted in calendar year 2022."
+    border_fuel_max_rate(S) = $0.02
+    when
+        border_fuel_ballot_year(S) = Y
+        Y <= 2022
+
+rule 82.47.020(1)-max-after-2022 "for ballot propositions after 2022, $0.02 maximum rate adjusted by BEA PCE implicit price deflator change from 2022"
+    cites 82.47.020(1) "For ballot propositions submitted after calendar year 2022, this two cents per gallon maximum tax rate may be adjusted to reflect the percentage change in the implicit price deflator for personal consumption expenditures for the United States as published by the bureau of economic analysis of the federal department of commerce, for the period of time between calendar year 2022 and when the tax is placed on the ballot for voter approval."
+    border_fuel_max_rate(S) = max($0, $0.02 * (1 + Chg))
+    when
+        border_fuel_ballot_year(S) = Y
+        Y > 2022
+        border_fuel_pce_ipd_change(S) = Chg
+
+rule 82.47.020(1)-effective-rate "effective per-gallon rate is voter-approved rate capped at the statutory maximum"
+    cites 82.47.020(1) "The ballot setting forth the proposition must state the tax rate that is proposed."
+    border_fuel_effective_rate(S) = min(max($0, Approved), MaxRate)
+    when
+        border_fuel_jurisdiction_eligible(S)
+        border_fuel_voter_approved(S)
+        border_fuel_approved_rate(S) = Approved
+        border_fuel_max_rate(S) = MaxRate
+
+rule 82.47.020-tax "border area fuel tax: effective rate per gallon times retail gallons, collected once per fuel"
+    cites 82.47.020(1) "fix and impose an excise tax on the retail sale of motor vehicle fuel and special fuel within the jurisdiction."
+    cites 82.47.020(2) "The tax imposed in this section shall be collected and paid to the jurisdiction but once in respect to any motor vehicle fuel or special fuel."
+    wa_border_area_fuel_tax(S) = cents(Rate * Gal)
+    when
+        not border_fuel_previously_taxed(S)
+        border_fuel_effective_rate(S) = Rate
+        Rate > $0
+        border_fuel_gallons(S) = Gal
+        Gal > 0
+
+# ---- proceeds and permitted uses (RCW 82.47.030)
+
+rule 82.47.030-net-proceeds "net proceeds equal tax collected minus authorized refunds and local administration expenses"
+    cites 82.47.030 "The entire proceeds of the tax imposed under this chapter, less refunds authorized by the resolution imposing such tax and less amounts deducted by the border area jurisdiction for administration and collection expenses"
+    border_fuel_net_proceeds(S) = max($0, Tax - max($0, Refunds) - max($0, Admin))
+    when
+        wa_border_area_fuel_tax(S) = Tax
+        Tax > $0
+        border_fuel_refunds(S) = Refunds
+        border_fuel_admin_expenses(S) = Admin
+
+rule 82.47.030-streets "standard border area jurisdiction proceeds restricted to street maintenance and construction"
+    cites 82.47.030 "shall be used solely for the purposes of border area jurisdiction street maintenance and construction."
+    border_fuel_permitted_use(S) = :street_maintenance_and_construction
+    when
+        border_fuel_jurisdiction_eligible(S)
+        not border_fuel_disconnected_continental_us(S)
+
+rule 82.47.030-exclave "border area jurisdiction not directly connected to the continental U.S. may use proceeds for RCW 36.73.015 transportation improvements"
+    cites 82.47.030 "However, a border area jurisdiction not directly connected to the continental United States may use the proceeds of the tax imposed under this chapter for transportation improvements as defined in RCW 36.73.015."
+    border_fuel_permitted_use(S) = :transportation_improvements
+    when
+        border_fuel_jurisdiction_eligible(S)
+        border_fuel_disconnected_continental_us(S)

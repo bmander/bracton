@@ -1,0 +1,206 @@
+public rcw84_37 "Washington limited-income property tax deferral program: chapter 84.37 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 84.37 RCW, the property tax deferral program for homeowners with limited income, as
+# printed in the 2026 Revised Code of Washington (Title 84, pages 1683 to 1686).
+#
+# Per RCW 84.37.020, 84.37.030(1)-(2), (5), and 84.37.050(2), chapter 84.37 RCW composes directly
+# with RCW 84.36.381/.383 (rules.wa.rcw84_36) for residence occupancy and combined disposable
+# income, and with RCW 84.38.020/.030(4)-(5)/.070 (rules.wa.rcw84_38) for equity value, excluded
+# ownership forms, fire and casualty insurance, and permanent residency through December 15.
+#
+# Parameterization: Year is the calendar year in which property taxes are due and payable (2008
+# and thereafter per RCW 84.37.901).
+#
+# What is decided:
+#   - program applicability (84.37.901): taxes due and payable in 2008 and thereafter;
+#   - seven statutory qualifications (84.37.030(1)-(7)) plus permanent residency (84.37.050(2)):
+#     * principal residence as of January 1 (84.37.030(1), incorporating RCW 84.36.381(1));
+#     * combined disposable income of $57,000 or less (84.37.030(2), RCW 84.36.383);
+#     * claimant has already paid one-half of total annual special assessments and property taxes
+#       (84.37.030(3));
+#     * claimant has owned the residence for more than five calendar years (not allowed in the
+#       first five calendar years of ownership, 84.37.030(4));
+#     * meets RCW 84.38.030(4) ownership (excludes cooperative share, life estate, lease for life,
+#       and revocable trust) and (5) fire and casualty insurance rules (84.37.030(5));
+#     * did not cease permanent residency between filing and December 15 (84.37.050(2));
+#     * is not deferring taxes under chapter 84.38 RCW in the same tax year (84.37.030(7));
+#   - maximum deferral amount (84.37.030, 84.37.030(6), 84.37.070):
+#     * up to 50 percent of annual real property taxes and special assessments listed on the annual
+#       tax statement;
+#     * cumulative state lien may not exceed 40 percent of residence equity value (or, if fire and
+#       casualty insurance is not maintained, also capped at 100 percent of land-only equity under
+#       RCW 84.38.030(5));
+#   - annual compound lien interest rate (84.37.070): arithmetical average of the four quarterly
+#     federal short-term rates (26 U.S.C. Sec. 1274(d) for October of two years prior, plus January,
+#     April, and July of the immediately preceding year) rounded to the nearest whole percentage
+#     point, plus 2 percentage points.
+#
+# Not encoded: September 1 filing deadline and good-cause waiver (84.37.040(1)), county board of
+# equalization appeals (84.37.040(3)), mortgage escrow lien priority (84.37.070), triggering events
+# ending deferment (84.37.080), and DOR/county treasurer disbursement mechanics (84.37.090).
+
+use rules.wa.rcw84_36
+use rules.wa.rcw84_38
+
+document RCW 84.37
+
+types Claimant: party, Year: number, Amount: USD, Years: number, Share: number
+
+# ---- what the claimant states (in addition to shared RCW 84.36 and 84.38 facts)
+
+fact li_defer_ownership_years(Claimant, Year) = Years
+    "calendar year count of claimant's ownership of the residence (must exceed 5; deferral barred in first 5 years)"
+    cites 84.37.030(4)
+    asks "In which calendar year of owning the residence is {Claimant} in {Year} (must be 6 or higher)?"
+    attested by Claimant
+fact li_defer_annual_statement_total(Claimant, Year) = Amount
+    "total annual special assessments and real property taxes listed on the annual tax statement"
+    cites 84.37.030
+    cites 84.37.030(3)
+    asks "What is the total of real property taxes and special assessments on {Claimant}'s {Year} annual tax statement?"
+    attested by Claimant
+fact li_defer_first_half_paid(Claimant, Year) = Amount
+    "amount of the annual tax statement already paid by the claimant (must be at least one-half)"
+    cites 84.37.030(3)
+    asks "How much of the {Year} annual property tax statement has {Claimant} already paid?"
+    attested by Claimant
+fact li_defer_prior_lien(Claimant, Year) = Amount
+    "cumulative chapter 84.37 RCW deferred taxes, special assessments, and accrued interest already constituting a state lien"
+    cites 84.37.030(6)
+    cites 84.37.070
+    asks "What is the existing cumulative chapter 84.37 RCW deferred lien on {Claimant}'s residence entering {Year}?" or "$0"
+    attested by Claimant
+    otherwise $0
+fact li_defer_also_deferring_84_38(Claimant, Year)
+    "claimant is also deferring property taxes under chapter 84.38 RCW in the same tax year"
+    cites 84.37.030(7)
+    asks "Is {Claimant} also deferring property taxes under chapter 84.38 RCW in {Year}?" or "No"
+    attested by Claimant
+    otherwise no
+fact li_defer_fed_short_oct_prev2(Claimant, Year) = Share
+    "federal short-term rate (26 U.S.C. Sec. 1274(d)) for October of the year two years before the deferral year"
+    cites 84.37.070
+    asks "What was the federal short-term rate for October two years before {Year}?" or "None"
+    attested by Claimant
+    otherwise absent
+fact li_defer_fed_short_jan_prev1(Claimant, Year) = Share
+    "federal short-term rate for January of the calendar year immediately preceding the deferral year"
+    cites 84.37.070
+    asks "What was the federal short-term rate for January of the year before {Year}?" or "None"
+    attested by Claimant
+    otherwise absent
+fact li_defer_fed_short_apr_prev1(Claimant, Year) = Share
+    "federal short-term rate for April of the calendar year immediately preceding the deferral year"
+    cites 84.37.070
+    asks "What was the federal short-term rate for April of the year before {Year}?" or "None"
+    attested by Claimant
+    otherwise absent
+fact li_defer_fed_short_jul_prev1(Claimant, Year) = Share
+    "federal short-term rate for July of the calendar year immediately preceding the deferral year"
+    cites 84.37.070
+    asks "What was the federal short-term rate for July of the year before {Year}?" or "None"
+    attested by Claimant
+    otherwise absent
+
+# ---- what the chapter works out
+
+term li_defer_eligible(Claimant, Year)
+    "whether the claimant satisfies all RCW 84.37.030 and 84.37.050(2) limited-income deferral qualifications"
+    cites 84.37.030
+    cites 84.37.050(2)
+term li_defer_max_cumulative_lien(Claimant, Year) = Amount otherwise $0
+    "maximum cumulative chapter 84.37 deferred lien (40 percent of residence equity; or limited to land-only equity if uninsured)"
+    cites 84.37.030(5)
+    cites 84.37.030(6)
+    cites 84.37.070
+term li_defer_remaining_capacity(Claimant, Year) = Amount otherwise $0
+    "remaining chapter 84.37 equity deferral capacity after existing cumulative deferred liens"
+    cites 84.37.030(6)
+    cites 84.37.070
+term wa_limited_income_property_tax_deferral(Claimant, Year) = Amount otherwise $0
+    "maximum Washington limited-income homeowner property tax deferral allowed under chapter 84.37 RCW"
+    cites 84.37.030
+term li_defer_interest_rate(Claimant, Year) = Share
+    "annual interest rate on chapter 84.37 deferred tax lien (rounded 4-month average federal short-term rate plus 2 percentage points)"
+    cites 84.37.070
+term li_defer_first_year_interest(Claimant, Year) = Amount otherwise $0
+    "first-year interest accruing on the newly deferred chapter 84.37 amount at the statutory rate"
+    cites 84.37.070
+
+# ---- eligibility (RCW 84.37.030, 84.37.050(2), 84.37.901)
+
+rule 84.37.030-eligible "claimant meets residency, $57,000 income cap, first-half payment, >5-year ownership, ownership/residency, and non-84.38 rules"
+    cites 84.37.030(1) "The special assessments or property taxes must be imposed upon a residence that was occupied by the claimant as a principal place of residence as of January 1st of the year in which the assessments and taxes are due"
+    cites 84.37.030(2) "The claimant must have combined disposable income, as defined in RCW 84.36.383, of fifty-seven thousand dollars or less in the calendar year preceding the filing of the declaration;"
+    cites 84.37.030(3) "The claimant must have paid one-half of the total amount of special assessments and property taxes listed on the annual tax statement for the year in which the deferral claim is made;"
+    cites 84.37.030(4) "A deferral is not allowed for special assessments, property taxes, or both, levied for collection in the first five calendar years in which the person owns the residence;"
+    cites 84.37.030(7) "The claimant may not defer taxes under both this chapter and chapter 84.38 RCW in the same tax year."
+    cites 84.37.050(2) "The provisions of RCW 84.38.070 apply to claimants ceasing to reside permanently on the property"
+    cites 84.37.901 "This act applies to taxes due and payable after April 30, 2008, and thereafter."
+    li_defer_eligible(C, Y)
+    when
+        Y >= 2008
+        prop_ex_owns_residence(C, Y)
+        prop_ex_principal_residence(C, Y)
+        li_defer_ownership_years(C, Y) = OwnYrs
+        OwnYrs > 5
+        not defer_disqualified_ownership(C, Y) = _
+        not defer_ceased_residing_before_dec15(C, Y)
+        not li_defer_also_deferring_84_38(C, Y)
+        wa_combined_disposable_income(C, Y) = Cdi
+        Cdi <= $57,000
+        li_defer_annual_statement_total(C, Y) = TotalTax
+        TotalTax > $0
+        li_defer_first_half_paid(C, Y) = Paid
+        Paid * 2 >= TotalTax
+
+# ---- 40 percent equity ceiling, deferral amount, and statutory interest (RCW 84.37.030(5)-(6), 84.37.070)
+
+rule 84.37.030(6)-cap-insured "with fire and casualty insurance, cumulative chapter 84.37 lien may reach 40 percent of residence equity"
+    cites 84.37.030(6) "The total amount deferred by a claimant under this chapter must not exceed forty percent of the amount of the claimant's equity value in the claimant's residence; and"
+    cites 84.37.070 "This lien may accumulate up to forty percent of the amount of the claimant's equity value in the property"
+    li_defer_max_cumulative_lien(C, Y) = cents(Eq * 40%)
+    when
+        defer_has_fire_insurance(C, Y)
+        defer_equity_value(C, Y) = Eq
+
+rule 84.37.030(5)-cap-uninsured "without fire and casualty insurance, limited to lesser of 40 percent of residence equity and 100 percent of land-only equity"
+    cites 84.37.030(5) "must also meet the conditions of RCW 84.38.030 (4) and (5);"
+    cites 84.37.030(6) "must not exceed forty percent of the amount of the claimant's equity value in the claimant's residence; and"
+    li_defer_max_cumulative_lien(C, Y) = min(cents(Eq * 40%), max($0, LandFmv - max($0, Liens)))
+    when
+        not defer_has_fire_insurance(C, Y)
+        defer_equity_value(C, Y) = Eq
+        defer_land_only_fmv(C, Y) = LandFmv
+        defer_existing_liens(C, Y) = Liens
+
+rule 84.37.070-remaining-capacity "remaining chapter 84.37 equity deferral capacity after prior cumulative lien"
+    cites 84.37.070 "This lien may accumulate up to forty percent of the amount of the claimant's equity value in the property"
+    li_defer_remaining_capacity(C, Y) = max($0, MaxLien - max($0, PriorLien))
+    when
+        li_defer_max_cumulative_lien(C, Y) = MaxLien
+        li_defer_prior_lien(C, Y) = PriorLien
+
+rule 84.37.030-deferral "defer up to 50 percent of annual tax statement, capped at remaining 40 percent equity capacity"
+    cites 84.37.030 "A claimant may defer payment of fifty percent of special assessments or real property taxes, or both, listed on the annual tax statement in any year in which all of the following conditions are met:"
+    wa_limited_income_property_tax_deferral(C, Y) = min(cents(TotalTax * 50%), Cap)
+    when
+        li_defer_eligible(C, Y)
+        li_defer_annual_statement_total(C, Y) = TotalTax
+        li_defer_remaining_capacity(C, Y) = Cap
+
+rule 84.37.070-interest-rate "annual lien interest rate: 4-month average federal short-term rate rounded to nearest whole percentage point, plus 2 percentage points"
+    cites 84.37.070 "the rate of interest must be an average of the federal short-term rate as defined in 26 U.S.C. Sec. 1274(d) plus two percentage points. The rate set for each new year is computed by taking an arithmetical average to the nearest percentage point of the federal short-term rate, compounded annually. That average must be calculated using the rates from four months: January, April, and July of the calendar year immediately preceding the new year, and October of the previous preceding year."
+    li_defer_interest_rate(C, Y) = nearest((ROct + RJan + RApr + RJul) / 4, 1%) + 2%
+    when
+        li_defer_fed_short_oct_prev2(C, Y) = ROct
+        li_defer_fed_short_jan_prev1(C, Y) = RJan
+        li_defer_fed_short_apr_prev1(C, Y) = RApr
+        li_defer_fed_short_jul_prev1(C, Y) = RJul
+
+rule 84.37.070-interest-amount "first-year interest accruing on the newly deferred chapter 84.37 tax amount"
+    cites 84.37.070 "The interest is calculated from the time it could have been paid before delinquency until such obligation is paid"
+    li_defer_first_year_interest(C, Y) = cents(Def * Rate)
+    when
+        wa_limited_income_property_tax_deferral(C, Y) = Def
+        Def > $0
+        li_defer_interest_rate(C, Y) = Rate

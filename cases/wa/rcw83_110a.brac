@@ -1,0 +1,51 @@
+case rcw83_110a "Chapter 83.110A RCW: Washington Uniform Estate Tax Apportionment Act"
+# Hand-worked cases from chapter 83.110A RCW (2026 edition).
+
+use rules.wa.rcw83_110a
+
+# ---- Ratable apportionment with marital deduction and exonerated specific tangible gift
+# $300k tax; child_a $2M net ($2.2M - $200k mortgage), child_b $1M -> $200k / $100k; spouse & friend $0
+
+event ea_death_date(est1) = 2026-06-01 on 2026-07-01 attested by est1
+event ea_total_estate_tax(est1) = $300,000 on 2026-07-01 attested by est1
+event ea_interest_kind(est1, spouse) = marital_or_charitable on 2026-07-01 attested by est1
+event ea_interest_fmv(est1, spouse) = $1,000,000 on 2026-07-01 attested by est1
+event ea_interest_kind(est1, child_a) = general on 2026-07-01 attested by est1
+event ea_interest_fmv(est1, child_a) = $2,200,000 on 2026-07-01 attested by est1
+event ea_interest_secured_debt(est1, child_a) = $200,000 on 2026-07-01 attested by est1
+event ea_interest_kind(est1, child_b) = general on 2026-07-01 attested by est1
+event ea_interest_fmv(est1, child_b) = $1,000,000 on 2026-07-01 attested by est1
+event ea_interest_kind(est1, friend) = tangible_personal_specific on 2026-07-01 attested by est1
+event ea_interest_fmv(est1, friend) = $80,000 on 2026-07-01 attested by est1
+expect wa_estate_tax_apportioned(est1, spouse) = $0
+expect wa_estate_tax_apportioned(est1, child_a) = $200,000
+expect wa_estate_tax_apportioned(est1, child_b) = $100,000
+expect wa_estate_tax_apportioned(est1, friend) = $0
+
+# ---- IRC section 2044 (QTIP) incremental apportionment (RCW 83.110A.030(3))
+# Total tax $500k, without 2044 $200k -> $300k incremental to qtip_rem, $200k balance to residuary
+
+event ea_death_date(est_qtip) = 2026-07-15 on 2026-08-01 attested by est_qtip
+event ea_total_estate_tax(est_qtip) = $500,000 on 2026-08-01 attested by est_qtip
+event ea_tax_without_2044(est_qtip) = $200,000 on 2026-08-01 attested by est_qtip
+event ea_interest_kind(est_qtip, qtip_rem) = qtip_2044 on 2026-08-01 attested by est_qtip
+event ea_interest_fmv(est_qtip, qtip_rem) = $2,000,000 on 2026-08-01 attested by est_qtip
+event ea_interest_kind(est_qtip, residuary) = general on 2026-08-01 attested by est_qtip
+event ea_interest_fmv(est_qtip, residuary) = $2,000,000 on 2026-08-01 attested by est_qtip
+expect ea_2044_incremental_tax(est_qtip) = $300,000
+expect wa_estate_tax_apportioned(est_qtip, qtip_rem) = $300,000
+expect wa_estate_tax_apportioned(est_qtip, residuary) = $200,000
+
+# ---- Insulated property advancement (RCW 83.110A.050)
+# $100k tax split $50k insulated / $50k uninsulated -> uninsulated advances $50k (pays $100k); adv fraction 0.1
+
+event ea_death_date(est_ins) = 2026-08-01 on 2026-08-15 attested by est_ins
+event ea_total_estate_tax(est_ins) = $100,000 on 2026-08-15 attested by est_ins
+event ea_interest_kind(est_ins, ins_trust) = insulated on 2026-08-15 attested by est_ins
+event ea_interest_fmv(est_ins, ins_trust) = $500,000 on 2026-08-15 attested by est_ins
+event ea_interest_kind(est_ins, unins_heir) = general on 2026-08-15 attested by est_ins
+event ea_interest_fmv(est_ins, unins_heir) = $500,000 on 2026-08-15 attested by est_ins
+expect ea_advanced_tax_total(est_ins) = $50,000
+expect ea_advanced_fraction(est_ins) = 0.1
+expect wa_estate_tax_apportioned(est_ins, ins_trust) = $0
+expect wa_estate_tax_apportioned(est_ins, unins_heir) = $100,000
