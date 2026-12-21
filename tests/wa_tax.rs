@@ -1516,3 +1516,108 @@ event vet_widow_qualifying_cause(clara, 2028) = va_100_pct_10_years on 2028-03-0
     assert!(lines.iter().any(|l| l.contains("assuming wa_residence_taxable_regular_value(clara, 2028) = $100,000.00")), "{:#?}", lines);
 }
 
+#[test]
+fn wa_fuel_tax_border_fuel_and_mvet() {
+    let mut m = eval(r#"
+ledger test "WA fuel tax (ch. 82.38), border area fuel tax (ch. 82.47), and MVET (ch. 82.44)"
+use rules.wa.rcw82_38
+use rules.wa.rcw82_44
+use rules.wa.rcw82_47
+
+# Fuel tax: FY 2028 (Oct 2028) special fuel with recursive 2% indexing under (12) and (13): $0.649/gal
+event fuel_date(diesel) = 2028-10-01 on 2028-10-01 attested by diesel
+event fuel_kind(diesel) = special_fuel on 2028-10-01 attested by diesel
+event fuel_gallons(diesel) = 10,000 on 2028-10-01 attested by diesel
+event fuel_previously_taxed_gallons(diesel) = 2,000 on 2028-10-01 attested by diesel
+
+# CNG vehicle annual license fee in lieu of special fuel tax (RCW 82.38.075)
+event fuel_ng_reg_year(cng) = 2027 on 2027-01-15 attested by cng
+event fuel_ng_gvw(cng) = 15,000 on 2027-01-15 attested by cng
+
+# Border area fuel tax (Blaine, 15% PCE IPD growth -> $0.023 cap)
+event border_fuel_jurisdiction_kind(blaine) = city_or_town on 2026-06-01 attested by blaine
+event border_fuel_miles_to_crossing(blaine) = 1 on 2026-06-01 attested by blaine
+event border_fuel_ballot_year(blaine) = 2026 on 2026-06-01 attested by blaine
+event border_fuel_pce_ipd_change(blaine) = 15% on 2026-06-01 attested by blaine
+event border_fuel_approved_rate(blaine) = $0.025 on 2026-06-01 attested by blaine
+event border_fuel_gallons(blaine) = 50,000 on 2026-06-01 attested by blaine
+
+# MVET: $40k car, year 3 (72%), $4,480 disability mods, 1.1% local rate -> $220
+event mvet_vehicle_kind(sedan) = passenger_or_other on 2026-05-01 attested by sedan
+event mvet_base_msrp(sedan) = $40,000 on 2026-05-01 attested by sedan
+event mvet_year_of_service(sedan) = 3 on 2026-05-01 attested by sedan
+event mvet_disability_mod_value(sedan) = $4,480 on 2026-05-01 attested by sedan
+event mvet_local_rate(sedan) = 1.1% on 2026-05-01 attested by sedan
+"#);
+    assert_eq!(value(&mut m, "fuel_rate_per_gallon", &[s("special_fuel"), bracton::values::Value::Date(date(2028, 10, 1))]), Holds::Value(usd("0.649")));
+    assert_eq!(value(&mut m, "wa_fuel_tax", &[s("diesel")]), Holds::Value(usd("5192")));
+    assert_eq!(value(&mut m, "wa_natural_gas_propane_license_fee", &[s("cng")]), Holds::Value(usd("401.65")));
+    assert_eq!(value(&mut m, "wa_border_area_fuel_tax", &[s("blaine")]), Holds::Value(usd("1150")));
+    assert_eq!(value(&mut m, "wa_motor_vehicle_excise_tax", &[s("sedan")]), Holds::Value(usd("220")));
+    checked_proof(&mut m, "wa_fuel_tax", &[s("diesel")]);
+    checked_proof(&mut m, "wa_natural_gas_propane_license_fee", &[s("cng")]);
+    checked_proof(&mut m, "wa_border_area_fuel_tax", &[s("blaine")]);
+    checked_proof(&mut m, "wa_motor_vehicle_excise_tax", &[s("sedan")]);
+}
+
+#[test]
+fn wa_main_street_estate_apportionment_historic_and_limited_income_deferral() {
+    let mut m = eval(r#"
+ledger test "WA Main Street (ch. 82.73), estate apportionment (ch. 83.110A), historic (ch. 84.26), and limited-income deferral (ch. 84.37)"
+use rules.wa.rcw82_73
+use rules.wa.rcw83_110a
+use rules.wa.rcw84_26
+use rules.wa.rcw84_37
+
+# Main Street credit: 75% of $100k = $75k
+event ms_recipient(cafe, 2026) = program on 2026-02-01 attested by cafe
+event ms_contribution_year(cafe, 2026) = 2025 on 2026-02-01 attested by cafe
+event ms_approved_contribution(cafe, 2026) = $100,000 on 2026-02-01 attested by cafe
+event ms_actual_contribution(cafe, 2026) = $100,000 on 2026-02-01 attested by cafe
+event ms_city_population_at_designation(cafe, 2026) = 45,000 on 2026-02-01 attested by cafe
+event ms_bo_and_put_tax_due(cafe, 2026) = $90,000 on 2026-02-01 attested by cafe
+
+# Estate tax apportionment: IRC 2044 QTIP incremental split
+event ea_death_date(est) = 2026-07-15 on 2026-08-01 attested by est
+event ea_total_estate_tax(est) = $500,000 on 2026-08-01 attested by est
+event ea_tax_without_2044(est) = $200,000 on 2026-08-01 attested by est
+event ea_interest_kind(est, qtip) = qtip_2044 on 2026-08-01 attested by est
+event ea_interest_fmv(est, qtip) = $2,000,000 on 2026-08-01 attested by est
+event ea_interest_kind(est, heir) = general on 2026-08-01 attested by est
+event ea_interest_fmv(est, heir) = $2,000,000 on 2026-08-01 attested by est
+
+# Historic property special valuation + disqualification recapture
+event hist_register_kind(hotel) = national_register on 2025-09-01 attested by hotel
+event hist_application_year(hotel) = 2025 on 2025-09-01 attested by hotel
+event hist_pre_rehab_improvement_value(hotel) = $800,000 on 2025-09-01 attested by hotel
+event hist_rehab_cost(hotel) = $300,000 on 2025-09-01 attested by hotel
+event hist_assessed_value(hotel, 2026) = $1,200,000 on 2026-01-15 attested by hotel
+event hist_levy_rate_per_1000(hotel, 2026) = 10 on 2026-01-15 attested by hotel
+
+# Limited-income property tax deferral (ch. 84.37)
+event prop_ex_owns_residence(maya, 2026) on 2026-06-01 attested by maya
+event prop_ex_months_occupied(maya, 2026) = 12 on 2026-06-01 attested by maya
+event prop_ex_federal_agi(maya, 2026) = $48,000 on 2026-06-01 attested by maya
+event prop_ex_current_assessed_value(maya, 2026) = $400,000 on 2026-06-01 attested by maya
+event defer_existing_liens(maya, 2026) = $100,000 on 2026-06-01 attested by maya
+event li_defer_ownership_years(maya, 2026) = 8 on 2026-06-01 attested by maya
+event li_defer_annual_statement_total(maya, 2026) = $5,000 on 2026-06-01 attested by maya
+event li_defer_first_half_paid(maya, 2026) = $2,500 on 2026-06-01 attested by maya
+event li_defer_fed_short_oct_prev2(maya, 2026) = 4.2% on 2026-06-01 attested by maya
+event li_defer_fed_short_jan_prev1(maya, 2026) = 4.4% on 2026-06-01 attested by maya
+event li_defer_fed_short_apr_prev1(maya, 2026) = 4.6% on 2026-06-01 attested by maya
+event li_defer_fed_short_jul_prev1(maya, 2026) = 4.4% on 2026-06-01 attested by maya
+"#);
+    assert_eq!(value(&mut m, "wa_main_street_credit", &[s("cafe"), int(2026)]), Holds::Value(usd("75000")));
+    assert_eq!(value(&mut m, "wa_estate_tax_apportioned", &[s("est"), s("qtip")]), Holds::Value(usd("300000")));
+    assert_eq!(value(&mut m, "wa_estate_tax_apportioned", &[s("est"), s("heir")]), Holds::Value(usd("200000")));
+    assert_eq!(value(&mut m, "wa_historic_special_valuation", &[s("hotel"), int(2026)]), Holds::Value(usd("900000")));
+    assert_eq!(value(&mut m, "wa_historic_annual_tax_savings", &[s("hotel"), int(2026)]), Holds::Value(usd("3000")));
+    assert_eq!(value(&mut m, "wa_limited_income_property_tax_deferral", &[s("maya"), int(2026)]), Holds::Value(usd("2500")));
+    assert_eq!(value(&mut m, "li_defer_first_year_interest", &[s("maya"), int(2026)]), Holds::Value(usd("150")));
+    checked_proof(&mut m, "wa_main_street_credit", &[s("cafe"), int(2026)]);
+    checked_proof(&mut m, "wa_estate_tax_apportioned", &[s("est"), s("qtip")]);
+    checked_proof(&mut m, "wa_historic_special_valuation", &[s("hotel"), int(2026)]);
+    checked_proof(&mut m, "wa_limited_income_property_tax_deferral", &[s("maya"), int(2026)]);
+    checked_proof(&mut m, "li_defer_first_year_interest", &[s("maya"), int(2026)]);
+}

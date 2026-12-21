@@ -1,0 +1,56 @@
+case rcw82_73 "Chapter 82.73 RCW: Washington Main Street Program tax incentives"
+# Hand-worked cases from chapter 82.73 RCW (2026 edition).
+
+use rules.wa.rcw82_73
+
+# ---- Designated Main Street program in city of 45,000: 75% of $100k = $75k claimed in 2026
+
+event ms_recipient(cafe, 2026) = program on 2026-02-01 attested by cafe
+event ms_contribution_year(cafe, 2026) = 2025 on 2026-02-01 attested by cafe
+event ms_approved_contribution(cafe, 2026) = $100,000 on 2026-02-01 attested by cafe
+event ms_actual_contribution(cafe, 2026) = $100,000 on 2026-02-01 attested by cafe
+event ms_city_population_at_designation(cafe, 2026) = 45,000 on 2026-02-01 attested by cafe
+event ms_bo_and_put_tax_due(cafe, 2026) = $90,000 on 2026-02-01 attested by cafe
+expect ms_approved_credit(cafe, 2026) = $75,000
+expect wa_main_street_credit(cafe, 2026) = $75,000
+
+# ---- Main Street Trust Fund (2021+ 50% + 25% = 75%), nonrefundable cap at $120k tax due
+
+event ms_recipient(bank, 2026) = trust_fund on 2026-02-01 attested by bank
+event ms_contribution_year(bank, 2026) = 2025 on 2026-02-01 attested by bank
+event ms_approved_contribution(bank, 2026) = $200,000 on 2026-02-01 attested by bank
+event ms_actual_contribution(bank, 2026) = $200,000 on 2026-02-01 attested by bank
+event ms_bo_and_put_tax_due(bank, 2026) = $120,000 on 2026-02-01 attested by bank
+expect ms_approved_credit(bank, 2026) = $150,000
+expect wa_main_street_credit(bank, 2026) = $120,000
+
+# ---- Program cap ($160k standard vs $250k Oct-Dec remaining window)
+
+event ms_recipient(donor_q4, 2026) = program on 2026-02-01 attested by donor_q4
+event ms_contribution_year(donor_q4, 2026) = 2025 on 2026-02-01 attested by donor_q4
+event ms_approved_contribution(donor_q4, 2026) = $200,000 on 2026-02-01 attested by donor_q4
+event ms_actual_contribution(donor_q4, 2026) = $200,000 on 2026-02-01 attested by donor_q4
+event ms_city_population_at_designation(donor_q4, 2026) = 30,000 on 2026-02-01 attested by donor_q4
+event ms_program_prior_credits(donor_q4, 2026) = $150,000 on 2026-02-01 attested by donor_q4
+event ms_oct_dec_remaining_window(donor_q4, 2026) on 2026-02-01 attested by donor_q4
+event ms_bo_and_put_tax_due(donor_q4, 2026) = $200,000 on 2026-02-01 attested by donor_q4
+expect ms_approved_credit(donor_q4, 2026) = $100,000
+expect wa_main_street_credit(donor_q4, 2026) = $100,000
+
+# ---- City >= 190,000 population ineligible -> $0; untimely contribution forfeited -> $0
+
+event ms_recipient(big_city, 2026) = program on 2026-02-01 attested by big_city
+event ms_contribution_year(big_city, 2026) = 2025 on 2026-02-01 attested by big_city
+event ms_approved_contribution(big_city, 2026) = $50,000 on 2026-02-01 attested by big_city
+event ms_actual_contribution(big_city, 2026) = $50,000 on 2026-02-01 attested by big_city
+event ms_city_population_at_designation(big_city, 2026) = 190,000 on 2026-02-01 attested by big_city
+event ms_bo_and_put_tax_due(big_city, 2026) = $50,000 on 2026-02-01 attested by big_city
+expect wa_main_street_credit(big_city, 2026) = $0
+
+event ms_recipient(late_co, 2026) = program on 2026-02-01 attested by late_co
+event ms_contribution_year(late_co, 2026) = 2025 on 2026-02-01 attested by late_co
+event ms_approved_contribution(late_co, 2026) = $50,000 on 2026-02-01 attested by late_co
+event ms_actual_contribution(late_co, 2026) = $50,000 on 2026-02-01 attested by late_co
+event ms_sent_timely(late_co, 2026) = no on 2026-02-01 attested by late_co
+event ms_bo_and_put_tax_due(late_co, 2026) = $50,000 on 2026-02-01 attested by late_co
+expect wa_main_street_credit(late_co, 2026) = $0

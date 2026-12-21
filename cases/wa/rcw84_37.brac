@@ -1,0 +1,62 @@
+case rcw84_37 "Chapter 84.37 RCW: Washington limited-income homeowner property tax deferral"
+# Hand-worked cases from chapter 84.37 RCW (2026 edition).
+
+use rules.wa.rcw84_37
+
+# ---- Qualified homeowner (8 years owned, CDI $48,000 <= $57,000, first half $2,500 paid of $5,000)
+# $400k home - $100k mortgage = $300k equity -> 40% max lien = $120k; defers $2,500
+# 4-month Fed short-term avg (4.2%, 4.4%, 4.6%, 4.4%) = 4.4% -> nearest 1% = 4% + 2% = 6% -> $150 interest
+
+event prop_ex_owns_residence(maya, 2026) on 2026-06-01 attested by maya
+event prop_ex_months_occupied(maya, 2026) = 12 on 2026-06-01 attested by maya
+event prop_ex_federal_agi(maya, 2026) = $48,000 on 2026-06-01 attested by maya
+event prop_ex_current_assessed_value(maya, 2026) = $400,000 on 2026-06-01 attested by maya
+event defer_existing_liens(maya, 2026) = $100,000 on 2026-06-01 attested by maya
+event li_defer_ownership_years(maya, 2026) = 8 on 2026-06-01 attested by maya
+event li_defer_annual_statement_total(maya, 2026) = $5,000 on 2026-06-01 attested by maya
+event li_defer_first_half_paid(maya, 2026) = $2,500 on 2026-06-01 attested by maya
+event li_defer_fed_short_oct_prev2(maya, 2026) = 4.2% on 2026-06-01 attested by maya
+event li_defer_fed_short_jan_prev1(maya, 2026) = 4.4% on 2026-06-01 attested by maya
+event li_defer_fed_short_apr_prev1(maya, 2026) = 4.6% on 2026-06-01 attested by maya
+event li_defer_fed_short_jul_prev1(maya, 2026) = 4.4% on 2026-06-01 attested by maya
+expect li_defer_max_cumulative_lien(maya, 2026) = $120,000
+expect wa_limited_income_property_tax_deferral(maya, 2026) = $2,500
+expect li_defer_interest_rate(maya, 2026) = 6%
+expect li_defer_first_year_interest(maya, 2026) = $150
+
+# ---- 40% equity cap binding: $50k equity -> $20k max lien, $19k prior lien -> $1,000 remaining
+
+event prop_ex_owns_residence(liam, 2026) on 2026-06-01 attested by liam
+event prop_ex_months_occupied(liam, 2026) = 12 on 2026-06-01 attested by liam
+event prop_ex_federal_agi(liam, 2026) = $40,000 on 2026-06-01 attested by liam
+event prop_ex_current_assessed_value(liam, 2026) = $300,000 on 2026-06-01 attested by liam
+event defer_existing_liens(liam, 2026) = $250,000 on 2026-06-01 attested by liam
+event li_defer_prior_lien(liam, 2026) = $19,000 on 2026-06-01 attested by liam
+event li_defer_ownership_years(liam, 2026) = 10 on 2026-06-01 attested by liam
+event li_defer_annual_statement_total(liam, 2026) = $5,000 on 2026-06-01 attested by liam
+event li_defer_first_half_paid(liam, 2026) = $2,500 on 2026-06-01 attested by liam
+expect li_defer_remaining_capacity(liam, 2026) = $1,000
+expect wa_limited_income_property_tax_deferral(liam, 2026) = $1,000
+
+# ---- First 5 calendar years of ownership barred (RCW 84.37.030(4)) -> $0
+
+event prop_ex_owns_residence(noah, 2026) on 2026-06-01 attested by noah
+event prop_ex_months_occupied(noah, 2026) = 12 on 2026-06-01 attested by noah
+event prop_ex_federal_agi(noah, 2026) = $35,000 on 2026-06-01 attested by noah
+event prop_ex_current_assessed_value(noah, 2026) = $350,000 on 2026-06-01 attested by noah
+event li_defer_ownership_years(noah, 2026) = 5 on 2026-06-01 attested by noah
+event li_defer_annual_statement_total(noah, 2026) = $4,000 on 2026-06-01 attested by noah
+event li_defer_first_half_paid(noah, 2026) = $2,000 on 2026-06-01 attested by noah
+expect wa_limited_income_property_tax_deferral(noah, 2026) = $0
+
+# ---- Cannot defer under both ch. 84.37 and ch. 84.38 in the same year (RCW 84.37.030(7)) -> $0
+
+event prop_ex_owns_residence(olga, 2026) on 2026-06-01 attested by olga
+event prop_ex_months_occupied(olga, 2026) = 12 on 2026-06-01 attested by olga
+event prop_ex_federal_agi(olga, 2026) = $40,000 on 2026-06-01 attested by olga
+event prop_ex_current_assessed_value(olga, 2026) = $350,000 on 2026-06-01 attested by olga
+event li_defer_ownership_years(olga, 2026) = 12 on 2026-06-01 attested by olga
+event li_defer_annual_statement_total(olga, 2026) = $4,000 on 2026-06-01 attested by olga
+event li_defer_first_half_paid(olga, 2026) = $2,000 on 2026-06-01 attested by olga
+event li_defer_also_deferring_84_38(olga, 2026) on 2026-06-01 attested by olga
+expect wa_limited_income_property_tax_deferral(olga, 2026) = $0

@@ -1,0 +1,39 @@
+case rcw82_47 "Chapter 82.47 RCW: Washington border area fuel tax"
+# Hand-worked cases from chapter 82.47 RCW (2026 edition).
+
+use rules.wa.rcw82_47
+
+# ---- Border city within 10 miles (Blaine), 2026 ballot with 15% PCE IPD growth from 2022 -> $0.023 max
+# 50,000 gal @ $0.023 = $1,150 tax; less $50 refunds & $100 admin = $1,000 net proceeds
+
+event border_fuel_jurisdiction_kind(blaine) = city_or_town on 2026-06-01 attested by blaine
+event border_fuel_miles_to_crossing(blaine) = 1 on 2026-06-01 attested by blaine
+event border_fuel_ballot_year(blaine) = 2026 on 2026-06-01 attested by blaine
+event border_fuel_pce_ipd_change(blaine) = 15% on 2026-06-01 attested by blaine
+event border_fuel_approved_rate(blaine) = $0.025 on 2026-06-01 attested by blaine
+event border_fuel_gallons(blaine) = 50,000 on 2026-06-01 attested by blaine
+event border_fuel_refunds(blaine) = $50 on 2026-06-01 attested by blaine
+event border_fuel_admin_expenses(blaine) = $100 on 2026-06-01 attested by blaine
+expect border_fuel_max_rate(blaine) = $0.023
+expect border_fuel_effective_rate(blaine) = $0.023
+expect wa_border_area_fuel_tax(blaine) = $1,150
+expect border_fuel_net_proceeds(blaine) = $1,000
+expect border_fuel_permitted_use(blaine) = street_maintenance_and_construction
+
+# ---- Disconnected exclave border TBD (Point Roberts, 2024 c. 275): broader transportation improvements
+
+event border_fuel_jurisdiction_kind(pt_roberts) = border_tbd on 2026-06-01 attested by pt_roberts
+event border_fuel_ballot_year(pt_roberts) = 2022 on 2026-06-01 attested by pt_roberts
+event border_fuel_approved_rate(pt_roberts) = $0.02 on 2026-06-01 attested by pt_roberts
+event border_fuel_gallons(pt_roberts) = 10,000 on 2026-06-01 attested by pt_roberts
+event border_fuel_disconnected_continental_us(pt_roberts) on 2026-06-01 attested by pt_roberts
+expect wa_border_area_fuel_tax(pt_roberts) = $200
+expect border_fuel_permitted_use(pt_roberts) = transportation_improvements
+
+# ---- City more than 10 miles from international border crossing: ineligible -> $0
+
+event border_fuel_jurisdiction_kind(far_city) = city_or_town on 2026-06-01 attested by far_city
+event border_fuel_miles_to_crossing(far_city) = 22 on 2026-06-01 attested by far_city
+event border_fuel_approved_rate(far_city) = $0.02 on 2026-06-01 attested by far_city
+event border_fuel_gallons(far_city) = 10,000 on 2026-06-01 attested by far_city
+expect wa_border_area_fuel_tax(far_city) = $0

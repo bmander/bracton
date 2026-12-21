@@ -1,0 +1,458 @@
+public rcw83_110a "Washington uniform estate tax apportionment act: chapter 83.110A RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 83.110A RCW, the Washington Uniform Estate Tax Apportionment Act of 2005, as printed in
+# the 2026 Revised Code of Washington (Title 83, pages 1428 to 1434), incorporating Laws of 2012,
+# chapter 97, section 1.
+#
+# Parameterization: Estate is a decedent's estate (for death on or after January 1, 2006) whose
+# federal or Washington estate tax is apportioned among Beneficiaries holding interests in the
+# gross estate.
+#
+# What is decided:
+#   - effective date and capacity exception (83.110A.904(1)-(2)): applies to decedents dying on or
+#     after January 1, 2006, unless the decedent continuously lacked testamentary capacity from
+#     January 1, 2006 until death (prior-law apportionment marked unencoded);
+#   - net interest value (83.110A.010(7)): fair market value as finally determined for estate tax
+#     minus outstanding debt secured by the interest (without reduction for taxes or special
+#     valuation adjustments);
+#   - specific gift statutory exonerations (83.110A.020(2)(e)-(g)):
+#     * specific gifts of tangible personal property (RCW 11.12.260) exonerated up to the RCW
+#       11.62.010(2)(c) small-estate affidavit ceiling (default $100,000);
+#     * specific pecuniary gifts exonerated up to one-half of that ceiling (default $50,000);
+#     * proportional proration of exoneration when aggregate gifts of either class exceed its ceiling;
+#   - apportionable estate and ratable statutory apportionment (83.110A.010(1), 83.110A.030(1)):
+#     * excludes marital, charitable, and exempt interests, plus exonerated specific gift values;
+#     * apportions non-2044 estate tax ratably by each beneficiary's apportionable interest;
+#   - direct-skip generation-skipping transfer (GST) tax at death (83.110A.030(2)): charged
+#     directly to the transferee;
+#   - IRC section 2044 (QTIP) incremental apportionment (83.110A.030(3)): the incremental estate
+#     tax caused by inclusion of section 2044 property (total tax minus tax without 2044 property)
+#     is apportioned ratably among holders of section 2044 interests, with the balance apportioned
+#     ratably among all other apportionable interests;
+#   - insulated property advancement and recovery fraction (83.110A.050(1)(a)-(b), (3), (6)):
+#     tax attributable to insulated property is advanced ratably by uninsulated holders; advanced
+#     fraction equals advanced tax divided by total insulated property value;
+#   - special elective benefit reduction allocation (83.110A.060(2)): aggregate tax reduction from
+#     special valuation, deduction, or exclusion elections is allocated proportionally among
+#     holders of specified property, with any excess reducing other apportionable holders ratably;
+#   - fiduciary collection ceiling (83.110A.080(4)): total tax collected from any person may not
+#     exceed the net value of that person's interest.
+#
+# Not encoded: bespoke apportionment clauses in wills and revocable trusts (83.110A.020(1)),
+# charitable remainder trust sequencing (83.110A.020(2)(d)), credit/deferral interest tracing
+# (83.110A.040), court equitable reallocation of interest/penalties or insulated tax
+# (83.110A.030(5), 83.110A.050(4)), and chapter 11.96A RCW TEDRA enforcement proceedings
+# (83.110A.070-100).
+
+document RCW 83.110A
+
+types Estate: party, Beneficiary: party, Day: date, Amount: USD, Share: number,
+    ApportionInterestKind: one of (
+        :general "general apportionable interest in the gross estate" cites 83.110A.030(1),
+        :marital_or_charitable "interest qualifying for a marital or charitable deduction or otherwise exempt" cites 83.110A.010(1)(b),
+        :tangible_personal_specific "specific gift of tangible personal property under RCW 11.12.260" cites 83.110A.020(2)(e),
+        :pecuniary_specific "specific pecuniary gift under a will or revocable trust" cites 83.110A.020(2)(f),
+        :qtip_2044 "interest included in the gross estate under IRC section 2044 (QTIP)" cites 83.110A.030(3),
+        :insulated "time-limited apportionable interest unavailable for payment of estate tax (insulated property)" cites 83.110A.050(1)(c)
+    )
+
+# ---- what the estate or fiduciary states
+
+fact ea_death_date(Estate) = Day
+    "date of the decedent's death (act applies on or after January 1, 2006)"
+    cites 83.110A.904(1)
+    asks "What was the decedent's date of death for {Estate}?"
+    attested by Estate
+fact ea_lacked_capacity_since_2006(Estate)
+    "decedent continuously lacked testamentary capacity from January 1, 2006 until death"
+    cites 83.110A.904(2)
+    asks "Did the decedent of {Estate} continuously lack testamentary capacity from January 1, 2006 until death?" or "No"
+    attested by Estate
+    otherwise no
+fact ea_total_estate_tax(Estate) = Amount
+    "total estate tax (federal, Washington, or foreign) to be apportioned across beneficiaries"
+    cites 83.110A.010(2)
+    asks "What is the total estate tax to be apportioned for {Estate}?"
+    attested by Estate
+fact ea_tax_without_2044(Estate) = Amount
+    "estate tax the estate would owe if IRC section 2044 (QTIP) property were not included in the gross estate"
+    cites 83.110A.030(3)
+    asks "If {Estate} includes IRC section 2044 property, what would the estate tax be without it?" or "None"
+    attested by Estate
+    otherwise absent
+fact ea_hypothetical_tax_without_elections(Estate) = Amount
+    "hypothetical estate tax computed as if no special elective benefit elections were made under RCW 83.110A.060"
+    cites 83.110A.060(2)
+    asks "If special elective benefits apply to {Estate}, what would the hypothetical tax be without those elections?" or "None"
+    attested by Estate
+    otherwise absent
+fact ea_small_estate_limit(Estate) = Amount
+    "small-estate affidavit limit under RCW 11.62.010(2)(c) governing specific tangible and pecuniary gift exonerations"
+    cites 83.110A.020(2)(e)
+    cites 83.110A.020(2)(f)
+    asks "What is the RCW 11.62.010(2)(c) small-estate affidavit value ceiling for {Estate}?" or "$100,000"
+    attested by Estate
+    otherwise $100,000
+
+fact ea_interest_kind(Estate, Beneficiary) = ApportionInterestKind
+    "classification of the beneficiary's interest in the gross estate"
+    cites 83.110A.010(1)
+    cites 83.110A.030
+    asks "What kind of estate interest does {Beneficiary} receive from {Estate}?"
+    attested by Estate
+fact ea_interest_fmv(Estate, Beneficiary) = Amount
+    "fair market value of the beneficiary's interest as finally determined for estate tax"
+    cites 83.110A.010(7)
+    asks "What is the estate-tax fair market value of {Beneficiary}'s interest in {Estate}?"
+    attested by Estate
+fact ea_interest_secured_debt(Estate, Beneficiary) = Amount
+    "outstanding debt secured by the beneficiary's interest"
+    cites 83.110A.010(7)
+    asks "What outstanding secured debt encumbers {Beneficiary}'s interest in {Estate}?" or "$0"
+    attested by Estate
+    otherwise $0
+fact ea_direct_skip_gst_tax(Estate, Beneficiary) = Amount
+    "generation-skipping transfer tax incurred on a direct skip taking effect at death to this beneficiary"
+    cites 83.110A.030(2)
+    asks "What direct-skip GST tax at death is attributable to {Beneficiary}'s transfer from {Estate}?" or "$0"
+    attested by Estate
+    otherwise $0
+fact ea_special_benefit_deduction(Estate, Beneficiary) = Amount
+    "amount of deduction, reduced valuation, or exclusion from a special elective benefit attributable to this beneficiary's specified property"
+    cites 83.110A.060(2)
+    asks "What special elective benefit deduction or valuation reduction is attributable to {Beneficiary}'s property in {Estate}?" or "$0"
+    attested by Estate
+    otherwise $0
+
+# ---- what the chapter works out
+
+term ea_act_applies(Estate)
+    "whether the 2005 Uniform Estate Tax Apportionment Act governs the estate"
+    cites 83.110A.904
+term ea_interest_value(Estate, Beneficiary) = Amount otherwise $0
+    "net value of the beneficiary's interest (FMV minus secured debt) under RCW 83.110A.010(7)"
+    cites 83.110A.010(7)
+term ea_exonerated_amount(Estate, Beneficiary) = Amount otherwise $0
+    "exonerated value of a specific tangible personal property or pecuniary gift under RCW 83.110A.020(2)(e)-(g)"
+    cites 83.110A.020(2)(e)
+    cites 83.110A.020(2)(f)
+    cites 83.110A.020(2)(g)
+term ea_apportionable_interest(Estate, Beneficiary) = Amount otherwise $0
+    "beneficiary's interest included in the non-2044 apportionable estate"
+    cites 83.110A.010(1)
+    cites 83.110A.030(1)
+term ea_2044_incremental_tax(Estate) = Amount otherwise $0
+    "incremental estate tax attributable to IRC section 2044 (QTIP) property"
+    cites 83.110A.030(3)
+term ea_non_2044_tax(Estate) = Amount otherwise $0
+    "estate tax base to be apportioned ratably among non-2044 apportionable interests"
+    cites 83.110A.030(1)
+    cites 83.110A.030(3)
+term ea_initial_tax(Estate, Beneficiary) = Amount otherwise $0
+    "estate tax apportioned to beneficiary before insulated-property advancement and special-benefit allocation"
+    cites 83.110A.030(1)
+    cites 83.110A.030(3)
+term ea_special_benefit_reduction(Estate, Beneficiary) = Amount otherwise $0
+    "tax reduction allocated to a holder of specified property under RCW 83.110A.060(2)"
+    cites 83.110A.060(2)
+term ea_excess_benefit_reduction(Estate, Beneficiary) = Amount otherwise $0
+    "excess special-benefit reduction beyond a specified holder's initial tax, reallocated ratably to others"
+    cites 83.110A.060(2)
+term ea_tax_after_benefits(Estate, Beneficiary) = Amount otherwise $0
+    "beneficiary's apportioned estate tax after RCW 83.110A.060(2) special elective benefit reductions"
+    cites 83.110A.060(2)
+term ea_advanced_tax_total(Estate) = Amount otherwise $0
+    "aggregate estate tax attributable to insulated property that uninsulated holders must advance"
+    cites 83.110A.050(1)(b)
+term ea_advanced_fraction(Estate) = Share otherwise 0
+    "advanced fraction: advanced tax divided by total value of insulated property interests"
+    cites 83.110A.050(1)(a)
+term ea_tax_advanced_by_holder(Estate, Beneficiary) = Amount otherwise $0
+    "ratable share of insulated-property estate tax advanced by an uninsulated holder"
+    cites 83.110A.050(3)
+term wa_estate_tax_apportioned(Estate, Beneficiary) = Amount otherwise $0
+    "net estate tax (including direct-skip GST and required advancement) collectible from the beneficiary under chapter 83.110A RCW"
+    cites 83.110A.030
+    cites 83.110A.050
+    cites 83.110A.080(4)
+
+# ---- applicability and net interest value (RCW 83.110A.904, 83.110A.010(7))
+
+rule 83.110A.904(1)-applies "act governs estates of decedents dying on or after January 1, 2006 (with capacity)"
+    cites 83.110A.904(1) "This act takes effect for estate tax due on account of decedents who die on or after January 1, 2006."
+    ea_act_applies(E)
+    when
+        ea_death_date(E) = D
+        D >= 2006-01-01
+        not ea_lacked_capacity_since_2006(E)
+
+rule 83.110A.904(1)-pre-2006 "deaths before January 1, 2006 are governed by prior law (unencoded)"
+    cites 83.110A.904(1) "This act takes effect for estate tax due on account of decedents who die on or after January 1, 2006."
+    wa_estate_tax_apportioned(E, B) = unencoded
+    when
+        ea_interest_kind(E, B) = _
+        ea_death_date(E) = D
+        D < 2006-01-01
+
+rule 83.110A.904(2)-incapacity "decedent continuously lacking testamentary capacity since January 1, 2006 is governed by prior law (unencoded)"
+    cites 83.110A.904(2) "For such a decedent, estate tax must be apportioned pursuant to the law in effect immediately before January 1, 2006."
+    wa_estate_tax_apportioned(E, B) = unencoded
+    when
+        ea_interest_kind(E, B) = _
+        ea_lacked_capacity_since_2006(E)
+
+rule 83.110A.010(7)-value "interest value equals FMV reduced by outstanding secured debt"
+    cites 83.110A.010(7) "fair market value as finally determined for purposes of the estate tax that is to be apportioned, reduced by any outstanding debt secured by the interest without reduction for taxes paid or required to be paid or for any special valuation adjustment."
+    ea_interest_value(E, B) = max($0, Fmv - max($0, Debt))
+    when
+        ea_interest_fmv(E, B) = Fmv
+        ea_interest_secured_debt(E, B) = Debt
+
+# ---- specific gift exonerations (RCW 83.110A.020(2)(e)-(g))
+
+rule 83.110A.020(2)(e)-tangible-full "specific tangible personal property gifts fully exonerated when aggregate does not exceed small-estate ceiling"
+    cites 83.110A.020(2)(e) "are exonerated from apportionment of estate tax up to an aggregate value of property permitted to pass by affidavit for small estates pursuant to RCW 11.62.010(2)(c)."
+    ea_exonerated_amount(E, B) = Val
+    when
+        ea_interest_kind(E, B) = :tangible_personal_specific
+        ea_interest_value(E, B) = Val
+        ea_small_estate_limit(E) = Limit
+        TotalTang = sum of ea_tangible_value(E, _)
+        TotalTang <= Limit
+
+rule 83.110A.020(2)(g)-tangible-prorated "when specific tangible personal property gifts exceed ceiling, exoneration is prorated"
+    cites 83.110A.020(2)(g) "the portion of each gift to be exonerated is the maximum amount of money or value of tangible personal property that is allowed to be exonerated multiplied by the proportion of money received by each person over the amount of money received by all persons, or the value of tangible personal property received by each person over the value of all tangible personal property received by all persons."
+    ea_exonerated_amount(E, B) = cents(Limit * (Val / TotalTang))
+    when
+        ea_interest_kind(E, B) = :tangible_personal_specific
+        ea_interest_value(E, B) = Val
+        ea_small_estate_limit(E) = Limit
+        TotalTang = sum of ea_tangible_value(E, _)
+        TotalTang > Limit
+
+rule 83.110A.020(2)(e)-tangible-helper "tangible personal property value for aggregate exoneration ceiling"
+    cites 83.110A.020(2)(e) "Persons receiving tangible personal property as defined in RCW 11.12.260 by specific gifts"
+    ea_tangible_value(E, B) = Val
+    when
+        ea_interest_kind(E, B) = :tangible_personal_specific
+        ea_interest_value(E, B) = Val
+
+rule 83.110A.020(2)(f)-pecuniary-full "specific pecuniary gifts fully exonerated when aggregate does not exceed one-half of small-estate ceiling"
+    cites 83.110A.020(2)(f) "are exonerated from apportionment of estate tax up to an aggregate amount of money equal to one-half of the value of property permitted to pass by affidavit for small estates pursuant to RCW 11.62.010(2)(c)."
+    ea_exonerated_amount(E, B) = Val
+    when
+        ea_interest_kind(E, B) = :pecuniary_specific
+        ea_interest_value(E, B) = Val
+        ea_small_estate_limit(E) = Limit
+        HalfLimit = Limit / 2
+        TotalPec = sum of ea_pecuniary_value(E, _)
+        TotalPec <= HalfLimit
+
+rule 83.110A.020(2)(g)-pecuniary-prorated "when specific pecuniary gifts exceed one-half ceiling, exoneration is prorated"
+    cites 83.110A.020(2)(g) "multiplied by the proportion of money received by each person over the amount of money received by all persons"
+    ea_exonerated_amount(E, B) = cents(HalfLimit * (Val / TotalPec))
+    when
+        ea_interest_kind(E, B) = :pecuniary_specific
+        ea_interest_value(E, B) = Val
+        ea_small_estate_limit(E) = Limit
+        HalfLimit = Limit / 2
+        TotalPec = sum of ea_pecuniary_value(E, _)
+        TotalPec > HalfLimit
+
+rule 83.110A.020(2)(f)-pecuniary-helper "pecuniary gift value for aggregate exoneration ceiling"
+    cites 83.110A.020(2)(f) "Persons receiving specific pecuniary gifts pursuant to the provisions of a will or revocable trust"
+    ea_pecuniary_value(E, B) = Val
+    when
+        ea_interest_kind(E, B) = :pecuniary_specific
+        ea_interest_value(E, B) = Val
+
+# ---- apportionable interests and IRC section 2044 split (RCW 83.110A.010(1), 83.110A.030(1), (3))
+
+rule 83.110A.010(1)-apportionable "non-2044 apportionable interest: net value minus exonerated portion (excludes marital/charitable/2044)"
+    cites 83.110A.010(1)(b) "The value of any interest in property that, for purposes of the tax, qualifies for a marital or charitable deduction or otherwise is deductible or is exempt; and"
+    ea_apportionable_interest(E, B) = max($0, Val - Exon)
+    when
+        ea_interest_kind(E, B) = Kind
+        Kind = one of (:general, :tangible_personal_specific, :pecuniary_specific, :insulated)
+        ea_interest_value(E, B) = Val
+        ea_exonerated_amount(E, B) = Exon
+
+rule 83.110A.030(3)-2044-value "IRC section 2044 (QTIP) interest value"
+    cites 83.110A.030(3) "If property is included in the decedent's gross estate because of section 2044 of the Internal Revenue Code"
+    ea_2044_value(E, B) = Val
+    when
+        ea_interest_kind(E, B) = :qtip_2044
+        ea_interest_value(E, B) = Val
+
+rule 83.110A.030(3)-incremental "incremental estate tax attributable to section 2044 property"
+    cites 83.110A.030(3) "the difference between the total estate tax for which the decedent's estate is liable and the amount of estate tax for which the decedent's estate would have been liable if the property had not been included in the decedent's gross estate"
+    ea_2044_incremental_tax(E) = max($0, TotalTax - TaxNo2044)
+    when
+        ea_total_estate_tax(E) = TotalTax
+        ea_tax_without_2044(E) = TaxNo2044
+
+rule 83.110A.030(3)-balance-with-2044 "non-2044 apportionable tax base when section 2044 property is present"
+    cites 83.110A.030(3) "The balance of the tax, if any, is apportioned ratably to each other person having an interest in the apportionable estate."
+    ea_non_2044_tax(E) = max($0, TaxNo2044)
+    when
+        not ea_hypothetical_tax_without_elections(E) = _
+        ea_tax_without_2044(E) = TaxNo2044
+
+rule 83.110A.030(1)-balance-standard "standard apportionable tax base when no section 2044 or special-benefit election applies"
+    cites 83.110A.030(1) "the estate tax is apportioned ratably to each person that has an interest in the apportionable estate."
+    ea_non_2044_tax(E) = max($0, TotalTax)
+    when
+        not ea_hypothetical_tax_without_elections(E) = _
+        not ea_tax_without_2044(E) = _
+        ea_total_estate_tax(E) = TotalTax
+
+rule 83.110A.060(2)-hypothetical-base "when special elective benefits apply, initial apportionment uses the hypothetical tax without elections"
+    cites 83.110A.060(2) "If an election is made for one or more special elective benefits, an initial apportionment of a hypothetical estate tax must be computed as if no election for any of those benefits had been made."
+    ea_non_2044_tax(E) = max($0, HypoTax)
+    when
+        ea_hypothetical_tax_without_elections(E) = HypoTax
+
+rule 83.110A.030(1)-ratable "initial ratable apportionment for non-2044 apportionable beneficiaries"
+    cites 83.110A.030(1) "the estate tax is apportioned ratably to each person that has an interest in the apportionable estate."
+    ea_initial_tax(E, B) = cents(BaseTax * (Val / TotalApp))
+    when
+        ea_act_applies(E)
+        ea_apportionable_interest(E, B) = Val
+        Val > $0
+        TotalApp = sum of ea_apportionable_interest(E, _)
+        TotalApp > $0
+        ea_non_2044_tax(E) = BaseTax
+
+rule 83.110A.030(3)-ratable-2044 "ratable apportionment of incremental section 2044 tax among section 2044 interest holders"
+    cites 83.110A.030(3) "is apportioned ratably among the holders of interests in the property."
+    ea_initial_tax(E, B) = cents(IncTax * (Val / Total2044))
+    when
+        ea_act_applies(E)
+        ea_2044_value(E, B) = Val
+        Val > $0
+        Total2044 = sum of ea_2044_value(E, _)
+        Total2044 > $0
+        ea_2044_incremental_tax(E) = IncTax
+
+# ---- special elective benefit reductions (RCW 83.110A.060(2))
+
+rule 83.110A.060(2)-benefit-share "allocate special-benefit tax reduction proportionally to holders of specified property"
+    cites 83.110A.060(2) "The aggregate reduction in estate tax resulting from all elections made must be allocated among holders of interests in the specified property in the proportion that the amount of deduction, reduced valuation, or exclusion attributable to each holder's interest bears to the aggregate amount of deductions, reduced valuations, and exclusions obtained by the decedent's estate from the elections."
+    ea_special_benefit_reduction(E, B) = cents(Reduction * (Ded / TotalDed))
+    when
+        ea_hypothetical_tax_without_elections(E) = Hypo
+        ea_total_estate_tax(E) = Actual
+        Reduction = max($0, Hypo - Actual)
+        Reduction > $0
+        ea_special_benefit_deduction(E, B) = Ded
+        Ded > $0
+        TotalDed = sum of ea_special_benefit_deduction(E, _)
+        TotalDed > $0
+
+rule 83.110A.060(2)-excess "excess special-benefit reduction beyond a specified holder's initial tax"
+    cites 83.110A.060(2) "If the estate tax initially apportioned to the holder of an interest in specified property is reduced to zero, any excess amount of reduction reduces ratably the estate tax apportioned to other persons that receive interests in the apportionable estate."
+    ea_excess_benefit_reduction(E, B) = Red - Init
+    when
+        ea_special_benefit_reduction(E, B) = Red
+        ea_initial_tax(E, B) = Init
+        Red > Init
+
+rule 83.110A.060(2)-other-app-helper "apportionable interest of beneficiaries not already reduced to zero by special benefits"
+    cites 83.110A.060(2) "reduces ratably the estate tax apportioned to other persons that receive interests in the apportionable estate."
+    ea_other_apportionable_for_excess(E, B) = Val
+    when
+        ea_apportionable_interest(E, B) = Val
+        Val > $0
+        ea_special_benefit_reduction(E, B) = Red
+        ea_initial_tax(E, B) = Init
+        Red < Init
+
+rule 83.110A.060(2)-after-benefits "tax apportioned to beneficiary after special-benefit reduction and any ratable excess reduction"
+    cites 83.110A.060(2) "any excess amount of reduction reduces ratably the estate tax apportioned to other persons that receive interests in the apportionable estate."
+    ea_tax_after_benefits(E, B) = max($0, Init - Red - ExcessShare)
+    when
+        ea_initial_tax(E, B) = Init
+        ea_special_benefit_reduction(E, B) = Red
+        TotalExcess = sum of ea_excess_benefit_reduction(E, _)
+        OtherVal = ea_other_apportionable_for_excess(E, B)
+        TotalOther = sum of ea_other_apportionable_for_excess(E, _)
+        ExcessShare = cents(TotalExcess * (OtherVal / TotalOther))
+        TotalOther > $0
+
+rule 83.110A.060(2)-after-benefits-zeroed "beneficiary whose initial tax is zeroed by special benefit or when no excess reallocation applies"
+    cites 83.110A.060(2) "If the estate tax initially apportioned to the holder of an interest in specified property is reduced to zero"
+    ea_tax_after_benefits(E, B) = max($0, Init - Red)
+    when
+        ea_initial_tax(E, B) = Init
+        ea_special_benefit_reduction(E, B) = Red
+        TotalExcess = sum of ea_excess_benefit_reduction(E, _)
+        TotalExcess = $0 or Red >= Init
+
+# ---- insulated property advancement and final collectible tax (RCW 83.110A.050, 83.110A.030(2), 83.110A.080(4))
+
+rule 83.110A.050(1)(b)-insulated-tax-helper "estate tax attributable to each insulated property interest"
+    cites 83.110A.050(1)(b) "means the aggregate amount of estate tax attributable to interests in insulated property which is required to be advanced by uninsulated holders under subsection (3) of this section."
+    ea_insulated_tax_part(E, B) = Tax
+    when
+        ea_interest_kind(E, B) = :insulated
+        ea_tax_after_benefits(E, B) = Tax
+
+rule 83.110A.050(1)(a)-insulated-val-helper "net value of each insulated property interest"
+    cites 83.110A.050(1)(a) "and as its denominator the value of the interests in insulated property to which that tax is attributable."
+    ea_insulated_val_part(E, B) = Val
+    when
+        ea_interest_kind(E, B) = :insulated
+        ea_interest_value(E, B) = Val
+
+rule 83.110A.050(1)(e)-uninsulated-val-helper "apportionable value of each uninsulated holder for ratable advancement"
+    cites 83.110A.050(1)(e) "means property included in the apportionable estate other than insulated property."
+    ea_uninsulated_val_part(E, B) = Val
+    when
+        ea_interest_kind(E, B) = Kind
+        Kind != :insulated
+        ea_apportionable_interest(E, B) = Val
+        Val > $0
+
+rule 83.110A.050(1)(b)-advanced-total "total advanced tax required from uninsulated holders"
+    cites 83.110A.050(1)(b) "the aggregate amount of estate tax attributable to interests in insulated property"
+    ea_advanced_tax_total(E) = Total
+    when
+        ea_insulated_tax_part(E, _) = _
+        Total = sum of ea_insulated_tax_part(E, _)
+        Total > $0
+
+rule 83.110A.050(1)(a)-advanced-fraction "advanced fraction for future recovery from distributed insulated property"
+    cites 83.110A.050(1)(a) "a fraction that has as its numerator the amount of the advanced tax and as its denominator the value of the interests in insulated property to which that tax is attributable."
+    ea_advanced_fraction(E) = Adv / InsVal
+    when
+        ea_advanced_tax_total(E) = Adv
+        InsVal = sum of ea_insulated_val_part(E, _)
+        InsVal > $0
+
+rule 83.110A.050(3)-advance "ratable advancement of insulated-property tax by each uninsulated holder"
+    cites 83.110A.050(3) "an estate tax attributable to interests in insulated property must be advanced ratably by uninsulated holders."
+    ea_tax_advanced_by_holder(E, B) = cents(Adv * (Val / TotalUnins))
+    when
+        ea_advanced_tax_total(E) = Adv
+        ea_uninsulated_val_part(E, B) = Val
+        TotalUnins = sum of ea_uninsulated_val_part(E, _)
+        TotalUnins > $0
+
+rule 83.110A.080(4)-collectible-uninsulated "total tax collectible from an uninsulated beneficiary: apportioned tax + advanced tax + direct-skip GST, capped at net interest value"
+    cites 83.110A.030(2) "A generation-skipping transfer tax incurred on a direct skip taking effect at death is charged to the person to which the interest in property is transferred."
+    cites 83.110A.080(4) "The total tax collected from a person pursuant to this chapter may not exceed the value of the person's interest."
+    wa_estate_tax_apportioned(E, B) = min(Val, Tax + Adv + max($0, Gst))
+    when
+        ea_act_applies(E)
+        ea_interest_kind(E, B) = Kind
+        Kind != :insulated
+        ea_interest_value(E, B) = Val
+        ea_tax_after_benefits(E, B) = Tax
+        ea_tax_advanced_by_holder(E, B) = Adv
+        ea_direct_skip_gst_tax(E, B) = Gst
+
+rule 83.110A.050-insulated-current "insulated property interest pays $0 currently (its estate tax is advanced by uninsulated holders)"
+    cites 83.110A.050(3) "an estate tax attributable to interests in insulated property must be advanced ratably by uninsulated holders."
+    wa_estate_tax_apportioned(E, B) = $0
+    when
+        ea_act_applies(E)
+        ea_interest_kind(E, B) = :insulated

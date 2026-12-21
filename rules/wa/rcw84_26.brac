@@ -1,0 +1,288 @@
+public rcw84_26 "Washington historic property special valuation: chapter 84.26 RCW (Revised Code of Washington, 2026 edition)"
+# Chapter 84.26 RCW, special valuation of rehabilitated historic property, as printed in the 2026
+# Revised Code of Washington (Title 84, pages 1512 to 1517), incorporating Laws of 2020, chapter
+# 91, sections 1-2 (extending the application deadline to December 31, 2030 and authorizing two
+# seven-year extensions in distressed counties / cities under 20,000 population through 2056).
+#
+# Parameterization: Property is a historic real property whose owner applies for special valuation
+# in AppYear and seeks valuation for AssessmentYear (or calculates disqualification recapture).
+#
+# What is decided:
+#   - historic property and rehabilitation cost qualification (84.26.020(1)-(2), 84.26.030):
+#     * listed in a certified local historic register or the National Register of Historic Places
+#       (excluding properties listed primarily for buried objects);
+#     * within an eligible class designated by the local legislative authority;
+#     * actual rehabilitation cost approved by the local review board is at least 25 percent of
+#       the pre-rehabilitation assessed value of improvements (excluding land), incurred within
+#       24 months prior to application;
+#     * protected by a local review board maintenance/preservation agreement (84.26.050(2));
+#     * new applications must be approved before January 1, 2031 (84.26.050(6));
+#   - special valuation duration and extensions (84.26.020(3), 84.26.070(1), (4)):
+#     * 10 consecutive assessment years following the application calendar year (AppYear + 1
+#       through AppYear + 10);
+#     * up to two 7-year extensions (years 11-17 and 18-24, through 2056) if located in an ESD
+#       distressed county and a city under 20,000 population, and approved by the local review board;
+#     * special assessed value equals normal assessed value minus approved rehabilitation cost
+#       (floored at $0);
+#   - disqualification recapture tax, interest, and 12 percent penalty (84.26.090(1), (3)):
+#     * additional tax = sum of approved rehabilitation cost * levy rate for each year of special
+#       valuation, plus statutory delinquent property tax interest, plus a 12 percent penalty on
+#       (additional tax + interest);
+#     * three statutory exceptions (84.26.090(3)(a)-(c)): sale/transfer to tax-exempt ownership,
+#       alteration/destruction through no fault of owner, or taking by eminent domain -> $0.
+#
+# Not encoded: October 1 application filing deadline and 10-day review board referral (84.26.040,
+# 84.26.050(1)), annual part-year good-faith proration on mid-year disqualification (84.26.070(2)),
+# new-construction treatment after expiration (84.26.070(3)), notice of compliance on transfer
+# (84.26.080(2)), and superior court / board of equalization appeal procedures (84.26.130).
+
+document RCW 84.26
+
+types Property: party, Year: number, Amount: USD, Count: number, Months: number, Rate: number,
+    HistoricRegisterKind: one of (
+        :certified_local_register "listed in a certified local register of historic places under P.L. 96-515" cites 84.26.020(1)(a),
+        :national_register "listed in the National Register of Historic Places" cites 84.26.020(1)(b),
+        :buried_objects_only "listed in a register primarily for objects buried below ground (excluded)" cites 84.26.020(1),
+        :unlisted "not listed on a qualifying local or national historic register" cites 84.26.020(1)
+    ),
+    HistoricDisqualException: one of (
+        :transfer_to_exempt "sale or transfer to an ownership making the property exempt from property taxation" cites 84.26.090(3)(a),
+        :no_fault_destruction "alteration or destruction through no fault of the owner" cites 84.26.090(3)(b),
+        :eminent_domain "taking through the exercise of the power of eminent domain" cites 84.26.090(3)(c)
+    )
+
+# ---- what the property owner or assessor states
+
+fact hist_register_kind(Property) = HistoricRegisterKind
+    "historic register listing status of the property"
+    cites 84.26.020(1)
+    asks "Which historic register lists {Property}?"
+    attested by Property
+fact hist_local_class_eligible(Property)
+    "property falls within a class of historic property determined eligible by the local legislative authority"
+    cites 84.26.030(2)
+    asks "Does {Property} fall within a locally designated eligible historic class?" or "Yes"
+    attested by Property
+    otherwise yes
+fact hist_review_board_agreement(Property)
+    "property is protected by a 10-year agreement between the owner and the local review board"
+    cites 84.26.030(4)
+    cites 84.26.050(2)
+    asks "Is {Property} protected by an approved local review board preservation agreement?" or "Yes"
+    attested by Property
+    otherwise yes
+fact hist_application_year(Property) = Year
+    "calendar year in which the special valuation application was made and approved (must be before 2031)"
+    cites 84.26.050(6)
+    cites 84.26.070(1)
+    asks "In what calendar year was the special valuation application for {Property} approved?"
+    attested by Property
+fact hist_pre_rehab_improvement_value(Property) = Amount
+    "assessed valuation of the historic property prior to rehabilitation, exclusive of land value"
+    cites 84.26.020(2)
+    asks "What was the pre-rehabilitation assessed value of improvements (excluding land) on {Property}?"
+    attested by Property
+fact hist_rehab_cost(Property) = Amount
+    "actual rehabilitation cost approved by the local review board"
+    cites 84.26.020(2)
+    cites 84.26.020(3)
+    asks "What is the local-review-board-approved rehabilitation cost for {Property}?"
+    attested by Property
+fact hist_rehab_months_prior(Property) = Months
+    "number of months prior to application within which the qualifying rehabilitation cost was incurred (must be 24 or fewer)"
+    cites 84.26.030(3)
+    asks "Within how many months prior to application were the rehabilitation costs for {Property} incurred?" or "24"
+    attested by Property
+    otherwise 24
+fact hist_distressed_county(Property)
+    "property is located in a county listed as a distressed area by the Employment Security Department"
+    cites 84.26.070(4)(a)(i)
+    asks "Is {Property} located in an ESD-designated distressed county?" or "No"
+    attested by Property
+    otherwise no
+fact hist_city_population(Property) = Count
+    "population of the city in which the property is located (must be under 20,000 for 7-year extensions)"
+    cites 84.26.070(4)(a)(i)
+    asks "What is the population of the city where {Property} is located?" or "0"
+    attested by Property
+    otherwise 0
+fact hist_extensions_approved(Property) = Count
+    "number of discretionary 7-year extensions approved by the local review board (0, 1, or 2)"
+    cites 84.26.070(4)(a)
+    cites 84.26.070(4)(c)
+    asks "How many 7-year extensions (0, 1, or 2) has the local review board approved for {Property}?" or "0"
+    attested by Property
+    otherwise 0
+fact hist_assessed_value(Property, Year) = Amount
+    "normal county assessor assessed valuation of the historic property (land plus improvements) in the assessment year"
+    cites 84.26.020(3)
+    asks "What is the normal assessed value of {Property} in {Year}?"
+    attested by Property
+fact hist_levy_rate_per_1000(Property, Year) = Rate
+    "combined property tax levy rate per $1,000 of assessed value for the property in the assessment year"
+    cites 84.26.090(1)(a)
+    asks "What is the combined property tax levy rate per $1,000 of assessed value for {Property} in {Year}?" or "0"
+    attested by Property
+    otherwise 0
+fact hist_disqualified(Property, Year)
+    "property became disqualified from historic special valuation during or before the assessment year"
+    cites 84.26.080(1)
+    cites 84.26.090(1)
+    asks "Has {Property} been disqualified from historic special valuation as of {Year}?" or "No"
+    attested by Property
+    otherwise no
+fact hist_disqual_exception(Property, Year) = HistoricDisqualException
+    "statutory exception barring disqualification additional tax, interest, and 12 percent penalty"
+    cites 84.26.090(3)
+    asks "Does an RCW 84.26.090(3) exception apply to {Property}'s disqualification in {Year}?" or "No"
+    attested by Property
+    otherwise absent
+fact hist_prior_special_years_tax_sum(Property, Year) = Amount
+    "sum of (approved rehabilitation cost * levy rate) across all years the property received special valuation before disqualification"
+    cites 84.26.090(1)(a)
+    asks "What is the total cumulative tax reduction (cost * levy rate summed over all special-valuation years) for {Property}?" or "$0"
+    attested by Property
+    otherwise $0
+fact hist_delinquent_interest(Property, Year) = Amount
+    "statutory delinquent property tax interest accrued on the additional recapture tax"
+    cites 84.26.090(1)(b)
+    asks "What statutory delinquent property tax interest has accrued on the recapture tax for {Property}?" or "$0"
+    attested by Property
+    otherwise $0
+
+# ---- what the chapter works out
+
+term hist_qualifies_initial(Property)
+    "whether the property meets all RCW 84.26.020, 84.26.030, and 84.26.050(6) special valuation criteria"
+    cites 84.26.030
+    cites 84.26.050(6)
+term hist_extension_years(Property) = Count otherwise 0
+    "additional special valuation years granted under RCW 84.26.070(4) (0, 7, or 14 years)"
+    cites 84.26.070(4)(a)
+term hist_active_in_year(Property, Year)
+    "whether the property is within its active special valuation window in AssessmentYear"
+    cites 84.26.070(1)
+    cites 84.26.070(4)(d)
+term wa_historic_special_valuation(Property, Year) = Amount
+    "assessed value of the historic property after subtracting approved rehabilitation cost under RCW 84.26.020(3) and 84.26.070"
+    cites 84.26.020(3)
+    cites 84.26.070(1)
+term wa_historic_annual_tax_savings(Property, Year) = Amount otherwise $0
+    "annual property tax reduction attributable to chapter 84.26 RCW historic special valuation"
+    cites 84.26.020(3)
+term hist_recapture_penalty(Property, Year) = Amount otherwise $0
+    "12 percent disqualification penalty on additional tax plus delinquent interest under RCW 84.26.090(1)(c)"
+    cites 84.26.090(1)(c)
+term wa_historic_disqualification_total(Property, Year) = Amount otherwise $0
+    "total additional tax, delinquent interest, and 12 percent penalty due upon disqualification under RCW 84.26.090"
+    cites 84.26.090(1)
+    cites 84.26.090(3)
+
+# ---- qualification and duration (RCW 84.26.020, 84.26.030, 84.26.050(6), 84.26.070)
+
+rule 84.26.030-qualifies "property meets historic listing, local class, 25 percent / 24-month rehabilitation cost, agreement, and pre-2031 approval criteria"
+    cites 84.26.020(2) "which cost shall be at least twenty-five percent of the assessed valuation of the historic property, exclusive of the assessed value attributable to the land, prior to rehabilitation."
+    cites 84.26.030(3) "Be rehabilitated at a cost which meets the definition set forth in RCW 84.26.020(2) within twenty-four months prior to the application for special valuation; and"
+    cites 84.26.050(6) "No new applications may be approved on or after January 1, 2031."
+    hist_qualifies_initial(P)
+    when
+        hist_register_kind(P) = Reg
+        Reg = one of (:certified_local_register, :national_register)
+        hist_local_class_eligible(P)
+        hist_review_board_agreement(P)
+        hist_application_year(P) = AppYear
+        AppYear < 2031
+        hist_rehab_months_prior(P) = M
+        M >= 0
+        M <= 24
+        hist_pre_rehab_improvement_value(P) = PreVal
+        PreVal > $0
+        hist_rehab_cost(P) = Cost
+        Cost * 4 >= PreVal
+
+rule 84.26.070(4)-extensions "up to two 7-year extensions in distressed counties and cities under 20,000 population"
+    cites 84.26.070(4)(a) "A property is eligible for two seven-year extensions of the special valuation if:"
+    cites 84.26.070(4)(a)(i) "The property is located in a county that is listed as a distressed area as reported by the state employment security department and the city is under twenty thousand in population; and"
+    hist_extension_years(P) = min(2, max(0, Ext)) * 7
+    when
+        hist_qualifies_initial(P)
+        hist_distressed_county(P)
+        hist_city_population(P) = Pop
+        Pop < 20,000
+        hist_extensions_approved(P) = Ext
+        Ext > 0
+
+rule 84.26.070(1)-active-initial "10 consecutive assessment years following application year"
+    cites 84.26.070(1) "The county assessor shall, for ten consecutive assessment years following the calendar year in which application is made, place a special valuation on property classified as eligible historic property."
+    hist_active_in_year(P, Y)
+    when
+        hist_qualifies_initial(P)
+        not hist_disqualified(P, Y)
+        hist_application_year(P) = AppYear
+        Y >= AppYear + 1
+        Y <= AppYear + 10
+
+rule 84.26.070(4)(d)-active-extension "extension years (years 11 through 10 + extension years), ending before January 1, 2057"
+    cites 84.26.070(4)(d) "No extension may be provided under this subsection on or after January 1, 2057."
+    hist_active_in_year(P, Y)
+    when
+        hist_qualifies_initial(P)
+        not hist_disqualified(P, Y)
+        hist_application_year(P) = AppYear
+        hist_extension_years(P) = ExtYears
+        ExtYears > 0
+        Y > AppYear + 10
+        Y <= AppYear + 10 + ExtYears
+        Y < 2057
+
+# ---- special valuation and annual tax savings (RCW 84.26.020(3), 84.26.070)
+
+rule 84.26.020(3)-special-value "special valuation subtracts approved rehabilitation cost from assessed value (floored at $0)"
+    cites 84.26.020(3) "means the determination of the assessed value of the historic property subtracting, for up to ten years, such cost as is approved by the local review board."
+    wa_historic_special_valuation(P, Y) = max($0, Val - Cost)
+    when
+        hist_active_in_year(P, Y)
+        hist_assessed_value(P, Y) = Val
+        hist_rehab_cost(P) = Cost
+
+rule 84.26.070-normal-value "outside active special valuation window or disqualified, property is assessed at normal assessed value"
+    cites 84.26.070(1) "place a special valuation on property classified as eligible historic property."
+    wa_historic_special_valuation(P, Y) = max($0, Val)
+    when
+        hist_assessed_value(P, Y) = Val
+        not hist_active_in_year(P, Y)
+
+rule 84.26.020(3)-annual-savings "annual property tax savings from historic special valuation"
+    cites 84.26.020(3) "subtracting, for up to ten years, such cost as is approved by the local review board."
+    wa_historic_annual_tax_savings(P, Y) = cents((Val - SpecVal) * Rate / 1000)
+    when
+        hist_assessed_value(P, Y) = Val
+        wa_historic_special_valuation(P, Y) = SpecVal
+        Val > SpecVal
+        hist_levy_rate_per_1000(P, Y) = Rate
+        Rate > 0
+
+# ---- disqualification recapture (RCW 84.26.090(1), (3))
+
+rule 84.26.090(1)(c)-penalty "12 percent disqualification penalty on additional tax plus delinquent interest"
+    cites 84.26.090(1)(c) "A penalty equal to twelve percent of the amount determined in (a) and (b) of this subsection."
+    hist_recapture_penalty(P, Y) = cents((max($0, AddTax) + max($0, Interest)) * 12%)
+    when
+        hist_disqualified(P, Y)
+        not hist_disqual_exception(P, Y) = _
+        hist_prior_special_years_tax_sum(P, Y) = AddTax
+        hist_delinquent_interest(P, Y) = Interest
+        AddTax + Interest > $0
+
+rule 84.26.090(1)-total "total disqualification recapture: additional tax plus delinquent interest plus 12 percent penalty"
+    cites 84.26.090(1)(a) "The cost multiplied by the levy rate in each year the property was subject to special valuation; plus"
+    cites 84.26.090(1)(b) "Interest on the amounts of the additional tax at the statutory rate charged on delinquent property taxes"
+    cites 84.26.090(3) "The additional tax, interest, and penalty shall not be imposed if the disqualification resulted solely from:"
+    wa_historic_disqualification_total(P, Y) = max($0, AddTax) + max($0, Interest) + Pen
+    when
+        hist_disqualified(P, Y)
+        not hist_disqual_exception(P, Y) = _
+        hist_prior_special_years_tax_sum(P, Y) = AddTax
+        hist_delinquent_interest(P, Y) = Interest
+        hist_recapture_penalty(P, Y) = Pen
+        AddTax + Interest > $0

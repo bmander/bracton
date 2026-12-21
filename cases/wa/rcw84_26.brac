@@ -1,0 +1,49 @@
+case rcw84_26 "Chapter 84.26 RCW: Washington historic property special valuation"
+# Hand-worked cases from chapter 84.26 RCW (2026 edition).
+
+use rules.wa.rcw84_26
+
+# ---- Qualified National Register hotel: applied 2025, $300k rehab (>= 25% of $800k pre-rehab imp.)
+# 2026 assessed $1.2M -> special value $900k -> $3,000 savings at $10/$1,000 levy; 2036 normal $1.2M
+
+event hist_register_kind(hotel) = national_register on 2025-09-01 attested by hotel
+event hist_application_year(hotel) = 2025 on 2025-09-01 attested by hotel
+event hist_pre_rehab_improvement_value(hotel) = $800,000 on 2025-09-01 attested by hotel
+event hist_rehab_cost(hotel) = $300,000 on 2025-09-01 attested by hotel
+event hist_assessed_value(hotel, 2026) = $1,200,000 on 2026-01-15 attested by hotel
+event hist_levy_rate_per_1000(hotel, 2026) = 10 on 2026-01-15 attested by hotel
+event hist_assessed_value(hotel, 2036) = $1,200,000 on 2036-01-15 attested by hotel
+event hist_levy_rate_per_1000(hotel, 2036) = 10 on 2036-01-15 attested by hotel
+expect wa_historic_special_valuation(hotel, 2026) = $900,000
+expect wa_historic_annual_tax_savings(hotel, 2026) = $3,000
+expect wa_historic_special_valuation(hotel, 2036) = $1,200,000
+expect wa_historic_annual_tax_savings(hotel, 2036) = $0
+
+# ---- Rural distressed county + city under 20,000 with two 7-year extensions (RCW 84.26.070(4))
+
+event hist_register_kind(depot) = certified_local_register on 2025-09-01 attested by depot
+event hist_application_year(depot) = 2025 on 2025-09-01 attested by depot
+event hist_pre_rehab_improvement_value(depot) = $400,000 on 2025-09-01 attested by depot
+event hist_rehab_cost(depot) = $150,000 on 2025-09-01 attested by depot
+event hist_distressed_county(depot) on 2025-09-01 attested by depot
+event hist_city_population(depot) = 12,000 on 2025-09-01 attested by depot
+event hist_extensions_approved(depot) = 2 on 2035-06-01 attested by depot
+event hist_assessed_value(depot, 2040) = $600,000 on 2040-01-15 attested by depot
+expect hist_extension_years(depot) = 14
+expect wa_historic_special_valuation(depot, 2040) = $450,000
+
+# ---- Disqualification recapture (RCW 84.26.090): $20k tax + $2k interest + 12% ($2,640) = $24,640
+
+event hist_disqualified(bad_prop, 2028) on 2028-06-01 attested by bad_prop
+event hist_prior_special_years_tax_sum(bad_prop, 2028) = $20,000 on 2028-06-01 attested by bad_prop
+event hist_delinquent_interest(bad_prop, 2028) = $2,000 on 2028-06-01 attested by bad_prop
+expect hist_recapture_penalty(bad_prop, 2028) = $2,640
+expect wa_historic_disqualification_total(bad_prop, 2028) = $24,640
+
+# ---- Eminent domain disqualification exception -> $0 recapture (RCW 84.26.090(3)(c))
+
+event hist_disqualified(taken_prop, 2028) on 2028-06-01 attested by taken_prop
+event hist_disqual_exception(taken_prop, 2028) = eminent_domain on 2028-06-01 attested by taken_prop
+event hist_prior_special_years_tax_sum(taken_prop, 2028) = $20,000 on 2028-06-01 attested by taken_prop
+event hist_delinquent_interest(taken_prop, 2028) = $2,000 on 2028-06-01 attested by taken_prop
+expect wa_historic_disqualification_total(taken_prop, 2028) = $0
